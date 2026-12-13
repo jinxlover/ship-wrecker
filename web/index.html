@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ship Wrecker</title>
+<style>
+:root{--ink:#0c1022;--panel:#131930ee;--line:#34406a;--bone:#f0e7d3;--dim:#a9b0c9;--mint:#8fe3c4;--press:#ff8066;--shop:#57cbdc;--vault:#f5c252;--violet:#bfa6ff;
+--face:"Bahnschrift","DIN Alternate","Avenir Next Condensed","Roboto Condensed","Arial Narrow",system-ui,sans-serif}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;background:var(--ink);color:var(--bone);font:16px/1.4 var(--face);overflow:hidden}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-align:left}
+button:focus-visible,input:focus-visible{outline:2px solid var(--mint);outline-offset:2px}
+.hide{display:none!important}
+.num{font-variant-numeric:tabular-nums}
+/* hangar */
+#hangar{position:fixed;inset:0;display:grid;grid-template-columns:minmax(300px,370px) 1fr minmax(290px,350px);gap:20px;padding:28px;overflow:auto}
+h1{font-size:54px;line-height:.95;font-weight:700;letter-spacing:-.01em}
+h2{font-size:20px;font-weight:600}
+.tag{color:var(--dim);margin:8px 0 22px;max-width:32ch}
+.berth{display:grid;grid-template-columns:1fr auto;gap:2px 12px;width:100%;padding:11px 14px;background:var(--panel);border-left:4px solid var(--line);margin-bottom:6px}
+.berth:hover:not(:disabled){background:#1c2446}
+.berth[aria-pressed=true]{border-left-color:var(--vault);background:#212a52}
+.berth:disabled{cursor:default;color:#8c94b0}
+.berth:disabled small:first-of-type{grid-column:1/3}.berth:disabled small:last-child{display:none}.berth b{font-size:19px;grid-column:1}.berth .lamps{grid-column:2}.berth b{font-weight:600}.berth small{font-size:14px;color:var(--dim)}
+.lamps{display:flex;gap:5px;align-items:center}
+.lamps i{width:12px;height:12px;border-radius:50%;border:2px solid #5b668f}
+.lamps i.on{background:var(--vault);border-color:var(--vault);box-shadow:0 0 12px #f5c25299}
+#detail{align-self:end;justify-self:center;max-width:520px;width:100%;background:var(--panel);padding:18px 20px}
+#detail p{margin:6px 0}.warn{color:var(--vault)}
+.go{display:inline-block;background:var(--vault);color:#1b1405;font-size:20px;font-weight:700;padding:11px 24px;margin-top:10px}
+.go:hover{background:#ffd679}
+.quiet{border:1px solid var(--line);padding:10px 16px;background:#131930}.quiet:hover{background:#26305a}
+#shop .money{font-size:34px;font-weight:700;margin-bottom:12px}
+.up{display:grid;grid-template-columns:1fr auto;gap:2px 10px;width:100%;padding:10px 13px;background:var(--panel);margin-bottom:6px}
+.up small{color:var(--dim);font-size:14px;grid-column:1}
+.up .cost{color:var(--vault);grid-row:1/3;grid-column:2;align-self:center;text-align:right}
+.up:hover:not(:disabled){background:#1c2446}.up:disabled{cursor:default}.up:disabled .cost{color:#8c94b0}
+.pips{display:inline-flex;gap:3px;margin-left:8px}.pips i{width:12px;height:5px;background:#3a4570}.pips i.on{background:var(--mint)}
+.foot{margin-top:14px;display:flex;gap:8px;flex-wrap:wrap}
+/* hud */
+#hud{position:fixed;inset:0;pointer-events:none;text-shadow:0 1px 3px #000c}
+#cross{position:absolute;left:50%;top:50%;width:56px;height:56px;transform:translate(-50%,-50%)}
+#aim:empty{display:none}#aim,#tl,#bl,#br{background:#0b0f20b8;padding:8px 14px}
+#aim{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);text-align:center;min-width:240px}
+#aim b{font-size:18px;font-weight:600}#aim div{font-size:15px}
+#tl{position:absolute;left:24px;top:20px;width:270px}
+#tl .nm{font-size:22px;font-weight:600}
+.bar{height:9px;background:#0009;position:relative;margin:5px 0 3px}.bar>span{display:block;height:100%;width:0}
+.bar em{position:absolute;top:-3px;width:2px;height:15px;background:var(--bone)}
+#bl{position:absolute;left:24px;bottom:22px;width:270px}
+.row{display:flex;justify-content:space-between;font-size:15px}
+#br{position:absolute;right:24px;bottom:22px;text-align:right;font-size:14px;color:#d4d9ea;line-height:1.6}
+kbd{font:inherit;background:#0009;border:1px solid #6b76a0;padding:0 6px;color:var(--bone)}
+#br{background:none;padding:0}
+#stat{display:inline-block;background:#0b0f20b8;padding:5px 12px}
+#keys{width:252px;margin-top:6px;margin-left:auto;background:#0b0f20;border:1px solid var(--line);padding:8px 10px;display:grid;grid-template-columns:1fr 1fr;gap:3px 10px;text-align:left;font-size:13px;line-height:1.45;text-shadow:none}
+#keys div{display:flex;gap:6px;align-items:center;white-space:nowrap}
+#keys .w{grid-column:1/3}
+#keys kbd{font-size:12px;line-height:17px;min-width:20px;padding:0 5px;text-align:center;background:#1c2446}
+#keys kbd.on{background:var(--mint);border-color:var(--mint);color:#0b0f20}
+#jobs{margin-top:6px;font-size:14px}#jobs div{display:flex;justify-content:space-between;gap:10px}
+#tip{position:absolute;left:50%;top:22px;transform:translateX(-50%);background:var(--panel);padding:10px 18px;max-width:540px;text-align:center;font-size:17px;text-shadow:none}
+#log{position:absolute;right:24px;top:20px;width:310px;text-align:right;font-size:16px}
+#log div{display:table;margin:0 0 4px auto;background:#0b0f20b8;padding:3px 10px;transition:opacity .6s}
+.k1{color:var(--vault)}.k2{color:#ff9a86}.k3{color:var(--mint)}
+.mark{background:#0b0f2099;padding:2px 7px;position:absolute;left:0;top:0;font-size:14px;white-space:nowrap;text-align:center}
+.mark svg{display:block;margin:0 auto 2px}
+#vig{position:absolute;inset:0;box-shadow:inset 0 0 160px 30px #ff3d1c;opacity:0}
+/* dialogs */
+.veil{position:fixed;inset:0;background:#080b1acc;display:grid;place-items:center;padding:20px;overflow:auto}
+.card{background:#131930;border-top:4px solid var(--vault);padding:26px 30px;max-width:620px;width:100%}
+.card h2{font-size:32px;margin-bottom:8px}
+.keys{display:grid;grid-template-columns:auto 1fr auto 1fr;gap:7px 14px;margin:16px 0;font-size:15px;align-items:baseline}
+.set{display:flex;gap:12px;align-items:center;margin:8px 0}.set label{width:140px}.set input{flex:1;accent-color:var(--vault)}
+.tot{display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding:7px 0}
+@media(max-width:1050px){#hangar{grid-template-columns:1fr 1fr}#detail{grid-column:1/3;grid-row:2;justify-self:stretch;max-width:none}}
+@media(max-width:700px){#hangar{display:block}#hangar>*{margin-bottom:18px}.keys{grid-template-columns:auto 1fr}h1{font-size:42px}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<main id="hangar" class="hide">
+  <section><h1>Ship Wrecker</h1><p class="tag">Take old ships apart. Sell the pieces. Relight the lighthouse, one lamp at a time.</p><div id="berths"></div></section>
+  <section id="detail" aria-live="polite"></section>
+  <section id="shop"><h2>Marks</h2><div class="money num" id="money"></div><div id="ups"></div>
+    <div class="foot"><button class="quiet" id="opt">Controls and settings</button></div></section>
+</main>
+
+<div id="hud" class="hide">
+  <div id="marks"></div><div id="vig"></div>
+  <svg id="cross" viewBox="-28 -28 56 56" fill="none"><circle r="2" fill="#f0e7d3"/><circle id="ring" r="20" stroke="#bfa6ff" stroke-width="4" stroke-dasharray="0 200" transform="rotate(-90)"/><path id="cl" d="M-13 0h-7M13 0h7" stroke="#f0e7d3" stroke-width="2"/></svg>
+  <div id="aim"></div>
+  <div id="tl"><div class="nm" id="nm"></div><div class="bar"><span id="pb" style="background:var(--vault)"></span><em style="left:50%"></em><em style="left:75%"></em><em style="left:95%"></em></div>
+    <div class="row num"><span id="pc"></span><span id="ern"></span></div><div id="hz"></div><div id="jobs"></div></div>
+  <div id="bl"><div class="row"><span>Air</span><span class="num" id="at"></span></div><div class="bar"><span id="ab" style="background:var(--shop)"></span></div>
+    <div class="row"><span>Suit</span><span class="num" id="st"></span></div><div class="bar"><span id="sb" style="background:var(--mint)"></span></div></div>
+  <div id="br"><div id="stat"></div><div id="keys"><div class="w"><kbd data-k="KeyW">W</kbd><kbd data-k="KeyA">A</kbd><kbd data-k="KeyS">S</kbd><kbd data-k="KeyD">D</kbd> Fly</div><div><kbd data-k="Space">Space</kbd> Up</div><div><kbd data-k="KeyC">C</kbd> Down</div><div class="w"><kbd data-k="M0">Left click</kbd> Hold and sweep to cut</div><div class="w"><kbd data-k="M2">Right click</kbd> Hold to grab</div><div class="w"><kbd data-k="KeyF">F</kbd> Tether piece, then bay</div><div><kbd data-k="KeyG">G</kbd> Untether</div><div><kbd data-k="KeyQ">Q</kbd> Shove</div><div><kbd data-k="KeyE">E</kbd> Use</div><div><kbd data-k="KeyZ">Z</kbd><kbd data-k="KeyX">X</kbd> Roll</div><div><kbd data-k="KeyV">V</kbd> Show bays</div><div><kbd data-k="ShiftLeft">Shift</kbd> Brake</div><div><kbd>Wheel</kbd> Reach</div><div><kbd>Esc</kbd> Pause</div><div class="w"><kbd>H</kbd> Hide this panel</div></div></div><div id="tip"></div><div id="log" role="status"></div>
+</div>
+
+<div id="pause" class="veil hide"><div class="card">
+  <h2 id="ptitle">Paused</h2>
+  <div class="keys">
+    <kbd>W A S D</kbd><span>Fly</span><kbd>Mouse</kbd><span>Look (or arrow keys)</span>
+    <kbd>Space</kbd><span>Up</span><kbd>C</kbd><span>Down</span>
+    <kbd>Left click</kbd><span>Hold on a seam, or sweep across a plate</span><kbd>Right click</kbd><span>Hold to grapple</span>
+    <kbd>F</kbd><span>Tether: a piece, then a bay</span><kbd>G</kbd><span>Release all tethers</span>
+    <kbd>Wheel</kbd><span>Pull a held piece in or out</span><kbd>Q</kbd><span>Shove</span>
+    <kbd>Z X</kbd><span>Roll left and right</span><kbd>V</kbd><span>Show which bay each part needs</span>
+    <kbd>Shift</kbd><span>Brake</span><kbd>E</kbd><span>Use valves and switches</span>
+    <kbd>H</kbd><span>Show or hide the controls panel</span>
+  </div>
+  <div class="set"><label for="sens">Mouse speed</label><input id="sens" type="range" min="0.2" max="3" step="0.05"></div>
+  <div class="set"><label for="vol">Volume</label><input id="vol" type="range" min="0" max="1" step="0.05"></div>
+  <div class="set"><label for="qual">Picture detail</label><input id="qual" type="range" min="0.5" max="1" step="0.1"></div>
+  <div class="foot"><button class="go" id="resume">Resume</button><button class="quiet" id="endshift">End shift</button><button class="quiet" id="wipe">Erase progress</button></div>
+</div></div>
+
+<div id="done" class="veil hide"><div class="card" id="donecard"></div></div>
+<div id="bad" class="veil hide"><div class="card"><h2>Ship Wrecker can't start</h2><p id="badmsg"></p></div></div>
+
+<script>
+const WASM_B64="/*WASM*/";
+const $=i=>document.getElementById(i), show=(i,y)=>$(i).classList.toggle('hide',!y);
+const fail=m=>{show('bad',1);$('badmsg').textContent=m};
+const store={get(k,d){try{return localStorage.getItem(k)??d}catch{return d}},set(k,v){try{localStorage.setItem(k,v)}catch{}}};
+const BAYS=[['Press','--press'],['Workshop','--shop'],['Vault','--vault']];
+const icon=(k,s=18)=>{const c=`var(${BAYS[k][1]})`;return `<svg width="${s}" height="${s}" viewBox="-10 -10 20 20" style="display:inline-block;vertical-align:-3px">${k==0?`<rect x="-7" y="-7" width="14" height="14" fill="${c}"/>`:k==1?`<circle r="8" fill="${c}"/>`:`<rect x="-6.5" y="-6.5" width="13" height="13" transform="rotate(45)" fill="${c}"/>`}</svg>`};
+
+/* ---------- WebGL ---------- */
+const cv=$('c'), gl=cv.getContext('webgl2',{antialias:false,powerPreference:'high-performance'});
+const COMMON=`#version 300 es
+precision highp float;precision highp int;
+const vec3 SUN=normalize(vec3(.55,.62,.5));`;
+const VS=COMMON+`
+layout(location=0)in vec3 p;layout(location=1)in vec3 n;layout(location=2)in vec3 ip;layout(location=3)in vec4 iq;layout(location=4)in vec3 ih;layout(location=5)in vec4 ic;layout(location=6)in vec2 im;
+uniform mat4 vp,sm;out vec3 wp,wn,op,on;flat out vec3 hf;flat out vec4 col;flat out vec2 mt;out vec4 sp;
+vec3 rot(vec4 q,vec3 v){vec3 t=2.*cross(q.xyz,v);return v+q.w*t+cross(q.xyz,t);}
+void main(){op=p*ih;on=n;hf=ih;wp=rot(iq,op)+ip;wn=rot(iq,normalize(n/max(ih,vec3(1e-4))));col=ic;mt=im;sp=sm*vec4(wp+wn*.05,1.);gl_Position=vp*vec4(wp,1.);}`;
+const NOISE=`
+float h3(vec3 p){p=fract(p*.3183+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
+float ns(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+1.),f.x),f.y),f.z);}`;
+const FS=COMMON+NOISE+`
+precision highp sampler2DShadow;
+in vec3 wp,wn,op,on;flat in vec3 hf;flat in vec4 col;flat in vec2 mt;in vec4 sp;uniform vec3 eye,fwd,b0,b1;uniform sampler2DShadow sh;uniform float play;uniform int mode;out vec4 o;
+float line(float x,float w){float d=abs(fract(x-.5)-.5);float a=fwidth(x);return 1.-smoothstep(w,w+a*1.5,d);}
+void main(){
+ if(mode==1){float f=1.;if(abs(on.x)<2.&&hf.x==hf.y&&hf.y==hf.z){f=pow(max(dot(normalize(wn),normalize(eye-wp)),0.),2.5);if(length(eye-b0)<0.)f=1.;}o=vec4(col.rgb*f,1.);return;}
+ vec3 N=normalize(wn),V=normalize(eye-wp),base=col.rgb;int m=int(mt.x+.5);float rough=.55,metal=0.,ao=1.,e=col.a;if(m==3)base*=.18;
+ vec3 an=abs(on);vec2 uv=an.x>an.y&&an.x>an.z?op.zy:an.y>an.z?op.xz:op.xy;vec2 he=an.x>an.y&&an.x>an.z?hf.zy:an.y>an.z?hf.xz:hf.xy;
+ float n1=ns(op*1.7+mt.y*9.),n2=ns(op*9.+mt.y*5.);
+ if(m==0||m==5||m==6){
+  vec2 ed=he-abs(uv);float edge=min(ed.x,ed.y);
+  float g=max(line(uv.x/1.15+mt.y,.012),line(uv.y/.8+mt.y*.7,.016));
+  if(m==6){g=line(uv.y/.24,.06);float band=step(abs(abs(uv.x)-he.x*.62),.06);base=mix(base,vec3(.1,.11,.14),band);}
+  if(m==5)base=mix(base,vec3(.06),step(.5,fract((op.x+op.y+op.z)*1.3)));
+  base*=1.-.6*g;base*=.8+.35*n1;
+  float wear=smoothstep(.09,.0,edge+.09*n2-.03);base=mix(base,vec3(.46,.48,.52),wear*.55);metal=wear*.6;
+  base=mix(base,vec3(.16,.09,.07),smoothstep(.68,.9,n1*.7+n2*.35)*.5);
+  vec2 rv=abs(fract(uv/.5)-.5);if(min(ed.x,ed.y)<.14&&min(ed.x,ed.y)>.05)base*=1.-.5*smoothstep(.09,.05,length(rv)*.8);
+  ao=.75+.25*smoothstep(0.,.35,edge);
+ }else if(m==1){metal=.85;rough=.32+.3*n1;float g=line(op.z/.55+mt.y,.035);base*=(1.-.45*g)*(.75+.4*n2);}
+ else if(m==4){rough=.9;base*=.45+1.1*n2;N=normalize(N+(vec3(ns(op*11.),ns(op*12.+4.),ns(op*13.+8.))-.5)*1.5);}
+ else if(m==7){rough=.8;base*=.55+.8*ns(op*.5+mt.y)+.3*n2;N=normalize(N+(vec3(ns(op*1.4+mt.y),ns(op*1.5+4.),ns(op*1.3+8.))-.5)*1.1);}
+ vec3 sc=sp.xyz/sp.w*.5+.5;float s=1.;
+ if(all(greaterThan(sc,vec3(.01)))&&all(lessThan(sc,vec3(.99)))){s=0.;for(int x=-1;x<2;x++)for(int y=-1;y<2;y++)s+=texture(sh,vec3(sc.xy+vec2(x,y)/2048.,sc.z-.0015));s/=9.;}
+ vec3 f0=mix(vec3(.04),base,metal),dif=base*(1.-metal*.85),L=vec3(0);
+ float nv=max(dot(N,V),.001);
+ #define LIT(ld,lc){vec3 l=ld;float d=max(dot(N,l),0.);vec3 H=normalize(l+V);float a=rough*rough,nh=max(dot(N,H),0.),q=nh*nh*(a*a-1.)+1.;L+=(dif+f0*min(a*a/(q*q+1e-4)*.25,6.))*d*(lc);}
+ LIT(SUN,vec3(1.55,1.38,1.18)*s)
+ vec3 T=eye-wp;float D=length(T);T/=D;float cone=smoothstep(.72,.95,dot(-T,fwd));LIT(T,vec3(1.1,1.05,.95)*play*(cone*9.+.9)/(1.+D*D*.1))
+ vec3 q0=b0-wp,q1=b1-wp;float e0=dot(q0,q0),e1=dot(q1,q1);LIT(q0/sqrt(e0),vec3(.5,.85,1.)*9./(2.+e0)) LIT(q1/sqrt(e1),vec3(.5,.85,1.)*9./(2.+e1))
+ vec3 amb=mix(vec3(.34,.16,.13),vec3(.09,.12,.22),N.y*.5+.5);
+ vec3 R=reflect(-V,N);vec3 env=mix(vec3(.55,.24,.16),vec3(.07,.1,.2),smoothstep(-.6,.3,R.y));
+ L+=dif*amb*ao+mix(f0,vec3(1),pow(1.-nv,5.)*.5)*env*(1.-rough*.6)*ao*.8;
+ float fr=pow(1.-nv,3.);
+ if(mode==2){o=vec4(L*.35+col.rgb*(.06+e*.4)+vec3(.5,.6,.75)*fr*.6,.2+.6*fr+min(e*.2,.2));return;}
+ o=vec4(L+col.rgb*e*(m==3?1.1:1.),1.);}`;
+const SVS=COMMON+`layout(location=0)in vec3 p;layout(location=2)in vec3 ip;layout(location=3)in vec4 iq;layout(location=4)in vec3 ih;uniform mat4 vp;void main(){vec3 v=p*ih,t=2.*cross(iq.xyz,v);gl_Position=vp*vec4(v+iq.w*t+cross(iq.xyz,t)+ip,1.);}`;
+const SFS=COMMON+`void main(){}`;
+const QVS=COMMON+`out vec2 uv;void main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);uv=p;gl_Position=vec4(p*2.-1.,1.,1.);}`;
+const SKY=COMMON+NOISE+`in vec2 uv;uniform vec3 fwd,rt,up;uniform vec2 fov;out vec4 o;
+void main(){vec2 q=(uv*2.-1.)*fov;vec3 d=normalize(fwd+rt*q.x+up*q.y);
+ float band=exp(-pow(dot(d,normalize(vec3(.4,.8,-.35)))*2.6,2.));float c=ns(d*3.)*.6+ns(d*8.)*.4;
+ vec3 k=mix(vec3(.006,.009,.026),vec3(.014,.012,.04),d.y*.5+.5)+band*c*c*vec3(.075,.05,.12);
+ for(int i=0;i<2;i++){vec3 g=d*(i==0?90.:210.),f=floor(g);float r=h3(f+3.);if(r>.975){vec3 w=f+.5+(vec3(h3(f),h3(f+7.),h3(f+13.))-.5)*.6;float b=smoothstep(.32,.0,length(g-w));k+=b*b*(r-.975)*55.*mix(vec3(1.,.75,.55),vec3(.65,.8,1.),h3(f+21.))*(i==0?1.6:.7);}}
+ vec3 C=normalize(vec3(-.35,-.42,-.84))*10.;float R=4.6,b=dot(d,C),D=b*b-dot(C,C)+R*R;float tp=1e9;
+ if(D>0.&&b>0.){tp=b-sqrt(D);vec3 n=(d*tp-C)/R;vec3 a=normalize(vec3(.25,.95,.18));float la=dot(n,a);float w=ns(n*4.)*.16;float s1=ns(vec3(la*11.+w*9.,2.,7.)),s2=ns(vec3(la*34.+w*14.,5.,1.));
+  vec3 pc=mix(vec3(.62,.2,.14),vec3(.95,.66,.42),s1*.75+s2*.25);float l=max(dot(n,SUN)+.12,0.);k=pc*l*.62;k+=vec3(1.,.5,.35)*pow(1.-max(dot(n,-d),0.),3.)*.5*smoothstep(-.3,.4,dot(n,SUN));}
+ else if(b>0.){float g=sqrt(max(dot(C,C)-b*b,0.))-R;k+=vec3(.9,.38,.26)*exp(-g*3.2)*.22;}
+ vec3 rn=normalize(vec3(.25,.95,.18));float t=dot(C,rn)/dot(d,rn);if(t>0.&&t<tp){float r=length(d*t-C);if(r>5.6&&r<10.2){float a=ns(vec3(r*5.,1.,1.))*.6+ns(vec3(r*19.,4.,2.))*.4;a*=smoothstep(5.6,6.1,r)*smoothstep(10.2,9.4,r)*.8;k=mix(k,vec3(.7,.62,.62),a*.65);}}
+ float s=max(dot(d,SUN),0.);k+=vec3(1.,.86,.66)*(pow(s,1800.)*30.+pow(s,60.)*.35+pow(s,8.)*.05);o=vec4(k,1.);}`;
+const BRT=COMMON+`in vec2 uv;uniform sampler2D t;out vec4 o;void main(){vec3 c=min(texture(t,uv).rgb,vec3(12.));float l=max(c.r,max(c.g,c.b));o=vec4(c*smoothstep(.9,1.9,l),1.);}`;
+const BLR=COMMON+`in vec2 uv;uniform sampler2D t;uniform vec2 d;out vec4 o;void main(){vec3 c=texture(t,uv).rgb*.227;c+=(texture(t,uv+d*1.385).rgb+texture(t,uv-d*1.385).rgb)*.316;c+=(texture(t,uv+d*3.231).rgb+texture(t,uv-d*3.231).rgb)*.0703;o=vec4(c,1.);}`;
+const FIN=COMMON+`in vec2 uv;uniform sampler2D t,b;uniform float tm;out vec4 o;void main(){vec3 c=texture(t,uv).rgb+texture(b,uv).rgb*.38;c=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14);c=pow(clamp(c,0.,1.),vec3(1./2.2));vec2 q=uv-.5;c*=1.-dot(q,q)*.45;c+=(fract(sin(dot(uv*900.+tm,vec2(12.98,78.23)))*43758.5)-.5)*.012;o=vec4(c,1.);}`;
+function prog(v,f){const p=gl.createProgram();for(const[t,s]of[[gl.VERTEX_SHADER,v],[gl.FRAGMENT_SHADER,f]]){const x=gl.createShader(t);gl.shaderSource(x,s);gl.compileShader(x);if(!gl.getShaderParameter(x,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(x));gl.attachShader(p,x)}gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));const u={};for(let i=0;i<gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);i++){const n=gl.getActiveUniform(p,i).name;u[n]=gl.getUniformLocation(p,n)}return{p,u}}
+function meshes(){
+ const cube=[],push=(a,p,n)=>a.push(...p,...n);
+ for(let a=0;a<3;a++)for(const s of[-1,1]){const u=(a+1)%3,w=(a+2)%3,q=(x,y)=>{const p=[0,0,0],n=[0,0,0];p[a]=s;n[a]=s;p[u]=x;p[w]=y;return[p,n]};const c=[q(-1,-1),q(1,-1),q(1,1),q(-1,1)];for(const i of s>0?[0,1,2,0,2,3]:[0,2,1,0,3,2])push(cube,...c[i])}
+ const lathe=(pts,N=28)=>{const o=[];for(let k=0;k<pts.length-1;k++){const[r0,z0]=pts[k],[r1,z1]=pts[k+1];let nr=z1-z0,nz=r0-r1;const l=Math.hypot(nr,nz);nr/=l;nz/=l;for(let i=0;i<N;i++){const v=(j,r,z)=>{const a=j/N*Math.PI*2;return[[Math.cos(a)*r,Math.sin(a)*r,z],[Math.cos(a)*nr,Math.sin(a)*nr,nz]]};const A=v(i,r0,z0),B=v(i+1,r0,z0),C=v(i+1,r1,z1),D=v(i,r1,z1);for(const x of[A,B,C,A,C,D])push(o,...x)}}return o};
+ const cyl=lathe([[0,-1],[.86,-1],[1,-.93],[1,-.5],[.93,-.48],[.93,.48],[1,.5],[1,.93],[.86,1],[0,1]]);
+ const cone=lathe([[0,-.7],[.82,-.7],[.9,-1],[1,-1],[.86,-.45],[.55,.35],[.28,1],[0,1]]);
+ const sphere=(U,W)=>{const ball=[],b=(i,j)=>{const a=i/U*Math.PI*2,t=j/W*Math.PI;const p=[Math.cos(a)*Math.sin(t),Math.sin(a)*Math.sin(t),-Math.cos(t)];return[p,p]};
+ for(let i=0;i<U;i++)for(let j=0;j<W;j++)for(const x of[[i,j],[i+1,j],[i+1,j+1],[i,j],[i+1,j+1],[i,j+1]])push(ball,...b(...x));return ball};
+ return[cube,cyl,sphere(28,16),cone,sphere(12,8)];
+}
+let P={},M=[],rt={},msaa=0,hdr=false;
+function glInit(){
+ hdr=!!gl.getExtension('EXT_color_buffer_float');gl.getExtension('OES_texture_float_linear');
+ P={main:prog(VS,FS),sh:prog(SVS,SFS),sky:prog(QVS,SKY),brt:prog(QVS,BRT),blr:prog(QVS,BLR),fin:prog(QVS,FIN)};
+ M=meshes().map(a=>{const vao=gl.createVertexArray(),vb=gl.createBuffer(),ib=gl.createBuffer();gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,vb);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(a),gl.STATIC_DRAW);
+  for(const[l,o]of[[0,0],[1,12]]){gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,3,gl.FLOAT,false,24,o)}
+  gl.bindBuffer(gl.ARRAY_BUFFER,ib);for(const[l,n,o]of[[2,3,0],[3,4,12],[4,3,28],[5,4,40],[6,2,56]]){gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,n,gl.FLOAT,false,64,o);gl.vertexAttribDivisor(l,1)}
+  return{vao,ib,n:a.length/6}});
+ rt.quad=gl.createVertexArray();
+ rt.st=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,rt.st);gl.texStorage2D(gl.TEXTURE_2D,1,gl.DEPTH_COMPONENT24,2048,2048);
+ for(const[k,v]of[[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_COMPARE_MODE,gl.COMPARE_REF_TO_TEXTURE],[gl.TEXTURE_COMPARE_FUNC,gl.LEQUAL],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,k,v);
+ rt.sf=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,rt.sf);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,rt.st,0);gl.drawBuffers([gl.NONE]);gl.readBuffer(gl.NONE);
+}
+let W=0,H=0,auto=1;
+function size(){
+ const r=Math.min(devicePixelRatio||1,1.5)*cfg.q*auto,w=Math.max(2,Math.round(innerWidth*r)),h=Math.max(2,Math.round(innerHeight*r));if(w===W&&h===H)return;W=cv.width=w;H=cv.height=h;
+ const F=hdr?gl.RGBA16F:gl.RGBA8,tex=(w,h)=>{const t=gl.createTexture(),f=gl.createFramebuffer();gl.bindTexture(gl.TEXTURE_2D,t);gl.texStorage2D(gl.TEXTURE_2D,1,F,w,h);for(const[k,v]of[[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,k,v);gl.bindFramebuffer(gl.FRAMEBUFFER,f);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,t,0);return{t,f,w,h}};
+ for(const k of['col','a','b'])if(rt[k]){gl.deleteTexture(rt[k].t);gl.deleteFramebuffer(rt[k].f)}
+ if(rt.ms){gl.deleteFramebuffer(rt.ms);gl.deleteRenderbuffer(rt.rc);gl.deleteRenderbuffer(rt.rd)}
+ rt.col=tex(w,h);rt.a=tex(w>>2||1,h>>2||1);rt.b=tex(w>>2||1,h>>2||1);
+ msaa=Math.min(4,...[gl.getInternalformatParameter(gl.RENDERBUFFER,F,gl.SAMPLES)?.[0]??0]);
+ rt.ms=gl.createFramebuffer();rt.rc=gl.createRenderbuffer();rt.rd=gl.createRenderbuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,rt.ms);
+ gl.bindRenderbuffer(gl.RENDERBUFFER,rt.rc);gl.renderbufferStorageMultisample(gl.RENDERBUFFER,msaa,F,w,h);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.RENDERBUFFER,rt.rc);
+ gl.bindRenderbuffer(gl.RENDERBUFFER,rt.rd);gl.renderbufferStorageMultisample(gl.RENDERBUFFER,msaa,gl.DEPTH_COMPONENT24,w,h);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,rt.rd);
+}
+const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],norm=a=>{const l=Math.hypot(...a)||1;return a.map(x=>x/l)};
+const mul=(a,b)=>{const o=new Float32Array(16);for(let i=0;i<4;i++)for(let j=0;j<4;j++)for(let k=0;k<4;k++)o[i*4+j]+=b[i*4+k]*a[k*4+j];return o};
+function view(e,f,up=[0,1,0]){const r=norm(cross(f,up)),u=cross(r,f);return{r,u,m:new Float32Array([r[0],u[0],-f[0],0,r[1],u[1],-f[1],0,r[2],u[2],-f[2],0,-dot(r,e),-dot(u,e),dot(f,e),1])}}
+let VP=null;
+function render(cam,s,play,tm){
+ size();
+ const lists=[];for(let i=0;i<9;i++){const n=X.inst_len(i);lists.push([n/16,n?new Float32Array(X.memory.buffer,X.inst_ptr(i),n):null])}
+ const meshOf=[0,1,2,3,0,2,0,2,4];
+ const draw=i=>{const[n,d]=lists[i];if(!n)return;const m=M[meshOf[i]];gl.bindVertexArray(m.vao);gl.bindBuffer(gl.ARRAY_BUFFER,m.ib);gl.bufferData(gl.ARRAY_BUFFER,d,gl.DYNAMIC_DRAW);gl.drawArraysInstanced(gl.TRIANGLES,0,m.n,n)};
+ const sun=norm([.55,.62,.5]),S=34,sv=view(sun.map(x=>x*70),sun.map(x=>-x)),so=new Float32Array([1/S,0,0,0,0,1/S,0,0,0,0,-1/70,0,0,0,-1,1]),sm=mul(so,sv.m);
+ gl.enable(gl.DEPTH_TEST);gl.disable(gl.BLEND);gl.depthMask(true);gl.disable(gl.CULL_FACE);
+ gl.bindFramebuffer(gl.FRAMEBUFFER,rt.sf);gl.viewport(0,0,2048,2048);gl.clear(gl.DEPTH_BUFFER_BIT);gl.useProgram(P.sh.p);gl.uniformMatrix4fv(P.sh.u.vp,false,sm);for(let i=0;i<4;i++)draw(i);
+ const e=[cam[0],cam[1],cam[2]],f=[cam[3],cam[4],cam[5]],v=view(e,f,[cam[8],cam[9],cam[10]]),fy=Math.tan(.62),fx=fy*W/H,n=.06,fr=420;
+ VP=mul(new Float32Array([1/fx,0,0,0,0,1/fy,0,0,0,0,-(fr+n)/(fr-n),-1,0,0,-2*fr*n/(fr-n),0]),v.m);
+ gl.bindFramebuffer(gl.FRAMEBUFFER,rt.ms);gl.viewport(0,0,W,H);gl.clear(gl.DEPTH_BUFFER_BIT);
+ gl.useProgram(P.main.p);let u=P.main.u;gl.uniformMatrix4fv(u.vp,false,VP);gl.uniformMatrix4fv(u.sm,false,sm);gl.uniform3fv(u.eye,e);gl.uniform3fv(u.fwd,f);gl.uniform3fv(u.b0,s.buoys[0]);gl.uniform3fv(u.b1,s.buoys[1]);gl.uniform1f(u.play,play?1:0);gl.uniform1i(u.sh,0);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,rt.st);
+ gl.uniform1i(u.mode,0);for(let i=0;i<4;i++)draw(i);draw(8);
+ // sky last, only where nothing was drawn
+ gl.depthMask(false);gl.depthFunc(gl.LEQUAL);gl.bindVertexArray(rt.quad);gl.useProgram(P.sky.p);u=P.sky.u;gl.uniform3fv(u.fwd,f);gl.uniform3fv(u.rt,v.r);gl.uniform3fv(u.up,v.u);gl.uniform2f(u.fov,fx,fy);gl.drawArrays(gl.TRIANGLES,0,3);gl.useProgram(P.main.p);u=P.main.u;
+ gl.enable(gl.BLEND);gl.depthMask(false);gl.enable(gl.CULL_FACE);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.uniform1i(u.mode,2);draw(4);draw(5);
+ gl.blendFunc(gl.ONE,gl.ONE);gl.uniform1i(u.mode,1);draw(6);draw(7);gl.disable(gl.CULL_FACE);gl.disable(gl.BLEND);gl.disable(gl.DEPTH_TEST);
+ gl.bindFramebuffer(gl.READ_FRAMEBUFFER,rt.ms);gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,rt.col.f);gl.blitFramebuffer(0,0,W,H,0,0,W,H,gl.COLOR_BUFFER_BIT,gl.NEAREST);
+ gl.bindVertexArray(rt.quad);const pass=(p,src,dst,set)=>{gl.bindFramebuffer(gl.FRAMEBUFFER,dst?dst.f:null);gl.viewport(0,0,dst?dst.w:W,dst?dst.h:H);gl.useProgram(p.p);gl.bindTexture(gl.TEXTURE_2D,src.t);gl.uniform1i(p.u.t,0);set&&set(p.u);gl.drawArrays(gl.TRIANGLES,0,3)};
+ pass(P.brt,rt.col,rt.a);for(const k of[1,2.2]){pass(P.blr,rt.a,rt.b,u=>gl.uniform2f(u.d,k/rt.a.w,0));pass(P.blr,rt.b,rt.a,u=>gl.uniform2f(u.d,0,k/rt.a.h))}
+ gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,rt.a.t);gl.activeTexture(gl.TEXTURE0);pass(P.fin,rt.col,null,u=>{gl.uniform1i(u.b,1);gl.uniform1f(u.tm,tm%10)});
+ gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,null);gl.activeTexture(gl.TEXTURE0);
+}
+
+/* ---------- sound, made live ---------- */
+const snd={ac:null,
+ on(){if(this.ac){this.ac.resume();return}try{const a=this.ac=new AudioContext(),g=this.out=a.createGain();g.gain.value=cfg.v;const c=a.createDynamicsCompressor();g.connect(c).connect(a.destination);
+  const b=this.nb=a.createBuffer(1,a.sampleRate*2,a.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+  const pad=a.createGain();pad.gain.value=.05;const lp=a.createBiquadFilter();lp.frequency.value=420;pad.connect(g);lp.connect(pad);for(const[f,t]of[[55,-4],[82.4,5],[110,3],[164.8,-6]]){const o=a.createOscillator();o.type='sawtooth';o.frequency.value=f;o.detune.value=t;const m=a.createGain(),l=a.createOscillator(),lg=a.createGain();m.gain.value=.3;l.frequency.value=.03+f/3000;lg.gain.value=.25;l.connect(lg).connect(m.gain);o.connect(m).connect(lp);o.start();l.start()}
+  const lz=this.lz=a.createGain();lz.gain.value=0;const lf=a.createBiquadFilter();lf.type='bandpass';lf.frequency.value=1300;lf.Q.value=1.2;for(const f of[98,147.5,392]){const o=a.createOscillator();o.type='sawtooth';o.frequency.value=f;o.connect(lf);o.start()}lf.connect(lz).connect(g);
+  const th=this.th=a.createGain();th.gain.value=0;const n=a.createBufferSource();n.buffer=b;n.loop=true;const tf=a.createBiquadFilter();tf.type='lowpass';tf.frequency.value=380;n.connect(tf).connect(th).connect(g);n.start()}catch{this.ac=null}},
+ tone(f,t,d,v,type='sine',to){const a=this.ac,o=a.createOscillator(),g=a.createGain(),n=a.currentTime+t;o.type=type;o.frequency.setValueAtTime(f,n);if(to)o.frequency.exponentialRampToValueAtTime(to,n+d);g.gain.setValueAtTime(0,n);g.gain.linearRampToValueAtTime(v,n+.008);g.gain.exponentialRampToValueAtTime(.0005,n+d);o.connect(g).connect(this.out);o.start(n);o.stop(n+d+.05)},
+ hiss(d,v,f,type='lowpass',to){const a=this.ac,s=a.createBufferSource(),g=a.createGain(),b=a.createBiquadFilter(),n=a.currentTime;s.buffer=this.nb;b.type=type;b.frequency.setValueAtTime(f,n);if(to)b.frequency.exponentialRampToValueAtTime(to,n+d);g.gain.setValueAtTime(v,n);g.gain.exponentialRampToValueAtTime(.0005,n+d);s.connect(b).connect(g).connect(this.out);s.start(n,Math.random());s.stop(n+d)},
+ play(e){if(!this.ac||cfg.v<=0)return;const T=(...a)=>this.tone(...a),Z=(...a)=>this.hiss(...a);({cut(){T(1250,0,.07,.05,'triangle',800);Z(.45,.07,5200,'highpass')},slice(){T(310,0,.9,.09,'sine',270);T(742,0,.6,.04,'sine',700);Z(.8,.08,4800,'highpass')},pay(){T(523,0,.16,.12);T(659,.07,.16,.12);T(988,.14,.4,.12)},deny(){T(170,0,.18,.16,'square',120)},click(){T(700,0,.05,.1,'square')},tether(){T(300,0,.1,.12,'square',620);T(900,.07,.12,.08)},grab(){T(240,0,.12,.14,'sine',480)},push(){Z(.35,.4,500);T(90,0,.3,.3,'sine',40)},boom(){Z(1.8,1,900,'lowpass',60);T(70,0,1.3,.7,'sine',24)},zap(){Z(.15,.3,4500,'bandpass');T(1500,0,.12,.09,'sawtooth',160)},arc(){T(90,0,.5,.12,'sawtooth',420)},vent(){Z(1.3,.4,2600,'highpass')},valve(){T(330,0,.1,.12,'square',200);T(150,.1,.2,.18,'square',90)},air(){T(440,0,.2,.05,'sine',560)},low(){T(880,0,.1,.12);T(880,.16,.1,.12)},alarm(){T(620,0,.2,.1,'square',440)},bump(){T(80,0,.2,.45,'sine',40)},clank(){T(150+Math.random()*90,0,.25,.1,'triangle',80)},order(){[523,784,1047].forEach((f,i)=>T(f,i*.09,.4,.12))},buy(){T(392,0,.12,.13);T(587,.09,.3,.13)},win(){[392,494,587,784,988].forEach((f,i)=>T(f,i*.11,.6,.12))},fail(){[330,262,196].forEach((f,i)=>T(f,i*.2,.5,.13,'triangle'))}})[e]?.()},
+ live(l,t){if(!this.ac)return;const n=this.ac.currentTime;this.lz.gain.setTargetAtTime(l?.075:0,n,.04);this.th.gain.setTargetAtTime(t?.3:0,n,.07)}};
+
+/* ---------- game shell ---------- */
+const cfg={s:+store.get('lw-sens',1),v:+store.get('lw-vol',.6),q:+store.get('lw-qual',1)};
+if(new URLSearchParams(location.search).has('mute'))cfg.v=0;
+let X,INFO,S,sel=0,playing=false,paused=false,everLocked=false,noLock=false,lastSave='',shownDone=false;
+const dec=new TextDecoder(),json=()=>JSON.parse(dec.decode(new Uint8Array(X.memory.buffer,X.json_ptr(),X.json_len())));
+const lampsOf=p=>[50,75,95].filter(x=>p>=x).length,lampHtml=p=>`<span class="lamps" role="img" aria-label="${lampsOf(p)} of 3 lamps">${[0,1,2].map(i=>`<i class="${i<lampsOf(p)?'on':''}"></i>`).join('')}</span>`;
+const UPS=[['Cutter','Burns seams and plates faster'],['Grapple','Moves heavier pieces'],['Tethers','More at once, with a stronger pull'],['Air tank','Longer between refills'],['Thrusters','Quicker and faster flight'],['Suit','Takes less damage']];
+const open=i=>i===0||S.best[i-1]>=50,fmt=n=>n.toLocaleString('en-US');
+function hangar(){
+ $('money').textContent=fmt(S.money);
+ $('berths').innerHTML=INFO.ships.map((s,i)=>`<button class="berth" data-i="${i}" aria-pressed="${i===sel}" ${open(i)?'':'disabled'}><b>${s.name}</b>${open(i)?lampHtml(S.best[i]):''}<small>${open(i)?s.kind:`Light one lamp on ${INFO.ships[i-1].name} to unlock`}</small><small class="num">${open(i)?fmt(s.worth):''}</small></button>`).join('');
+ const s=INFO.ships[sel],all=S.best.every(b=>b>=50);
+ $('detail').innerHTML=`<h2>${s.name}</h2><p>${s.blurb}</p><p class="warn">${s.warn}</p><p class="num">${s.parts} parts, worth ${fmt(s.worth)} marks. Best salvage: ${S.best[sel]}%.</p><p>Work orders:</p>${S.jobs.map(j=>`<div class="row"><span>${j[0]}</span><span class="num k1">+${fmt(j[3])}</span></div>`).join('')}${all?'<p>All five lamps are lit. The lighthouse is working again.</p>':''}<button class="go" id="go">Start shift</button>`;
+ $('ups').innerHTML=UPS.map((u,i)=>{const l=S.up[i],c=INFO.costs[i][l];return `<button class="up" data-u="${i}" ${l>3||c>S.money?'disabled':''}><span>${u[0]}<span class="pips" role="img" aria-label="Level ${l} of 4">${[0,1,2,3].map(k=>`<i class="${k<l?'on':''}"></i>`).join('')}</span></span><small>${u[1]}</small><span class="cost num">${l>3?'Full':fmt(c)}</span></button>`}).join('');
+}
+function toHangar(){playing=false;paused=false;shownDone=false;X.menu(sel);step(0);show('hangar',1);show('hud',0);show('pause',0);show('done',0);hangar()}
+function begin(i){snd.on();sel=i;X.start(i);playing=true;shownDone=false;$('log').innerHTML='';show('hangar',0);show('done',0);show('hud',1);capture()}
+function capture(){setPause(false);if(noLock||document.pointerLockElement)return;try{const r=cv.requestPointerLock();r&&r.catch&&r.catch(lockFail)}catch{lockFail()}}
+function lockFail(){if(everLocked){setPause(true);$('ptitle').textContent='Paused. Press Resume again in a second'}else noLock=true}
+function setPause(p){paused=p;X.release_all();show('pause',p);$('endshift').classList.toggle('hide',!playing);$('wipe').classList.toggle('hide',playing);$('resume').textContent=playing?'Resume':'Close';$('ptitle').textContent=playing?'Paused':'Controls and settings'}
+document.addEventListener('pointerlockchange',()=>{if(document.pointerLockElement){everLocked=true;noLock=false;if(paused)setPause(false)}else if(playing&&S.phase===1&&!noLock)setPause(true)});
+document.addEventListener('pointerlockerror',lockFail);
+$('berths').onclick=e=>{const b=e.target.closest('[data-i]');if(b&&!b.disabled){sel=+b.dataset.i;X.menu(sel);step(0);hangar();$('berths').children[sel].focus()}};
+$('detail').onclick=e=>{if(e.target.id==='go')begin(sel)};
+$('ups').onclick=e=>{const b=e.target.closest('[data-u]');if(b&&X.buy(+b.dataset.u)){snd.on();step(0);hangar();$('ups').children[+b.dataset.u].focus()}};
+$('opt').onclick=()=>setPause(true);
+$('resume').onclick=()=>playing?capture():setPause(false);
+$('endshift').onclick=()=>{X.finish();setPause(false)};
+let sure=0;$('wipe').onclick=e=>{if(Date.now()-sure>4000){sure=Date.now();e.target.textContent='Press again to erase everything';return}store.set('lw-save','0,0,0,0,0,0,0,0,0,0,0,0');loadSave();sel=0;sure=0;e.target.textContent='Erase progress';toHangar()};
+for(const[id,k,n]of[['sens','s','lw-sens'],['vol','v','lw-vol'],['qual','q','lw-qual']]){$(id).value=cfg[k];$(id).oninput=e=>{cfg[k]=+e.target.value;store.set(n,cfg[k]);if(k==='v'&&snd.out)snd.out.gain.value=cfg.v}}
+const KEYS={KeyW:0,KeyS:1,KeyA:2,KeyD:3,Space:4,KeyC:5,ShiftLeft:6,ShiftRight:6,KeyF:10,KeyG:11,KeyZ:16,KeyX:17,KeyQ:12,KeyE:13,KeyV:15},held=new Set(),keyEls=document.querySelectorAll('#keys [data-k]');
+let showKeys=store.get('lw-keys','1')==='1';
+addEventListener('keydown',e=>{if(!playing||paused||S.phase!==1||e.ctrlKey||e.metaKey||e.altKey)return;if(e.code==='Escape'&&noLock){setPause(true);return}if(e.code==='KeyH'&&!e.repeat){showKeys=!showKeys;store.set('lw-keys',showKeys?'1':'0');return}if(e.code in KEYS||e.code.startsWith('Arrow')){e.preventDefault();if(!e.repeat){held.add(e.code);if(e.code in KEYS)X.key(KEYS[e.code],1)}}});
+addEventListener('keyup',e=>{held.delete(e.code);if(X&&e.code in KEYS)X.key(KEYS[e.code],0)});
+addEventListener('blur',()=>{held.clear();if(X){X.release_all();if(playing&&S.phase===1)setPause(true)}});
+cv.addEventListener('mousedown',e=>{if(!playing||paused)return;snd.on();e.preventDefault();held.add('M'+e.button);X.key(e.button===2?8:e.button===0?7:99,1)});
+addEventListener('mouseup',e=>{held.delete('M'+e.button);if(X)X.key(e.button===2?8:e.button===0?7:99,0)});
+addEventListener('mousemove',e=>{if(playing&&!paused&&(document.pointerLockElement||noLock))X.look(Math.max(-150,Math.min(150,e.movementX))*.0021*cfg.s,Math.max(-150,Math.min(150,e.movementY))*.0021*cfg.s)});
+addEventListener('wheel',e=>{if(playing&&!paused)X.wheel(-Math.sign(e.deltaY)*.8)},{passive:true});
+addEventListener('contextmenu',e=>{if(playing)e.preventDefault()});
+
+const TUT=['','Fly with W A S D. You keep drifting, so hold Shift to brake. Z and X roll.','Mint blocks are seams. Aim at one within range and hold left click to burn it.','Burn every seam on a piece to free it. Then hold right click to grab it.','Press F on the loose piece, then F on the bay it belongs to. Press V to see which bay each part needs.','The tether is hauling it in. Clear anything in its way.','Paid. Big plates can be cut smaller: hold left click and sweep slowly across the plate, edge to edge.','Pieces still joined to the wrong kind of part lose that part\'s value, so separate them first. Air refills at the blue buoys.'];
+let tutAt=0,tutN=-1;
+function hud(s,now){
+ const ship=INFO.ships[s.ship],A=s.aim;
+ $('nm').textContent=ship.name;$('pb').style.width=s.pct+'%';$('pc').innerHTML=s.pct+'% salvaged';$('ern').textContent=`+${fmt(s.paid)} marks`;
+ const hz=[];if(s.haz[0])hz.push('Cabin holds air');if(s.haz[1])hz.push('Fuel line open');if(s.haz[2])hz.push(s.arc?'Coils arcing':'Coils live');if(s.loose)hz.push(`Ember heat ${Math.round(s.core*100)}%`);$('hz').innerHTML=hz.map(h=>`<div class="${h.includes('arcing')||h.includes('Ember')?'k2':'k1'}">${h}</div>`).join('');
+ {const j=s.jobs.map(([t,a,n,p])=>`<div class="${a>=n?'k3':''}"><span>${t}</span><span class="num">${a>=n?'Done':n>1?a+' of '+n:'+'+fmt(p)}</span></div>`).join('');if($('jobs').innerHTML!==j)$('jobs').innerHTML=j}
+ $('at').textContent=`${Math.floor(s.air/60)}:${String(Math.floor(s.air%60)).padStart(2,'0')}`;$('ab').style.width=s.air/s.airMax*100+'%';$('ab').style.background=s.air<30?'#ff8066':'var(--shop)';$('at').className=s.air<30?'num k2':'num';
+ $('st').textContent=Math.ceil(s.suit)+'%';$('sb').style.width=s.suit+'%';$('sb').style.background=s.suit<35?'#ff8066':'var(--mint)';
+ $('ring').setAttribute('stroke-dasharray',`${Math.min(1,s.prog||0)*125.7} 200`);
+ let h='';if(A){if(A.kind==='seam')h=`<b>Seam</b><div>${A.name}</div><div class="${A.far?'k1':'k3'}">${A.far?'Too far to cut':'Hold left click to burn'}</div>`;
+  else if(A.kind==='bay')h=`<b>${icon(A.bay)} ${BAYS[A.bay][0]}</b><div>${s.pending?'Press F to tether here':['Hull and plates','Machinery','Cargo, glass and living things'][A.bay]}</div>`;
+  else h=`<b>${A.name}</b><div>${icon(A.bay,15)} ${BAYS[A.bay][0]} <span class="num">&nbsp;${fmt(A.value)} marks &nbsp;${fmt(A.mass)} kg</span></div>${A.mixed?'<div class="k1">Joined to parts for another bay</div>':A.loose?'<div class="k3">Loose</div>':A.cut?'<div>Hold left click and sweep to cut a line</div>':''}`}
+ if(s.use)h+=`<div class="k3"><kbd>E</kbd> ${s.use}</div>`;$('aim').innerHTML=h;
+ $('stat').innerHTML=`${s.pending?'<span class="k1">Tether ready: aim at a bay, press F</span><br>':''}Tethers ${s.tethers[0]} of ${s.tethers[1]}${showKeys?'':' &nbsp;<kbd>H</kbd> controls'}`;show('keys',showKeys);
+ for(const k of keyEls)k.classList.toggle('on',held.has(k.dataset.k)||(k.dataset.k==='ShiftLeft'&&held.has('ShiftRight')));
+ if(s.tut!==tutN){tutN=s.tut;tutAt=now}const tip=s.ship===0&&s.tut&&!(s.tut===7&&now-tutAt>14000)?TUT[s.tut]:'';show('tip',!!tip);if($('tip').textContent!==tip)$('tip').textContent=tip;
+ const pts=[...s.bays.map((p,i)=>[p,icon(i,20)+BAYS[i][0]]),...s.buoys.map(p=>[p,'<svg width="14" height="14" viewBox="-7 -7 14 14"><circle r="5" fill="none" stroke="#a9e4ff" stroke-width="2.5"/></svg>Air'])];
+ const m=$('marks');if(m.children.length!==pts.length)m.innerHTML=pts.map(()=>'<div class="mark"></div>').join('');
+ pts.forEach(([p,t],i)=>{const el=m.children[i],w=VP[3]*p[0]+VP[7]*p[1]+VP[11]*p[2]+VP[15];let x=(VP[0]*p[0]+VP[4]*p[1]+VP[8]*p[2]+VP[12])/Math.abs(w),y=(VP[1]*p[0]+VP[5]*p[1]+VP[9]*p[2]+VP[13])/Math.abs(w);const off=w<0||Math.abs(x)>.93||Math.abs(y)>.9;if(off){const k=Math.max(Math.abs(x)/.94,Math.abs(y)/.86,.001);x/=k;y/=k}
+  if(i>2&&off&&s.air>60){el.style.opacity=0;return}el.style.opacity=off?.75:1;if(!el.firstChild)el.innerHTML=t;el.style.transform=`translate(${(x*.5+.5)*innerWidth}px,${(-y*.5+.5)*innerHeight}px) translate(-50%,-50%)`});
+}
+function log(t,k){const d=document.createElement('div');d.className='k'+k;d.textContent=t;$('log').prepend(d);while($('log').children.length>6)$('log').lastChild.remove();setTimeout(()=>d.style.opacity=0,5200);setTimeout(()=>d.remove(),5900)}
+function finished(s){
+ const n=INFO.ships[s.ship],nx=INFO.ships[s.ship+1],opened=nx&&s.old<50&&s.best[s.ship]>=50,last=s.ship===4&&s.old<50&&s.best[4]>=50;
+ $('donecard').innerHTML=`<h2>${s.towed?'Towed home':s.pct>=95?`${n.name} is stripped clean`:'Shift over'}</h2>${s.towed?`<p>${s.towed}</p>`:''}<p style="margin:12px 0">${lampHtml(s.pct)}</p><div class="tot"><span>Salvaged</span><b class="num">${s.pct}%</b></div><div class="tot"><span>Earned</span><b class="num">${fmt(s.paid)}</b></div>${s.lost?`<div class="tot"><span>Lost</span><b class="num">${fmt(s.lost)}</b></div>`:''}${s.fee?`<div class="tot"><span>Towing fee</span><b class="num">-${fmt(s.fee)}</b></div>`:''}<div class="tot"><span>Marks</span><b class="num">${fmt(s.money)}</b></div>${opened?`<p style="margin-top:14px" class="k3">A lamp is lit on the lighthouse. ${nx.name} is ready for you.</p>`:last?'<p style="margin-top:14px" class="k3">The last lamp is lit. The lighthouse turns again, and ships can find their way home.</p>':s.best[s.ship]<50?'<p style="margin-top:14px">Salvage 50% to light a lamp and unlock the next ship.</p>':''}<div class="foot"><button class="go" id="back">Back to the yard</button><button class="quiet" id="again">Same ship again</button></div>`;
+ show('done',1);show('hud',0);if(document.pointerLockElement)document.exitPointerLock();$('back').onclick=()=>{if(opened)sel=s.ship+1;toHangar()};$('again').onclick=()=>begin(s.ship);$('back').focus()}
+function step(dt){X.tick(dt,paused?1:0);S=json();if(S.save!==lastSave){lastSave=S.save;store.set('lw-save',S.save)}for(const e of S.ev)snd.play(e);for(const[t,k]of S.msgs)log(t,k);return S}
+function loadSave(){const b=new TextEncoder().encode(store.get('lw-save',''));new Uint8Array(X.memory.buffer,X.in_ptr(),256).set(b.slice(0,256));X.load_save(b.length)}
+let last=0,slow=0;
+function frame(now){
+ requestAnimationFrame(frame);const raw=now-last,dt=Math.min(.1,raw/1000);last=now;
+ // drop the resolution on machines that can't keep up
+ if(raw<120&&document.hasFocus()){slow=raw>24?slow+1:Math.max(0,slow-1);if(slow>50&&auto>.5){auto-=.15;slow=-60}}
+ if(playing&&!paused){const k=1.7*dt*cfg.s,a=c=>held.has(c)?1:0;const x=a('ArrowRight')-a('ArrowLeft'),y=a('ArrowDown')-a('ArrowUp');if(x||y)X.look(x*k,y*k)}
+ const s=step(dt),cam=new Float32Array(X.memory.buffer,X.cam_ptr(),12).slice();
+ render(cam,s,s.phase===1,now/1000);
+ if(s.phase===1){hud(s,now);$('vig').style.opacity=cam[6]*.6}else if(s.phase===2&&!shownDone){shownDone=true;finished(s)}
+ snd.live(s.laser&&!paused,playing&&!paused&&s.phase===1&&['KeyW','KeyA','KeyS','KeyD','Space','KeyC'].some(k=>held.has(k)));
+}
+(async()=>{
+ if(!gl)return fail('This browser has no WebGL 2. Try a current version of Chrome, Edge or Firefox.');
+ try{glInit();const bin=Uint8Array.from(atob(WASM_B64),c=>c.charCodeAt(0));X=(await WebAssembly.instantiate(bin,{})).instance.exports;X.init();X.info();INFO=json();loadSave();step(0);while(sel<4&&S.best[sel]>=50)sel++;toHangar();requestAnimationFrame(t=>{last=t;frame(t)})}
+ catch(e){console.error(e);fail('Something went wrong while loading: '+e.message)}
+})();
+cv.addEventListener('webglcontextlost',e=>{e.preventDefault();fail('The graphics card stopped responding. Reload the page to carry on. Your progress is saved.')});
+</script>
+</body>
+</html>
