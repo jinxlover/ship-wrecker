@@ -337,14 +337,14 @@ impl Game {
         let i = self.aim.part?;
         let p = &self.parts[i];
         if self.aim.t > 6.0 || !p.alive { return None; }
-        let name = |r: u8| if r == NOROOM { "space, 0 kPa".to_string() } else { let r = &self.rooms[r as usize]; format!("{}, {:.0} kPa", r.name, r.p * KPA) };
+        let name = |r: u8| if r == NOROOM { "Open the outer door".to_string() } else { let r = &self.rooms[r as usize]; format!("Open the door to the {}, {:.0} kPa", r.name, r.p * KPA) };
         let t = match p.role {
             Role::AirValve if p.rooms[0] != NOROOM && self.rooms[p.rooms[0] as usize].p > 0.0 && !self.venting[p.rooms[0] as usize] => format!("Vent the {}", self.rooms[p.rooms[0] as usize].name),
             Role::Door if !self.loose(i) => if p.on { "Close the door".into() } else {
                 // name the side the player is not on
                 let near = self.room_at(self.eye).map_or(NOROOM, |r| r as u8);
                 let far = if p.rooms[0] == near { p.rooms[1] } else { p.rooms[0] };
-                if p.rooms == [NOROOM; 2] { "Open the door".into() } else { format!("Open the door to the {}", name(far)) }
+                if p.rooms == [NOROOM; 2] { "Open the door".into() } else { name(far) }
             },
             Role::FuelValve => if p.on { "Close the fuel valve".into() } else { "Open the fuel valve".into() },
             Role::Purge if self.purge <= 0.0 && self.parts.iter().any(|q| q.alive && q.role == Role::FuelLine && q.content > 0.05) => "Purge the fuel lines".into(),

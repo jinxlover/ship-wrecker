@@ -42,6 +42,13 @@ const fit = {
   box(g, r, t) { const w = r.r(.1, .16), l = r.r(.13, .22); g.set(M.PAINT, r() < .4 ? C.yellow : shade(t, .8), .7).with([0, .055, 0], null, () => g.box([w, .055, l], .014)); g.detail(() => { g.set(M.RUBBER, C.black, .4).tube([[0, .06, l], [0, .06, l + .08], [.05, .012, l + .12], [.05, .012, l + .3]], .014, 6); g.set(M.STEEL, C.steel); for (const x of [-1, 1]) for (const z of [-1, 1]) g.bolt([x * w * .75, .11, z * l * .8], Y, .01) }); return [w + .06, l + .32] },
   tie(g) { g.set(M.STEEL, C.steel, .8).with([0, .006, 0], null, () => g.box([.09, .008, .07], .004)); g.detail(() => g.tube([[-.05, .01, 0], [-.05, .08, 0], [.05, .08, 0], [.05, .01, 0]], .014, 6, .04)); return [.12, .1] },
 };
+/** What the inside of a hull panel is covered with. Each ship has its own, and the liner changes from room to room. */
+function lining(p, ctx, r) {
+  const foil = [M.FOIL, r() < .6 ? C.foil : C.silver, .5, 0, .8], z = ctx.home(p)[2];
+  if (ctx.which === 1) return [M.CLOTH, r() < .25 ? srgb(0x8f5a34) : srgb(0xb7ab90), .5, 0, .85];
+  if (ctx.which === 3) return z > 3 ? foil : [M.PAINT, r() < .2 ? srgb(0x8b97a3) : srgb(0xc4c6c2), .28, F.RIVET | F.LINES, .85];
+  if (ctx.which === 4) return z < -7 ? [M.WOOD, r() < .5 ? srgb(0x4a2f1e) : srgb(0x57361f), .2, 0, .85] : z < -1.5 ? [M.CLOTH, r() < .5 ? srgb(0x6b2f2a) : srgb(0x5d3a34), .4, 0, .85] : z < 4 ? [M.PAINT, srgb(0x8d8672), .55, F.LINES, .85] : [M.FOIL, r() < .7 ? srgb(0xb0763f) : srgb(0x6d6660), .5, 0, .8];
+  return foil }
 /** A hull panel: outer skin, edge rails, stringers and lining. Cut sides are left open so the inside shows. */
 function skin(g, p, ctx) {
   const q = P(p.prims[0]), h = q.h, e = q.form === 1 ? q.e : [-h[0], h[0], -h[0], h[0]], t = .032, o = ctx.origin(p), oh = o.h, oe = o.e, r = rng(p.src * 31 + 5), cut = b => p.burnt >> b & 1, hot = [M.CUT, C.steel, 1, 0];
@@ -56,7 +63,7 @@ function skin(g, p, ctx) {
   for (let i = 1; i < n; i++) { const x = -ow + i * ow * 2 / n - p.tex[0]; let a = z0, b = z1; const s = 24; while (a < b && (x < LEFT(e, h, a) + .06 || x > RIGHT(e, h, a) - .06)) a += (z1 - z0) / s; while (b > a && (x < LEFT(e, h, b) + .06 || x > RIGHT(e, h, b) - .06)) b -= (z1 - z0) / s; if (b - a > .12) at.push([x, a, b]) }
   for (const [x, a, b] of at) { g.set(M.PAINT, prim, .6, 0, .9); g.span([x - .008, y0 + .012, a], [x + .008, y1, b], .003); g.span([x - .03, y0, a], [x + .03, y0 + .012, b], .004) }
   const m = Math.max(1, Math.round(oh[2] * 2 / 1.25)); for (let i = 1; i < m; i++) { const z = -oh[2] + i * oh[2] * 2 / m - p.tex[2]; if (z < z0 + .08 || z > z1 - .08) continue; g.span([LEFT(e, h, z) + .03, y0 + .03, z - .009], [RIGHT(e, h, z) - .03, y1, z + .009], .003); g.detail(() => g.span([LEFT(e, h, z) + .03, y0 + .02, z - .03], [RIGHT(e, h, z) - .03, y0 + .032, z + .03], .003)) }
-  g.set(M.FOIL, r() < .6 ? C.foil : C.silver, .5, 0, .8); const yf = y1 - .035; g.quad([e[0] + .03, yf, z0 + .03], [e[1] - .03, yf, z0 + .03], [e[3] - .03, yf, z1 - .03], [e[2] + .03, yf, z1 - .03], true);
+  g.set(...lining(p, ctx, r)); const yf = y1 - .035; g.quad([e[0] + .03, yf, z0 + .03], [e[1] - .03, yf, z0 + .03], [e[3] - .03, yf, z1 - .03], [e[2] + .03, yf, z1 - .03], true);
   // outside fittings, only where the whole of one fits on this piece
   const room = (x, z, w, l) => { for (const a of [-1, 1]) for (const b of [-1, 1]) { const X0 = x + a * w, Z0 = z + b * l; if (Z0 < z0 + .1 || Z0 > z1 - .1 || X0 < LEFT(e, h, Z0) + .1 || X0 > RIGHT(e, h, Z0) - .1) return false } return true }, used = [];
   const clear = (x, z, w, l) => { const ox = x + p.tex[0], oz = z + p.tex[2]; if (Math.abs(ox) < .55 + w && Math.abs(oz) > oh[2] - .55 - l) return false; return used.every(u => Math.abs(u[0] - ox) > u[2] + w + .06 || Math.abs(u[1] - oz) > u[3] + l + .06) };

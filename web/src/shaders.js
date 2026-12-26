@@ -172,7 +172,7 @@ void main(){
  o=vec4(min(col,vec3(120.)),alpha);
 #ifdef CLEAR
  // glass: grime, scratches, a bright rim and the sky in it
- vec4 g=texture(texA,vec3(vU*.35+seed,3.));float dirt=sat(g.r*.35+g.b*.4+smoothstep(.16,.0,e)*.35)*.55;float fr=.04+.96*pow(1.-nv,5.);vec3 c=textureLod(env,R,1.).rgb*1.4*fr*max(vis,.25)+brdf(N,V,SUN,vec3(0),vec3(.05),.12)*SUNCOL*sunlit(vW,G);c+=vec3(.20,.19,.17)*dirt*(amb*vis*2.+bou+SUNCOL*sat(abs(dot(N,SUN)))*sunlit(vW,G)*.3);if(lampC.w>0.){float kk=cone(vW,l)*lampsh(vW,G);c+=(vec3(.2)*dirt*.3+brdf(N,V,l,vec3(0),vec3(.05),.15))*lampC.rgb*lampC.w*kk;}
+ vec4 g=texture(texA,vec3(vU*.35+seed,3.));float dirt=sat(g.r*.35+g.b*.4+smoothstep(.16,.0,e)*.35)*.55;dirt=.05+.5*smoothstep(.24,.5,dirt);float fr=.04+.96*pow(1.-nv,5.);vec3 c=textureLod(env,R,1.).rgb*1.4*fr*max(vis,.25)+brdf(N,V,SUN,vec3(0),vec3(.05),.12)*SUNCOL*sunlit(vW,G);c+=vec3(.20,.19,.17)*dirt*(amb*vis*2.+bou+SUNCOL*sat(abs(dot(N,SUN)))*sunlit(vW,G)*.3);if(lampC.w>0.){float kk=cone(vW,l)*lampsh(vW,G);c+=(vec3(.2)*dirt*.3+brdf(N,V,l,vec3(0),vec3(.05),.15))*lampC.rgb*lampC.w*kk;}
  if(st.w>-.5){c+=vec3(.08,.6,.78)*.15;}o=vec4(c,sat(dirt*.8+fr*.6+.10));
 #endif
 }`;
@@ -195,8 +195,8 @@ void main(){float z=texelFetch(pre,ivec2(gl_FragCoord.xy),0).w;vec4 q=ivp*vec4(u
  for(int i=0;i<FS;i++){float t=mx*pow((float(i)+j)/float(FS),1.6),st=t-pv;pv=t;vec3 p=eye+d*t;vec3 c=(p-volLo)*volInv;float den=.0016;if(all(greaterThan(c,vec3(0)))&&all(lessThan(c,vec3(1)))){vec4 a=texture(volA,c);float v=texture(volB,c).a;if(a.a>.05){float cl=sat(1.-v/a.a*1.15);den+=haze.x*cl*cl*(.35+1.3*ns(p*.9+vec3(time*.05,0,time*.03)));}}
   float k=0.;vec3 l;if(lampC.w>0.){k=cone(p,l);if(k>0.0005){k*=lampsh(p,vec3(0));float cl=dot(d,-l)*-1.;}}vec3 e=lampC.rgb*lampC.w*k*.10;vec3 w=(sm[1]*vec4(p,1.)).xyz*.5+.5;float su=1.;if(all(lessThan(abs(w.xy-.5),vec2(.49))))su=texture(sunMap,vec4(w.xy,1.,w.z-.0008));e+=SUNCOL*su*ps*(den>.003?1.:.0);
   for(int n=0;n<ln&&n<4;n++){vec3 b=min(p-lo[n].xyz,hi[n].xyz-p);if(min(b.x,min(b.y,b.z))<0.)continue;vec3 r=lp[n].xyz-p;float d2=dot(r,r);if(d2<lp[n].w*lp[n].w)e+=lc[n].rgb*.05/(d2+.3);}
-  s+=e*den*st;}
- o=vec4(s,1.);}`;
+  s+=e*den*st*exp(-t*.14);}
+ s*=.42;s/=1.+5.*max(s.r,max(s.g,s.b));o=vec4(s,1.);}`;
 export const fogUpF = HEAD + `in vec2 uv;uniform sampler2D src,pre;out vec4 o;void main(){vec2 s=1./vec2(textureSize(src,0));float z=texture(pre,uv).w;vec3 c=vec3(0);float w=1e-4;for(int y=-2;y<=1;y++)for(int x=-2;x<=1;x++){vec2 u=uv+(vec2(x,y)+.5)*s;float k=1./(1.+8.*abs(texture(pre,u).w-z)/(abs(z)+.1));c+=texture(src,u).rgb*k;w+=k;}o=vec4(c/w,0.);}`;
 
 // ---- sparks, smoke, beams: one buffer of stretched cards. a = 0 adds light, a = 1 covers ----

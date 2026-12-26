@@ -77,6 +77,10 @@ pub fn build(mut b: Builder) -> Ship {
         b.join(d, fb, v(-1.3, -1.9, z1 - 0.7));
         deck.push(d);
     }
+    // the after deck hangs from the last frame alone, clear of the rising belly
+    let d = b.bx("After deck", Style::Deck, Bay::Press, Mat::Steel, grey, v(0.0, fl - 0.05, 11.2), v(1.6, 0.05, 1.55));
+    for x in [-1.2f32, 1.2] { b.join(d, f5, v(x, -1.9, 10.4)); }
+    deck.push(d);
     // stringers brace the widest side openings, and stop a loose plate falling in through its own hole
     for x in [-1.0f32, 1.0] { for (i, j, z0, z1) in [(0usize, 1usize, -16.87f32, -12.68f32), (4, 5, 4.1, 9.33), (5, 6, 9.67, 15.37)] {
         let q = |k: usize, z: f32| v(x * (st[k].1 - 0.36), st[k].3 + 0.3, z);
@@ -335,6 +339,26 @@ pub fn build(mut b: Builder) -> Ship {
             let s = b.bx("Lounge seat", Style::Seat, Bay::Workshop, Mat::Dark, oxide, v(x * 1.15, fl + 0.45, z), v(0.32, 0.45, 0.34));
             b.join(s, deck[0], v(x * 0.4, fl + 0.3, z));
         }
+    }
+    // side cabinets forward of the tables, under the windows
+    for x in [-1.0f32, 1.0] {
+        let k = b.bx("Glass cabinet", Style::Locker, Bay::Vault, Mat::Wood, wood, v(x * 1.2, fl + 0.55, -11.95), v(0.5, 0.55, 0.32));
+        b.join(k, deck[0], v(x * 0.2, fl + 0.3, -11.95));
+    }
+    // ---- wheelhouse and promenade, up on the roof ----
+    let ry = 3.6 + 0.02;
+    let k = b.bx("Bridge console", Style::Console, Bay::Vault, Mat::Dark, black, v(0.0, ry + 0.55, -8.3), v(1.0, 0.5, 0.36));
+    b.join(k, top(1), v(1.4, ry + 0.2, -8.3));
+    let k = b.bx("Helm seat", Style::Seat, Bay::Workshop, Mat::Dark, oxide, v(0.0, ry + 0.5, -7.35), v(0.32, 0.45, 0.32));
+    b.join(k, top(1), v(0.8, ry + 0.2, -7.35));
+    for (z, s) in [(-3.0f32, 2usize), (0.2, 3), (3.0, 3)] {
+        let k = b.bx("Promenade bench", Style::Bunk, Bay::Workshop, Mat::Wood, green, v(0.75, ry + 0.27, z), v(0.36, 0.22, 0.85));
+        b.join(k, top(s), v(-0.2, ry + 0.2, z));
+    }
+    // ---- machinery at the after end of the ember hall ----
+    for x in [-1.0f32, 1.0] {
+        let k = b.bx("Heat exchanger", Style::Battery, Bay::Workshop, Mat::Dark, steel, v(x * 1.1, fl + 0.75, 11.6), v(0.4, 0.72, 0.85));
+        b.join(k, deck[4], v(x * 0.2, fl + 0.3, 11.6));
     }
     // ---- cabins ----
     for x in [-1.0f32, 1.0] {
