@@ -43,15 +43,7 @@ pub fn apply_save(g: &mut Game, s: &str) {
     for i in 0..6 { g.save.up[i] = n[1 + i].min(4) as u8; }
     for i in 0..5 { g.save.best[i] = n[7 + i].min(100) as u8; }
 }
-#[no_mangle] pub extern "C" fn key(k: u32, down: u32) {
-    with(|a| {
-        let d = down != 0;
-        let i = &mut a.g.input;
-        match k { 0 => i.f = d, 1 => i.b = d, 2 => i.l = d, 3 => i.r = d, 4 => i.up = d, 5 => i.down = d, 6 => i.brake = d, 16 => i.roll_l = d, 17 => i.roll_r = d, 7 => i.laser = d, 8 => i.grab = d, _ => {} }
-        if !d || a.g.phase != Phase::Play { return; }
-        match k { 10 => a.g.press_tether(), 11 => a.g.press_release(), 12 => a.g.press_push(), 13 => a.g.press_use(), 14 => a.g.turned = !a.g.turned, 15 => a.g.scan = !a.g.scan, _ => {} }
-    })
-}
+#[no_mangle] pub extern "C" fn key(k: u32, down: u32) { with(|a| a.g.key(k, down != 0)) }
 #[no_mangle] pub extern "C" fn release_all() { with(|a| a.g.input = Input::default()) }
 #[no_mangle] pub extern "C" fn look(dx: f32, dy: f32) {
     with(|a| if a.g.phase == Phase::Play { a.g.look(dx, dy); })

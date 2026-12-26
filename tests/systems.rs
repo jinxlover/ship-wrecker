@@ -1,0 +1,184 @@
+//! Air, fuel, power, the ember, and saves.
+mod common;
+use common::*;
+use ship_wrecker::{math::*, ships::*, sim::*, *};
+
+fn gas(g: &Game) -> f32 { g.rooms.iter().map(|r| r.p * r.vol()).sum() }
+/// Run on with the player parked out of the way.
+fn run(g: &mut Game, secs: f32) { for _ in 0..(secs * 60.0) as usize { g.eye = v(0.0, 70.0, 0.0); g.vel = ZERO; g.air = 100.0; g.step(); } }
+
+// ---- air ----
+#[test] fn sealed_rooms_hold_and_a_valve_empties_one_over_time() {
+    let mut g = fresh(1, 0);
+    let p0: Vec<f32> = g.rooms.iter().map(|r| r.p).collect();
+    assert!(p0.iter().filter(|&&p| p > 0.9).count() >= 2);
+    run(&mut g, 5.0);
+    assert!(g.rooms.iter().zip(&p0).all(|(r, p)| (r.p - p).abs() < 0.01), "a room leaks by itself");
+    let k = roles(&g, Role::AirValve)[0];
+    let r = g.parts[k].rooms[0] as usize;
+    use_part(&mut g, k);
+    run(&mut g, 0.5);
+    let half = g.rooms[r].p;
+    assert!(half > 0.4 && half < 0.95, "vents too fast or not at all: {half}");
+    run(&mut g, 8.0);
+    assert_eq!(g.rooms[r].p, 0.0);
+    assert!(g.suit > 99.0);
+}
+#[test] fn a_door_evens_out_two_rooms_and_keeps_the_gas() {
+    for s in [1, 3, 4] {
+        let mut g = fresh(s, 0);
+        let Some(d) = roles(&g, Role::Door).into_iter().find(|&d| g.parts[d].rooms.iter().all(|&r| r != NOROOM)) else { continue };
+        let (a, b) = (g.parts[d].rooms[0] as usize, g.parts[d].rooms[1] as usize);
+        g.rooms[a].p = 1.0; g.rooms[b].p = 0.0;
+        let others: Vec<usize> = roles(&g, Role::Door).into_iter().filter(|&x| x != d).collect();
+        for x in others { g.parts[x].on = false; g.parts[x].open = 0.0; }
+        let was = gas(&g);
+        g.parts[d].on = true;
+        run(&mut g, 6.0);
+        assert!((g.rooms[a].p - g.rooms[b].p).abs() < 0.03, "{}: {} against {}", SHIPS[s].name, g.rooms[a].p, g.rooms[b].p);
+        assert!((gas(&g) - was).abs() < was * 0.03, "{}: {was} became {}", SHIPS[s].name, gas(&g));
+    }
+}
+#[test] fn cutting_a_full_room_bursts_and_an_empty_one_does_not() {
+    for full in [true, false] {
+        let mut g = fresh(1, 0);
+        for r in &mut g.rooms { r.p = full as i32 as f32; }
+        let i = (0..g.parts.len()).find(|&i| Game::seals(&g.parts[i]) && g.parts[i].rooms[1] == NOROOM && !matches!(g.parts[i].role, Role::Door | Role::AirValve) && g.parts[i].half.z > 0.6).unwrap();
+        let ks: Vec<usize> = (0..g.joints.len()).filter(|&k| g.joints[k].a == i || g.joints[k].b == i).collect();
+        g.eye = g.ppos(i) + (g.ppos(i) - g.rooms[g.parts[i].rooms[0] as usize].mid()).norm() * 3.0;
+        for k in ks { g.cut_joint(k); }
+        let said = g.msgs.iter().any(|m| m.0.contains("blew out") && m.0.contains("Vent it first"));
+        assert_eq!((said, g.suit < 80.0, g.ev.iter().any(|e| e.name == "burst")), (full, full, full));
+        for _ in 0..240 { g.step(); }
+        assert!(g.rooms[g.parts[i].rooms[0] as usize].p < 0.05, "still {}", g.rooms[g.parts[i].rooms[0] as usize].p);
+    }
+}
+#[test] fn a_leak_pulls_the_player_towards_it() {
+    let mut g = fresh(1, 0);
+    let r = (0..g.rooms.len()).max_by(|&a, &b| g.rooms[a].vol().total_cmp(&g.rooms[b].vol())).unwrap();
+    g.eye = g.rooms[r].mid();
+    g.rooms[r].p = 1.0;
+    let at = g.eye + v(0.0, 1.6, 0.0);
+    g.leaks.push(systems::Leak { room: r as u8, to: NOROOM, pos: at, area: 1.0 });
+    for _ in 0..12 { g.step(); }
+    assert!(g.vel.y > 0.3, "{:?}", g.vel);
+}
+// ---- fuel ----
+#[test] fn a_live_line_burns_to_the_tank_but_leaves_time_to_shut_a_valve() {
+    for shut in [false, true] {
+        let mut g = fresh(2, 0);
+        let k = (0..g.joints.len()).filter(|&k| g.joints[k].line == Line::Fuel && [g.joints[k].a, g.joints[k].b].iter().all(|&i| g.parts[i].role == Role::FuelLine && g.volatile(i)))
+            .max_by(|&a, &b| { let d = |k: usize| roles(&g, Role::Tank).iter().map(|&t| (g.ppos(t) - g.jpos(k)).len()).fold(99.0, f32::min); d(a).total_cmp(&d(b)) }).expect("no seam between full lines");
+        let tanks = roles(&g, Role::Tank).len();
+        g.eye = v(0.0, 70.0, 0.0);
+        g.cut_joint(k);
+        assert!(!g.fires.is_empty(), "nothing caught");
+        run(&mut g, 1.0);
+        assert_eq!(roles(&g, Role::Tank).len(), tanks, "no time to react");
+        if shut { for i in roles(&g, Role::FuelValve) { g.parts[i].on = false; } g.nets(); }
+        run(&mut g, 40.0);
+        assert!(g.fires.is_empty(), "still burning");
+        let now = roles(&g, Role::Tank).len();
+        assert!(if shut { now == tanks } else { now < tanks }, "shut {shut}: {tanks} tanks became {now}");
+    }
+}
+#[test] fn purging_needs_the_valves_shut_and_then_makes_lines_safe() {
+    let mut g = fresh(2, 0);
+    let p = roles(&g, Role::Purge)[0];
+    use_part(&mut g, p);
+    assert!(g.purge <= 0.0 && g.msgs.iter().any(|m| m.0.contains("Close every red valve")), "{:?}", g.msgs);
+    for i in roles(&g, Role::FuelValve) { use_part(&mut g, i); }
+    use_part(&mut g, p);
+    run(&mut g, 4.0);
+    assert!(!g.parts.iter().any(|p| p.role == Role::FuelLine && p.content > 0.05));
+    let ks: Vec<usize> = (0..g.joints.len()).filter(|&k| g.joints[k].line == Line::Fuel).collect();
+    for k in ks { if g.joints[k].alive { g.cut_joint(k); } }
+    assert!(g.fires.is_empty());
+}
+// ---- power ----
+#[test] fn live_cables_shock_and_dead_ones_do_not() {
+    for safe in [false, true] {
+        let mut g = fresh(3, 0);
+        if safe { for i in roles(&g, Role::Breaker) { g.parts[i].on = false; } g.nets(); }
+        let k = (0..g.joints.len()).find(|&k| g.joints[k].line == Line::Power && [g.joints[k].a, g.joints[k].b].iter().all(|&i| g.parts[i].role == Role::Wire)).unwrap();
+        g.eye = g.jpos(k) + v(0.0, 2.0, 0.0);
+        g.cut_joint(k);
+        assert_eq!(g.suit < 90.0, !safe);
+        assert_eq!(g.arcs.is_empty(), safe);
+        for i in roles(&g, Role::Breaker) { g.parts[i].on = false; }
+        g.nets();
+        run(&mut g, 0.1);
+        assert!(g.arcs.is_empty(), "still arcing with the breaker open");
+    }
+}
+#[test] fn coils_warn_before_they_strike() {
+    let mut g = fresh(3, 0);
+    let c = roles(&g, Role::Coil)[0];
+    let (mut warned, mut struck) = (0.0, 0.0);
+    for _ in 0..600 {
+        g.eye = g.ppos(c) + v(0.0, 1.5, 0.0); g.vel = ZERO; g.ev.clear(); g.step();
+        if warned == 0.0 && g.ev.iter().any(|e| e.name == "charge") { warned = g.time; }
+        if g.suit < 100.0 { struck = g.time; break; }
+    }
+    assert!(warned > 0.0 && struck - warned > 0.9, "warned {warned}, struck {struck}");
+}
+// ---- the ember ----
+fn latches(g: &Game) -> Vec<usize> { (0..g.joints.len()).filter(|&k| g.joints[k].alive && [g.joints[k].a, g.joints[k].b].iter().any(|&i| g.parts[i].role == Role::Ember)).collect() }
+#[test] fn the_ember_comes_out_in_stages() {
+    let mut g = fresh(4, 0);
+    assert_eq!(g.procedure().unwrap()[0], 0);
+    for i in roles(&g, Role::Feed) { use_part(&mut g, i); }
+    assert_eq!(g.procedure().unwrap()[0], 1);
+    for i in roles(&g, Role::Coolant) { use_part(&mut g, i); }
+    run(&mut g, 13.0);
+    assert_eq!(g.procedure().unwrap()[1], 1, "never cooled: {}", g.core);
+    assert!(g.core < 0.05);
+    for k in latches(&g) { if g.joints[k].alive { g.cut_joint(k); } }
+    assert!(g.core_loose && g.suit > 99.0);
+    run(&mut g, 60.0);
+    assert!(g.core > 0.3 && g.core < 0.95, "a cooled ember should leave over a minute: {}", g.core);
+    let e = roles(&g, Role::Ember)[0];
+    g.eye = g.ppos(e) + v(0.0, 30.0, 0.0);
+    run(&mut g, 90.0);
+    assert!(roles(&g, Role::Ember).is_empty(), "it never burned out");
+}
+#[test] fn rushing_the_ember_hurts_but_can_be_put_right() {
+    let mut g = fresh(4, 0);
+    let l = latches(&g);
+    g.eye = g.jpos(l[0]) + v(0.0, 2.0, 0.0);
+    g.cut_joint(l[0]);
+    assert!(g.suit < 95.0 && g.suit > 50.0, "{}", g.suit);
+    assert!(g.msgs.iter().any(|m| m.0.contains("Shut the feed")));
+    let hot = g.core;
+    for i in roles(&g, Role::Feed) { g.parts[i].on = false; }
+    g.coolant = 12.0;
+    run(&mut g, 13.0);
+    assert!(g.core < hot * 0.4 && g.procedure().unwrap()[1] == 1);
+}
+// ---- saves ----
+#[test] fn old_saves_load_and_come_back_the_same() {
+    let mut g = Game::new();
+    for s in ["1234,1,2,3,4,0,1,95,80,50,12,0", "0,0,0,0,0,0,0,0,0,0,0,0", "9999999,4,4,4,4,4,4,100,100,100,100,100"] { apply_save(&mut g, s); assert_eq!(save_text(&g), s); }
+    for s in ["", "junk", "1,2,3", "1,2,3,4,5,6,7,8,9,10,11,12,13", "-5,a"] { let was = save_text(&g); apply_save(&mut g, s); assert_eq!(save_text(&g), was, "{s:?} changed the save"); }
+    apply_save(&mut g, "99999999,9,9,9,9,9,9,200,200,0,0,0");
+    assert_eq!(save_text(&g), "9999999,4,4,4,4,4,4,100,100,0,0,0");
+    let e = "1,7,12000,1,3,7,0,2,5";
+    apply_ext(&mut g, e);
+    assert_eq!(save_ext(&g), e);
+    apply_ext(&mut g, "nonsense");
+    assert_eq!(save_ext(&g), e);
+}
+#[test] fn ships_unlock_upgrades_cost_and_failure_costs() {
+    let mut g = Game::new();
+    assert!(g.unlocked(0) && !g.unlocked(1));
+    g.save.best[0] = 49; assert!(!g.unlocked(1));
+    g.save.best[0] = 50; assert!(g.unlocked(1) && !g.unlocked(2));
+    g.save.money = 259; assert!(!g.buy(0));
+    g.save.money = 260; assert!(g.buy(0) && g.save.money == 0 && g.save.up[0] == 1);
+    for u in 0..6 { for l in 0..4 { g.save.money = COSTS[u][l]; g.save.up[u] = l as u8; assert!(g.buy(u) && g.save.money == 0); } g.save.money = 9_999_999; assert!(!g.buy(u)); }
+    let mut g = fresh(0, 0);
+    g.save.money = 1000; g.paid = 400.0; g.air = 0.005;
+    g.eye = v(0.0, 70.0, 0.0);
+    g.step();
+    assert!(g.phase == Phase::Done && g.fee == 60 && g.save.money == 940 && g.towed.contains("air"), "{} {}", g.fee, g.towed);
+}

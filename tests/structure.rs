@@ -47,8 +47,9 @@ use ship_wrecker::{math::*, ships::*, sim::*};
     bad.sort(); bad.dedup();
     assert!(bad.is_empty(), "{} overlaps:\n{}", bad.len(), bad.join("\n"));
 }
-#[test] fn every_seam_can_be_reached_and_burned() {
-    std::thread::scope(|sc| for s in 0..5 { sc.spawn(move || {
+/// Stand somewhere with a clear view of each seam, fire, and see it part, with the ship made safe first.
+fn every_seam_can_be_cut(s: usize) {
+    {
         let mut g = fresh(s, s as u8);
         make_safe(&mut g);
         let (n, mut secs) = (g.joints.len(), 0.0);
@@ -68,5 +69,10 @@ use ship_wrecker::{math::*, ships::*, sim::*};
         }
         assert!(g.suit > 99.0, "{} hurt a careful player: {} {}", SHIPS[s].name, g.suit, g.why);
         println!("{}: {} parts, {n} seams, {secs:.0}s of burning, {:.0} t", SHIPS[s].name, g.parts.len(), g.parts.iter().map(|p| p.mass).sum::<f32>() / 1000.0);
-    }); });
+    }
 }
+#[test] fn seams_of_the_mudlark() { every_seam_can_be_cut(0) }
+#[test] fn seams_of_the_paper_heron() { every_seam_can_be_cut(1) }
+#[test] fn seams_of_the_tin_orchard() { every_seam_can_be_cut(2) }
+#[test] fn seams_of_the_quiet_thunder() { every_seam_can_be_cut(3) }
+#[test] fn seams_of_the_winter_assembly() { every_seam_can_be_cut(4) }

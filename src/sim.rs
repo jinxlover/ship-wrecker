@@ -36,8 +36,8 @@ impl Body {
 /// The end of a tether. Offsets are in the part's own frame.
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum End { Part(usize, V3), Bay(usize) }
-pub struct Tether { pub a: End, pub b: End, pub snag: f32, pub detour: f32, pub tries: u32 }
-impl Tether { pub fn new(a: End, b: End) -> Tether { Tether { a, b, snag: 0.0, detour: 0.0, tries: 0 } } }
+pub struct Tether { pub a: End, pub b: End, pub snag: f32, pub detour: f32, pub tries: u32, pub free: bool }
+impl Tether { pub fn new(a: End, b: End) -> Tether { Tether { a, b, snag: 0.0, detour: 0.0, tries: 0, free: false } } }
 pub struct BayBox { pub pos: V3, pub dir: V3 }
 pub const BAY_HALF: V3 = v(4.2, 4.2, 4.2);
 /// A piece the bay machinery is pulling in. It is already paid for.
@@ -225,10 +225,12 @@ impl Game {
     pub fn jpos(&self, i: usize) -> V3 { self.bodies[self.parts[self.joints[i].a].body].at(self.joints[i].pos) }
     pub fn jrot(&self, i: usize) -> Q { self.bodies[self.parts[self.joints[i].a].body].rot.mul(self.joints[i].rot) }
     pub fn end_pos(&self, e: End) -> V3 { match e { End::Part(i, l) => self.world(i, l), End::Bay(k) => self.bays[k].pos } }
-    pub fn cast(&self, o: V3, d: V3, max: f32, bays: bool) -> Aim {
+    pub fn cast(&self, o: V3, d: V3, max: f32, bays: bool) -> Aim { self.cast_past(o, d, max, bays, usize::MAX) }
+    /// Cast a ray that ignores one body.
+    fn cast_past(&self, o: V3, d: V3, max: f32, bays: bool, skip: usize) -> Aim {
         let mut best = Aim { hit: Hit::None, t: max, n: ZERO, p: o + d * max, part: None };
         for (i, p) in self.parts.iter().enumerate() {
-            if !p.alive { continue; }
+            if !p.alive || p.body == skip { continue; }
             let (pp, pq) = self.pose(i);
             let r = pp - o;
             let tc = r.dot(d).max(0.0);
@@ -272,12 +274,14 @@ impl Game {
     pub fn split_axes(&self, i: usize, n: V3) -> Option<(usize, usize)> {
         let h = self.spans(i)?;
         let q = self.pose(i).1;
-        let (na, le) = (q.inv(n).main(), q.inv(self.edge()));
+        // where the flat of the blade meets the face
+        let line = n.cross(self.fwd().cross(self.edge()));
+        let (na, le) = (q.inv(n).main(), q.inv(line));
         let (a, b) = ((na + 1) % 3, (na + 2) % 3);
         let (along, axis) = if le[a].abs() > le[b].abs() { (a, b) } else { (b, a) };
         if h[axis] >= 0.7 { Some((axis, along)) }
-        // a narrow strip can only be cut across, however the blade lies
-        else if h[along] >= 0.7 && h[axis] < 0.35 { Some((along, axis)) }
+        // a narrow piece can only be cut across, however the blade lies
+        else if h[along] >= 0.7 { Some((along, axis)) }
         else { None }
     }
     /// Left and right edge of a plate at height `z`; a box is a plate with straight sides.
@@ -287,10 +291,6 @@ impl Game {
     /// Turn a point on a plate into how far it is along `a` from -1 to 1, following slanted sides.
     fn unit(p: &Prim, a: usize, l: V3) -> f32 {
         if a == 0 { let (x0, x1) = Self::edges(p, l.z); ((l.x - x0) / (x1 - x0)) * 2.0 - 1.0 } else { l[a] / p.half[a] }
-    }
-    /// Set the coordinate along `a` from a value between -1 and 1.
-    fn set_unit(p: &Prim, a: usize, l: &mut V3, u: f32) {
-        if a == 0 { let (x0, x1) = Self::edges(p, l.z); l.x = mix(x0, x1, u * 0.5 + 0.5); } else { l[a] = u * p.half[a]; }
     }
 
     // ---- breaking things apart ----
@@ -488,6 +488,13 @@ impl Game {
     }
 
     // ---- player actions ----
+    /// Every control goes through here, from the page and from the scripted player alike.
+    pub fn key(&mut self, k: u32, d: bool) {
+        let i = &mut self.input;
+        match k { 0 => i.f = d, 1 => i.b = d, 2 => i.l = d, 3 => i.r = d, 4 => i.up = d, 5 => i.down = d, 6 => i.brake = d, 7 => i.laser = d, 8 => i.grab = d, 16 => i.roll_l = d, 17 => i.roll_r = d, _ => {} }
+        if !d || self.phase != Phase::Play { return; }
+        match k { 10 => self.press_tether(), 11 => self.press_release(), 12 => self.press_push(), 13 => self.press_use(), 14 => { self.turned = !self.turned; self.marked = self.fan().1; self.beep("click"); } 15 => self.scan = !self.scan, _ => {} }
+    }
     pub fn press_tether(&mut self) {
         if self.phase != Phase::Play { return; }
         let a = self.cast(self.eye, self.fwd(), 80.0, true);
@@ -747,6 +754,15 @@ impl Game {
             let (l, n) = (d.len(), d.norm());
             for (e, s, p) in [(a, 1.0, pa), (b, -1.0, pb)] {
                 let End::Part(i, _) = e else { continue };
+                // the moment a piece comes loose: if the hull stands between it and its bay, move clear of the hull first
+                let k = self.parts[i].body;
+                if !self.tethers[t].free && !self.bodies[k].fixed {
+                    self.tethers[t].free = true;
+                    if matches!(b, End::Bay(_)) {
+                        let a = self.cast_past(self.bodies[k].pos, n, 5.0, false, k);
+                        if a.part.is_some_and(|q| self.bodies[self.parts[q].body].fixed) { self.tethers[t].detour = 2.5; }
+                    }
+                }
                 let bd = &mut self.bodies[self.parts[i].body];
                 if bd.fixed || l < 0.8 { continue; }
                 let close = bd.vel_at(p).dot(n * s);
@@ -878,7 +894,7 @@ impl Game {
             // a stray that drifted into the wrong bay is bounced out; only pieces tethered or carried to it count
             let held = |e: &End| matches!(e, End::Part(i, _) if self.parts[*i].body == b);
             let sent = self.tethers.iter().any(|t| t.b == End::Bay(k) && held(&t.a)) || matches!(self.grab, Some((i, _, _)) if self.parts[i].body == b);
-            if !sent && !self.parts.iter().any(|p| p.alive && p.body == b && p.bay as usize == k) {
+            if !sent && self.parts.iter().any(|p| p.alive && p.body == b && p.bay as usize != k) {
                 self.bodies[b].vel = self.bays[k].dir * 6.0;
                 continue;
             }

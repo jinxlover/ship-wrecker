@@ -116,7 +116,7 @@ void main(){
   vec4 s=S(1.,u,.7,.5),r=texture(texA,vec3(vU*.55+seed,2.)),g=texture(texA,vec3(vU*.5+seed,3.));me=1.;ro=mix(.24,.62,s.g);al=vT*mix(.6,1.3,s.r);
   if(m==${M.DARK}){me=.75;ro=mix(.42,.78,s.g);al=vT*mix(.55,1.35,s.r);float k=smoothstep(.03,0.,e)*wear;al=mix(al,vec3(.42),k*smoothstep(.35,.6,s.b)*.8);me=mix(me,1.,k);}
   float rust=smoothstep(.62,.82,r.b+(wear-.5)*.45+(nz-.5)*.5+(m==${M.RUST}?.5:0.));vec3 rc=mix(vec3(.09,.032,.013),vec3(.32,.12,.04),r.r);
-  if(m==${M.COPPER}){rust=smoothstep(.55,.85,g.r+(wear-.5)*.3+.25*(1.-bao));rc=mix(vec3(.09,.17,.14),vec3(.20,.36,.29),r.r);al*=mix(vec3(1),vec3(.62,.5,.55),smoothstep(.4,.7,r.b)*.7);}
+  if(m==${M.COPPER}){rust=smoothstep(.68,.95,g.r+(wear-.5)*.3+.25*(1.-bao))*.75;rc=mix(vec3(.09,.17,.14),vec3(.20,.36,.29),r.r);al*=mix(vec3(1),vec3(.62,.5,.55),smoothstep(.4,.7,r.b)*.7);}
   al=mix(al,rc,rust);me*=1.-rust*.95;ro=mix(ro,.88,rust);float d=smoothstep(.4,.95,g.r+.4*(1.-bao))*.55;al=mix(al,vec3(.04,.035,.03),d*.7);me*=1.-d*.7;ro=mix(ro,.85,d*.7);al*=1.-.4*g.b*g.b;
  }else if(m==${M.RUBBER}||m==${M.CLOTH}){vec4 s=S(5.,u,m==${M.CLOTH}?2.4:1.3,.8);al=vT*mix(.6,1.5,s.r);ro=mix(.6,.95,s.g);if(m==${M.CLOTH}){float w=.5+.25*sin(vU.x*900.)*sin(vU.y*900.);al*=.8+.3*w;ro=.95;}al=mix(al,vec3(.09,.085,.075),smoothstep(.5,1.,nz)*.4);}
  else if(m==${M.FOIL}){vec4 s=S(4.,u,.8,1.5);me=.95;al=vT*mix(.55,1.25,s.r);ro=mix(.16,.42,s.g);cav=mix(1.,.55,s.b*s.b);}
