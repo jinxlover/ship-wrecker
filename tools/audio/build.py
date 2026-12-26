@@ -44,7 +44,7 @@ def make(job):
     r = rng(file)
     e = {'file': file + '.ogg', 'cat': cat, 'kind': kind}
     if kind == 'shot':
-        x = trim(hp(sfx.BANK[name][0](r, v), 22, 1)); rate = 56 if len(x) > N(1) else 72
+        x = np.r_[np.zeros(N(.004)), trim(hp(sfx.BANK[name][0](r, v), 22, 1))]; rate = 56 if len(x) > N(1) else 72
     elif kind == 'sting': x = music.STINGS[name][0](r); rate = 96
     elif kind == 'ir': x = rooms.ALL[name](); rate = 128
     else:
@@ -56,9 +56,9 @@ def make(job):
         if kind == 'stem': e |= {'bars': music.STEMS[name][1]}
         p = N(PAD)
         x = np.concatenate([x[:, -p:], x, x[:, :p]], 1)
-        rate = {1: 64, 2: 88}[len(x)] if kind == 'loop' else {1: 56, 2: 88}[len(x)]
+        rate = {1: 64, 2: 88}[len(x)] if kind == 'loop' else {1: 72, 2: 120}[len(x)]
     x = np.atleast_2d(x)
-    x = x - x.mean(1, keepdims=True) * (kind != 'ir')
+    if kind != 'ir': x = x - x.mean(1, keepdims=True) * (2 * np.hanning(x.shape[1]) if kind in ('shot', 'sting') else 1)   # no offset, and still zero at both ends
     if kind != 'ir': x = x * db(PEAK - truepeak(x))
     else: x = x / np.abs(x).max() * .7
     for _ in range(4):
@@ -69,7 +69,7 @@ def make(job):
         x = x * db(-over - .15)
     e['ch'] = len(x)
     e['dur'] = round(d.shape[1] / SR, 3)
-    e['gain'] = 1 if kind == 'ir' else round(float(db(lufs - loudest(d))), 4)
+    e['gain'] = round(float((2 / (d ** 2).sum()) ** .5 if kind == 'ir' else db(lufs - loudest(d))), 4)
     if kind in ('shot', 'sting'): e['of'] = name
     return file, e
 

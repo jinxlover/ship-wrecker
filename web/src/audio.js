@@ -5,10 +5,11 @@
 
 const MATS = ['paint', 'steel', 'steel', 'paint', 'tank', 'rubber', 'paint', 'glass', 'rubber', 'wood', 'glass'];   // same order as Mat in src/ships
 const MATRATE = [1, 1, .84, .9, 1.08, 1, 1.35, 1, 1.25, 1, 1.12];
-const LIMIT = { impact: 10, tool: 8, ship: 4, machine: 7, hazard: 9, alarm: 3, suit: 6, breath: 4, ui: 6, sting: 2 };
-const TOTAL = 40, LOOPS = 22;
+const LIMIT = { impact: 10, tool: 8, cutter: 4, ship: 4, machine: 7, hazard: 9, alarm: 3, suit: 6, breath: 4, ui: 6, sting: 2 };
+const MIX = { music: 1.35, effects: 1, ambience: 1.25, interface: .83 };
+const TOTAL = 40, SOFT = 34, LOOPS = 20;      // everything that sounds, music included; past SOFT the quietest make way
 const LAYERS = { calm: ['mus_calm_drone', 'mus_calm_bow', 'mus_calm_pulse'], work: ['mus_work_perc', 'mus_work_bass'], danger: ['mus_danger'], menu: ['mus_menu'] };
-const FIRST = ['click', 'hover', 'deny', 'ui_open', 'ui_close', 'suit', 'laser_idle', 'laser_seam', 'thruster', 'breath', 'puff', 'cut', 'hit_steel', 'hit_paint', 'bump', 'grab', 'tether', 'ir_'];
+const FIRST = ['click', 'hover', 'deny', 'ui_open', 'ui_close', 'suit', 'shot', 'reload', 'thruster', 'breath', 'puff', 'cut', 'hit_steel', 'hit_paint', 'bump', 'grab', 'tether', 'ir_'];
 
 /* Game event -> what to play. m is the event's size, k its material, seam kind or bay. Each entry returns [bank, options]
    or a list of them. touch: carried by something the player holds or stands on, so it stays close in vacuum. */
@@ -17,8 +18,10 @@ export const EVENTS = {
   clank: (e) => [`hit_${MATS[e.k] || 'steel'}_${hitLevel(e.m)}`, { rate: (MATRATE[e.k] || 1) * Math.min(1.15, Math.max(.8, 1.18 - .1 * Math.log10(1 + e.m))), gain: Math.min(1.3, .55 + e.m / 90), size: .5 + e.m / 60 }],
   bump: (e) => [[e.m > 3 ? 'bump_hard' : 'bump_soft', { touch: 1, gain: Math.min(1.3, .45 + e.m / 6) }],
     [`hit_${MATS[e.k] || 'steel'}_l`, { touch: 1, gain: Math.min(.9, e.m / 9), rate: .85 * (MATRATE[e.k] || 1) }]],
-  cut: (e) => [e.k >= 2 ? 'cut_plug' : 'cut_weld', { touch: 1, tinks: 5, duck: .25 }],
-  slice: (e) => [e.m > 260 ? 'slice_h' : 'slice_l', { touch: 1, tinks: 8, gain: Math.min(1.25, .7 + e.m / 1500), rate: MATRATE[e.k] || 1, duck: .35 }],
+  shot: (e, S) => ['shot', { touch: 1, tone: 6500, gain: S.rapid() * (e.m > 0 ? Math.min(1.25, 1.1 + .03 * e.m) : .92), rate: e.m > 0 ? .95 : 1.03 }],
+  // one blade can part many seams at once: three are heard, a few hundredths apart and each quieter; the rest are the same crash
+  cut: (e, S) => { const n = S.nth(e.pos); return n > 2 ? [] : [e.k >= 2 ? 'cut_plug' : 'cut_weld', { touch: 1, tinks: [4, 2, 1][n], duck: n ? 0 : .25, gain: [1, .62, .42][n], at: n ? .03 * n + S.random() * .03 : .012, creak: !n }]; },
+  slice: (e) => [e.m > 260 ? 'slice_h' : 'slice_l', { touch: 1, tinks: 6, at: .02, creak: 1, gain: Math.min(1.25, .7 + e.m / 1500), rate: MATRATE[e.k] || 1, duck: .35 }],
   grab: (e) => [['grab', { touch: 1 }], [`hit_${MATS[e.k] || 'steel'}_l`, { gain: Math.min(.8, .25 + e.m / 4000) }]],
   tether: () => ['tether', { touch: 1 }],
   push: () => ['shove', { touch: 1 }],
@@ -61,7 +64,7 @@ export class Sound {
     this.load = load; this.given = opts.context || null; this.random = opts.random || Math.random; this.concurrency = opts.concurrency || 6;
     this.ctx = null; this.man = null; this.buf = new Map(); this.busyLoads = new Map(); this.missing = new Set();
     this.voices = []; this.loops = new Map(); this.stems = new Map(); this.last = {}; this.recent = {};
-    this.vol = { master: .8, music: .7, effects: 1, ambience: .8, interface: .8 };
+    this.vol = { master: .7, music: .8, effects: 1, ambience: .9, interface: .9 };
     this.s = {}; this.eye = [0, 0, 0]; this.now = 'menu'; this.paused = false; this.peak = 0;
     this.duckers = []; this.layer = {}; this.want = ''; this.musicLog = []; this.timers = [];
     this.breathAt = 0; this.breathIn = true; this.heartAt = 0; this.creakAt = 0; this.jets = false; this.held = 0; this.ties = 0; this.lastFrame = 0;
@@ -95,12 +98,13 @@ export class Sound {
     this.comp = c.createDynamicsCompressor();
     this.comp.threshold.value = -9; this.comp.knee.value = 8; this.comp.ratio.value = 8; this.comp.attack.value = .003; this.comp.release.value = .18;
     this.comp.connect(this.gain(1 / makeup(-9, 8, 8), this.trim));   // undo the browser's hidden make-up gain
-    this.master = this.gain(v.master ** 1.6, this.comp);
+    this.level0 = 1.72;                            // sets the mix near -18 LUFS at the default volumes
+    this.master = this.gain(v.master ** 1.6 * this.level0, this.comp);
 
     this.bus = {}; this.duck = {};
     for (const b of ['music', 'effects', 'ambience', 'interface']) {
       this.duck[b] = this.gain(1, this.master);
-      this.bus[b] = this.gain(v[b] ** 1.6, this.duck[b]);
+      this.bus[b] = this.gain(v[b] ** 1.6 * MIX[b], this.duck[b]);
     }
     this.fx = this.gain(1, this.bus.effects);     // closed while paused
     this.world = this.gain(1, this.fx);           // sound in air
@@ -117,7 +121,7 @@ export class Sound {
   }
   convolver(name, input, output) {
     const b = this.buf.get(name); if (!b) return;
-    const k = this.ctx.createConvolver(); k.normalize = false; k.buffer = b; input.connect(k); k.connect(output);
+    const k = this.ctx.createConvolver(); k.normalize = false; k.buffer = b; input.connect(k); k.connect(this.gain(this.man.files[name].gain, output));   // the gain gives every room the same energy
   }
   /** Move a parameter without piling up automation: only when it really changed. */
   to(p, v, tau = .06, at) {
@@ -144,7 +148,7 @@ export class Sound {
     if (!f) { this.missing.add(name); return Promise.resolve(); }
     const p = (async () => {
       try {
-        this.buf.set(name, await this.ctx.decodeAudioData(await this.load(f.file)));
+        const b = await this.ctx.decodeAudioData(await this.load(f.file)); if (f.loop) heal(b, f.loop); this.buf.set(name, b);
         if (name === 'ir_small') this.convolver(name, this.small, this.rev.small);
         if (name === 'ir_hall') this.convolver(name, this.hall, this.rev.hall);
         if (name === 'ir_helmet') this.convolver(name, this.helmet, this.fx);
@@ -176,7 +180,7 @@ export class Sound {
     return { air: air ** .7, body: (1 - .75 * air) * far, d, ref, fall, tone: Math.exp(lerp(Math.log(lerp(520, 2600, touch)), Math.log(18500), air ** .5)) };
   }
   level(v, t) { return v.g * v.near * (v.loop ? 1 : Math.max(.02, 1 - (t - v.t0) / v.dur) ** 1.5); }
-  room4(cat, g, loops = 0) {
+  room4(cat, g) {
     const t = this.ctx.currentTime;
     this.sweep(t);
     const steal = list => {
@@ -187,16 +191,12 @@ export class Sound {
     };
     const same = this.voices.filter(v => v.cat === cat && !v.dying);
     if (same.length >= (LIMIT[cat] || 6) && !steal(same)) return false;
-    if (this.voices.length + this.loops.size + loops >= TOTAL) {
-      // out of room altogether: a dying voice still counts until it is gone, so cut it now
-      const dying = this.voices.find(v => v.dying);
-      if (dying) this.drop(dying);
-      else { const all = this.voices.filter(v => v.cat !== 'ui'); if (!steal(all)) return false; const d = this.voices.find(v => v.dying); if (d) this.drop(d); }
-    }
-    return true;
+    const live = this.voices.filter(v => !v.dying);
+    if (live.length + this.loops.size + this.stems.size >= SOFT && !steal(live)) return false;
+    return this.count() < TOTAL;                  // stolen voices need a moment to fade: until then, nothing new
   }
+  count() { return this.voices.length + this.loops.size + this.stems.size; }
   end(v, tau) { if (v.dying) return; v.dying = true; const t = this.ctx.currentTime; v.out.gain.cancelScheduledValues(t); v.out.gain.setTargetAtTime(0, t, tau); v.t1 = Math.min(v.t1, t + tau * 6); try { v.src.stop(v.t1); } catch { /* already over */ } }
-  drop(v) { try { v.src.stop(); } catch { /* already over */ } for (const n of v.nodes) n.disconnect(); this.voices.splice(this.voices.indexOf(v), 1); }
   sweep(t) { for (let i = this.voices.length - 1; i >= 0; i--) { const v = this.voices[i]; if (t >= v.t1) { for (const n of v.nodes) n.disconnect(); this.voices.splice(i, 1); } } }
 
   panner(pos, ref, important) {
@@ -219,7 +219,7 @@ export class Sound {
     const vary = o.ui ? .3 : 1;
     const g = f.gain * (o.gain ?? 1) * 10 ** ((this.random() - .5) * 3 * vary / 20);
     const rate = (o.rate || 1) * 2 ** ((this.random() - .5) * (f.kind === 'sting' ? 0 : .16) * vary);
-    const p = flat ? null : this.path(o.pos, o.touch || 0, o.size || 1);
+    const p = flat ? null : this.path(o.pos, o.touch || 0, o.size || 1); if (p && o.tone) p.tone = Math.max(p.tone, o.tone);
     const near = flat ? 1 : Math.max(p.air * p.fall, p.body);
     const heard = (o.gain ?? 1) * near * loud(f.cat);
     if (near < .004 || !this.room4(f.cat, heard)) return null;
@@ -241,7 +241,7 @@ export class Sound {
     src.start(t);
     const v = { src, out, nodes, cat: f.cat, name, g: (o.gain ?? 1) * loud(f.cat), near, t0: t, t1: t + dur + .05, dur, hrtf: !!nodes.hrtf };
     this.voices.push(v);
-    this.peak = Math.max(this.peak, this.voices.length + this.loops.size);
+    this.peak = Math.max(this.peak, this.count());
     if (o.duck) this.press(o.duck * Math.min(1, near * 1.4), o.hold || dur * .45);
     return v;
   }
@@ -265,15 +265,22 @@ export class Sound {
     const make = EVENTS[name]; if (!make) return;
     const t = this.ctx.currentTime, e = { m: num(m, 1), k: num(k) | 0, pos: vec(pos) ? pos : null }; e.d = e.pos ? dist(e.pos, this.eye) : 0;
     // the same thing twice within a few milliseconds is one thing
-    const near = this.recent[name]; if (near && t - near.t < .035 && (!e.pos || !near.pos || dist(e.pos, near.pos) < 2.5)) return;
+    const near = this.recent[name]; if (name !== 'cut' && near && t - near.t < .035 && (!e.pos || !near.pos || dist(e.pos, near.pos) < 2.5)) return;
     this.recent[name] = { t, pos: e.pos };
     let list = make(e, this); if (typeof list[0] === 'string') list = [list];
+    if (e.pos && /^(shot|cut|slice|grab)$/.test(name) && name !== 'shot') this.workAt = e.pos;
     for (const [bank, o] of list) {
       this.play(bank, { pos: e.pos, ...o });
       if (o.tinks && e.pos) for (let i = 0, at = .5; i < o.tinks; i++) { at += .15 + this.random() * .6 * (1 + i * .3); this.timers.push({ at: t + at, bank: 'tink', o: { pos: e.pos, touch: .8, gain: 1 - i * .08 } }); }
+      // what is left has to take the load: now and then the hull answers
+      if (o.creak && e.pos && this.random() < .45) this.timers.push({ at: t + .35 + this.random() * .8, bank: name === 'slice' ? 'groan' : 'creak', o: { pos: e.pos, touch: .8, size: 2, gain: .5 + .4 * this.random() } });
     }
     if (this.timers.length > 40) this.timers.splice(0, this.timers.length - 40);
   }
+  /** A held trigger settles down over its first few shots, so a long run does not wear on the ear. */
+  rapid() { const t = this.ctx.currentTime; this.run = t - (this.shotAt ?? -9) < .42 ? Math.min(4, this.run + 1) : 0; this.shotAt = t; return 1 - .08 * this.run; }
+  /** How many seams have already parted in this same blow. */
+  nth() { const t = this.ctx.currentTime, b = this.blow; if (b && t - b.t < .09) return ++b.n; this.blow = { t, n: 0 }; return 0; }
   ui(name) { const b = UI[name]; if (b) this.play(b, { ui: 1 }); }
 
   // ---------------------------------------------------------------- loops
@@ -282,7 +289,7 @@ export class Sound {
     let l = this.loops.get(id); const t = this.ctx.currentTime;
     if (!l) {
       if (g < .003 || !this.buf.has(name) || this.loops.size >= LOOPS) return;
-      if (this.voices.length + this.loops.size >= TOTAL && !this.room4('loop', 9, 0)) return;
+      if (!this.room4('loop', 9)) return;
       const f = this.man.files[name], src = this.ctx.createBufferSource(); src.buffer = this.buf.get(name); src.loop = true; [src.loopStart, src.loopEnd] = f.loop;
       const lp = this.filter('lowpass', 18000, .5, null), out = this.gain(0); src.connect(lp).connect(out);
       l = { src, lp, out, f, nodes: [src, lp, out], id };
@@ -293,7 +300,7 @@ export class Sound {
       } else if (o.pan !== undefined && this.ctx.createStereoPanner) { l.sp = this.ctx.createStereoPanner(); out.connect(l.sp).connect(o.bus || this.suit); l.nodes.push(l.sp); }
       else out.connect(o.bus || this.suit);
       src.start(t, f.loop[0] + this.random() * (f.loop[1] - f.loop[0]));
-      this.loops.set(id, l); this.peak = Math.max(this.peak, this.voices.length + this.loops.size);
+      this.loops.set(id, l); this.peak = Math.max(this.peak, this.count());
     }
     l.seen = this.tick; if (g >= .003) l.loud = t;
     if (o.pos) {
@@ -314,7 +321,7 @@ export class Sound {
   // ---------------------------------------------------------------- every frame
   frame(s, dt = 1 / 60) {
     if (!this.ctx) return;
-    s = this.s = s || {}; const t = this.ctx.currentTime; this.tick = (this.tick || 0) + 1;
+    dt = clamp(num(dt, 1 / 60), 0, .25); s = this.s = s || {}; const t = this.ctx.currentTime; this.tick = (this.tick || 0) + 1;
     if (vec(s.eye)) this.eye = [s.eye[0], s.eye[1], s.eye[2]];
     if (vec(s.fwd)) this.fwd = s.fwd; if (vec(s.up)) this.up = s.up;
     this.listen(); this.sweep(t);
@@ -335,14 +342,9 @@ export class Sound {
     this.hold('yard', 'yard', 1 - .8 * wet, { bus: this.amb, tau: .8 });
     this.hold('engine', 'engine', num(s.engine, room > 250 ? .6 * wet : 0), { bus: this.amb, tau: .5 });
 
-    // the laser: air carries the hiss and spatter, the hull carries the growl
-    const L = s.laser || {}, on = L.on ? 1 : 0, kind = on ? num(L.kind) : 0, heat = clamp(num(L.heat)), prog = clamp(num(L.prog)), lpos = vec(L.pos) ? L.pos : this.eye;
-    this.hold('laser', 'laser_idle', on, { tau: .03, rate: 1 + .1 * heat, tone: 1500 + 9000 * atmos });
-    for (const [k, n] of [[1, 'laser_seam'], [2, 'laser_plate']]) {
-      const w = kind === k ? 1 : 0, r = 1 + .05 * heat + .14 * prog;
-      this.hold(n, n, w * atmos ** .5 * 1.05, { pos: lpos, tau: .04, rate: r, size: 1.5 });
-      this.hold(n + 'b', n + '_body', w * (1 - .55 * atmos) * (.8 + .35 * prog), { tau: .04, rate: r });
-    }
+    // the cutter: a tick when it is ready again. Held down, it fires the moment it is ready, so the tick stays out of the way
+    const load = clamp(num(s.reload, 1)), heat = this.heat = clamp(num(s.heat));
+    if (load < 1) { this.spent = true; this.readyFor = 0; } else if (this.spent && ++this.readyFor >= 2) { this.spent = false; this.play('reload', { suit: 1, rate: 1 + .06 * heat }); }
     // jets
     const th = vec(s.thrust) ? s.thrust : [0, 0, 0], push = clamp(Math.hypot(th[0], th[1], th[2])) || 0, jet = Math.max(push, s.brake ? .7 : 0);
     const live = jet > .06; if (live !== this.jets) { this.jets = live; this.play(live ? 'puff_on' : 'puff_off', { suit: 1, gain: .5 + .5 * Math.max(jet, this.jetWas || 0) }); } this.jetWas = jet;
@@ -354,7 +356,7 @@ export class Sound {
     // metal about to go
     const creak = clamp(num(s.creak));
     this.hold('strain', 'strain', Math.max(creak ** 1.4, grab ** 2 * .45), { tau: .15, rate: .92 + .16 * creak, tone: 900 + 1500 * creak + 8000 * atmos });
-    if (creak > .12 && t > this.creakAt) { this.play(creak > .7 && this.random() < .6 ? 'groan' : 'creak', { pos: lpos, touch: .9, gain: .35 + .75 * creak, size: 2, rate: 1.05 - .12 * creak, duck: creak > .7 ? .2 : 0 }); this.creakAt = t + (.45 + this.random() * .7) * lerp(4, 1.1, creak); }
+    if (creak > .12 && t > this.creakAt) { this.play(creak > .7 && this.random() < .6 ? 'groan' : 'creak', { pos: this.workAt && dist(this.workAt, this.eye) < 25 ? this.workAt : this.eye, touch: .9, gain: .35 + .75 * creak, size: 2, rate: 1.05 - .12 * creak, duck: creak > .7 ? .2 : 0 }); this.creakAt = t + (.45 + this.random() * .7) * lerp(4, 1.1, creak); }
 
     this.lungs(t, s, dt);
 
@@ -406,11 +408,11 @@ export class Sound {
       // stems start silent, on a bar line, at the place the whole piece has reached
       for (const n of names) if (!this.stems.has(n) && this.buf.has(n) && g > 0) this.stem(n, nextBar);
       for (const n of names) if (this.stems.has(n) && g === 0 && cur.g === 0 && t > cur.at + bar * 1.5) this.unstem(n);
-      if (g === cur.g || t < cur.at) continue;                                 // one change is already waiting for its bar
+      if (g === cur.g || t < cur.at || nextBar - t > .3) continue;              // decide just before the bar, on what is true then
       if (g < cur.g && layer !== 'menu' && this.now === 'play' && t < cur.at + bar * (layer === 'danger' ? 2 : 1)) continue;     // let a phrase breathe
       if (g > 0 && !names.some(n => this.stems.has(n))) continue;
       const len = g > cur.g ? (layer === 'danger' ? bar * .5 : bar) : bar;
-      for (const n of names) { const st = this.stems.get(n); if (st) { st.out.gain.cancelScheduledValues(nextBar); st.out.gain.setValueAtTime(cur.g * st.f.gain, nextBar); st.out.gain.linearRampToValueAtTime(g * st.f.gain, nextBar + len); } }
+      for (const n of names) { const st = this.stems.get(n); if (st) { st.out.gain.setValueAtTime(cur.g * st.f.gain, nextBar); st.out.gain.linearRampToValueAtTime(g * st.f.gain, nextBar + len); } }
       this.musicLog.push({ t: nextBar, bar: (nextBar - this.m0) / bar, layer, from: cur.g, to: g }); if (this.musicLog.length > 200) this.musicLog.shift();
       cur.g = g; cur.at = nextBar;
     }
@@ -436,23 +438,30 @@ export class Sound {
   volumes(v = {}) {
     for (const k of Object.keys(this.vol)) if (Number.isFinite(v[k])) this.vol[k] = clamp(v[k]);
     if (!this.ctx) return;
-    this.to(this.master.gain, this.vol.master ** 1.6, .05); for (const b in this.bus) this.to(this.bus[b].gain, this.vol[b] ** 1.6, .05);
+    this.to(this.master.gain, this.vol.master ** 1.6 * this.level0, .05); for (const b in this.bus) this.to(this.bus[b].gain, this.vol[b] ** 1.6 * MIX[b], .05);
   }
   pause(on) {
     this.paused = !!on; if (!this.ctx) return;
     this.to(this.fx.gain, on ? 0 : 1, .08); this.to(this.amb.gain, on ? 0 : 1, .15); this.to(this.music.gain, on ? .4 : 1, .3);
   }
   mode(name) {
-    if (name === this.now) return; this.now = name; this.timers.length = 0; this.ties = this.held = 0; this.jets = false; this.fear = 0; this.alarmed = this.working = false; this.duckers.length = 0;
+    if (name === this.now) return; this.now = name; this.timers.length = 0; this.ties = this.held = 0; this.jets = false; this.fear = 0; this.spent = false; this.workAt = null; this.alarmed = this.working = false; this.duckers.length = 0;
   }
   stats() {
     if (this.ctx) this.sweep(this.ctx.currentTime);
-    return { voices: this.voices.length + this.loops.size, loops: this.loops.size, stems: this.stems.size, 'peak voices': this.peak, peakVoices: this.peak,
+    return { voices: this.count(), loops: this.loops.size, stems: this.stems.size, 'peak voices': this.peak, peakVoices: this.peak,
       layers: Object.fromEntries(Object.entries(this.layer).map(([k, v]) => [k, v.g])), state: this.ctx ? this.ctx.state : 'locked', loaded: this.buf.size, missing: [...this.missing] };
   }
 }
 const lerp = (a, b, x) => a + (b - a) * x;
-const LOUD = { impact: 1, tool: 1.1, ship: .8, machine: 1, hazard: 1.4, alarm: 1.6, suit: .8, breath: .45, ui: 2, sting: 3 };
+/** Loop files carry a little of themselves on both sides. The codec leaves the two copies a hair apart, so the last
+    20 ms before the wrap blend into the copy that really leads into the start: the wrap is then one unbroken wave. */
+function heal(b, [from, to]) {
+  const w = Math.round(.02 * b.sampleRate), s = Math.round(from * b.sampleRate), e = Math.round(to * b.sampleRate);
+  if (s < w || e > b.length) return;
+  for (let c = 0; c < b.numberOfChannels; c++) { const x = b.getChannelData(c); for (let i = 0; i < w; i++) { const k = (i + 1) / w; x[e - w + i] += (x[s - w + i] - x[e - w + i]) * k; } }
+}
+const LOUD = { impact: 1, tool: 1.1, cutter: 1.5, ship: .8, machine: 1, hazard: 1.4, alarm: 1.6, suit: .8, breath: .45, ui: 2, sting: 3 };
 const loud = c => LOUD[c] || 1;
 /** Browsers add make-up gain to their compressor, by this fixed rule: (1 / gain at full scale) ^ 0.6. */
 function makeup(thr, knee, ratio) {
