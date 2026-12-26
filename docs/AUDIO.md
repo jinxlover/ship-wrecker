@@ -39,3 +39,73 @@ python3 tools/audio/sheet.py out.png cut_weld_1 groan_2   # spectrograms (also n
 ```
 
 ## Measured
+```
+Files: 335, 9.49 MB (limit 14)
+category    files  seconds  worst peak dBTP  worst DC
+alarm          10      5.9             -1.7   0.00148
+ambience        3     64.7             -1.5   0.00019
+breath         24     23.5             -1.6   0.00078
+calm            3    120.7             -1.9   0.00018
+cutter         10      5.3             -1.7   0.00044
+danger          1     30.2             -1.9   0.00004
+fx             14    136.4             -1.2   0.00083
+hazard         46     99.7             -1.2   0.00141
+impact         72     58.2             -1.2   0.00167
+ir              3      5.4             -2.4   0.00098
+machine        32     68.6             -1.2   0.00131
+menu            1     60.2             -2.1   0.00004
+ship           11     30.0             -1.2   0.00025
+sting           4     32.0             -1.8   0.00014
+suit           28     15.0             -1.3   0.00051
+tool           40     39.8             -1.2   0.00184
+ui             31     22.8             -1.5   0.00186
+work            2     90.5             -1.5   0.00037
+
+Loop seams: jump at the wrap / largest jump elsewhere in the file (pass: at most 1)
+loop               seconds   step  slope    rms  spectrum
+coil                  6.00   0.05   0.02   0.14      0.36
+ember                12.00   0.14   0.38   0.60      0.42
+engine               16.00   0.44   0.11   0.42      0.28
+fire                 10.00   0.00   0.01   0.17      0.41
+leak                  7.00   0.14   0.17   0.24      0.50
+mus_calm_bow         45.00   0.00   0.00   0.04      0.63
+mus_calm_drone       60.00   0.05   0.22   0.42      0.27
+mus_calm_pulse       15.00   0.02   0.00   0.35      0.64
+mus_danger           30.00   0.08   0.02   0.80      0.60
+mus_menu             60.00   0.11   0.05   0.08      0.69
+mus_work_bass        60.00   0.00   0.00   0.77      0.94
+mus_work_perc        30.00   0.01   0.00   0.40      0.15
+press_idle            8.00   0.01   0.00   0.22      0.09
+press_run            10.00   0.04   0.03   0.03      0.18
+reel                  6.00   0.23   0.09   0.26      0.37
+room                 18.00   0.16   0.53   0.07      0.59
+shop_idle             8.00   0.07   0.13   0.04      0.41
+shop_run             10.00   0.17   0.10   0.05      0.26
+strain               12.00   0.00   0.00   0.03      0.25
+suit                 16.00   0.38   0.36   0.45      0.39
+thruster              6.00   0.10   0.20   0.09      0.50
+vault_idle           12.00   0.00   0.01   0.19      0.28
+vault_run            10.00   0.01   0.00   0.54      0.08
+yard                 30.00   0.11   0.30   0.56      0.53
+
+Mixed scene, 60 s through the real engine: -18.6 LUFS (target -18 +/- 2), true peak -2.5 dBTP (limit -1), range 9.6 LU, at most 24 sounding at once
+  ok    scene loudness
+  ok    scene true peak
+  ok    nothing is created or loaded before the first gesture
+  ok    one gesture opens one context, 335 files decoded
+  ok    all 34 event names in src make a sound, in vacuum and in air []
+  ok    no take twice running in 105 banks
+  ok    200 events in 1011 ms with every loop on: at most 40 sounding (limit 40), frame() 0.101 ms
+  ok    cutter held down: 21 of 21 shots heard, no take twice running, at most 3 overlapping
+  ok    reload tick: 0 while held, 1 on release
+  ok    a blade through 7 seams and a plate is 5 voices, clamps starting at [0.012, 0.045, 0.071] s
+  ok    21 music changes, furthest from a bar line 0 ms
+  ok    scene layer changes on bar lines
+  ok    pause closes effects and ambience and reopens them {'paused': [0, 0.009, 0.458], 'after': 1}
+  ok    missing and broken fields are tolerated []
+  ok    plays on with files missing [{'missing': 114, 'voices': 38}, {'missing': 335, 'voices': 0}]
+  ok    limiter: quiet tone 0 dB, +18 dB tone comes out at -2.89 dB
+  ok    no page errors []
+```
+The scene covers quiet flight, single and held cutter fire, a blade through seven seams, impacts, a pressurised room, leak, fire, alarm, explosion and three deliveries.
+Held at 0.28 s, the cutter is 32% quieter from the fifth shot on.

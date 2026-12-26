@@ -321,7 +321,7 @@ export class Sound {
   // ---------------------------------------------------------------- every frame
   frame(s, dt = 1 / 60) {
     if (!this.ctx) return;
-    s = this.s = s || {}; const t = this.ctx.currentTime; this.tick = (this.tick || 0) + 1;
+    dt = clamp(num(dt, 1 / 60), 0, .25); s = this.s = s || {}; const t = this.ctx.currentTime; this.tick = (this.tick || 0) + 1;
     if (vec(s.eye)) this.eye = [s.eye[0], s.eye[1], s.eye[2]];
     if (vec(s.fwd)) this.fwd = s.fwd; if (vec(s.up)) this.up = s.up;
     this.listen(); this.sweep(t);
