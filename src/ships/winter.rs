@@ -130,7 +130,7 @@ pub fn build(mut b: Builder) -> Ship {
     let cap = b.rod("Anchor winch", Style::Winch, Bay::Workshop, Mat::Steel, steel, v(-0.55, -0.58, -18.9), v(0.55, -0.58, -18.9), 0.3, 0.3);
     b.join(cap, pd, v(0.0, -0.6, -19.8));
 
-    let lamp = b.part("Bow lantern", Style::Gauge, Bay::Workshop, Mat::Copper, gold, vec![Prim::new(Form::Cone(0.12, 0.08), v(0.12, 0.12, 0.5)), Prim::new(Form::Cone(0.24, 0.17), v(0.24, 0.24, 0.22)).at(v(0.0, 0.0, 0.72), QI)], v(0.0, -0.47, -20.3), Q::frame(Y, Z));
+    let lamp = b.part("Bow lantern", Style::Gauge, Bay::Workshop, Mat::Copper, gold, vec![Prim::new(Form::Box, v(0.07, 0.07, 0.5)), Prim::new(Form::Cone(0.24, 0.17), v(0.24, 0.24, 0.22)).at(v(0.0, 0.0, 0.72), QI)], v(0.0, -0.47, -20.3), Q::frame(Y, Z));
     b.join(lamp, pd, v(0.0, -0.7, -19.6));
 
     // ---- stepped deckhouses ----
@@ -176,10 +176,10 @@ pub fn build(mut b: Builder) -> Ship {
         let q = b.bx("Spire base", Style::Pylon, Bay::Press, Mat::Paint, grey, v(0.0, y + 0.41, z), v(w, 0.4, w));
         b.join(q, on, v(w + 0.6, y + 0.1, z));
         b.join(q, on, v(-w - 0.6, y + 0.1, z));
-        // a drum, a collar and a long needle
+        // a drum, a square collar and a long needle
         let (r, k) = (w * 0.9, h * 0.5);
         let ring = |r0: f32, r1: f32, a: f32, c: f32| Prim::new(Form::Cone(r0, r1), v(r0.max(r1), r0.max(r1), (c - a) * 0.5)).at(v(0.0, 0.0, (a + c) * 0.5 - k), QI);
-        let s = b.part("Spire", Style::Spire, Bay::Workshop, Mat::Copper, gold, vec![ring(r, r * 0.8, 0.0, h * 0.2), ring(r * 0.98, r * 0.98, h * 0.2, h * 0.225), ring(r * 0.76, 0.04, h * 0.225, h)], v(0.0, y + 0.82 + k, z), Q::frame(Y, Z));
+        let s = b.part("Spire", Style::Spire, Bay::Workshop, Mat::Copper, gold, vec![ring(r, r * 0.8, 0.0, h * 0.2), Prim::new(Form::Box, v(r * 0.92, r * 0.92, h * 0.0125)).at(v(0.0, 0.0, h * 0.2125 - k), QI), ring(r * 0.76, 0.04, h * 0.225, h)], v(0.0, y + 0.82 + k, z), Q::frame(Y, Z));
         b.join(s, q, v(0.7, y + 1.2, z + 0.7));
     }
 
