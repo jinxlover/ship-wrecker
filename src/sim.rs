@@ -62,7 +62,7 @@ pub struct Ext { pub shifts: u32, pub earned: u32, pub orders: [u8; 5], pub taug
 
 pub struct Game {
     pub save: Save, pub phase: Phase, pub which: usize, pub time: f32, acc: f32,
-    pub parts: Vec<Part>, pub joints: Vec<Joint>, pub bodies: Vec<Body>, pub bays: [BayBox; 3], pub buoys: [V3; 2],
+    pub parts: Vec<Part>, pub joints: Vec<Joint>, pub bodies: Vec<Body>, pub bays: [BayBox; 3], pub buoys: [V3; 2], pub yard: Vec<(V3, V3)>,
     pub rooms: Vec<Room>, pub lamps: Vec<Lamp>, pub leaks: Vec<Leak>, pub venting: Vec<bool>,
     pub fires: Vec<Fire>, pub live: Vec<bool>, pub fed: Vec<bool>, pub arcs: Vec<Arc>, pub purge: f32,
     pub core: f32, pub core_loose: bool, pub quench: f32, pub coolant: f32, pub soak: f32,
@@ -80,7 +80,7 @@ impl Game {
         let bay = || BayBox { pos: ZERO, dir: ZERO };
         let mut g = Game {
             save: Save { money: 0, up: [0; 6], best: [0; 5], ext: Ext::default() }, phase: Phase::Menu, which: 0, time: 0.0, acc: 0.0,
-            parts: vec![], joints: vec![], bodies: vec![], bays: [bay(), bay(), bay()], buoys: [ZERO; 2],
+            parts: vec![], joints: vec![], bodies: vec![], bays: [bay(), bay(), bay()], buoys: [ZERO; 2], yard: vec![],
             rooms: vec![], lamps: vec![], leaks: vec![], venting: vec![], fires: vec![], live: vec![], fed: vec![], arcs: vec![], purge: 0.0,
             core: 0.0, core_loose: false, quench: 0.0, coolant: 0.0, soak: 0.0,
             eye: ZERO, vel: ZERO, view: QI, roll: 0.0, thrust: 0.0, pushing: ZERO, input: Input::default(), air: 1.0, suit: 100.0, hurt: 0.0, shake: 0.0, why: "",
@@ -142,7 +142,38 @@ impl Game {
         self.grab = None; self.tethers.clear(); self.pending = None; self.intake.clear(); self.cuts.clear(); self.active = None; self.nick = None; self.beam = None; self.scan = false; self.tool = 0.0;
         self.aim = NOAIM; self.dirty.clear(); self.changed += 1;
         self.input = Input::default(); self.hurt = 0.0; self.shake = 0.0; self.suit = 100.0; self.air = self.air_max();
+        self.build_yard();
         self.nets();
+    }
+    /// The yard's own steel, as boxes the player cannot fly through: bay walls, the two main beams and the keel clamps.
+    fn build_yard(&mut self) {
+        self.yard.clear();
+        for b in &self.bays {
+            let side = v(b.dir.z.abs(), 0.0, b.dir.x.abs());
+            let deep = b.dir.abs();
+            let c = b.pos - b.dir * 1.9;
+            for s in [-1.0, 1.0] {
+                self.yard.push((c + side * (4.95 * s), side * 0.6 + deep * 6.1 + v(0.0, 5.5, 0.0)));
+                self.yard.push((c + v(0.0, 4.95 * s, 0.0), side * 5.5 + deep * 6.1 + v(0.0, 0.6, 0.0)));
+            }
+        }
+        let low = self.parts.iter().map(|p| p.pos.y - p.radius).fold(0.0, f32::min);
+        let y = (low - 4.0).min(-9.0);
+        let (x, z) = (self.bays[1].pos.x, self.bays[2].pos.z);
+        self.yard.push((v(0.0, y, 0.0), v(x + 1.9, 0.6, 0.6)));
+        self.yard.push((v(0.0, y, (z + 1.9) * 0.5), v(0.6, 0.6, (z + 1.9) * 0.5)));
+        for (i, b) in self.bays.iter().enumerate() {
+            let c = b.pos - b.dir * 1.9;
+            let top = b.pos.y - 5.5;
+            let _ = i;
+            self.yard.push((v(c.x, (top + y) * 0.5, c.z), v(0.6, (top - y) * 0.5, 0.6)));
+        }
+        // clamps reach up to the keel wherever it hangs over the long beam
+        for k in 0..2 {
+            let z = [0.0, (z - 23.0) * 0.45][k];
+            let hit = self.cast(v(0.0, y + 0.7, z), v(0.0, 1.0, 0.0), 60.0, false);
+            if let Hit::Part(_) = hit.hit { let t = y + 0.7 + hit.t - 0.06; self.yard.push((v(0.0, (t + y) * 0.5, z), v(0.3, (t - y) * 0.5, 0.3))); }
+        }
     }
     pub fn start(&mut self, i: usize) {
         if i > 4 || !self.unlocked(i) { return; }
@@ -574,6 +605,18 @@ impl Game {
                     if vn < -8.5 && heavy > 0.5 { self.hit((-vn - 7.0) * 5.0, "You hit the hull too fast and the suit failed. The yard towed you home."); }
                 }
                 break;
+            }
+        }
+        for k in 0..self.yard.len() {
+            let (c, h) = self.yard[k];
+            let (d, n) = (Prim { pos: ZERO, rot: QI, half: h, form: Form::Box }).sdf(self.eye - c);
+            if d >= rad { continue; }
+            self.eye += n * (rad - d).min(0.2);
+            let vn = self.vel.dot(n);
+            if vn < 0.0 {
+                self.vel -= n * (vn * 1.12) + self.vel.off(n) * 0.04;
+                if vn < -1.2 { let at = self.eye - n * rad; self.emit_k("bump", at, -vn, 1); }
+                if vn < -8.5 { self.hit((-vn - 7.0) * 5.0, "You hit the yard frame too fast and the suit failed. The yard towed you home."); }
             }
         }
         for b in &self.bays {

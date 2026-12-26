@@ -138,6 +138,7 @@ impl Volume {
     }
     /// Keep the volume up to date, a few slices per frame.
     pub fn tick(&mut self, g: &Game, slices: usize) {
+        if self.dirs.is_empty() { return; }
         if self.slice == 0 && self.pass == 0 {
             if self.seen == g.changed { return; }
             self.begin(g);

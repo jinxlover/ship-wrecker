@@ -109,6 +109,7 @@ pub fn apply_save(g: &mut Game, s: &str) {
         for (i, b) in g.bays.iter().enumerate() { let _ = write!(s, "{}[{:.3},{:.3},{:.3},{},{},{}]", if i > 0 { "," } else { "" }, b.pos.x, b.pos.y, b.pos.z, b.dir.x, b.dir.y, b.dir.z); }
         s.push(']');
         list(s, "buoys", g.buoys.iter().copied());
+        list(s, "yard", g.yard.iter().flat_map(|&(c, h)| [c, h]));
         s.push('}');
     })
 }

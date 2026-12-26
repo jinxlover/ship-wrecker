@@ -103,10 +103,10 @@ void main(){
   if(m==${M.HAZARD}){float f=fract((vU.x+vU.y)*4.2);float w=fwidth((vU.x+vU.y)*4.2);al=mix(al,vec3(.017),smoothstep(.5-w,.5+w,f)*smoothstep(1.+.001,1.-w*2.,f));}
   // sun-faded and uneven coat
   al*=mix(.72,1.28,p.r);al=mix(al,vec3(dot(al,vec3(.33)))*1.15+.02,.22*smoothstep(.35,.8,nz));ro=mix(.38,.78,p.g);
-  float ew=smoothstep(.075,.0,e)*.42+smoothstep(.012,.0,e)*.35;float w=wear*wear*.34+ew*(.35+wear)+(nz-.5)*.34*wear;float c=p.b-(1.-w);if(m==${M.TREAD})c=p.b*.6+w*.7-.75;float fw=.02;float chip=smoothstep(0.,fw,c),prim=smoothstep(-.05,-.05+fw,c);
+  float kind=fract(seed*7.31),ew=(smoothstep(.06,.0,e)*.34+smoothstep(.010,.0,e)*.30)*(.35+1.1*smoothstep(.3,.7,nz));float w=wear*wear*.34+ew*(.35+wear)+(nz-.5)*.34*wear;float c=p.b-(1.-w);if(m==${M.TREAD})c=p.b*.6+w*.7-.75;float fw=.02;float chip=smoothstep(0.,fw,c),prim=smoothstep(-.05,-.05+fw,c);
   vec4 g=texture(texA,vec3(vU*.43+seed*1.3,3.));
   vec4 r=texture(texA,vec3(vU*.6+seed,2.));
-  float rust=smoothstep(.38,.66,r.b+wear*.32-.12+(nz-.5)*.5);vec3 rc=mix(vec3(.10,.035,.014),vec3(.34,.13,.045),r.r);
+  float rust=smoothstep(.38,.66,r.b+wear*.26-.22+(kind-.5)*.5+(nz-.5)*.6);vec3 rc=mix(vec3(.10,.035,.014),vec3(.34,.13,.045),r.r);
   vec3 bare=mix(vec3(.42,.41,.39)*(.6+.6*r.r),rc,rust);al=mix(al,al*.55+vec3(.075,.05,.035),prim*(1.-chip)*.8);al=mix(al,bare,chip);ro=mix(ro,mix(.36,.88,rust),chip);me=chip*(1.-rust);bump.xy+=(texture(texN,vec3(vU*.6+seed,2.)).xy-.502)*chip*rust*1.6;
   // rust bleeding out of the chips, and dirt that ran before the yard stripped the ship of air
   float near=smoothstep(-.16,0.,c)*(1.-chip);al=mix(al,rc,near*.45*rust);
@@ -207,10 +207,11 @@ void main(){int t=int(k.x+.5);vec2 p=q;p.x=max(0.,abs(q.x)-len);float r=length(p
  if(t==0){float a=exp(-r*r*5.)*step(r,1.);o=vec4(c*a,0.)*1.;} // spark
  else if(t==1){if(r>1.)discard;float n=fbm(vec3(q*1.6+k.y*9.,k.y+time*.15),4);float a=sat((1.-r*r)*1.5*(n*1.7-.35))*col.a*soft;o=vec4(c*a,a);} // smoke
  else if(t==2){float a=exp(-r*r*26.)*2.2+exp(-r*3.6)*.35*(1.-r);float x=q.x/max(len,1.);a*=.86+.14*sin(q.x*2.4-time*60.);o=vec4(c*max(a,0.),0.);} // beam
- else if(t==3){if(r>1.)discard;float a=pow(1.-r,2.4)+.6*exp(-r*r*90.);o=vec4(c*a*soft,0.);} // glow
+ else if(t==3){if(r>1.)discard;float a=pow(1.-r,3.)*.30/(1.+r*r*50.)+.7*exp(-r*r*220.);o=vec4(c*a*soft,0.);} // glow
  else if(t==4){float s=.5+.5*sin(q.x*3.1416/max(1.,1.)+q.y*3.);float n=sqrt(max(0.,1.-q.y*q.y));float a=1.;if(abs(q.y)>1.)discard;o=vec4(c*(.25+.75*n)*(.6+.4*s),1.)*a;} // cable
  else if(t==5){float a=exp(-r*r*16.)+exp(-r*3.)*.25*(1.-r);o=vec4(c*max(a,0.),0.);} // arc
  else if(t==6){if(r>1.)discard;float a=smoothstep(1.,.86,r)*smoothstep(.72,.86,r);o=vec4(c*a*soft,0.);} // ring
+ else if(t==8){float x=q.x/max(len,.01)*.5+.5,y=1.-abs(q.y);if(y<0.)discard;o=vec4(c*y*y*pow(sat(1.-x),1.6)*smoothstep(0.,.02,x),0.);} // shaft of light
  else{if(r>1.)discard;float n=fbm(vec3(q*1.4+vec2(0.,-time*2.5),k.y+time),4);float a=sat((1.-r)*2.2*(n*1.6-.25))*soft;o=vec4(mix(c*vec3(1.,.25,.05),c*vec3(1.,.75,.4)*2.,a)*a,a*.25);} // fire
 }`;
 // motes of dust that hang round the player and only show where light falls on them
@@ -222,7 +223,7 @@ export const downF = HEAD + `in vec2 uv;uniform sampler2D src;uniform vec2 px2;u
 void main(){vec3 a=t(-1.,-1.),b=t(1.,-1.),c=t(-1.,1.),d=t(1.,1.),e=t(-2.,-2.),f=t(0.,-2.),g=t(2.,-2.),h=t(-2.,0.),i=t(0.,0.),j=t(2.,0.),k=t(-2.,2.),l=t(0.,2.),m=t(2.,2.);vec3 A=(a+b+c+d)*.25,B=(e+f+h+i)*.25,C=(f+g+i+j)*.25,D=(h+i+k+l)*.25,E=(i+j+l+m)*.25;float wa=.5*w(A),wb=.125*w(B),wc=.125*w(C),wd=.125*w(D),we=.125*w(E);o=vec4((A*wa+B*wb+C*wc+D*wd+E*we)/(wa+wb+wc+wd+we),1.);}`;
 export const upF = HEAD + `in vec2 uv;uniform sampler2D src;uniform vec2 px2;out vec4 o;void main(){vec3 s=vec3(0);for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++)s+=texture(src,uv+vec2(x,y)*px2).rgb*float((2-abs(x))*(2-abs(y)));o=vec4(s/16.,1.);}`;
 export const expF = HEAD + `in vec2 uv;uniform sampler2D src,old;uniform float dt;out vec4 o;void main(){float s=0.,n=0.;for(int y=0;y<8;y++)for(int x=0;x<8;x++){vec2 u=(vec2(x,y)+.5)/8.;float w=1.-.65*length(u*2.-1.)*.7;s+=log2(max(dot(texture(src,u).rgb,vec3(.2126,.7152,.0722)),.0008))*w;n+=w;}float t=exp2(s/n),p=texelFetch(old,ivec2(0),0).r;if(p<=0.||isnan(p))p=t;float k=t>p?3.2:1.3;o=vec4(p+(t-p)*(1.-exp(-dt*k)),0,0,1);}`;
-export const finalF = HEAD + `in vec2 uv;uniform sampler2D src,blo,exb,fog;uniform vec2 res;uniform float time,frost,hurt,shock,wear,grain,flash,fogk,menu;uniform vec4 fade;out vec4 o;
+export const finalF = HEAD + `in vec2 uv;uniform sampler2D src,blo,exb,fog;uniform vec2 res;uniform float time,frost,hurt,shock,wear,grain,flash,fogk,menu,bn;uniform vec4 fade;out vec4 o;
 vec3 agx(vec3 c){c=mat3(.842479062253094,.0423282422610123,.0423756549057051,.0784335999999992,.878468636469772,.0784336,.0792237451477643,.0791661274605434,.879142973793104)*c;c=clamp((log2(max(c,1e-10))+12.47393)/16.5,0.,1.);vec3 x2=c*c,x4=x2*x2;c=15.5*x4*x2-40.14*x4*c+31.96*x4-6.868*x2*c+.4298*x2+.1191*c-.00232;
  vec3 s=vec3(1.18,1.18,1.17);float l=dot(c,vec3(.2126,.7152,.0722));c=pow(max(c,0.),vec3(1.22));l=dot(c,vec3(.2126,.7152,.0722));c=l+1.24*(c-l);
  c=mat3(1.19687900512017,-.0528968517574562,-.0529716355144438,-.0980208811401368,1.15190312990417,-.0980434501171241,-.0990297440797205,-.0989611768448433,1.15107367264116)*c;return sat(c);}
@@ -231,7 +232,7 @@ void main(){vec2 u=uv,c=uv*2.-1.;float asp=res.x/res.y;float r=length(c*vec2(.78
  // cracks grow in from the corners as the suit fails
  float crack=0.;if(wear>.02){vec2 q=c*vec2(asp,1.);vec2 v=vor(q*2.1+3.7);vec2 v2=vor(q*6.3+v*1.3);float e=v.y-v.x,e2=v2.y-v2.x;float w=smoothstep(1.62-wear*.85,1.75-wear*.55,length(q*vec2(.72,1.))+.18*v.x);crack=(smoothstep(.030,.004,e)+.55*smoothstep(.05,.0,e2)*w)*w;u+=(v-.5)*.012*w*smoothstep(.09,.0,e);}
  vec3 h=texture(src,u).rgb;if(shock>.01){vec2 d=c*.0035*shock;h.r=texture(src,u+d).r;h.b=texture(src,u-d).b;}
- h+=texture(fog,u).rgb*fogk;vec3 b=texture(blo,u).rgb;h=mix(h,b,.045+.03*crack);
+ h+=texture(fog,u).rgb*fogk;vec3 b=texture(blo,u).rgb*bn;h=mix(h,b,.075+.05*crack);
  float ex=texelFetch(exb,ivec2(0),0).r;ex=clamp(.17/pow(max(ex,1e-4),.72)*.62,.34,5.5);h*=ex*mix(1.,.9,menu);
  // the inside of the visor: a faint rim, then frost
  float rim=smoothstep(.93,1.32,r);h*=1.-.62*rim;h+=vec3(.010,.013,.017)*smoothstep(1.02,1.10,r)*smoothstep(1.24,1.12,r)*(1.-menu)*(.6+.4*sin(c.x*3.+1.));
