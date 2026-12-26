@@ -49,7 +49,7 @@ pub fn apply_save(g: &mut Game, s: &str) {
         let i = &mut a.g.input;
         match k { 0 => i.f = d, 1 => i.b = d, 2 => i.l = d, 3 => i.r = d, 4 => i.up = d, 5 => i.down = d, 6 => i.brake = d, 16 => i.roll_l = d, 17 => i.roll_r = d, 7 => i.laser = d, 8 => i.grab = d, _ => {} }
         if !d || a.g.phase != Phase::Play { return; }
-        match k { 10 => a.g.press_tether(), 11 => a.g.press_release(), 12 => a.g.press_push(), 13 => a.g.press_use(), 15 => a.g.scan = !a.g.scan, _ => {} }
+        match k { 10 => a.g.press_tether(), 11 => a.g.press_release(), 12 => a.g.press_push(), 13 => a.g.press_use(), 14 => a.g.turned = !a.g.turned, 15 => a.g.scan = !a.g.scan, _ => {} }
     })
 }
 #[no_mangle] pub extern "C" fn release_all() { with(|a| a.g.input = Input::default()) }
@@ -141,7 +141,7 @@ fn state(g: &mut Game, s: &mut String) {
     let _ = write!(s, ",\"paid\":{},\"lost\":{},\"total\":{},\"fee\":{},\"old\":{},\"towed\":{:?},\"tut\":{},\"tethers\":[{},{}],\"pending\":{},\"scan\":{},\"left\":{}",
         g.paid.round() as u32, g.lost.round() as u32, g.total.round() as u32, g.fee, g.old_best, g.towed, g.tut, g.tethers.len(), g.tether_max(), g.pending.is_some(), g.scan, g.parts.iter().filter(|p| p.alive).count());
     let _ = write!(s, ",\"has\":{:?},\"core\":{:.3},\"loose\":{},\"soak\":{:.1},\"arc\":{},\"charge\":{},\"laser\":{},\"tool\":{:.3},\"speed\":{:.2},\"brake\":{},\"purge\":{},\"changed\":{},\"ext\":{{\"shifts\":{},\"earned\":{},\"orders\":{:?},\"taught\":{}}}",
-        g.has, g.core, g.core_loose, g.soak, play && g.arcing(), play && g.charging(), g.input.laser && play, g.tool, g.vel.len(), g.input.brake, g.purge > 0.0, g.changed, sv.ext.shifts, sv.ext.earned, sv.ext.orders, sv.ext.taught);
+        g.has, g.core, g.core_loose, g.soak, play && g.arcing(), play && g.charging(), g.reload > 0.0 && play, g.tool, g.vel.len(), g.input.brake, g.purge > 0.0, g.changed, sv.ext.shifts, sv.ext.earned, sv.ext.orders, sv.ext.taught);
     let fuel = g.parts.iter().filter(|p| p.alive && p.role == ships::Role::FuelLine).map(|p| p.content).fold(0.0, f32::max);
     let open = g.parts.iter().enumerate().filter(|(i, p)| p.alive && p.role == ships::Role::FuelValve && p.on && g.fed[*i]).count();
     let live = g.parts.iter().enumerate().any(|(i, p)| p.alive && g.powered(i) && matches!(p.role, ships::Role::Coil | ships::Role::Wire));
@@ -170,8 +170,7 @@ fn state(g: &mut Game, s: &mut String) {
         match g.aim.hit {
             Hit::Joint(k) if g.aim.t < 30.0 => {
                 let j = &g.joints[k];
-                prog = j.heat;
-                let line = match j.line { ships::Line::None => 0, ships::Line::Fuel => if [j.a, j.b].iter().any(|&i| g.volatile(i)) { 2 } else { 1 }, ships::Line::Power => if g.powered(j.a) && g.powered(j.b) { 4 } else { 3 }, ships::Line::Coolant => 5 };
+                                let line = match j.line { ships::Line::None => 0, ships::Line::Fuel => if [j.a, j.b].iter().any(|&i| g.volatile(i)) { 2 } else { 1 }, ships::Line::Power => if g.powered(j.a) && g.powered(j.b) { 4 } else { 3 }, ships::Line::Coolant => 5 };
                 let coil = [j.a, j.b].iter().any(|&i| g.parts[i].role == ships::Role::Coil && g.powered(i));
                 let mut kpa = -1.0f32;
                 if j.seal { for i in [j.a, j.b] { let r = g.parts[i].rooms[0]; if r != ships::NOROOM { kpa = kpa.max(g.rooms[r as usize].p * systems::KPA); } } }
@@ -185,17 +184,19 @@ fn state(g: &mut Game, s: &mut String) {
                 let mut kpa = -1.0f32;
                 if Game::seals(p) && !loose { for r in p.rooms { if r != ships::NOROOM { kpa = kpa.max(g.rooms[r as usize].p * systems::KPA); } } }
                 let _ = write!(s, ",\"aim\":{{\"kind\":\"part\",\"name\":{:?},\"bay\":{},\"value\":{},\"mass\":{},\"loose\":{loose},\"mixed\":{mixed},\"cut\":{},\"kpa\":{kpa:.0},\"fuel\":{}}}",
-                    p.name, p.bay as i32, p.value.round().max(1.0), if loose { g.bodies[p.body].mass } else { p.mass } as u32, g.slice_axis(i, g.aim.n).is_some(), g.volatile(i));
+                    p.name, p.bay as i32, p.value.round().max(1.0), if loose { g.bodies[p.body].mass } else { p.mass } as u32, g.split_axes(i, g.aim.n).is_some(), g.volatile(i));
             }
             Hit::Bay(k) => { let _ = write!(s, ",\"aim\":{{\"kind\":\"bay\",\"bay\":{k}}}"); }
             _ => {}
         }
-        let mut hit = 0;
-        if g.input.laser { match g.aim.hit { Hit::Joint(_) if g.aim.t < LASER_RANGE => hit = 1, Hit::Part(_) if g.aim.t < LASER_RANGE => hit = 2, _ => {} } }
-        if let Some(c) = g.active.and_then(|c| g.cuts.get(c)) { prog = c.done(); }
-        let _ = write!(s, ",\"prog\":{prog:.3},\"cutting\":{hit},\"aimAt\":[{:.3},{:.3},{:.3},{:.3}]", g.aim.p.x, g.aim.p.y, g.aim.p.z, g.aim.t);
+        let _ = write!(s, ",\"prog\":{prog:.3},\"aimAt\":[{:.3},{:.3},{:.3},{:.3}]", g.aim.p.x, g.aim.p.y, g.aim.p.z, g.aim.t);
         vec3(s, "aimN", g.aim.n);
-        if let Some(b) = g.beam { vec3(s, "beam", b); }
+        // anything on the blade's line that would bite back
+        let risk = g.marked.iter().filter(|&&k| g.joints[k].alive).map(|&k| { let j = &g.joints[k]; match j.line { ships::Line::Fuel if g.volatile(j.a) || g.volatile(j.b) => 1, ships::Line::Power if g.powered(j.a) && g.powered(j.b) => 2, _ => 0 } }).max().unwrap_or(0);
+        let kpa = g.marked.iter().filter(|&&k| g.joints[k].alive && g.joints[k].seal).flat_map(|&k| [g.joints[k].a, g.joints[k].b]).filter_map(|i| g.rooms.get(g.parts[i].rooms[0] as usize)).map(|r| r.p * systems::KPA).fold(0.0f32, f32::max);
+        let _ = write!(s, ",\"blade\":{{\"half\":{:.2},\"turned\":{},\"seams\":{},\"risk\":{risk},\"kpa\":{kpa:.0},\"load\":{:.2}}}", g.blade(), g.turned, g.marked.len(), 1.0 - g.reload / sim::RELOAD[sv.up[0] as usize]);
+        let _ = write!(s, ",\"shot\":{}", g.shot.n);
+        if g.shot.age < 0.1 { list(s, "line", g.shot.line.iter().copied()); }
         if let Some((i, l, d)) = g.grab { vec3(s, "grab", g.end_pos(End::Part(i, l))); let _ = write!(s, ",\"reach\":{d:.2}"); }
         if let Some(e) = g.pending { vec3(s, "from", g.end_pos(e)); }
         s.push_str(",\"lines\":[");

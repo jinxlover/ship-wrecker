@@ -37,7 +37,7 @@ impl Frame {
         let feeding = |b: usize| g.intake.iter().find(|n| n.body == b).map(|n| n.bay as f32);
         let mut put = |x: [[f32; 4]; TEXELS]| for t in x { e.extend_from_slice(&t); };
         for (i, j) in g.joints.iter().enumerate() {
-            let on = play && g.aim.hit == Hit::Joint(i) && g.aim.t < 30.0;
+            let on = play && g.marked.contains(&i);
             for (s, o) in j.on.iter().enumerate() {
                 let p = &g.parts[o.0];
                 let f = feeding(p.body);

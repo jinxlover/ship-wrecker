@@ -26,6 +26,7 @@ h1{font-size:46px;line-height:1;font-weight:700}h2{font-size:22px;font-weight:60
 /* inside the visor: no boxes, only what matters right now */
 #hud{position:fixed;inset:0;pointer-events:none;text-shadow:0 0 4px #000,0 1px 3px #000}
 #cross{position:absolute;left:50%;top:50%;width:52px;height:52px;transform:translate(-50%,-50%)}#ring0{opacity:0}#cross.busy #ring0{opacity:1}
+#blade{position:absolute;left:50%;top:50%;height:2px;display:flex;justify-content:space-between;color:#f3efe6;transition:transform .09s}#blade i{width:13px;height:2px;background:currentColor;position:relative;box-shadow:0 0 3px #000}#blade i::after{content:'';position:absolute;top:-4px;width:2px;height:10px;background:currentColor;box-shadow:0 0 3px #000}#blade i:last-child::after{right:0}#blade.on{color:var(--good)}#blade.risk{color:var(--bad)}#blade.far{opacity:.4}#blade.load{opacity:.55}
 #aim{position:absolute;left:50%;bottom:34px;transform:translateX(-50%);text-align:center;font-size:16px;white-space:nowrap}#aim b{font-weight:600}#aim .num{color:#c9ccd0}
 #tl{position:absolute;left:28px;top:24px;width:150px}#bl{position:absolute;left:28px;bottom:28px;width:170px}
 .row{display:flex;justify-content:space-between;font-size:15px}.bar{height:4px;background:#0009}#tl .bar{margin-top:4px}.tick em{position:absolute;top:-2px;width:1.5px;height:8px;background:var(--bone)}
