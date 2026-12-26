@@ -23,7 +23,7 @@ Breath and heartbeat are single takes that the engine places one after another, 
 - After a cut the hull sometimes answers with a creak or groan.
 - **Music** decides 0.3 s before each bar line and changes only on it. Alarms, blasts and stings duck music and ambience.
 - A missing or broken file is skipped; the rest plays on.
-- The mix was levelled at the default volumes: master .8, music .7, effects 1, ambience .8, interface .8.
+- The mix was levelled at the default volumes: master .7, music .8, effects 1, ambience .9, interface .9 (the same as in `web/src/main.js`).
 
 `load(name)` gets a file name in `web/audio` (`manifest.json` first) and must return a fresh `ArrayBuffer` each time, because decoding empties it.
 `frame()` also takes an optional `engine` (0..1) for an engine room. Without it, pressurised rooms over 250 cubic metres get some engine rumble.
@@ -88,17 +88,17 @@ vault_idle           12.00   0.00   0.01   0.19      0.28
 vault_run            10.00   0.01   0.00   0.54      0.08
 yard                 30.00   0.11   0.30   0.56      0.53
 
-Mixed scene, 60 s through the real engine: -18.6 LUFS (target -18 +/- 2), true peak -2.5 dBTP (limit -1), range 9.6 LU, at most 24 sounding at once
+Mixed scene, 60 s through the real engine: -18.4 LUFS (target -18 +/- 2), true peak -2.4 dBTP (limit -1), range 9.4 LU, at most 24 sounding at once
   ok    scene loudness
   ok    scene true peak
   ok    nothing is created or loaded before the first gesture
   ok    one gesture opens one context, 335 files decoded
   ok    all 34 event names in src make a sound, in vacuum and in air []
   ok    no take twice running in 105 banks
-  ok    200 events in 1011 ms with every loop on: at most 40 sounding (limit 40), frame() 0.101 ms
+  ok    200 events in 1005 ms with every loop on: at most 40 sounding (limit 40), frame() 0.053 ms
   ok    cutter held down: 21 of 21 shots heard, no take twice running, at most 3 overlapping
   ok    reload tick: 0 while held, 1 on release
-  ok    a blade through 7 seams and a plate is 5 voices, clamps starting at [0.012, 0.045, 0.071] s
+  ok    a blade through 7 seams and a plate is 5 voices, clamps starting at [0.012, 0.052, 0.071] s
   ok    21 music changes, furthest from a bar line 0 ms
   ok    scene layer changes on bar lines
   ok    pause closes effects and ambience and reopens them {'paused': [0, 0.009, 0.458], 'after': 1}

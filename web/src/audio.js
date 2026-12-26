@@ -6,7 +6,7 @@
 const MATS = ['paint', 'steel', 'steel', 'paint', 'tank', 'rubber', 'paint', 'glass', 'rubber', 'wood', 'glass'];   // same order as Mat in src/ships
 const MATRATE = [1, 1, .84, .9, 1.08, 1, 1.35, 1, 1.25, 1, 1.12];
 const LIMIT = { impact: 10, tool: 8, cutter: 4, ship: 4, machine: 7, hazard: 9, alarm: 3, suit: 6, breath: 4, ui: 6, sting: 2 };
-const MIX = { music: 1.65, effects: 1, ambience: 1.5, interface: 1 };
+const MIX = { music: 1.35, effects: 1, ambience: 1.25, interface: .83 };
 const TOTAL = 40, SOFT = 34, LOOPS = 20;      // everything that sounds, music included; past SOFT the quietest make way
 const LAYERS = { calm: ['mus_calm_drone', 'mus_calm_bow', 'mus_calm_pulse'], work: ['mus_work_perc', 'mus_work_bass'], danger: ['mus_danger'], menu: ['mus_menu'] };
 const FIRST = ['click', 'hover', 'deny', 'ui_open', 'ui_close', 'suit', 'shot', 'reload', 'thruster', 'breath', 'puff', 'cut', 'hit_steel', 'hit_paint', 'bump', 'grab', 'tether', 'ir_'];
@@ -64,7 +64,7 @@ export class Sound {
     this.load = load; this.given = opts.context || null; this.random = opts.random || Math.random; this.concurrency = opts.concurrency || 6;
     this.ctx = null; this.man = null; this.buf = new Map(); this.busyLoads = new Map(); this.missing = new Set();
     this.voices = []; this.loops = new Map(); this.stems = new Map(); this.last = {}; this.recent = {};
-    this.vol = { master: .8, music: .7, effects: 1, ambience: .8, interface: .8 };
+    this.vol = { master: .7, music: .8, effects: 1, ambience: .9, interface: .9 };
     this.s = {}; this.eye = [0, 0, 0]; this.now = 'menu'; this.paused = false; this.peak = 0;
     this.duckers = []; this.layer = {}; this.want = ''; this.musicLog = []; this.timers = [];
     this.breathAt = 0; this.breathIn = true; this.heartAt = 0; this.creakAt = 0; this.jets = false; this.held = 0; this.ties = 0; this.lastFrame = 0;
@@ -98,7 +98,7 @@ export class Sound {
     this.comp = c.createDynamicsCompressor();
     this.comp.threshold.value = -9; this.comp.knee.value = 8; this.comp.ratio.value = 8; this.comp.attack.value = .003; this.comp.release.value = .18;
     this.comp.connect(this.gain(1 / makeup(-9, 8, 8), this.trim));   // undo the browser's hidden make-up gain
-    this.level0 = 1.35;                            // sets the mix near -18 LUFS at the default volumes
+    this.level0 = 1.72;                            // sets the mix near -18 LUFS at the default volumes
     this.master = this.gain(v.master ** 1.6 * this.level0, this.comp);
 
     this.bus = {}; this.duck = {};
