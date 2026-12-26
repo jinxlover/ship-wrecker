@@ -149,6 +149,13 @@ const make = {
 /** Build one part into `g` (solid) and ctx.glass. */
 export function model(g, p, ctx) { const f = make[S[p.style]] || generic; try { f(g, p, ctx) } catch (e) { console.error('model', p.name, e); generic(g, p) } }
 
+/** Slanted cuts: slice the finished model along each line and close the edge with bare hot metal. */
+export function slant(p, solid, clear) {
+  const q = p.prims[0]; if (q.length < 16) return; const h = q.slice(8, 11), e = q[0] === 1 ? q.slice(11, 15) : [-h[0], h[0], -h[0], h[0]], L = []; for (let i = 15; i < q.length; i += 3) L.push(q.slice(i, i + 3));
+  let o = [[e[0], -h[2]], [e[1], -h[2]], [e[3], h[2]], [e[2], h[2]]]; for (const [x, z, d] of L) { solid.clip(x, z, d); clear.clip(x, z, d); const far = a => a[0] * x + a[1] * z - d, n = []; o.forEach((a, i) => { const b = o[(i + 1) % o.length], s = far(a), t = far(b); if (s <= 0) n.push(a); if (s * t < 0) { const u = s / (s - t); n.push([mix(a[0], b[0], u), mix(a[1], b[1], u)]) } }); o = n }
+  if (S[p.style] === 'Glass') return; const y1 = h[1], y0 = S[p.style] === 'Skin' ? h[1] - .034 : -h[1];
+  for (const [x, z, d] of L) { const c = o.filter(a => Math.abs(a[0] * x + a[1] * z - d) < 3e-3); if (c.length < 2) continue; let [a, b] = c; if ((b[0] - a[0]) * z - (b[1] - a[1]) * x < 0) [a, b] = [b, a]; solid.set(M.CUT, C.steel, 1, 0).quad([a[0], y0, a[1]], [a[0], y1, a[1]], [b[0], y1, b[1]], [b[0], y0, b[1]], true) } }
+
 /** One half of a seam. `side` is 1 for the half on part a (z above 0). Kinds: weld strap, bracket, pipe collar, cable plug, latch. */
 export function seam(g, j, side) {
   const [kind, line, , hx, hy, hz] = j, s = side, z = (a, b) => s > 0 ? [a, b] : [-b, -a], B = (x0, x1, y0, y1, a, b, bev) => { const [p, q] = z(a, b); g.span([x0, y0, p], [x1, y1, q], bev) }; const base = C.dark;

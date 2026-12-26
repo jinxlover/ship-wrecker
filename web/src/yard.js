@@ -2,6 +2,7 @@
 // the lighthouse, drifting rock and scrap, and the tools in the player's hands.
 import { Geo, M, F, rng, mix, vadd, vsub, vmul, unit, len, qrot, qmul, qlook, qaxis } from './geo.js';
 import { C } from './models.js';
+import { TEXELS } from './gl.js';
 const X = [1, 0, 0], Y = [0, 1, 0], Z = [0, 0, 1], Q0 = [0, 0, 0, 1], TAU = Math.PI * 2;
 export const BAY = [{ name: 'Press', mark: 'press', col: [1, .21, .12], paint: [.30, .075, .045], css: '#ff7a5c' }, { name: 'Workshop', mark: 'shop', col: [.08, .60, .78], paint: [.035, .16, .22], css: '#54c8de' }, { name: 'Vault', mark: 'vault', col: [.95, .55, .09], paint: [.36, .21, .04], css: '#f2b84b' }];
 const STEEL = [.16, .165, .17], GREY = [.24, .24, .235];
@@ -79,7 +80,7 @@ export class Yard {
     // flood lamps along the main beams, aimed up at the work
     this.floods = []; const [[cx, hx], [cz, hz]] = [Yd[12], Yd[13]], y = cx[1] + .6; for (const s of [-1, 1]) this.floods.push([s * hx[0] * .5, y + .4, 1]); this.floods.push([0, y + .4, cz[2] + hz[2] * .45]); for (const p of this.floods) { const d = unit(vsub([p[0] * .15, 0, p[2] * .6], p)); g.set(M.PAINT, STEEL, .6).with([p[0], p[1] - .2, p[2]], null, () => g.box([.08, .3, .08], .01)); lamp(g, p, d, .4, [.95, .92, .85]) }
     b.clear(); this.list[N.frame][1] = g; b.add(this.list); this.e.yard.live = this.last; const far = this.far = Math.max(110, this.reach + 55); this.tower0 = [-far * .82, -8, -far * .62]; b.put(N.frame, Q0, [0, 0, 0]); b.put(N.light, Q0, this.tower0); b.put(N.hulk, qmul(qaxis(Y, .9), qaxis(X, .3)), [far * 1.5, 30, -far * 1.7]);
-    for (let k = 0; k < 3; k++) b.put(N['bay' + k], this.bays[k].q, this.bays[k].p); for (let i = 0; i < this.last; i++) { const o = i * 40; b.data[o + 11] = i * 1.37 % 10; b.data[o + 15] = -1; b.data[o + 27] = -1; b.data[o + 28] = b.data[o + 29] = -1 } this.on = [0, 0, 0]; this.act = [0, 0, 0] }
+    for (let k = 0; k < 3; k++) b.put(N['bay' + k], this.bays[k].q, this.bays[k].p); for (let i = 0; i < this.last; i++) { const o = i * TEXELS * 4; b.data[o + 11] = i * 1.37 % 10; b.data[o + 15] = -1; b.data[o + 27] = -1; b.data[o + 28] = b.data[o + 29] = -1 } this.on = [0, 0, 0]; this.act = [0, 0, 0] }
   /** Lights that belong to the yard. */
   lights() { const L = []; this.bays.forEach((b, k) => { const c = BAY[k].col, w = vadd(b.p, qrot(b.q, [0, 3.2, 1.5])); L.push({ p: w, r: 14, c: c.map(v => (.3 + v) * (7 + 16 * this.act[k])), pri: -4 }); L.push({ p: vadd(b.p, qrot(b.q, [0, 7.3, 4.4])), r: 30, c: [52, 42, 28], d: qrot(b.q, unit([0, -.25, 1])), inn: .93, out: .55, pri: -6 }) }); this.floods.forEach(p => L.push({ p: vadd(p, [0, .5, 0]), r: 26, c: [66, 60, 50], d: unit(vsub([p[0] * .15, 0, p[2] * .6], p)), inn: .92, out: .62, pri: -3 })); return L }
   update(s, cam, dt, t, lit) {

@@ -1,5 +1,5 @@
 // A thin layer over WebGL2: programs, targets, and vertex batches whose parts are placed by a texture.
-export const TEXELS = 10, PER_ROW = 100, STRIDE = 44;
+export const TEXELS = 14, PER_ROW = 100, STRIDE = 44;
 const f32 = new Float32Array(1), u32 = new Uint32Array(f32.buffer);
 const half = x => { f32[0] = x; const b = u32[0], s = b >>> 16 & 0x8000, e = (b >>> 23 & 255) - 112; return e <= 0 ? s : e > 30 ? s | 0x7bff : s | e << 10 | b >>> 13 & 1023 };
 

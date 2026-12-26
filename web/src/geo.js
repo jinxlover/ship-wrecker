@@ -88,6 +88,11 @@ export class Geo {
     let up = Math.abs(unit(vsub(path[1], path[0]))[1]) > .9 ? [1, 0, 0] : [0, 1, 0], v = 0; const base = this.count;
     path.forEach((p, i) => { const d = unit(vsub(path[Math.min(i + 1, path.length - 1)], path[Math.max(i - 1, 0)])), x = unit(cross(up, d)), y = cross(d, x); up = y; if (i) v += len(vsub(p, path[i - 1])); for (let k = 0; k <= seg; k++) { const a = k / seg * Math.PI * 2, n = vadd(vmul(x, Math.cos(a)), vmul(y, Math.sin(a))); this.vert(vadd(p, vmul(n, r)), n, [a * r, v]) } });
     for (let i = 0; i < path.length - 1; i++) for (let k = 0; k < seg; k++) { const a = base + i * (seg + 1) + k, b = a + seg + 1; this.tri(a, a + 1, b); this.tri(b, a + 1, b + 1) } return this }
+  /** Slice everything along a line across x and z and drop what lies past it. */
+  clip(nx, nz, d) {
+    const P = this.pos, far = i => P[i * 3] * nx + P[i * 3 + 2] * nz - d, made = new Map(), S = [[this.pos, 3], [this.nrm, 3], [this.uv, 2], [this.edge, 4], [this.info, 4], [this.tint, 4]];
+    const mid = (a, b) => { if (a > b) [a, b] = [b, a]; const k = a * 1e6 + b; let r = made.get(k); if (r === undefined) { const x = far(a), t = x / (x - far(b)); r = this.count; for (const [l, n] of S) for (let c = 0; c < n; c++) l.push(l === this.info ? l[a * n + c] : mix(l[a * n + c], l[b * n + c], t)); made.set(k, r) } return r };
+    this.idx = this.idx.map(I => { const o = []; for (let k = 0; k < I.length; k += 3) { const T = [I[k], I[k + 1], I[k + 2]], s = T.map(i => far(i) > 0); if (!s[0] && !s[1] && !s[2]) { o.push(...T); continue } if (s[0] && s[1] && s[2]) continue; const q = []; for (let i = 0; i < 3; i++) { const j = (i + 1) % 3; if (!s[i]) q.push(T[i]); if (s[i] !== s[j]) q.push(mid(T[i], T[j])) } for (let i = 2; i < q.length; i++) o.push(q[0], q[i - 1], q[i]) } return o }); return this }
   /** Hex bolt head standing on z. */
   bolt(p, n, r = .018) { return this.with(p, qlook(n), () => this.lathe([[r * 1.5, 0], [r * 1.5, r * .25], [r, r * .25], [r, r], [0, r]], 6, { crease: 2 })) }
   /** Text or a mark from the stencil sheet, laid flat on a surface. `along` is the reading direction, `n` the face. */

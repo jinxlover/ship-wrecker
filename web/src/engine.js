@@ -14,7 +14,7 @@ export class Engine {
   constructor(canvas) {
     this.cv = canvas; const g = this.g = new GL(canvas), gl = g.gl; this.scale = 1; this.frameNo = 0; this.dyn = 1;
     this.ship = new Batch(g, 'ship', 1200, 700000, 1600000); this.glass = new Batch(g, 'glass', 1200, 30000, 60000); g.gl.deleteTexture(this.glass.tex.t); delete g.bytes['glass poses']; this.glass.tex = this.ship.tex; this.glass.data = this.ship.data; this.yard = new Batch(g, 'yard', 600, 200000, 400000); this.hand = new Batch(g, 'hand', 40, 30000, 60000);
-    this.cuts = g.tex('cuts', { w: 84, h: 24, fmt: 'RG32F', filter: 'near' }); this.ink = g.tex('ink', { w: 1024, h: 1024, fmt: 'R8', mips: true }); this.vol = null;
+    this.cuts = g.tex('cuts', { w: 4, h: 24, fmt: 'RG32F', filter: 'near' }); this.ink = g.tex('ink', { w: 1024, h: 1024, fmt: 'R8', mips: true }); this.vol = null;
     this.fx = new Float32Array(FXN * 16); this.fxn = 0; this.fxb = gl.createBuffer(); this.fxa = gl.createVertexArray(); gl.bindVertexArray(this.fxa); gl.bindBuffer(gl.ARRAY_BUFFER, this.fxb); gl.bufferData(gl.ARRAY_BUFFER, this.fx.byteLength, gl.DYNAMIC_DRAW); for (let i = 0; i < 4; i++) { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, 4, gl.FLOAT, false, 64, i * 16); gl.vertexAttribDivisor(i, 1) } gl.bindVertexArray(null);
     this.lost = false; canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); this.lost = true; this.onlost?.() });
     this.exp = [0, 1].map(i => g.tex('exposure' + i, { w: 1, h: 1, fmt: 'R16F', filter: 'near' })); this.expF = this.exp.map(t => g.fbo(t)); for (const f of this.expF) { g.into(f, 1, 1); gl.clearColor(.12, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT) }
@@ -44,7 +44,7 @@ export class Engine {
   setInk(canvas) { const gl = this.g.gl; gl.bindTexture(gl.TEXTURE_2D, this.ink.t); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RED, gl.UNSIGNED_BYTE, canvas); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.generateMipmap(gl.TEXTURE_2D) }
   setVolume(v) { const g = this.g; g.drop(this.vol?.a); g.drop(this.vol?.b); const o = { target: 'TEXTURE_3D', w: v.dim[0], h: v.dim[1], d: v.dim[2] }; this.vol = { ...v, a: g.tex('light volume a', o), b: g.tex('light volume b', o), inv: v.dim.map(n => 1 / (n * v.cell)) } }
   volume(a, b) { const gl = this.g.gl, v = this.vol; for (const [t, d] of [[v.a, a], [v.b, b]]) { gl.bindTexture(gl.TEXTURE_3D, t.t); gl.texSubImage3D(gl.TEXTURE_3D, 0, 0, 0, 0, ...v.dim, gl.RGBA, gl.UNSIGNED_BYTE, d) } }
-  setCuts(d) { const gl = this.g.gl; gl.bindTexture(gl.TEXTURE_2D, this.cuts.t); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 84, 24, gl.RG, gl.FLOAT, d) }
+  setCuts(d) { const gl = this.g.gl; gl.bindTexture(gl.TEXTURE_2D, this.cuts.t); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0,  4, 24, gl.RG, gl.FLOAT, d) }
   /** Queue one card: kind, ends, radii, colour, cover, seed, square ends. */
   card(kind, a, ra, b, rb, col, cover = 0, seed = 0, flat = 0) { if (this.fxn >= FXN) return; const o = this.fxn++ * 16, d = this.fx; d[o] = a[0]; d[o + 1] = a[1]; d[o + 2] = a[2]; d[o + 3] = ra; d[o + 4] = b[0]; d[o + 5] = b[1]; d[o + 6] = b[2]; d[o + 7] = rb; d[o + 8] = col[0]; d[o + 9] = col[1]; d[o + 10] = col[2]; d[o + 11] = cover; d[o + 12] = kind; d[o + 13] = seed; d[o + 14] = flat; d[o + 15] = 0 }
   shadows(s) {

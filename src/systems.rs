@@ -76,7 +76,8 @@ impl Game {
         if was.powered {
             self.emit("zap", at, 1.0);
             if (self.eye - at).len() < 7.0 {
-                self.hit(26.0, "A live cable shocked you and the suit failed. Open the breaker before you cut power. The yard towed you home.");
+                // one shot can part several live seams, but it is one shock
+                if self.shocked <= 0.0 { self.shocked = 0.4; self.hit(26.0, "A live cable shocked you and the suit failed. Open the breaker before you cut power. The yard towed you home."); }
                 self.say("Shock! That run was still live. Open the breaker first.", 2);
             } else { self.say("That run was live. The cut end is arcing.", 2); }
             if line == Line::Power { for i in [a, b] { if self.parts[i].alive && self.powered(i) { let l = self.local(i, at); self.arcs.push(Arc { part: i, at: l }); } } }
@@ -284,6 +285,7 @@ impl Game {
     /// About to arc: the coils hum up for a second first.
     pub fn charging(&self) -> bool { let t = self.time % 5.0; t > 2.4 && t <= 3.6 && self.parts.iter().enumerate().any(|(i, p)| p.alive && p.role == Role::Coil && self.powered(i)) }
     fn electric(&mut self) {
+        self.shocked = (self.shocked - DT).max(0.0);
         let t = self.time % 5.0;
         let mut near = false;
         for i in 0..self.parts.len() {

@@ -12,13 +12,39 @@ pub enum Form {
     Ball,
 }
 #[derive(Clone, Copy, PartialEq, Debug)]
-pub struct Prim { pub pos: V3, pub rot: Q, pub half: V3, pub form: Form }
+pub struct Prim {
+    pub pos: V3, pub rot: Q, pub half: V3, pub form: Form,
+    /// Slanted cuts through a plate, each a line [x, z, d] across its face: what lies past it is gone. Unused ones are zero.
+    pub clip: [[f32; 3]; 4],
+}
 
 impl Prim {
-    pub fn new(form: Form, half: V3) -> Prim { Prim { pos: ZERO, rot: QI, half, form } }
+    pub fn new(form: Form, half: V3) -> Prim { Prim { pos: ZERO, rot: QI, half, form, clip: [[0.0; 3]; 4] } }
+    pub fn clips(&self) -> impl Iterator<Item = [f32; 3]> + '_ { self.clip.iter().copied().filter(|c| c[0] != 0.0 || c[1] != 0.0) }
+    pub fn clipped(&self) -> bool { self.clips().next().is_some() }
+    /// Corners of a plate as (x, z), going round, with every cut taken off.
+    pub fn outline(&self) -> Vec<(f32, f32)> {
+        let h = self.half;
+        let e = if let Form::Plate(e) = self.form { e } else { [-h.x, h.x, -h.x, h.x] };
+        let mut p = vec![(e[0], -h.z), (e[1], -h.z), (e[3], h.z), (e[2], h.z)];
+        for c in self.clips() {
+            let far = |q: &(f32, f32)| q.0 * c[0] + q.1 * c[1] - c[2];
+            let mut o = vec![];
+            for i in 0..p.len() {
+                let (a, b) = (p[i], p[(i + 1) % p.len()]);
+                let (x, y) = (far(&a), far(&b));
+                if x <= 0.0 { o.push(a); }
+                if (x < 0.0 && y > 0.0) || (x > 0.0 && y < 0.0) { let t = x / (x - y); o.push((mix(a.0, b.0, t), mix(a.1, b.1, t))); }
+            }
+            p = o;
+        }
+        p
+    }
+    pub fn area(p: &[(f32, f32)]) -> f32 { (0..p.len()).map(|i| { let (a, b) = (p[i], p[(i + 1) % p.len()]); a.0 * b.1 - b.0 * a.1 }).sum::<f32>().abs() * 0.5 }
     pub fn at(mut self, p: V3, q: Q) -> Prim { self.pos = p; self.rot = q; self }
     pub fn volume(&self) -> f32 {
         let h = self.half;
+        if self.clipped() { return Self::area(&self.outline()) * 2.0 * h.y; }
         match self.form {
             Form::Box => 8.0 * h.x * h.y * h.z,
             Form::Plate(e) => (e[1] - e[0] + e[3] - e[2]) * 0.5 * 4.0 * h.y * h.z,
@@ -38,7 +64,9 @@ impl Prim {
             Form::Plate(e) => {
                 let (a, b) = Self::sides(&e, l.z, h.z);
                 let m = (a + b) * 0.5;
-                box_sdf(v(l.x - m, l.y, l.z), v((b - a) * 0.5, h.y, h.z))
+                let mut r = box_sdf(v(l.x - m, l.y, l.z), v((b - a) * 0.5, h.y, h.z));
+                for c in self.clips() { let s = l.x * c[0] + l.z * c[1] - c[2]; if s > r.0 { r = (s, v(c[0], 0.0, c[1])); } }
+                r
             }
             Form::Ball => {
                 let k = v(l.x / h.x, l.y / h.y, l.z / h.z).len().max(0.01);
@@ -82,7 +110,8 @@ impl Prim {
                 let (sl, sr) = ((e[2] - e[0]) / (2.0 * h.z), (e[3] - e[1]) / (2.0 * h.z));
                 let (nl, nr) = (v(-1.0, 0.0, sl).norm(), v(1.0, 0.0, -sr).norm());
                 let ok = clip(v(0.0, 1.0, 0.0), h.y) && clip(v(0.0, -1.0, 0.0), h.y) && clip(v(0.0, 0.0, 1.0), h.z) && clip(v(0.0, 0.0, -1.0), h.z)
-                    && clip(nl, nl.dot(v(e[0], 0.0, -h.z))) && clip(nr, nr.dot(v(e[1], 0.0, -h.z)));
+                    && clip(nl, nl.dot(v(e[0], 0.0, -h.z))) && clip(nr, nr.dot(v(e[1], 0.0, -h.z)))
+                    && self.clips().all(|c| clip(v(c[0], 0.0, c[1]), c[2]));
                 if !ok || t0 > t1 || t0 < 0.0 { None } else { Some((t0, n)) }
             }
             Form::Cone(r0, r1) => {
@@ -116,6 +145,16 @@ impl Prim {
     pub fn samples(&self, out: &mut Vec<V3>) {
         out.clear();
         let h = self.half;
+        if self.clipped() {
+            let p = self.outline();
+            for i in 0..p.len() {
+                let (a, b) = (p[i], p[(i + 1) % p.len()]);
+                for y in [-0.9, 0.9] { out.push(v(a.0 * 0.94, y * h.y, a.1 * 0.94)); }
+                out.push(v((a.0 + b.0) * 0.47, 0.0, (a.1 + b.1) * 0.47));
+            }
+            for y in [-0.9, 0.9] { out.push(v(0.0, y * h.y, 0.0)); }
+            return;
+        }
         match self.form {
             Form::Box | Form::Plate(_) => {
                 let e = if let Form::Plate(e) = self.form { e } else { [-h.x, h.x, -h.x, h.x] };
@@ -144,6 +183,7 @@ impl Prim {
     }
     /// Farthest reach from this piece's centre.
     pub fn radius(&self) -> f32 {
+        if self.clipped() { return self.outline().iter().fold(0.0f32, |a, p| a.max(v(p.0, self.half.y, p.1).len())); }
         match self.form {
             Form::Ball => self.half.x.max(self.half.y).max(self.half.z),
             Form::Plate(e) => { let x = e.iter().fold(0.0f32, |a, b| a.max(b.abs())); v(x, self.half.y, self.half.z).len() }

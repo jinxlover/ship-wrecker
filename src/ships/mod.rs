@@ -50,6 +50,8 @@ pub struct Part {
     pub rooms: [u8; 2],
     pub anchor: bool, pub alive: bool, pub body: usize, pub glow: f32, pub heat: f32,
     /// Heat left in each freshly cut face: -x +x -y +y -z +z.
+    /// Heat along each slanted cut, in the order the plate lists them.
+    pub slant: [f32; 4],
     pub hot: [f32; 6],
     pub burnt: [bool; 6],
     /// Valves open, breakers closed, doors open, pumps running.
@@ -172,7 +174,7 @@ impl Builder {
         let n = self.parts.len();
         self.parts.push(Part {
             name, label: "", bay, role: Role::Plain, style, mat, tint, prims, pos, rot, half, radius, value: worth, mass: (vol * dens).max(8.0),
-            rooms: [NOROOM; 2], anchor: false, alive: true, body: 0, glow: 0.0, heat: 0.0, hot: [0.0; 6], burnt: [false; 6],
+            rooms: [NOROOM; 2], anchor: false, alive: true, body: 0, glow: 0.0, heat: 0.0, hot: [0.0; 6], slant: [0.0; 4], burnt: [false; 6],
             on: false, content: 0.0, slide: ZERO, open: 0.0, tex: ZERO, src: n, param: [0.0; 4],
         });
         n

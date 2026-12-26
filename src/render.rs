@@ -3,14 +3,15 @@
 //! Entities: two halves for each seam first, then the parts. Each is TEXELS groups of four floats:
 //!  0 rotation | 1 position, visible | 2 pattern offset, seed | 3 half size, bay it is being fed into or -1
 //!  4 heat of cut faces -x +x -y +y | 5 heat -z +z, glow, laser heat | 6 burnt faces (bits), lit, aimed at, bay
-//!  7 cut rows (or -1), progress, state | 8 plate edges | 9 contents, role, spare, spare
+//!  7 scorch rows (or -1), progress, state | 8 plate edges | 9 contents, role, open, spare
+//!  10-13 slanted cuts: line x, z, distance, heat (7.z says how many)
 use crate::math::*;
 use crate::shape::*;
 use crate::ships::*;
 use crate::sim::*;
 
-pub const TEXELS: usize = 10;
-pub const CUTW: usize = 84;
+pub const TEXELS: usize = 14;
+pub const CUTW: usize = 4;
 pub const CUTROWS: usize = 24;
 
 #[derive(Default)]
@@ -24,11 +25,8 @@ impl Frame {
         for (r, c) in g.cuts.iter().rev().take(CUTROWS).enumerate() {
             let s = &mut rows[c.part];
             if s[0] < 0.0 { s[0] = r as f32 } else if s[1] < 0.0 { s[1] = r as f32 } else { continue }
-            let p = &g.parts[c.part].prims[0];
-            let span = match p.form { Form::Plate(e) if c.axis == 0 => (e[1] - e[0] + e[3] - e[2]) * 0.25, _ => p.half[c.axis] };
             let o = r * CUTW * 2;
-            self.cuts[o..o + 4].copy_from_slice(&[c.axis as f32, c.along as f32, c.at / span, c.burn.len() as f32]);
-            for k in 0..c.burn.len().min(CUTW - 2) { self.cuts[o + 4 + k * 2] = c.burn[k]; self.cuts[o + 5 + k * 2] = c.hot[k]; }
+            self.cuts[o..o + 6].copy_from_slice(&[c.line[0], c.line[1], c.line[2], c.hot, c.lo, c.hi]);
         }
         let play = g.phase == Phase::Play;
         let arcing = g.arcing();
@@ -46,7 +44,7 @@ impl Frame {
                 let (w, q) = (pp + pq.rot(o.1), pq.mul(o.2));
                 put([[q.x, q.y, q.z, q.w], [w.x, w.y, w.z, seen as i32 as f32], [0.0, 0.0, 0.0, (i as f32 * 3.7 + s as f32) % 10.0], [j.half.x, j.half.y, j.half.z, f.unwrap_or(-1.0)],
                     [j.hot, 0.0, 0.0, 0.0], [0.0, 0.0, p.glow, 0.0], [0.0, j.alive as i32 as f32, on as i32 as f32, if g.scan { p.bay as i32 as f32 } else { -1.0 }],
-                    [-1.0, -1.0, if j.alive { j.heat.min(1.0) } else { 1.0 }, j.alive as i32 as f32], [0.0; 4], [0.0, j.kind as i32 as f32, j.line as i32 as f32, 0.0]]);
+                    [-1.0, -1.0, if j.alive { j.heat.min(1.0) } else { 1.0 }, j.alive as i32 as f32], [0.0; 4], [0.0, j.kind as i32 as f32, j.line as i32 as f32, 0.0], [0.0; 4], [0.0; 4], [0.0; 4], [0.0; 4]]);
             }
         }
         let aimed = if play && g.aim.t < 30.0 { g.aim.part } else { None };
@@ -67,9 +65,11 @@ impl Frame {
                 _ => 0.0,
             };
             let e = match p.prims[0].form { Form::Plate(e) if p.prims.len() == 1 => e, _ => [-p.half.x, p.half.x, -p.half.x, p.half.x] };
+            let one = p.prims[0];
+            let c = |k: usize| [one.clip[k][0], one.clip[k][1], one.clip[k][2], p.slant[k]];
             put([[q.x, q.y, q.z, q.w], [w.x, w.y, w.z, seen as i32 as f32], [p.tex.x, p.tex.y, p.tex.z, (p.src as f32 * 7.13) % 10.0], [p.half.x, p.half.y, p.half.z, f.unwrap_or(-1.0)],
                 [p.hot[0], p.hot[1], p.hot[2], p.hot[3]], [p.hot[4], p.hot[5], p.glow, p.heat], [burnt, lit, (aimed == Some(i)) as i32 as f32, if g.scan { p.bay as i32 as f32 } else { -1.0 }],
-                [rows[i][0], rows[i][1], 0.0, 0.0], e, [p.content, p.role as i32 as f32, p.open, 0.0]]);
+                [rows[i][0], rows[i][1], one.clips().count() as f32, 0.0], e, [p.content, p.role as i32 as f32, p.open, 0.0], c(0), c(1), c(2), c(3)]);
         }
         self.lamps.clear();
         // with every breaker open, ships with a power plant fall back to dim red lamps

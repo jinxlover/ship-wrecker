@@ -114,7 +114,9 @@ fn part(g: &Game, i: usize, s: &mut String) {
         p.pos.x, p.pos.y, p.pos.z, p.rot.x, p.rot.y, p.rot.z, p.rot.w);
     for (k, q) in p.prims.iter().enumerate() {
         let (f, e) = match q.form { shape::Form::Box => (0, [0.0; 4]), shape::Form::Plate(e) => (1, e), shape::Form::Cone(a, b) => (2, [a, b, 0.0, 0.0]), shape::Form::Ball => (3, [0.0; 4]) };
-        let _ = write!(s, "{}[{f},{:.4},{:.4},{:.4},{:.5},{:.5},{:.5},{:.5},{:.4},{:.4},{:.4},{:.4},{:.4},{:.4},{:.4}]", if k > 0 { "," } else { "" }, q.pos.x, q.pos.y, q.pos.z, q.rot.x, q.rot.y, q.rot.z, q.rot.w, q.half.x, q.half.y, q.half.z, e[0], e[1], e[2], e[3]);
+        let _ = write!(s, "{}[{f},{:.4},{:.4},{:.4},{:.5},{:.5},{:.5},{:.5},{:.4},{:.4},{:.4},{:.4},{:.4},{:.4},{:.4}", if k > 0 { "," } else { "" }, q.pos.x, q.pos.y, q.pos.z, q.rot.x, q.rot.y, q.rot.z, q.rot.w, q.half.x, q.half.y, q.half.z, e[0], e[1], e[2], e[3]);
+        for c in q.clips() { let _ = write!(s, ",{:.5},{:.5},{:.4}", c[0], c[1], c[2]); }
+        s.push(']');
     }
     s.push_str("]}");
 }

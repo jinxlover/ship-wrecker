@@ -182,3 +182,22 @@ fn latches(g: &Game) -> Vec<usize> { (0..g.joints.len()).filter(|&k| g.joints[k]
     g.step();
     assert!(g.phase == Phase::Done && g.fee == 60 && g.save.money == 940 && g.towed.contains("air"), "{} {}", g.fee, g.towed);
 }
+
+/// One wide shot through several live seams is one shock, not one for each.
+#[test] fn one_shot_is_one_shock() {
+    let mut worst = 0.0f32;
+    for s in [3usize, 4] {
+        for k in 0..Game::new().joints.len().max(200) {
+            let mut g = fresh(s, 4);
+            if k >= g.joints.len() || g.joints[k].line != Line::Power { continue; }
+            let at = g.jpos(k);
+            g.eye = at + v(0.0, 2.0, 0.0);
+            let live: Vec<usize> = (0..g.joints.len()).filter(|&j| g.joints[j].line == Line::Power).collect();
+            let was = g.suit;
+            for j in live { let b = g.cut_state(j); g.seam_cut(j, at, b); }
+            worst = worst.max(was - g.suit);
+            break;
+        }
+    }
+    assert!(worst > 5.0 && worst < 27.0, "took {worst}");
+}

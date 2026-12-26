@@ -77,12 +77,12 @@ fn plate(g: &Game) -> (usize, V3, V3) {
         let Some(c) = g.split_at(i, a.n, a.p) else { continue };
         let line = g.pose(i).1.inv(a.n.cross(g.fwd().cross(g.edge()))).norm();
         let h = g.parts[i].prims[0].half.z;
-        let cut = if c.axis == 0 { v(c.end - c.at, 0.0, 2.0 * h).norm() } else { v(1.0, 0.0, 0.0) };
+        let cut = if let Some([x, z, _]) = c.line { v(-z, 0.0, x) } else if c.axis == 0 { v(c.end - c.at, 0.0, 2.0 * h).norm() } else { v(1.0, 0.0, 0.0) };
         tried += 1;
         worst = worst.max(line.dot(cut).abs().min(1.0).acos().to_degrees());
     } }
     println!("{tried} shots, worst {worst:.0} degrees off");
-    assert!(tried > 25 && worst < 46.0);
+    assert!(tried > 35 && worst < 5.0);
 }
 #[test] fn one_shot_splits_a_plate_and_loses_nothing() {
     for s in 0..5 {
@@ -127,4 +127,47 @@ for _ in 0..shots { g.key(7, true); g.step(); g.key(7, false); while g.reload > 
     while let Some(k) = (0..g.joints.len()).find(|&k| g.joints[k].alive) { g.cut_joint(k); }
     let now = total(&g);
     assert!((was.0 - now.0).abs() < 0.1 && (was.1 - now.1).abs() < 0.1);
+}
+
+/// Shots from all angles, over and over, into the same plate: every piece keeps a real shape, nothing is lost,
+/// and what the ray hits agrees with what the body touches.
+#[test] fn slanted_cuts_can_be_cut_again() {
+    let (mut cuts, mut slants) = (0, 0);
+    for s in 0..5 {
+        let mut g = fresh(s, 1);
+        quiet(&mut g);
+        let (first, ..) = plate(&g);
+        let src = g.parts[first].src;
+        let sum = |g: &Game| g.parts.iter().filter(|p| p.src == src).fold((0.0f32, 0.0f32, 0.0f32), |a, p| (a.0 + p.mass, a.1 + p.value, a.2 + p.prims[0].volume()));
+        let was = sum(&g);
+        let mut r = Rng(5 + s as u32);
+        for _ in 0..14 {
+            let mine: Vec<usize> = (0..g.parts.len()).filter(|&i| g.parts[i].src == src).collect();
+            let i = mine[(r.f() * mine.len() as f32) as usize % mine.len()];
+            let (at, q) = g.pose(i);
+            let n = q.rot(v(0.0, 1.0, 0.0));
+            g.eye = at + n * 3.0;
+            aim_at(&mut g, at);
+            g.view = g.view.mul(Q::axis(v(0.0, 0.0, 1.0), r.r(0.0, 6.2)));
+            let Some(c) = g.split_at(i, n, at) else { continue };
+            slants += c.line.is_some() as i32;
+            cuts += 1;
+            g.cut_part(i, c);
+            for k in [i, g.parts.len() - 1] {
+                let p = g.parts[k].prims[0];
+                assert!(p.volume() > 0.0 && g.parts[k].mass > 0.0 && p.outline().len() >= 3);
+                for _ in 0..40 {
+                    let o = v(r.r(-3.0, 3.0), 2.0, r.r(-3.0, 3.0));
+                    let hit = p.ray(o, v(0.0, -1.0, 0.0));
+                    let d = p.sdf(v(o.x, 0.0, o.z)).0;
+                    assert!(d.abs() < 1e-3 || hit.is_some() == (d < 0.0), "ray and body disagree: {hit:?} {d}");
+                }
+            }
+        }
+        let now = sum(&g);
+        assert!((now.0 / was.0 - 1.0).abs() < 1e-3 && (now.1 / was.1 - 1.0).abs() < 1e-3, "{was:?} became {now:?}");
+        assert!(now.2 < was.2 && now.2 > was.2 * 0.8, "volume {} became {}", was.2, now.2);
+    }
+    println!("{cuts} cuts, {slants} slanted");
+    assert!(cuts > 40 && slants > 20);
 }
