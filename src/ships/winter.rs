@@ -77,6 +77,13 @@ pub fn build(mut b: Builder) -> Ship {
         b.join(d, fb, v(-1.3, -1.9, z1 - 0.7));
         deck.push(d);
     }
+    // stringers brace the widest side openings, and stop a loose plate falling in through its own hole
+    for x in [-1.0f32, 1.0] { for (i, j, z0, z1) in [(0usize, 1usize, -16.87f32, -12.68f32), (4, 5, 4.1, 9.33), (5, 6, 9.67, 15.37)] {
+        let q = |k: usize, z: f32| v(x * (st[k].1 - 0.36), st[k].3 + 0.3, z);
+        let g = b.beam("Side stringer", Style::Beam, Bay::Press, Mat::Steel, grey, q(i, z0), q(j, z1), 0.1, 0.13);
+        b.join(g, fr[i], q(i, z0 + 0.6) - X * (x * 0.8));
+        b.join(g, fr[j], q(j, z1 - 0.6) - X * (x * 0.8));
+    } }
     // raised stage behind the bow window
     let stage = b.bx("Lounge stage", Style::Deck, Bay::Press, Mat::Wood, wood, v(0.0, -1.45, -14.45), v(1.25, 0.05, 2.42));
     b.join(stage, bow, v(0.9, -0.7, -16.2));
@@ -103,14 +110,14 @@ pub fn build(mut b: Builder) -> Ship {
     let frame = b.part("Window frame", Style::Frame, Bay::Press, Mat::Copper, gold, rim, v(0.0, wy, -17.26), QI);
     b.join(frame, bow, v(-2.6, wy, -17.6));
     b.join(frame, bow, v(2.6, wy, -17.6));
-    let win = b.ball("Bow window", Style::Dome, Bay::Vault, Mat::Glass, ice, v(0.0, wy, -17.2), v(1.72, 1.72, 0.55));
+    let win = b.ball("Bow window", Style::Dome, Bay::Vault, Mat::Glass, ice, v(0.0, wy, -17.4), v(1.74, 1.74, 0.46));
     b.parts[win].rooms = [lounge, NOROOM];
     for y in [-1.0f32, 1.0] { let k = b.join(win, frame, v(0.0, wy + y * 1.75, -18.4)); b.joints[k].seal = true; }
-    let stem = b.beam("Stem post", Style::Beam, Bay::Press, Mat::Paint, black, v(0.0, -4.1, -11.6), v(0.0, -1.62, -21.2), 0.2, 0.22);
-    b.join_as(stem, sk[1][3].unwrap(), v(0.8, -3.9, -12.0), Kind::Weld, Line::None);
+    let stem = b.beam("Stem post", Style::Beam, Bay::Press, Mat::Paint, black, v(0.0, -3.79, -12.7), v(0.0, -1.49, -21.2), 0.2, 0.22);
+    b.join_as(stem, sk[0][3].unwrap(), v(0.8, -3.5, -14.2), Kind::Weld, Line::None);
     let mut cheeks = vec![];
     for x in [-1.0f32, 1.0] {
-        let s = Skin { label: if x > 0.0 { "" } else { "" }, ..skin("Prow plate", black).unwrap() };
+        let s = Skin { ..skin("Prow plate", black).unwrap() };
         let p = [v(x * 2.38, -0.9, -17.12), v(x * 1.09, -2.38, -17.12), v(x * 0.2, -1.55, -20.9), v(x * 0.62, -1.07, -20.9)];
         let k = b.panel(s, p, v(x, -0.6, -0.3), 0.14, 0.018);
         b.join_as(k, bow, v(x * 2.3, -2.2, -17.5), Kind::Weld, Line::None);
@@ -123,22 +130,29 @@ pub fn build(mut b: Builder) -> Ship {
     let cap = b.rod("Anchor winch", Style::Winch, Bay::Workshop, Mat::Steel, steel, v(-0.55, -0.58, -18.9), v(0.55, -0.58, -18.9), 0.3, 0.3);
     b.join(cap, pd, v(0.0, -0.6, -19.8));
 
+    let lamp = b.part("Bow lantern", Style::Gauge, Bay::Workshop, Mat::Copper, gold, vec![Prim::new(Form::Cone(0.12, 0.08), v(0.12, 0.12, 0.5)), Prim::new(Form::Cone(0.24, 0.17), v(0.24, 0.24, 0.22)).at(v(0.0, 0.0, 0.72), QI)], v(0.0, -0.47, -20.3), Q::frame(Y, Z));
+    b.join(lamp, pd, v(0.0, -0.7, -19.6));
+
     // ---- stepped deckhouses ----
     let ho: Outline = vec![(0.75, 1.0), (1.0, 0.5), (1.0, -1.0), (-1.0, -1.0), (-1.0, 0.5), (-0.75, 1.0)];
-    let mut house = |b: &mut Builder, name: &'static str, zs: &[f32], hw: f32, hh: f32, y0: f32, on: &[usize], lower: bool| {
+    // the upper house has plain leaning sides
+    let hu: Outline = vec![(0.8, 1.0), (1.0, -1.0), (-1.0, -1.0), (-0.8, 1.0)];
+    let house = |b: &mut Builder, name: &'static str, zs: &[f32], hw: f32, hh: f32, y0: f32, on: &[usize], lower: bool| {
         let s: Vec<Station> = zs.iter().map(|&z| Station(z, hw, hh, y0 + hh)).collect();
         let f: Vec<usize> = s.iter().zip(on).enumerate().map(|(i, (s, &r))| {
-            let f = b.ring(*s, &ho, 0.15, grey);
+            let f = b.ring(*s, if lower { &ho } else { &hu }, 0.15, grey);
             b.parts[f].name = name;
             let side = if i + 1 == zs.len() { -1.0 } else { 1.0 };
             for x in [-1.0f32, 1.0] { b.join_as(f, r, v(x * hw * 0.55, y0 + 0.9, s.0 + side), Kind::Bracket, Line::None); }
             f
         }).collect();
-        let k = b.loft(&s, &ho, &f, &[], |_, i| match i {
+        let k = b.loft(&s, if lower { &ho } else { &hu }, &f, &[], |_, i| match i + 10 * !lower as usize {
             2 => None,
-            1 | 3 if lower => glazed("Promenade window"),
-            1 | 3 => skin("Deckhouse side", ivory),
-            5 => skin("Deckhouse roof", if lower { grey } else { oxide }),
+            1 | 3 => glazed("Promenade window"),
+            10 | 12 => skin("Deckhouse side", ivory),
+            11 => None,
+            5 => skin("Deckhouse roof", grey),
+            13 => skin("Deckhouse roof", oxide),
             _ => skin("Deckhouse eave", ivory),
         });
         (s, f, k)
@@ -151,18 +165,21 @@ pub fn build(mut b: Builder) -> Ship {
     for (s, f, z, open) in [(s1[0], h1[0], -1.0f32, false), (s1[3], h1[3], 1.0, true), (s2[0], h2[0], -1.0, false), (s2[2], h2[2], 1.0, false)] {
         let at = Station(s.0 + z * 0.21, s.1, s.2, s.3);
         let door = open.then_some((0.0, 0.75, s.3 - s.2 + 0.4, s.3 + 0.75));
-        let w = b.bulkhead("Deckhouse end", at, &ho, 0.02, 0.12, ivory, door);
+        let w = b.bulkhead("Deckhouse end", at, if s.1 > 2.0 { &ho } else { &hu }, 0.02, 0.12, ivory, door);
         for x in [-1.0f32, 1.0] { b.join_as(w, f, v(x * (s.1 + 0.6), s.3 + 0.1, at.0 + z * 0.1), Kind::Weld, Line::None); }
     }
 
     // ---- six spires ----
-    let spots = [(-11.4f32, 3.6f32, 3.9f32, top(1)), (-7.8, 6.07, 4.6, roofs[0]), (-3.6, 7.94, 6.4, t2[0][5].unwrap()), (1.4, 7.94, 6.4, t2[1][5].unwrap()), (5.4, 6.07, 4.6, roofs[2]), (8.4, 3.6, 3.9, top(4))];
+    let spots = [(-11.1f32, 3.6f32, 5.2f32, top(1)), (-7.9, 6.07, 6.4, roofs[0]), (-3.6, 7.94, 8.6, t2[0][3].unwrap()), (1.3, 7.94, 8.6, t2[1][3].unwrap()), (5.5, 6.07, 6.4, roofs[2]), (8.4, 3.6, 5.2, top(4))];
     for (z, y, h, on) in spots {
-        let w = 0.42 + h * 0.055;
+        let w = 0.5 + h * 0.05;
         let q = b.bx("Spire base", Style::Pylon, Bay::Press, Mat::Paint, grey, v(0.0, y + 0.41, z), v(w, 0.4, w));
         b.join(q, on, v(w + 0.6, y + 0.1, z));
         b.join(q, on, v(-w - 0.6, y + 0.1, z));
-        let s = b.rod("Spire", Style::Spire, Bay::Workshop, Mat::Copper, gold, v(0.0, y + 0.82, z), v(0.0, y + 0.82 + h, z), w * 0.86, 0.06);
+        // a drum, a collar and a long needle
+        let (r, k) = (w * 0.9, h * 0.5);
+        let ring = |r0: f32, r1: f32, a: f32, c: f32| Prim::new(Form::Cone(r0, r1), v(r0.max(r1), r0.max(r1), (c - a) * 0.5)).at(v(0.0, 0.0, (a + c) * 0.5 - k), QI);
+        let s = b.part("Spire", Style::Spire, Bay::Workshop, Mat::Copper, gold, vec![ring(r, r * 0.8, 0.0, h * 0.2), ring(r * 0.98, r * 0.98, h * 0.2, h * 0.225), ring(r * 0.76, 0.04, h * 0.225, h)], v(0.0, y + 0.82 + k, z), Q::frame(Y, Z));
         b.join(s, q, v(0.7, y + 1.2, z + 0.7));
     }
 
@@ -276,21 +293,19 @@ pub fn build(mut b: Builder) -> Ship {
     b.role(ember, Role::Ember);
     b.parts[ember].value *= 5.0;
     for d in &arms { b.join_as(ember, cradle, ec + *d * (er + 0.1) + Y * 0.9, Kind::Latch, Line::None); }
-    let feed = b.bx("Ember feed", Style::Valve, Bay::Workshop, Mat::Paint, red, v(0.75, -0.3, 4.24), v(0.28, 0.34, 0.16));
+    let feed = b.bx("Ember feed", Style::Valve, Bay::Workshop, Mat::Paint, red, v(2.0, 0.3, 4.24), v(0.28, 0.34, 0.16));
     b.role(feed, Role::Feed);
-    b.join(feed, w4, v(0.75, 0.6, 4.4));
-    let fp = b.run("Feed pipe", Role::Plain, &[v(0.62, -0.66, 4.24), v(0.45, fl + 0.4, 4.5), v(0.35, fl + 0.25, ez - 1.0)], 0.09, gold);
-    b.join_as(fp, feed, v(0.2, -0.6, 4.8), Kind::Collar, Line::None);
+    b.join(feed, w4, v(2.0, 1.2, 4.4));
+    let fp = b.run("Feed pipe", Role::Plain, &[v(1.66, 0.3, 4.26), v(0.38, 0.3, 4.5), v(0.36, fl + 0.3, 4.5), v(0.36, fl + 0.3, ez - 1.0)], 0.09, gold);
+    b.join_as(fp, feed, v(1.6, 0.7, 5.0), Kind::Collar, Line::None);
     b.join_as(fp, cradle, v(0.3, fl + 0.9, ez - 1.6), Kind::Collar, Line::None);
     let pump = b.bx("Coolant pump", Style::Pump, Bay::Workshop, Mat::Paint, c(0x2f6fb0), v(-1.35, fl + 0.46, 6.3), v(0.4, 0.45, 0.5));
     b.role(pump, Role::Coolant);
     b.join(pump, deck[3], v(-0.5, fl + 0.3, 5.9));
-    for (p, hy) in [([v(-1.1, fl + 0.3, 6.88), v(-0.9, fl + 0.3, 7.2), v(-0.62, fl + 0.3, 7.38)], 0.3f32), ([v(-1.55, fl + 0.75, 6.88), v(-1.5, fl + 0.6, 7.9), v(-1.06, fl + 0.3, 8.2)], 1.0)] {
-        let l = b.run("Coolant line", Role::Plain, &p, 0.08, c(0x4f86b8));
-        b.parts[l].style = Style::Pipe;
-        b.join_as(l, pump, p[0] + v(0.1, hy + 0.5, 0.2), Kind::Collar, Line::Coolant);
-        b.join_as(l, cradle, p[2] + v(-0.2, hy + 0.6, 0.0), Kind::Collar, Line::Coolant);
-    }
+    let p = [v(-1.1, fl + 0.3, 6.88), v(-0.9, fl + 0.3, 7.2), v(-0.62, fl + 0.3, 7.38)];
+    let l = b.run("Coolant line", Role::Plain, &p, 0.12, c(0x4f86b8));
+    b.join_as(l, pump, p[0] + v(0.1, 0.8, 0.2), Kind::Collar, Line::Coolant);
+    b.join_as(l, cradle, p[2] + v(-0.2, 0.9, 0.0), Kind::Collar, Line::Coolant);
 
     // ---- vents ----
     for (x, y, z, s, room) in [(1.0f32, -0.7f32, -8.2f32, sk[1][1].unwrap(), lounge), (-1.0, -0.7, -7.0 + 0.45, sk[2][5].unwrap(), cabins), (1.0, 2.0, 2.6, sk[3][1].unwrap(), hold)] {
@@ -305,7 +320,7 @@ pub fn build(mut b: Builder) -> Ship {
         let s = sk[seg][if x > 0.0 { 1 } else { 5 }].unwrap();
         let d = b.bx("Davit", Style::Pylon, Bay::Press, Mat::Paint, grey, v(x * 3.68, 2.1, z), v(0.27, 0.12, 0.7));
         b.join(d, s, v(x * 3.7, 2.7, z));
-        let l = b.ball("Lifeboat", Style::Pod, Bay::Workshop, Mat::Paint, c(0xb5652c), v(x * 4.62, 2.1, z), v(0.66, 0.62, 1.7));
+        let l = b.part("Lifeboat", Style::Pod, Bay::Workshop, Mat::Paint, c(0xb5652c), vec![Prim::new(Form::Cone(0.64, 0.64), v(0.64, 0.64, 1.1)), Prim::new(Form::Cone(0.3, 0.64), v(0.64, 0.64, 0.3)).at(v(0.0, 0.0, -1.4), QI), Prim::new(Form::Cone(0.64, 0.42), v(0.64, 0.64, 0.2)).at(v(0.0, 0.0, 1.3), QI)], v(x * 4.6, 2.1, z), QI);
         b.join(l, d, v(x * 4.1, 3.0, z));
     } }
 
@@ -315,12 +330,11 @@ pub fn build(mut b: Builder) -> Ship {
     for x in [-1.0f32, 1.0] {
         let t = b.rod("Lounge table", Style::Table, Bay::Workshop, Mat::Wood, wood, v(x * 1.15, fl, -10.6), v(x * 1.15, fl + 0.7, -10.6), 0.5, 0.5);
         b.join(t, deck[0], v(x * 0.2, fl + 0.3, -10.6));
-        for z in [-11.75f32, -9.45] {
+        {
+            let z = -9.45f32;
             let s = b.bx("Lounge seat", Style::Seat, Bay::Workshop, Mat::Dark, oxide, v(x * 1.15, fl + 0.45, z), v(0.32, 0.45, 0.34));
             b.join(s, deck[0], v(x * 0.4, fl + 0.3, z));
         }
-        let s = b.bx("Window seat", Style::Seat, Bay::Workshop, Mat::Dark, oxide, v(x * 0.72, -0.95, -14.6), v(0.4, 0.45, 0.38));
-        b.join(s, stage, v(x * 0.05, -1.1, -14.6));
     }
     // ---- cabins ----
     for x in [-1.0f32, 1.0] {
@@ -331,18 +345,21 @@ pub fn build(mut b: Builder) -> Ship {
         let k = b.crate_("Travel trunk", wood, v(x * 0.9, 0.47, -6.35), v(0.55, 0.32, 0.36));
         b.join(k, up, v(x * 0.9, 0.5, -5.4));
     }
-    let k = b.bx("Wardrobe", Style::Locker, Bay::Vault, Mat::Wood, wood, v(-1.3, fl + 0.9, -2.1), v(0.45, 0.9, 0.4));
-    b.join(k, deck[1], v(-1.2, fl + 0.3, -3.2));
+    let k = b.bx("Wardrobe", Style::Locker, Bay::Vault, Mat::Wood, wood, v(1.3, fl + 0.9, -2.15), v(0.45, 0.9, 0.4));
+    b.join(k, deck[1], v(0.3, fl + 0.3, -2.15));
     // ---- hold ----
     for (name, p, h, tint) in [
         ("Wine chest", v(1.3, 0.36, -0.6), v(0.45, 0.36, 0.5), oxide), ("Wine chest", v(1.3, 0.36, 0.6), v(0.45, 0.36, 0.5), oxide),
-        ("Painting crate", v(1.35, 0.72, 2.6), v(0.2, 0.72, 0.95), ivory), ("Clock crate", v(-1.3, 0.85, 2.9), v(0.4, 0.85, 0.4), gold),
-        ("Silver case", v(-1.35, 0.3, 1.5), v(0.42, 0.3, 0.42), steel), ("Travel trunk", v(-1.35, 0.32, 0.3), v(0.42, 0.32, 0.55), green)] {
+        ("Painting crate", v(1.35, 0.72, 2.6), v(0.2, 0.72, 0.95), ivory), ("Clock crate", v(-1.35, 0.85, 1.6), v(0.4, 0.85, 0.4), gold),
+        ("Travel trunk", v(-1.35, 0.32, 0.3), v(0.42, 0.32, 0.55), green)] {
         let k = b.crate_(name, tint, v(p.x, fl + p.y, p.z), h);
-        if name != "Silver case" { b.parts[k].mat = Mat::Wood; }
+        b.parts[k].mat = Mat::Wood;
         b.join(k, deck[2], v(p.x - p.x.signum() * 1.0, fl + 0.3, p.z));
     }
     let chest = b.parts.iter().rposition(|p| p.name == "Wine chest").unwrap();
+    let trunk = b.parts.iter().rposition(|p| p.name == "Travel trunk").unwrap();
+    let k = b.crate_("Silver case", steel, v(-1.35, fl + 0.64 + 0.26, 0.3), v(0.36, 0.25, 0.42));
+    b.join(k, trunk, v(-0.4, fl + 0.7, 0.3));
     let k = b.crate_("Music box", gold, v(1.3, fl + 0.72 + 0.27, 0.6), v(0.35, 0.26, 0.35));
     b.join(k, chest, v(0.4, fl + 0.75, 0.6));
 

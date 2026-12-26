@@ -80,7 +80,7 @@ pub fn build(mut b: Builder) -> Ship {
     }
 
     // ---- the ring ----
-    let (zr, rm, hr, hz) = (0.4f32, 6.8f32, 0.28f32, 0.36f32);
+    let (zr, rm, hr, hz) = (0.4f32, 6.9f32, 0.34f32, 0.46f32);
     let t15 = (PI / 12.0).tan();
     let mut ring = vec![];
     for i in 0..12 {
@@ -99,8 +99,7 @@ pub fn build(mut b: Builder) -> Ship {
         let foot = b.part("Spoke foot", Style::Pylon, Bay::Press, Mat::Steel, slate, vec![Prim::new(Form::Box, v(0.5, 0.11, 0.62))], at(d, 2.62, zr), Q::axes(t, d, t.cross(d)));
         b.join_as(foot, sk[2][facet].unwrap(), at(d, 2.7, zr) - t * 1.2, Kind::Weld, Line::None);
         b.join_as(foot, sk[2][facet].unwrap(), at(d, 2.7, zr - 1.4), Kind::Weld, Line::None);
-        let s = b.beam("Ring spoke", Style::Truss, Bay::Press, Mat::Paint, navy, at(d, 2.74, zr), at(d, rm - hr - 0.01, zr), 0.2, 0.2);
-        b.parts[s].prims[0].half = v(0.2, 0.2, b.parts[s].prims[0].half.z);
+        let s = b.beam("Ring spoke", Style::Truss, Bay::Press, Mat::Paint, navy, at(d, 2.74, zr), at(d, rm - hr - 0.01, zr), 0.22, 0.34);
         b.join(s, foot, at(d, 3.0, zr - 0.9));
         b.join(s, ring[seg], at(d, 6.3, zr - 0.9));
         spokes.push(s);
@@ -111,7 +110,7 @@ pub fn build(mut b: Builder) -> Ship {
     for i in 0..6 {
         let a = 60.0 * i as f32;
         let d = dir(a);
-        let k = b.rod("Storm coil", Style::Coil, Bay::Workshop, Mat::Copper, copper, at(d, ridge + 0.42, zr - 1.5), at(d, ridge + 0.42, zr + 2.1), 0.42, 0.42);
+        let k = b.rod("Storm coil", Style::Coil, Bay::Workshop, Mat::Copper, copper, at(d, ridge + 0.5, zr - 1.5), at(d, ridge + 0.5, zr + 2.1), 0.5, 0.5);
         b.role(k, Role::Coil);
         let t = v(d.y, -d.x, 0.0);
         b.join(k, ring[(i * 2 + 11) % 12], at(d, ridge + 0.05, zr) - t * 1.2);
@@ -194,6 +193,11 @@ pub fn build(mut b: Builder) -> Ship {
         let r = b.part("Radiator", Style::Radiator, Bay::Press, Mat::Dark, ink, vec![Prim::new(Form::Plate([-1.5, 1.1, -1.5, 0.3]), v(1.5, 0.06, 1.0))], v(0.0, y * 3.53, 5.0), Q::axes(Z, X * y, Y * y));
         b.join(r, sk[3][f].unwrap(), v(0.8, y * 2.7, 4.2));
         b.join(r, sk[3][f].unwrap(), v(-0.8, y * 2.7, 5.4));
+    }
+    for (a, f) in [(135.0f32, 2usize), (225.0, 4)] {
+        let d = dir(a);
+        let k = b.rod("Sonde canister", Style::Pod, Bay::Workshop, Mat::Paint, bone, at(d, 2.81, 3.1), at(d, 2.81, 6.1), 0.3, 0.3);
+        b.join(k, sk[3][f].unwrap(), at(d, 2.7, 4.6) + v(d.y, -d.x, 0.0) * 0.9);
     }
     let pod = b.rod("Lightning recorder", Style::Pod, Bay::Workshop, Mat::Paint, amber, v(0.0, -2.8, -5.7), v(0.0, -2.8, -2.9), 0.28, 0.28);
     b.join(pod, sk[1][3].unwrap(), v(0.7, -2.7, -4.3));
