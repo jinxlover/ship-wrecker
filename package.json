@@ -7,6 +7,5 @@
     "build": "node build.mjs",
     "test": "cargo test --release && node tools/browser-test.mjs"
   },
-  "dependencies": { "three": "0.188.0" },
   "devDependencies": { "esbuild": "0.28.2" }
 }
