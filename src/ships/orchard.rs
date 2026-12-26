@@ -10,10 +10,9 @@ pub fn build(mut b: Builder) -> Ship {
     // ---- spine: two rails on top, one heavy beam below ----
     let (tx, ty, ly) = (1.3f32, 0.7f32, -1.2f32);
     let beam = |b: &mut Builder, z0: f32, z1: f32| b.bx("Spine beam", Style::Truss, Bay::Press, Mat::Paint, rust, v(0.0, ly, (z0 + z1) * 0.5), v(0.18, 0.18, (z1 - z0) * 0.5 - 0.01));
-    let spine = [beam(&mut b, -13.1, -5.0), beam(&mut b, -5.0, 6.8), beam(&mut b, 6.8, 13.0)];
-    b.parts[spine[1]].anchor = true;
-    b.join_as(spine[0], spine[1], v(0.0, ly + 1.0, -5.0), Kind::Weld, Line::None);
-    b.join_as(spine[1], spine[2], v(0.0, ly + 1.0, 6.8), Kind::Weld, Line::None);
+    let spine = [beam(&mut b, -13.1, 2.6), beam(&mut b, 2.6, 13.0)];
+    b.parts[spine[0]].anchor = true;
+    b.join_as(spine[0], spine[1], v(0.0, ly + 1.0, 2.6), Kind::Weld, Line::None);
     let mut rail = [[0; 2]; 2];
     for (k, s) in [1.0f32, -1.0].into_iter().enumerate() {
         for (n, (z0, z1)) in [(-13.1f32, -0.9f32), (-0.9, 13.0)].into_iter().enumerate() {
@@ -30,7 +29,7 @@ pub fn build(mut b: Builder) -> Ship {
             stick(v(tx - 0.06, ty - 0.12, z), v(0.13, ly + 0.17, z), 0.08, m),
             stick(v(-tx + 0.06, ty - 0.12, z), v(-0.13, ly + 0.17, z), 0.08, m)], m);
         for s in [0usize, 1] { let x = 1.0 - 2.0 * s as f32; b.join(f, rail[s][(z > -0.9) as usize], v(x * 0.95, 1.3, z + 0.3)); }
-        b.join(f, spine[if z < -5.0 { 0 } else if z < 6.8 { 1 } else { 2 }], v(0.0, 0.0, z));
+        b.join(f, spine[(z > 2.6) as usize], v(0.0, 0.0, z));
         fr.push(f);
     }
     // each brace is a V over two bays; the first bay stays open as the way out of the cab
@@ -41,7 +40,7 @@ pub fn build(mut b: Builder) -> Ship {
             let m = v(s * 0.75, -0.25, z1);
             let i = truss(&mut b, "Truss brace", tin, vec![stick(hi(z0 + 0.35), lo - Z * 0.12, 0.07, m), stick(lo + Z * 0.12, hi(z2 - 0.35), 0.07, m)], m);
             b.join(i, rail[(s < 0.0) as usize][(z0 > -0.95) as usize], hi(z0 + 0.4) + v(s * 0.8, -0.3, 0.0));
-            b.join(i, spine[if z1 < -5.0 { 0 } else if z1 < 6.8 { 1 } else { 2 }], v(s * 1.1, ly - 0.3, z1));
+            b.join(i, spine[(z1 > 2.6) as usize], v(s * 1.1, ly - 0.3, z1));
         }
     }
 
@@ -84,15 +83,15 @@ pub fn build(mut b: Builder) -> Ship {
     b.join(dish, roof, v(-1.2, 1.8, -14.6));
 
     // ---- glasshouses ----
-    let base = -1.15f32;
-    let arch = [(1.75f32, 0.0f32), (1.55, 1.15), (0.7, 1.95), (-0.7, 1.95), (-1.55, 1.15), (-1.75, 0.0)];
+    let base = -1.75f32;
+    let arch = [(1.7f32, 0.0f32), (1.8, 1.4), (0.85, 2.55), (-0.85, 2.55), (-1.8, 1.4), (-1.7, 0.0)];
     for (n, (s, cz)) in [(-1.0f32, -7.0f32), (1.0, -3.2), (-1.0, 3.6), (1.0, 7.4)].into_iter().enumerate() {
         let cx = s * 4.15;
         let at = |k: usize, z: f32| v(cx + s * arch[k].0, base + arch[k].1, z);
         let tray = b.bx("Growing tray", Style::Tray, Bay::Press, Mat::Rust, brass, v(cx, base - 0.13, cz), v(1.82, 0.12, 2.86));
         let mut ribs = vec![];
         for z in [cz - 2.76, cz, cz + 2.76] {
-            let m = v(cx, base + 0.95, z);
+            let m = v(cx, base + 1.25, z);
             let prims = (0..5).map(|k| {
                 let (p, q) = (at(k, z), at(k + 1, z));
                 let x = (q - p).norm();
@@ -111,7 +110,7 @@ pub fn build(mut b: Builder) -> Ship {
             for k in 0..4 {
                 let p = [at(k, z0), at(k + 1, z0), at(k + 1, z1), at(k, z1)];
                 let mid = (p[0] + p[2]) * 0.5;
-                let i = b.panel(glazed("Glass pane").unwrap(), p, mid - v(cx, base + 0.6, mid.z), 0.08, 0.01);
+                let i = b.panel(glazed("Glass pane").unwrap(), p, mid - v(cx, base + 1.0, mid.z), 0.08, 0.01);
                 let q = b.parts[i].rot;
                 let (x, y) = (q.rot(X), q.rot(Y));
                 for (e, z, g) in [(h, z0, 1.0f32), (h + 1, z1, -1.0)] {
@@ -125,13 +124,12 @@ pub fn build(mut b: Builder) -> Ship {
             b.join(i, rail[(s < 0.0) as usize][(z > -0.9) as usize], v(s * 2.0, 0.6, z));
             b.join(i, r, v(cx, 1.7, z + (z - cz).signum() * 0.9));
         }
-        let i = b.beam("Tray strut", Style::Truss, Bay::Press, Mat::Paint, tin, v(s * 0.19, ly, cz + 0.4), v(s * 2.32, base - 0.13, cz + 0.4), 0.08, 0.08);
-        b.join(i, spine[if cz < -5.0 { 0 } else if cz < 6.6 { 1 } else { 2 }], v(s * 0.5, ly - 0.7, cz + 0.4));
+        let i = b.beam("Tray strut", Style::Truss, Bay::Press, Mat::Paint, tin, v(s * 0.17, ly - 0.05, cz + 0.4), v(s * 2.34, base - 0.1, cz + 0.4), 0.08, 0.08);
+        b.join(i, spine[(cz > 2.6) as usize], v(s * 0.5, ly - 1.0, cz + 0.4));
         b.join(i, tray, v(s * 2.2, base - 0.9, cz + 0.4));
         for (k, z) in [cz - 1.4, cz + 1.4].into_iter().enumerate() {
             let lemon = k == 0 && n != 1;
-            let i = b.ball(if lemon { "Lemon tree" } else { "Plum tree" }, Style::Tree, Bay::Vault, Mat::Leaf, if lemon { c(0x6f8a35) } else { c(0x5a3f5c) }, v(cx + s * 0.25, base + 0.8, z), v(0.66, 0.79, 0.66));
-            b.parts[i].param = [n as f32, k as f32, 0.0, 0.0];
+            let i = b.ball(if lemon { "Lemon tree" } else { "Plum tree" }, Style::Tree, Bay::Vault, Mat::Leaf, if lemon { c(0x6f8a35) } else { c(0x5a3f5c) }, v(cx + s * 0.25, base + 1.0, z), v(0.72, 0.99, 0.72));
             b.join(i, tray, v(cx + s * 0.25, base + 0.3, z + 1.0));
         }
     }
@@ -139,9 +137,9 @@ pub fn build(mut b: Builder) -> Ship {
     // ---- fuel ----
     let (px, py) = (0.9f32, 0.9f32);
     let run = |b: &mut Builder, pts: &[V3]| b.run("Fuel line", Role::FuelLine, pts, 0.09, brass);
-    let main = [run(&mut b, &[v(px, py, -2.1), v(px, py, 1.9)]), run(&mut b, &[v(px, py, 1.9), v(px, py, 5.8)]), run(&mut b, &[v(px, py, 5.8), v(px, py, 9.8)]), run(&mut b, &[v(px, py, 9.8), v(px, py, 12.75)])];
-    for (k, z) in [(0usize, 1.9f32), (1, 5.8), (2, 9.8)] { b.seam(main[k], main[k + 1], v(px, py, z), X, Y, Z, v(0.18, 0.18, 0.14), Kind::Collar, Line::Fuel, false); }
-    for (l, f) in [(0usize, 3usize), (1, 4), (2, 5), (3, 6)] { b.join(main[l], fr[f], v(px - 0.1, 1.4, fz[f])); }
+    let main = [run(&mut b, &[v(px, py, -2.1), v(px, py, 1.9)]), run(&mut b, &[v(px, py, 1.9), v(px, py, 5.8)]), run(&mut b, &[v(px, py, 5.8), v(px, py, 12.75)])];
+    for (k, z) in [(0usize, 1.9f32), (1, 5.8)] { b.seam(main[k], main[k + 1], v(px, py, z), X, Y, Z, v(0.18, 0.18, 0.14), Kind::Collar, Line::Fuel, false); }
+    for (l, f) in [(0usize, 3usize), (1, 4), (2, 5), (2, 6)] { b.join(main[l], fr[f], v(px - 0.1, 1.4, fz[f])); }
     for (k, z) in [-3.0f32, 0.9, 4.8].into_iter().enumerate() {
         let t = b.rod("Fuel tank", Style::Tank, Bay::Workshop, Mat::Paint, cream, v(0.0, 1.62, z - 1.75), v(0.0, 1.62, z + 1.75), 0.8, 0.8);
         b.role(t, Role::Tank);
@@ -162,7 +160,7 @@ pub fn build(mut b: Builder) -> Ship {
         Prim::new(Form::Box, v(0.45, 0.2, 0.34)).at(v(0.0, 0.5, 0.0), QI),
         Prim::new(Form::Box, v(0.45, 0.4, 0.34)).at(v(0.0, -0.75, 0.0), QI)], m, QI);
     b.label(mount, "NO STEP");
-    b.join_as(mount, spine[2], v(0.0, ly - 0.9, 12.7), Kind::Weld, Line::None);
+    b.join_as(mount, spine[1], v(0.0, ly - 0.9, 12.7), Kind::Weld, Line::None);
     for (k, s) in [1.0f32, -1.0].into_iter().enumerate() {
         b.join_as(mount, rail[k][1], v(s * 2.0, ty, 12.7), Kind::Weld, Line::None);
         let e = b.rod("Hauler engine", Style::Engine, Bay::Workshop, Mat::Steel, steel, v(s * 2.5, -0.3, 13.7), v(s * 2.5, -0.3, 17.2), 0.85, 0.85);
@@ -173,13 +171,13 @@ pub fn build(mut b: Builder) -> Ship {
         // feed to the engine, over the rail and down into the casing
         let pts = [v(px, py, 12.75), v(s * 2.5, py + 0.02, 12.75), v(s * 2.5, py + 0.02, 14.6), v(s * 2.5, 0.6, 14.6)];
         let l = run(&mut b, &pts);
-        b.seam(l, main[3], v(px + s * 0.12, py, 12.72), Z, Y, X, v(0.15, 0.18, 0.12), Kind::Collar, Line::Fuel, false);
+        b.seam(l, main[2], v(px + s * 0.12, py, 12.72), Z, Y, X, v(0.15, 0.18, 0.12), Kind::Collar, Line::Fuel, false);
         b.join_as(l, e, v(s * 3.2, 0.9, 14.6), Kind::Collar, Line::Fuel);
         b.join(l, mount, v(s * 1.5, 1.5, 13.2));
     }
     let purge = b.bx("Purge port", Style::Pump, Bay::Workshop, Mat::Paint, c(0xc9a227), v(px, 1.25, 11.3), v(0.22, 0.25, 0.3));
     b.role(purge, Role::Purge);
-    b.join_as(purge, main[3], v(px - 0.8, 1.0, 11.3), Kind::Collar, Line::Fuel);
+    b.join_as(purge, main[2], v(px - 0.8, 1.0, 11.3), Kind::Collar, Line::Fuel);
 
     // ---- lights ----
     let (warm, grow) = (v(1.0, 0.72, 0.42) * 5.0, v(1.0, 0.62, 0.85) * 3.5);

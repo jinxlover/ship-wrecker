@@ -77,10 +77,8 @@ pub fn build(mut b: Builder) -> Ship {
     // cockpit
     let desk = b.bx("Flight desk", Style::Console, Bay::Workshop, Mat::Dark, navy, v(0.0, -0.55, -9.15), v(0.62, 0.34, 0.24));
     b.join(desk, fd, v(0.0, -0.6, -8.6));
-    for x in [-0.45f32, 0.45] {
-        let s = b.bx("Pilot seat", Style::Seat, Bay::Workshop, Mat::Rubber, ink, v(x, -0.42, -8.35), v(0.28, 0.48, 0.32));
-        b.join(s, fd, v(x * 1.3, -0.6, -7.7));
-    }
+    let seat = b.bx("Pilot seat", Style::Seat, Bay::Workshop, Mat::Rubber, ink, v(0.15, -0.4, -8.4), v(0.32, 0.5, 0.34));
+    b.join(seat, fd, v(0.15, -0.6, -7.6));
     // airlock
     let l = b.bx("Suit locker", Style::Locker, Bay::Vault, Mat::Paint, blue, v(1.1, -0.27, -5.75), v(0.35, 0.8, 0.6));
     b.join(l, la, v(0.4, -0.9, -5.7));
@@ -97,12 +95,12 @@ pub fn build(mut b: Builder) -> Ship {
         b.join(i, d, v(x * 0.5, -0.8, z - 0.6));
         i
     };
-    let ra = rack(&mut b, -1.0, -2.0, da);
+    let ra = rack(&mut b, -1.0, -1.45, da);
     let rb = rack(&mut b, -1.0, 2.3, dc);
     let rc = rack(&mut b, 1.0, 2.3, dc);
     for (r, name, tint, p) in [
-        (ra, "Letter crate", red, v(-1.17, 0.5, -2.65)), (ra, "Letter crate", red, v(-1.17, -0.58, -1.35)), (rb, "Letter crate", red, v(-1.17, 0.5, 2.95)),
-        (rb, "Parcel crate", wood, v(-1.17, -0.58, 1.65)), (rc, "Parcel crate", wood, v(1.17, 0.5, 1.65)), (rc, "Parcel crate", wood, v(1.17, -0.58, 2.95)),
+        (ra, "Letter crate", red, v(-1.17, 0.5, -2.1)), (ra, "Letter crate", red, v(-1.17, -0.58, -0.8)), (rb, "Letter crate", red, v(-1.17, 0.5, 2.95)),
+        (rb, "Parcel crate", wood, v(-1.17, -0.58, 1.65)), (rc, "Parcel crate", wood, v(1.17, -0.58, 2.95)),
     ] {
         let i = b.crate_(name, tint, p, v(0.28, 0.33, 0.52));
         b.label(i, if name == "Letter crate" { "MAIL" } else { "PARCELS" });
@@ -113,32 +111,39 @@ pub fn build(mut b: Builder) -> Ship {
     b.label(ld, "MAIL ONLY");
     for z in [-3.0f32, -0.7] { b.join(ld, sk[2][0].unwrap(), v(2.2, 1.7, z)); }
 
-    // wings. Root and tip chords run fore and aft, so every panel keeps parallel ends.
-    let at = |x: f32, a: f32, z: f32| { let t = (x - 2.08) / 8.6; v(x, mix(-0.25, 0.4, t), mix(a, z, t)) };
+    // gull wings: up to the knee, then down to the tip. Chords run fore and aft, so every panel keeps parallel ends.
+    const KNEE: f32 = 6.1;
+    let at = |x: f32, a: f32, z: f32| {
+        let y = if x < KNEE { mix(-0.25, 1.25, (x - 2.08) / (KNEE - 2.08)) } else { mix(1.25, 0.35, (x - KNEE) / (10.68 - KNEE)) };
+        v(x, y, mix(a, z, (x - 2.08) / 8.6))
+    };
     for s in [1.0f32, -1.0] {
         let m = |p: V3| v(p.x * s, p.y, p.z);
         let root = b.bx("Wing root", Style::Wing, Bay::Press, Mat::Paint, slate, v(s * 1.91, 0.0, 2.3), v(0.15, 0.73, 2.02));
         b.seam(root, r3, v(s * 1.92, 0.05, 0.37), Y, X * s, Z, v(0.36, 0.2, 0.14), Kind::Weld, Line::None, false);
         b.seam(root, r4, v(s * 1.92, -0.5, 4.23), Y, X * s, Z, v(0.24, 0.2, 0.14), Kind::Weld, Line::None, false);
-        let spar = b.beam("Wing spar", Style::Beam, Bay::Press, Mat::Steel, steel, m(at(2.1, 2.0, 7.0)), m(at(10.68, 2.0, 7.0)), 0.13, 0.14);
+        let spar = b.beam("Wing spar", Style::Beam, Bay::Press, Mat::Steel, steel, m(at(2.1, 2.0, 7.0)), m(at(KNEE - 0.01, 2.0, 7.0)), 0.13, 0.14);
+        let outer = b.beam("Outer spar", Style::Beam, Bay::Press, Mat::Steel, steel, m(at(KNEE + 0.01, 2.0, 7.0)), m(at(10.68, 2.0, 7.0)), 0.13, 0.12);
+        b.join_as(outer, spar, m(at(KNEE, 2.0, 7.0)) + Y, Kind::Weld, Line::None);
         b.join(spar, root, m(v(2.5, 0.6, 1.4)));
         b.join(spar, root, m(v(2.5, -1.1, 2.6)));
         let (lead, back) = (|x: f32| at(x, 0.35, 6.1), |x: f32| at(x, 4.3, 7.8));
         let (fore, aft) = (|x: f32| at(x, 1.84, 6.84), |x: f32| at(x, 2.16, 7.16));
         for (name, label, tint, x0, x1, front) in [
-            ("Wing panel", "", white, 2.08f32, 6.1f32, true), ("Outer wing panel", "MAIL 22", blue, 6.12, 10.6, true),
-            ("Flap", "NO STEP", white, 2.08, 5.6, false), ("Aileron", "", red, 5.62, 10.6, false),
+            ("Wing panel", "", white, 2.08f32, KNEE - 0.01, true), ("Outer wing panel", "MAIL 22", blue, KNEE + 0.01, 10.6, true),
+            ("Flap", "NO STEP", white, 2.08, KNEE - 0.01, false), ("Aileron", "", red, KNEE + 0.01, 10.6, false),
         ] {
             let q = if front { [lead(x0), fore(x0), fore(x1), lead(x1)] } else { [aft(x0), back(x0), back(x1), aft(x1)] };
             let q = q.map(|p| m(p) + Y * 0.07);
             let i = b.panel(Skin { label, style: Style::Wing, ..skin(name, tint).unwrap() }, q, Y, 0.14, 0.012);
             b.label(i, label);
             let edge = |x: f32| m(if front { fore(x) } else { aft(x) });
-            b.join(i, spar, edge(mix(x0, x1, 0.3)) + Y * 0.8);
-            b.join(i, spar, edge(mix(x0, x1, 0.8)) + Y * 0.8);
+            let sp = if x0 < 3.0 { spar } else { outer };
+            b.join(i, sp, edge(mix(x0, x1, 0.3)) + Y * 0.8);
+            b.join(i, sp, edge(mix(x0, x1, 0.8)) + Y * 0.8);
         }
         let tip = b.rod("Wing tip", Style::Pod, Bay::Workshop, Mat::Paint, red, m(v(10.82, 0.41, 5.9)), m(v(10.82, 0.41, 8.3)), 0.13, 0.17);
-        b.join(tip, spar, m(v(10.7, 1.2, 7.0)));
+        b.join(tip, outer, m(v(10.7, 1.2, 7.0)));
         // engine over the root
         let e = b.rod("Courier engine", Style::Engine, Bay::Workshop, Mat::Steel, steel, v(s * 2.66, 0.62, 0.9), v(s * 2.66, 0.62, 5.0), 0.58, 0.58);
         for z in [1.6f32, 3.8] { b.join(e, root, v(s * 2.1, 1.4, z)); }
@@ -177,5 +182,5 @@ pub fn build(mut b: Builder) -> Ship {
     b.lamp(w2, v(0.0, 1.4, -4.1), v(0.0, -1.0, -0.4), cool, v(-1.75, -1.75, -6.82), v(1.75, 1.75, -3.98));
     b.lamp(r3, v(0.0, 1.45, -0.05), v(0.0, -1.0, -0.4), warm, v(-1.8, -1.8, -3.82), v(1.8, 1.8, 0.2));
     b.lamp(r4, v(0.0, 1.45, 4.15), v(0.0, -1.0, -0.4), warm, v(-1.8, -1.8, 0.2), v(1.8, 1.8, 7.5));
-    b.finish(1, v(11.5, 5.6, 20.0))
+    b.finish(1, v(10.0, 5.0, 18.0))
 }
