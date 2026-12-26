@@ -5,5 +5,5 @@ globalThis.T = {
   /** Look at a point from a spot beside it. */
   look(p, d) { SW.X.debug_view(p[0] + d[0], p[1] + d[1], p[2] + d[2], ...p) },
   run(n, dt = 1 / 30) { for (let i = 0; i < n; i++) { SW.X.tick(dt, 0); } },
-  play(n, dt = 1 / 30) { const e = SW.E, f = e.frame; e.frame = () => { }; const c = e.card; e.card = () => { }; for (let i = 0; i < n; i++) SW.go(dt, performance.now()); e.frame = f; e.card = c },
+  play(n, dt = 1 / 30) { if (!SW.E.vp) SW.go(.02, 0); const e = SW.E, f = e.frame; e.frame = () => { }; const c = e.card; e.card = () => { }; for (let i = 0; i < n; i++) SW.go(dt, performance.now()); e.frame = f; e.card = c },
   key(k, d = 1) { SW.X.key(k, d) } };

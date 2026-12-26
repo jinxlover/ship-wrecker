@@ -50,7 +50,8 @@ fn total(g: &Game) -> (f32, f32) { g.parts.iter().filter(|p| p.alive).fold((0.0,
         g.eye = e;
         aim_at(&mut g, t);
         if turn { g.key(14, true); g.key(14, false); }
-        axes.push(g.split_axes(i, g.cast(g.eye, g.fwd(), 20.0, false).n).map(|a| a.0));
+        let a = g.cast(g.eye, g.fwd(), 20.0, false);
+        axes.push(g.split_at(i, a.n, a.p).map(|a| a.axis));
     }
     assert!(axes[0].is_some() && axes[0] != axes[1], "{axes:?}");
 }
@@ -59,8 +60,29 @@ fn plate(g: &Game) -> (usize, V3, V3) {
     (0..g.parts.len()).filter(|&i| g.parts[i].half.x > 1.0 && g.parts[i].half.z > 0.75 && g.parts[i].bay == Bay::Press && g.parts[i].prims.len() == 1).find_map(|i| {
         let t = g.ppos(i);
         let e = vantage(g, t, Hit::Part(i), 31)?;
-        (g.split_axes(i, g.cast(e, (t - e).norm(), 20.0, false).n).is_some() && (0..g.joints.len()).all(|k| (g.jpos(k) - t).len() > 0.6 + g.joints[k].half.len())).then_some((i, e, t))
+        ((0..g.joints.len()).all(|k| (g.jpos(k) - t).len() > 0.6 + g.joints[k].half.len())).then_some((i, e, t))
     }).expect("no plate to test")
+}
+/// The gap a shot leaves must lie where the blade was, whatever way the player is rolled.
+#[test] fn the_cut_follows_the_blade() {
+    let (mut tried, mut worst) = (0, 0.0f32);
+    for s in 0..5 { for turn in 0..8 {
+        let mut g = fresh(s, 1);
+        quiet(&mut g);
+        let (i, e, t) = plate(&g);
+        g.eye = e;
+        aim_at(&mut g, t);
+        g.view = g.view.mul(Q::axis(v(0.0, 0.0, 1.0), turn as f32 * 0.4));
+        let a = g.cast(e, g.fwd(), 20.0, false);
+        let Some(c) = g.split_at(i, a.n, a.p) else { continue };
+        let line = g.pose(i).1.inv(a.n.cross(g.fwd().cross(g.edge()))).norm();
+        let h = g.parts[i].prims[0].half.z;
+        let cut = if c.axis == 0 { v(c.end - c.at, 0.0, 2.0 * h).norm() } else { v(1.0, 0.0, 0.0) };
+        tried += 1;
+        worst = worst.max(line.dot(cut).abs().min(1.0).acos().to_degrees());
+    } }
+    println!("{tried} shots, worst {worst:.0} degrees off");
+    assert!(tried > 25 && worst < 46.0);
 }
 #[test] fn one_shot_splits_a_plate_and_loses_nothing() {
     for s in 0..5 {
@@ -71,7 +93,7 @@ fn plate(g: &Game) -> (usize, V3, V3) {
         g.eye = e;
         aim_at(&mut g, t);
         g.key(7, true); g.step(); g.key(7, false);
-        assert_eq!(g.parts.len(), n + 1, "{}: {} did not split, aim {:?} at {:.1} m, {:?}, {:?}", SHIPS[s].name, g.parts[i].name, g.aim.hit, g.aim.t, g.split_axes(i, g.aim.n), g.marked);
+        assert_eq!(g.parts.len(), n + 1, "{}: {} did not split, aim {:?} at {:.1} m, {:?}, {:?}", SHIPS[s].name, g.parts[i].name, g.aim.hit, g.aim.t, g.split_at(i, g.aim.n, g.aim.p), g.marked);
         let now = total(&g);
         assert!((now.0 - was.0).abs() < was.0 * 1e-4 && (now.1 - was.1).abs() < was.1 * 1e-4, "{}: {was:?} became {now:?}", SHIPS[s].name);
         assert!(g.parts[i].mass > 1.0 && g.parts[n].mass > 1.0);

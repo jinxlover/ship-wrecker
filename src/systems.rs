@@ -94,7 +94,7 @@ impl Game {
                 self.say("The feed is still open and the ember surged. Shut the feed, then cool it again.", 2);
                 self.emit("surge", at, 1.0);
             }
-            if self.loose(e) { self.free_ember(); }
+            if !self.latched(e) { self.free_ember(); }
         }
         // a cut seal lets air out slowly at first
         if self.joints[k].seal {
@@ -118,6 +118,8 @@ impl Game {
         self.leaks.push(Leak { room: r, to, pos: at, area: 0.04 * len });
         self.emit("leak", at, self.rooms[r as usize].p);
     }
+    /// The ember only starts to heat once nothing holds it in its cradle, even if the cradle itself has come away.
+    fn latched(&self, i: usize) -> bool { self.joints.iter().any(|j| j.alive && (j.a == i || j.b == i)) }
     fn free_ember(&mut self) {
         if self.core_loose { return; }
         self.core_loose = true;
@@ -128,7 +130,7 @@ impl Game {
     /// Parts that have just left the ship as body `b`.
     pub fn detached(&mut self, set: &[usize], b: usize) {
         for &i in set {
-            if self.parts[i].role == Role::Ember { self.free_ember(); }
+            if self.parts[i].role == Role::Ember && !self.latched(i) { self.free_ember(); }
             if !Self::seals(&self.parts[i]) { continue; }
             let (r, to) = (self.parts[i].rooms[0], self.parts[i].rooms[1]);
             let p = self.rooms[r as usize].p.max(if to == NOROOM { 0.0 } else { self.rooms[to as usize].p });

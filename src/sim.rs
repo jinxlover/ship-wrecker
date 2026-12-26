@@ -49,6 +49,9 @@ pub struct Aim { pub hit: Hit, pub t: f32, pub n: V3, pub p: V3, pub part: Optio
 const NOAIM: Aim = Aim { hit: Hit::None, t: 99.0, n: ZERO, p: ZERO, part: None };
 /// A scar the blade left on a plate it crossed but did not split. `burn` is how deep each stretch is, `hot` how much it glows.
 pub struct Slice { pub part: usize, pub axis: usize, pub along: usize, pub at: f32, pub burn: Vec<f32>, pub hot: Vec<f32> }
+/// A cut through a plate or beam. A leaning cut has a different place at each end.
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub struct Split { pub axis: usize, pub along: usize, pub at: f32, pub end: f32 }
 /// The last shot: where the blade met something, end to end, and how long ago.
 #[derive(Clone, Default, Debug)]
 pub struct Shot { pub n: u32, pub age: f32, pub line: Vec<V3> }
@@ -270,19 +273,37 @@ impl Game {
             _ => None,
         }
     }
-    /// The axis a shot would divide and the one the cut runs along, from how the blade lies on the face it meets.
-    pub fn split_axes(&self, i: usize, n: V3) -> Option<(usize, usize)> {
+    /// How a shot landing at `at` would divide this part: the axis it divides, the axis the cut runs along, where, and for
+    /// plates how far the cut leans from one end to the other. Nothing if the strip on either side would be too narrow.
+    pub fn split_at(&self, i: usize, n: V3, at: V3) -> Option<Split> {
+        const SIDE: f32 = 0.16;
         let h = self.spans(i)?;
         let q = self.pose(i).1;
         // where the flat of the blade meets the face
-        let line = n.cross(self.fwd().cross(self.edge()));
-        let (na, le) = (q.inv(n).main(), q.inv(line));
+        let line = q.inv(n.cross(self.fwd().cross(self.edge()))).norm();
+        let (na, l) = (q.inv(n).main(), self.local(i, at));
+        let g = self.parts[i].prims[0];
+        if let (Form::Plate(_), 1) = (g.form, na) {
+            // a line that leaves through both ends of the plate can be followed exactly
+            if line.z.abs() > 0.05 {
+                let x = |z: f32| l.x + line.x / line.z * (z - l.z);
+                let ((l0, r0), (l1, r1)) = (Self::edges(&g, -h.z), Self::edges(&g, h.z));
+                let (m0, m1) = (x(-h.z), x(h.z));
+                let fits = |m: f32, a: f32, b: f32| m > a - 0.3 && m < b + 0.3 && b - a > SIDE * 3.0;
+                if fits(m0, l0, r0) && fits(m1, l1, r1) { return Some(Split { axis: 0, along: 2, at: m0.clamp(l0 + SIDE, r0 - SIDE), end: m1.clamp(l1 + SIDE, r1 - SIDE) }); }
+            }
+        }
         let (a, b) = ((na + 1) % 3, (na + 2) % 3);
-        let (along, axis) = if le[a].abs() > le[b].abs() { (a, b) } else { (b, a) };
-        if h[axis] >= 0.7 { Some((axis, along)) }
-        // a narrow piece can only be cut across, however the blade lies
-        else if h[along] >= 0.7 { Some((along, axis)) }
-        else { None }
+        let (along, axis) = if line[a].abs() > line[b].abs() { (a, b) } else { (b, a) };
+        if h[axis] < SIDE * 2.0 { return None; }
+        if let (Form::Plate(_), 0) = (g.form, axis) {
+            let ((l0, r0), (l1, r1)) = (Self::edges(&g, -h.z), Self::edges(&g, h.z));
+            if (r0 - l0).min(r1 - l1) < SIDE * 3.0 { return None; }
+            let u = (Self::unit(&g, 0, l) * 0.5 + 0.5).clamp(0.0, 1.0);
+            return Some(Split { axis, along, at: mix(l0, r0, u).clamp(l0 + SIDE, r0 - SIDE), end: mix(l1, r1, u).clamp(l1 + SIDE, r1 - SIDE) });
+        }
+        let x = l[axis].clamp(SIDE - h[axis], h[axis] - SIDE);
+        Some(Split { axis, along, at: x, end: x })
     }
     /// Left and right edge of a plate at height `z`; a box is a plate with straight sides.
     fn edges(p: &Prim, z: f32) -> (f32, f32) {
@@ -353,7 +374,8 @@ impl Game {
         let _ = (a, b);
         if self.tut == 2 { self.tut = 3; }
     }
-    pub fn cut_part(&mut self, i: usize, axis: usize, at: f32) {
+    pub fn cut_part(&mut self, i: usize, cut: Split) {
+        let (axis, at) = (cut.axis, if cut.axis == 0 { (cut.at + cut.end) * 0.5 } else { cut.at });
         const KERF: f32 = 0.02;
         let mut q = self.parts[i].clone();
         let g = self.parts[i].prims[0];
@@ -361,9 +383,8 @@ impl Game {
         let area = g.volume();
         // each half gets its own outline and a new centre
         let (pa, ca, pb, cb) = if axis == 0 {
-            let u = (at / self.spans(i).unwrap().x * 0.5 + 0.5).clamp(0.05, 0.95);
             let ((l0, r0), (l1, r1)) = (Self::edges(&g, -h.z), Self::edges(&g, h.z));
-            let (m0, m1) = (mix(l0, r0, u), mix(l1, r1, u));
+            let (m0, m1) = (cut.at, cut.end);
             let make = |a0: f32, b0: f32, a1: f32, b1: f32| {
                 let c0 = (a0 + b0 + a1 + b1) * 0.25;
                 let e = [a0 - c0, b0 - c0, a1 - c0, b1 - c0];
@@ -406,7 +427,7 @@ impl Game {
         lp[axis] = at;
         let wp = self.bodies[body].at(self.parts[i].pos + rot.rot(lp - ca));
         // everything fixed to the old plate goes with the half it sits on
-        let far = |l: V3| if axis == 0 { Self::unit(&g, 0, l) > at / ((Self::edges(&g, 0.0).1 - Self::edges(&g, 0.0).0) * 0.5) } else { l[axis] > at };
+        let far = |l: V3| if axis == 0 { l.x > mix(cut.at, cut.end, (l.z / h.z * 0.5 + 0.5).clamp(0.0, 1.0)) } else { l[axis] > at };
         let fix = |k: &mut usize, l: &mut V3| if *k == i { if far(*l) { *k = n; *l -= cb; } else { *l -= ca; } };
         self.parts.push(q);
         for j in &mut self.joints {
@@ -692,10 +713,10 @@ impl Game {
             if seen.contains(&i) { continue; }
             seen.push(i);
             if self.volatile(i) { if centre.hit == Hit::Part(i) { self.scorch(i, a.p); } continue; }
-            let Some((axis, along)) = self.split_axes(i, a.n) else { continue };
+            if centre.hit == Hit::Part(i) && !near { split = self.split_at(i, centre.n, centre.p).map(|c| (i, c)); continue; }
+            let Some(Split { axis, along, .. }) = self.split_at(i, a.n, a.p) else { continue };
             let (g, h) = (self.parts[i].prims[0], self.spans(i).unwrap());
             let at_of = |g: &Prim, p: V3| Self::unit(g, axis, self.local(i, p)) * h[axis];
-            if centre.hit == Hit::Part(i) && !near { split = Some((i, axis, at_of(&g, centre.p).clamp(0.35 - h[axis], h[axis] - 0.35))); continue; }
             // plates beside the target are only scored
             let n = ((h[along].max(0.05) * 2.0 / 0.12).ceil() as usize).clamp(4, 80);
             let (mut burn, mut hot, mut at, mut c) = (vec![0.0f32; n], vec![0.0f32; n], 0.0, 0.0);
@@ -710,8 +731,8 @@ impl Game {
             self.cuts.push(Slice { part: i, axis, along, at: at / c, burn, hot });
         }
         for k in seams { if self.phase == Phase::Play && self.joints[k].alive { self.cut_joint(k); } }
-        if let Some((i, axis, at)) = split {
-            if self.parts[i].alive { self.cut_part(i, axis, at); if self.tut == 6 { self.tut = 7; } }
+        if let Some((i, cut)) = split {
+            if self.parts[i].alive { self.cut_part(i, cut); if self.tut == 6 { self.tut = 7; } }
         }
     }
     /// A shot into something holding fuel. The first is a warning; another before it cools sets it off.
