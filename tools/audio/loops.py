@@ -12,42 +12,6 @@ def ring_hits(n, r, times, f, a, t60, w=.0008, amps=None):
     for i, q in enumerate(times): add(x, p, q % (n / SR), 1 if amps is None else amps[i], True)
     return resonate(x, f, a, t60, True)
 
-def laser_idle(r):
-    n = N(6)
-    y = hum(n, r, 100, [(1, .5), (2, 1), (3, .3), (4, .5), (6, .3), (8, .2), (12, .12)], 3) * .7
-    fan = bp(tilt(n, r, 3), 200, 2600, 1, True)
-    return unit(y + .5 * unit(fan) * (1 + .1 * lfo(n, 9)) + .12 * unit(spectral(n, r, 1370, [(1, 1), (1.51, .5), (2.24, .3)], 10)))
-def _torch(r, n, bright):
-    """Plasma column on metal: roaring gas, ragged current, droplets of slag leaving."""
-    roar = bp(tilt(n, r, 2.5), 120, 2800 * bright, 1, True) * wander(n, r, 26, .6, 1.2)
-    cur = bp(buzz(n, r, 120, .15, True), 700, 9000, 1, True) * wander(n, r, 11, .4, 1.2)
-    slag = crackle(n, r, 130, .05, 1, .0005, True)
-    return roar, cur, slag
-def laser_seam(r):
-    n = N(8)
-    a, b, c = _torch(r, n, 1.4)
-    y = .5 * unit(a) + .55 * unit(b) + .8 * unit(c)
-    y += .28 * hum(n, r, 120, harm(24, .55), 10, 2.5) * wander(n, r, 9, .3, 1.1)
-    y *= wander(n, r, 3.5, .62, 1.1)
-    y += .3 * unit(resonate(a + b, [610, 940, 1530, 2480], [1, .8, .8, .5], .03, True, True))
-    return sat(unit(y), 1.7)
-def laser_plate(r):
-    n = N(8)
-    a, b, c = _torch(r, n, .8)
-    f, g = plate(r, 1.8, 1.2, .008, 80)
-    y = .8 * unit(a) + .4 * unit(b) + .55 * unit(c) + .5 * unit(resonate(a * wander(n, r, 5, .3, 1), f, g, damp(f, .5, 800), True, True))
-    y = y * wander(n, r, 2.5, .6, 1.1) + .3 * hum(n, r, 60, harm(30, .5), 12, 2.5) * wander(n, r, 7, .3, 1.1)
-    return sat(unit(y + .4 * unit(lp(tilt(n, r, 6), 110, 2, True))), 1.8)
-def _body(r, n, size, h, f0):
-    """The same cut felt through glove and bone: only what the metal carries."""
-    a, b, _ = _torch(r, n, .5)
-    f, g = plate(r, size, size * .66, h, 60, 1500)
-    y = unit(resonate(lp(a, 900, 1, True) + .4 * lp(b, 1200, 1, True), f, g, damp(f, .35, 500), True, True))
-    y += .6 * hum(n, r, f0, harm(9, .9), 16) * wander(n, r, 13, .6, 1.1)
-    f = r.uniform(500, 1500, 8)
-    return sat(unit(lp(y + .3 * unit(ring_hits(n, r, r.uniform(0, n / SR, int(n / SR * 7)), f, 1, .05)), 1900, 1, True)), 1.8)
-def laser_seam_body(r): return _body(r, N(8), .9, .012, 120)
-def laser_plate_body(r): return _body(r, N(8), 2.0, .010, 60)
 def thruster(r):
     n = N(6)
     x = tilt(n, r, 1.5)
@@ -198,6 +162,6 @@ def leak(r):
 
 # name -> (function, target loudness in LUFS, bus)
 LOOPS = {f.__name__: (f, l, b) for f, l, b in [
-    (laser_idle, -34, 'fx'), (laser_seam, -20, 'fx'), (laser_plate, -19, 'fx'), (laser_seam_body, -22, 'fx'), (laser_plate_body, -21, 'fx'), (thruster, -26, 'fx'), (reel, -28, 'fx'),
+    (thruster, -26, 'fx'), (reel, -28, 'fx'),
     (strain, -23, 'fx'), (suit, -39, 'ambience'), (room, -31, 'ambience'), (yard, -33, 'ambience'), (press_idle, -25, 'fx'), (press_run, -17, 'fx'), (shop_idle, -27, 'fx'),
     (shop_run, -20, 'fx'), (vault_idle, -29, 'fx'), (vault_run, -22, 'fx'), (ember, -21, 'fx'), (coil, -24, 'fx'), (engine, -24, 'fx'), (fire, -20, 'fx'), (leak, -22, 'fx')]}

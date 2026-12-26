@@ -93,6 +93,34 @@ def hurt(r, v):
     return sat(unit(y + .16 * unit(hiss)), 1.5)
 
 # ---------------------------------------------------------------- cutting
+def shot(r, v):
+    """The cutter fires one flat blade: current dumps in a hard crack, the housing kicks the glove, slag sizzles out.
+    The bite sits below 4 kHz and the tail falls fast, so shots 0.28 s apart stay separate and do not grate."""
+    n = N(.8)
+    # crack: capacitor bank through an arc gap, three uneven strikes inside 14 ms
+    e = decay(n, .035, .002) + .55 * decay(n, .05, .002 + r.uniform(.004, .007)) + .35 * decay(n, .06, .002 + r.uniform(.010, .014))
+    gap = resonate(bp(noise(n, r), 350, 7500, 1) * e, r.uniform(.94, 1.06) * np.array([640, 1130, 1720, 2650]), [1, .9, .7, .4], [.022, .018, .014, .010], drive=True)
+    crack = unit(gap) + .5 * unit(bp(noise(n, r), 700, 6500, 1) * e)
+    # thump: recoil in a heavy housing, pitch sagging as the coil empties
+    f = r.uniform(48, 54) * (1 + 1.5 * np.exp(-tt(n) / .016))
+    t = np.clip((tt(n) - .002) / .003, 0, 1)
+    thump = np.sin(2 * np.pi * np.cumsum(f) / SR) * decay(n, .26, .002) * t
+    ff, aa = plate(r, .34, .2, .009, 36, 4500)
+    case = resonate(pulse(n, .0016, .003), ff, aa, damp(ff, .16, 1100))
+    # discharge: a buzz that drops as the charge drains
+    q = np.cumsum(np.exp(-tt(n) / .09) * r.uniform(330, 390) + 70) / SR
+    drain = sat(np.sin(2 * np.pi * q) + .5 * np.sin(4 * np.pi * q + 1), 3) * (1 + .5 * lp(noise(n, r), 500) * 3) * decay(n, .19, .002) * t
+    # tail: slag and cooling edge
+    s = env(n, (0, 0), (.015, .3), (.05, 1), (.16, .45), (.42, .1), (.72, 0))
+    sizzle = unit(crackle(n, r, 420, .05, 1, .0006) * s) + .5 * unit(bp(noise(n, r), 1400, 6000, 1) * s * (.3 + wander(n, r, 40)))
+    y = 1.1 * unit(crack) + .72 * thump + .4 * unit(case) + .32 * unit(lp(drain, 2400, 1)) + .24 * unit(sizzle)
+    return sat(unit(lp(y, 9000, 1)), 1.9)
+def reload(r, v):
+    """Ready again: a coil whine running up into a small detent."""
+    n = N(.24)
+    c = np.clip(tt(n) / .12, 0, 1)
+    y = .35 * unit(servo(r, n, 520, 1050 * r.uniform(.96, 1.04), c ** .7) * env(n, (0, 0), (.03, .4), (.11, 1), (.13, 0)))
+    return unit(lp(y + .8 * clunk(r, n, .125, .07, .0004, 175, .04), 5000, 1))
 def tink(r, v):
     """Hot metal shrinking: one or two dry ticks with a tiny ring."""
     n = N(.4)
@@ -512,7 +540,7 @@ def deny(r, v):
     n = N(.45)
     y = sum(clunk(r, n, q, .12, .0016, 88, .06) for q in (.003, .13))
     b = sat(spectral(n, r, 92, [(k, 1 / k ** .7) for k in range(1, 16)], 9), 2) * (env(n, (0, 0), (.004, 1), (.09, .7), (.11, 0), (.13, 0), (.134, 1), (.27, .6), (.31, 0)))
-    return sat(unit(y + .5 * unit(lp(b, 1300))), 1.4)
+    return hp(sat(unit(y + .5 * unit(lp(b, 1300))), 1.4), 55)
 def bar(n, r, f, at, t60=1.6, w=.0012):
     """Struck steel bar, tuned like a chime plate."""
     p = f * np.array([1, 2.756, 4.07, 5.404, 8.93]) * np.r_[1, r.uniform(.997, 1.003, 4)]
@@ -547,13 +575,13 @@ for mat, fn in dict(paint=hit_paint, steel=hit_steel, tank=hit_tank, glass=hit_g
     for lv, i in LV.items():
         BANK[f'hit_{mat}_{lv}'] = ((lambda fn, i: lambda r, v: fn(r, v, i))(fn, i), 4, [-25, -20, -15][i], 'impact')
 def _b(fn, k, lufs, cat, name=None): BANK[name or fn.__name__.rstrip('_')] = (fn, k, lufs, cat)
-for a in [(bump_soft, 4, -23, 'suit'), (bump_hard, 4, -18, 'suit'), (hurt, 4, -16, 'suit'), (tink, 6, -34, 'tool'), (cut_weld, 6, -16, 'tool'), (cut_plug, 4, -17, 'tool'),
+for a in [(bump_soft, 4, -23, 'suit'), (bump_hard, 4, -18, 'suit'), (hurt, 4, -16, 'suit'), (shot, 6, -19, 'cutter'), (reload, 4, -34, 'cutter'), (tink, 6, -34, 'tool'), (cut_weld, 6, -16, 'tool'), (cut_plug, 4, -17, 'tool'),
           (slice_l, 4, -17, 'tool'), (slice_h, 4, -14, 'tool'), (creak, 6, -24, 'ship'), (groan, 5, -19, 'ship'), (grab, 4, -21, 'tool'), (grab_off, 4, -25, 'tool'),
           (tether, 4, -20, 'tool'), (tether_off, 4, -24, 'tool'), (shove, 4, -20, 'suit'), (puff_on, 4, -28, 'suit'), (puff_off, 4, -31, 'suit'),
           (valve, 4, -21, 'machine'), (breaker, 4, -17, 'machine'), (door, 4, -20, 'machine'), (latch, 4, -22, 'machine'), (vent, 4, -20, 'hazard'), (leak_burst, 4, -21, 'hazard'),
           (burst, 4, -12, 'hazard'), (ignite, 4, -17, 'hazard'), (boom_near, 4, -9, 'hazard'), (boom_far, 4, -14, 'hazard'), (spark, 6, -23, 'hazard'), (zap, 4, -17, 'hazard'),
           (charge, 4, -21, 'hazard'), (arc, 4, -15, 'hazard'), (surge, 4, -15, 'hazard'), (coolant, 4, -20, 'machine'), (intake_press, 4, -15, 'machine'),
           (intake_shop, 4, -18, 'machine'), (intake_vault, 4, -19, 'machine'), (alarm_low, 2, -21, 'alarm'), (alarm_air, 2, -20, 'alarm'), (alarm_heat, 2, -20, 'alarm'),
-          (alarm_fire, 2, -20, 'alarm'), (alarm_ember, 2, -19, 'alarm'), (refill, 4, -25, 'suit'), (breath_in, 5, -33, 'breath'), (breath_out, 5, -34, 'breath'),
-          (gasp_in, 5, -28, 'breath'), (gasp_out, 5, -29, 'breath'), (heart, 4, -29, 'breath'), (click, 4, -27, 'ui'), (hover, 4, -36, 'ui'), (ui_open, 3, -27, 'ui'),
+          (alarm_fire, 2, -20, 'alarm'), (alarm_ember, 2, -19, 'alarm'), (refill, 4, -25, 'suit'), (breath_in, 5, -28, 'breath'), (breath_out, 5, -29.5, 'breath'),
+          (gasp_in, 5, -24, 'breath'), (gasp_out, 5, -25, 'breath'), (heart, 4, -25, 'breath'), (click, 4, -27, 'ui'), (hover, 4, -36, 'ui'), (ui_open, 3, -27, 'ui'),
           (ui_close, 3, -27, 'ui'), (deny, 4, -22, 'ui'), (buy, 3, -21, 'ui'), (pay, 4, -21, 'ui'), (order, 3, -19, 'ui'), (done, 3, -24, 'ui')]: _b(*a)
