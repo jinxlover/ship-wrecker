@@ -1,0 +1,403 @@
+//! What ships are made of, and the tools used to author them.
+//!
+//! A ship is a list of parts (each a set of convex pieces) held together by seams. Skins are lofted over
+//! ring frames that stand on a keel, so every hull has thickness and every part hangs off something.
+use crate::math::*;
+use crate::shape::*;
+
+mod heron;
+mod mudlark;
+mod orchard;
+mod thunder;
+mod winter;
+
+/// Where a part is paid for.
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub enum Bay { Press = 0, Workshop = 1, Vault = 2 }
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub enum Role {
+    Plain,
+    Door,
+    /// Vents one room.
+    AirValve,
+    Tank, FuelLine, FuelValve, Purge,
+    Source, Wire, Breaker, Coil,
+    Ember, Feed, Coolant,
+}
+/// Which model builder draws the part. The numbers are shared with `web/src/models.js`.
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub enum Style {
+    Skin = 0, Frame, Deck, Bulkhead, Beam, Truss, Engine, Bell, Tank, Pipe,
+    Wire, Valve, Breaker, Crate, Locker, Console, Seat, Glass, Dome, Dish,
+    Mast, Coil, Battery, Radiator, Wing, Tree, Tray, Door, Cradle, Ember,
+    Pump, Bunk, Fender, Winch, Gauge, Spire, Pylon, Pod, Organ, Table,
+}
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub enum Mat { Paint = 0, Steel, Dark, Rust, Copper, Rubber, Foil, Glass, Leaf, Wood, Glow }
+/// What runs through a seam. Cutting a live one has consequences.
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub enum Line { None = 0, Fuel, Power, Coolant }
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub enum Kind { Weld = 0, Bracket, Collar, Plug, Latch }
+
+pub const NOROOM: u8 = 255;
+
+#[derive(Clone, Debug)]
+pub struct Part {
+    pub name: &'static str, pub label: &'static str, pub bay: Bay, pub role: Role, pub style: Style, pub mat: Mat, pub tint: V3,
+    pub prims: Vec<Prim>, pub pos: V3, pub rot: Q, pub half: V3, pub radius: f32, pub value: f32, pub mass: f32,
+    /// Rooms this part helps to seal.
+    pub rooms: [u8; 2],
+    pub anchor: bool, pub alive: bool, pub body: usize, pub glow: f32, pub heat: f32,
+    /// Heat left in each freshly cut face: -x +x -y +y -z +z.
+    pub hot: [f32; 6],
+    pub burnt: [bool; 6],
+    /// Valves open, breakers closed, doors open, pumps running.
+    pub on: bool,
+    /// Fuel left in a tank or line.
+    pub content: f32,
+    pub slide: V3, pub open: f32,
+    /// How far this piece's origin has moved from the uncut part, so surface patterns stay put.
+    pub tex: V3,
+    /// The part this one was cut from, or itself.
+    pub src: usize,
+    pub param: [f32; 4],
+}
+impl Part {
+    /// Distance and outward direction from a point in body space.
+    pub fn sdf(&self, p: V3) -> (f32, V3) {
+        let l = self.rot.inv(p - self.pos);
+        let mut best = (1e9, ZERO);
+        for q in &self.prims {
+            let (d, n) = q.sdf(q.rot.inv(l - q.pos));
+            if d < best.0 { best = (d, q.rot.rot(n)); }
+        }
+        (best.0, self.rot.rot(best.1))
+    }
+}
+/// A cut point. `rot` puts x along the seam, y out of the surface and z across the gap, towards `a`.
+#[derive(Clone, Debug)]
+pub struct Joint {
+    pub a: usize, pub b: usize, pub pos: V3, pub rot: Q, pub half: V3, pub heat: f32, pub hot: f32, pub tough: f32, pub alive: bool,
+    pub kind: Kind, pub line: Line, pub seal: bool,
+    /// Where each half sits on its own part, so the halves stay behind once cut.
+    pub on: [(usize, V3, Q); 2],
+}
+#[derive(Clone, Debug)]
+pub struct Room { pub name: &'static str, pub lo: V3, pub hi: V3, pub p: f32 }
+impl Room {
+    pub fn has(&self, p: V3) -> bool { p.x > self.lo.x && p.y > self.lo.y && p.z > self.lo.z && p.x < self.hi.x && p.y < self.hi.y && p.z < self.hi.z }
+    pub fn vol(&self) -> f32 { let d = self.hi - self.lo; d.x * d.y * d.z }
+    pub fn mid(&self) -> V3 { (self.lo + self.hi) * 0.5 }
+}
+/// A work light fixed to a part. It only lights the box around it, so it cannot shine through walls.
+#[derive(Clone, Debug)]
+pub struct Lamp { pub pos: V3, pub dir: V3, pub col: V3, pub part: usize, pub at: V3, pub lo: V3, pub hi: V3 }
+
+pub struct ShipInfo { pub name: &'static str, pub kind: &'static str, pub blurb: &'static str, pub warn: &'static str, pub worth: f32, pub tough: f32 }
+pub const SHIPS: [ShipInfo; 5] = [
+    ShipInfo { name: "Mudlark", kind: "Harbour tug", blurb: "A squat harbour tug, open at the stern. Skins over ring frames on one keel.", warn: "No hazards. A good place to learn.", worth: 1400.0, tough: 1.0 },
+    ShipInfo { name: "Paper Heron", kind: "Mail courier", blurb: "A long, thin mail courier with swept wings and a T tail.", warn: "Two rooms still hold air. Vent them with the blue valves before you cut the skin.", worth: 3000.0, tough: 1.5 },
+    ShipInfo { name: "Tin Orchard", kind: "Greenhouse hauler", blurb: "Four glasshouses hung from an open truss, with fuel tanks along the top.", warn: "Fuel in the lines. Close the red valves, purge, then cut.", worth: 5600.0, tough: 2.1 },
+    ShipInfo { name: "Quiet Thunder", kind: "Storm surveyor", blurb: "A weather ship inside a ring of charged coils.", warn: "Live power runs. Open the breaker before you cut a cable or a coil.", worth: 9800.0, tough: 2.9 },
+    ShipInfo { name: "Winter Assembly", kind: "Ember liner", blurb: "The last great liner. Six spires, stacked decks and an ember still burning aft.", warn: "Air, fuel and power, plus an ember. Shut the feed, cool it, release it, then move fast.", worth: 19000.0, tough: 3.8 },
+];
+
+/// A bonus job: deliver `need` parts called `part` to the right bay. An empty name means lose nothing.
+pub struct Job { pub text: &'static str, pub part: &'static str, pub need: u32, pub pay: u32 }
+const fn job(text: &'static str, part: &'static str, need: u32, pay: u32) -> Job { Job { text, part, need, pay } }
+pub const JOBS: [[Job; 3]; 5] = [
+    [job("Deliver both tug engines", "Tug engine", 2, 120), job("Deliver the tool crate", "Tool crate", 1, 60), job("Lose nothing, salvage 75%", "", 1, 150)],
+    [job("Deliver both courier engines", "Courier engine", 2, 250), job("Deliver the letter crates", "Letter crate", 3, 200), job("Lose nothing, salvage 75%", "", 1, 300)],
+    [job("Deliver the lemon trees", "Lemon tree", 2, 350), job("Deliver the fuel tanks", "Fuel tank", 3, 500), job("Lose nothing, salvage 75%", "", 1, 550)],
+    [job("Deliver the storm coils", "Storm coil", 6, 900), job("Deliver the storm glass", "Storm glass", 3, 500), job("Lose nothing, salvage 75%", "", 1, 900)],
+    [job("Deliver the ember", "Ember", 1, 2000), job("Deliver the liner engines", "Liner engine", 4, 1200), job("Lose nothing, salvage 75%", "", 1, 1800)],
+];
+
+pub struct Ship {
+    pub parts: Vec<Part>, pub joints: Vec<Joint>, pub rooms: Vec<Room>, pub lamps: Vec<Lamp>,
+    pub rear: f32, pub wide: f32, pub start: V3,
+}
+
+/// Linear colour from an sRGB hex value.
+pub fn c(h: u32) -> V3 { let f = |s: u32| (((h >> s) & 255) as f32 / 255.0).powf(2.2); v(f(16), f(8), f(0)) }
+pub const X: V3 = v(1.0, 0.0, 0.0);
+pub const Y: V3 = v(0.0, 1.0, 0.0);
+pub const Z: V3 = v(0.0, 0.0, 1.0);
+
+/// One cross-section of a lofted hull: position along z, half width, half height and height of the centre.
+#[derive(Clone, Copy)]
+pub struct Station(pub f32, pub f32, pub f32, pub f32);
+impl Station { fn p(&self, u: (f32, f32), inset: f32) -> V3 { v(u.0 * (self.1 - inset), self.3 + u.1 * (self.2 - inset), self.0) } }
+/// Hull outline as unit points, clockwise or not; a symmetrical, convex polygon.
+pub type Outline = Vec<(f32, f32)>;
+/// Flat top, sides and floor with cut corners.
+pub fn chamfered(k: f32, m: f32) -> Outline { vec![(k, 1.0), (1.0, m), (1.0, -m), (k, -1.0), (-k, -1.0), (-1.0, -m), (-1.0, m), (-k, 1.0)] }
+/// A regular many-sided tube with a flat on top.
+pub fn round(n: usize) -> Outline {
+    let k = 1.0 / (std::f32::consts::PI / n as f32).cos();
+    (0..n).map(|i| { let a = (i as f32 + 0.5) / n as f32 * std::f32::consts::TAU; (a.sin() * k, a.cos() * k) }).collect()
+}
+/// Half width of an outline at a unit height.
+fn width(o: &Outline, y: f32) -> f32 {
+    let mut w = 0.0f32;
+    for i in 0..o.len() {
+        let (a, b) = (o[i], o[(i + 1) % o.len()]);
+        if (a.1 - y) * (b.1 - y) <= 0.0 && (a.1 - b.1).abs() > 1e-5 { w = w.max(mix(a.0, b.0, (y - a.1) / (b.1 - a.1)).abs()); }
+        else if (a.1 - y).abs() < 1e-5 { w = w.max(a.0.abs()); }
+    }
+    w
+}
+
+/// How to dress one skin panel.
+#[derive(Clone, Copy)]
+pub struct Skin { pub name: &'static str, pub label: &'static str, pub style: Style, pub mat: Mat, pub bay: Bay, pub tint: V3 }
+pub fn skin(name: &'static str, tint: V3) -> Option<Skin> { Some(Skin { name, label: "", style: Style::Skin, mat: Mat::Paint, bay: Bay::Press, tint }) }
+pub fn glazed(name: &'static str) -> Option<Skin> { Some(Skin { name, label: "", style: Style::Glass, mat: Mat::Glass, bay: Bay::Vault, tint: c(0xbfd9e6) }) }
+
+pub struct Builder { pub parts: Vec<Part>, pub joints: Vec<Joint>, pub rooms: Vec<Room>, pub lamps: Vec<Lamp>, tough: f32 }
+impl Builder {
+    fn new(which: usize) -> Builder { Builder { parts: vec![], joints: vec![], rooms: vec![], lamps: vec![], tough: SHIPS[which].tough } }
+
+    // ---- parts ----
+    #[allow(clippy::too_many_arguments)]
+    pub fn part(&mut self, name: &'static str, style: Style, bay: Bay, mat: Mat, tint: V3, prims: Vec<Prim>, pos: V3, rot: Q) -> usize {
+        let vol: f32 = prims.iter().map(|p| p.volume()).sum();
+        let (dens, worth) = match bay { Bay::Press => (150.0, 1.0), Bay::Workshop => (62.0, 2.4), Bay::Vault => (30.0, 3.0) };
+        let dens = if style == Style::Skin || style == Style::Glass || style == Style::Deck || style == Style::Wing || style == Style::Bulkhead { 190.0 } else { dens };
+        // thin parts count for the space they cover, not only for their metal
+        let worth = worth * (vol + 0.12 * prims.iter().map(|p| p.half.x * p.half.y + p.half.y * p.half.z + p.half.x * p.half.z).sum::<f32>()).powf(0.6);
+        let half = prims.iter().fold(ZERO, |a, p| a.max(p.pos.abs() + p.bound()));
+        let radius = prims.iter().map(|p| p.pos.len() + p.radius()).fold(0.0, f32::max);
+        let n = self.parts.len();
+        self.parts.push(Part {
+            name, label: "", bay, role: Role::Plain, style, mat, tint, prims, pos, rot, half, radius, value: worth, mass: (vol * dens).max(8.0),
+            rooms: [NOROOM; 2], anchor: false, alive: true, body: 0, glow: 0.0, heat: 0.0, hot: [0.0; 6], burnt: [false; 6],
+            on: false, content: 0.0, slide: ZERO, open: 0.0, tex: ZERO, src: n, param: [0.0; 4],
+        });
+        n
+    }
+    pub fn bx(&mut self, name: &'static str, style: Style, bay: Bay, mat: Mat, tint: V3, pos: V3, half: V3) -> usize { self.part(name, style, bay, mat, tint, vec![Prim::new(Form::Box, half)], pos, QI) }
+    pub fn ball(&mut self, name: &'static str, style: Style, bay: Bay, mat: Mat, tint: V3, pos: V3, half: V3) -> usize { self.part(name, style, bay, mat, tint, vec![Prim::new(Form::Ball, half)], pos, QI) }
+    /// A cylinder or cone from one point to another.
+    #[allow(clippy::too_many_arguments)]
+    pub fn rod(&mut self, name: &'static str, style: Style, bay: Bay, mat: Mat, tint: V3, a: V3, b: V3, r0: f32, r1: f32) -> usize {
+        let r = r0.max(r1);
+        let d = b - a;
+        self.part(name, style, bay, mat, tint, vec![Prim::new(Form::Cone(r0, r1), v(r, r, d.len() * 0.5))], (a + b) * 0.5, Q::frame(d, Y))
+    }
+    /// A straight square beam from one point to another.
+    #[allow(clippy::too_many_arguments)]
+    pub fn beam(&mut self, name: &'static str, style: Style, bay: Bay, mat: Mat, tint: V3, a: V3, b: V3, w: f32, h: f32) -> usize {
+        self.part(name, style, bay, mat, tint, vec![Prim::new(Form::Box, v(w, h, (b - a).len() * 0.5))], (a + b) * 0.5, Q::frame(b - a, Y))
+    }
+    /// A run of pipe or conduit along a path.
+    pub fn run(&mut self, name: &'static str, role: Role, pts: &[V3], r: f32, tint: V3) -> usize {
+        let mid = (pts[0] + pts[pts.len() - 1]) * 0.5;
+        let prims = pts.windows(2).map(|w| {
+            let d = w[1] - w[0];
+            Prim::new(Form::Cone(r, r), v(r, r, d.len() * 0.5 + r * 0.6)).at((w[0] + w[1]) * 0.5 - mid, Q::frame(d, Y))
+        }).collect();
+        let (style, mat) = if role == Role::Wire { (Style::Wire, Mat::Rubber) } else { (Style::Pipe, Mat::Steel) };
+        let i = self.part(name, style, Bay::Workshop, mat, tint, prims, mid, QI);
+        self.parts[i].role = role;
+        if role == Role::FuelLine { self.parts[i].content = 1.0; }
+        i
+    }
+    /// An engine bell: a thin wall you can see into.
+    pub fn bell(&mut self, name: &'static str, a: V3, b: V3, r0: f32, r1: f32) -> usize {
+        let d = b - a;
+        let (n, t, hz) = (8, 0.05, d.len() * 0.5);
+        let k = (std::f32::consts::PI / n as f32).tan();
+        let mut prims = vec![Prim::new(Form::Cone(r0 * 0.96, r0 * 0.96), v(r0, r0, 0.06)).at(v(0.0, 0.0, -hz + 0.06), QI)];
+        for i in 0..n {
+            let t0 = i as f32 / n as f32 * std::f32::consts::TAU;
+            let o = v(t0.cos(), t0.sin(), 0.0);
+            let along = (o * (r1 - r0) + Z * (2.0 * hz)).norm();
+            let x = v(-o.y, o.x, 0.0);
+            let y = along.cross(x);
+            let (l0, l1) = (r0 * k, r1 * k);
+            prims.push(Prim::new(Form::Plate([-l0, l0, -l1, l1]), v(l1.max(l0), t, ((r1 - r0).powi(2) + 4.0 * hz * hz).sqrt() * 0.5)).at(o * ((r0 + r1) * 0.5 - t), Q::axes(x, y, along)));
+        }
+        let i = self.part(name, Style::Bell, Bay::Workshop, Mat::Copper, c(0x8a5a3c), prims, (a + b) * 0.5, Q::frame(d, Y));
+        self.parts[i].param = [r0, r1, hz, 0.0];
+        i
+    }
+    /// A flat panel with four corners. The edges p0-p1 and p3-p2 must be parallel. The panel hangs `th` thick inside `out`.
+    pub fn panel(&mut self, s: Skin, p: [V3; 4], out: V3, th: f32, gap: f32) -> usize {
+        let (m0, m1) = ((p[0] + p[1]) * 0.5, (p[3] + p[2]) * 0.5);
+        let e0 = (p[1] - p[0]).norm();
+        let e1 = (p[2] - p[3]).norm();
+        let mut x = (e0 + e1).norm();
+        let z = (m1 - m0).off(x).norm();
+        let mut y = z.cross(x);
+        let flip = y.dot(out) < 0.0;
+        if flip { x = -x; y = -y; }
+        let hz = (m1 - m0).dot(z) * 0.5 - gap;
+        let mid = (m0 + m1) * 0.5;
+        let sx = |q: V3| (q - mid).dot(x);
+        let mut e = [sx(p[0]), sx(p[1]), sx(p[3]), sx(p[2])];
+        if flip { e.swap(0, 1); e.swap(2, 3); }
+        for (i, k) in e.iter_mut().enumerate() { *k += if i % 2 == 0 { gap } else { -gap }; }
+        // keep the frame centred on the plate, so half sizes and cuts stay simple
+        let c0 = (e[0] + e[1] + e[2] + e[3]) * 0.25;
+        for k in &mut e { *k -= c0; }
+        let hx = e.iter().fold(0.0f32, |a, b| a.max(b.abs()));
+        self.part(s.name, s.style, s.bay, s.mat, s.tint, vec![Prim::new(Form::Plate(e), v(hx, th * 0.5, hz))], mid + x * c0 - y * (th * 0.5), Q::axes(x, y, z))
+    }
+    /// A ring frame that skins are welded to.
+    pub fn ring(&mut self, st: Station, o: &Outline, inset: f32, tint: V3) -> usize {
+        let (n, d, w) = (o.len(), 0.11, 0.13);
+        let c0 = v(0.0, st.3, st.0);
+        let prims = (0..n).map(|i| {
+            let (p, q) = (st.p(o[i], inset) - c0, st.p(o[(i + 1) % n], inset) - c0);
+            let m = (p + q) * 0.5;
+            let x = (q - p).norm();
+            let y = Z.cross(x);
+            let y = if y.dot(m) < 0.0 { -y } else { y };
+            let x = y.cross(Z);
+            Prim::new(Form::Box, v((q - p).len() * 0.5 - 0.02, d, w)).at(m - y * d, Q::axes(x, y, Z))
+        }).collect();
+        self.part("Ring frame", Style::Frame, Bay::Press, Mat::Steel, tint, prims, c0, QI)
+    }
+    /// A wall across the hull, with an optional doorway: x of its centre, half width, sill and head heights.
+    #[allow(clippy::too_many_arguments)]
+    pub fn bulkhead(&mut self, name: &'static str, st: Station, o: &Outline, inset: f32, th: f32, tint: V3, door: Option<(f32, f32, f32, f32)>) -> usize {
+        let c0 = v(0.0, st.3, st.0);
+        let (hw, hh) = (st.1 - inset, st.2 - inset);
+        let mut ys: Vec<f32> = o.iter().map(|p| p.1 * hh).collect();
+        if let Some(d) = door { ys.push(d.2 - st.3); ys.push(d.3 - st.3); }
+        ys.sort_by(f32::total_cmp);
+        ys.dedup_by(|a, b| (*a - *b).abs() < 0.02);
+        let q = Q::axes(X, -Z, Y);
+        let mut prims = vec![];
+        for y in ys.windows(2) {
+            let (y0, y1) = (y[0], y[1]);
+            let e = 1e-4;
+            let (w0, w1) = (width(o, y0 / hh + e) * hw, width(o, y1 / hh - e) * hw);
+            let m = (y0 + y1) * 0.5;
+            let mut strip = |a0: f32, b0: f32, a1: f32, b1: f32| {
+                let c = (a0 + b0 + a1 + b1) * 0.25;
+                let e = [a0 - c, b0 - c, a1 - c, b1 - c];
+                let hx = e.iter().fold(0.0f32, |a, b| a.max(b.abs()));
+                if hx > 0.03 { prims.push(Prim::new(Form::Plate(e), v(hx, th * 0.5, (y1 - y0) * 0.5)).at(v(c, m, 0.0), q)); }
+            };
+            match door {
+                Some(d) if m > d.2 - st.3 && m < d.3 - st.3 => { strip(-w0, d.0 - d.1, -w1, d.0 - d.1); strip(d.0 + d.1, w0, d.0 + d.1, w1); }
+                _ => strip(-w0, w0, -w1, w1),
+            }
+        }
+        self.part(name, Style::Bulkhead, Bay::Press, Mat::Paint, tint, prims, c0, QI)
+    }
+    /// A sliding door on the face of a bulkhead. `side` is +1 or -1 along z; `slide` is the way it opens.
+    #[allow(clippy::too_many_arguments)]
+    pub fn door(&mut self, name: &'static str, wall: usize, d: (f32, f32, f32, f32), side: f32, slide: f32, rooms: [u8; 2], tint: V3) -> usize {
+        let w = &self.parts[wall];
+        let z = w.pos.z + side * (w.half.z + 0.065);
+        let half = v(d.1 + 0.08, (d.3 - d.2) * 0.5 + 0.06, 0.055);
+        let pos = v(d.0, (d.2 + d.3) * 0.5, z);
+        let i = self.bx(name, Style::Door, Bay::Workshop, Mat::Paint, tint, pos, half);
+        self.parts[i].role = Role::Door;
+        self.parts[i].slide = v(slide * (d.1 * 2.0 + 0.1), 0.0, 0.0);
+        self.parts[i].rooms = rooms;
+        self.seam(i, wall, pos + v(slide * d.1, half.y, side * 0.02), X, v(0.0, 0.0, side), Y, v(0.36, 0.12, 0.12), Kind::Bracket, Line::None, false);
+        i
+    }
+
+    // ---- seams ----
+    #[allow(clippy::too_many_arguments)]
+    pub fn seam(&mut self, a: usize, b: usize, pos: V3, along: V3, out: V3, _gap: V3, half: V3, kind: Kind, line: Line, seal: bool) -> usize {
+        let x = along.norm();
+        let y = out.off(x).norm();
+        let mut z = x.cross(y);
+        let mut x = x;
+        // z points from b towards a
+        if z.dot(self.parts[a].sdf(pos).1 - self.parts[b].sdf(pos).1) > 0.0 { z = -z; x = -x; }
+        let rot = Q::axes(x, y, z);
+        let on = [a, b].map(|i| { let p = &self.parts[i]; (i, p.rot.inv(pos - p.pos), p.rot.conj().mul(rot)) });
+        self.joints.push(Joint { a, b, pos, rot, half, heat: 0.0, hot: 0.0, tough: self.tough, alive: true, kind, line, seal, on });
+        self.joints.len() - 1
+    }
+    /// Join two touching parts at the point of contact nearest to `hint`, facing `hint`.
+    pub fn join(&mut self, a: usize, b: usize, hint: V3) -> usize { self.join_as(a, b, hint, Kind::Bracket, Line::None) }
+    pub fn join_as(&mut self, a: usize, b: usize, hint: V3, kind: Kind, line: Line) -> usize {
+        let mut p = hint;
+        for _ in 0..60 {
+            let (d, n) = self.parts[a].sdf(p);
+            p -= n * (d * 0.9);
+            let (d, n) = self.parts[b].sdf(p);
+            p -= n * (d * 0.9);
+        }
+        let (na, nb) = (self.parts[a].sdf(p + ZERO).1, self.parts[b].sdf(p).1);
+        let mut gap = (nb - na).norm();
+        if gap == ZERO { gap = nb; }
+        let mut out = (hint - p).off(gap);
+        if out.len() < 0.05 { out = Y.off(gap); }
+        if out.len() < 0.05 { out = X.off(gap); }
+        let out = out.norm();
+        let half = match kind { Kind::Collar => v(0.24, 0.2, 0.14), Kind::Plug => v(0.17, 0.15, 0.13), Kind::Latch => v(0.3, 0.2, 0.2), _ => v(0.34, 0.17, 0.16) };
+        self.seam(a, b, p + out * 0.04, gap.cross(out), out, gap, half, kind, line, false)
+    }
+
+    // ---- hulls ----
+    /// Skins over frames. `dress(segment, facet)` picks what each panel is, or leaves it open.
+    /// `frames` holds one part per station. Returns the skins by segment and facet.
+    pub fn loft(&mut self, st: &[Station], o: &Outline, frames: &[usize], rooms: &[u8], mut dress: impl FnMut(usize, usize) -> Option<Skin>) -> Vec<Vec<Option<usize>>> {
+        let (n, th) = (o.len(), 0.14);
+        let mut all = vec![];
+        for s in 0..st.len() - 1 {
+            let mut row = vec![];
+            for i in 0..n {
+                let Some(d) = dress(s, i) else { row.push(None); continue };
+                let j = (i + 1) % n;
+                let p = [st[s].p(o[i], 0.0), st[s].p(o[j], 0.0), st[s + 1].p(o[j], 0.0), st[s + 1].p(o[i], 0.0)];
+                let mid = (p[0] + p[1] + p[2] + p[3]) * 0.25;
+                let out = mid - v(0.0, (st[s].3 + st[s + 1].3) * 0.5, mid.z);
+                let k = self.panel(d, p, out, th, 0.018);
+                self.parts[k].label = d.label;
+                let room = rooms.get(s).copied().unwrap_or(NOROOM);
+                self.parts[k].rooms = [room, NOROOM];
+                self.parts[k].param = [s as f32, i as f32, 0.0, 0.0];
+                let (x, y, z) = { let q = self.parts[k].rot; (q.rot(X), q.rot(Y), q.rot(Z)) };
+                for (f, e, g) in [(s, 0, -1.0f32), (s + 1, 3, 1.0)] {
+                    let m = if e == 0 { (p[0] + p[1]) * 0.5 } else { (p[3] + p[2]) * 0.5 };
+                    let w = if e == 0 { (p[1] - p[0]).len() } else { (p[2] - p[3]).len() } * 0.5;
+                    let at = m - z * (g * 0.2) - y * (th * 0.5);
+                    self.seam(k, frames[f], at, x, y, z, v((w - 0.12).clamp(0.12, 0.38), 0.15, 0.13), Kind::Weld, Line::None, room != NOROOM);
+                }
+                row.push(Some(k));
+            }
+            all.push(row);
+        }
+        all
+    }
+    /// A pressurised space between two z values. Lights it too.
+    pub fn room(&mut self, name: &'static str, lo: V3, hi: V3, p: f32) -> u8 {
+        self.rooms.push(Room { name, lo, hi, p });
+        (self.rooms.len() - 1) as u8
+    }
+    pub fn lamp(&mut self, part: usize, pos: V3, dir: V3, col: V3, lo: V3, hi: V3) {
+        let p = &self.parts[part];
+        let at = p.rot.inv(pos - p.pos);
+        self.lamps.push(Lamp { pos, dir, col, part, at, lo, hi });
+    }
+    pub fn role(&mut self, i: usize, r: Role) { self.parts[i].role = r; self.parts[i].on = matches!(r, Role::FuelValve | Role::Breaker | Role::Feed); if r == Role::Tank { self.parts[i].content = 1.0; } }
+    pub fn label(&mut self, i: usize, s: &'static str) { self.parts[i].label = s; }
+    /// Machinery, painted or bare.
+    pub fn crate_(&mut self, name: &'static str, tint: V3, pos: V3, half: V3) -> usize { self.bx(name, Style::Crate, Bay::Vault, Mat::Paint, tint, pos, half) }
+
+    fn finish(mut self, which: usize, start: V3) -> Ship {
+        let sum: f32 = self.parts.iter().map(|p| p.value).sum();
+        let k = SHIPS[which].worth / sum;
+        for p in &mut self.parts { p.value *= k; }
+        let reach = |f: fn(&Part) -> f32| self.parts.iter().map(f).fold(0.0, f32::max);
+        let rear = reach(|p| p.prims.iter().map(|q| p.pos.z + p.rot.rot(q.pos).z + p.rot.rot(q.rot.rot(Z)).z.abs() * q.half.z + q.half.x.min(q.half.y)).fold(0.0, f32::max));
+        let wide = reach(|p| p.prims.iter().map(|q| { let r = p.rot.mul(q.rot); (p.pos + p.rot.rot(q.pos)).x.abs() + r.rot(X).x.abs() * q.half.x + r.rot(Y).x.abs() * q.half.y + r.rot(Z).x.abs() * q.half.z }).fold(0.0, f32::max));
+        Ship { parts: self.parts, joints: self.joints, rooms: self.rooms, lamps: self.lamps, rear, wide, start }
+    }
+}
+
+pub fn build(which: usize) -> Ship {
+    let b = Builder::new(which);
+    match which { 0 => mudlark::build(b), 1 => heron::build(b), 2 => orchard::build(b), 3 => thunder::build(b), _ => winter::build(b) }
+}

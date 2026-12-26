@@ -1,3 +1,5 @@
 target/
 .claude/
 Lampwrack.html
+node_modules/
+old/

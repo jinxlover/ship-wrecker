@@ -1,0 +1,72 @@
+//! Ships are put together sensibly: everything touches, everything is held, everything can be reached.
+mod common;
+use common::*;
+use ship_wrecker::{math::*, ships::*, sim::*};
+
+#[test] fn seams_touch_both_parts() {
+    let mut bad = vec![];
+    for s in 0..5 {
+        let ship = build(s);
+        for j in &ship.joints {
+            for i in [j.a, j.b] {
+                let d = ship.parts[i].sdf(j.pos).0;
+                if d > 0.27 { bad.push(format!("{}: {} / {}: {} is {d:.2} m away", SHIPS[s].name, ship.parts[j.a].name, ship.parts[j.b].name, ship.parts[i].name)); }
+            }
+        }
+    }
+    assert!(bad.is_empty(), "{} bad seams:\n{}", bad.len(), bad.join("\n"));
+}
+#[test] fn nothing_floats_free_at_the_start() {
+    for s in 0..5 {
+        let g = fresh(s, 0);
+        let mut seen = vec![false; g.parts.len()];
+        let mut q = vec![g.parts.iter().position(|p| p.anchor).expect("no anchor")];
+        while let Some(i) = q.pop() {
+            if std::mem::replace(&mut seen[i], true) { continue; }
+            for j in &g.joints { if j.a == i { q.push(j.b) } else if j.b == i { q.push(j.a) } }
+        }
+        let loose: Vec<_> = (0..seen.len()).filter(|&i| !seen[i]).map(|i| (i, g.parts[i].name)).collect();
+        assert!(loose.is_empty(), "{}: unattached {loose:?}", SHIPS[s].name);
+    }
+}
+/// Solid parts may touch, but one should not sit deep inside another.
+#[test] fn parts_do_not_overlap() {
+    let mut bad = vec![];
+    for s in 0..5 {
+        let ship = build(s);
+        let mut pts = vec![];
+        for (i, p) in ship.parts.iter().enumerate() {
+            for (k, q) in ship.parts.iter().enumerate() {
+                if i == k || (p.pos - q.pos).len() > p.radius + q.radius { continue; }
+                let mut deep = 0.0f32;
+                for x in &p.prims { x.samples(&mut pts); for l in &pts { deep = deep.max(-q.sdf(p.pos + p.rot.rot(x.pos + x.rot.rot(*l))).0); } }
+                if deep > 0.12 { bad.push(format!("{}: {} is {deep:.2} m inside {}", SHIPS[s].name, p.name, q.name)); }
+            }
+        }
+    }
+    bad.sort(); bad.dedup();
+    assert!(bad.is_empty(), "{} overlaps:\n{}", bad.len(), bad.join("\n"));
+}
+#[test] fn every_seam_can_be_reached_and_burned() {
+    std::thread::scope(|sc| for s in 0..5 { sc.spawn(move || {
+        let mut g = fresh(s, s as u8);
+        make_safe(&mut g);
+        let (n, mut secs) = (g.joints.len(), 0.0);
+        loop {
+            g.core = 0.0;
+            let left: Vec<usize> = (0..n).filter(|&k| g.joints[k].alive).collect();
+            if left.is_empty() { break; }
+            let Some((k, e)) = left.iter().find_map(|&k| vantage(&g, g.jpos(k), Hit::Joint(k), 77 + k as u32).map(|e| (k, e))) else {
+                panic!("{}: buried seams: {:?}", SHIPS[s].name, left.iter().map(|&k| (g.parts[g.joints[k].a].name, g.parts[g.joints[k].b].name)).collect::<Vec<_>>())
+            };
+            g.eye = e;
+            g.vel = ZERO;
+            g.input.laser = true;
+            for _ in 0..600 { if !g.joints[k].alive { break; } let t = g.jpos(k); aim_at(&mut g, t); g.step(); g.air = 100.0; secs += DT; }
+            g.input.laser = false;
+            calm(&mut g);
+        }
+        assert!(g.suit > 99.0, "{} hurt a careful player: {} {}", SHIPS[s].name, g.suit, g.why);
+        println!("{}: {} parts, {n} seams, {secs:.0}s of burning, {:.0} t", SHIPS[s].name, g.parts.len(), g.parts.iter().map(|p| p.mass).sum::<f32>() / 1000.0);
+    }); });
+}

@@ -23,7 +23,7 @@ impl V3 {
     pub fn mulv(self, o: V3) -> V3 { v(self.x * o.x, self.y * o.y, self.z * o.z) }
 }
 
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Q { pub x: f32, pub y: f32, pub z: f32, pub w: f32 }
 pub const QI: Q = Q { x: 0.0, y: 0.0, z: 0.0, w: 1.0 };
 impl Q {
@@ -83,3 +83,45 @@ pub fn ray_ellipsoid(o: V3, d: V3, h: V3) -> Option<(f32, V3)> {
     let t = (-b - q.sqrt()) / a;
     if t < 0.0 { None } else { Some((t, (o2 + d2 * t).mulv(i).norm())) }
 }
+
+impl Q {
+    pub fn conj(self) -> Q { Q { x: -self.x, y: -self.y, z: -self.z, w: self.w } }
+    /// Rotation whose local axes are `x`, `y`, `z` (right-handed and unit length).
+    pub fn axes(x: V3, y: V3, z: V3) -> Q {
+        let t = x.x + y.y + z.z;
+        let q = if t > 0.0 {
+            let s = (t + 1.0).sqrt() * 2.0;
+            Q { w: s * 0.25, x: (y.z - z.y) / s, y: (z.x - x.z) / s, z: (x.y - y.x) / s }
+        } else if x.x > y.y && x.x > z.z {
+            let s = (1.0 + x.x - y.y - z.z).sqrt() * 2.0;
+            Q { w: (y.z - z.y) / s, x: s * 0.25, y: (y.x + x.y) / s, z: (z.x + x.z) / s }
+        } else if y.y > z.z {
+            let s = (1.0 + y.y - x.x - z.z).sqrt() * 2.0;
+            Q { w: (z.x - x.z) / s, x: (y.x + x.y) / s, y: s * 0.25, z: (z.y + y.z) / s }
+        } else {
+            let s = (1.0 + z.z - x.x - y.y).sqrt() * 2.0;
+            Q { w: (x.y - y.x) / s, x: (z.x + x.z) / s, y: (z.y + y.z) / s, z: s * 0.25 }
+        };
+        q.norm()
+    }
+    /// Local z along `z`, local y as close to `up` as it can be.
+    pub fn frame(z: V3, up: V3) -> Q {
+        let z = z.norm();
+        let mut x = up.cross(z);
+        if x.len() < 1e-3 { x = v(1.0, 0.0, 0.0).cross(z); }
+        if x.len() < 1e-3 { x = v(0.0, 0.0, 1.0).cross(z); }
+        let x = x.norm();
+        Q::axes(x, z.cross(x), z)
+    }
+}
+impl V3 {
+    pub fn abs(self) -> V3 { v(self.x.abs(), self.y.abs(), self.z.abs()) }
+    pub fn max(self, o: V3) -> V3 { v(self.x.max(o.x), self.y.max(o.y), self.z.max(o.z)) }
+    pub fn min(self, o: V3) -> V3 { v(self.x.min(o.x), self.y.min(o.y), self.z.min(o.z)) }
+    pub fn lerp(self, o: V3, t: f32) -> V3 { self + (o - self) * t }
+    /// The part of this vector at right angles to the unit vector `n`.
+    pub fn off(self, n: V3) -> V3 { self - n * self.dot(n) }
+    /// Index of the axis with the largest size.
+    pub fn main(self) -> usize { let a = self.abs(); if a.x >= a.y && a.x >= a.z { 0 } else if a.y >= a.z { 1 } else { 2 } }
+}
+pub fn mix(a: f32, b: f32, t: f32) -> f32 { a + (b - a) * t }
