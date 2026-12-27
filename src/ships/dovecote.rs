@@ -70,7 +70,7 @@ pub fn build(mut b: Builder) -> Ship {
     let stern = b.bulkhead("Stern plate", ps[1], &square, 0.0, 0.16, dark, None);
     b.parts[pw].rooms = [bay[2], plant];
     b.parts[stern].rooms = [plant, NOROOM];
-    let wedge = b.loft(&ps, &square, &[pw, stern], &[plant], |_, i| match i { 0 => named("Wedge plate", slate, "SUPPLY 2 OF 2"), 1 => skin("Wedge plate", ink), _ => skin("Wedge plate", slate) });
+    b.loft(&ps, &square, &[pw, stern], &[plant], |_, i| match i { 0 => named("Wedge plate", slate, "SUPPLY 2 OF 2"), 1 => skin("Wedge plate", ink), _ => skin("Wedge plate", slate) });
     shift(&mut b, pw, 0, X * 1.5);
 
     // ---- guard post, neck, gallery ----
@@ -99,7 +99,8 @@ pub fn build(mut b: Builder) -> Ship {
     let gal = b.loft(&bs, &square, &[fw, w1, w2, pw], &bay, |s, i| match (s, i) {
         (_, 0) => None,
         (_, 1) => skin("Belly plate", ink),
-        (1, 2) => named("Block wall", slate, "SLATE DOVECOTE"),
+        (0, 2) => named("Block wall", slate, "SLATE"),
+        (1, 2) => named("Block wall", slate, "DOVECOTE"),
         (_, 2) => skin("Block wall", slate),
         _ => skin("Roof plate", pale),
     });
@@ -144,11 +145,11 @@ pub fn build(mut b: Builder) -> Ship {
 
     // ---- keel, rail and braces ----
     let kb = |b: &mut Builder, z0: f32, z1: f32| b.bx("Keel beam", Style::Beam, Bay::Press, Mat::Paint, ink, v(0.0, -3.3, (z0 + z1) * 0.5), v(0.3, 0.19, (z1 - z0) * 0.5));
-    let (k0, keel, k2) = (kb(&mut b, -6.92, -0.51), kb(&mut b, -0.49, 2.99), kb(&mut b, 3.01, 6.42));
+    let (k0, keel, k2) = (kb(&mut b, -6.92, -2.26), kb(&mut b, -2.24, 4.74), kb(&mut b, 4.76, 6.42));
     b.parts[keel].anchor = true;
-    for (k, f, z, s) in [(k0, gw, -6.6, 1.0f32), (k0, nsk[0][1].unwrap(), -5.5, -1.0), (k0, gal[0][1].unwrap(), -2.2, 1.0), (keel, gal[1][1].unwrap(), 0.3, 1.0), (keel, gal[1][1].unwrap(), 2.2, -1.0), (k2, gal[2][1].unwrap(), 4.7, 1.0), (k2, pw, 6.0, -1.0)] { b.join(k, f, v(0.8 * s, -3.4, z)); }
-    b.join(k0, keel, v(0.8, -3.6, -0.5));
-    b.join(keel, k2, v(-0.8, -3.6, 3.0));
+    for (k, f, z, s) in [(k0, gw, -6.6, 1.0f32), (k0, nsk[0][1].unwrap(), -5.5, -1.0), (k0, gal[0][1].unwrap(), -3.0, 1.0), (keel, gal[0][1].unwrap(), -1.4, -1.0), (keel, gal[1][1].unwrap(), 0.3, 1.0), (keel, gal[1][1].unwrap(), 2.2, -1.0), (keel, gal[2][1].unwrap(), 3.9, 1.0), (k2, gal[2][1].unwrap(), 5.4, -1.0), (k2, pw, 6.0, 1.0)] { b.join(k, f, v(0.8 * s, -3.4, z)); }
+    b.join(k0, keel, v(0.8, -3.6, -2.25));
+    b.join(keel, k2, v(-0.8, -3.6, 4.75));
     for (p, q) in [(v(1.2, 0.5, -6.86), v(1.2, 2.3, -4.14)), (v(-1.2, 0.5, -6.86), v(-1.2, 2.3, -4.14)), (v(2.0, -1.5, -6.9), v(1.82, -1.5, -4.1)), (v(-2.0, -1.5, -6.9), v(-1.82, -1.5, -4.1))] {
         let t = b.beam("Truss brace", Style::Truss, Bay::Press, Mat::Paint, ochre, p, q, 0.09, 0.09);
         let o = v(p.x.signum() * 0.6, 0.3, 0.0);
@@ -193,7 +194,8 @@ pub fn build(mut b: Builder) -> Ship {
         // two clamps on the gallery wall, one on the rail
         let (p, y) = if up { (roof, y1 + 0.5) } else { (floor, y0 - 0.5) };
         for z in [z0 + 0.7, z1 - 0.7] { let j = b.join(p, berth[k], v(1.75, y, z)); sealed(&mut b, j); }
-        b.join(if up { floor } else { roof }, rail, v(4.6, if up { 0.1 } else { -0.1 }, zm));
+        let j = b.join(if up { floor } else { roof }, rail, v(4.6, if up { 0.1 } else { -0.1 }, zm));
+        sealed(&mut b, j);
         boxes.push([roof, floor, end, fore, aft]);
     }
     // what is in them
@@ -246,7 +248,6 @@ pub fn build(mut b: Builder) -> Ship {
     b.join_as(c0, c1, v(-0.9, -0.5, -7.0), Kind::Plug, Line::Power);
     b.join(c1, nsk[0][3].unwrap(), v(-0.9, -0.4, -5.5));
     let mut last = c1;
-    let mut coils = vec![];
     for (n, z) in BAYS.into_iter().enumerate() {
         let (top, x, zz) = (2.86, 1.3, z + 0.2);
         let trunk = [v(0.85, top, if n == 0 { zz } else { z + 0.1 }), v(0.85, top, z + BAY - 0.1)];
@@ -258,9 +259,10 @@ pub fn build(mut b: Builder) -> Ship {
         for (k, y) in [(n * 2, -0.32f32), (n * 2 + 1, 2.7)] {
             let i = b.rod("Door coil", Style::Coil, Bay::Workshop, Mat::Copper, c(0x9a5f3a), v(1.31, y, z + 0.42), v(1.31, y, z + 1.6), 0.14, 0.14);
             b.role(i, Role::Coil);
+            // the landings fire in turn, the far one first
+            b.parts[i].param[3] = n as f32 * 5.0 / 3.0;
             b.join(i, berth[k], v(0.8, y - 0.1, z + 1.1));
             b.join_as(i, w, v(0.8, y, z + 0.36), Kind::Plug, Line::Power);
-            coils.push(i);
         }
         last = w;
     }
@@ -274,6 +276,15 @@ pub fn build(mut b: Builder) -> Ship {
     b.join_as(c4, last, v(0.85, 2.4, 6.5), Kind::Plug, Line::Power);
     b.join_as(c4, q2, v(1.8, 0.0, 8.3), Kind::Plug, Line::Power);
     b.join(c4, pw, v(1.9, 1.5, 7.2));
+
+    // a steel screen in front of each way out of a landing: the one place the coils cannot reach
+    for (n, z) in BAYS.into_iter().enumerate() {
+        let (s, f) = if n == 1 { (-1.0f32, 1usize) } else { (1.0, 3) };
+        let i = b.bulkhead("Door screen", Station(0.0, 0.8, 1.92, 0.0), &square, 0.0, 0.1, ochre, None);
+        b.parts[i].pos = v(0.24, s * 1.02, z + 2.42);
+        b.parts[i].rot = turn;
+        for zz in [z + 2.0, z + 2.8] { b.join(i, gal[n][f].unwrap(), v(-0.2, s * 2.7, zz)); }
+    }
 
     // ---- landings and valves ----
     for (n, z) in BAYS.into_iter().enumerate() {
@@ -345,7 +356,7 @@ pub fn build(mut b: Builder) -> Ship {
         let t = b.bx("Bow thruster", Style::Pod, Bay::Workshop, Mat::Dark, ink, v(x * 2.87, -2.3, -9.3), v(0.26, 0.3, 0.42));
         b.join(t, gsk[1][f].unwrap(), v(x * 2.9, -1.4, -9.3));
         let l = b.rod("Search light", Style::Gauge, Bay::Workshop, Mat::Steel, steel, v(x * 1.4, 3.3, -3.7), v(x * 1.4, 3.3, -4.45), 0.12, 0.2);
-        b.join(l, if x > 0.0 { gal[0][3].unwrap() } else { gal[0][3].unwrap() }, v(x * 1.0, 3.5, -3.6));
+        b.join(l, gal[0][3].unwrap(), v(x * 1.0, 3.5, -3.6));
     }
     for (n, z) in [(1usize, 1.25f32), (2, 4.75)] {
         let r = b.bx("Radiator", Style::Radiator, Bay::Press, Mat::Dark, ink, v(-0.7, 3.72, z), v(0.06, 0.6, 1.35));
@@ -353,7 +364,6 @@ pub fn build(mut b: Builder) -> Ship {
     }
     let mast = b.rod("Radio mast", Style::Mast, Bay::Workshop, Mat::Steel, steel, v(-0.9, 0.9, -8.6), v(-0.9, 2.9, -8.6), 0.11, 0.07);
     b.join(mast, gsk[1][5].unwrap(), v(-0.5, 1.1, -8.6));
-    let _ = wedge;
 
     // ---- lights ----
     let (warm, cold, red) = (v(1.0, 0.74, 0.45) * 4.5, v(0.7, 0.95, 0.88) * 4.0, v(1.0, 0.45, 0.25) * 4.5);

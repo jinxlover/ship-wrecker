@@ -3,7 +3,7 @@
 Ship index 5. A prison transport, long empty. Built for the yard as one more ship after Winter Assembly.
 
 ## In one paragraph
-Six cells stand two high and three long against one side of a tall gallery. Shut doors split the gallery into three landings, each its own sealed room. The door circuit runs through all three and is **fed from both ends**: opening the first breaker changes nothing. The second is past six live coils. Each landing's valve is on the near side of its door, so the way in is: valve, back to cover, door, through.
+Six cells stand two high and three long against one side of a tall gallery. Shut doors split the gallery into three landings, each its own sealed room. The door circuit runs through all three and is **fed from both ends**: opening the first breaker changes nothing. The second is past six live coils. The landings fire one after another. Each door has a steel screen in front of it, the one place in the landing that the coils cannot reach. The way in is: wait behind the screen, watch the next landing fire, open, go.
 
 ## Corporation: Ostrand Custody
 A contractor paid by the head. It shows only in how the ship is built:
@@ -25,14 +25,14 @@ A contractor paid by the head. It shows only in how the ship is built:
 | Opens at | 700 on Winter Assembly |
 
 ## Shape
-Bow at -z, sizes in metres. Everything is off-centre on purpose: head and gallery to port, cells to starboard, engine on the middle line behind the weight.
+Bow at -z, sizes in metres. Everything is off-centre on purpose: the head and gallery run on x 0, the cells stand to starboard, the engine sits at x 1.5 behind the weight.
 
 | Section | z | Size | Outside |
 |---|---|---|---|
-| Guard post | -12.0 to -7.0 | 5.2 wide, 4.6 tall, centred on x -1.5, y -1.4 | Blunt eight-sided head, low and to port. Barred windows, loading door in the bow |
+| Guard post | -12.0 to -7.0 | 5.2 wide, 4.6 tall, low | Blunt eight-sided head, low and to port. Barred windows, loading door in the bow |
 | Neck | -7.0 to -4.0 | 3.2 wide, 3.2 tall | Bare square tube, four loaded braces |
-| Gallery | -4.0 to 6.5 | 3.2 wide, 6.2 tall, x -3.1 to 0.1 | Tall blank port wall with ribs and block letters |
-| Cells | three bays of 3.5 | Each 3.0 deep, 2.8 long, 2.8 tall. Gaps 0.7 fore and aft, 0.4 between tiers | A rack of six numbered boxes, x 0.1 to 3.1 |
+| Gallery | -4.0 to 6.5 | 3.2 wide, 6.2 tall | Tall blank port wall with ribs and block letters |
+| Cells | three bays of 3.5 | Each 3.0 deep, 2.8 long, 2.8 tall. Gaps 0.7 fore and aft, 0.4 between tiers | A rack of six numbered boxes, x 1.6 to 4.6 |
 | Plant room | 6.5 to 9.4 | 6.8 by 7.0, down to 3.4 square | Four-sided wedge that spreads the push of the engine |
 | Engine | 9.5 to 13.6 | 1.3 radius | One fat engine, one bell |
 
@@ -55,7 +55,7 @@ Bow at -z, sizes in metres. Everything is off-centre on purpose: head and galler
 |---|---|---|---|
 | Guard post | 101 kPa | Grey-green steel, warm light | Desk and seat, crew bunk, locker, battery bank, breaker `SUPPLY 1 OF 2` |
 | Neck | 0 kPa | Bare steel, cold light | Head-count recorder, bench. The first landing's valve |
-| Landings 1 to 3 | 101 kPa each | Pale green steel, cold light | Grating, two coils, cable, two cell valves, valve for the next room |
+| Landings 1 to 3 | 101 kPa each | Pale green steel, cold light | Grating, two coils, cable, two cell valves, steel screen and the valve for the next room |
 | Cell 1, fore low | 101 kPa | Pale steel | Two steel bunks |
 | Cell 2, fore high | 101 kPa | Pale steel | Three property lockers, Vault |
 | Cell 3, middle low | 101 kPa | White | Sick couch and scanner, Workshop. Medicine case, Vault |
@@ -65,20 +65,20 @@ Bow at -z, sizes in metres. Everything is off-centre on purpose: head and galler
 | Plant room | 101 kPa | Dark insulation, red light | Standby bank, breaker `SUPPLY 2 OF 2`, gyro, air scrubber, water tank |
 
 ## Hazards, all existing ones
-**Power.** Battery and breaker at each end. One cable, six door coils, one over each cell door. A coil drives its door; the door still slides by hand with E. A live coil strikes within about 3.3 m for 1.4 s in every 5 s, after a 1.2 s warning. Steel wall, skin or a shut door stops the strike. A grating does not. Drain is 14 s at upgrade level 0 and 5 s at level 4, after the **last** supply is off.
+**Power.** Battery and breaker at each end. One cable, six door coils, one over each cell door. A coil drives its door; the door still slides by hand with E. A live coil strikes within about 3.3 m for 1.4 s in every 5 s, after a 1.2 s warning. The three landings take turns, the far one first. Steel wall, skin or a shut door stops the strike. A grating does not. Drain is 14 s at upgrade level 0 and 5 s at level 4, after the **last** supply is off.
 
 **Air.** Eleven rooms, nine full. A shut door is the only thing between a full landing and an empty one.
 
 **How they affect each other**
-1. Three shut doors break the run into three stops, so one 3.6 s quiet spell is not enough for the lot.
-2. Opening a door on a full room pushes you back from it at up to 9 m/s2 for about half a second, back to the coils you just passed. Venting ahead costs a wait but no push.
-3. The valve for the next room is inside the reach of the coils in this one. Press it, then get back behind the last door.
-4. A cell opened into an empty landing fills it again. Half open, half shut, a cut then bursts the panel and costs safety above 25 kPa.
+1. The landings are never all quiet for more than 0.3 s, so nobody crosses all three without watching the beat. One landing at a time costs no damage at any upgrade level (measured: 14 s from the neck to the plant door).
+2. Opening a door on a full room pushes you back up to 1.7 m, out from behind the screen, and slows the crossing by half. A straight dash at level 0 through full rooms always costs 6 to 25 of the suit. Through vented rooms, started at the right moment, it costs nothing.
+3. The valve for the next room is behind the screen, so venting ahead is safe but slow.
+4. A cell opened into an empty landing fills it again. A cut then bursts the panel and costs safety above 25 kPa.
 5. With everything dead and every door open to space, the whole ship empties by itself. That is the reward for doing the electrics first.
 
 ## Order of work
 1. Vent the guard post from outside, or take the rush at the loading door. Open breaker 1. The display says one supply is still on.
-2. Through the neck. For each landing: valve, cover, door. Then the plant room. Open breaker 2.
+2. Through the neck. For each landing: valve, wait for the beat, door, across to the next screen. Then the plant room. Open breaker 2.
 3. Wait for the drain. Open cell doors on the way back.
 4. Clear cells 2, 3, 4 and 6. Strip coils, doors, valves and cable (Workshop).
 5. Take the empty boxes whole: three clamps each, then one tow to the Press.
@@ -101,7 +101,7 @@ Chosen: ship **Slate Dovecote**, corporation **Ostrand Custody**.
 | `src/ships/mod.rs` | Module line, `PAR`, `SHIPS`, `JOBS`, `build` |
 | `src/sim.rs` | Sixth place in saves and scores, fifth entry in `OPENS`, limits read from `SHIPS` |
 | `src/lib.rs` | `lw-ext` gains three numbers at the end. `lw-save` keeps its 12 |
-| `src/systems.rs` | A strike needs a clear line to the player. Breaker message counts supplies |
+| `src/systems.rs`, `src/render.rs` | A strike needs a clear line to the player. Coils may fire in turn (all others keep one beat). A room bursts once however many plates leave. Breaker and "safe to cut" messages tell the truth |
 | `web/src` | Accent, lining, stencils, part lines, "supplies on" in the display |
 | `tests`, `tools`, `examples` | Loops run over every ship |
 
@@ -137,3 +137,20 @@ Chosen: ship **Slate Dovecote**, corporation **Ostrand Custody**.
 | Rooms have no identity | Fixed. Table of walls, light and fixtures |
 | Size, pay and par disagree | Kept 8,600: the parts are plain steel. Par will be measured, not guessed. Aim is 150 parts or fewer |
 | Tests ask for upgrade level 5 on ship 6 | Fixed in the shared tests |
+
+### Review 3, first playable: clear, fair, cheats, stuck
+Reviewer's numbers came from key-driven runs at upgrade levels 0, 2 and 4.
+
+| Fault | What was done |
+|---|---|
+| A freed cell charged burst damage once per plate, up to 200 | Fixed in the rules, with a test. One room, one burst |
+| The rail clamp gave no pressure warning | Fixed. It is a sealed seam like the others |
+| One dash clears the gallery in 4 s, unhurt at level 4 | Fixed. The landings strike in turn |
+| No cover in a landing | Fixed. A steel screen at each way out, with a test |
+| Venting ahead is pointless | Fixed by the two changes above. Numbers under "How they affect each other" |
+| "Safe to cut" shown with the line live | Fixed in the rules, with a test |
+| Fails its own test, par is a guess | Fixed. All eight seeds finish at 100%. Fastest 690 s, so par is 1,380 s |
+| The plant room can be reached from outside | Kept. It is the slow, safe way: about 100 s against 14 s, and other ships leak the same way. A charge for it would be a new rule |
+| Bunk cells come off from outside without going in | Kept for the same reason. It pays the plain steel only |
+
+Also found: the middle keel hung on four outside seams, so the scripted player could drop the whole ship at 29%. It now has six and spans two joints.

@@ -335,3 +335,50 @@ fn latches(g: &Game) -> Vec<usize> { (0..g.joints.len()).filter(|&k| g.joints[k]
     use_part(&mut g, i);
     assert!(g.msgs.iter().any(|m| m.0.starts_with("Supply off")), "{:?}", g.msgs);
 }
+/// Every landing has one place out of reach, behind the steel screen at the next door. The rest of it is not safe.
+#[test] fn the_door_screens_are_cover_and_the_open_landing_is_not() {
+    let lost = |eye: V3| { let mut g = fresh(5, 0); for _ in 0..700 { g.eye = eye; g.vel = ZERO; g.step(); } 100.0 - g.suit };
+    for (n, y) in [(0, 1.6f32), (1, -1.6), (2, 1.6)] {
+        let z = -4.0 + 3.5 * n as f32;
+        assert_eq!(lost(v(-0.85, y, z + 2.95)), 0.0, "struck behind screen {n}");
+        assert!(lost(v(-0.5, y, z + 1.0)) > 15.0, "the open landing {n} is safe");
+    }
+}
+/// The landings fire one after another, so there is never a moment when all three are quiet for long.
+#[test] fn the_landings_strike_in_turn() {
+    let mut g = fresh(5, 0);
+    let coils = roles(&g, Role::Coil);
+    let mut quiet = 0.0f32;
+    let mut most = 0.0f32;
+    for _ in 0..1200 { g.eye = v(0.0, 0.0, -30.0); g.vel = ZERO; g.step(); if coils.iter().any(|&i| g.beat(i) > 3.6) { quiet = 0.0; } else { quiet += DT; most = most.max(quiet); } }
+    assert!(most < 0.4, "all quiet for {most:.1} s");
+    // on an older ship every coil keeps the same beat
+    let g = fresh(3, 0);
+    assert!(roles(&g, Role::Coil).iter().all(|&i| g.beat(i) == g.time % 5.0));
+}
+/// A whole cell is five plates round one room. Setting it free while full is one mistake, not five.
+#[test] fn a_whole_cell_bursts_once() {
+    let mut g = fresh(5, 0);
+    let roof = (0..g.parts.len()).find(|&i| g.parts[i].name == "Cell roof").unwrap();
+    let room = g.parts[roof].rooms[0];
+    let set: Vec<usize> = (0..g.parts.len()).filter(|&i| g.parts[i].name.starts_with("Cell ") && g.parts[i].rooms == [room, NOROOM]).collect();
+    assert_eq!(set.len(), 5);
+    g.eye = g.ppos(roof) + v(0.0, 3.0, 0.0);
+    g.rooms[room as usize].p = 0.5;
+    g.detached(&set, 0);
+    assert_eq!(g.slips.iter().map(|s| s.count).sum::<u32>(), 1);
+    assert!((100.0 - g.suit - 20.0).abs() < 0.5, "lost {}", 100.0 - g.suit);
+}
+/// "Safe to cut" is only said when it is true.
+#[test] fn safe_to_cut_means_no_air_and_no_power() {
+    for off in [false, true] {
+        let mut g = fresh(5, 0);
+        if off { for i in roles(&g, Role::Breaker) { g.parts[i].on = false; } g.nets(); for i in roles(&g, Role::Coil) { g.parts[i].content = 0.0; } }
+        let i = roles(&g, Role::AirValve)[0];
+        use_part(&mut g, i);
+        g.msgs.clear();
+        assert!(wait(&mut g, 9.0, |g| g.rooms[g.parts[i].rooms[0] as usize].p <= 0.0));
+        assert!(g.msgs.iter().any(|m| m.0.contains("is empty")), "{:?}", g.msgs);
+        assert_eq!(g.msgs.iter().any(|m| m.0.contains("still live")), !off, "{:?}", g.msgs);
+    }
+}

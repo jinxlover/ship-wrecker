@@ -160,6 +160,8 @@ impl Game {
                 self.say("That beam was under load. Stand to one side when you free one.", 2);
             }
         }
+        // a room bursts once, however many of its plates leave in one piece
+        let mut burst = vec![];
         for &i in set {
             if self.parts[i].role == Role::Ember && !self.latched(i) { self.free_ember(); }
             if !Self::seals(&self.parts[i]) { continue; }
@@ -174,6 +176,8 @@ impl Game {
             let out = (at - self.rooms[r as usize].mid()).norm();
             let m = self.bodies[b].mass;
             self.bodies[b].vel += out * (p * area * 900.0 / m).min(9.0);
+            if burst.contains(&r) { continue; }
+            burst.push(r);
             self.emit("burst", at, p);
             if p > 0.25 {
                 self.slip("Burst a pressurised room", 20);
@@ -275,7 +279,7 @@ impl Game {
         let gone = !self.bodies[0].alive;
         let mut push: Vec<(V3, f32, u8, u8)> = vec![];
         let kit = self.kit();
-        for r in 0..n { if self.venting[r] { self.rooms[r].p = (self.rooms[r].p * (1.0 - 0.9 * DT * kit) - 0.02 * DT * kit).max(0.0); if self.rooms[r].p < 0.02 { self.rooms[r].p = 0.0; self.venting[r] = false; let m = self.rooms[r].name; self.say(format!("The {m} is empty. Safe to cut."), 3); self.beep_at_eye("done"); } } }
+        for r in 0..n { if self.venting[r] { self.rooms[r].p = (self.rooms[r].p * (1.0 - 0.9 * DT * kit) - 0.02 * DT * kit).max(0.0); if self.rooms[r].p < 0.02 { self.rooms[r].p = 0.0; self.venting[r] = false; let m = self.rooms[r].name; let coil = |f: &dyn Fn(usize) -> bool| self.parts.iter().enumerate().any(|(i, p)| p.alive && p.role == Role::Coil && f(i)); let t = if coil(&|i| self.powered(i)) { "The power is still live." } else if coil(&|i| self.charge(i) > 0.0) { "The coils still hold charge." } else { "Safe to cut." }; self.say(format!("The {m} is empty. {t}"), 3); self.beep_at_eye("done"); } } }
         let mut holes: Vec<Leak> = self.leaks.clone();
         for i in 0..self.parts.len() {
             let p = &self.parts[i];
@@ -316,9 +320,13 @@ impl Game {
     }
 
     // ---- power ----
-    pub fn arcing(&self) -> bool { self.time % 5.0 > 3.6 && self.parts.iter().enumerate().any(|(i, p)| p.alive && p.role == Role::Coil && self.powered(i)) }
+    /// How far coil `i` is through its five seconds. Coils on one ship may fire in turn.
+    pub fn beat(&self, i: usize) -> f32 { (self.time + self.parts[i].param[3]) % 5.0 }
+    /// The beat of the live coil nearest the player.
+    fn near_beat(&self) -> Option<f32> { (0..self.parts.len()).filter(|&i| self.parts[i].alive && self.parts[i].role == Role::Coil && self.powered(i)).min_by(|&a, &b| (self.ppos(a) - self.eye).len().total_cmp(&(self.ppos(b) - self.eye).len())).map(|i| self.beat(i)) }
+    pub fn arcing(&self) -> bool { self.near_beat().is_some_and(|t| t > 3.6) }
     /// About to arc: the coils hum up for a second first.
-    pub fn charging(&self) -> bool { let t = self.time % 5.0; t > 2.4 && t <= 3.6 && self.parts.iter().enumerate().any(|(i, p)| p.alive && p.role == Role::Coil && self.powered(i)) }
+    pub fn charging(&self) -> bool { self.near_beat().is_some_and(|t| t > 2.4 && t <= 3.6) }
     /// Steel between a coil and the player takes the strike: hull skin, a wall or a shut door.
     fn walled(&self, from: V3) -> bool {
         let d = self.eye - from;
@@ -335,7 +343,6 @@ impl Game {
     pub fn supplies(&self) -> usize { (0..self.parts.len()).filter(|&i| self.parts[i].alive && self.parts[i].role == Role::Breaker && self.powered(i)).count() }
     fn electric(&mut self) {
         self.shocked = (self.shocked - DT).max(0.0);
-        let t = self.time % 5.0;
         let mut near = false;
         let (was, mut now) = (self.parts.iter().map(|p| if p.alive && p.role == Role::Coil { p.content } else { 0.0 }).fold(0.0, f32::max), 0.0f32);
         for i in 0..self.parts.len() {
@@ -347,12 +354,12 @@ impl Game {
                 now = now.max(p.content);
             }
             if !(self.parts[i].alive && self.parts[i].role == Role::Coil && self.powered(i)) { continue; }
-            let p = self.ppos(i);
+            let (p, t) = (self.ppos(i), self.beat(i));
             if t > 2.4 && t < 2.4 + DT * 1.5 { self.emit("charge", p, 1.0); }
             if t > 3.6 && t < 3.6 + DT * 1.5 { self.emit("arc", p, 1.0); }
             if t > 3.6 && (p - self.eye).len() < 3.0 + self.parts[i].radius * 0.6 && !self.walled(p) { near = true; }
         }
-        if was > 0.0 && now <= 0.0 { self.say("Coils drained. Safe to cut.", 3); let p = self.eye; self.emit("done", p, 1.0); }
+        if was > 0.0 && now <= 0.0 { self.say(if self.rooms.iter().any(|r| r.p > 0.02) { "Coils drained. Some rooms still hold air." } else { "Coils drained. Safe to cut." }, 3); let p = self.eye; self.emit("done", p, 1.0); }
         self.arcs.retain(|a| self.parts[a.part].alive && self.live.get(a.part).copied().unwrap_or(false));
         for a in self.arcs.clone() {
             let p = self.world(a.part, a.at);

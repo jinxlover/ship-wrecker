@@ -42,6 +42,7 @@ const T = {
   'Door coil': 'Magnet that works one cell door. Holds its charge after the power is off',
   'Cell rail|Rail bearer': 'Runs between the two rows of cells and carries the outer end of each',
   'Wall rib': 'Stiffens the block wall where two plates meet',
+  'Door screen': 'Steel plate in front of a door. It stops an arc, so wait behind it',
   'Landing': 'Open grating between the two rows of cells. It will not stop an arc',
   'Cell bunk': 'Welded steel shelf. Scrap',
   'Property locker': 'Sealed lockers for belongings. Never opened, so the Vault wants them whole',
