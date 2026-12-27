@@ -53,7 +53,7 @@ fn fire_from(g: &mut Game, e: V3) { for b in boxes(g) { if !g.on_box(b).is_empty
     for i in kind(&g, true) { lead(&mut g, i, false); }
     // the player may fire the two ends while the middle is still full of air
     for i in kind(&g, false) { let z = g.ppos(i).z; if (-7.0..2.0).contains(&z) { lead(&mut g, i, false); } }
-    assert_eq!(says(&g), ["Fire the line: 3 bolts", "Fire the line: 5 bolts"]);
+    assert_eq!(says(&g), ["Fire the line: 3 bolts. 4 with the lead off", "Fire the line: 5 bolts. 4 with the lead off"]);
     let e = covered(&g);
     fire_from(&mut g, e);
     assert!(g.slips.is_empty(), "blamed for {:?}", slips(&g));

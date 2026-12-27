@@ -169,7 +169,7 @@ Web search, December 2026. This records what was looked for, nothing more.
 | `tools/scenes.js` | `T.pos` gave a part's turn and not its place |
 
 ## Lead's rule
-Slate Cricket, branch `claude/friendly-thompson-c55xmb`, first taken at `df940ca`, then at `dc3c5cd` (models, sounds, words, scripted shift), then at `4f76bfe` (its review 3: one box per line, a cut line that can be joined, each charge counted), 27 December 2026. Rules in `src/charges.rs`, used as they are. To be fetched again before review 6.
+Slate Cricket, branch `claude/friendly-thompson-c55xmb`, first taken at `df940ca`, then at `dc3c5cd` (models, sounds, words, scripted shift), then at `7c0cf7c` (its review 3: one box per line, a cut line that can be joined, each charge counted), 27 December 2026. Rules in `src/charges.rs`, used as they are. To be fetched again before review 6.
 
 ## Review log
 ### 1, paper: idea, job, corporation, hazards
