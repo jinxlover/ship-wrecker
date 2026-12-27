@@ -69,7 +69,7 @@ pub fn build(mut b: Builder) -> Ship {
         (1, 7) => named("NO VALVE IN CAB", "Cab roof", red),
         (_, 3) => skin("Belly plate", ink),
         (_, 2) | (_, 4) => skin("Bilge plate", grey),
-        (3, 7) => named("VENT HALL FIRST", "Roof plate", cream),
+        (3, 7) => named("12 PERSONS", "Roof plate", cream),
         (2, 0) | (2, 6) => named("CORROW SAFETY SUPPLY", "Shoulder plate", cream),
         (3, 0) | (3, 6) => named("PENNY CORK", "Shoulder plate", cream),
         _ => skin("Shoulder plate", cream),
@@ -103,19 +103,18 @@ pub fn build(mut b: Builder) -> Ship {
     const SR: f32 = 2.45;
     let port = |z: f32| (z - 0.165, z + 0.165, -0.165, 0.165);
     let hatch = |z: f32| (z - 0.8, z + 0.8, -0.58, 0.58);
-    let mut sides = [[0usize; 2]; 2];
+    let mut sides = [[0usize; 3]; 2];
     for (k, s) in [(0usize, 1.0f32), (1, -1.0)] {
         // u runs along the ship, so that from outside the text reads the right way round
-        for (j, name, z0, z1, room, holes) in [(0usize, "Cab wall", -3.9f32, -2.4f32, cab, vec![port(SF)]), (1, "Hall wall", -2.4, 2.8, hall, vec![hatch(FRONT), hatch(REAR), port(SR)])] {
+        for (j, name, z0, z1, room, holes) in [(0usize, "Cab wall", -3.9f32, -2.4f32, cab, vec![port(SF)]), (1, "Hall wall", -2.4, 0.0, hall, vec![hatch(FRONT)]), (2, "Hall wall", 0.0, 2.8, hall, vec![hatch(REAR), port(SR)])] {
             let (mz, hz) = ((z0 + z1) * 0.5, (z1 - z0) * 0.5 - 0.018);
             let hs: Vec<Hole> = holes.iter().map(|h: &Hole| if s > 0.0 { (h.0 - mz, h.1 - mz, h.2, h.3) } else { (mz - h.1, mz - h.0, h.2, h.3) }).collect();
             let prims = strips(&[-0.912, 0.912], |_| (-hz, hz), &hs, 0.14, |u, h| (v(u, 0.0, h), QI));
             let i = b.part(name, Style::Skin, Bay::Press, Mat::Paint, cream, prims, v(s * 1.83, 0.0, mz), Q::axes(Z * s, X * s, Y));
             b.parts[i].rooms = [room, NOROOM];
             b.parts[i].param = [s, j as f32, 0.0, 0.0];
-            let ends: &[(usize, f32)] = if j == 0 { &[(1, -3.72), (2, -2.56)] } else { &[(2, -2.24), (4, 2.64)] };
-            for &(f, z) in ends { for y in [-0.62f32, 0.62] { b.seam(i, fr[f], v(s * 1.83, y, z), Y, X * s, Z, v(0.24, 0.15, 0.13), Kind::Weld, Line::None, true); } }
-            if j == 1 { b.seam(i, r3, v(s * 1.83, 0.0, 0.0), Y, X * s, Z, v(0.34, 0.15, 0.13), Kind::Weld, Line::None, true); }
+            let ends: [(usize, f32); 2] = [[(1, -3.72), (2, -2.56)], [(2, -2.24), (3, -0.19)], [(3, 0.19), (4, 2.64)]][j];
+            for (f, z) in ends { for y in [-0.62f32, 0.62] { b.seam(i, fr[f], v(s * 1.83, y, z), Y, X * s, Z, v(0.24, 0.15, 0.13), Kind::Weld, Line::None, true); } }
             sides[k][j] = i;
         }
     }
@@ -124,7 +123,7 @@ pub fn build(mut b: Builder) -> Ship {
     let bx = |x0: f32, x1: f32, y0: f32, y1: f32, z0: f32, z1: f32, m: V3| Prim::new(Form::Box, v((x1 - x0).abs(), y1 - y0, (z1 - z0).abs()) * 0.5).at(v(x0 + x1, y0 + y1, z0 + z1) * 0.5 - m, QI);
     // place: side, middle of the boat, spring, room of the foot, number, older boat, a boat at all
     for (s, zc, zs, room, n, old, boat) in [(1.0f32, FRONT, SF, cab, 1, false, true), (1.0, REAR, SR, hall, 2, false, true), (-1.0, REAR, SR, hall, 3, true, true), (-1.0, FRONT, SF, cab, 4, false, false)] {
-        let side = sides[if s > 0.0 { 0 } else { 1 }][1];
+        let side = sides[if s > 0.0 { 0 } else { 1 }][if zc < 0.0 { 1 } else { 2 }];
         let into = if zs < zc { -1.0f32 } else { 1.0 }; // from the boat towards its spring
         // a hatchway is held by one collar on each side
         let collars = |b: &mut Builder, i: usize| for k in [-1.0f32, 1.0] { b.seam(i, side, v(s * 1.97, k * into * 0.2, zc + k * into * 0.93), Y, X * s, Z, v(0.22, 0.16, 0.14), Kind::Collar, Line::None, true); };
@@ -196,8 +195,8 @@ pub fn build(mut b: Builder) -> Ship {
         let w = if out.z != 0.0 { 0.68 } else { 0.56 };
         let m = v(0.0, 0.0, zt) + out * 0.68;
         let p = [m - a * w + Y * y0, m + a * w + Y * y0, m + a * w + Y * y1, m - a * w + Y * y1];
-        let i = b.panel(Skin { label: if out.z > 0.0 { "12 PERSONS" } else { "" }, ..skin("Trunk wall", orange).unwrap() }, p, out, 0.12, 0.0);
-        b.label(i, if out.z > 0.0 { "12 PERSONS" } else { "" });
+        let i = b.panel(Skin { label: if out.z > 0.0 { "VENT HALL FIRST" } else { "" }, ..skin("Trunk wall", orange).unwrap() }, p, out, 0.12, 0.0);
+        b.label(i, if out.z > 0.0 { "VENT HALL FIRST" } else { "" });
         b.parts[i].rooms = [hall, NOROOM];
         let k = b.join_as(i, roof, m + out * 0.6 + Y * (y0 + 0.4), Kind::Weld, Line::None);
         b.joints[k].seal = true;
@@ -212,11 +211,11 @@ pub fn build(mut b: Builder) -> Ship {
     // ---- hall ----
     b.door("Cab door", w1, way, 1.0, 1.0, [cab, hall], red);
     let roof2 = (0..b.parts.len()).find(|&i| b.parts[i].name == "Roof plate" && b.parts[i].pos.z > 0.0).unwrap();
-    let valve = b.bx("Air valve", Style::Valve, Bay::Workshop, Mat::Paint, c(0x3d7fb5), v(0.0, 1.72, 1.1), v(0.22, 0.17, 0.22));
+    let valve = b.bx("Air valve", Style::Valve, Bay::Workshop, Mat::Paint, c(0x3d7fb5), v(0.0, 1.92, -0.14), v(0.22, 0.22, 0.17));
     b.role(valve, Role::AirValve);
     b.parts[valve].rooms = [hall, NOROOM];
-    b.join(valve, roof2, v(0.0, 2.0, 2.1));
-    let gp = b.rod("Grab post", Style::Mast, Bay::Workshop, Mat::Steel, steel, v(0.0, -0.95, 0.42), v(0.0, 1.4, 0.42), 0.045, 0.045);
+    b.join(valve, tr[2], v(0.7, 2.0, 0.0));
+    let gp = b.rod("Grab post", Style::Mast, Bay::Workshop, Mat::Steel, steel, v(0.0, -0.95, 0.33), v(0.0, 1.4, 0.33), 0.045, 0.045);
     b.join(gp, fb, v(0.5, -0.6, 0.6));
     b.join(gp, roof2, v(0.5, 1.1, 0.6));
     for x in [-0.72f32, 0.72] {
@@ -249,9 +248,9 @@ pub fn build(mut b: Builder) -> Ship {
     let seat = b.bx("Helm seat", Style::Seat, Bay::Workshop, Mat::Rubber, ink, v(0.0, -0.45, -3.62), v(0.3, 0.5, 0.32));
     b.join(seat, cf, v(0.6, -0.7, -3.6));
     let set = b.bx("Radio set", Style::Console, Bay::Workshop, Mat::Dark, teal, v(1.28, 0.45, -3.9), v(0.24, 0.3, 0.3));
-    b.join(set, r1, v(1.1, 0.45, -3.3));
-    let lk = b.bx("Suit locker", Style::Locker, Bay::Vault, Mat::Paint, grey, v(-0.98, -0.3, -3.6), v(0.25, 0.64, 0.36));
-    b.join(lk, cf, v(-0.5, -0.8, -3.6));
+    b.join(set, r1, v(1.45, -0.3, -3.5));
+    let lk = b.bx("Suit locker", Style::Locker, Bay::Vault, Mat::Paint, grey, v(-1.0, -0.3, -3.98), v(0.24, 0.64, 0.3));
+    b.join(lk, cf, v(-1.0, -0.6, -3.2));
 
     // ---- engines, one above the other so the boats have the sides ----
     let mount = b.bx("Engine mount", Style::Pylon, Bay::Press, Mat::Paint, grey, v(0.0, 0.05, 3.04), v(0.42, 1.12, 0.15));
@@ -267,10 +266,10 @@ pub fn build(mut b: Builder) -> Ship {
         let t = b.rod("Air bottle", Style::Tank, Bay::Workshop, Mat::Paint, if x > 0.0 { teal } else { faded }, v(x * 1.35, 0.35, 2.9), v(x * 1.35, 0.35, 4.5), 0.27, 0.27);
         b.join(t, w2, v(x * 1.35, 0.9, 3.1));
     }
-    let mast = b.rod("Radio mast", Style::Mast, Bay::Workshop, Mat::Steel, steel, v(0.75, 1.56, 2.2), v(0.75, 3.7, 2.2), 0.08, 0.035);
-    b.join(mast, roof2, v(1.0, 2.0, 2.0));
-    let lamp = b.rod("Search light", Style::Gauge, Bay::Workshop, Mat::Dark, ink, v(-0.75, 1.8, 1.9), v(-0.75, 1.8, 2.35), 0.2, 0.24);
-    b.join(lamp, roof2, v(-0.75, 1.7, 1.4));
+    let mast = b.rod("Radio mast", Style::Mast, Bay::Workshop, Mat::Steel, steel, v(0.75, 1.56, 2.4), v(0.75, 3.7, 2.4), 0.08, 0.035);
+    b.join(mast, roof2, v(1.0, 2.0, 2.9));
+    let lamp = b.rod("Search light", Style::Gauge, Bay::Workshop, Mat::Dark, ink, v(-0.75, 1.8, 2.25), v(-0.75, 1.8, 2.7), 0.2, 0.24);
+    b.join(lamp, roof2, v(-1.2, 1.7, 2.4));
 
     // ---- lights ----
     let (cold, warm) = (v(0.82, 0.92, 0.86) * 3.6, v(1.0, 0.74, 0.44) * 3.6);
