@@ -20,7 +20,7 @@ Height is measured from y = 0, metres. The tank line is at y = 1.0. Bow is towar
 | Three big balls in a row | A ball has the least surface for its volume, so it takes in the least heat. Moss gas carriers have them for the same reason | Radius 2.15, centres at z -7.4, -2.5, 2.4. The deck cuts them 1.43 below centre |
 | Barge under them | Holds the skirts, the crew's walkway to the bow and the keel | z -11.6 to 11.2, 5.8 wide, deck at y -0.43, bottom at y -3.63. 2 m clear under the balls |
 | Eight-sided skirt round the foot of each ball | Carries the ball, with a heat break | Fills the hole in the deck |
-| A curved hood over the starboard side only | The shade. Cells outside, foil inside. It keeps the sun off the tanks and deck pipes and leaves the dark side open so the tanks can lose heat to space | Arc of radius 4.0 round the tank line, from -34 to 77 degrees. z -10.0 to 6.8. Four bays of three strips, on five bowed ribs that stand on the barge side, outside the hood |
+| A curved hood over the starboard side only | The shade. Cells outside, foil inside. It keeps the sun off the tanks and deck pipes and leaves the dark side open so the tanks can lose heat to space | Arc of radius 4.0 round the tank line, from -34 to 77 degrees. Four bays of three strips, on five bowed ribs at z -9.0, -5.3, -1.3, 2.7 and 6.9 that stand on the barge side, outside the hood |
 | Edge rails along the top of the hood | Pull the foil tight so it does not shake when the engines push. Built in under tension | Between the rib tips |
 | Tower | Control room that sees over the tanks, like a tanker's bridge. Narrower than the barge | z 7.1 to 10.4, 4.2 wide, top at y 5.4, window sill at y 3.5. Ball tops are at 3.15 |
 | Vent mast at the bow, thrust frame and four small bells at the stern | The two ways gas leaves the ship | |
@@ -45,8 +45,8 @@ The yard's sun is fixed: it comes from starboard, above and astern, (0.70, 0.53,
 
 | Strip | Arc | Shades |
 |---|---|---|
-| Low | -34 to 6 degrees | the deck line and the tank spurs |
-| Middle | 6 to 41 | the lower half of the tanks |
+| Low | -34 to 6 degrees | the deck line and the foot of each tank spur |
+| Middle | 6 to 41 | the top of the tank spurs and the lower half of the tanks |
 | High | 41 to 77 | the upper half of the tanks |
 
 Light also runs forward: about 1 m by the time it reaches the deck line, about 2 m at the tanks. The bay joints do not line up with the valves, so most low panels light parts of two lines.
@@ -62,17 +62,17 @@ Closed valves divide the pipes into sections. An open end, where a valve or pipe
 |---|---|---|
 | Open to a vent or an open end, no tank | Sits full | Boils dry in about 20 s when fully lit, slower when partly lit. Safe while the vent keeps up |
 | Open to a tank | Sits full | Never dries. The boil-off comes out of that tank: the load is lost, which is money |
-| Shut in | Sits full at 300 kPa | Pressure climbs to 2000 kPa in about 25 s when fully lit. Creaks from half way, alarm for the last 8 s, then it bursts |
+| Shut in | Sits full at 300 kPa | Pressure climbs to 2000 kPa in about 25 s when fully lit. Ticks and knocks from a third of the way, alarm for the last 8 s, then it bursts |
 | Dry | Safe to cut | Safe to cut |
 
-**A vent has a limit.** One vent carries off the boil from about one and a half fully lit sections. Light more than that at once and the pressure climbs anyway, slowly. So the hood comes off at the pace the vents can take. Two vents, or cross valves that keep the lines apart, let you go faster. This is the ordinary sizing rule for a blowdown.
+**A vent has a limit.** One vent carries off the boil from 4.5 m of lit pipe, about one line. The service kit upgrade raises that. Light more than that at once and the pressure climbs anyway, slowly. So the hood comes off at the pace the vents can take. Two vents, or cross valves that keep the lines apart, let you go faster. This is the ordinary sizing rule for a blowdown.
 
 **Sunlight is real.** The rules cast rays from points along each pipe and tank towards the sun, against the same convex pieces the laser uses. What looks sunlit is sunlit. Anything casts a shadow: a panel, a tank, the hull, or a loose plate the player holds or parks there. Holding a panel in front of a climbing pipe stops the climb.
 
-**Tanks** have their own working relief valve and thick lagging. They never burst. In sunlight a full tank loses its load over about five minutes, so a half-minute tow to the Vault costs about a tenth of it, and it does so in any order of work. Leaving a tank in the sun for minutes is what costs. The label shows how full it is.
+**Tanks** have their own working relief valve and thick lagging. They never burst. The lagging soaks up about 90 seconds of full sun before the load starts to boil. After that a tank empties in about two and a half minutes. A tow to the Vault costs nothing. Leaving a tank in the sun does. A strip of windows on the tank and the words under the crosshair show how full it is. A tank has a check valve of its own, so taking its valve off does not empty it.
 
 **What goes wrong**
-- *Burst.* Hurts within 5 m, by pressure, at most 45 of 100 before armour, and destroys that pipe.
+- *Burst.* Hurts within 6 m, by pressure, at most 45 of 100 before armour, and destroys that pipe.
 - *Cutting a wet pipe.* The liquid flashes to gas and jets out: a shove, up to 45 damage by pressure, 12 at the resting 300 kPa, a safety cost, and the rest of that section empties through the cut. If a tank is still open to it, the tank empties too until its valve is shut.
 - *Opening a vent while a tank feeds a sunlit pipe.* The load goes overboard.
 
@@ -82,7 +82,7 @@ Nothing is random. Nothing moves until the player lets the sun in.
 
 **As found.** Tank valves 1 and 2 open, 3 shut. Both cross valves, both vents and the loading valve shut. Every pipe is full, everything is in the shade, and nothing moves.
 
-**How the player sees it.** There is no air here, so no frost. Each pipe has a sight glass with the liquid level in it, a gauge with a needle, and a coat of cold paint, a temperature paint that goes from bare grey to white with a crackle pattern when there is liquid behind it. The gas from a working vent is a visible plume, and it stops when the section is dry. Under the crosshair, only when aimed at a pipe: "Full, in the shade", "Boiling off, 40% left", "Shut in, 1400 kPa. Open a way out". In the hazard list at most one line, and only while a pressure is climbing. Sound: ticking and creaking that rises with pressure.
+**How the player sees it.** There is no air here, so no frost. Each pipe has a window with the liquid level in it and a strip of eight lamps that fills as the pressure climbs, blue, then amber, then red. A valve lever lies along the pipe when it is open and across it when it is shut. The gas from a working vent is a visible plume, and it stops when the section is dry. Under the crosshair, only when aimed at a pipe: "Full, in the shade", "Boiling off, 40% left", "Shut in, 1400 kPa. Open a way out". In the hazard list at most one line, and only while a pressure is climbing. Sound: ticking and creaking that rises with pressure.
 
 **Prompts.** "Shut tank valve 1", "Open the bow vent", "Open the stern vent, through the engines", "Open the cross valve: joins the front and middle lines", "Open the loading valve: joins the loading line to the front line". The three lines are stencilled FRONT, MIDDLE and AFT.
 
@@ -123,8 +123,8 @@ Read only as search extracts, because this build machine cannot open the pages. 
 |---|---|---|---|
 | Mooring room | bow of the barge, no air | Winch, lines, fenders | bare frames, grey paint |
 | Walkway | barge, under the balls, 14.7 m, no air | The balls bulge through the ceiling in their skirts. Lockers, spare pipe, gaskets, the cable run, the booster pumps under each tank | foil quilt |
-| Lock | barge, z 4.85 to 6.6, 101 kPa | Two doors, suit locker, the aft line coming down from the deck | bare paint |
-| Pump room | barge, z 6.6 to 11.2, 101 kPa | Engine line, stern vent valve, battery, breaker, heater set | orange lagging |
+| Lock | barge, z 4.6 to 6.4, 101 kPa | Two doors, suit locker, the aft line coming down from the deck | bare paint |
+| Pump room | barge, z 6.4 to 11.2, 101 kPa | Engine line, stern vent valve, battery, breaker, heater set | green paint |
 | Control room | tower, 101 kPa, reached by a hatch from the pump room | Load console and seats at the window, a bunk deck below | cream panels |
 
 ## Order of work
@@ -148,7 +148,25 @@ Deliver the nitrogen tanks (3). Deliver the kettle engines (4). Lose nothing, sa
 Searched on 2026-12-27: general web, Steam, itch.io, BoardGameGeek, DriveThruRPG and Goodreads for "Borrowed Shade", also as a starship name. Found: a skill called Borrowed Shade in the itch.io playtest Jelly Duel, an illustration with that title, a small open source game called Borrowing Shade, and games called Borrowed Shadow. No game, tabletop game, book or ship with this exact title turned up. That is what a search found, not proof that nobody uses it.
 
 ## Shared lines touched
-None yet.
+Added at the end of a list or beside like lines, unless it says otherwise.
+
+| File | What |
+|---|---|
+| `src/ships/mod.rs` | module, five roles, four styles, `Line::Cold`, two part fields (`kpa`, `sun`), a sixth row in `PAR`, `SHIPS`, `LOADED`, `JOBS`, and the sixth arm of `build` |
+| `src/sim.rs` | fifth score in `OPENS`; `Ext.more`, which holds best, orders and score for ships after the fifth; `score_of` and `orders_of`, used where the arrays were read directly; `which < 4` became `which < SHIPS.len() - 1`; a few cold fields |
+| `src/systems.rs` | one line in each of `systems`, `usable`, `press_use`, and two in the cutting code |
+| `src/render.rs` | lit state of the new valves and pipes |
+| `src/lib.rs` | save tail for later ships, six-long lists in the state, crosshair words, gas and pressure in the state, menu camera starts to port for this ship |
+| `src/cold.rs` | new file: the whole system |
+| `web/src/models.js` | four styles, cold pipe, cold valve, room lining, a flat hatch in `Door`, `param[3]` turns a breaker to face the room, no sill words over a window |
+| `web/src/shaders.js`, `geo.js` | solar cell material, level and pressure lamps |
+| `web/src/parts.js`, `ui.js`, `main.js`, `fx.js`, `audio.js` | words, one hazard line, one warning, accent colour, gas jets, four sounds; the menu starts on the last open ship for any number of ships |
+| `tools/audio/sfx.py`, `loops.py` | `flash`, `pipe_tick`, `boiloff`, `simmer` |
+| `tools/browser-test.mjs`, `shot.mjs` | sixth ship |
+| `tools/scenes.js` | **A bug fixed:** `T.pos` read a piece's rotation as its position, so the older browser tests aimed near the origin and passed by luck. They still pass now that it reads the position |
+| `tests/` | loops over six ships, a structure test for this ship, the scripted player learns the cold valves |
+
+**Saves.** The 12-number save is unchanged. The second key gains three numbers at its end, only once this ship has been scored. A player who had already scored 700 on Winter Assembly finds this ship open.
 
 ## Reviews
 
