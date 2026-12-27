@@ -10,27 +10,55 @@ The trade is industrial gamma radiography. A sealed source lives in a shielded f
 
 ## Drive and shape
 
-The job decides the shape. Seen from above it is a giant pair of calipers:
+The job decides the shape. It is a sliding caliper, the measuring tool, the size of a ship:
 
-- **Two jaws** reach forward 18 m from a heavy yoke, 12 m apart, so a customer's keel fits between them. A ram at the root of each jaw opens and closes it. The port jaw carries the guide tube and two lead cups: one at the tip, one half way. The starboard jaw carries the **film wall**, 11 m long and 9 m high, backed with lead. Its holders are empty: film goes in just before a shot and comes out straight after.
-- **The shadow wall** stands across the root of the jaws: lead slabs, 13 m wide and 8 m high. The hull behind is narrow because it has to fit inside the wall's shadow. Crewed ships with a hot end save weight the same way: shield one direction, and put distance in between.
-- **The hull** is short, behind the wall, with four rooms.
-- **The drive** is one plain engine at the stern and small thruster pods at the jaw tips and the stern corners. It never goes far or fast, but it has to hold still beside a customer, so the thrusters stand as far apart as possible. A fuel line runs down each jaw to its tip pod.
+- **The yoke** is a pair of rails 18 m wide across the bow. **Two jaws** ride on it, each on a carriage pushed by a long screw. They slide sideways and stay parallel, so the source always faces the film squarely. A slack loop in the guide tube takes up the movement.
+- **The port jaw** is an open truss, 17 m long. It carries the guide tube, two lead cups and a trim weight.
+- **The starboard jaw** is the same truss carrying the **film wall**: 13 m long, 7.4 m high, four columns of holders with lead behind them. The holders are empty: film goes in just before a shot and comes out straight after.
+- **Grip pads** near the jaw tips and roots clamp the customer. Once they bite, ship and customer are one body, so nothing has to hover for hours.
+- **The shadow wall** is lead slabs on steel posts, bolted to the front of the yoke between the jaws. It is offset to port because the source is to port, and its outline is stepped because it is only as big as the hull's shadow needs. Crewed ships with a hot end save weight the same way: shield one direction, and put distance in between.
+- **A periscope** stands over the winding room and looks across the top of the wall. Hot cells use them for the same reason.
+- **The hull** is short, behind the wall, with four rooms in a line.
+- **The drive** is one engine on a gimbal ring, because the film wall's lead pulls the balance to starboard; the port trim weight takes out most of it. Small thruster pods sit on the jaw tips and the stern. Their jets point up, down and outboard, never into the gap. A fuel line runs down each jaw to its tip pod.
 
-Bow is -z, stern is +z.
+### Layout
 
-| z (m) | What is there |
-|---|---|
-| -20 to -9 | Film wall on the starboard jaw, x = +7 |
-| -15 | Tip cup on the port jaw, x = -6.5. The source is here on arrival |
-| -8 | Middle cup |
-| -15 to 0 | Guide tube along the inside of the port jaw, then across to the flask |
-| -1 to 0 | Shadow wall. The flask sits behind it with its port looking forward |
-| 0 to 2 | Yoke, with a round knuckle and a ram at each end where the jaws hinge |
-| 2 to 6 | Winding room: winding gear and desk |
-| 6 to 11 | Reading room: light tables, drying racks, film boxes |
-| 11 to 15 | Bunk room |
-| 15 to 19 | Engine room, breaker, tanks outside, engine |
+Metres. Bow is -z, stern is +z, port is -x. The yard's clamp holds the keel beam under the reading room.
+
+| Thing | Where | Made of | Hangs off | Bay |
+|---|---|---|---|---|
+| Source stops | tip (-6, 0, -15), middle (-6, 0, -9), home in the flask | | the guide tube | |
+| Tip cup | lead blocks outboard, above, below and ahead of the source. Open to the film. The rear block is gone | lead | a shoe on the port jaw | Press |
+| Middle cup | five lead blocks, open only to the film | lead | a shoe on the port jaw | Press |
+| Broken block | (-6, 0, -10.4), clamps on its forward face | lead | jammed on the tube and the jaw | Press |
+| Guide tube | four lengths: tip, middle, root, and the loop across to the flask | steel | cups, jaw, flask | Workshop |
+| Jaws | x = -7.6 and +7.6, z = -17.5 to -0.8. Upper and lower chords 2.4 m apart, spliced every 5.6 m, posts and braces between | steel | carriages | Press |
+| Film wall | x = +6.6, z = -17.6 to -4.8, y = -3.7 to +3.7. Eight holders, eight backing slabs, ribs | steel, lead | starboard jaw | Workshop |
+| Shadow wall | z = -1.45, x = -5.7 to +2.3, y = -3.7 to +3.7. Slabs about 2.7 x 2.4 on four posts | lead on steel | yoke rails | Press |
+| Slipped slab | just above the tube where it goes through the wall at x = -0.9 | lead | two posts, and jammed on the tube | Press |
+| Flask | (-0.9, 0, 0), behind the wall | lead in steel | a cradle on the bow plate | Vault |
+| Winding room | z = 2 to 6.2 | hull 5.2 wide, 5 high | keel and ring frames | |
+| Reading room | z = 6.2 to 11 | | | |
+| Bunk room | z = 11 to 14.2 | | | |
+| Engine room | z = 14.2 to 18 | | | |
+
+No piece is longer than 6 m, so all of them fit a bay. Port jaw parts go left to the Press; film wall parts go right to the Workshop, so neither has to cross the gap. Lead weighs what lead should against the steel around it.
+
+**Rooms.** Way in: the stern door to the engine room, then a door to each room forward. Winding room, reading room and bunk room hold air; the engine room does not. Each has a blue valve on the hull. Film goes in and out through a small film lock on the starboard side.
+- Winding room: lead sheet on the walls, held by bolted battens. Winding gear, desk, two handles, periscope eyepiece, meter rack.
+- Reading room: a dark room. Red safelight, black cloth, light tables, drying racks hung with films, film boxes.
+- Bunk room: plain painted board, bunks, lockers, a galley shelf.
+- Engine room: bare ribs, battery, breaker, pumps.
+
+**Where the light falls**, worked from the coordinates (a test checks these):
+- The hull is dark from both stops while the wall is whole. The widest part, a tank at x = -4, needs the wall to reach x = -5.2; it reaches -5.7.
+- With the slipped slab gone, light from the tip passes through the hole and spreads over x = -0.9 to 2.6 at the desk (z = 4), and over the starboard side of the reading room, where the film boxes are.
+- The outboard block of the tip cup throws a shade to port. From (-10, 0, -12.2) you are in it, and the line to the broken block's clamps passes between the jaw's chords, 4.5 m away.
+- From the middle stop, with that cup whole, only the film side is lit. The wall can then be opened in the dark. Finding that out is the best move on the ship, and it costs a trip to the desk.
+
+**Start** is off the port bow, in the shade, looking into the open jaws, so the first thing seen is the caliper.
+
+**Budget.** 220 to 260 parts. Most outside parts are plain slabs and beams.
 
 ## Hazard: exposure
 
@@ -62,7 +90,8 @@ Crossing 10 m of light at 5 m from the source, at the slowest suit's top speed o
 
 **Getting it home** is the spine of the shift, and every step takes a shield away:
 1. **Clear the middle.** The broken block is clamped across the tube with its clamps facing forward, towards the source. There are three ways to do it: go in fast and take the dose; push something heavy ahead of you as a shield; or find the line from behind the tip cup, where its outboard block shades you and you can still see the clamps. The jaw's fuel line runs right behind the block, so a wide careless cut with fuel in it burns.
-2. **Clear the wall.** The slipped slab is held by its neighbours. Taking them off opens the winding room, and the desk in it, to the light. The reading room behind is next in line, and **film fogs**: a fogged box is worth a quarter. So either the film goes out first or the bulkhead stays.
+2. **Clear the wall.** The slipped slab has to come out, and that opens the winding room, and the desk in it, to the light. The reading room behind is next in line, and **film fogs**: a fogged box is worth a quarter. So either the film goes out first or the bulkhead stays.
+   There is a clever order: once the middle is clear, wind the source into the middle cup. That cup is whole, so the wall goes dark.
 3. **Wind it home** with the wall open. The source comes down the tube straight at the desk. The motor runs by itself, so you can start it and get behind something. If you opened the breaker first, as every other ship teaches, there is no motor: the crank turns only while you stay at it, and takes three times as long.
 4. **Home.** The flask's channel is bent, as real ones are, so a source at home shines nowhere. The rest is ordinary salvage with air, fuel and power, and the flask goes to the Vault.
 
@@ -78,7 +107,7 @@ Crossing 10 m of light at 5 m from the source, at the slowest suit's top speed o
 
 **How it differs from Winter Assembly.** The ember is one hot object: a temperature, and a countdown that starts when you release it. Here nothing counts down by itself. The danger is a place with edges, the player moves the edges by cutting and by winding, and the question is always where to stand and for how long.
 
-**Aim for the shift.** About 300 parts and a par near 25 minutes. The source should be out for roughly 40% of a good shift.
+**Aim for the shift.** A par of 20 to 30 minutes. The source should be out for roughly 40% of a good shift.
 
 ## Real practice behind it
 
@@ -121,3 +150,26 @@ A fresh reviewer said: not good enough, do not build as written.
 | Real flasks do not stream from the port | Right. That step is removed |
 
 Kept against the reviewer: distance still makes long shots cheap. That is the lesson. The fix is where the clamps face, not a weaker law. Scatter is left out, now said openly.
+
+### Review 2, on paper: the engineering
+
+A fresh reviewer, playing shipbreaker and naval architect: not good enough to build.
+
+| Fault | What changed |
+|---|---|
+| Wall far wider than the shadow needs | Sized from the hull's real shadow, offset to port, stepped |
+| Opening it at the tube lit nothing that mattered | Tube, slab, desk and film moved onto one line, with numbers |
+| The safe shot at the middle clamps was blocked by the jaw | The jaw is an open truss and the spot is worked out |
+| Middle stop faced past the end of the film | Film now spans both stops |
+| Jaws hinged into the wall and turned the film off square | They slide on rails, with a slack loop in the tube |
+| Nothing said how anything is held | Layout table |
+| Thrust missed the centre of mass; jets could hit the job | Gimbal, trim weight, jet directions |
+| Lead weighed nothing | Lead parts get their own weight; slabs are thin on steel posts |
+| Tethers crossed the jaws; no route out for the flask | Bays by side. The flask's way out must be proved by the scripted player |
+| Pieces too big for a bay | 6 m limit, splices |
+| Rooms were only labels; crew had no way to handle film | Rooms, doors, valves, linings, film lock |
+| No view of the job, no grip on the customer, no radiators or aerial | Periscope, grip pads, radiators, aerial, meter rack |
+| Seen from astern it is a slab | Start off the bow; stepped wall, periscope, open truss |
+| 300 parts with no budget | 220 to 260, mostly plain |
+
+Kept against the reviewer: the caliper still reads best from ahead and above. The jaws are the job, so the start puts the player there.
