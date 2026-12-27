@@ -1,5 +1,5 @@
 //! Borrowed Iron, a rival breaker's salvage ship: two hulls welded into one, side jaws and an overhead boom shut on a
-//! wreck, and cutting gas in two halves that meet at a cross valve behind the cockpit.
+//! wreck, cutting gas in two halves that meet at a cross valve behind the cockpit, and engine gas at the stern.
 use super::*;
 
 /// What a copper pipe is worth against a steel one.
@@ -59,6 +59,8 @@ pub fn build(mut b: Builder) -> Ship {
         match (s, i) {
             // the hatch: roof and right shoulder of the middle section stay open
             (1, 6) | (1, 0) => None,
+            // cargo side: this plate was never put back, so freed pieces can come out of the hold
+            (2, 1) => None,
             (0, 0) => p("Hull plate", liner, ""),
             (0, 1) => p("Hull plate", white, "HS-9"),
             (0, 4) => p("Hull plate", green, ""),
@@ -68,8 +70,7 @@ pub fn build(mut b: Builder) -> Ship {
             (1, 4) => p("Hull plate", rust, ""),
             (1, 5) => p("Hull plate", white, "HARROW SLIP"),
             (2, 0) => p("Hull plate", green, ""),
-            (2, 1) => p("Hull plate", liner, "LINE 4"),
-            (2, 4) => p("Hull plate", grey, ""),
+            (2, 4) => p("Hull plate", grey, "LINE 4"),
             (2, 5) => p("Hull plate", liner, "RVICE"),
             (2, 6) => p("Top plate", rust, ""),
             (3, 0) => p("Hull plate", white, ""),
@@ -100,7 +101,7 @@ pub fn build(mut b: Builder) -> Ship {
         b.parts[s].style = Style::Skin;
         for e in [-1.0f32, 1.0] { b.join(s, r, v(0.5, 2.6, z + e * (h - 0.4))); }
     }
-    for (k, x, y, z, hy, hz, t) in [(sk[2][5].unwrap(), -1.0f32, 0.75f32, 3.2f32, 0.5f32, 0.75f32, white), (sk[3][1].unwrap(), 1.0, -0.35, 5.6, 0.7, 0.6, ochre), (sk[1][1].unwrap(), 1.0, -0.95, 0.1, 0.4, 0.65, green), (sk[3][5].unwrap(), -1.0, 1.35, 5.4, 0.45, 0.6, rust), (sk[1][5].unwrap(), -1.0, 1.55, 0.2, 0.35, 0.5, liner)] {
+    for (k, x, y, z, hy, hz, t) in [(sk[2][5].unwrap(), -1.0f32, 0.75f32, 3.2f32, 0.5f32, 0.75f32, white), (sk[3][1].unwrap(), 1.0, -0.35, 5.6, 0.7, 0.6, ochre)] {
         let q = Q::axes(Z * -x, X * x, -Y);
         let i = b.part("Patch plate", Style::Skin, Bay::Press, Mat::Paint, t, vec![Prim::new(Form::Box, v(hz, 0.045, hy))], v(x * 3.05, y, z), q);
         b.join_as(i, k, v(x * 3.4, y + hy + 0.2, z), Kind::Weld, Line::None);
@@ -228,27 +229,27 @@ pub fn build(mut b: Builder) -> Ship {
 
     // ---- cockpit cut off a courier, open at the back ----
     let (p0, j0) = (b.parts.len(), b.joints.len());
-    let oc = chamfered(0.6, 0.45);
+    let oc = vec![(0.6, 1.0), (1.0, 0.1), (0.7, -1.0), (-0.7, -1.0), (-1.0, 0.1), (-0.6, 1.0)];
     let cs = [Station(-1.3, 0.6175, 0.52, -0.12), Station(-0.45, 0.95, 0.8, 0.0), Station(1.3, 0.95, 0.8, 0.0)];
     let cn = b.bulkhead("Cockpit nose", cs[0], &oc, 0.0, 0.12, white, None);
     let cr = [b.ring(cs[1], &oc, 0.12, slate), b.ring(cs[2], &oc, 0.12, slate)];
     let ck = b.loft(&cs, &oc, &[cn, cr[0], cr[1]], &[], |s, i| match (s, i) {
-        (0, 0) | (0, 6) | (0, 7) | (1, 1) => glazed("Cockpit window"),
-        (1, 5) => Some(Skin { label: "XPRESS", ..skin("Cockpit plate", white).unwrap() }),
-        (_, 3) => skin("Cockpit plate", ink),
-        (1, 7) => skin("Cockpit plate", red),
+        (0, 0) | (0, 4) | (0, 5) | (1, 0) => glazed("Cockpit window"),
+        (1, 4) => Some(Skin { label: "XPRESS", ..skin("Cockpit plate", white).unwrap() }),
+        (_, 2) => skin("Cockpit plate", ink),
+        (1, 5) => skin("Cockpit plate", red),
         _ => skin("Cockpit plate", white),
     });
     let cf = b.bx("Cockpit floor", Style::Deck, Bay::Press, Mat::Steel, slate, v(0.0, -0.5, 0.42), v(0.6, 0.04, 0.86));
     b.join(cf, cr[1], v(0.5, 0.0, 1.0));
     b.join(cf, cr[0], v(-0.5, 0.0, 0.0));
     let desk = b.bx("Flight desk", Style::Console, Bay::Workshop, Mat::Dark, ink, v(0.0, -0.17, -0.12), v(0.5, 0.28, 0.18));
-    b.join(desk, cf, v(0.0, -0.3, 0.4));
+    b.seam(desk, cf, v(0.0, -0.4, 0.12), X, Y, Z, v(0.16, 0.06, 0.05), Kind::Bracket, Line::None, false);
     let seat = b.bx("Pilot seat", Style::Seat, Bay::Workshop, Mat::Rubber, slate, v(-0.2, -0.02, 0.55), v(0.26, 0.43, 0.26));
     b.join(seat, cf, v(-0.2, -0.3, 1.1));
     place(&mut b, p0, j0, v(-2.02, 3.03, -4.9), Q::axis(Y, -0.09));
-    b.join_as(ck[1][3].unwrap(), front_roof, v(-1.0, 2.3, -4.4), Kind::Weld, Line::None);
-    b.join_as(ck[1][3].unwrap(), front_roof, v(-2.0, 2.4, -3.2), Kind::Weld, Line::None);
+    b.join_as(ck[1][2].unwrap(), front_roof, v(-1.0, 2.3, -4.4), Kind::Weld, Line::None);
+    b.join_as(ck[1][2].unwrap(), front_roof, v(-2.0, 2.4, -3.2), Kind::Weld, Line::None);
 
     // ---- tanks 1 and 2 ----
     let valve = |b: &mut Builder, name, p: V3, h: f32| { let i = b.bx(name, Style::Valve, Bay::Workshop, Mat::Paint, red, p, v(h, h, h)); b.role(i, Role::FuelValve); i };
@@ -367,7 +368,7 @@ pub fn build(mut b: Builder) -> Ship {
     b.seam(b1, b2, v(-1.79, 0.3, -1.6), X, Y, Z, v(0.18, 0.18, 0.14), Kind::Collar, Line::Fuel, false);
     let b6 = run(&mut b, &[v(-1.79, 1.1, bz), v(-1.79, 1.1, 2.2)], c(0x8c5a34));
     b.seam(b2, b6, v(-1.79, 1.1, bz), X, Y, Z, v(0.18, 0.18, 0.14), Kind::Collar, Line::Fuel, false);
-    let b7 = run(&mut b, &[v(-1.79, 1.1, 2.2), v(-1.79, 1.1, 5.35)], c(0x8c5a34));
+    let b7 = run(&mut b, &[v(-1.79, 1.1, 2.2), v(-1.79, 1.1, 4.3)], c(0x8c5a34));
     b.seam(b6, b7, v(-1.79, 1.1, 2.2), X, Y, Z, v(0.18, 0.18, 0.14), Kind::Collar, Line::Fuel, false);
     let b3 = run(&mut b, &[tee + Y * 0.08, v(-2.36, 2.78, -2.25), v(-2.36, 2.78, -3.2), v(-1.7, 2.78, -3.2)], c(0x8c5a34));
     b.join_as(b3, b1, tee + v(-0.1, 0.4, 0.6), Kind::Collar, Line::Fuel);
@@ -386,8 +387,7 @@ pub fn build(mut b: Builder) -> Ship {
 
     // ---- cargo ----
     let te = b.rod("Taken engine", Style::Engine, Bay::Workshop, Mat::Steel, steel, v(1.35, -0.72, 1.5), v(1.35, -0.72, 3.9), 0.62, 0.62);
-    b.join(te, deck[2], v(0.5, -1.0, 2.1));
-    b.join(te, deck[2], v(0.5, -1.0, 3.3));
+    for z in [2.1f32, 3.3] { b.seam(te, deck[2], v(0.85, -1.28, z), Z, Y, X, v(0.16, 0.07, 0.09), Kind::Bracket, Line::None, false); }
     let tw = b.part("Taken wing", Style::Wing, Bay::Press, Mat::Paint, white, vec![Prim::new(Form::Box, v(1.15, 0.07, 1.35))], v(-2.36, -0.2, 2.56), Q::axes(Y, -X, Z));
     b.join(tw, deck[2], v(-1.9, -1.1, 2.75));
     b.join(tw, fr[2], v(-2.1, 0.0, 1.0));
@@ -408,9 +408,9 @@ pub fn build(mut b: Builder) -> Ship {
     let nitro = b.part("Nitrogen bottles", Style::Tank, Bay::Workshop, Mat::Paint, slate, (0..4).map(|i| { let z = 5.85 + i as f32 * 0.5; cone(v(-2.3, -1.35, z), v(-2.3, 0.35, z), 0.23, 0.23, n2) }).collect(), n2, QI);
     b.join(nitro, deck[3], v(-1.7, -1.1, 6.35));
     b.join(nitro, deck[3], v(-1.7, -1.1, 7.35));
-    let pb = b.bx("Purge port", Style::Pump, Bay::Workshop, Mat::Paint, c(0xc9a227), v(-1.79, 1.1, 5.6), v(0.2, 0.2, 0.24));
+    let pb = b.bx("Purge port", Style::Pump, Bay::Workshop, Mat::Paint, c(0xc9a227), v(-1.79, 1.37, 3.6), v(0.2, 0.2, 0.24));
     b.role(pb, Role::Purge);
-    b.join_as(pb, b7, v(-1.4, 1.5, 5.3), Kind::Collar, Line::Fuel);
+    b.join_as(pb, b7, v(-1.3, 1.25, 3.6), Kind::Collar, Line::Fuel);
     b.join(b7, fr[3], v(-1.4, 1.5, 4.2));
     let pump = b.bx("Winch pump", Style::Pump, Bay::Workshop, Mat::Paint, liner, v(-0.45, -0.93, 7.3), v(0.4, 0.43, 0.6));
     b.join(pump, deck[3], v(-0.45, -1.1, 6.4));
@@ -429,18 +429,60 @@ pub fn build(mut b: Builder) -> Ship {
     b.join(long, mount, v(0.6, -1.4, 8.7));
     let n = b.bell("Engine bell", v(1.7, -0.95, 12.3), v(1.7, -0.95, 13.9), 0.5, 0.95);
     b.join(n, long, v(2.6, 0.0, 12.6));
+    let mut shorts = vec![];
     for y in [1.05f32, -1.05] {
         let e = b.rod("Short engine", Style::Engine, Bay::Workshop, Mat::Paint, if y > 0.0 { ochre } else { steel }, v(-1.9, y, 8.81), v(-1.9, y, 10.9), 0.64, 0.64);
         b.join(e, mount, v(-1.9 + 1.0, y + 0.5, 8.7));
         b.join(e, mount, v(-1.9 - 1.0, y - 0.3, 8.7));
+        shorts.push(e);
         let n = b.bell("Engine bell", v(-1.9, y, 10.9), v(-1.9, y, 12.0), 0.36, 0.7);
         b.join(n, e, v(-2.6, y + 0.5, 11.2));
     }
-    for (p, q) in [(v(2.75, 0.85, 8.33), v(2.42, -0.3, 11.2)), (v(2.8, -1.45, 8.33), v(2.62, -1.3, 11.2))] {
-        let s = b.beam("Engine stay", Style::Truss, Bay::Workshop, Mat::Paint, yellow, p, q, 0.07, 0.07);
+    // two stretched stays hold the long engine straight; the upper one carries a guard plate over the fourth valve
+    for (p, q, guard) in [(v(2.86, 0.95, 8.33), v(2.42, -0.3, 11.2), true), (v(2.8, -1.45, 8.33), v(2.62, -1.3, 11.2), false)] {
+        let m = (p + q) * 0.5;
+        let mut pr = vec![stick(p, q, 0.07, 0.07, m)];
+        if guard { pr.push(Prim::new(Form::Box, v(0.035, 0.46, 0.46)).at(v(2.64, 0.95, 8.98) - m, QI)); }
+        let s = b.part("Engine stay", Style::Truss, Bay::Workshop, Mat::Paint, yellow, pr, m, QI);
         b.join(s, fr[4], p + v(0.5, 0.3, 0.2));
         b.join(s, long, q + v(0.4, 0.4, 0.2));
     }
+
+    // ---- gas, stern: tank 4 feeds the three engines and nothing else ----
+    let blue = c(0x5c7486);
+    let vp = v(2.2, 0.95, 8.98);
+    let tp = v(1.1, 1.05, 9.75);
+    let t4 = b.part("Gas tank", Style::Tank, Bay::Workshop, Mat::Paint, liner, vec![cone(v(1.1, 1.05, 8.56), v(1.1, 1.05, 10.94), 0.5, 0.5, tp), cone(v(1.5, 0.98, 8.98), v(2.03, 0.98, 8.98), 0.085, 0.085, tp)], tp, QI);
+    b.role(t4, Role::Tank);
+    b.label(t4, "GAS 4");
+    let s4 = b.bx("Tank saddle", Style::Beam, Bay::Press, Mat::Steel, slate, v(1.1, 1.05, 8.42), v(0.36, 0.36, 0.12));
+    b.join(s4, fr[4], v(0.5, 1.05, 8.3));
+    b.join(s4, t4, v(0.5, 1.4, 8.6));
+    let v4 = valve(&mut b, "Gas valve", vp, 0.17);
+    b.seam(v4, t4, v(2.02, 0.98, 8.98), Z, Y, X, v(0.13, 0.12, 0.08), Kind::Collar, Line::Fuel, false);
+    let (h, w, p, q) = (0.36f32, 0.03f32, 0.05f32, 0.155f32);
+    let (inner, low) = (vp.x - h + w, vp.y - h + w);
+    let l = [
+        (v(vp.x, 1.295, vp.z), v(h, 0.105, h)), (v(vp.x, vp.y, vp.z - h + w), v(h, h, w)), (v(vp.x, vp.y, vp.z + h - w), v(h, h, w)),
+        // the inner wall, round the neck of the tank
+        (v(inner, vp.y + 0.03 + p + q, vp.z), v(w, q, h)), (v(inner, vp.y + 0.03 - p - q, vp.z), v(w, q, h)), (v(inner, vp.y + 0.03, vp.z - p - q), v(w, p, q)), (v(inner, vp.y + 0.03, vp.z + p + q), v(w, p, q)),
+        // the floor, round the pipe
+        (v(vp.x - p - q, low, vp.z), v(q, w, h)), (v(vp.x + p + q, low, vp.z), v(q, w, h)), (v(vp.x, low, vp.z - p - q), v(p, w, q)), (v(vp.x, low, vp.z + p + q), v(p, w, q))];
+    let vb4 = b.part("Valve box", Style::Pod, Bay::Workshop, Mat::Paint, grey, boxes(&l, vp), vp, QI);
+    b.seam(vb4, v4, v(2.2, 1.155, 8.98), X, Z, Y, v(0.14, 0.1, 0.04), Kind::Bracket, Line::None, false);
+    let c0 = run(&mut b, &[v(2.2, 0.8, 8.98), v(2.2, 0.3, 8.98), v(2.2, 0.3, 10.75), v(2.2, -0.2, 10.75)], blue);
+    b.seam(c0, v4, v(2.2, 0.77, 8.98), X, -Z, Y, v(0.13, 0.12, 0.08), Kind::Collar, Line::Fuel, false);
+    b.seam(c0, long, v(2.2, -0.22, 10.75), X, -Z, Y, v(0.18, 0.18, 0.1), Kind::Collar, Line::Fuel, false);
+    let c1 = run(&mut b, &[v(2.12, 0.3, 9.6), v(-0.6, 0.3, 9.6), v(-0.6, -0.1, 9.6), v(-1.9, -0.1, 9.6), v(-1.9, 0.38, 9.6)], blue);
+    b.seam(c1, c0, v(2.1, 0.3, 9.6), Z, Y, X, v(0.18, 0.18, 0.12), Kind::Collar, Line::Fuel, false);
+    b.seam(c1, shorts[0], v(-1.9, 0.38, 9.6), X, -Z, Y, v(0.18, 0.18, 0.1), Kind::Collar, Line::Fuel, false);
+    b.seam(c1, shorts[1], v(-1.9, -0.29, 9.6), X, -Z, Y, v(0.18, 0.18, 0.14), Kind::Collar, Line::Fuel, false);
+    let c2 = run(&mut b, &[v(0.2, 0.3, 9.52), v(0.2, 0.3, 7.8)], blue);
+    b.seam(c2, c1, v(0.2, 0.3, 9.5), X, Y, Z, v(0.18, 0.18, 0.1), Kind::Collar, Line::Fuel, false);
+    b.join(c2, fr[4], v(0.2, 0.7, 8.5));
+    let pc = b.bx("Purge port", Style::Pump, Bay::Workshop, Mat::Paint, c(0xc9a227), v(0.2, 0.3, 7.62), v(0.2, 0.2, 0.22));
+    b.role(pc, Role::Purge);
+    b.join_as(pc, c2, v(0.2, 0.7, 7.85), Kind::Collar, Line::Fuel);
 
     // ---- steering pods ----
     for (k, x, y, z) in [(sk[0][5].unwrap(), -1.0f32, 1.35f32, -5.4f32), (sk[0][1].unwrap(), 1.0, 0.65, -3.4), (sk[3][5].unwrap(), -1.0, 1.0, 7.3), (sk[3][1].unwrap(), 1.0, 0.5, 7.3)] {
@@ -456,5 +498,5 @@ pub fn build(mut b: Builder) -> Ship {
     b.lamp(fr[2], v(0.6, 1.75, 1.15), v(0.0, -1.0, 0.4), warm, v(-2.86, -1.5, -2.4), v(2.86, 2.06, 4.33));
     b.lamp(fr[3], v(0.4, 1.7, 4.6), v(0.0, -1.0, 0.5), v(0.75, 0.88, 1.0) * 4.0, v(-2.86, -1.5, 4.47), v(2.86, 2.06, 8.1));
     b.lamp(cr[1], v(-2.0, 3.6, -3.8), v(0.0, -1.0, -0.6), warm * 0.6, v(-3.0, 2.3, -6.2), v(-1.0, 3.8, -3.5));
-    b.finish(5, v(11.5, 6.5, 22.5))
+    b.finish(5, v(12.0, 4.5, -19.0))
 }

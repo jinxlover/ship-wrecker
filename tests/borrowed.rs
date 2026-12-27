@@ -17,12 +17,12 @@ fn touches(g: &Game, k: usize, i: usize) -> bool { g.joints[k].a == i || g.joint
 
 /// Question: can either hidden valve be reached without freeing the loaded piece over it?
 #[test] fn hidden_valves_open_only_when_the_loaded_piece_goes() {
-    for (tank, cover, nth) in [("GAS 2", "Jaw arm", 0), ("GAS 3", "Stack brace", 0)] {
+    for (tank, cover, nth) in [("GAS 2", "Jaw arm", 0), ("GAS 3", "Stack brace", 0), ("GAS 4", "Engine stay", 0)] {
         let mut g = fresh(5, 0);
         let (valve, cover) = (valve_of(&g, tank), named(&g, cover)[nth]);
         assert_eq!(sights(&g, valve), 0, "{tank}: its valve shows on the untouched ship");
         // take the ship apart round it: every clamp a player can see, except on a loaded piece, its mount or a gas line
-        let keep = |g: &Game, i: usize| g.parts[i].load || g.parts[i].role == Role::FuelLine || ["Mouth post", "Hatch beam", "Boom foot"].contains(&g.parts[i].name);
+        let keep = |g: &Game, i: usize| g.parts[i].load || g.parts[i].role == Role::FuelLine || ["Mouth post", "Hatch beam", "Boom foot", "Stern wall", "Long engine"].contains(&g.parts[i].name);
         let mut cuts = 0;
         loop {
             let ks: Vec<usize> = (0..g.joints.len()).filter(|&k| g.joints[k].alive && g.joints[k].line == Line::None && !keep(&g, g.joints[k].a) && !keep(&g, g.joints[k].b) && vantage(&g, g.jpos(k), Hit::Joint(k), 5 + k as u32).is_some()).collect();
@@ -30,7 +30,7 @@ fn touches(g: &Game, k: usize, i: usize) -> bool { g.joints[k].a == i || g.joint
             for k in ks { if g.joints[k].alive { g.cut_joint(k); cuts += 1; } }
             for i in 0..g.parts.len() { if g.parts[i].body != g.parts[valve].body { g.parts[i].alive = false; } }
         }
-        println!("{tank}: {cuts} cuts made round it, {} parts left", g.parts.iter().filter(|p| p.alive).count());
+        println!("{tank}: {cuts} cuts made round it, {} parts left {:?}", g.parts.iter().filter(|p| p.alive).count(), g.parts.iter().filter(|p| p.alive && (p.pos - g.parts[valve].pos).len() < 3.0).map(|p| p.name).collect::<Vec<_>>());
         // the blade can also split any single plate or beam, so take all of those away too, except what the loaded piece hangs on
         for i in 0..g.parts.len() { if g.parts[i].prims.len() == 1 && g.parts[i].bay == Bay::Press && !keep(&g, i) { g.parts[i].alive = false; } }
         assert!(cuts > 100 && g.parts[cover].alive, "{tank}: {cuts} cuts, cover {}", g.parts[cover].alive);
@@ -85,7 +85,7 @@ fn touches(g: &Game, k: usize, i: usize) -> bool { g.joints[k].a == i || g.joint
     let mut g = fresh(5, 0);
     let ports = roles(&g, Role::Purge);
     let (v1, cross) = (valve_of(&g, "GAS 1"), named(&g, "Cross valve")[0]);
-    let full = |g: &Game, side: usize| (0..g.parts.len()).filter(|&i| g.parts[i].role == Role::FuelLine && (g.parts[i].tint == g.parts[named(g, "Gas line")[0]].tint) == (side == 0) && g.parts[i].content > 0.05).count();
+    let full = |g: &Game, side: usize| (0..g.parts.len()).filter(|&i| g.parts[i].role == Role::FuelLine && g.parts[i].tint == g.parts[named(g, "Gas line")[side * 5]].tint && g.parts[i].content > 0.05).count();
     let start = [full(&g, 0), full(&g, 1)];
     use_part(&mut g, v1);
     use_part(&mut g, ports[0]);
@@ -114,7 +114,7 @@ fn touches(g: &Game, k: usize, i: usize) -> bool { g.joints[k].a == i || g.joint
         let k = (0..g.joints.len()).find(|&k| touches(&g, k, arm) && g.joints[k].line == Line::Fuel).unwrap();
         g.cut_joint(k);
         for _ in 0..3600 { g.eye = v(0.0, 70.0, 0.0); g.vel = ZERO; g.step(); }
-        lost.push(3 - roles(&g, Role::Tank).len());
+        lost.push(4 - roles(&g, Role::Tank).len());
     }
     assert!(lost[0] >= 1 && lost[1] == 0, "tanks lost with the cross valve open and shut: {lost:?}");
 }
@@ -174,10 +174,11 @@ fn touches(g: &Game, k: usize, i: usize) -> bool { g.joints[k].a == i || g.joint
     for keep in [0usize, 1] {
         let mut g = fresh(5, 0);
         let ports = roles(&g, Role::Purge);
+        let stern = g.parts[*named(&g, "Gas line").last().unwrap()].tint; // the engines' own gas is not part of this
         g.parts[ports[1 - keep]].alive = false;
         for i in roles(&g, Role::FuelValve) { g.parts[i].on = g.parts[i].name == "Cross valve"; }
         g.nets();
         purge_at(&mut g, ports[keep]);
-        assert!(!g.parts.iter().any(|p| p.role == Role::FuelLine && p.content > 0.05), "port {keep} left gas behind");
+        assert!(!g.parts.iter().any(|p| p.role == Role::FuelLine && p.tint != stern && p.content > 0.05), "port {keep} left gas behind");
     }
 }

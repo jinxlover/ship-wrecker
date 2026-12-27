@@ -103,6 +103,10 @@ pub fn two_sides(g: &mut Game) {
     free_part(g, brace);
     use_part(g, v3);
     purge_at(g, ports[1]);
+    // the stern has gas of its own, behind the upper engine stay
+    free_part(g, named(g, "Engine stay")[0]);
+    use_part(g, valve_of(g, "GAS 4"));
+    purge_at(g, ports[2]);
     assert!(g.slips.is_empty() && g.suit > 99.9, "the clean way through still hurt: {} {:?}", g.why, g.slips.iter().map(|s| s.name).collect::<Vec<_>>());
 }
 /// Follow the safe procedure for everything the ship carries.

@@ -2,7 +2,7 @@
 
 Ship index 5. Opens on a score on Winter Assembly. File: `src/ships/borrowed.rs`.
 
-**One line:** a rival breaker's salvage ship, welded from other hulls, with a wreck still in its jaws. Its cutting gas has two sides. The front side can be made safe at once. The hold side's shut-offs are behind loaded steel, so that steel comes out with gas beside it.
+**One line:** a rival breaker's salvage ship, welded from other hulls, with a wreck still in its jaws. Its cutting gas has two sides. The front side can be made safe at once. The hold side's shut-offs are behind loaded steel, so that steel comes out with gas beside it. The engines burn gas from a tank of their own, shut off in the same way, and that waits at the far end of the ship.
 
 ## The job
 It flies up to a dead ship, bites it, hauls it in with the winch, burns it into pieces and packs the pieces in its hold. Everything follows from that.
@@ -29,7 +29,7 @@ It flies up to a dead ship, bites it, hauls it in with the winch, burns it into 
 ## Hazards
 Only two, both already in the game.
 - **Loaded steel** (yellow and black band): two jaw arms, the boom arm, the tow cable, the stack brace, two engine stays.
-- **Fuel (ready mixed cutting gas):** three tanks, a front side and a hold side, a cross valve between them, a purge port on each side.
+- **Fuel (ready mixed cutting gas):** four tanks and three systems. A front side and a hold side with a cross valve between them and a port each, and the engines' own gas at the stern with its own port.
 
 ### What it teaches: make one side safe and work there while the other is still live
 | | Front side | Hold side |
@@ -37,7 +37,9 @@ Only two, both already in the game.
 | Feeds | Both jaw arms | Torch rack in the hold |
 | Tanks | Tank 1, outside on the right, valve in plain sight | Tank 2, outside on the left. Tank 3, in the hold |
 | What hides the valves | Nothing | Tank 2: the skirt plate on the left jaw arm, which keeps scrap off the valve while the jaw is shut. Tank 3: the pad of the stack brace lies over its locker |
-| Purge port | On the head beam over the mouth | In the machine room |
+| Purge port | On the head beam over the mouth | In the hold, on the left wall |
+
+The third system is not joined to these two. Tank 4 hangs on the stern wall and feeds the three engines. Its valve sits in a box behind a guard plate on the upper engine stay, and its only port is in the machine room, on the other side of the stern wall. The engines hang on its collars, so they cannot be sold before it is cleared.
 
 The cross valve is on the roof, at the open back of the cockpit.
 
@@ -45,7 +47,8 @@ The cross valve is on the roof, at the open back of the cockpit.
 1. **The left jaw arm is fed by the front side and hides a valve of the hold side.** Its gas swivel is a real gas joint and has to be cut to free the arm. So the front side must be purged first, and that cannot be done while the hold side feeds it, and the hold side cannot be shut off until the arm is gone. The cross valve is the only clean way through. Without it: a cut gas joint, 20 safety, and a fire that runs through the open cross valve to tanks 2 and 3.
 2. **The hold side stays live beside loaded clamps.** A collar of the hold side stands beside the left hinge clamp. Another is under the left clamp of the stack brace, and one is behind its right clamp. Beside, under and behind need different blades: upright, flat, upright. There is no single habit that works. A careful player can also take the brace off together with its two beams, at four cuts instead of two, with no gas beside them. That is a fair way round.
 3. **Where to be.** The brace leaves straight up through the hatch, which is the way in. Its clamps are seen best from inside, so the player has to go past it and get beside or below. The jaw arms go outward, where their hinge clamps face.
-4. **What a mistake costs changes as the work goes on.** With tank 2 shut, a fire in the hold can reach only tank 3, which is under the player.
+4. **It comes back at the end.** Taking the stern apart from outside, a shot through the stern wall or past an engine can reach a full line, and cutting the last section loose sets a live tank adrift.
+5. **What a mistake costs changes as the work goes on.** With tank 2 shut, a fire in the hold can reach only tank 3, which is under the player.
 
 ### Loaded pieces, checked against the rule in `systems.rs`
 A piece springs when it leaves the ship in a group of four parts or fewer, straight out from the ship's long axis. It hits a player within 4 m of its middle who is on the side it goes to.
@@ -56,12 +59,12 @@ A piece springs when it leaves the ship in a group of four parts or fewer, strai
 | Boom arm | Up | Claw, ram, cable: 4 |
 | Tow cable | Up | Alone, or with the boom |
 | Stack brace | Straight up. Nothing is over it: the beams stand outside the pad | Alone |
-| Engine stays | Out to the right | Alone |
+| Engine stays, the upper one with the guard plate | Out to the right | Alone |
 
 If the wreck is cut off the ramp first, the cable goes slack and leaves with it without a kick. That is right: nothing is holding against the pull any more.
 
 ### Why the gas cannot be skipped
-The lines are copper and go to the Vault. The tanks and valves go to the Workshop. Joined together they cannot all be paid for, and they are joined by gas collars, so the lines have to be cleared before they are cut. A scripted player who never touches the gas and throws the whole system into one bay is in `tests/play.rs`: 80 to 90 percent of the ship, 610 to 750 points, against 950 and up for the proper order.
+The lines are copper and go to the Vault. The tanks and valves go to the Workshop. Joined together they cannot all be paid for, and they are joined by gas collars, so the lines have to be cleared before they are cut. A scripted player who never touches the gas and throws the whole system into one bay is in `tests/play.rs`: under 90 percent of the ship and under 880 points, against 900 and up for the proper order.
 
 ### Every hold on the pieces that matter
 | Piece | Holds |
@@ -70,6 +73,8 @@ The lines are copper and go to the Vault. The tanks and valves go to the Worksho
 | Stack brace | One clamp at each end of its top bar, to the hatch beams. The pad only presses |
 | Valve box, tank 2 | One clamp to the tank, inside the box |
 | Gas locker, tank 3 | Clamps to the floor and the tank, inside the locker |
+| Upper engine stay | One clamp to the stern wall, one to the long engine with its gas collar beside it |
+| Valve box, tank 4 | One clamp to the valve, inside the box |
 
 The boxes are closed on every other side, cannot be split, and their own clamps are inside, so they do not come away before the loaded piece does. A test cuts every other clamp on the ship that is not a gas joint, takes away every plate and beam that can be split, and still finds no line of sight to either valve.
 
@@ -77,14 +82,15 @@ The boxes are closed on every other side, cannot be split, and their own clamps 
 1. Right side: shut tank 1.
 2. Roof, behind the cockpit: shut the cross valve.
 3. Head beam: purge the front side.
-4. Left jaw arm: ram, gas swivel, then the hinge with the blade upright, from above or behind. Shut tank 2 in the box behind its skirt.
-5. Hold: under the hatch, beside the stack. Free the brace, one end with the blade flat, the other upright. Shut tank 3 in the locker below it.
-6. Machine room, through the hold: purge the hold side. No more fire.
+4. Left jaw arm: ram, gas swivel, then the hinge with the blade upright, from above or behind. Tether it before it drifts off. Shut tank 2 in the box behind its skirt.
+5. Hold: under the hatch, beside the stack. Free the brace, one end with the blade flat, the other upright, and tether it. Shut tank 3 in the locker below it.
+6. Hold, left wall: purge the hold side. Nothing forward of the machine room burns now.
 7. Right jaw arm, cable, boom. Pull the wreck off the ramp.
-8. Cargo, cockpit, plates. At the stern the long engine's stays are still stretched: they go to the right.
-9. Keel last.
+8. Cargo, cockpit, forward plates. Keep the blade off the machine room: its clamps hold the stern on.
+9. Stern: free the upper engine stay, shut tank 4 behind it, go into the machine room and purge the engine gas.
+10. Lower stay, engines, machine room. Keel last.
 
-**Getting stuck:** if a port is cut off early, the other one does the job through the open cross valve. If both are gone the lines can only be burnt out. With tanks still open that also costs tanks and what stands near them, about a fifth of the ship. The shift can still be finished, but not well.
+**Getting stuck:** if the front or hold port is cut off early, the other one does the job through the open cross valve. The stern has only one. If both are gone the lines can only be burnt out. With tanks still open that also costs tanks and what stands near them, about a fifth of the ship. The shift can still be finished, but not well.
 
 ## Shape and size
 z runs from the wreck's nose (-14.6) to the engine bells (+14). About 29 m, against 36 m for Tin Orchard. From behind and from the side the boom is what is seen: it rises from the middle of the roof to 6 m, bends at a knee and comes down in front of the mouth like a scorpion's tail. The side jaws stand out past the hull at two different heights. The hull itself is lopsided.
@@ -102,6 +108,7 @@ z runs from the wreck's nose (-14.6) to the engine bells (+14). About 29 m, agai
 | Wreck, six-sided, 3.5 m wide, tilted | z -14.6 to -9.9 |
 | Cockpit, open at the back | left side of the roof, z -6.3 to -3.6 |
 | Tanks 1 and 2 | outside right and left, behind the mouth posts |
+| Tank 4, its valve box and the engine lines | right half of the stern wall, over the long engine, z 8.3 to 11 |
 | Tank 3 in its locker between two plate stacks, brace over all three | hold floor under the hatch |
 
 The walls across the hull have their own left and right widths, because the hull tools in `mod.rs` only draw even ones. Exact positions are in `src/ships/borrowed.rs`; `tests/structure.rs` checks that nothing sits inside anything else.
@@ -110,8 +117,8 @@ The walls across the hull have their own left and right widths, because the hull
 | Room | What is in it | Why go in | Lining |
 |---|---|---|---|
 | Cockpit | Console, seat. Open at the back, where the cross valve is | The cross valve, and Workshop goods | Courier's quilted cloth, still in place |
-| Hold | Taken engine, taken wing, plate stacks, crates, drum of copper, gas locker under its brace, torch rack | Tank 3 | Bare primed plate and odd squares of other linings |
-| Machine room | Generator, nitrogen bottles, purge port, winch pump, water tank. Doorway from the hold | The hold side's purge port | Foil |
+| Hold | Taken engine, taken wing, plate stacks, crates, drum of copper, gas locker under its brace, torch rack. One side plate is missing, so freed pieces can come out | Tank 3, the hold side's port | Bare primed plate and odd squares of other linings |
+| Machine room | Generator, nitrogen bottles, the stern's purge port, winch pump, water tank. Doorway from the hold | The only port for the engine gas | Foil |
 
 No air in any room: it is worked in suits, with the mouth and hatch open to space.
 
@@ -183,3 +190,21 @@ The reviewer played it with its own scripts. Verdict: no.
 | Tests that proved less than they said | Two made stronger, two added |
 
 Not on this ship: Tin Orchard's gas system is also one piece for one bay, so it probably has the same way round. Not checked and not changed.
+
+### Review 4, whole shift
+The reviewer timed all eight scripted shifts here, on Tin Orchard and on Winter Assembly. Verdict: no.
+
+| Fault | Result |
+|---|---|
+| The last gas was gone in the first tenth of the shift, and the stern asked nothing | Fixed. The engines have their own gas: tank 4, a valve behind the upper engine stay, a port in the machine room. It cannot be reached through the cross valve |
+| The machine room had no necessary use | Fixed. It holds the only port for the engine gas. The hold side's port moved into the hold |
+| Par was wrong by its own rule | Fixed. Fastest of eight 7:48, par 15:35 |
+| Too much pay for its length | Fixed. 11,000 marks and smaller jobs: about 1,400 a minute at the fastest, as Quiet Thunder |
+| Freed loaded pieces drift far and cost a long flight | Fixed in the order of work: tether them at once. The scripted player does the same |
+| Pieces jammed in the closed rear half of the hold | Fixed. One side plate of the hold is missing |
+| Clamps under the taken engine and on the desk could hardly be shot | Fixed. Moved to where they can be seen |
+| Dull small pieces | Cockpit has six sides instead of eight, three patches are gone |
+| The start faced the stern, away from the first job | Fixed. The shift starts ahead of the mouth, on tank 1's side |
+| All three jobs come without trying | Same as on the other ships. Losing nothing now asks for clean gas work at both ends |
+
+One scripted shift of the eight takes 17 minutes, because it chases a small loose piece that drifted far out. That is the script's flying.

@@ -101,7 +101,7 @@ impl Room {
 pub struct Lamp { pub pos: V3, pub dir: V3, pub col: V3, pub part: usize, pub at: V3, pub lo: V3, pub hi: V3 }
 
 /// Par for each ship, in seconds: double the fastest shift of the scripted player in `tests/play.rs`. Change these to retune the speed score.
-pub const PAR: [f32; 6] = [255.0, 605.0, 735.0, 850.0, 2350.0, 995.0];
+pub const PAR: [f32; 6] = [255.0, 605.0, 735.0, 850.0, 2350.0, 935.0];
 pub struct ShipInfo { pub name: &'static str, pub kind: &'static str, pub blurb: &'static str, pub warn: &'static str, pub worth: f32, pub tough: f32, /** Target time for a full speed score, in seconds. */ pub par: f32 }
 pub const SHIPS: [ShipInfo; 6] = [
     ShipInfo { name: "Mudlark", kind: "Harbour tug", blurb: "Pushes dead hulls into dock and lifts the heavy parts off them.", warn: "The crane legs are under load. Stand to one side when you free them.", worth: 1400.0, tough: 1.0, par: PAR[0] },
@@ -109,7 +109,7 @@ pub const SHIPS: [ShipInfo; 6] = [
     ShipInfo { name: "Tin Orchard", kind: "Greenhouse hauler", blurb: "Feeds dry stations. The trees ride along so the fruit arrives fresh.", warn: "The fuel carries its own oxygen, so it burns in a vacuum. Close the red valves, purge, then cut.", worth: 5600.0, tough: 2.1, par: PAR[2] },
     ShipInfo { name: "Quiet Thunder", kind: "Storm surveyor", blurb: "Reads the storms on gas giants, so fuel skimmers know where to fly.", warn: "Open the breaker, then wait. The coils hold their charge after the power is off.", worth: 9800.0, tough: 2.9, par: PAR[3] },
     ShipInfo { name: "Winter Assembly", kind: "Ember liner", blurb: "Carried passengers between stars for forty years on a single ember.", warn: "Air, fuel and power, plus an ember. Shut the feed, cool it, release it, then move fast.", worth: 19000.0, tough: 3.8, par: PAR[4] },
-    ShipInfo { name: "Borrowed Iron", kind: "Salvage ship", blurb: "Bites a dead hull, winches it in and burns it into pieces for its hold.", warn: "The gas has two sides. Shut tank 1 and the cross valve, then purge the front. The other two valves are behind loaded steel.", worth: 13000.0, tough: 3.8, par: PAR[5] },
+    ShipInfo { name: "Borrowed Iron", kind: "Salvage ship", blurb: "Bites a dead hull, winches it in and burns it into pieces for its hold.", warn: "Shut tank 1 and the cross valve, then purge the front. The other valves are behind loaded steel. The engines have gas of their own.", worth: 11000.0, tough: 3.8, par: PAR[5] },
 ];
 
 /// A bonus job: deliver `need` parts called `part` to the right bay. An empty name means lose nothing.
@@ -123,7 +123,7 @@ pub const JOBS: [[Job; 3]; 6] = [
     [job("Deliver the lemon trees", "Lemon tree", 2, 350), job("Deliver the fuel tanks", "Fuel tank", 3, 500), job("Lose nothing, salvage 75%", "", 1, 550)],
     [job("Deliver the storm coils", "Storm coil", 6, 900), job("Deliver the storm glass", "Storm glass", 3, 500), job("Lose nothing, salvage 75%", "", 1, 900)],
     [job("Deliver the ember", "Ember", 1, 2000), job("Deliver the liner engines", "Liner engine", 4, 1200), job("Lose nothing, salvage 75%", "", 1, 1800)],
-    [job("Deliver the gas tanks", "Gas tank", 3, 1100), job("Deliver the sorted scrap", "Sorted scrap", 3, 700), job("Lose nothing, salvage 75%", "", 1, 1300)],
+    [job("Deliver the gas tanks", "Gas tank", 4, 900), job("Deliver the sorted scrap", "Sorted scrap", 3, 600), job("Lose nothing, salvage 75%", "", 1, 1000)],
 ];
 
 pub struct Ship {

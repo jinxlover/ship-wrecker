@@ -10,9 +10,9 @@ type Cell = (i32, i32, i32);
 fn cell(p: V3) -> Cell { ((p.x / CELL).round() as i32, (p.y / CELL).round() as i32, (p.z / CELL).round() as i32) }
 fn spot(c: Cell) -> V3 { v(c.0 as f32 * CELL, c.1 as f32 * CELL, c.2 as f32 * CELL) }
 
-struct Bot { g: Game, secs: f32, skip: HashMap<usize, u32>, rng: Rng, why: Vec<String>, skip_gas: bool, dump: bool }
+struct Bot { g: Game, secs: f32, skip: HashMap<usize, u32>, rng: Rng, why: Vec<String>, skip_gas: bool, dump: bool, stern: bool }
 impl Bot {
-    fn new(s: usize) -> Bot { let mut g = Game::new(); g.save.ext.open = 62; g.save.up = [s.min(4) as u8; 6]; g.start(s); Bot { g, secs: 0.0, skip: HashMap::new(), rng: Rng(std::env::var("SEED").ok().and_then(|s| s.parse().ok()).unwrap_or(99)), why: vec![], skip_gas: false, dump: false } }
+    fn new(s: usize) -> Bot { let mut g = Game::new(); g.save.ext.open = 62; g.save.up = [s.min(4) as u8; 6]; g.start(s); Bot { g, secs: 0.0, skip: HashMap::new(), rng: Rng(std::env::var("SEED").ok().and_then(|s| s.parse().ok()).unwrap_or(99)), why: vec![], skip_gas: false, dump: false, stern: false } }
     fn over(&self) -> bool { self.g.phase != Phase::Play }
     fn step(&mut self) { self.g.step(); self.secs += DT; self.g.ev.clear(); for (m, k) in std::mem::take(&mut self.g.msgs) { if k == 2 { self.why.push(format!("{:.0}s {m}", self.secs)); } } }
     fn tap(&mut self, k: u32) { self.g.key(k, true); self.step(); self.g.key(k, false); }
@@ -186,10 +186,23 @@ impl Bot {
         let (v1, v2, v3) = (valve_of(g, "GAS 1"), valve_of(g, "GAS 2"), valve_of(g, "GAS 3"));
         let (cross, ports, arm, brace) = (named(g, "Cross valve")[0], self.all(Role::Purge), named(g, "Jaw arm")[0], named(g, "Stack brace")[0]);
         self.must(v1); self.must(cross); self.must(ports[0]); self.rest(4.0);
-        self.free(arm); self.must(v2);
-        self.free(brace); self.must(v3);
+        self.free(arm); self.fetch(arm); self.must(v2);
+        self.free(brace); self.fetch(brace); self.must(v3);
         self.must(ports[1]); self.rest(4.0);
+        self.stern = true;
     }
+    /// Tether a piece before it drifts out of reach.
+    fn fetch(&mut self, i: usize) { for _ in 0..3 { if self.over() || !self.g.parts[i].alive || self.g.tethers.iter().any(|t| matches!(t.a, End::Part(k, _) if self.g.parts[k].body == self.g.parts[i].body)) || !self.send() { return; } } }
+    /// The engines' own gas, left until the work reaches the stern.
+    fn stern_gas(&mut self) {
+        self.stern = false;
+        let (stay, v4, port) = (named(&self.g, "Engine stay")[0], valve_of(&self.g, "GAS 4"), *self.all(Role::Purge).last().unwrap());
+        self.free(stay); self.fetch(stay); self.must(v4); self.must(port); self.rest(4.0);
+    }
+    /// The blade would cut a full line, or a clamp that has to wait.
+    fn risky(&self) -> bool { live_on_line(&self.g) || self.g.marked.iter().any(|&k| self.aft(k)) }
+    /// A clamp at the stern of Borrowed Iron, or anything whose cutting would set the stern gas loose.
+    fn aft(&self, k: usize) -> bool { self.stern && self.g.jpos(k).z > 4.0 }
     /// Tether every loose piece in reach, nearest first.
     fn send(&mut self) -> bool {
         if self.g.tethers.len() >= self.g.tether_max() { return false; }
@@ -242,7 +255,7 @@ impl Bot {
         let ember = |g: &Game, k: usize| [g.joints[k].a, g.joints[k].b].iter().any(|&i| g.parts[i].role == Role::Ember);
         let holds = |g: &Game, k: usize| { let cradle = |i: usize| g.joints.iter().any(|j| j.alive && (j.a == i && g.parts[j.b].role == Role::Ember || j.b == i && g.parts[j.a].role == Role::Ember)); cradle(g.joints[k].a) || cradle(g.joints[k].b) };
         let pump = |g: &Game, k: usize| [g.joints[k].a, g.joints[k].b].iter().any(|&i| g.parts[i].role == Role::Coolant) && g.parts.iter().any(|p| p.alive && p.role == Role::Ember);
-        let mut list: Vec<(f32, usize)> = (0..self.g.joints.len()).filter(|&k| self.g.joints[k].alive && !(self.skip_gas && self.g.joints[k].line == Line::Fuel)).map(|k| ((self.g.jpos(k) - e).len() + 40.0 * *self.skip.get(&k).unwrap_or(&0) as f32 + if ember(&self.g, k) { 500.0 } else if pump(&self.g, k) || holds(&self.g, k) { 900.0 } else { 0.0 }, k)).collect();
+        let mut list: Vec<(f32, usize)> = (0..self.g.joints.len()).filter(|&k| self.g.joints[k].alive && !(self.skip_gas && self.g.joints[k].line == Line::Fuel) && !self.aft(k)).map(|k| ((self.g.jpos(k) - e).len() + 40.0 * *self.skip.get(&k).unwrap_or(&0) as f32 + if ember(&self.g, k) { 500.0 } else if pump(&self.g, k) || holds(&self.g, k) { 900.0 } else { 0.0 }, k)).collect();
         list.sort_by(|a, b| a.0.total_cmp(&b.0));
         for (_, k) in list.into_iter().take(6) {
             // cool it again right before letting it go
@@ -253,7 +266,8 @@ impl Bot {
             let Some(to) = to else { *self.skip.entry(k).or_default() += 1; continue };
             if !here && !self.go(to) { *self.skip.entry(k).or_default() += 1; continue; }
             self.look_at(to, |g| g.jpos(k));
-            for n in 0..90 { if self.skip_gas && n % 8 == 7 && live_on_line(&self.g) { self.tap(14); } if !self.g.joints[k].alive || self.over() { break; } let t = self.g.jpos(k); self.hold(to); self.turn(t); if !self.skip_gas || n % 8 == 7 && !live_on_line(&self.g) { self.g.key(7, true); } self.step(); self.g.key(7, false); }
+            let careful = self.skip_gas || self.stern;
+            for n in 0..90 { if careful && n % 8 == 7 && self.risky() { self.tap(14); } if !self.g.joints[k].alive || self.over() { break; } let t = self.g.jpos(k); self.hold(to); self.turn(t); if !careful || n % 8 == 7 && !self.risky() { self.g.key(7, true); } self.step(); self.g.key(7, false); }
             if !self.g.joints[k].alive { return true; }
             *self.skip.entry(k).or_default() += 1;
         }
@@ -264,6 +278,7 @@ impl Bot {
         let mut idle = 0;
         while !self.over() && self.secs < 3600.0 && idle < 60 {
             if self.send() || self.cut() { idle = 0; continue; }
+            if self.stern { self.stern_gas(); idle = 0; continue; }
             idle += 1;
             self.dump |= self.skip_gas && idle > 3; // nothing left but the gas system in one piece: into the bay that pays most for it
             // tethers in flight: wait a little, then free any that never arrive
