@@ -9,7 +9,7 @@ export class GL {
     if (!gl) throw new Error('This game needs WebGL 2. Try a current version of Chrome, Edge or Firefox, with hardware acceleration on.');
     if (!gl.getExtension('EXT_color_buffer_float') && !gl.getExtension('EXT_color_buffer_half_float')) throw new Error('This graphics driver cannot draw to high-range targets, which the game needs.');
     gl.getExtension('OES_texture_float_linear'); this.multi = gl.getExtension('WEBGL_multi_draw'); this.aniso = gl.getExtension('EXT_texture_filter_anisotropic'); this.timer = gl.getExtension('EXT_disjoint_timer_query_webgl2');
-    this.draws = 0; this.tris = 0; this.bytes = {}; this.unit = 0; this.empty = gl.createVertexArray(); this.programs = [];
+    this.draws = 0; this.tris = 0; this.bytes = {}; this.unit = 0; this.empty = gl.createVertexArray(); gl.vertexAttribI4i(7, 0, 0, 0, 0); this.programs = [];
   }
   program(name, vs, fs, defs = '') {
     const gl = this.gl, p = gl.createProgram(), sh = (t, src) => { const s = gl.createShader(t); gl.shaderSource(s, '#version 300 es\n' + defs + src); gl.compileShader(s); gl.attachShader(p, s); return s }; const a = sh(gl.VERTEX_SHADER, vs), b = sh(gl.FRAGMENT_SHADER, fs);

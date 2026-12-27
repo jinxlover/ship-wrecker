@@ -6,6 +6,7 @@ use crate::math::*;
 use crate::shape::*;
 
 mod burdock;
+pub mod giant;
 mod heron;
 mod linnet;
 mod mudlark;
@@ -452,6 +453,13 @@ impl Builder {
     }
 }
 
+/// The ship numbers that also have a giant version.
+pub const GIANTS: [usize; 1] = [4];
+pub fn build_big(which: usize) -> Ship {
+    let mut s = giant::pilgrimage(Builder::new(which));
+    crate::weld::fit(&mut s);
+    s
+}
 pub fn build(which: usize) -> Ship {
     let b = Builder::new(which);
     let mut s = match which { 0 => mudlark::build(b), 1 => heron::build(b), 2 => orchard::build(b), 3 => thunder::build(b), LINNET => linnet::build(b), BURDOCK => burdock::build(b), SHADE => shade::build(b), _ => winter::build(b) };

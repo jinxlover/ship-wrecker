@@ -34,7 +34,7 @@ fn the_grid_finds_what_a_full_walk_finds() {
                 if !plates.is_empty() { let i = plates[(r.f() * plates.len() as f32) as usize % plates.len()]; let (p, q) = g.pose(i); if let Some(c) = g.split_at(i, q.rot(Y), p) { g.cut_part(i, c); } }
             }
             for _ in 0..8 { g.suit = 100.0; g.step(); }
-            for _ in 0..24 {
+            for _ in 0..32 {
                 let (o, d) = (g.eye.lerp(ZERO, r.f()) + r.dir() * r.r(0.0, 9.0), r.dir());
                 let (a, w) = (g.cast(o, d, 70.0, false), walk(&g, o, d, 70.0));
                 assert!(a.hit == w.0 && (a.t - w.1).abs() < 1e-3 || (a.t - w.1).abs() < 1e-5, "{} round {round}: the grid met {:?} at {}, a full walk {:?} at {}", SHIPS[s].name, a.hit, a.t, w.0, w.1);

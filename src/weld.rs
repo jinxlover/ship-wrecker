@@ -217,6 +217,7 @@ impl Game {
         // a sliver tears by itself
         for r in j.runs() { if r.1 - r.0 < 0.24 { for i in 0..j.n as usize { let u = (i as f32 + 0.5) * cell - j.half.x; if u > r.0 && u < r.1 { j.left &= !(1 << i); } } } }
         if j.left == 0 { self.cut_joint(k); return; }
+        self.place_seam(k);
         self.joints[k].hot = 1.0;
         let at = self.seam_at(k, c);
         self.emit_k("weld", at, w, self.joints[k].kind as u8);

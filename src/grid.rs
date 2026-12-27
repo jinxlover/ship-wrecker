@@ -82,7 +82,9 @@ pub struct Grid {
     pub by: Vec<Vec<usize>>, pub links: Vec<Vec<usize>>,
     roles: Vec<Vec<usize>>,
     /// Bodies that drift, those of them that move this step, and parts and cut seams that still glow.
-    pub loose: Vec<usize>, pub awake: Vec<usize>, warm: Vec<usize>, warm_seams: Vec<usize>,
+    pub loose: Vec<usize>, pub awake: Vec<usize>, pub warm: Vec<usize>, pub warm_seams: Vec<usize>,
+    /// Parts and seams that a cut, a door or a loss has touched since the last picture.
+    pub moved: Vec<usize>, pub moved_seams: Vec<usize>,
 }
 impl Grid {
     pub fn of(&self, r: Role) -> &[usize] { self.roles.get(r as usize).map_or(&[], |v| v) }
@@ -137,11 +139,13 @@ impl Game {
         let p = &self.parts[i];
         let at = (p.alive && self.bodies[p.body].fixed).then(|| part_box(p));
         self.grid.parts.put(i, at);
+        if self.big { self.grid.moved.push(i); }
     }
     pub(crate) fn place_seam(&mut self, k: usize) {
         let j = &self.joints[k];
         let at = (j.alive && self.bodies[self.parts[j.a].body].fixed).then(|| seam_box(j));
         self.grid.seams.put(k, at);
+        if self.big { self.grid.moved_seams.push(k); }
     }
     /// Seams have been handed from one part to others: sort out which now belongs to which.
     pub(crate) fn relink(&mut self, from: usize, to: &[usize]) {

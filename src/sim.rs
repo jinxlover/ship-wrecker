@@ -94,6 +94,8 @@ pub struct Game {
     pub ev: Vec<Ev>, pub msgs: Vec<(String, u8)>, pub rng: Rng, pub jobs: [u32; 3], pub tut: u8, pub has: [bool; 4], pub dirty: Vec<usize>, pub changed: u32, frame: u32, scratch: Vec<V3>,
     /// Where everything is, and whether this is a giant ship, where far things may rest.
     pub grid: Grid, pub big: bool,
+    /// The player asked for the giant version where a ship has one.
+    pub giant: bool, pub loads: u32,
 }
 
 impl Game {
@@ -110,7 +112,7 @@ impl Game {
             eye: ZERO, vel: ZERO, view: QI, roll: 0.0, thrust: 0.0, pushing: ZERO, input: Input::default(), suit: 100.0, hurt: 0.0, shake: 0.0, why: "",
             aim: NOAIM, cuts: vec![], shot: Shot::default(), reload: 0.0, turned: false, marked: vec![], scan: false, tool: 0.0,
             grab: None, tethers: vec![], pending: None, intake: vec![],
-            total: 1.0, paid: 0.0, lost: 0.0, burned: 0.0, focus: None, fee: 0, old_open: 0, old_score: 0, clock: 0.0, slips: vec![], towed: "", ev: vec![], msgs: vec![], rng: Rng(0x1234567), jobs: [0; 3], tut: 0, has: [false; 4], dirty: vec![], changed: 0, frame: 0, scratch: vec![], grid: Grid::default(), big: false,
+            total: 1.0, paid: 0.0, lost: 0.0, burned: 0.0, focus: None, fee: 0, old_open: 0, old_score: 0, clock: 0.0, slips: vec![], towed: "", ev: vec![], msgs: vec![], rng: Rng(0x1234567), jobs: [0; 3], tut: 0, has: [false; 4], dirty: vec![], changed: 0, frame: 0, scratch: vec![], grid: Grid::default(), big: false, giant: false, loads: 0,
         };
         g.load_ship(0);
         g
@@ -167,7 +169,8 @@ impl Game {
     fn beep(&mut self, name: &'static str) { let p = self.eye; self.emit(name, p, 1.0); }
 
     pub fn load_ship(&mut self, i: usize) {
-        self.take_ship(i, build(i));
+        self.big = self.giant && GIANTS.contains(&i);
+        self.take_ship(i, if self.big { build_big(i) } else { build(i) });
     }
     /// Put a finished ship in the yard.
     pub fn take_ship(&mut self, i: usize, s: Ship) {
@@ -177,7 +180,8 @@ impl Game {
             BayBox { pos: v(s.wide + 17.0, 1.0, 0.0), dir: v(-1.0, 0.0, 0.0) },
             BayBox { pos: v(0.0, -1.0, s.rear + 23.0), dir: v(0.0, 0.0, -1.0) },
         ];
-
+        // a giant is far longer than a tether: its bays stand beside the stretch being worked
+        if self.big { for (b, z) in self.bays.iter_mut().zip([33.0, 21.0, 45.0]) { *b = BayBox { pos: v(if b.dir.x > 0.0 { -1.0 } else { 1.0 } * (s.wide + 17.0), 1.0, z), dir: if b.dir.x > 0.0 { v(1.0, 0.0, 0.0) } else { v(-1.0, 0.0, 0.0) } }; } }
         self.total = s.parts.iter().map(|p| p.value).sum();
         let radius = s.parts.iter().map(|p| p.pos.len() + p.radius).fold(0.0, f32::max);
         self.bodies = vec![Body { pos: ZERO, rot: QI, vel: ZERO, w: ZERO, mass: 1e9, inertia: 1e9, radius, fixed: true, alive: true }];
@@ -202,6 +206,7 @@ impl Game {
         self.grab = None; self.tethers.clear(); self.pending = None; self.intake.clear(); self.cuts.clear(); self.marked.clear(); self.drip.clear(); self.dry.clear(); self.reload = 0.0; self.shot.age = 99.0; self.scan = false; self.tool = 0.0;
         self.aim = NOAIM; self.dirty.clear(); self.changed += 1;
         self.input = Input::default(); self.hurt = 0.0; self.shake = 0.0; self.suit = 100.0;
+        self.loads += 1;
         self.file_ship();
         self.build_yard();
         self.nets();

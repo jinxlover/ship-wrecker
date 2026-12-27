@@ -46,17 +46,24 @@ export const envF = HEAD + SKY + `in vec2 q;uniform vec4 X,Y,Z;out vec4 o;void m
 
 // ---- models ----
 // a weld is one unit half tube, drawn as long as its joint and never thinner than a line on the screen; it casts no shadow
-const VIN = `layout(location=0)in vec3 aP;layout(location=1)in vec4 aN;layout(location=2)in vec2 aU;layout(location=3)in vec4 aE;layout(location=4)in vec4 aI;layout(location=5)in vec4 aT;layout(location=6)in uint aId;\n`;
+const VIN = `layout(location=0)in vec3 aP;layout(location=1)in vec4 aN;layout(location=2)in vec2 aU;layout(location=3)in vec4 aE;layout(location=4)in vec4 aI;layout(location=5)in vec4 aT;layout(location=6)in uint aId;layout(location=7)in int aAt;\n`;
 export const modelV = HEAD + ENT + VIN + `uniform mat4 vp;out vec3 vW,vN,vL,vT;out vec2 vU;out vec4 vE;flat out vec4 vI;flat out int vId;
-void main(){int e=int(aId)+gl_InstanceID;vec4 q=T(e,0),p=T(e,1);vId=e;vL=aP;vec3 a=aP;if(T(e,9).w>.5){vec3 h=T(e,3).xyz;float r=clamp((vp*vec4(p.xyz,1.)).w*.0016,.007,.03);if(T(e,6).y<.5)r=.012;a=vec3(aP.x*h.x,h.y+aP.y*r,aP.z*r);}vW=p.xyz+rot(q,a);vN=rot(q,aN.xyz);vU=aU;vE=aE;vI=aI;vT=aT.rgb*aT.rgb;gl_Position=p.w>.5?vp*vec4(vW,1.):vec4(2.,2.,2.,1.);}`;
-export const depthV = HEAD + ENT + VIN + `uniform mat4 vp;void main(){int e=int(aId)+gl_InstanceID;vec4 q=T(e,0),p=T(e,1);gl_Position=p.w>.5&&T(e,9).w<.5?vp*vec4(p.xyz+rot(q,aP),1.):vec4(2.,2.,2.,1.);}`;
+void main(){int e=int(aId)+gl_InstanceID+aAt;vec4 q=T(e,0),p=T(e,1);vId=e;vL=aP;vec3 a=aP;if(T(e,9).w>.5){vec3 h=T(e,3).xyz;float r=clamp((vp*vec4(p.xyz,1.)).w*.0016,.007,.03);if(T(e,6).y<.5)r=.012;a=vec3(aP.x*h.x,h.y+aP.y*r,aP.z*r);}vW=p.xyz+rot(q,a);vN=rot(q,aN.xyz);vU=aU;vE=aE;vI=aI;vT=aT.rgb*aT.rgb;gl_Position=p.w>.5?vp*vec4(vW,1.):vec4(2.,2.,2.,1.);}`;
+export const depthV = HEAD + ENT + VIN + `uniform mat4 vp;void main(){int e=int(aId)+gl_InstanceID+aAt;vec4 q=T(e,0),p=T(e,1);gl_Position=p.w>.5&&T(e,9).w<.5?vp*vec4(p.xyz+rot(q,aP),1.):vec4(2.,2.,2.,1.);}`;
 export const depthF = `precision highp float;void main(){}`;
-export const preV = HEAD + ENT + VIN + `uniform mat4 vp;uniform mat4 view;out vec3 vN;out float vZ;void main(){int e=int(aId)+gl_InstanceID;vec4 q=T(e,0),p=T(e,1);vec3 w=p.xyz+rot(q,aP);vN=mat3(view)*rot(q,aN.xyz);vZ=-(view*vec4(w,1.)).z;gl_Position=p.w>.5&&T(e,9).w<.5?vp*vec4(w,1.):vec4(2.,2.,2.,1.);}`;
+export const preV = HEAD + ENT + VIN + `uniform mat4 vp;uniform mat4 view;out vec3 vN;out float vZ;void main(){int e=int(aId)+gl_InstanceID+aAt;vec4 q=T(e,0),p=T(e,1);vec3 w=p.xyz+rot(q,aP);vN=mat3(view)*rot(q,aN.xyz);vZ=-(view*vec4(w,1.)).z;gl_Position=p.w>.5&&T(e,9).w<.5?vp*vec4(w,1.):vec4(2.,2.,2.,1.);}`;
+/** The box around a block of a giant, drawn only to ask whether it would show. */
+export const boxV = HEAD + `layout(location=0)in vec3 aP;uniform mat4 vp;uniform vec3 lo,hi;void main(){gl_Position=vp*vec4(mix(lo,hi,aP),1.);}`;
+export const boxF = `precision mediump float;out vec4 o;void main(){o=vec4(1);}`;
 export const preF = `precision highp float;in vec3 vN;in float vZ;out vec4 o;void main(){vec3 n=normalize(gl_FrontFacing?vN:-vN);o=vec4(n,vZ);}`;
 
 const LIGHT = `
 uniform vec3 eye;uniform mat4 sm[3];uniform vec3 smt;uniform sampler2DArrayShadow sunMap;uniform mat4 lampM;uniform sampler2DShadow lampMap;uniform vec3 lampP,lampD;uniform vec4 lampC;
-uniform sampler3D volA,volB;uniform vec3 volLo,volInv;uniform vec3 volCell;uniform samplerCube env;uniform vec4 lp[NL],lc[NL],ld[NL],lo[NL],hi[NL];uniform int ln;
+uniform sampler3D volA,volB;uniform vec3 volLo,volInv;uniform vec3 volCell;
+#ifdef BIG
+uniform sampler3D farA,farB;uniform vec3 farLo,farInv,farCell;
+#endif
+uniform samplerCube env;uniform vec4 lp[NL],lc[NL],ld[NL],lo[NL],hi[NL];uniform int ln;
 float pcf(vec3 c,float l){vec2 s=c.xy*2048.*SMS+.5,b=floor(s),f=s-b;vec2 u=1./vec2(2048.*SMS);b=(b-.5)*u;float r=0.;
 #if QUAL>1
  vec2 w0=4.-3.*f,w1=vec2(7.),w2=1.+3.*f,o0=(3.-2.*f)/w0-2.,o1=(3.+f)/w1,o2=f/w2+2.;
@@ -161,8 +168,13 @@ void main(){
  vec3 nd=fwidth(N);ro=sqrt(sat(ro*ro+min(dot(nd,nd)*.35,.2)));ro=max(ro,.06);
  al=max(al,vec3(.004));vec3 f0=mix(vec3(.04),al,me);al*=1.-me;float nv=abs(dot(N,V));cav*=mix(.55,1.,bao);
  // indirect light: how much sky this spot sees, and what bounces
+#ifdef BIG
+ // near the player the fine volume, further off the coarse one
+ float vis=1.;vec3 bent=N,bou=vec3(.012,.012,.013);if(viewmodel<.5){vec3 vc=(vW+G*volCell.x*.95-volLo)*volInv,fc=(vW+G*farCell.x*.6-farLo)*farInv;vec3 ed=min(vc,1.-vc),fd=min(fc,1.-fc);float k=smoothstep(0.,.12,min(ed.x,min(ed.y,ed.z))),inside=max(k,smoothstep(0.,.03,min(fd.x,min(fd.y,fd.z))));vec4 a=mix(texture(farA,fc),texture(volA,vc),k),b=mix(texture(farB,fc),texture(volB,vc),k);if(a.a>.04){vec3 q=a.rgb/a.a;vec3 bn=(b.rgb/a.a)*2.-1.;float s=sat(b.a/a.a);vis=mix(1.,s,inside);bent=normalize(mix(N,bn,.55*inside)+1e-4);bou=mix(bou,q*q*2.,inside);}else vis=mix(1.,.15,inside);}
+#else
  vec3 vc=(vW+G*volCell.x*.95-volLo)*volInv;float vis=1.;vec3 bent=N,bou=vec3(.012,.012,.013);vec3 ed=min(vc,1.-vc);float inside=smoothstep(0.,.03,min(ed.x,min(ed.y,ed.z)));if(inside>0.&&viewmodel<.5){vec4 a=texture(volA,vc),b=texture(volB,vc);if(a.a>.04){vec3 q=a.rgb/a.a;vec3 bn=(b.rgb/a.a)*2.-1.;float s=sat(b.a/a.a);vis=mix(1.,s,inside);bent=normalize(mix(N,bn,.55*inside)+1e-4);bou=mix(bou,q*q*2.,inside);}else{vis=mix(1.,.15,inside);}}
- else if(viewmodel>.5){vec3 c=(eye-volLo)*volInv;if(all(greaterThan(c,vec3(0)))&&all(lessThan(c,vec3(1)))){vec4 a=texture(volA,c),b=texture(volB,c);if(a.a>.04){vis=sat(b.a/a.a);vec3 q=a.rgb/a.a;bou=q*q*2.;}}}
+#endif
+ if(viewmodel>.5){vec3 c=(eye-volLo)*volInv;if(all(greaterThan(c,vec3(0)))&&all(lessThan(c,vec3(1)))){vec4 a=texture(volA,c),b=texture(volB,c);if(a.a>.04){vis=sat(b.a/a.a);vec3 q=a.rgb/a.a;bou=q*q*2.;}}}
  float ao=1.;
 #if QUAL>0
  if(viewmodel<.5){vec2 g=gl_FragCoord.xy*aoS;float vz=-(view*vec4(vW,1.)).z;vec2 ts=vec2(textureSize(aoT,0));vec2 q=g*ts-.5,f=fract(q);ivec2 i=ivec2(floor(q));float s=0.,w=1e-4;for(int k=0;k<4;k++){ivec2 d=ivec2(k&1,k>>1);vec2 t=texelFetch(aoT,clamp(i+d,ivec2(0),ivec2(ts)-1),0).rg;float b=(d.x==1?f.x:1.-f.x)*(d.y==1?f.y:1.-f.y)+.001;b*=1./(1.+60.*abs(t.g-vz)/vz);s+=t.r*b;w+=b;}ao=s/w;}

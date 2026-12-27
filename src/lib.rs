@@ -15,12 +15,12 @@ use sim::*;
 use std::cell::RefCell;
 use std::fmt::Write;
 
-struct App { g: Game, f: render::Frame, vol: light::Volume, cam: [f32; 16], json: String, inbuf: Vec<u8> }
+struct App { g: Game, f: render::Frame, vol: light::Volume, far: light::Volume, cam: [f32; 16], json: String, inbuf: Vec<u8> }
 thread_local!(static APP: RefCell<Option<App>> = const { RefCell::new(None) });
 fn with<R>(f: impl FnOnce(&mut App) -> R) -> R { APP.with(|a| f(a.borrow_mut().as_mut().expect("init first"))) }
 
 #[no_mangle] pub extern "C" fn init() {
-    let app = App { g: Game::new(), f: Default::default(), vol: Default::default(), cam: [0.0; 16], json: String::new(), inbuf: vec![0; SAVE_ROOM] };
+    let app = App { g: Game::new(), f: Default::default(), vol: Default::default(), far: Default::default(), cam: [0.0; 16], json: String::new(), inbuf: vec![0; SAVE_ROOM] };
     APP.with(|a| *a.borrow_mut() = Some(app));
 }
 #[no_mangle] pub extern "C" fn in_ptr() -> *const u8 { with(|a| a.inbuf.as_ptr()) }
@@ -84,23 +84,36 @@ pub fn apply_save(g: &mut Game, s: &str) {
 #[no_mangle] pub extern "C" fn buy(i: usize) -> u32 { with(|a| a.g.buy(i) as u32) }
 #[no_mangle] pub extern "C" fn ents_ptr() -> *const f32 { with(|a| a.f.ents.as_ptr()) }
 #[no_mangle] pub extern "C" fn ents_len() -> usize { with(|a| a.f.ents.len()) }
+/// Which entities were written this frame, on a giant ship. Nothing means all of them.
+#[no_mangle] pub extern "C" fn touched_ptr() -> *const u32 { with(|a| a.f.touched.as_ptr()) }
+/// How many entities were written since the last look; -1 for all of them.
+#[no_mangle] pub extern "C" fn touched_len() -> i32 { with(|a| if a.f.whole { -1 } else { a.f.touched.len() as i32 }) }
+/// The page has taken them.
+#[no_mangle] pub extern "C" fn touched_done() { with(|a| { a.f.whole = false; a.f.touched.clear(); }) }
 #[no_mangle] pub extern "C" fn cuts_ptr() -> *const f32 { with(|a| a.f.cuts.as_ptr()) }
 #[no_mangle] pub extern "C" fn lamps_ptr() -> *const f32 { with(|a| a.f.lamps.as_ptr()) }
 #[no_mangle] pub extern "C" fn lamps_len() -> usize { with(|a| a.f.lamps.len()) }
-#[no_mangle] pub extern "C" fn vol_ptr(k: usize) -> *const u8 { with(|a| if k == 0 { a.vol.a.as_ptr() } else { a.vol.b.as_ptr() }) }
+#[no_mangle] pub extern "C" fn vol_ptr(k: usize) -> *const u8 { with(|a| [&a.vol.a, &a.vol.b, &a.far.a, &a.far.b][k].as_ptr()) }
 #[no_mangle] pub extern "C" fn vol_version() -> u32 { with(|a| a.vol.version) }
+#[no_mangle] pub extern "C" fn far_version() -> u32 { with(|a| a.far.version) }
+/// The corner of the light volume, which moves on a giant.
+#[no_mangle] pub extern "C" fn vol_lo() -> *const math::V3 { with(|a| &a.vol.lo as *const _) }
+/// Ask for the giant version of a ship that has one, from the next load on.
+#[no_mangle] pub extern "C" fn set_giant(on: u32) { with(|a| a.g.giant = on != 0) }
 #[no_mangle] pub extern "C" fn cam_ptr() -> *const f32 { with(|a| a.cam.as_ptr()) }
 #[no_mangle] pub extern "C" fn json_ptr() -> *const u8 { with(|a| a.json.as_ptr()) }
 #[no_mangle] pub extern "C" fn json_len() -> usize { with(|a| a.json.len()) }
 #[no_mangle] pub extern "C" fn tick(dt: f32, paused: u32) {
     with(|a| {
         if paused == 0 { a.g.tick(dt); }
+        if a.g.big { a.far.tick(&a.g, 1); a.vol.follow(&a.g, &a.far); }
         a.vol.tick(&a.g, 1);
         a.f.draw(&a.g);
         let g = &mut a.g;
+        g.grid.moved.clear(); g.grid.moved_seams.clear();
         a.cam = if g.phase == Phase::Menu {
             let t = g.time * 0.05 + match g.which { ships::BURDOCK => 2.65, ships::SHADE => -0.75, _ => 0.85 };
-            let d = 7.0 + (g.bays[2].pos.z - 23.0) * 1.5;
+            let d = if g.big { 150.0 } else { 7.0 + (g.bays[2].pos.z - 23.0) * 1.5 };
             let e = math::v(t.sin() * d, d * (0.2 + 0.06 * (g.time * 0.07).sin()), t.cos() * d);
             let f = (math::v(0.0, 0.8, 0.0) - e).norm();
             [e.x, e.y, e.z, f.x, f.y, f.z, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
@@ -117,6 +130,7 @@ pub fn apply_save(g: &mut Game, s: &str) {
 #[no_mangle] pub extern "C" fn ship_json() {
     with(|a| {
         a.vol.reset(&a.g);
+        if a.g.big { a.far.reset_far(&a.g); }
         a.g.dirty.clear();
         let (g, s) = (&a.g, &mut a.json);
         s.clear();
@@ -126,6 +140,12 @@ pub fn apply_save(g: &mut Game, s: &str) {
         for (i, j) in g.joints.iter().enumerate() { let _ = write!(s, "{}[{},{},{},{:.3},{:.3},{:.3}]", if i > 0 { "," } else { "" }, j.kind as i32, j.line as i32, j.seal as i32, j.half.x, j.half.y, j.half.z); }
         let v = &a.vol;
         let _ = write!(s, "],\"vol\":{{\"dim\":{:?},\"lo\":[{},{},{}],\"cell\":{}}}", v.dim, v.lo.x, v.lo.y, v.lo.z, v.cell);
+        if g.big {
+            let v = &a.far;
+            let _ = write!(s, ",\"big\":true,\"far\":{{\"dim\":{:?},\"lo\":[{},{},{}],\"cell\":{}}},\"sections\":[", v.dim, v.lo.x, v.lo.y, v.lo.z, v.cell);
+            for (i, x) in g.sections.iter().enumerate() { let _ = write!(s, "{}[{:?},{:.1},{:.1}]", if i > 0 { "," } else { "" }, x.name, x.lo.z, x.hi.z); }
+            s.push(']');
+        }
         let _ = write!(s, ",\"radius\":{:.2},\"bays\":[", g.bodies[0].radius);
         for (i, b) in g.bays.iter().enumerate() { let _ = write!(s, "{}[{:.3},{:.3},{:.3},{},{},{}]", if i > 0 { "," } else { "" }, b.pos.x, b.pos.y, b.pos.z, b.dir.x, b.dir.y, b.dir.z); }
         s.push(']');
@@ -137,8 +157,8 @@ pub fn apply_save(g: &mut Game, s: &str) {
 #[no_mangle] pub extern "C" fn part_json(i: usize) { with(|a| { a.json.clear(); if i < a.g.parts.len() { part(&a.g, i, &mut a.json); } else { a.json.push_str("null"); } }) }
 fn part(g: &Game, i: usize, s: &mut String) {
     let p = &g.parts[i];
-    let _ = write!(s, "{{\"name\":{:?},\"label\":{:?},\"style\":{},\"mat\":{},\"role\":{},\"bay\":{},\"src\":{},\"burnt\":{},\"tint\":[{:.4},{:.4},{:.4}],\"load\":{},\"on\":{},\"half\":[{:.3},{:.3},{:.3}],\"tex\":[{:.3},{:.3},{:.3}],\"param\":[{},{},{},{}],\"pos\":[{:.3},{:.3},{:.3}],\"rot\":[{:.5},{:.5},{:.5},{:.5}],\"prims\":[",
-        p.name, p.label, p.style as i32, p.mat as i32, p.role as i32, p.bay as i32, p.src, p.burnt.iter().enumerate().fold(0, |a, (k, &b)| a | ((b as u32) << k)), p.tint.x, p.tint.y, p.tint.z, p.load, p.on, p.half.x, p.half.y, p.half.z, p.tex.x, p.tex.y, p.tex.z, p.param[0], p.param[1], p.param[2], p.param[3],
+    let _ = write!(s, "{{\"name\":{:?},\"label\":{:?},\"style\":{},\"mat\":{},\"role\":{},\"bay\":{},\"src\":{},\"sec\":{},\"burnt\":{},\"tint\":[{:.4},{:.4},{:.4}],\"load\":{},\"on\":{},\"half\":[{:.3},{:.3},{:.3}],\"tex\":[{:.3},{:.3},{:.3}],\"param\":[{},{},{},{}],\"pos\":[{:.3},{:.3},{:.3}],\"rot\":[{:.5},{:.5},{:.5},{:.5}],\"prims\":[",
+        p.name, p.label, p.style as i32, p.mat as i32, p.role as i32, p.bay as i32, p.src, p.sec, p.burnt.iter().enumerate().fold(0, |a, (k, &b)| a | ((b as u32) << k)), p.tint.x, p.tint.y, p.tint.z, p.load, p.on, p.half.x, p.half.y, p.half.z, p.tex.x, p.tex.y, p.tex.z, p.param[0], p.param[1], p.param[2], p.param[3],
         p.pos.x, p.pos.y, p.pos.z, p.rot.x, p.rot.y, p.rot.z, p.rot.w);
     for (k, q) in p.prims.iter().enumerate() {
         let (f, e) = match q.form { shape::Form::Box => (0, [0.0; 4]), shape::Form::Plate(e) => (1, e), shape::Form::Cone(a, b) => (2, [a, b, 0.0, 0.0]), shape::Form::Ball => (3, [0.0; 4]) };
