@@ -214,3 +214,20 @@ fn free(g: &mut Game, i: usize) { let js: Vec<usize> = (0..g.joints.len()).filte
     for k in 0..g.joints.len() { if g.joints[k].line == Line::Power { g.cut_joint(k); } }
     assert_eq!(slips(&g, "Cut live power"), 0);
 }
+/// Saves from before this ship load whole, are written back letter for letter, and leave it shut.
+#[test] fn old_saves_are_untouched_and_new_ones_come_back() {
+    use ship_wrecker::{apply_ext, apply_save, save_ext, save_text};
+    let (a, b) = ("1234,1,2,3,4,0,1,100,90,80,70,60", "1,7,12000,1,3,7,0,2,5,900,0,1000,0,12,31");
+    let mut g = Game::new();
+    apply_save(&mut g, a); apply_ext(&mut g, b);
+    assert_eq!((save_text(&g).as_str(), save_ext(&g).as_str()), (a, b));
+    assert!(g.save.ext.open & 32 == 0 && g.save.best[4] == 60);
+    g.save.ext.open |= 32; g.save.ext.orders[5] = 5; g.save.ext.score[5] = 871; g.save.best[5] = 97;
+    let (x, y) = (save_text(&g), save_ext(&g));
+    let mut h = Game::new();
+    apply_save(&mut h, &x); apply_ext(&mut h, &y);
+    assert_eq!((h.save.ext.open, h.save.ext.orders, h.save.ext.score, h.save.best), (g.save.ext.open, g.save.ext.orders, g.save.ext.score, g.save.best));
+    // an older build reads the first part and ignores the rest
+    assert!(y.starts_with("1,7,12000,1,3,7,0,2,5,900,0,1000,0,12,63"));
+    assert_eq!(x.split(',').count(), 12);
+}
