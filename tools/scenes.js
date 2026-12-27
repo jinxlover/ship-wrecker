@@ -13,3 +13,7 @@ T.find = (P, r, ok, up = 0) => { for (let i = 0; i < 260; i++) { const y = 1 - 2
 T.shoot = (n = 1) => { for (let i = 0; i < n; i++) { T.key(7); T.play(1); T.key(7, 0); if (i < n - 1) T.play(24) } };
 /** Where a part really is, by name. (`T.pos` reads the first texel, which holds the rotation, so it is only good near the middle of the yard.) */
 T.at = (n, k = 0) => { const a = SW.ship.parts.map((p, i) => p.name === n ? i : -1).filter(i => i >= 0), o = (SW.ship.joints.length * 2 + a[k]) * 56 + 4; return [...new Float32Array(SW.X.memory.buffer, SW.X.ents_ptr(), SW.X.ents_len()).slice(o, o + 3)] };
+/** Where a seam really is. */
+T.seamAt = k => { const o = k * 2 * 56 + 4; return [...new Float32Array(SW.X.memory.buffer, SW.X.ents_ptr(), SW.X.ents_len()).slice(o, o + 3)] };
+/** Shoot every seam of the parts called `n` within `r` metres of a point, from wherever each can be seen. */
+T.free = (n, P, r, up = 0) => { for (let k = 0; k < SW.ship.joints.length; k++) { const Q = T.seamAt(k); if (Math.hypot(...Q.map((x, i) => x - P[i])) > r) continue; if (T.find(Q, 2.2, s => s.aim && s.aim.kind === 'seam' && s.aim.name.includes(n), up)) { T.shoot(); T.play(12) } } };

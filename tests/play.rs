@@ -197,6 +197,19 @@ impl Bot {
     }
     fn rest(&mut self, secs: f32) { let e = self.g.eye; for _ in 0..(secs * 60.0) as i32 { self.hold(e); self.step(); if self.over() { return; } } }
     fn all(&self, r: Role) -> Vec<usize> { (0..self.g.parts.len()).filter(|&i| self.g.parts[i].alive && self.g.parts[i].role == r).collect() }
+    /// Nothing but its own ship can be seen from around it: something has to come off first.
+    fn buried(&mut self, i: usize) -> bool {
+        let t = self.g.world(i, self.g.parts[i].prims[0].pos);
+        self.stand(t, |_, a| a.hit == Hit::Part(i), 1.2, 4.5).is_none()
+    }
+    /// A bottle that was out of reach at the start is bled as soon as the way to it is open.
+    fn bleed(&mut self) -> bool {
+        for i in self.all(Role::Bottle) {
+            if self.g.parts[i].on || self.g.parts[i].content <= 0.02 || self.g.machine_use(i).is_none() || self.buried(i) { continue; }
+            if self.switch(i) { if std::env::var("TALK").is_ok() { println!("  {} bled at {:.0} s, {}% done", self.g.parts[i].name, self.secs, self.g.pct()); } self.rest(6.0); return true; }
+        }
+        false
+    }
     fn make_safe(&mut self) {
         // bow to stern, one machine opening the way to the next
         if !self.g.machines.is_empty() {
@@ -206,7 +219,7 @@ impl Bot {
                 let (mut n, from) = (0, self.secs); while self.g.machines[m].run != Run::Pinned && n < 6 && !self.over() { self.pin(m); n += 1; } if self.g.machines[m].run != Run::Pinned { self.why.push(format!("never pinned the {}", self.g.machines[m].plan.name)); }
                 if std::env::var("TALK").is_ok() { println!("  {} in {:.0} s, {n} tries, at {:.0} s", self.g.machines[m].plan.name, self.secs - from, self.secs); }
             }
-            for i in self.all(Role::Bottle) { let mut n = 0; while !self.g.parts[i].on && n < 5 && !self.over() { self.switch(i); n += 1; } if !self.g.parts[i].on { self.why.push(format!("never bled the {}: {:?}", self.g.parts[i].name, self.g.msgs.last())); } }
+            for i in self.all(Role::Bottle) { if !self.g.joints.iter().any(|j| j.alive && j.line == Line::Gas && (j.a == i || j.b == i)) || self.buried(i) { continue; } let mut n = 0; while !self.g.parts[i].on && n < 5 && !self.over() { self.switch(i); n += 1; } if !self.g.parts[i].on { self.why.push(format!("never bled the {}: {:?}", self.g.parts[i].name, self.g.msgs.last())); } }
             self.rest(1.0);
         }
         for (r, wait) in [(Role::FuelValve, 0.2), (Role::Purge, 4.0), (Role::Breaker, DRAIN + 1.0), (Role::Feed, 0.2), (Role::AirValve, 0.2), (Role::Coolant, 13.0)] {
@@ -261,7 +274,9 @@ impl Bot {
         let ember = |g: &Game, k: usize| [g.joints[k].a, g.joints[k].b].iter().any(|&i| g.parts[i].role == Role::Ember);
         let holds = |g: &Game, k: usize| { let cradle = |i: usize| g.joints.iter().any(|j| j.alive && (j.a == i && g.parts[j.b].role == Role::Ember || j.b == i && g.parts[j.a].role == Role::Ember)); cradle(g.joints[k].a) || cradle(g.joints[k].b) };
         let pump = |g: &Game, k: usize| [g.joints[k].a, g.joints[k].b].iter().any(|&i| g.parts[i].role == Role::Coolant) && g.parts.iter().any(|p| p.alive && p.role == Role::Ember);
-        let mut list: Vec<(f32, usize)> = (0..self.g.joints.len()).filter(|&k| self.g.joints[k].alive).map(|k| ((self.g.jpos(k) - e).len() + 40.0 * *self.skip.get(&k).unwrap_or(&0) as f32 + if ember(&self.g, k) { 500.0 } else if pump(&self.g, k) || holds(&self.g, k) { 900.0 } else { 0.0 }, k)).collect();
+        let hot = (0..self.g.machines.len()).any(|m| !self.g.dead(m)) || self.all(Role::Bottle).iter().any(|&i| self.g.parts[i].content > 0.02);
+        let mut still = 0;
+        let mut list: Vec<(f32, usize)> = (0..self.g.joints.len()).filter(|&k| self.g.joints[k].alive && !(hot && self.g.machine_risk(&[k]).is_some())).map(|k| ((self.g.jpos(k) - e).len() + 40.0 * *self.skip.get(&k).unwrap_or(&0) as f32 + if ember(&self.g, k) { 500.0 } else if pump(&self.g, k) || holds(&self.g, k) { 900.0 } else { 0.0 }, k)).collect();
         list.sort_by(|a, b| a.0.total_cmp(&b.0));
         for (_, k) in list.into_iter().take(6) {
             // cool it again right before letting it go
@@ -272,7 +287,7 @@ impl Bot {
             let Some(to) = to else { *self.skip.entry(k).or_default() += 1; continue };
             if !here && !self.go(to) { *self.skip.entry(k).or_default() += 1; continue; }
             self.look_at(to, |g| g.jpos(k));
-            for _ in 0..90 { if !self.g.joints[k].alive || self.over() { break; } let t = self.g.jpos(k); self.hold(to); self.turn(t); self.g.key(7, true); self.step(); self.g.key(7, false); }
+            for _ in 0..90 { if !self.g.joints[k].alive || self.over() { break; } let t = self.g.jpos(k); self.hold(to); let on = self.turn(t); let aimed = self.g.cast(self.g.eye, self.g.fwd(), 20.0, false).part; if hot && (self.g.machine_risk(&self.g.marked).is_some() || aimed.is_some_and(|i| self.g.machine_state(i) > 0 || self.g.carries(i).is_some())) { if on { self.tap(14); } still = 0; self.step(); continue; } still = if on { still + 1 } else { 0 }; if hot && still < 6 { self.step(); continue; } self.g.key(7, true); self.step(); self.g.key(7, false); }
             if !self.g.joints[k].alive { return true; }
             *self.skip.entry(k).or_default() += 1;
         }
@@ -283,7 +298,7 @@ impl Bot {
         let mut idle = 0;
         while !self.over() && self.secs < 3600.0 && idle < 60 {
            
-            if self.send() || self.cut() { idle = 0; continue; }
+            if self.send() || self.bleed() || self.cut() { idle = 0; continue; }
             idle += 1;
             // tethers in flight: wait a little, then free any that never arrive
             self.rest(1.5);
