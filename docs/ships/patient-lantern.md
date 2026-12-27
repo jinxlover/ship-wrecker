@@ -29,14 +29,24 @@ Searched 2026-12-27 with a general web search. This shows only what those search
 | "Pellow Lights Trust" | none (not used: a real surname) | Positive Lights Trust, Leading Lights Trust |
 | "Corran", "Hessel", "Skerry Lights Trust" | none (not used: real places and real lights) | Northern Lighthouse Board, Trinity House |
 
+## What the player reads
+- Kind: **Buoy tender**. Blurb: "Sets marker lamps in open space and brings dead ones home for repair."
+- Warning: "Two breakers feed the lamps, one at each end. Open both, then let the coils drain. Rails, stays and the bow hatch are under load."
+- Work orders: deliver the lamp lenses (6), deliver the flash coils (6), lose nothing with 75% salvaged.
+- Stencils: BOTH ENDS LIVE, RAILS UNDER LOAD, KEEP LAMPS LIT.
+- The word "lighthouse" is not used anywhere a player can see. Lamps are cargo. They have nothing to do with score or unlocking.
+- Worth about 14,000 (a medium ship, but opened after Winter Assembly). Target for the scripted player: 8 to 11 minutes.
+
 ## Shape
 Bow is -z, up is +y, metres. About 38 long, 10 wide, 13 high.
 
-1. **Rack deck**, z -12 to 3. An open grid, not a floor: a keel, five cross frames, inner and outer beams. Eight square racks, four a
-   side. Six hold lamps that stand *through* the deck: weights below, lenses above. From the side the ship is a comb.
-2. **Launch track**, down the middle from the workshop door, over the bow house, and out past the bow, tilted up. Two rails in three
-   lengths each, on insulated chairs.
-3. **Bow house**, low, under the track, with its hatch in the bow face. Holds the bow battery and bow breaker.
+1. **Rack deck**, z -12 to 3. An open grid, not a floor: a keel, five cross frames, inner and outer beams, a narrow walkway down
+   the middle that stops short of the bow. Eight square racks, four a side. Six hold lamps that stand *through* the deck: weights
+   below, lenses above. From the side the ship is a comb.
+2. **Launch track**, on trestles above the walkway, from the workshop door, over the bow house and out past the bow, tilted up. Two
+   rails in three lengths each. A lamp stands on a sled between them.
+3. **Bow house**, a small blunt hull at the front. Bow battery and bow breaker inside. Its hatch faces aft, into the well between
+   the two foremost lamps, off centre to starboard.
 4. **Workshop hull**, z 3 to 14, tumblehome sides: lamp workshop, crew cabin, engine room. All already empty of air.
 5. **Wheelhouse**, eight-sided glass on top of the workshop, windows leaning out, so the pilot sees over the lamps.
 6. **Post crane** in the after port rack, boom reaching diagonally forward over the deck, held by a forestay and a backstay.
@@ -48,7 +58,7 @@ tube in a ring, Winter Assembly is a tall liner. This one is flat in front, tall
 ## Rooms
 | Room | Lining | In it |
 |---|---|---|
-| Bow house | bare painted steel, red lead | bow battery, bow breaker, chain crates |
+| Bow house | bare steel in red lead | bow battery, bow breaker, line crates |
 | Lamp workshop | cream boards over dark green | main battery, main breaker, lamp bench with a live lamp on test, lens cases, tool drawers, polishing wheel |
 | Crew cabin | wood | two bunks, table, stove, log chest |
 | Engine room | foil | drive pump, gyro, water tank |
@@ -60,28 +70,54 @@ main battery - MAIN BREAKER - run -+- starboard rail 1 = 2 = 3 -+- run - BOW BRE
    (workshop)        |             +- port rail 1 = 2 = 3 ------+             (bow house)
                  test lamp            each lamp plugs into the rail beside it
 ```
-The rails carry the current. They are also stretched tight, so they are under load. A lamp flashes on the game's normal five-second
-coil cycle: dark, a hum, then a flash that burns anyone within about 3.6 m.
+Why it is built like this:
+- A flash coil is superconducting. Let it go flat and it warms up and has to be rebuilt, so lamps are kept charged in the rack and leave lit.
+- The rails drive the launch sled, so they carry current. They are stretched between end fittings to stay dead straight, so they are under load.
+- The track is long because a lamp must leave slowly, without tipping.
+- Two supplies, one at each end, because a dark lamp is the one thing the trust will not allow.
+
+A lamp follows the game's normal five-second coil cycle: dark, a hum, then a flash that burns anyone within about 3.6 m, walls or not.
+Each battery plugs straight into its breaker, so with both open nothing on the ship is live.
 
 ## How the two hazards affect each other
-- Open the main breaker and nothing stops: the bow battery still feeds every lamp through the rails. The bench lamp beside the
-  breaker keeps flashing, which is the clue. Open both, then wait for the drain.
-- Cutting a rail to split the circuit does not help either. Both halves still have a battery, the cut ends arc, and the rail springs.
-- A rail held only by its cable springs when the cable goes. Dead first, then aside.
-- The crane's stays cross above the lamps. The best place to cut them from is out to the side, not above (in their way) and not
-  below (among the flashing lamps).
-- The valuable lens is bolted to the coil that holds the charge.
+1. **Power hides behind power.** Open the main breaker and nothing stops. The bow battery still feeds every lamp through the rails.
+   The bench lamp keeps flashing, and the message says another breaker is still closed.
+2. **Steel guards the second breaker.** The bow hatch is held by a sprung storm bar, under load. It can only be reached in the well
+   between the two foremost lamps, which are still flashing. The bar jumps to starboard. So: stand to port or on the middle line,
+   work in the dark part of the flash, and do not stand in front of the bar. There is a patient way too: from above and behind there
+   are spots with a view of the hatch that the flash cannot reach.
+3. **Another way in.** The bow house can be opened from the front by cutting off a plate, clear of the lamps. Safer and slower. Meant.
+4. **Power guards the steel.** The rails are loaded *and* live. Dead first, then aside. A rail can also be left hanging by its cable:
+   then cutting the plug is what makes it spring.
+5. **The money sits on the charge.** Each lens is bolted to the coil below it.
+
+A freed member springs away from the ship's centre line. Rails sit above it, so they jump mostly up. The forestay jumps up, the
+backstay up and to port, the storm bar to starboard.
 
 ## Order of work (one good way)
-1. Workshop: main breaker. The bench lamp still flashes.
-2. Around the outside to the bow hatch, or down the deck between flashes. Bow breaker. Fourteen seconds of drain start.
-3. Use the wait: crane stays, boom and wheelhouse have no power in them.
-4. Lamps: lens to the Vault, coil to the Workshop, weight and rack to the Press.
-5. Rails, from the side. Clear the racks first or the rail bounces off the lamps.
-6. Workshop, cabin, engine room, engine. Keel last.
+1. Workshop: main breaker, from the starboard side, out of the bench lamp's reach.
+2. Bow well: storm bar between flashes, then the bow breaker. Now the coils drain (14 s with no service kit, 5 s with the best one).
+3. Lamps: lens to the Vault, coil to the Workshop, weight and rack to the Press. Working down the deck clears the track.
+4. Rails, trestles, crane stays, boom and post.
+5. Wheelhouse, workshop, cabin, engine room, engine. Keel last.
 
 ## Shared lines touched
 (filled in as they change)
 
 ## Review log
-(filled in after each review)
+### Review 1: idea, job, corporation, hazards (paper)
+| Fault | Answer |
+|---|---|
+| The breaker message says "wait for them to drain" while the other battery still feeds the lamps | Fixed in the design: a new message when another breaker still feeds the coils. Quiet Thunder keeps its wording |
+| The two hazards never meet in the intended route | Fixed: the bow breaker now sits behind a sprung storm bar in the well between two live lamps |
+| Only Quiet Thunder with one more press of E | Same fix. The second supply now changes where you work and when |
+| "Use the wait" fails with a good service kit (5 s) | Removed. The order comes from reach, not from waiting |
+| The far side of an open breaker can be live, but the rules and the warning call that seam dead | Fixed in the design: such a seam counts as live. Nothing changes on ships with one supply |
+| A live rail could be sawn in half with no shock | Rails are built from two pieces, head and foot, so the cutter only parts their fittings. Wrong claim removed |
+| The bench lamp could burn the player who reads the clue | Breaker and lamp go in opposite corners, more than 4.5 m apart. A test will check there is safe standing room |
+| Both breakers read the same on screen, and nothing counts them | Fixed in the design: named in the prompt, counted in the display, only on ships with more than one |
+| Loaded parts always spring away from the centre line; "rail bounces off lamps" costs nothing | Claims rewritten to match the rules |
+| No reason for charged lamps, tight rails, long track | Reasons added |
+| Player words missing | Added |
+| Close to the theme the owner removed (a lighthouse and earned lamps) | The brief asks for this trust, so it stays, but the word is not shown to players and lamps are only cargo |
+
