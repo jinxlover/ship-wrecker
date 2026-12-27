@@ -30,3 +30,21 @@ fn said(g: &Game, t: &str) -> bool { g.msgs.iter().any(|m| m.0.contains(t)) }
     assert_eq!(count(&g, "Hit something at speed"), 1);
     assert!(g.suit < 100.0 && said(&g, "too fast"), "nothing said why");
 }
+/// The words say to tether a loose charge to the Vault. Doing just that, at once, must not set it off.
+#[test] fn a_charge_can_be_tethered_where_it_was_pulled() {
+    let (mut n, mut first, all) = (0, 0, roles(&fresh(COURTESY, 0), Role::Charge));
+    for i in all {
+        let mut g = fresh(COURTESY, 0);
+        if vantage(&g, g.ppos(i), Hit::Part(i), 77).is_none() { continue; }
+        use_part(&mut g, i); g.step(); g.press_use(); g.step();
+        if !g.loose(i) { continue; }
+        n += 1;
+        for _ in 0..2 { g.key(10, true); g.key(10, false); g.step(); }
+        let home = wait(&mut g, 60.0, |g| !g.parts[i].alive);
+        assert!(g.slips.is_empty(), "{i} went off: {:?}", g.slips.iter().map(|x| x.name).collect::<Vec<_>>());
+        assert!(home || said(&g, "Grab the piece and guide it out"), "{i} hangs somewhere and nothing says so");
+        first += home as u32;
+    }
+    // the one between the two hulls has to be led out by hand
+    assert!(n >= 3 && first >= 2, "{first} of {n} charges got home alone");
+}

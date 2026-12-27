@@ -999,7 +999,8 @@ impl Game {
                         if a.part.is_some_and(|q| self.bodies[self.parts[q].body].fixed) { self.tethers[t].detour = 2.5; }
                     }
                 }
-                let bd = &mut self.bodies[self.parts[i].body];
+                let ease = self.ease(k);
+                let bd = &mut self.bodies[k];
                 if bd.fixed || l < 0.8 { continue; }
                 let close = bd.vel_at(p).dot(n * s);
                 if let End::Bay(_) = b {
@@ -1015,7 +1016,7 @@ impl Game {
                         let side = if side.dot(n) < 0.0 { -side } else { side };
                         let round = if up { [-side, Y, -Y, side] } else { round }[(tw.tries as usize + 3) % 4];
                         let way = if tw.detour > 1.6 + 0.45 * tw.tries.min(8) as f32 { off } else { round };
-                        if bd.vel.dot(way) < 6.5 { bd.vel += way * ((tug / bd.mass).min(12.0) * DT); }
+                        if bd.vel.dot(way) < ease.min(6.5) { bd.vel += way * ((tug / bd.mass).min(12.0) * DT); }
                         bd.vel -= n * (bd.vel.dot(n) * 1.5 * DT);
                         bd.w *= 1.0 - 0.9 * DT;
                         continue;
@@ -1034,7 +1035,7 @@ impl Game {
                 // steer out sideways drift so pieces fly straight to the bay
                 let side = bd.vel.off(lead);
                 bd.vel -= side * (0.9 * DT);
-                if close < if matches!(b, End::Bay(_)) { 11.0 } else { 8.0 } { let f = tug.min(least * 12.0); bd.push(lead * (f * DT), p); }
+                if close < ease.min(if matches!(b, End::Bay(_)) { 11.0 } else { 8.0 }) { let f = tug.min(least * 12.0); bd.push(lead * (f * DT), p); }
                 bd.w *= 1.0 - 0.9 * DT;
             }
         }
