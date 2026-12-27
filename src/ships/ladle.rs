@@ -286,7 +286,7 @@ pub fn build(mut b: Builder) -> Ship {
 
     // ---- feed run: tower 2, over the roof, wash pump, acid drum, tower heads ----
     let p0 = acid(&mut b, 0, 0.0, &[v(-0.1, 2.75, -2.33), v(-0.1, 2.75, -2.1), v(1.9, 2.75, -2.1), v(2.76, 1.95, -2.5), v(2.76, 1.37, -2.75)], pale, "ACID 1");
-    flange(&mut b, p0, l0, v(-0.1, 2.75, -2.44), Z, Y);
+    flange(&mut b, p0, l0, v(-0.1, 2.75, -2.44), Z, -Y);
     let r0 = acid(&mut b, 0, 1.0, &[v(0.1, 3.05, -2.1), v(0.1, 5.0, -2.1)], pale, "ACID 2");
     flange(&mut b, r0, p0, v(0.1, 2.94, -2.1), Y, Z);
     let r1 = acid(&mut b, 0, 2.0, &[v(0.1, 5.18, -2.1), v(0.1, 5.4, -2.1), v(-0.95, 5.1, -2.9), v(-0.95, 5.1, -4.01)], pale, "ACID 2");
@@ -309,7 +309,7 @@ pub fn build(mut b: Builder) -> Ship {
 
     // ---- drain run: tower 1, down the port shoulder, along the flank under the fuel hoop, slop drum ----
     let q0 = acid(&mut b, 1, 0.0, &[v(-1.42, 2.75, -2.75), v(-1.75, 2.7, -2.75), v(-2.62, 1.7, -2.75), v(-2.62, 1.35, -2.75)], pale, "ACID 4");
-    flange(&mut b, q0, l1, v(-1.31, 2.75, -2.75), X, Y);
+    flange(&mut b, q0, l1, v(-1.31, 2.75, -2.75), X, -Y);
     let q1 = acid(&mut b, 1, 1.0, &[v(-2.62, 1.17, -2.75), v(-2.62, 0.95, -2.6), v(-2.62, 0.95, -0.2)], pale, "ACID 4");
     flange(&mut b, q1, q0, v(-2.62, 1.26, -2.75), Y, -X);
     let q2 = acid(&mut b, 1, 2.0, &[v(-2.62, 0.95, -0.02), v(-2.62, 0.95, 2.9)], pale, "ACID 5");
