@@ -65,7 +65,7 @@ The heat source is the ship's power supply, so the two hazards are one machine: 
 6. **The stays.** The arms and the stem hang on steel cable pulled tight, banded yellow and black. Freed, a cable whips outward: stand to one side. The drill pipe is still pressed into its drill and does the same. These come late, when the rest is clean-up.
 
 ### Dose, by distance
-Target: the whole limit is spent after this long in the open. Fitted to the lead agent's rule: the heat source is 1.2 times and a bare core 0.09 times the source of Honest Shadow (`HEAT` and `CORE` in `almanac.rs`).
+Target: the whole limit is spent after this long in the open. Fitted to the lead agent's rule: `HEAT` and `CORE` in `almanac.rs` are set against its `STAY`, so this ship keeps its own strength when the lead tunes that.
 
 | Distance | Heat source | Bare core |
 |---|---|---|
@@ -113,7 +113,7 @@ Searched the web 27 December 2026: "Lean Almanac" with ship, spaceship, game, St
 - Tests and tools: loops run over `SHIPS.len()`. `plate()` in `tests/cutting.rs` skips views along a plate, where the blade rightly takes the seams at its ends first.
 
 ## Lead's rule
-Lead branch: `claude/modest-mayer-a1j0zp` (Honest Shadow). Merged: 7425843, 4d9ec31 and d84b805. Its rule, meter, light specks and ticking are used as they are. It has one source, this ship has three, so `src/hot.rs` adds sources that are parts, by the same sum.
+Lead branch: `claude/modest-mayer-a1j0zp` (Honest Shadow). Merged: 7425843, 4d9ec31, d84b805 and 67c2151. Its rule, meter, light specks and ticking are used as they are. It has one source, this ship has three, so `src/hot.rs` adds sources that are parts, by the same sum.
 
 ## Review log
 **Review 1, the idea.** Ten faults, all taken in some form.

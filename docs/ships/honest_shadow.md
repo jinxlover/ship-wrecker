@@ -43,9 +43,9 @@ Metres. Bow is -z, stern is +z, port is -x. The yard's clamp holds the keel beam
 | Bunk room | z = 11 to 14.2 | | | |
 | Engine room | z = 14.2 to 18.6 | | | |
 
-No piece is longer than 6 m, so all of them fit a bay. Port jaw parts go left to the Press; film wall parts go right to the Workshop, so neither has to cross the gap. Lead weighs what lead should against the steel around it.
+Structure is spliced every 6 m or less; only the fuel lines are longer (14 m), and they still go in. Port jaw parts go left to the Press and film wall parts go right to the Workshop. The film wall has to come out past its own jaw, so take it apart rather than towing it whole. Lead weighs what lead should against the steel around it.
 
-**Rooms.** Way in: the stern door to the engine room, then a door to each room forward. Winding room, reading room and bunk room hold air; the engine room does not. Each has a blue valve on the hull. Film goes in and out through a small film lock on the starboard side.
+**Rooms.** Ways in: the bow door straight to the winding room, or the stern door to the engine room and a door to each room forward. Winding room, reading room and bunk room hold air; the engine room does not. Each has a blue valve on the hull. Film goes in and out through a small film lock on the starboard side.
 - Winding room: lead sheet on the walls, held by bolted battens. Winding gear, desk, two handles, periscope eyepiece, meter rack.
 - Reading room: a dark room. Red safelight, black cloth, light tables, drying racks hung with films, film boxes.
 - Bunk room: plain painted board, bunks, lockers, a galley shelf.
@@ -126,15 +126,19 @@ The pages below were read as search extracts, not in full: the build machine cou
 
 Where these differ from the text above, these are what the game does.
 
-- Dose at one metre uses the limit in 0.8 s, not 1.2: 3 s at 2 m, 20 s at 5 m, 80 s at 10 m, 157 s at 14 m.
+- Dose at one metre uses the limit in 1.1 s, not 1.2: 4 s at 2 m, 28 s at 5 m, 110 s at 10 m, 216 s at 14 m.
 - Every twentieth of the dose limit costs 5 safety, so the whole limit costs all of it.
 - Lead lets through 1%. The flask and its plug are far thicker and let through next to nothing.
-- Three things jam the tube: the broken block, a **bent brace** still under load at (-6, 0, -5), and the slipped slab.
+- **The customer is still in the jaws**: a length of box keel, 6.4 m wide, 5.2 m tall and 9 m long, x -5.4 to 1.0, z -13.2 to -4.2. Four frames, three floors, twelve side plates. It swung onto the port jaw and its torn edges closed on the source tube.
+- Thirteen things lie on the tube: the broken block, six torn plates, three floors, two squeezed frames and the slipped slab. Each has to be cut loose **and hauled 0.5 m clear** before the source can pass.
+- The keel is thick steel and lets through a tenth. Its frames shade the wall, so the order they go in matters.
 - The motor winds at 1 m/s, the crank at a third of it.
-- A box of film fogs at 3% of the dose limit. With the slab off and the source at the tip that is under a minute; from the middle cup it is over ten.
+- A box of film fogs at 5.5% of the dose limit. With slab and keel gone and the source at the tip that is under two minutes; from the middle cup it is over ten.
 - The flask is open behind and closed by a bolted plug. Its latches, and the tube's collars while the source is out, sit under a steel lip: only a shot aimed straight at one cuts it.
 - Ending the shift, or sending off a piece, with the source bare costs 60 safety.
-- The source is out for about an eighth of the scripted player's shift, not the 40% hoped for.
+- A door in the bow plate leads straight into the winding room, so the reading room and bunk room keep their air until they are vented.
+- The jaw screws and thrust struts are under load as well as the yoke braces and squeezed frames.
+- The source is out for 13 to 23% of the scripted player's shift, not the 40% hoped for.
 
 ## Name search
 
@@ -221,3 +225,24 @@ Found while fixing: a closed flask leaked 1% and cost a dose to stand beside. A 
 Kept against the reviewer: a freed block still brushing the tube does not stop the source, because the cable pushes loose things aside. Rushing the source home still scores close to a careful shift, because safety is a quarter of every ship's score.
 
 Checked: eight scripted shifts all finish at 100% salvage in 875 to 1320 s, scoring 884 to 976, with no open flask in any. Par is double the fastest: 1750 s.
+
+### Review 4, the whole shift
+
+A fresh reviewer timed five scripted shifts against Quiet Thunder and Winter Assembly. Verdict: not good enough; the ship's main decision never happened in play. This was the round that changed the most.
+
+| Fault | What changed |
+|---|---|
+| The slipped slab, once cut, stayed in its hole. The source went home through it and the wall never opened. The tests hid this by deleting the slab | A jam counts until it is hauled 0.5 m clear. The test cuts each one, leaves it, sees it still jam, then moves it |
+| Radiation cost almost nothing and the middle cup was pointless | The customer's keel is now in the jaws and most of it has to come off the tube in the light. Over six seeds, working from the shade by way of the middle cup took 24% of the limit; straight from the tip 42%; ignoring the light ended 5 shifts in 12. The source was then made about a quarter weaker |
+| The hazards ended at 12% of the shift | 13 to 23% now, and six more members are sprung |
+| The rooms emptied themselves through the doors | A bow door goes straight to the winding room; the other two rooms keep their air |
+| The money was in empty film holders | Holders and backing slabs cut by 60%. The flask is now 8% of the ship and the film 8% |
+| The wind-out handle had no use | Cutting the plate beside the middle cup opens its beam into the keel. Winding back to the tip closes it again |
+| The slipped slab did not look slipped | It hangs crooked with a gap over it |
+| Two untrue lines in this paper | Corrected |
+
+Found while fixing: once a few seams were cut the whole keel could be towed off in one piece, so its floors are caught on the tube and its parts go to two bays. The check for "clear of the tube" was written in the wrong frame of reference and let the source past too early; the new test caught it.
+
+Not done: the reviewer asked for the source to be out for 35% of the shift. It is out for less for the script, which cuts 40 seams in two minutes and knows where they are. Padding the tube with more jams would only make the same work longer. The point about upgrades running out of things to buy is for the whole game, not this ship.
+
+Checked: eight scripted shifts finish at 100% salvage in 936 to 1206 s, scoring 769 to 969; the 769 took 68% of its dose limit. Par is 1870 s.

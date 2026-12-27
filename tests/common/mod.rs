@@ -53,18 +53,25 @@ pub fn wait(g: &mut Game, secs: f32, done: impl Fn(&Game) -> bool) -> bool {
 }
 /// The source at rest in its flask, for tests that are about something else.
 pub fn home() -> ship_wrecker::rays::Rad { ship_wrecker::rays::Rad { home: true, ..Default::default() } }
+/// Move every freed jam far from the ship.
+pub fn haul_jams(g: &mut Game) { for i in roles(g, Role::Jam) { if g.loose(i) { let b = g.parts[i].body; g.bodies[b].pos += v(0.0, 60.0 + i as f32, 0.0); } } }
 /// Clear whatever jams the guide tube and wind the source home, with the motor.
 pub fn home_source(g: &mut Game) {
     if g.rad.part.is_none() { return; }
     let jams: Vec<usize> = (0..g.joints.len()).filter(|&k| { let j = &g.joints[k]; [j.a, j.b].iter().any(|&i| g.parts[i].role == Role::Jam) }).collect();
     for k in jams {
-        g.eye = vantage(g, g.jpos(k), Hit::Joint(k), 5).expect("cannot reach a jam");
+        if !g.joints[k].alive { continue; }
+        let t = g.jpos(k);
+        // a careful player works from the shade
+        g.eye = (1..40).filter_map(|s| vantage(g, t, Hit::Joint(k), s * 7)).min_by(|a, b| g.dose_at(*a, usize::MAX).total_cmp(&g.dose_at(*b, usize::MAX))).expect("cannot reach a jam");
         g.vel = ZERO;
         g.input.laser = true;
         for _ in 0..200 { if !g.joints[k].alive { break; } let t = g.jpos(k); aim_at(g, t); g.step(); }
         g.input.laser = false;
         assert!(!g.joints[k].alive, "a jam would not cut");
     }
+    // haul them well off the tube; `tests/play.rs` does this with tethers
+    haul_jams(g);
     calm(g);
     for _ in 0..2 { for i in roles(g, Role::WindIn) { use_part(g, i); } assert!(wait(g, 30.0, |g| g.rad.goal.is_none()), "the source never arrived"); calm(g); }
     assert!(g.rad.home, "the source is not home: {:?}", g.msgs);

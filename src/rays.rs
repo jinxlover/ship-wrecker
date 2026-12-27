@@ -6,15 +6,17 @@ use crate::ships::*;
 use crate::sim::*;
 
 /// Seconds in the open, one metre from the source, that use up the whole dose limit. Four times as long at two metres.
-pub const STAY: f32 = 0.8;
+pub const STAY: f32 = 1.1;
 /// How fast the motor winds the source along its tube, in metres a second. The hand crank manages a third of it.
 pub const WIND: f32 = 1.0;
 /// How near the winding gear you have to be to turn it by hand.
 pub const CRANK_REACH: f32 = 3.2;
+/// How far something has to be from the tube before the source can pass.
+pub const CLEAR: f32 = 0.5;
 /// What it costs in safety to be done with the source without winding it home.
 pub const BARE: u32 = 60;
 /// The share of the dose limit that fogs a film box.
-pub const FOG: f32 = 0.03;
+pub const FOG: f32 = 0.055;
 /// Every twentieth of the dose limit costs this much safety, so the whole limit costs all of it.
 pub const TWENTIETH: u32 = 5;
 
@@ -49,6 +51,8 @@ pub fn passes(p: &Part) -> f32 {
     if matches!(p.role, Role::Flask | Role::Plug) { return 0.0002; }
     match p.style {
         Style::Lead | Style::Cask => 0.01,
+        // three fingers of steel
+        Style::Keel => 0.1,
         Style::Tank | Style::Engine | Style::Battery | Style::Winch | Style::Pump | Style::Cradle | Style::Oven => 0.3,
         Style::Skin | Style::Deck | Style::Bulkhead | Style::Frame | Style::Beam | Style::Pylon | Style::Door | Style::Locker | Style::Console | Style::Holder | Style::Breaker => 0.7,
         _ => 1.0,
@@ -96,9 +100,9 @@ impl Game {
             .map(|i| (i, self.parts[i].sdf(p).0)).filter(|&(_, d)| d < 0.35).min_by(|a, b| a.1.total_cmp(&b.1)).map(|a| a.0)
     }
     fn piece(&self, r: Role) -> Option<usize> { (0..self.parts.len()).find(|&i| self.parts[i].alive && self.parts[i].role == r && !self.loose(i)) }
-    /// Something still fixed to the ship and lying on the tube, somewhere between two places.
+    /// Something lying on the tube, cut loose or not, somewhere between two places. It has to be hauled clear.
     pub fn jammed(&self, a: f32, b: f32) -> Option<usize> {
-        (0..self.parts.len()).filter(|&i| { let p = &self.parts[i]; p.alive && p.role == Role::Jam && !self.loose(i) && p.param[0] > a.min(b) && p.param[0] < a.max(b) })
+        (0..self.parts.len()).filter(|&i| { let p = &self.parts[i]; p.alive && p.role == Role::Jam && p.param[0] > a.min(b) && p.param[0] < a.max(b) && { let b = &self.bodies[p.body]; p.sdf(b.rot.inv(self.bodies[0].at(on_path(p.param[0])) - b.pos)).0 < CLEAR } })
             .min_by(|&i, &j| (self.parts[i].param[0] - a).abs().total_cmp(&(self.parts[j].param[0] - a).abs()))
     }
     /// The next stop inward or outward.
@@ -112,7 +116,7 @@ impl Game {
         if self.rad.part.is_some_and(|i| self.loose(i)) { return Some("The tube holding the source has come off the ship. It cannot be wound."); }
         if self.piece(Role::Winder).is_none() { return Some("The winding gear is gone."); }
         if self.piece(Role::Flask).is_none() { return Some("The flask is gone. There is nowhere to wind the source to."); }
-        if let Some(i) = self.jammed(s, goal) { return Some(if self.parts[i].param[0] < 10.0 { "Stuck. A broken lead block is clamped across the tube at the middle cup." } else if self.parts[i].param[0] < 12.0 { "Stuck. A bent brace is pressing on the tube between the middle cup and the wall." } else { "Stuck. A slab of the wall has slipped onto the tube." }); }
+        if let Some(i) = self.jammed(s, goal) { return Some(match (self.loose(i), self.parts[i].name) { (true, _) => "Stuck. What you cut free is still lying on the tube. Haul it clear.", (_, "Broken block") => "Stuck. A broken lead block is clamped across the tube ahead of the middle cup.", (_, "Slipped slab") => "Stuck. A slab of the wall has slipped onto the tube.", _ => "Stuck. Torn steel of the customer's keel is lying on the tube." }); }
         let n = ((goal - s).abs() / 0.4).ceil() as i32;
         if (0..=n).any(|k| { let m = s + (goal - s) * k as f32 / n as f32; m < mile(5) + 0.9 && self.tube_at(m).is_none() }) { return Some("The tube is cut. The source cannot pass."); }
         None
@@ -130,7 +134,7 @@ impl Game {
         self.rad.goal = Some(to);
         self.emit("breaker", at, 1.0);
         let motor = self.piece(Role::Winder).is_some_and(|i| self.powered(i));
-        self.say(if motor { "Winding. The source is bare until it stops." } else { "No power. You are turning the crank by hand. Stay by the gear." }, 1);
+        self.say(if motor { "Winding. The source is bare until it stops." } else { "No power. You are turning the crank by hand. Stay by the gear. It is slow, and every second lights the film." }, 1);
     }
     pub fn rays(&mut self) {
         self.rad.rate = 0.0;
@@ -158,7 +162,7 @@ impl Game {
                 let p = self.ppos(i);
                 let d = self.dose_at(p, i) * DT * 15.0 / FOG;
                 self.parts[i].content -= d;
-                if self.parts[i].content < 0.6 && !self.rad.told[0] { self.rad.told[0] = true; self.say("The film is fogging. Wind the source back to a cup, or get lead in its way.", 2); let e = self.eye; self.emit("alarm", e, 1.0); }
+                if self.parts[i].content < 0.5 && !self.rad.told[0] { self.rad.told[0] = true; self.say("The film is fogging. Wind the source back to a cup, or get lead in its way.", 2); let e = self.eye; self.emit("alarm", e, 1.0); }
                 if self.parts[i].content > 0.0 { continue; }
                 self.parts[i].content = 0.0;
                 self.spoil(i, 0.25, "Fogged film");
@@ -200,7 +204,7 @@ impl Game {
     fn sweep(&mut self) {
         let (f, r, u, e) = (self.fwd(), self.right(), self.up(), self.eye);
         // aiming at a shield: what would light up if it went?
-        let ghost = self.aim.part.filter(|&i| self.aim.t < LASER_RANGE && passes(&self.parts[i]) < 0.1);
+        let ghost = self.aim.part.filter(|&i| self.aim.t < LASER_RANGE && passes(&self.parts[i]) < 0.2);
         if self.rad.n % 15 == 0 {
             self.rad.film = ghost.is_some_and(|i| (0..self.parts.len()).any(|f| { let q = &self.parts[f]; q.alive && q.role == Role::Film && q.content > 0.0 && { let p = self.ppos(f); let then = self.dose_at(p, i); then > self.dose_at(p, usize::MAX) * 4.0 && then * 300.0 > FOG } }));
         }
