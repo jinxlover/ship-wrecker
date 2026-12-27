@@ -15,8 +15,8 @@ h1,h2,h3{font-family:var(--head);font-weight:400;text-transform:uppercase;line-h
 #hangar{position:fixed;inset:0;overflow:hidden}
 #sheet{position:absolute;left:0;top:0;height:100%;width:calc(590px*var(--z))}
 #hangar h1{position:absolute;left:38px;top:52px;font-size:50px;color:var(--ochre);transform:skewY(-7deg);transform-origin:0 0;white-space:nowrap}
-#berths{position:absolute;left:28px;top:128px;transform:skewY(-7deg);transform-origin:0 0}
-.berth{display:flex;gap:12px;align-items:baseline;padding:1px 11px;font:400 29px/1.28 var(--head);text-transform:uppercase;white-space:nowrap}
+#berths{position:absolute;left:28px;top:112px;transform:skewY(-7deg);transform-origin:0 0}
+.berth{display:flex;gap:12px;align-items:baseline;padding:1px 11px;font:400 29px/1.08 var(--head);text-transform:uppercase;white-space:nowrap}
 .berth b{font-weight:400;color:var(--ochre)}.berth:hover:not(:disabled){color:var(--ochre)}.berth[aria-pressed=true]{background:var(--paper);color:var(--ink);clip-path:var(--r2)}.berth[aria-pressed=true] b{color:var(--red)}
 .berth:disabled{color:#0000;-webkit-text-stroke:1px #a89c86;cursor:default}
 #detail{position:absolute;left:0;bottom:26px}

@@ -137,6 +137,26 @@ fn run(g: &mut Game, secs: f32) { for _ in 0..(secs * 60.0) as usize { g.eye = v
     }
 }
 // ---- loaded steel ----
+/// Two crane legs on one piece fly no faster than one: the cap on spring speed, on the ship that needs it.
+#[test] fn legs_that_leave_together_fly_no_faster_than_one() {
+    let mut pairs = 0;
+    for seed in 0..40usize {
+        let mut g = fresh(0, 4);
+        g.eye = v(0.0, 60.0, 0.0);
+        let n = g.joints.len();
+        for i in 0..n {
+            let k = (i * 37 + seed * 101) % n;
+            if !g.joints[k].alive { continue; }
+            let was: Vec<usize> = (0..g.parts.len()).filter(|&i| g.parts[i].alive && g.parts[i].load).collect();
+            g.cut_joint(k);
+            let gone: Vec<usize> = was.into_iter().filter(|&i| !g.parts[i].load).collect();
+            if gone.len() > 1 && gone.iter().all(|&i| g.parts[i].body == g.parts[gone[0]].body) { pairs += 1; }
+            for &i in &gone { let s = g.bodies[g.parts[i].body].vel.len(); assert!(s < 3.3, "sprang at {s} m/s"); }
+            g.eye = v(0.0, 60.0, 0.0);
+        }
+    }
+    assert!(pairs > 0, "no order freed two at once");
+}
 #[test] fn a_loaded_beam_springs_out_and_hits_only_who_stands_in_front() {
     for (s, name) in [(0, "Crane leg"), (1, "Wing spar"), (2, "Truss brace"), (3, "Ring section"), (4, "Side stringer"), (5, "Stay"), (5, "Pump cover")] {
         for front in [true, false] {
@@ -262,6 +282,7 @@ fn latches(g: &Game) -> Vec<usize> { (0..g.joints.len()).filter(|&k| g.joints[k]
     // saves from when half of a ship opened the next keep what they had, and new ones do not gain any
     apply_save(&mut g, "0,0,0,0,0,0,0,60,49,50,0,0");
     assert_eq!([1, 2, 3, 4].map(|i| g.unlocked(i)), [true, false, true, false]);
+    for (best, opens) in [(49, false), (50, true)] { apply_save(&mut g, &format!("0,0,0,0,0,0,0,0,0,0,0,{best}")); assert_eq!(g.unlocked(5), opens, "Winter Assembly {best}% salvaged before scores"); }
     apply_ext(&mut g, "1,7,12000,1,3,7,0,2,5,400,0,0,0,0,0");
     assert_eq!([1, 2, 3, 4].map(|i| g.unlocked(i)), [false; 4]);
     g.save.money = 259; assert!(!g.buy(0));

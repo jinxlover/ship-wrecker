@@ -116,6 +116,102 @@ fn on_fuel(g: &Game) -> bool { g.marked.iter().any(|&m| g.joints[m].line == Line
     run(&mut g, 14.0);
     assert!(full(&g) >= 1, "a fed line emptied");
 }
+fn told(g: &mut Game) -> String { let mut s = String::new(); ship_wrecker::state(g, &mut s); s }
+/// "The cut lines are empty" is a promise. It must come when they are, and never when they are not.
+#[test] fn the_game_says_empty_only_when_it_is_true() {
+    for ship in [2usize, 4, 5] {
+        for reopen in [false, true] {
+            let (mut done, mut tried) = (0, 0);
+            let n = fresh(ship, 4).joints.len();
+            for k in 0..n {
+                let mut g = fresh(ship, 4);
+                if g.joints[k].line != Line::Fuel { continue; }
+                for i in 0..g.parts.len() { if g.parts[i].role == Role::FuelValve { g.parts[i].on = false; } }
+                g.nets();
+                g.eye = v(0.0, 60.0, 0.0);
+                g.cut_joint(k);
+                for _ in 0..3 { g.step(); }
+                if g.drip.is_empty() { continue; }
+                tried += 1;
+                let mut heard = false;
+                for t in 0..1500 {
+                    g.eye = v(0.0, 60.0, 0.0);
+                    if reopen && t == 60 { g.fires.clear(); for i in 0..g.parts.len() { if g.parts[i].role == Role::FuelValve { g.parts[i].on = true; } } g.nets(); }
+                    g.step();
+                    if g.msgs.iter().any(|m| m.0.contains("cut lines are empty")) {
+                        heard = true;
+                        for i in 0..g.parts.len() { let p = &g.parts[i]; let ends = p.alive && p.role == Role::FuelLine && !g.fed[i] && g.dry.contains(&i); assert!(!ends || p.content <= 0.05); }
+                        assert!(g.drip.is_empty() && g.fires.is_empty(), "ship {ship} seam {k}: said empty too soon");
+                    }
+                    g.msgs.clear();
+                }
+                done += heard as usize;
+                // lines all fed again: nothing ran dry, so nothing may be said
+                if reopen && heard { assert!(g.parts.iter().enumerate().any(|(i, p)| p.alive && p.role == Role::FuelLine && !g.fed[i] && p.content <= 0.05), "ship {ship} seam {k}: said empty while every line is full"); }
+            }
+            println!("ship {ship} reopen {reopen}: {done} of {tried}");
+            assert!(tried > 0 && (reopen || done == tried), "ship {ship}: told {done} of {tried} times");
+        }
+    }
+}
+/// What the page needs to warn the player: a cooking tank, a blade that crosses fuel, draining lines, the sound of a spring, and a purge that waits for the valves.
+#[test] fn the_page_is_told_of_every_danger() {
+    let mut g = fresh(5, 4);
+    let i = named(&g, "Purge port");
+    let at = g.ppos(i);
+    stand(&mut g, at + v(-1.8, 0.2, 0.0), at);
+    assert!(told(&mut g).contains("Purge, once every red valve is shut"), "the port offers a purge it will refuse");
+    // an upright blade at the side latch also crosses the feed line
+    let mut g = fresh(5, 4);
+    let t = g.jpos(latches(&g)[0]);
+    let mut seen = false;
+    for y in -6..7 { for z in -4..5 { let e = t + v(2.2, y as f32 * 0.2, z as f32 * 0.2); if common::sdf(&g, e) < 0.45 { continue; } stand(&mut g, e, t); for turned in [false, true] { g.turned = turned; g.step(); let s = told(&mut g); let hit = matches!(g.aim.hit, Hit::Joint(k) if g.joints[k].line != Line::Fuel); if hit && on_fuel(&g) { assert!(s.contains("\"turn\":true"), "fuel off the crosshair and no word of turning the blade"); seen = true; } if !on_fuel(&g) { assert!(!s.contains("\"turn\":true")); } } } }
+    assert!(seen, "no view where the blade also crosses fuel");
+    // lines that drain show their gas; a stay sounds as a stay and a cover as a cover
+    let mut g = fresh(5, 4);
+    for i in 0..g.parts.len() { if g.parts[i].role == Role::FuelValve { g.parts[i].on = false; } }
+    g.nets();
+    g.eye = v(0.0, 40.0, 0.0);
+    g.step();
+    assert!(told(&mut g).contains("\"leaks\":[]"));
+    g.cut_joint(seam_of(&g, "Drain line", "Purge port")[0]);
+    for _ in 0..30 { g.step(); }
+    assert!(!told(&mut g).contains("\"leaks\":[]"), "lines empty unseen");
+    assert!(!g.drip.is_empty());
+    g.start(5);
+    assert!(g.drip.is_empty() && g.dry.is_empty(), "old lines carry into a new shift");
+    for (name, k) in [("Stay", 1), ("Pump cover", 0)] {
+        let mut g = fresh(5, 4);
+        g.eye = v(0.0, 40.0, 0.0);
+        let i = named(&g, name);
+        let mut heard = vec![];
+        while let Some(j) = (0..g.joints.len()).find(|&j| g.joints[j].alive && (g.joints[j].a == i || g.joints[j].b == i)) { g.cut_joint(j); g.step(); heard.extend(g.ev.iter().filter(|e| e.name == "spring").map(|e| e.k)); g.ev.clear(); }
+        assert!(heard.contains(&k), "{name}: {heard:?}");
+    }
+    // a tank that is cooking
+    let mut g = fresh(5, 4);
+    g.eye = v(0.0, 40.0, 0.0);
+    g.cut_joint(seam_of(&g, "Feed line", "Feed line")[0]);
+    let mut cook = false;
+    for _ in 0..600 { g.step(); let on = g.fires.iter().any(|f| g.parts[f.part].role == Role::Tank); let s = told(&mut g); assert_eq!(on, s.contains("\"cook\":true")); cook |= on; }
+    assert!(cook);
+}
+/// Pay and menu: between Mudlark and Paper Heron, orders a tip and not the wage, and the menu shows it.
+#[test] fn the_pay_stays_in_line() {
+    let (g, m) = (fresh(5, 0), fresh(1, 0));
+    assert!(g.total < m.total && g.total > SHIPS[0].worth && (g.total - SHIPS[5].worth as f32).abs() < 60.0, "{} against {}", g.total, m.total);
+    let tips: u32 = JOBS[5].iter().map(|j| j.pay as u32).sum();
+    assert!((tips as f32) < g.total * 0.25, "{tips}");
+    let mut g = Game::new();
+    g.menu(5);
+    assert_eq!((g.which, SHIPS[g.which].name), (5, "Quick Linnet"));
+}
+/// Every part on every ship has its line in the V view.
+#[test] fn every_part_has_a_line() {
+    let t = include_str!("../web/src/parts.js");
+    let names: std::collections::HashSet<&str> = t.lines().filter_map(|l| l.trim().strip_prefix('\'')?.split_once("': ").map(|x| x.0)).flat_map(|k| k.split('|')).collect();
+    for s in 0..SHIPS.len() { for p in build(s).parts { assert!(names.contains(p.name), "{}: {} has no line in parts.js", SHIPS[s].name, p.name); } }
+}
 /// A blast that frees a cover is not also the player's loaded beam.
 #[test] fn a_blast_is_not_charged_as_a_loaded_beam() {
     let mut g = fresh(5, 4);

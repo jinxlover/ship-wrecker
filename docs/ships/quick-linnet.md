@@ -223,3 +223,20 @@ Fourteen faults.
 | Cut lines emptied in silence | Fixed: they hiss and show gas, with a sound and a line of text at the end |
 
 Par is 225 s after the bracket change, double the new fastest of eight (113 s).
+
+### Review 6 of 7: damage elsewhere
+Ships 0 to 4 against the build before this ship: shapes byte for byte the same, one outside and one inside picture of each the same to the pixel, 36 same-seed runs a ship with only the changes named below.
+
+| Fault found | Answer |
+|---|---|
+| At the biggest interface size the sixth name in the menu sat under the red band | Fixed: the list is set tighter, for all ships. A browser test measures the gap at all four sizes |
+| "The cut lines are empty" could be said while they were full, on three ships, and was often never said when true | Fixed: it is said only for lines that ran dry, and waits for a fire to end. Tested on every fuel seam of ships 2, 4 and 5 |
+| Someone who finished Winter Assembly before scores were saved did not get this ship | Fixed: the old half-salvage rule covers it |
+| Playing once in an old build drops this ship's three records | Not changed: an old build cannot keep what it does not know. Stated in `docs/DESIGN.md` |
+| Untrue or missing lines in `docs/DESIGN.md` | Fixed, including the changes that reach older ships |
+| Twelve ways to break the ship that no test noticed | Tests added in `tests/linnet.rs`, `tests/systems.rs` and `tests/play.rs`. Any part on any ship without a line in `parts.js` now fails |
+| The warning about a loaded part replaced the part's name and bay | Fixed: it stands under them |
+| The older ships' browser test no longer opened ships from an old save | Fixed: back to the old save alone |
+| `dist/` at this commit is the five-ship build | Rejected: this branch must not commit `dist/`. Run `node build.mjs` after a merge |
+
+Also found while fixing: the scripted player now stands square to a seam, which makes it quicker on Winter Assembly (1085 s with the default seed, 1273 s before). The pars of the first five ships were timed with the older player and are left alone, because changing them would change scores already earned.

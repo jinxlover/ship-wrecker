@@ -142,7 +142,6 @@ impl Game {
         self.beep_at_eye("alarm");
     }
     fn beep_at_eye(&mut self, n: &'static str) { let p = self.eye; self.emit(n, p, 1.0); }
-    /// Parts that have just left the ship as body `b`.
     /// A racing frame is tight all through: a big piece of it stays under load until it is taken apart. On the older ships a big piece goes slack.
     fn tight(&self) -> bool { self.which == 5 }
     /// Which way a loaded part springs: away from the ship's middle line, or from the middle of the loose piece it leaves.
@@ -272,13 +271,16 @@ impl Game {
         while let Some(i) = q.pop() {
             for (_, k) in self.links(i, Line::Fuel) { if !seen[k] { seen[k] = true; if self.parts[k].role != Role::Tank { q.push(k); } } }
         }
-        let was = self.drip.len();
-        self.drip.clear();
+        let was = std::mem::take(&mut self.drip);
+        // a line that is fed again, back on a port or gone from the yard is not a line that ran dry
+        let kept = |g: &Self, i: usize| i < g.parts.len() && g.parts[i].alive && g.parts[i].role == Role::FuelLine && !seen[i] && !g.fed[i];
         for i in 0..self.parts.len() {
             let p = &mut self.parts[i];
             if p.alive && p.role == Role::FuelLine && !seen[i] && !self.fed[i] && p.content > 0.0 { p.content = (p.content - 0.1 * DT).max(0.0); if p.content > 0.05 { self.drip.push(i); } }
         }
-        if was > 0 && self.drip.is_empty() && self.fires.is_empty() { let p = self.eye; self.emit("done", p, 1.0); self.say("The cut lines are empty.", 3); }
+        self.dry.extend(was.into_iter().filter(|i| !self.drip.contains(i)));
+        let dry: Vec<usize> = std::mem::take(&mut self.dry).into_iter().filter(|&i| kept(self, i) && self.parts[i].content <= 0.05).collect();
+        if !dry.is_empty() && (!self.drip.is_empty() || !self.fires.is_empty()) { self.dry = dry; } else if !dry.is_empty() { self.beep_at_eye("done"); self.say("The cut lines are empty.", 3); }
     }
     pub fn fire_pos(&self, f: &Fire) -> V3 { self.world(f.part, f.a.lerp(f.b, (f.t / f.dur).min(1.0))) }
     fn fuel(&mut self) {
