@@ -1,5 +1,6 @@
 //! Ship Wrecker: everything the browser page calls.
 pub mod light;
+pub mod machines;
 pub mod math;
 pub mod render;
 pub mod shape;
@@ -157,6 +158,21 @@ fn state(g: &mut Game, s: &mut String) {
     for (i, r) in g.rooms.iter().enumerate() { let _ = write!(s, "{}[{:?},{:.3},{:.1},{}]", if i > 0 { "," } else { "" }, r.name, r.p, r.vol(), g.venting[i]); }
     s.push(']');
     if let Some(p) = g.procedure() { let _ = write!(s, ",\"steps\":{p:?}"); }
+    if !g.machines.is_empty() {
+        s.push_str(",\"mach\":[");
+        for (i, m) in g.machines.iter().enumerate() { let p = g.ppos(m.part); let _ = write!(s, "{}[{:.2},{:.2},{:.2},{:.3},{}]", if i > 0 { "," } else { "" }, p.x, p.y, p.z, if g.parts[m.part].alive { m.speed.abs() } else { 0.0 }, m.state as i32); }
+        s.push_str("],\"dials\":[");
+        let mut n = 0;
+        for m in &g.machines { for (i, c, r) in [(m.handle, math::v(0.0, 0.1, 0.03), 0.02), (m.pin, math::v(0.0, 0.0, 0.03), 0.085)] {
+            if !g.parts[i].alive || m.state == machines::State::Torn { continue; }
+            let a = (m.off() / m.notch * 0.8).clamp(-2.9, 2.9);
+            let d = math::v(a.sin(), a.cos(), 0.0);
+            let (x, y) = (g.world(i, c + d * r), g.world(i, c + d * 0.125));
+            let _ = write!(s, "{}[{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{}]", if n > 0 { "," } else { "" }, x.x, x.y, x.z, y.x, y.y, y.z, m.marked() as i32);
+            n += 1;
+        } }
+        s.push(']');
+    }
     s.push_str(",\"jobs\":[");
     for (i, j) in ships::JOBS[g.which].iter().enumerate() { let _ = write!(s, "{}[{:?},{},{},{}]", if i > 0 { "," } else { "" }, j.text, g.jobs[i], j.need, j.pay); }
     s.push(']');
@@ -200,6 +216,7 @@ fn state(g: &mut Game, s: &mut String) {
         // anything on the blade's line that would bite back
         let risk = g.marked.iter().filter(|&&k| g.joints[k].alive).map(|&k| { let j = &g.joints[k]; let coil = g.charge(j.a).max(g.charge(j.b)) > 0.05; match j.line { ships::Line::Power if g.powered(j.a) && g.powered(j.b) => 2, _ if coil => 3, ships::Line::Fuel if g.volatile(j.a) || g.volatile(j.b) => 1, _ => 0 } }).max().unwrap_or(0);
         let kpa = g.marked.iter().filter(|&&k| g.joints[k].alive && g.joints[k].seal).flat_map(|&k| [g.joints[k].a, g.joints[k].b]).filter_map(|i| g.rooms.get(g.parts[i].rooms[0] as usize)).map(|r| r.p * systems::KPA).fold(0.0f32, f32::max);
+        let risk = if g.marked.iter().filter(|&&k| g.joints[k].alive).any(|&k| g.machine_risk(g.joints[k].a) || g.machine_risk(g.joints[k].b)) || g.aim.part.is_some_and(|i| g.aim.t < 14.0 && g.parts[i].bay == ships::Bay::Press && g.machine_risk(i)) { 4 } else { risk };
         let _ = write!(s, ",\"blade\":{{\"half\":{:.2},\"turned\":{},\"seams\":{},\"risk\":{risk},\"kpa\":{kpa:.0},\"load\":{:.2}}}", g.blade(), g.turned, g.marked.len(), 1.0 - g.reload / sim::RELOAD[sv.up[0] as usize]);
         let _ = write!(s, ",\"shot\":{}", g.shot.n);
         if g.shot.age < 0.1 { list(s, "line", g.shot.line.iter().copied()); }

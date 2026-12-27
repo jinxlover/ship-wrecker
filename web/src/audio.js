@@ -38,6 +38,10 @@ export const EVENTS = {
   charge: () => ['charge', { size: 2.5, touch: .25 }],
   arc: () => ['arc', { size: 3, duck: .3, touch: .25 }],
   surge: () => ['surge', { size: 3, touch: .7, duck: .45 }],
+  hiss: () => ['vent', { size: 1.5, touch: .3, gain: .4, rate: 1.35 }],
+  machine: (e) => [['hit_steel_h', { size: 5, touch: .35, gain: .55, rate: .62 + .06 * (e.k % 4) }], ['groan', { size: 3, touch: .4, gain: .45, rate: .8 }]],
+  pin: () => [['latch', { touch: .9 }], ['hit_steel_m', { touch: .8, gain: .7, rate: .8 }]],
+  knock: () => ['hit_steel_h', { size: 4, touch: .4, gain: .6, rate: .55 }],
   valve: () => ['valve', { touch: .8 }],
   breaker: () => ['breaker', { touch: .8 }],
   door: () => ['door', { touch: .6, size: 1.5 }],
@@ -370,6 +374,8 @@ export class Sound {
     const core = clamp(num(s.core));
     if (vec(s.emberPos)) this.hold('ember', 'ember', .45 + .7 * core, { pos: s.emberPos, size: 3, touch: .25, rate: .86 + .5 * core, tau: .2 });
     this.nearest(s.coils, 2).forEach(q => this.hold('coil' + q.i, 'coil', .6 + (s.charging ? .5 : 0) + (s.arcing ? .3 : 0), { pos: q.p, size: 2.5, touch: .15, rate: s.charging ? 1.12 : 1, tau: .3 }));
+    // running machinery: felt through the hull more than heard
+    this.nearest(s.mach, 2).forEach(q => this.hold('mach' + q.i, q.i % 2 ? 'press_run' : 'shop_run', q.p[3] > .001 ? .75 : 0, { pos: q.p, size: 4, touch: .4, rate: .62 + .07 * q.i, tau: .12 }));
     this.nearest(s.fires, 3).forEach((q, i) => this.hold('fire' + i, 'fire', 1, { pos: q.p, size: 2, touch: .12, tau: .15, rate: 1 - .06 * i }));
     this.nearest(s.leaks, 3).forEach((q, i) => this.hold('leak' + i, 'leak', clamp(num(q.p[3], .5) * 1.2, .1, 1), { pos: q.p, size: 1, touch: .15, tau: .1, rate: .85 + .3 * clamp(num(q.p[3], .5)) }));
     this.tidyLoops(t);

@@ -126,6 +126,7 @@ pub const JOBS: [[Job; 3]; 6] = [
 ];
 
 pub struct Ship {
+    pub machines: Vec<crate::machines::Machine>,
     pub parts: Vec<Part>, pub joints: Vec<Joint>, pub rooms: Vec<Room>, pub lamps: Vec<Lamp>,
     pub rear: f32, pub wide: f32, pub start: V3,
 }
@@ -166,9 +167,9 @@ pub struct Skin { pub name: &'static str, pub label: &'static str, pub style: St
 pub fn skin(name: &'static str, tint: V3) -> Option<Skin> { Some(Skin { name, label: "", style: Style::Skin, mat: Mat::Paint, bay: Bay::Press, tint }) }
 pub fn glazed(name: &'static str) -> Option<Skin> { Some(Skin { name, label: "", style: Style::Glass, mat: Mat::Glass, bay: Bay::Vault, tint: c(0xbfd9e6) }) }
 
-pub struct Builder { pub parts: Vec<Part>, pub joints: Vec<Joint>, pub rooms: Vec<Room>, pub lamps: Vec<Lamp>, tough: f32 }
+pub struct Builder { pub machines: Vec<crate::machines::Machine>, pub parts: Vec<Part>, pub joints: Vec<Joint>, pub rooms: Vec<Room>, pub lamps: Vec<Lamp>, tough: f32 }
 impl Builder {
-    fn new(which: usize) -> Builder { Builder { parts: vec![], joints: vec![], rooms: vec![], lamps: vec![], tough: SHIPS[which].tough } }
+    fn new(which: usize) -> Builder { Builder { machines: vec![], parts: vec![], joints: vec![], rooms: vec![], lamps: vec![], tough: SHIPS[which].tough } }
 
     // ---- parts ----
     #[allow(clippy::too_many_arguments)]
@@ -404,7 +405,7 @@ impl Builder {
         let reach = |f: fn(&Part) -> f32| self.parts.iter().map(f).fold(0.0, f32::max);
         let rear = reach(|p| p.prims.iter().map(|q| p.pos.z + p.rot.rot(q.pos).z + p.rot.rot(q.rot.rot(Z)).z.abs() * q.half.z + q.half.x.min(q.half.y)).fold(0.0, f32::max));
         let wide = reach(|p| p.prims.iter().map(|q| { let r = p.rot.mul(q.rot); (p.pos + p.rot.rot(q.pos)).x.abs() + r.rot(X).x.abs() * q.half.x + r.rot(Y).x.abs() * q.half.y + r.rot(Z).x.abs() * q.half.z }).fold(0.0, f32::max));
-        Ship { parts: self.parts, joints: self.joints, rooms: self.rooms, lamps: self.lamps, rear, wide, start }
+        Ship { machines: self.machines, parts: self.parts, joints: self.joints, rooms: self.rooms, lamps: self.lamps, rear, wide, start }
     }
 }
 

@@ -384,6 +384,7 @@ impl Game {
         let i = self.aim.part?;
         let p = &self.parts[i];
         if self.aim.t > 6.0 || !p.alive { return None; }
+        if let Some(t) = self.machine_use(i) { return Some((i, t)); }
         let name = |r: u8| if r == NOROOM { "Open the outer door".to_string() } else { let r = &self.rooms[r as usize]; format!("Open the door to the {}, {:.0} kPa", r.name, r.p * KPA) };
         let t = match p.role {
             Role::AirValve if p.rooms[0] != NOROOM && self.rooms[p.rooms[0] as usize].p > 0.0 && !self.venting[p.rooms[0] as usize] => format!("Vent the {}", self.rooms[p.rooms[0] as usize].name),
@@ -406,6 +407,7 @@ impl Game {
     pub fn press_use(&mut self) {
         if self.phase != Phase::Play { return; }
         let Some((i, _)) = self.usable() else { return };
+        if self.press_machine(i) { return; }
         let at = self.ppos(i);
         let on = self.parts[i].on;
         match self.parts[i].role {
@@ -465,6 +467,7 @@ impl Game {
         self.air_flow();
         self.fuel();
         self.electric();
+        self.machines();
         self.ember();
     }
     /// The ember procedure, for the display: feed shut, cooled, latches left, out.

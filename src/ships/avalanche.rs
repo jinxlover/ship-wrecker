@@ -24,7 +24,7 @@ fn hoop(n: usize, r: f32, wide: f32, deep: f32) -> Vec<Prim> {
 }
 
 pub fn build(mut b: Builder) -> Ship {
-    let (lead, dark, chalk, bare, worn, ore, rock, yellow, green, cream, copper, black) = (c(0x8d3b26), c(0x5e2a1e), c(0xcfc8b4), c(0x74777a), c(0x9a9b98), c(0x8a6426), c(0x4c4844), c(0xb8892c), c(0x3e5446), c(0xb9ad8c), c(0x9a5f3a), c(0x1f2023));
+    let (lead, dark, chalk, bare, worn, ore, rock, yellow, green, cream, copper, black, red) = (c(0x66392c), c(0x46281f), c(0xcfc8b4), c(0x74777a), c(0x9a9b98), c(0x8a6426), c(0x4c4844), c(0xb8892c), c(0x3e5446), c(0xb9ad8c), c(0x9a5f3a), c(0x1f2023), c(0xa8281c));
     let named = |name, tint, label| Some(Skin { label, ..skin(name, tint).unwrap() });
     let cy = 0.4f32;
 
@@ -109,7 +109,7 @@ pub fn build(mut b: Builder) -> Ship {
     let mid = b.part("Cab upper floor", Style::Deck, Bay::Press, Mat::Steel, bare, holed(cw - 0.08, cw - 0.14, 0.05, (-1.25, 0.15, -0.1, 1.2)), v(cx, 5.42, cz), Q::axes(X, Z, -Y));
     b.join(mid, star, v(cx + 0.8, 5.9, cz));
     b.join(mid, fore, v(cx - 0.8, 5.9, cz - 0.9));
-    let win = b.bx("Hold window", Style::Glass, Bay::Vault, Mat::Glass, c(0xbfd9e6), v(cx, my + 1.02, cz - cw - 0.05), v(1.02, 0.64, 0.05));
+    let win = b.part("Hold window", Style::Glass, Bay::Vault, Mat::Glass, c(0xbfd9e6), vec![slab(ZERO, v(1.02, 0.05, 0.64))], v(cx, my + 1.02, cz - cw - 0.05), Q::axes(X, -Z, Y));
     b.parts[win].rooms = [cab, NOROOM];
     for x in [-1.0f32, 1.0] { b.join_as(win, fore, v(cx + x * 1.2, my + 1.02, cz - cw - 0.8), Kind::Latch, Line::None); }
     let k = b.bx("Crew bunk", Style::Bunk, Bay::Workshop, Mat::Dark, green, v(cx + 0.9, 3.72, cz - 0.3), v(0.4, 0.34, 0.95));
@@ -146,6 +146,7 @@ pub fn build(mut b: Builder) -> Ship {
     }
     // legs stand in the gaps between the cribs
     let mut feet = vec![sad[2]];
+    let mut legs = vec![];
     for (i, z) in [(1usize, -2.0f32), (2, 1.8)] {
         let foot = b.bx("Leg foot", Style::Pylon, Bay::Press, Mat::Paint, dark, v(0.0, -2.6, z), v(2.2, 0.185, 0.46));
         b.join(foot, keel[i], v(1.1, -3.0, z - 0.25));
@@ -156,6 +157,7 @@ pub fn build(mut b: Builder) -> Ship {
             let l = b.beam("Gallery leg", Style::Beam, Bay::Press, Mat::Paint, lead, v(x, -2.4, z), v(x, t.y, z), 0.12, 0.12);
             b.join(l, foot, v(x * 1.6, -2.2, z));
             b.join(l, ribs[i], v(x * 1.6, t.y, z));
+            if x < 0.0 { legs.push(l); }
         }
     }
 
@@ -299,7 +301,7 @@ pub fn build(mut b: Builder) -> Ship {
 
     // ---- the line's own steel ----
     let hub = v(0.0, cy, -18.7);
-    let boss = b.rod("Sweep hub", Style::Winch, Bay::Workshop, Mat::Steel, bare, hub - Z * 0.35, hub + Z * 0.3, 0.42, 0.42);
+    let boss = b.rod("Sweep hub", Style::Winch, Bay::Workshop, Mat::Steel, bare, hub - Z * 0.35, hub + Z * 0.42, 0.42, 0.42);
     for a in [0.5f32, 2.594, 4.688] {
         let d = v(a.sin(), a.cos(), 0.0);
         let l = b.beam("Spider leg", Style::Beam, Bay::Press, Mat::Steel, bare, hub + d * 0.44, hub + d * 4.0, 0.1, 0.13);
@@ -318,6 +320,91 @@ pub fn build(mut b: Builder) -> Ship {
     b.join(bed, js[0][3].unwrap(), v(-1.6, -2.0, -10.0));
     b.join(fixed, bed, v(1.5, -1.3, -10.0));
     b.join(fixed, bed, v(-1.5, -1.3, -10.0));
+
+    // ---- the five machines, each drawn at its mark ----
+    let sweep = b.part("Sweep arm", Style::Beam, Bay::Workshop, Mat::Paint, yellow, vec![slab(v(0.0, 1.75, 0.0), v(0.17, 2.1, 0.15)), slab(v(0.0, 3.84, 0.9), v(0.55, 0.08, 1.05)), slab(v(0.0, -0.95, 0.0), v(0.3, 0.6, 0.16))], v(0.0, cy, -18.08), QI);
+    b.join(sweep, boss, v(0.9, cy, -18.2));
+    let piv = v(0.0, 2.35, -10.85);
+    let mut bearings = vec![];
+    for x in [-1.0f32, 1.0] {
+        let k = b.bx("Jaw bearing", Style::Pylon, Bay::Press, Mat::Steel, bare, piv + v(x * 1.38, 0.13, 0.0), v(0.2, 0.52, 0.32));
+        b.join(k, js[0][7].unwrap(), piv + v(x * 1.4, 0.5, 1.2));
+        bearings.push(k);
+    }
+    let jaw = b.part("Swing jaw", Style::Beam, Bay::Workshop, Mat::Steel, worn, vec![Prim::new(Form::Cone(0.24, 0.24), v(0.24, 0.24, 1.17)).at(ZERO, Q::frame(X, Y)), slab(v(0.0, 0.0, 1.72), v(1.05, 0.15, 1.5)), slab(v(-0.6, 0.3, 1.5), v(0.09, 0.18, 1.2)), slab(v(0.6, 0.3, 1.5), v(0.09, 0.18, 1.2))], piv, Q::axis(X, 0.42));
+    for (k, x) in bearings.iter().zip([-1.0f32, 1.0]) { b.join(jaw, *k, piv + v(x * 1.1, -0.2, 0.9)); }
+    let motor = b.rod("Line motor", Style::Pump, Bay::Workshop, Mat::Paint, green, v(1.6, -1.82, -9.0), v(1.6, -1.82, -7.6), 0.42, 0.42);
+    b.join(motor, js[0][3].unwrap(), v(0.9, -2.0, -8.3));
+    let drag = b.part("Drag plate", Style::Beam, Bay::Workshop, Mat::Steel, worn, vec![slab(v(0.0, -0.7, 0.0), v(1.12, 0.46, 0.1)), slab(v(-0.85, -1.1, -0.65), v(0.1, 0.12, 0.55)), slab(v(0.85, -1.1, -0.65), v(0.1, 0.12, 0.55)), slab(v(0.0, -0.75, -0.55), v(0.1, 0.3, 0.45))], on(0.0, 0.0, 1.9), q);
+    for x in [-1.0f32, 1.0] { b.join(drag, trough[0][0], on(x * 0.6, -0.7, 1.2)); }
+    let mut krails = vec![];
+    for (i, l) in [(1usize, 4.6f32), (2, 8.6)] {
+        let r = b.bx("Kicker rail", Style::Beam, Bay::Press, Mat::Paint, yellow, on(-3.45, 0.22, l), v(1.9, 0.12, 0.13));
+        b.parts[r].rot = q;
+        b.join(r, ribs[i], on(-2.2, 0.7, l));
+        let z = on(0.0, 0.0, l).z;
+        let s = b.beam("Rail strut", Style::Beam, Bay::Press, Mat::Paint, dark, on(-4.9, 0.06, l), v(-1.56, on(0.0, 0.0, l).y - 3.2, z), 0.08, 0.08);
+        b.join(s, r, on(-4.6, -0.6, l));
+        b.join(s, legs[i - 1], v(-2.2, on(0.0, 0.0, l).y - 3.6, z));
+        krails.push(r);
+    }
+    let mut p = vec![slab(ZERO, v(0.17, 0.2, 4.2))];
+    for z in [-4.0f32, 0.0, 4.0] { p.push(slab(v(1.5, 0.0, z), v(1.4, 0.09, 0.1))); p.push(slab(v(2.98, -0.02, z), v(0.09, 0.4, 0.68))); }
+    let kick = b.part("Kicker bar", Style::Beam, Bay::Workshop, Mat::Paint, yellow, p, on(-4.9, 0.56, 6.6), q);
+    for (r, l) in krails.iter().zip([4.6f32, 8.6]) { b.join(kick, *r, on(-5.8, 0.4, l)); }
+    let ram = b.rod("Kicker ram", Style::Pump, Bay::Workshop, Mat::Steel, bare, on(-1.6, 1.1, 5.0), on(-4.2, 1.1, 5.0), 0.15, 0.15);
+    b.join(ram, ribs[1], on(-2.1, 1.5, 4.6));
+    let yoke = b.part("Wheel yoke", Style::Beam, Bay::Press, Mat::Paint, dark, vec![slab(ZERO, v(2.52, 0.17, 0.14)), Prim::new(Form::Cone(0.36, 0.36), v(0.36, 0.36, 0.16)).at(v(0.0, 0.0, 0.14), QI)], v(0.0, 1.7, 8.32), QI);
+    b.join(yoke, ss[0][1].unwrap(), v(2.2, 2.4, 8.0));
+    b.join(yoke, pd, v(-2.2, 2.4, 8.0));
+    let wheel = b.bulkhead("Loader wheel", Station(8.8, 2.15, 2.15, 1.7), &round(12), 0.0, 0.3, yellow, Some((0.0, 0.7, -0.3, 1.1)));
+    b.parts[wheel].bay = Bay::Workshop;
+    b.join(wheel, yoke, v(0.5, 2.4, 8.3));
+    let spout = b.bx("Sand spout", Style::Pylon, Bay::Press, Mat::Steel, bare, v(0.0, 3.6, 8.4), v(0.6, 0.46, 0.18));
+    b.join(spout, hatch, v(0.9, 3.7, 8.2));
+
+    // ---- pump room gear: three bottles, a pump and the pipe between them ----
+    let bots: Vec<usize> = [0.55f32, 1.25, 1.95].iter().map(|&x| { let k = b.rod("Pressure bottle", Style::Tank, Bay::Workshop, Mat::Paint, chalk, v(x, -2.18, 6.95), v(x, -0.75, 6.95), 0.29, 0.29); b.join(k, s0, v(x, -0.5, 7.0)); k }).collect();
+    for (k, s) in bots.iter().zip(["BOW", "LINE", "STERN"]) { b.label(*k, s); }
+    let pump = b.bx("Pressure pump", Style::Pump, Bay::Workshop, Mat::Paint, green, v(1.7, -1.78, 8.35), v(0.42, 0.4, 0.45));
+    b.join(pump, ss[0][3].unwrap(), v(0.9, -1.9, 8.35));
+    let pipe = b.run("Pressure pipe", Role::Plain, &[v(0.55, -1.95, 7.32), v(1.95, -1.95, 7.32), v(1.95, -1.95, 7.86)], 0.07, yellow);
+    for (k, x) in bots.iter().zip([0.55f32, 1.25, 1.95]) { b.join_as(pipe, *k, v(x, -1.5, 7.5), Kind::Collar, Line::None); }
+    b.join_as(pipe, pump, v(1.95, -1.3, 7.8), Kind::Collar, Line::None);
+
+    // ---- handles and pins. z of each points out at the player ----
+    let mut ctl = |name: &'static str, tint: V3, on: usize, at: V3, out: V3, hint: V3| {
+        let up = if out.y.abs() > 0.9 { Z } else { Y };
+        let k = if name == "Stop handle" { b.part(name, Style::Valve, Bay::Workshop, Mat::Paint, tint, vec![slab(v(0.0, 0.0, -0.08), v(0.16, 0.26, 0.09)), slab(v(0.0, -0.08, 0.09), v(0.2, 0.06, 0.09))], at, Q::frame(out, up)) }
+            else { b.part(name, Style::Valve, Bay::Workshop, Mat::Steel, tint, vec![slab(v(0.0, 0.0, -0.08), v(0.15, 0.15, 0.09)), slab(v(0.0, 0.0, 0.13), v(0.07, 0.07, 0.14))], at, Q::frame(out, up)) };
+        b.join(k, on, hint);
+        k
+    };
+    let port = -X;
+    let h = [
+        ctl("Stop handle", red, legs[0], v(-1.72, 0.2, -2.0), port, v(-2.0, 0.9, -2.0)),
+        ctl("Stop handle", red, lid, v(1.75, cy, -21.59), -Z, v(1.75, cy + 0.7, -21.8)),
+        ctl("Stop handle", red, side, v(-2.07, 0.9, -8.1), X, v(-1.8, 1.6, -8.1)),
+        ctl("Stop handle", red, m0, v(1.62, 5.2, 6.67), Z, v(1.6, 5.9, 6.9)),
+        ctl("Stop handle", red, s0, v(-1.6, 0.4, 6.67), Z, v(-1.6, 1.1, 6.9)),
+    ];
+    let krail = on(-5.35, 0.22, 4.6);
+    let p = [
+        ctl("Lock pin", chalk, krails[0], krail - X * 0.18, port, krail + v(-0.2, 0.8, 0.0)),
+        ctl("Lock pin", chalk, boss, v(0.0, cy + 0.6, -18.9), Y, v(0.7, cy + 0.6, -19.0)),
+        ctl("Lock pin", chalk, bearings[1], v(1.4, 2.3, -10.35), Z, v(2.0, 2.2, -10.2)),
+        ctl("Lock pin", chalk, ja, v(-1.75, 0.6, -6.67), -Z, v(-1.75, 1.2, -6.9)),
+        ctl("Lock pin", chalk, s1, v(-1.2, 0.9, 9.45), Z, v(-1.2, 1.5, 9.7)),
+    ];
+    use crate::machines::{Machine, Path};
+    use std::f32::consts::TAU;
+    b.machines = vec![
+        Machine::new("kicker bar", kick, h[0], p[0], bots[1], vec![krails[0], krails[1], ram], Path::Slide(X * 2.75), &[(0.0, 0.0), (7.0, 0.0), (7.6, 1.0), (8.4, 1.0), (10.0, 0.0), (12.0, 0.0)], false, [0.0, 0.07, 0.5, 9.0], "Struck by the kicker bar", "Tore out the kicker bar"),
+        Machine::new("sweep", sweep, h[1], p[1], bots[0], vec![boss], Path::Turn(Z, TAU), &[(0.0, 0.0), (12.0, 1.0)], true, [0.0, 0.035, 1.5, 7.0], "Struck by the sweep", "Tore out the sweep"),
+        Machine::new("swing jaw", jaw, h[2], p[2], bots[0], vec![bearings[0], bearings[1]], Path::Turn(X, 0.44), &[(0.0, 0.0), (1.0, 1.0), (2.0, 1.0), (7.0, 0.0), (12.0, 0.0)], false, [0.0, 0.1, 1.6, 6.0], "Struck by the swing jaw", "Tore out the swing jaw"),
+        Machine::new("drag plate", drag, h[3], p[3], bots[1], vec![trough[0][0], trough[1][0], trough[2][0]], Path::Slide(q.rot(Z) * 10.1), &[(0.0, 0.0), (4.0, 1.0), (5.5, 1.0), (9.5, 0.0), (12.0, 0.0)], false, [0.0, 0.05, 0.8, 9.0], "Struck by the drag plate", "Tore out the drag plate"),
+        Machine::new("loader wheel", wheel, h[4], p[4], bots[2], vec![yoke], Path::Turn(Z, TAU), &[(0.0, 0.0), (2.5, 0.5), (6.0, 0.5), (8.5, 1.0), (12.0, 1.0)], true, [0.0, 0.03, 0.5, 8.0], "Struck by the loader wheel", "Tore out the loader wheel"),
+    ];
 
     // ---- lights ----
     let (work, dim) = (v(1.0, 0.86, 0.62) * 5.0, v(1.0, 0.62, 0.32) * 4.0);

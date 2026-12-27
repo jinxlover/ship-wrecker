@@ -51,11 +51,37 @@ pub fn wait(g: &mut Game, secs: f32, done: impl Fn(&Game) -> bool) -> bool {
     for _ in 0..(secs * 60.0) as usize { if done(g) { return true; } g.eye = e; g.vel = ZERO; g.step(); }
     done(g)
 }
+/// Stop machine `m` as it comes to its mark, then drive its pin.
+pub fn pin_machine(g: &mut Game, m: usize) {
+    use_part_at(g, m, |g, m| { let x = &g.machines[m]; let d = x.lands(g.time + DT) - x.mark; let d = if x.round { (d + 0.5).rem_euclid(1.0) - 0.5 } else { d }; d.abs() < x.notch * 0.3 });
+    let c = g.machines[m].coast;
+    wait(g, c + 0.1, |_| false);
+    let p = g.machines[m].pin;
+    use_part(g, p);
+    assert_eq!(g.machines[m].state, ship_wrecker::machines::State::Pinned, "{} would not pin", g.machines[m].name);
+}
+/// Stand at a machine's handle until `when`, then pull it.
+fn use_part_at(g: &mut Game, m: usize, when: impl Fn(&Game, usize) -> bool) {
+    let h = g.machines[m].handle;
+    let t = g.world(h, g.parts[h].prims[0].pos);
+    g.eye = vantage(g, t, Hit::Part(h), 77).unwrap_or_else(|| panic!("cannot reach the handle of the {}", g.machines[m].name));
+    assert!(wait(g, 13.0, |g| when(g, m)), "the {} never comes to its mark", g.machines[m].name);
+    aim_at(g, t);
+    g.step();
+    assert_eq!(g.usable().map(|u| u.0), Some(h));
+    g.press_use();
+}
 /// Follow the safe procedure for everything the ship carries.
 pub fn make_safe(g: &mut Game) {
+    for m in 0..g.machines.len() { pin_machine(g, m); }
     for i in roles(g, Role::FuelValve) { use_part(g, i); }
     for i in roles(g, Role::Purge) { use_part(g, i); assert!(wait(g, 5.0, |g| g.purge <= 0.0), "purge never ended"); }
     for i in roles(g, Role::Breaker) { use_part(g, i); }
+    assert!(wait(g, 20.0, |g| roles(g, Role::Coil).iter().all(|&i| g.charge(i) < 0.05)), "a coil never drained");
+    let mut b: Vec<usize> = g.machines.iter().map(|m| m.bottle).collect();
+    b.dedup(); b.sort(); b.dedup();
+    for i in b { use_part(g, i); }
+    assert!(g.machines.iter().all(|m| m.state == ship_wrecker::machines::State::Dead), "a machine is not dead");
     for i in roles(g, Role::AirValve) { use_part(g, i); }
     assert!(wait(g, 12.0, |g| g.rooms.iter().all(|r| r.p < 0.02)), "rooms still hold air: {:?}", g.rooms);
     for i in roles(g, Role::Feed) { use_part(g, i); }
