@@ -224,17 +224,26 @@ fn latches(g: &Game) -> Vec<usize> { (0..g.joints.len()).filter(|&k| g.joints[k]
     for s in ["", "junk", "1,2,3", "1,2,3,4,5,6,7,8,9,10,11,12,13", "-5,a"] { let was = save_text(&g); apply_save(&mut g, s); assert_eq!(save_text(&g), was, "{s:?} changed the save"); }
     apply_save(&mut g, "99999999,9,9,9,9,9,9,200,200,0,0,0");
     assert_eq!(save_text(&g), "9999999,4,4,4,4,4,4,100,100,0,0,0");
+    // from before there was a sixth ship: every old number comes back in its old place, with nothing for the new ships after it
     let e = "1,7,12000,1,3,7,0,2,5,900,0,1000,0,12,3";
     apply_ext(&mut g, e);
-    assert_eq!(save_ext(&g), e);
+    let later = |x: &str| format!("{x}{}", ",0,0,0".repeat(N - 5));
+    assert_eq!(save_ext(&g), later(e));
     apply_ext(&mut g, "nonsense");
-    assert_eq!(save_ext(&g), e);
+    assert_eq!(save_ext(&g), later(e));
+    // the longest save fits what the page can hand over
+    assert!(save_ext(&g).len() < 160);
+    let e = format!("1,7,12000,1,3,7,0,2,5,900,0,1000,0,700,63{}", ",5,812,97".repeat(N - 5));
+    apply_ext(&mut g, &e);
+    assert_eq!((save_ext(&g), g.save.best[5], g.save.ext.score[5], g.save.ext.orders[5]), (e, 97, 812, 5));
+    // someone who had already beaten the last of the first five finds the next one open
+    for (score, open) in [(OPENS[4], true), (OPENS[4] - 1, false)] { let mut g = Game::new(); apply_ext(&mut g, &format!("1,7,12000,1,3,7,0,2,5,900,900,900,900,{score},31")); assert_eq!(g.unlocked(5), open); }
 }
 #[test] fn ships_unlock_upgrades_cost_and_failure_costs() {
     let mut g = Game::new();
     assert!(g.unlocked(0) && !g.unlocked(1));
     // a ship opens on the score of the one before it, and stays open
-    for s in 0..4 {
+    for s in 0..N - 1 {
         for (over, opens) in [(-0.02, false), (0.02, true)] {
             let mut g = fresh(s, 0);
             g.save.ext.open = 1 << s; g.clock = 9e4;
@@ -243,7 +252,7 @@ fn latches(g: &Game) -> Vec<usize> { (0..g.joints.len()).filter(|&k| g.joints[k]
             g.paid = g.total * need / 0.75;
             g.finish("");
             assert_eq!(g.unlocked(s + 1), opens, "ship {s}, {:?}", g.score());
-            assert!(!(s + 2..5).any(|i| g.unlocked(i)));
+            assert!(!(s + 2..N).any(|i| g.unlocked(i)));
             g.start(s); g.finish("");
             assert_eq!(g.unlocked(s + 1), opens, "a bad shift closed a ship");
         }

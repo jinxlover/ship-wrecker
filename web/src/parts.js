@@ -78,10 +78,41 @@ const T = {
   'Coolant pump|Coolant line': 'Carries heat from the ember to the spires. Run it before you cut a latch',
   'Davit|Lifeboat': 'Lifeboat gear. Must work with no power at all',
   'Chart organ|Music box|Silver case|Painting crate|Clock crate|Wine chest': 'Goods from the hold. Handle with care: the Vault pays for whole ones',
+  'Throat bulkhead': 'Stops the wind at the end of the mouth. The catch turns up into the ducts here',
+  'Plant window': 'Three layers of silica, set to look over the plant on the roof',
+  'Throat door|Pump room door|Control door': 'Pressure door. Every one was left unlocked for the breakers',
+  'Lip beam|Lip cheek|Mouth frame': 'Rim of the mouth, in four parts. Heat treated steel, scoured bright by grit',
+  'Mouth roof plate|Cheek plate|Mouth floor plate|Hood plate': 'Mouth skin. Steel, 10 mm, because aluminium melts here',
+  'Chin beam|Cheek beam': 'Carries the pull of the mouth back to the throat',
+  'Scoop edge': 'Bites the air first. Tungsten steel, worn to a knife',
+  'Guide vane': 'Splits the stream so it fills both ducts evenly',
+  'Grit screen': 'Stops ice and grit. The middle one tore out years ago',
+  'Brow plate|Brow beam|Brow strut': 'Throws the hot wind up and over the towers',
+  'Gas duct|Gas pipe': 'Raw gas on its way through the plant. Empty',
+  'Tower foot|Splitter skirt|Sphere saddle': 'Spreads the weight of a full vessel over the frames when the ship pulls up',
+  'Wash tower': 'Acid falls down it while the gas goes up. The acid takes the ammonia out',
+  'Compressor': 'Squeezes clean gas from the towers before it is chilled',
+  'Splitter': 'Cold column. Sorts the catch, adds oxygen and holds a load of mixed fuel',
+  'Splitter head': 'Cold end of the column. Titanium and gold seals',
+  'Vent stack': 'Lets go of the gas nobody buys',
+  'Fuel sphere': 'Mixed fuel, the ship’s whole cargo. A ball holds the most for its weight',
+  'Pipe bracket': 'Clips a pipe clear of the hull, so a fitter can get a hand behind it',
+  'Skimmer engine': 'Runs flat out for the whole dive. Lose it and the ship keeps falling',
+  'Trim fin': 'Keeps the nose level while the mouth fills',
+  'Soda tank': 'Washing soda. Turns acid into salt and water',
+  'Sample bench': 'Where every load was tested before it was sold',
+  'Sump': 'Catches the acid that falls down the towers',
+  'Wash pump': 'Rubber lined. Lifts acid back to the top of a tower',
+  'Fuel pump|Drive motor': 'Sends fuel to the engine. Turned by its own motor, sealed from the fuel',
+  'Salt hopper': 'Acid and ammonia make salt. Farms buy it',
+  'Catalyst crate': 'Platinum on clay beads. Worth more than the pump beside it',
+  'Plant desk': 'Runs the towers and the splitter. One for each side of the plant',
+  'Tag locker': 'Spare tags, seals and the book that says what is in every pipe',
+  'Sample case': 'Bottled samples from forty dives',
 };
 const MAP = new Map(); for (const [k, v] of Object.entries(T)) for (const n of k.split('|')) MAP.set(n, v);
 export const about = n => MAP.get(n) || '';
 /** Small stencils on the skins: first the ones every yard hand knows, then the ones for this ship. */
 const ALL = ['NO STEP', 'LIFT HERE', 'INSPECT', 'JACK POINT', 'EARTH POINT', 'KEEP DRY', 'TEST FOR GAS', 'AL-LI 8 MM', 'FRAME 14'];
-const SHIP = [['CRANE SWINGS', 'MAX PUSH 90 KN', 'STAYS UNDER LOAD'], ['CABIN PRESSURE', 'CONFINED SPACE', 'VENT BEFORE CUTTING'], ['NO HOT WORK', 'PURGE WITH NITROGEN', 'MIXED FUEL'], ['LOCK OUT FIRST', 'COILS HOLD CHARGE', 'RING UNDER LOAD'], ['CONFINED SPACE', 'CORE STAYS HOT', 'STRINGER UNDER LOAD', 'NO HOT WORK']];
+const SHIP = [['CRANE SWINGS', 'MAX PUSH 90 KN', 'STAYS UNDER LOAD'], ['CABIN PRESSURE', 'CONFINED SPACE', 'VENT BEFORE CUTTING'], ['NO HOT WORK', 'PURGE WITH NITROGEN', 'MIXED FUEL'], ['LOCK OUT FIRST', 'COILS HOLD CHARGE', 'RING UNDER LOAD'], ['CONFINED SPACE', 'CORE STAYS HOT', 'STRINGER UNDER LOAD', 'NO HOT WORK'], ['READ THE TAG', 'ACID', 'PROVE IT EMPTY', 'NO HOT WORK', 'RUBBER LINED']];
 export const stencils = which => [...ALL, ...(SHIP[which] || []), ...(SHIP[which] || [])];

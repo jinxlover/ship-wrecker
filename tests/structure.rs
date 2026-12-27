@@ -5,7 +5,7 @@ use ship_wrecker::{math::*, ships::*, sim::*};
 
 #[test] fn seams_touch_both_parts() {
     let mut bad = vec![];
-    for s in 0..6 {
+    for s in 0..N {
         let ship = build(s);
         for j in &ship.joints {
             for i in [j.a, j.b] {
@@ -17,7 +17,7 @@ use ship_wrecker::{math::*, ships::*, sim::*};
     assert!(bad.is_empty(), "{} bad seams:\n{}", bad.len(), bad.join("\n"));
 }
 #[test] fn nothing_floats_free_at_the_start() {
-    for s in 0..6 {
+    for s in 0..N {
         let g = fresh(s, 0);
         let mut seen = vec![false; g.parts.len()];
         let mut q = vec![g.parts.iter().position(|p| p.anchor).expect("no anchor")];
@@ -32,7 +32,7 @@ use ship_wrecker::{math::*, ships::*, sim::*};
 /// Solid parts may touch, but one should not sit deep inside another.
 #[test] fn parts_do_not_overlap() {
     let mut bad = vec![];
-    for s in 0..6 {
+    for s in 0..N {
         let ship = build(s);
         let mut pts = vec![];
         for (i, p) in ship.parts.iter().enumerate() {

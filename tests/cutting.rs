@@ -66,7 +66,7 @@ fn plate(g: &Game) -> (usize, V3, V3) {
 /// The gap a shot leaves must lie where the blade was, whatever way the player is rolled.
 #[test] fn the_cut_follows_the_blade() {
     let (mut tried, mut worst) = (0, 0.0f32);
-    for s in 0..5 { for turn in 0..8 {
+    for s in 0..N { for turn in 0..8 {
         let mut g = fresh(s, 1);
         quiet(&mut g);
         let (i, e, t) = plate(&g);
@@ -85,7 +85,7 @@ fn plate(g: &Game) -> (usize, V3, V3) {
     assert!(tried > 35 && worst < 5.0);
 }
 #[test] fn one_shot_splits_a_plate_and_loses_nothing() {
-    for s in 0..5 {
+    for s in 0..N {
         let mut g = fresh(s, 1);
         quiet(&mut g);
         let (i, e, t) = plate(&g);
@@ -133,7 +133,7 @@ for _ in 0..shots { g.key(7, true); g.step(); g.key(7, false); while g.reload > 
 /// and what the ray hits agrees with what the body touches.
 #[test] fn slanted_cuts_can_be_cut_again() {
     let (mut cuts, mut slants) = (0, 0);
-    for s in 0..5 {
+    for s in 0..N {
         let mut g = fresh(s, 1);
         quiet(&mut g);
         let (first, ..) = plate(&g);
