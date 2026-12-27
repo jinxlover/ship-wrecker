@@ -58,7 +58,7 @@ const T = {
   'Storm coil|Liner coil': 'Superconducting coil. Bends charged dust away from the hull. Holds its charge after the power is off',
   'Coil arm': 'Holds a coil clear of the hull. Glass fibre, so it does not conduct',
   'Battery bank': 'Supply for the whole circuit. It cannot be switched off, only cut off',
-  'Breaker': 'Cuts the supply. It does not empty a coil or stop a wheel',
+  'Breaker': 'Cuts the supply. It does not empty the coils',
   'Power run': 'Copper bar in a steel tray. The cut end arcs if it is live',
   'Storm glass': 'Sealed gas cells that glow when a storm is near',
   'Bow thruster': 'Turns the ship on the spot. Cold gas, no flame',

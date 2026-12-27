@@ -35,6 +35,8 @@ pub fn apply_ext(g: &mut Game, s: &str) {
     g.save.ext = Ext { shifts: n[1], earned: n[2], orders: [3, 4, 5, 6, 7, 15].map(|i| (n.get(i).copied().unwrap_or(0) & 7) as u8), taught: (n[8] & 255) as u8, score: [9, 10, 11, 12, 13, 16].map(|i| n.get(i).copied().unwrap_or(0).min(1000) as u16), open: n.get(14).map_or(g.save.ext.open, |&o| (o & 63) as u8) };
     // the sixth ship came later: its orders, score and best salvage follow the rest
     g.save.best[5] = n.get(17).copied().unwrap_or(0).min(100) as u8;
+    // a score earned before it came opens it too
+    if g.save.ext.score[4] as u32 >= OPENS[4] { g.save.ext.open |= 32; }
 }
 pub fn save_ext(g: &Game) -> String { let e = &g.save.ext; let mut s = format!("1,{},{},{},{},{},{},{},{}", e.shifts, e.earned, e.orders[0], e.orders[1], e.orders[2], e.orders[3], e.orders[4], e.taught); for x in &e.score[..5] { let _ = write!(s, ",{x}"); } let _ = write!(s, ",{}", e.open); if e.orders[5] as u32 + e.score[5] as u32 + g.save.best[5] as u32 > 0 { let _ = write!(s, ",{},{},{}", e.orders[5], e.score[5], g.save.best[5]); } s }
 pub fn save_text(g: &Game) -> String { let mut s = g.save.money.to_string(); for x in g.save.up.iter().chain(g.save.best[..5].iter()) { let _ = write!(s, ",{x}"); } s }

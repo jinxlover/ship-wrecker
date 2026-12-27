@@ -138,10 +138,12 @@ For whoever merges. Everything below is outside `src/ships/ropewalk.rs`, `src/sp
 | `web/src/ui.js`, `web/index.html`, `web/style.css` | The cage strip and three warnings |
 | `web/src/fx.js`, `web/src/audio.js`, `tools/audio/*.py`, `web/audio/` | Effects and sounds for the cages, brake, pin and throw |
 | `web/src/engine.js` | Room for 2400 moving pieces instead of 1200. This ship has more seams than the old limit allowed |
-| `tests/common/mod.rs`, `tests/play.rs`, `tests/structure.rs`, `tests/score.rs`, `tests/systems.rs`, `examples/`, `tools/browser-test.mjs`, `tools/shot.mjs` | Loops and lists go from five ships to six (*); the helper that makes a ship safe also stops cages |
+| `tests/common/mod.rs`, `tests/play.rs`, `tests/structure.rs`, `tests/score.rs`, `tests/systems.rs`, `tests/deliver.rs`, `tests/cutting.rs`, `examples/`, `tools/browser-test.mjs`, `tools/shot.mjs` | Loops and lists go from five ships to six (*); the helper that makes a ship safe also stops cages |
 | `docs/DESIGN.md`, `docs/PROGRESS.md`, `docs/AUDIO.md`, `README.md` | A row or a line for this ship (*) |
 
-**The save.** The first line (`lw-save`) is unchanged at 12 numbers. In the second line (`lw-ext`), places 15, 16 and 17 hold this ship's work orders, best score and best salvage, written only once there is something to write. If two of the four ships are merged, the second one must take places 18 to 20.
+**The save.** The first line (`lw-save`) is unchanged at 12 numbers. In the second line (`lw-ext`), places 15, 16 and 17 hold this ship's work orders, best score and best salvage, written only once there is something to write. A score of 700 already on Winter Assembly opens this ship when the save loads. An older build that opens a newer save keeps everything it knows, but writes this ship's three numbers away.
+
+**When more ships are merged.** The next one takes places 18 to 20, and places 15 to 17 must then always be written. `open` is one byte, so a ninth ship needs `u16`. `build` sends every unknown number to the last ship, so give each ship its own arm. New entries in `Style` go at the end in both lists: a test compares them. Numbers to look for: `i > 5`, `which < 5`, `& 63`, `0..6`, `[0, 1, 2, 3, 4, 5]`.
 
 ## Review log
 ### 1. Idea, on paper
@@ -247,3 +249,41 @@ The reviewer compared it with the five other ships from outside, and with Winter
 
 Checked again: seams touch, nothing overlaps, spin rules, two whole scripted shifts, the audio check.
 
+### 6. Damage to the rest
+The reviewer compared 30 runs of the other five ships, step by step, with the old build: identical, apart from tethers between two loose pieces. It tried 14 old saves, counted triangles at 770 places, and broke 71 rules one at a time.
+
+| Fault | What was done |
+|---|---|
+| Over the triangle budget at Low, Medium and High, and the test only measured Winter Assembly | Fixed. Averages are now 1.20, 1.6, 2.48 and 2.48 M, all inside the budget. `presets` measures both ships |
+| Someone who already had 700 on Winter Assembly found this ship shut | Fixed. The save opens it. Test `an_old_score_opens_the_ship` |
+| At the Big interface size the sixth ship's button was hidden behind its own name | Fixed. The list shrinks to fit, with any number of ships. The warning is shorter. `flow` clicks every ship at four sizes and two windows |
+| A rules step took 5.8 ms with both cages thrown; the budget is 4 | Fixed. 3.9 ms at first, then 3.6. With every seam cut at once it is still 9.5 ms for two seconds, then about 6. Nobody can do that in play |
+| `deliver` and `cutting` left this ship out | Fixed. Both run it. The plates here are smaller, so the plate picked for this ship may be too |
+| Twenty-four broken rules went unnoticed | Fourteen new tests. See below |
+| The hangar redrew shadows for cages that stand still there | Fixed |
+| After 1100 splits in one shift the picture stopped | Fixed. A plate no longer splits once the picture is full |
+| The breaker's line spoke of wheels on ships that have none | Fixed. Old line back |
+| Tether upgrades do nothing for a light piece tied to a heavy one | **Not changed.** True. The pull is held to what the lighter piece can take, or the pair flies apart. Upgrades still pull harder towards a bay |
+| `dist` still holds the old game, so `zip` fails | **Not changed.** Built files stay out of this branch by order. `zip` is run on a local full build |
+| Without `WEBGL_multi_draw` there are 2,700 draw calls | **Not changed.** Winter Assembly has 2,200. It is older than this ship |
+
+Rules broken again after the new tests:
+
+| Broken rule | Caught by |
+|---|---|
+| Cooling ignores speed; the best kit helps too much | `a_disc_cools_faster_at_speed` |
+| A burnt brake comes back at once | `a_burnt_brake_stays_off_until_it_is_cold` |
+| A cut that frees nothing is free | `a_cut_that_frees_nothing_is_charged` |
+| The brake holds with no power | `a_brake_drops_off_with_its_power` |
+| Bearings stop a cage four times too fast | `the_bearings_are_slow_and_the_brake_never_quite_stops_it` |
+| No warning while turning, or with no pin | `the_blade_warns_of_each_state_of_a_cage` |
+| Both stands needed | `one_stand_is_enough_to_carry_a_cage` |
+| Any one of the five mishaps costs nothing | `every_mishap_costs_what_the_design_says` |
+| Both cages turn the same way; loose pieces ignore a turning cage | `a_turning_cage_carries_what_it_touches` |
+| A second trip through the band is free | `a_second_trip_through_the_band_can_throw_again` |
+| The breaker does not say that the cages still need it | `a_brake_drops_off_with_its_power` |
+| Opens at 500, not 700 | `an_old_score_opens_the_ship` |
+
+Triangles, most in one frame of 770 places looked at from, in 1080p: Low 2.1, Medium 2.9, High 3.1 M. That High figure is one view from a corner of the yard, 5% over the hard limit of 3 M. By a later decision that limit is a guide on High and Ultra, so the close detail stays. Winter Assembly, the same way: 1.9, 2.7, 2.8 M.
+
+Still caught by nothing: the glow of the disc, which only pictures show, and a tether from the hull that goes weak. The brake reaching zero also survives, because the brake lets go at the same step either way.

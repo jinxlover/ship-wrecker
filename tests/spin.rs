@@ -310,3 +310,149 @@ fn free(g: &mut Game, i: usize) { let js: Vec<usize> = (0..g.joints.len()).filte
     for &i in &d { free(&mut g, i); g.tethers.push(Tether::new(End::Part(i, ZERO), End::Bay(g.parts[i].bay as usize))); }
     assert!(run(&mut g, 60.0, |g| d.iter().filter(|&&i| !g.parts[i].alive).count() >= 3), "brake discs still hang on the shaft after a minute");
 }
+/// The heart of it: a disc cools fast while its cage turns fast, so the waiting belongs above the band.
+#[test] fn a_disc_cools_faster_at_speed() {
+    let lost = |w: f32, kit: u8| { let mut g = fresh(SHIP, kit); let r = &mut g.rotors[0]; (r.driven, r.w, r.heat) = (false, w, 0.9); run(&mut g, 2.0, |_| false); 0.9 - g.rotors[0].heat };
+    assert!(lost(0.7, 0) > 1.8 * lost(0.15, 0), "{} at speed, {} when slow", lost(0.7, 0), lost(0.15, 0));
+    assert!(lost(0.7, 4) > lost(0.7, 0) && lost(0.7, 4) < 1.5 * lost(0.7, 0), "the best kit takes the hazard away");
+}
+#[test] fn a_burnt_brake_stays_off_until_it_is_cold() {
+    let mut g = fresh(SHIP, 0);
+    let b = fit(&g, Role::Brake, 0);
+    g.spin_press(b);
+    assert!(run(&mut g, 20.0, |g| g.rotors[0].burnt));
+    assert!(g.spin_use(b).unwrap().contains("burnt out"));
+    for _ in 0..3 { run(&mut g, 1.0, |_| false); g.spin_press(b); assert!(!g.rotors[0].on && g.rotors[0].burnt && g.rotors[0].heat > COLD); }
+}
+#[test] fn the_bearings_are_slow_and_the_brake_never_quite_stops_it() {
+    let mut g = fresh(SHIP, 0);
+    g.rotors[0].driven = false;
+    run(&mut g, 50.0, |_| false);
+    assert!((g.rotors[0].w - 0.9).abs() < 0.01, "coasted to {}", g.rotors[0].w);
+    let r = &mut g.rotors[0]; (r.w, r.heat) = (0.2, 0.0);
+    let b = fit(&g, Role::Brake, 0);
+    g.spin_press(b);
+    run(&mut g, 5.0, |g| !g.rotors[0].on);
+    assert!(!g.rotors[0].on && g.rotors[0].w > 0.04 && g.rotors[0].w <= CRAWL, "{}", g.rotors[0].w);
+}
+#[test] fn a_brake_drops_off_with_its_power() {
+    let mut g = fresh(SHIP, 0);
+    let (b, br) = (fit(&g, Role::Brake, 0), roles(&g, Role::Breaker)[0]);
+    use_part(&mut g, br);
+    assert!(g.msgs.iter().any(|m| m.0.contains("cages are not pinned")), "no word that the cages still need the power");
+    use_part(&mut g, br);
+    g.spin_press(b);
+    run(&mut g, 0.1, |_| false);
+    assert!(g.rotors[0].on);
+    use_part(&mut g, br);
+    run(&mut g, 0.1, |_| false);
+    assert!(!g.rotors[0].on, "a dead brake holds on");
+}
+/// A cut that sets nothing free is still a cut into a turning cage.
+#[test] fn a_cut_that_frees_nothing_is_charged() {
+    let mut g = fresh(SHIP, 0);
+    away(&mut g); g.step();
+    let i = named(&g, "Bobbin", 0);
+    let js: Vec<usize> = (0..g.joints.len()).filter(|&k| g.joints[k].a == i || g.joints[k].b == i).collect();
+    assert!(js.len() > 1);
+    g.cut_joint(js[0]);
+    assert!(!g.loose(i));
+    assert_eq!(slips(&g, "Cut a turning cage"), 1);
+}
+#[test] fn the_blade_warns_of_each_state_of_a_cage() {
+    let mut g = fresh(SHIP, 0);
+    let i = named(&g, "Bobbin", 0);
+    let k = (0..g.joints.len()).find(|&k| g.joints[k].a == i || g.joints[k].b == i).unwrap();
+    assert_eq!(g.cage_risk(k), 4);
+    g.rotors[0].driven = false; g.rotors[0].w = 0.03;
+    assert_eq!(g.cage_risk(k), 5);
+    let mut g = fresh(SHIP, 0);
+    stop_cages(&mut g);
+    assert_eq!(g.cage_risk(k), 0);
+}
+/// What each mishap takes off the safety score, as `docs/DESIGN.md` lists it.
+#[test] fn every_mishap_costs_what_the_design_says() {
+    let cost = |g: &Game, n: &str| g.slips.iter().find(|s| s.name == n).unwrap_or_else(|| panic!("no {n}")).cost;
+    let mut g = fresh(SHIP, 0);
+    away(&mut g); g.step();
+    let i = named(&g, "Bobbin", 0); free(&mut g, i);
+    assert_eq!(cost(&g, "Cut a turning cage"), 20);
+    let mut g = fresh(SHIP, 0);
+    g.rotors[0].driven = false; g.rotors[0].w = 0.03;
+    free(&mut g, i);
+    assert_eq!(cost(&g, "Cut a cage with no pin in"), 10);
+    let mut g = fresh(SHIP, 0);
+    let b = fit(&g, Role::Brake, 0); g.spin_press(b);
+    run(&mut g, 20.0, |g| g.rotors[0].burnt);
+    assert_eq!(cost(&g, "Burnt out a brake"), 10);
+    let mut g = fresh(SHIP, 0);
+    g.rotors[0].driven = false; g.rotors[0].w = g.rotors[0].hi - 0.01;
+    run(&mut g, BUILD + 1.0, |g| g.rotors[0].thrown);
+    assert_eq!(cost(&g, "Let a cage shake a bobbin loose"), 20);
+    let mut g = fresh(SHIP, 0);
+    for _ in 0..120 { g.eye = v(2.3, 0.0, -5.9); g.vel = ZERO; g.step(); }
+    assert_eq!(cost(&g, "Hit by a turning cage"), 5);
+}
+#[test] fn a_second_trip_through_the_band_can_throw_again() {
+    let mut g = fresh(SHIP, 0);
+    g.rotors[0].driven = false;
+    for n in 1..3 {
+        g.rotors[0].w = g.rotors[0].hi - 0.01;
+        assert!(run(&mut g, BUILD + 1.5, |g| g.rotors[0].thrown), "trip {n} threw nothing");
+        assert_eq!(slips(&g, "Let a cage shake a bobbin loose"), n);
+        g.rotors[0].w = 0.7;
+        run(&mut g, 3.0, |_| false);
+    }
+}
+/// The cages push whatever touches them the way they turn, and they turn opposite ways.
+#[test] fn a_turning_cage_carries_what_it_touches() {
+    let mut g = fresh(SHIP, 0);
+    let top = [0, 1].map(|k| { let i = named(&g, "Wheel rim", k); g.surface(i, g.rotors[k].centre + v(0.0, 3.0, 0.0)).x });
+    assert!(top[0] * top[1] < -9.0, "{top:?}");
+    // a loose crate of a thing held where the cradles sweep
+    let i = (0..g.parts.len()).find(|&i| g.parts[i].name == "Knot board").unwrap();
+    free(&mut g, i);
+    let n = g.parts[i].body;
+    let mut most = 0.0f32;
+    for _ in 0..90 { let b = &mut g.bodies[n]; b.pos = v(2.3, 0.0, -5.9); b.vel = ZERO; b.w = ZERO; away(&mut g); g.step(); most = most.max(g.bodies[n].vel.len()); }
+    assert!(most > 3.0, "a cage at full speed gave it only {most:.1} m/s");
+}
+#[test] fn one_stand_is_enough_to_carry_a_cage() {
+    let mut g = fresh(SHIP, 0);
+    away(&mut g); g.step();
+    let p = fit(&g, Role::Pin, 0);
+    let s = (0..g.joints.len()).filter(|&k| g.joints[k].a == p || g.joints[k].b == p).map(|k| g.joints[k].a + g.joints[k].b - p).find(|&s| g.parts[s].name == "Bearing stand").unwrap();
+    for k in 0..g.joints.len() { let j = &g.joints[k]; if j.alive && (j.a == s && g.parts[j.b].name == "Bed rail" || j.b == s && g.parts[j.a].name == "Bed rail") { g.cut_joint(k); } }
+    run(&mut g, 1.0, |_| false);
+    assert!(g.caged(0) && g.rotors[0].w == 1.0, "one stand gone and the whole cage went");
+}
+/// A score earned on the last ship before this one existed opens it, once the save is loaded.
+#[test] fn an_old_score_opens_the_ship() {
+    use ship_wrecker::apply_ext;
+    assert_eq!(OPENS, [500, 550, 600, 650, 700]);
+    for (score, open) in [(699, false), (700, true), (820, true)] {
+        let mut g = Game::new();
+        apply_ext(&mut g, &format!("1,7,12000,1,3,7,0,2,5,900,800,900,800,{score},31"));
+        assert_eq!(g.unlocked(5), open, "{score} on Winter Assembly");
+    }
+}
+/// The picture knows a style only by its number, so both lists must run in the same order.
+#[test] fn the_picture_and_the_rules_list_styles_alike() {
+    let between = |s: &str, a: &str, b: &str| { let s = &s[s.find(a).unwrap() + a.len()..]; s[..s.find(b).unwrap()].to_string() };
+    let words = |s: String| s.split(',').map(|w| w.trim().trim_matches('\'').split(' ').next().unwrap().to_string()).filter(|w| !w.is_empty()).collect::<Vec<_>>();
+    let rust = words(between(include_str!("../src/ships/mod.rs"), "pub enum Style {", "}"));
+    let page = words(between(include_str!("../web/src/models.js"), "const S = [", "]"));
+    assert_eq!(rust, page);
+}
+/// The picture has room for a set number of pieces. Past it a plate no longer splits.
+#[test] fn splitting_stops_where_the_picture_is_full() {
+    assert!(include_str!("../web/src/engine.js").contains(&format!("new Batch(g, 'ship', {MOST_DRAWN},")));
+    let mut g = fresh(SHIP, 0);
+    let i = (0..g.parts.len()).find(|&i| g.parts[i].name == "Side plate").unwrap();
+    let at = g.ppos(i);
+    let seam = g.joints[0].clone();
+    let n = g.pose(i).1.rot(Y);
+    assert!(g.split_at(i, n, at).is_some());
+    while g.parts.len() + g.joints.len() * 2 < MOST_DRAWN { g.joints.push(seam.clone()); }
+    assert!(g.split_at(i, n, at).is_none());
+}

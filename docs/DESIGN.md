@@ -95,8 +95,8 @@ Set for 60 fps at 1080p on an RTX 3060 at High, and integrated graphics at Low. 
 | | Measured | Budget | Checked by |
 |---|---|---|---|
 | Draw calls | 39 at most | 150 | `browser-test.mjs ship0` to `ship4` |
-| Triangles a frame, High, heaviest ship | 2.5 M | 3 M | the same |
-| Triangles a frame on that ship: Low, Medium, High, Ultra | 1.1, 1.4, 2.1, 2.1 M on average | 1.2, 1.8, 2.5, 3 M | `browser-test.mjs presets` |
+| Triangles a frame, High, heaviest ship | 2.8 M; Evening Ropewalk 3.1 M | 3 M | the same |
+| Triangles a frame, Evening Ropewalk: Low, Medium, High, Ultra | 1.2, 1.6, 2.5, 2.5 M on average | 1.2, 1.8, 2.5, 3 M | `browser-test.mjs presets` |
 | Texture memory: Low, Medium, High, Ultra | 56, 146, 188, 248 MB at 720p. High at 1080p: 269 MB | none set | the same |
 | Rules step, largest ship | 0.3 ms | 4 ms | `browser-test.mjs ship4` |
 | Download | 23 MB, 17 MB zipped | 40 MB | `build.mjs` |

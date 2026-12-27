@@ -57,7 +57,9 @@ fn total(g: &Game) -> (f32, f32) { g.parts.iter().filter(|p| p.alive).fold((0.0,
 }
 /// A big plate, seen from a spot where neither the plate's own seams nor anything else is under the crosshair.
 fn plate(g: &Game) -> (usize, V3, V3) {
-    (0..g.parts.len()).filter(|&i| g.parts[i].half.x > 1.0 && g.parts[i].half.z > 0.75 && g.parts[i].bay == Bay::Press && g.parts[i].prims.len() == 1).find_map(|i| {
+    // the houses of the Evening Ropewalk are small, and so are their plates
+    let (w, l) = if g.which == 5 { (0.8, 0.6) } else { (1.0, 0.75) };
+    (0..g.parts.len()).filter(|&i| g.parts[i].half.x > w && g.parts[i].half.z > l && g.parts[i].bay == Bay::Press && g.parts[i].prims.len() == 1).find_map(|i| {
         let t = g.ppos(i);
         let e = vantage(g, t, Hit::Part(i), 31)?;
         ((0..g.joints.len()).all(|k| (g.jpos(k) - t).len() > 0.6 + g.joints[k].half.len())).then_some((i, e, t))
@@ -66,7 +68,7 @@ fn plate(g: &Game) -> (usize, V3, V3) {
 /// The gap a shot leaves must lie where the blade was, whatever way the player is rolled.
 #[test] fn the_cut_follows_the_blade() {
     let (mut tried, mut worst) = (0, 0.0f32);
-    for s in 0..5 { for turn in 0..8 {
+    for s in 0..6 { for turn in 0..8 {
         let mut g = fresh(s, 1);
         quiet(&mut g);
         let (i, e, t) = plate(&g);
@@ -85,7 +87,7 @@ fn plate(g: &Game) -> (usize, V3, V3) {
     assert!(tried > 35 && worst < 5.0);
 }
 #[test] fn one_shot_splits_a_plate_and_loses_nothing() {
-    for s in 0..5 {
+    for s in 0..6 {
         let mut g = fresh(s, 1);
         quiet(&mut g);
         let (i, e, t) = plate(&g);
@@ -133,7 +135,7 @@ for _ in 0..shots { g.key(7, true); g.step(); g.key(7, false); while g.reload > 
 /// and what the ray hits agrees with what the body touches.
 #[test] fn slanted_cuts_can_be_cut_again() {
     let (mut cuts, mut slants) = (0, 0);
-    for s in 0..5 {
+    for s in 0..6 {
         let mut g = fresh(s, 1);
         quiet(&mut g);
         let (first, ..) = plate(&g);

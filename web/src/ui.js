@@ -27,6 +27,14 @@ export function hangar(S, info, sel) {
   $('detail').innerHTML = `<h2>${s.name}</h2><p class="num">${s.kind}, worth ${fmt(s.worth)}</p><p class="job">${s.blurb}</p><p class="warnt">${s.warn}</p><button class="go" id="go">Start shift</button>`;
   $('shopb').innerHTML = `Upgrades <b class="num k1">${fmt(S.money)}</b>`; $('money').textContent = fmt(S.money);
   $('ups').innerHTML = UPS.map(([n, d], i) => { const l = S.up[i], c = info.costs[i][l]; return `<button class="up" data-u="${i}" ${l >= 4 || S.money < c ? 'disabled' : ''}><b>${n}<span class="pips" role="img" aria-label="level ${l} of 4">${[0, 1, 2, 3].map(k => `<i class="${k < l ? 'on' : ''}"></i>`).join('')}</span></b><small>${d}</small><span class="cost num">${l >= 4 ? 'Full' : fmt(c)}</span></button>` }).join('') }
+/** Both lean the same way, so they are compared along their left edges. */
+const SKEW = Math.tan(7 * Math.PI / 180);
+/** The list of ships ends above the name of whichever ship is picked, however many ships and however big the letters. */
+export function fitList(info, sel) {
+  const list = $('berths'), box = $('detail'), was = [...box.children].slice(0, 4).map(e => e.innerHTML); if (!list.children.length || !list.offsetHeight) return;
+  list.style.setProperty('--row', 1); const end = list.lastElementChild.getBoundingClientRect().bottom, all = list.getBoundingClientRect(), top = all.top + all.width * SKEW; let high = innerHeight;
+  for (const s of info.ships) { [s.name, 0, s.blurb, s.warn].forEach((t, i) => { if (t) box.children[i].textContent = t }); const r = box.firstElementChild.getBoundingClientRect(); high = Math.min(high, r.bottom - r.height + r.width * SKEW) }
+  was.forEach((t, i) => { box.children[i].innerHTML = t }); list.style.setProperty('--row', Math.min(1, (high - 8 - top) / (end - top)).toFixed(3)) }
 /** Work orders live in the pause card. */
 export function jobs(s) { html('jobs', `<h3>Work orders</h3>` + s.jobs.map(([t, a, n, p]) => `<div class="${a >= n ? 'ok' : ''}"><span>${t}</span><span class="num">${a >= n ? 'Done' : n > 1 ? `${a} of ${n}, +${fmt(p)}` : '+' + fmt(p)}</span></div>`).join('')) }
 let tutN = -1, tutAt = 0, held = null, began = 0;

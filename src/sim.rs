@@ -63,6 +63,8 @@ pub struct Shot { pub n: u32, pub age: f32, pub line: Vec<V3> }
 pub struct Ev { pub name: &'static str, pub p: V3, pub m: f32, pub k: u8 }
 #[derive(Default, Clone, Copy)]
 pub struct Input { pub f: bool, pub b: bool, pub l: bool, pub r: bool, pub up: bool, pub down: bool, pub brake: bool, pub roll_l: bool, pub roll_r: bool, pub laser: bool, pub grab: bool }
+/// Room for parts and halves of seams in the picture: the size of the ship's batch in `web/src/engine.js`.
+pub const MOST_DRAWN: usize = 2400;
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum Phase { Menu, Play, Done }
 
@@ -309,6 +311,8 @@ impl Game {
     /// How a shot landing at `at` would divide this part: the axis it divides, the axis the cut runs along, where, and for
     /// plates how far the cut leans from one end to the other. Nothing if the strip on either side would be too narrow.
     pub fn split_at(&self, i: usize, n: V3, at: V3) -> Option<Split> {
+        // the picture has room for so many pieces and seams, and no more
+        if self.parts.len() + self.joints.len() * 2 >= MOST_DRAWN { return None; }
         self.spans(i)?;
         let g = self.parts[i].prims[0];
         let straight = if g.clipped() { None } else { self.split_straight(i, n, at) };
@@ -946,12 +950,17 @@ impl Game {
             let (pk, qk) = self.pose(k);
             let px = self.parts[i].prims[x];
             let c = pa + qa.rot(px.pos);
-            let near: Vec<usize> = (0..self.parts[k].prims.len()).filter(|&y| { let q = &self.parts[k].prims[y]; (pk + qk.rot(q.pos) - c).len() < q.radius() + px.radius() }).collect();
+            // most pieces of a wheel or a cage are nowhere near the other part
+            let far = self.parts[k].radius;
+            let (l, rx) = (qk.inv(c - pk), px.radius());
+            if l.len() >= far + rx { continue; }
+            let near: Vec<usize> = (0..self.parts[k].prims.len()).filter(|&y| { let q = &self.parts[k].prims[y]; let d = l - q.pos; d.dot(d) < (q.radius() + rx).powi(2) }).collect();
             if near.is_empty() { continue; }
             px.samples(&mut pts);
             for s in &pts {
                 let (pa, qa) = self.pose(i);
                 let w = pa + qa.rot(px.pos + px.rot.rot(*s));
+                if (w - self.ppos(k)).len() > far { continue; }
                 for &y in &near {
                     let (pk, qk) = self.pose(k);
                     let q = self.parts[k].prims[y];
