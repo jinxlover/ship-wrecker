@@ -14,7 +14,7 @@ The ship was laid up with a plate still in its jaws and acid still in its pipes.
 
 A two-armed fork. The shape comes from the work: a plate has to pass between two walls with spray above and below it.
 
-- **Yoke.** A hull lying *across* the ship (13 m wide), with the pump room, the control cab and the soda store side by side inside. The cab window looks straight down the throat.
+- **Yoke.** A hull lying *across* the ship (13 m wide), with the pump room, the control cab and the store side by side inside. The cab window looks straight down the throat.
 - **Arms.** Two long eight-sided hulls run forward 15 m from the ends of the yoke. The gap between them, the throat, is 6 m wide. Each has a gallery inside.
 - **Spray pipes.** Two pipe runs snake back and forth across the throat, one above the plate and one below, so the throat reads as a ribbed tunnel.
 - **Drums.** The fresh acid drum lies crosswise on top of the yoke and the slop drum (used acid) hangs crosswise under it. Two long rollers, seen from anywhere.
@@ -22,61 +22,76 @@ A two-armed fork. The shape comes from the work: a plate has to pass between two
 - **Drive.** Two engines, one straight behind each arm, so the push runs up the arm as plain compression and nothing hot points at the drums or the crew.
 - **Keel.** A dock keel under the slop drum, hung from the yoke on posts either side of the drum. The yard clamps hold this.
 
-Not like the others: a tug, an aeroplane, a long truss, a ring, a cathedral. This is the only one that is wider than its hull is deep, the only one with a hole through its middle, and the only one with an open mouth.
+Not like the others: a tug, an aeroplane, a long truss, a ring, a cathedral. This is the only one with an open mouth.
 
 Size target: at least Winter Assembly's 231 parts and 369 seams.
 
 ## The hazard
 
-Sulphuric acid. It has almost no vapour pressure (below 0.001 mmHg at 25 C), so unlike water or fuel it does not boil off in a vacuum. It stays a liquid, pulls itself into balls and drifts. It does not burn. It eats.
+Sulphuric acid. What is left in these pipes has lost its water and gone strong, and strong acid has almost no vapour pressure (below 0.001 mmHg at 25 C). So unlike water or fuel it does not boil off in a vacuum. It stays a liquid, pulls itself into balls and drifts. It eats.
 
-What a ball of acid (a **bead**) does:
+Five rules, and no more:
 
-1. It drifts in a straight line. Two that touch become one.
-2. When it lands on steel it sticks, fumes and eats. The part under it loses value and shows it: paint strips, then pits, then holes. Any seam under it thins and lets go by itself after a few seconds, with everything that means. On the skin of a room with air in it, it eats a hole and the room leaks.
-3. It uses itself up as it eats. A bead is worth a fixed amount of damage, wherever it lands.
-4. On the suit it keeps burning until it is spent or washed off.
-5. Shot with the cutter, it bursts into several smaller, faster ones.
+1. **Acid comes out of the hole, the way the hole faces.** Every joint on an acid pipe wears a splash guard, a steel band with one open slot. Cut that joint and the acid leaves through the slot. Burn a hole in the pipe itself and the hole faces you. Several joints in one shot each let out their own.
+2. **A ball of acid (a bead) drifts straight until it lands, then eats until it is spent.** Steel loses value and shows it: paint strips, then pits, then holes. A seam under it lets go by itself. A room's skin leaks. A suit burns.
+3. **Air pushes acid.** One lever at the head of each spray run shuts the drum off and lets the pump room's air blow the run down into the slop drum.
+4. **Air does not reach a trap.** Short dead ends hang off the runs. They keep their acid whatever is blown past them. They have to be opened by hand, slot and all.
+5. **Soda kills acid.** Shoot a soda drum and everything acid within five metres turns to dry salt, on the suit too.
 
-Where beads come from: **any acid seam cut while there is acid behind it.** Every flange on an acid line wears a splash guard, a steel band with one open slot. The acid comes out of the slot, always, along the way the slot points. The slot is a notch in the shape, with an arrow, so it reads without colour. So the player knows before shooting where it will go.
+### The main event: fourteen traps
 
-### What the player does about it
+Blowing the runs takes two key presses and is over in the first minute. The shift is about the traps. Each holds three beads and each has a slot that points at something: a tie bracket, the cab window, a radiator, a drum, a soda rack, or clear space. A wet joint **weeps**: a bead swells at its slot, so the way it will go can be seen from any side, without words or colour.
 
-- **Blow the line down.** Shut the acid valve at the drum, then open the blow valve at the same end. Air from inside the ship pushes the acid along the pipe, section by section, into the slop drum. The sight strip on each pipe shows the acid leaving.
-- **The air is the ship's own.** Each blow uses up a good part of a room's air. Paper Heron taught "vent the rooms first". Do that here and there is nothing left to push with. Blow first, then vent what is left. Two runs draw on the pump room and one on the cab. A wasted push can be made good by opening the door between the two rooms and sharing what is left.
-- **A valve left open wastes the push.** The air takes the short way back into the drum and the line stays full.
-- **A cut line leaks at the cut.** Blow a line that is already open and the acid comes out of the open end, fast.
-- **Traps never clear.** Each run has short dead-end legs hanging off it that the air passes by. They always hold a little. So however well the lines are blown, some cuts still let beads out. Read the slot, stand to one side, and look at what it points at. If it points at something you want, cut that away first, or hold a scrap plate in the way.
-- **Soda.** Soda ash kills acid. Soda drums are racked round the ship. One can be cut loose, carried with the grapple and set down; one shot bursts it, and everything acid within five metres turns to dry salt, on the suit too. Each is worth money unburst.
-- **Soda showers.** Three fixed ones. Look and press E: washes the suit and kills any bead close by. Damage already done stays done.
+For each trap the player picks:
 
-Nothing is a dead end. With no air at all, every line can still be cut wet, one slot at a time, for a safety cost each.
+- **Order.** Take away what the slot points at first. Then the acid goes out into space and costs nothing.
+- **Shield.** Hold a scrap plate in the way with the grapple. The plate gets eaten instead. A belly plate is worth a few marks.
+- **Soda.** Cut a soda drum loose, carry it over, burst it. Eight aboard. Each is worth money whole.
+- **Side.** Whatever is chosen, do not be in front of the slot.
 
-A few beads hang still in the throat from the start, left by the last crew, so the first thing anyone sees of the hazard is the hazard.
+If a player can score well while ignoring where the slots point, the ship has failed. That is a test, not a hope: a scripted "blow it, then cut the nearest thing" shift and a "cut it all wet" shift are both played and must score clearly worse than the careful one.
+
+### Numbers
+
+| | |
+|---|---|
+| Pump room | 101 kPa at the start |
+| One blow | takes 35 kPa and needs that much. Two runs, so 31 kPa is left to vent |
+| Spare air flask | one, on the yoke by the levers. Fills the pump room again, for anyone who vented first or lost the air |
+| Bead from a trap | 1.2 m/s, three of them |
+| Bead from a full run | 2.5 m/s, and it keeps coming while the drum is still open to the run |
+| Bead on steel | eats for 8 s, about 0.4% of the ship's worth; a seam under it goes after 5 s |
+| Bead on the suit | about 12 points of suit in all, then spent |
+
+The lever's prompt says what it costs: "Blow the top run clear, 35 of 101 kPa". The vent valve's prompt says "Vent the pump room. Its air clears the acid pipes", so the habit Paper Heron taught is challenged at the moment it bites.
+
+A run that has already been cut open blows out of the opening instead of into the slop drum.
+
+A bay will not pay for a pipe with acid still in it, so nobody can unbolt a wet trap and send it off. The two drums have their own shut-off and are paid in full.
+
+A few beads hang still in the throat from the start, left by the last crew, clear of any seam.
+
+Nothing is a dead end. With no air at all, every pipe can still be cut wet.
 
 ### Why it is not Tin Orchard
 
-Tin Orchard: close three valves, press purge, wait, and fuel is over for the shift. Get it wrong and a flame runs back along the pipe to a tank.
-
-Here the push has to be paid for out of the air system, it goes one way along a pipe you can follow with your eye, and it never gets everything. What is left is a loose object with a position and a speed, and dealing with that is aiming, standing and placing things. Get it wrong and nothing explodes: it is still there, drifting, eating what it lands on.
+Tin Orchard's job *is* the valves: do them right and the fuel is gone. Here the valves are the first minute. What is left is a loose object with a position and a speed. Dealing with it is reading a shape, choosing an order, and putting something in the way. Nothing explodes if it goes wrong. It is still there, drifting, eating what it lands on.
 
 ### Works with
 
-- **Air:** the rooms push the acid; acid on a room's skin lets the air out.
-- **Loaded beams:** the throat ties. Two slots point at tie brackets, so a careless cut can let a tie go with nobody touching it.
-- **Doors:** share the air between two rooms.
+- **Air:** the pump room's air does the pushing; acid on its skin lets it out.
+- **Loaded beams:** the throat ties. Two slots point at tie brackets, so a careless trap lets a tie go with nobody touching it.
 
 ### Mishaps
 
 | What | Safety |
 |---|---|
-| Cut a full acid line | 20 |
+| Cut a full acid pipe | 20 |
 | Pierced an acid drum | 30 |
 | Splashed with acid | 10 |
-| Shot a ball of acid | 5 |
-| Acid ate through a seam | 5 |
+| Sent acid to a bay | 10 |
 
-Cutting a trap costs nothing: it cannot be avoided.
+Opening a trap is free: it has to be done. A seam eaten through costs only what it breaks.
 
 ## Sources
 
@@ -94,19 +109,25 @@ The research box this was written in could not open most of these pages. Where i
 - [Pickling patent US2118802](https://patents.google.com/patent/US2118802): what pickling does and what spent liquor is. *Search extract.*
 - [Sulphuric acid](https://en.wikipedia.org/wiki/Sulfuric_acid): vapour pressure. *Search extract.*
 
-Splash guards on flanges (spray shields) are standard kit on acid lines. No page for that has been read yet; stated from general knowledge. The single slot is our simplification.
+- [Flange spray shields](https://www.farwestcorrosion.com/safety-spray-shields-2489.html): splash guards on acid flanges are real kit. The single aimed slot is our invention. *Found by the first reviewer.*
+- [CSB, Motiva 2001](https://www.csb.gov/motiva-enterprises-sulfuric-acid-tank-explosion/): acid on steel makes hydrogen, and hot work has set it off and killed. *Search extract, from the first reviewer.*
 
-What is not true to life: real pickling acid is weak and warm, and its water *would* boil off in a vacuum, leaving stronger acid. Real acid takes hours to eat steel plate, not seconds. Real blow-down does not clear a zero-g pipe this neatly.
+What is not true to life, said plainly:
+
+- **The bite is far too fast.** Strong cold acid is stored in plain steel tanks for years. It is weak or hot acid that eats steel, and even that takes hours. Here it takes seconds.
+- **Hydrogen is left out.** Acid eating steel gives off hydrogen, and a cutting torch near it is a known killer. In open space it is gone at once; in a room full of air it would not be. Explosions belong to other ships.
+- **Traps have drains on a real line.** The sources above say to open and flush them. This ship's have none, which is bad design, and bad design is what a yard meets.
+- **Blow-down is not this clean** without gravity.
 
 ## Order of work
 
-1. From the start point, outside the mouth: beads hang in the throat, pipes run full.
-2. Fly in under the cab window. Three valve sets on the front of the yoke. On each: shut the acid valve, open the blow valve, watch the run clear.
-3. Vent what is left of the pump room and the cab.
-4. Take the ties, standing beside them.
-5. Strip the throat: traps first, with an eye on each slot, then the pipes, then the plate.
-6. Open the arms and take out the galleries.
-7. Free the engines, then the drums (full, valve shut, whole: the best single pieces aboard).
+1. From the start point, off the mouth: beads hang in the throat, wet joints weep.
+2. In under the cab window to the two levers. Blow the top run, blow the bottom run. Vent what is left.
+3. The ties, standing beside them. Two traps point at their brackets, so ties first.
+4. The throat: read each trap, clear or shield what it points at, open it.
+5. Pipes, then the plate in the jaws.
+6. The arms and their galleries.
+7. Engines, then the drums, whole.
 8. The yoke, room by room, down to the keel.
 
 ## Name
@@ -121,4 +142,21 @@ Filled in as it is built.
 
 ## Review log
 
-None yet.
+### Review 1, on paper: is the idea any good?
+
+Verdict: failed as first written. What changed:
+
+| Fault found | Done |
+|---|---|
+| Sharing air through an inside door would empty the rooms | Door sharing gone. A spare air flask sits outside by the levers |
+| Venting first ruined the shift with no warning | Numbers published, cost shown on the lever, warning on the vent prompt, one full refill |
+| Ignoring the acid still paid | Beads do far more damage; bays refuse wet pipes; two scripted "ignore it" shifts must score worse |
+| Half of it was Tin Orchard | Three valve pairs cut to two levers. The traps are the ship |
+| The slot rule contradicted itself | One rule: out of the hole, the way the hole faces |
+| Charged for things nobody could avoid | Eaten seams no longer cost safety. Speeds and times stated |
+| Eleven rules | Five. Merging, bursting beads, showers and shared doors dropped |
+| Chemistry glossed over | Hydrogen, strength and speed owned up to above |
+| Traps taught the opposite of the source | Said plainly: these ones have no drain |
+| Two false claims about the silhouette | Removed |
+
+Rejected: nothing outright. The reviewer noted that a full-speed wet shift keeps its speed score; that stays, because it is how every ship scores, but the salvage loss has to outweigh it and is tested.
