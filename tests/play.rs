@@ -12,7 +12,7 @@ fn spot(c: Cell) -> V3 { v(c.0 as f32 * CELL, c.1 as f32 * CELL, c.2 as f32 * CE
 
 struct Bot { g: Game, secs: f32, skip: HashMap<usize, u32>, rng: Rng, why: Vec<String> }
 impl Bot {
-    fn new(s: usize) -> Bot { let mut g = Game::new(); g.save.ext.open = 30; g.save.up = [s.min(4) as u8; 6]; g.start(s); Bot { g, secs: 0.0, skip: HashMap::new(), rng: Rng(std::env::var("SEED").ok().and_then(|s| s.parse().ok()).unwrap_or(99)), why: vec![] } }
+    fn new(s: usize) -> Bot { let mut g = Game::new(); g.save.ext.open = 62; g.save.up = [s.min(4) as u8; 6]; g.start(s); Bot { g, secs: 0.0, skip: HashMap::new(), rng: Rng(std::env::var("SEED").ok().and_then(|s| s.parse().ok()).unwrap_or(99)), why: vec![] } }
     fn over(&self) -> bool { self.g.phase != Phase::Play }
     fn step(&mut self) { self.g.step(); self.secs += DT; self.g.ev.clear(); for (m, k) in std::mem::take(&mut self.g.msgs) { if k == 2 { self.why.push(format!("{:.0}s {m}", self.secs)); } } }
     fn tap(&mut self, k: u32) { self.g.key(k, true); self.step(); self.g.key(k, false); }
@@ -148,9 +148,43 @@ impl Bot {
     }
     fn rest(&mut self, secs: f32) { let e = self.g.eye; for _ in 0..(secs * 60.0) as i32 { self.hold(e); self.step(); if self.over() { return; } } }
     fn all(&self, r: Role) -> Vec<usize> { (0..self.g.parts.len()).filter(|&i| self.g.parts[i].alive && self.g.parts[i].role == r).collect() }
+    /// Cut one seam with no fuel seam under the blade, turning it if need be, from a spot `ok` accepts.
+    fn cut_clean(&mut self, k: usize, ok: impl Fn(V3) -> bool) -> bool {
+        for _ in 0..12 {
+            let t = self.g.jpos(k);
+            let from = self.g.eye;
+            let mut found: Vec<V3> = (0..500).map(|_| { let d = self.rng.dir(); (d, t + d * self.rng.r(1.4, 4.0)) })
+                .filter(|(d, e)| ok(*e) && self.g.cast(*e, -*d, 20.0, false).hit == Hit::Joint(k) && sdf_fixed(&self.g, *e) > 0.6).map(|x| x.1).collect();
+            found.sort_by(|a, b| (*a - from).len().total_cmp(&(*b - from).len()));
+            let Some(to) = found.into_iter().take(3).find(|e| self.path(*e).is_some()) else { continue };
+            if !self.go(to) { continue; }
+            for _ in 0..2 {
+                self.look_at(to, |g| g.jpos(k));
+                for _ in 0..8 { let t = self.g.jpos(k); self.hold(to); self.turn(t); self.step(); }
+                if self.g.marked.contains(&k) && !self.g.marked.iter().any(|&m| self.g.joints[m].line == Line::Fuel) {
+                    for _ in 0..90 { if !self.g.joints[k].alive || self.over() { break; } let t = self.g.jpos(k); self.hold(to); self.turn(t); self.g.key(7, true); self.step(); self.g.key(7, false); }
+                    if !self.g.joints[k].alive { return true; }
+                }
+                self.tap(14);
+            }
+        }
+        false
+    }
+    /// The Quick Linnet's second fuel valve is under a sprung cover: side latch, then the top latch from the far side.
+    fn open_bay(&mut self) {
+        for (a, b, far) in [("Pump cover", "Side rail", false), ("Pump cover", "Pump cover", true)] {
+            let k = common::seam_of(&self.g, a, b).into_iter().find(|&k| far || self.g.jpos(k).x > 0.0);
+            if let Some(k) = k { if !self.cut_clean(k, |e| !far || e.x < 0.0) { self.why.push(format!("could not free {a}")); } }
+        }
+        self.rest(1.0);
+    }
     fn make_safe(&mut self) {
+        if self.g.which == 5 {
+            for i in self.all(Role::FuelValve) { if self.g.parts[i].name == "Tank valve" { self.switch(i); } }
+            self.open_bay();
+        }
         for (r, wait) in [(Role::FuelValve, 0.2), (Role::Purge, 4.0), (Role::Breaker, DRAIN + 1.0), (Role::Feed, 0.2), (Role::AirValve, 0.2), (Role::Coolant, 13.0)] {
-            for i in self.all(r) { let mut ok = false; for _ in 0..4 { if self.switch(i) { ok = true; break; } } if !ok { self.why.push(format!("could not reach {}", self.g.parts[i].name)); } self.rest(wait); if self.over() { return; } }
+            for i in self.all(r) { if r == Role::FuelValve && !self.g.parts[i].on { continue; } let mut ok = false; for _ in 0..4 { if self.switch(i) { ok = true; break; } } if !ok { self.why.push(format!("could not reach {}", self.g.parts[i].name)); } self.rest(wait); if self.over() { return; } }
         }
         for _ in 0..40 { if self.g.rooms.iter().all(|r| r.p < 0.03) { break; } self.rest(0.5); }
     }
@@ -249,3 +283,4 @@ fn finish(s: usize) {
 #[test] fn plays_the_tin_orchard() { finish(2) }
 #[test] fn plays_the_quiet_thunder() { finish(3) }
 #[test] fn plays_the_winter_assembly() { finish(4) }
+#[test] fn plays_the_quick_linnet() { finish(5) }
