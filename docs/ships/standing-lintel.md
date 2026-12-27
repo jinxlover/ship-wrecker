@@ -1,6 +1,6 @@
 # Standing Lintel, a station builder
 
-Status: design on paper. Branch `claude/eloquent-faraday-8341mn`, from `claude/beautiful-rubin-hh42kg`.
+Status: design on paper, two reviews done. Branch `claude/eloquent-faraday-8341mn`, from `claude/beautiful-rubin-hh42kg`.
 Hazards: **strong magnets** (rule by the lead ship, Patient Harrow, branch `claude/wonderful-tesla-4in1ux`) with **live power**. No air, no fuel, no loaded beams, no ember.
 
 ## Job
@@ -18,77 +18,83 @@ A builder that works for whoever pays. The habits show:
 ## Why it is this shape
 | Element | Why |
 |---|---|
-| Two arms forward, 8.2 m apart | The work is built between them. The gap has no floor and no roof, so a finished section can leave any way |
-| The port arm is half as long again as the other | Long girders are fed along it and started at the far end. The short arm leaves the starboard side open to back a section out |
-| Portal over the root of the arms | Takes beams from the hall mouth and sets them on top of the work. This is the lintel |
+| Two arms forward, a gap 8 m wide | The work is built between them. The gap has no floor and no roof, so a finished section can leave forward, up or down |
+| The starboard arm is half as long again as the other | Long girders are fed along it and started at the far end. The short arm leaves the port side open to back a section out |
+| Portal over the root of the arms, taller than anything else | Takes beams from the hall mouth and sets them on top of the work. This is the lintel |
 | Lifting magnets | They hold steel while it is welded. Permanent magnets, so a power cut never drops the work |
 | Weld coils beside the arm magnets | Heat a joint until it runs. Fed by capacitors in the coil |
-| Fabrication hall where the arms meet | Plate and girders go in raw and come out of the front mouth into the gap |
-| Crew block to starboard only, cab on top | Has to see down into the gap. The port roof is kept clear for steel stock |
-| Girder racks on the outside of the port arm | Long stock along the longest straight side of the ship |
-| Three engines in a wide row at the stern | A half-built section moves the centre of mass sideways. Engines far apart steer against it. Nothing blows forward on the work |
+| Fabrication hall where the arms meet, tapering aft | Plate and girders go in raw and come out of the front mouth into the gap |
+| Crew block to port only, cab on top | Has to see down into the gap. The starboard roof is kept clear for steel stock |
+| Girder racks on the outside of the long arm | Long stock along the longest straight side of the ship |
+| Three engines in a wide row at the stern | A half-built section moves the centre of mass sideways. Engines far apart steer against it. Thrust goes through a pylon to the aft hull and a strut to the hall's rear wall |
+| Two braking jets on the hall shoulders, turned 25 degrees outboard | Back the ship off a finished section without blowing on it or on the arms |
 
-Outline: a lopsided fork, one tine longer, an arch over its root, a tower on one shoulder, three engines abreast. Patient Harrow is a wide bar ahead of a low barge with one engine: the wide thing there runs across the bow, here the long things run fore and aft with an empty gap between them.
+Outline: a lopsided fork, one tine longer, a tall arch over its root, a tower on one shoulder, a waist, three engines abreast. The menu opens from starboard aft, so the long arm, its girders and the arch are on that side. Patient Harrow is a wide bar ahead of a low barge with one engine: the wide thing there runs across the bow, here the long things run fore and aft with an empty gap between them.
 
 ## What is steel
-As on Patient Harrow: bare metal is steel, painted is not. Hull skins, arms and portal legs are painted aluminium. Ring frames, keel, decks, wear rails, rack posts, girders, stock, machinery beds and lockers are bare steel.
-Within 8 m of the magnets that is: both arms' ring frames and walkways, the wear rails down both sides of the gap, the rack and its girders, the portal's crane rails and hoist, the front of the hall floor, the node and all stock. Each of these flies if it is cut free beside an open magnet.
+As on Patient Harrow: bare metal is steel, painted is not. Hull skins, frames, arms and portal are painted aluminium. Keel, arm girders, decks, walk plates, wear rails, rack posts, girders, stock, machinery beds, hooks and lockers are bare steel.
+Within 8 m of the magnets that is: both arm girders and walkways, the walk plate over each arm magnet, the wear rails, the rack and its girders, the hooks in the rigging loft, the portal's hoist, the front of the hall floor, the node and all stock.
 
-## Dimensions (metres, bow is -z, y up)
+## Dimensions (metres, bow is -z, starboard is +x, y up)
 | What | x | y | z |
 |---|---|---|---|
-| Port arm, six-sided, 3 bays | centre -5.6, half width 1.5 | -1.75 to 1.75 | -19 to -1.2 |
-| Starboard arm, 2 bays | centre 5.6, half width 1.5 | the same | -13 to -1.2 |
-| Gap | -4.1 to 4.1 | open | to -1.2 |
-| Open bay in each arm: no roof, no inner side | | | -13 to -7 |
-| Portal: legs on the arm roofs, beam, one hung magnet | -7 to 7 | 1.8 to 8.6 | -5.2 to -2.8 |
-| Fabrication hall, 2 bays, twelve-sided | -7.2 to 7.2 | -2.7 to 2.7 | -1 to 7 |
-| Hall mouth | -2.9 to 2.9 | -1.9 to 1.9 | -1 |
-| Aft hull: switch room, then machine room | -3.2 to 3.2 | -2.6 to 2.6 | 7 to 15 |
-| Battery house on the port roof, open doorway forward | -6.2 to -3.3 | 2.72 to 5.1 | 3.4 to 6.4 |
-| Crew block: mess below | 2.1 to 6.7 | 2.72 to 5.2 | 2 to 7 |
-| Control cab on it, overhanging forward | 2.5 to 6.3 | 5.3 to 7.7 | 0.4 to 4.4 |
-| Wing engines on thrust beams | centre +-5.4 | 0 | 9.5 to 18.6 |
-| Centre engine | 0 | 0 | 15.2 to 22.2 |
-| Keel, yard clamps meet it at z 0 and about z 10 | +-0.3 | -2.4 | -0.9 to 14.8 |
+| Long arm, upright sides, bevelled roof, 3 bays | 4.1 to 7.1 | -1.75 to 1.75 | -19 to -1.25 |
+| Short arm, 2 bays | -7.1 to -4.1 | the same | -13 to -1.25 |
+| Arm girder, one per arm, on the frames | +-5.6 | -1.23 | whole length |
+| Window in each arm's inner side | | | -13 to -7 |
+| Portal: legs on the arm roots, beam, one hung magnet | -7 to 7 | 1.8 to 10.2 | -5 to -3 |
+| Fabrication hall, flat roof and floor, cut corners, 2 bays | +-7.2, tapering to +-4.6 | -2.7 to 2.7 | -1 to 7 |
+| Hall front: mouth, and a doorway into each arm | +-2.9; +-4.9 to 6.3 | -1.8 to 1.9; -1 to 1 | -1 |
+| Aft hull: switch room, then machine room | +-3.2 | -2.6 to 2.6 | 7 to 15 |
+| Battery house on the starboard roof, doorway forward | 3.6 to 6.2 | 2.72 to 4.8 | 1.2 to 3 (on the flat roof only) |
+| Mess on the port roof | -6.4 to -2.4 | 2.72 to 5.2 | -0.8 to 3 |
+| Control cab on it, overhanging forward | -6.2 to -2.6 | 5.3 to 7.6 | -2.2 to 2 |
+| Wing engines | centre +-6.2 | 0 | 10 to 19 |
+| Centre engine | 0 | 0 | 15.2 to 22 |
+| Keel in three lengths, split at the bulkheads | +-0.3 | -2.13 | -0.9 to 14.9 |
+
+The builder only lofts hulls centred on x 0, so arms and houses are lofted there and then moved, in the ship's own file.
 
 ## Four magnets, one problem each
-All four grip their work on a **side shoe**, and their poles face the open, with a clear slot where the keeper goes. So a load does not block the keeper unless it says so here.
+What touches a magnet stays on it, on any face. Only steel across the **poles** keeps a keeper out. So a load can hang on the side of a magnet and leave the poles clear. Both are the lead's rules as written. Nothing here depends on two magnets sharing a load.
 
 | Magnet | Poles | Holds | The problem |
 |---|---|---|---|
-| **Stock** (port roof, x -4.7, z 2.2) | up | A steel **shutter plate** across the doorway of the battery house | Behind the plate is the breaker for the port weld coils. Close the magnet, or slide the plate aside and let it stick to the magnet's other side, or cut into the house and take what the field does with the steel inside |
-| **Port arm** (x -4.7, z -10) | up | One side of the **station node**, and loose splice plates on its end | Two live weld coils, 1.9 m either side, fed from the battery house |
-| **Starboard arm** (x 4.7, z -10) | up | The other side of the node, and a **jig beam** lying across its poles | The beam blocks the keeper. Tether it, slide it off. Two weld coils fed from the switch room |
-| **Portal** (x 0, z -4, y 7) | down | The **crossbeam**, 8 m, on its after side | Out of the arcs. Hangs over the hall mouth, so whatever is cut from the hall front goes up to it |
+| **Stock** (starboard roof) | up | A steel **shutter plate** across the doorway of the battery house | Behind the plate is the breaker for the long arm's weld coils. Close the magnet, slide the plate aside, or cut into the house and take what the field does with the steel inside |
+| **Long arm** (z -10) | up, under the walk plate | One side of the **station node** | The keeper comes along the tunnel of the arm: from the hall past a live coil, or the long way round through the nose |
+| **Short arm** (z -10) | up, under the walk plate | A **jig beam** lying across its poles, splice plates | The beam blocks the keeper. Tether it, slide it off. No open nose here |
+| **Portal** (y 8) | down | The **crossbeam**, 8 m, on its after side | Out of the arcs. Hangs over the hall mouth, so whatever is cut from the hall front goes up to it. A node sent off before this one is closed is pulled at on the way |
 
-**The station node** is a finished six-way hub, 8.2 m across its stubs, never fitted. The two arm magnets are all that holds it. It is the most valuable part of the ship and comes away with no cutting. With one side closed it is still held by the other, and by then nothing on that side threatens it, so the first side is the place to put it down if something else needs doing.
+**The station node** is a finished six-way hub, 7.4 m across its stubs, never fitted. Two **jig clamps** on the short arm hold one side, the long arm's magnet the other. It is the most valuable part of the ship.
 
-**Spare**: five keepers for four magnets. Racks on the flanks of the aft hull, out of every reach.
+**Spare**: five keepers for four magnets. Three on the port flank of the aft hull, two on the starboard flank further aft. All out of every reach.
+
+## If the lead's rule changes
+Needed from it: grip on any face, blocked poles, a keeper that seats in about 1.2 m of headroom, and steel held only by a magnet at the start of a shift. If the last is missing, the shutter, jig beam, crossbeam and splice plates get a tack weld to what they lie on.
 
 ## Live power
 Two circuits that do not meet.
 | Circuit | Supply and breaker | Feeds | Run |
 |---|---|---|---|
-| Port | Battery house, port roof | Two coils on the port arm | Outside, along the roof and the top of the arm |
-| Starboard | Switch room, inside the aft hull | Two coils on the starboard arm | Inside, under the hall roof and through the arm |
+| Starboard | Battery house, starboard roof | Two coils on the long arm | Outside, along the roof and the top of the arm |
+| Port | Switch room, inside the aft hull | Two coils on the short arm | Inside, through the hall and the arm |
 
-By the rule of Quiet Thunder a live coil arcs for 1.4 s in every 5 and hurts anyone within about 3.5 m. Opening the breaker stops the arcs at once. The charge left in the coil takes 14 s to drain and matters only when a cut touches the coil or its plug.
+By the rule of Quiet Thunder a live coil arcs for 1.4 s in every 5 and hurts anyone within about 3.3 m. Opening the breaker stops the arcs at once. The charge left in the coil takes 14 s to drain and matters only when a cut touches the coil or its plug.
 
 **How the two hazards meet**
-1. *Magnet, then power, then magnet.* The port breaker is behind steel that a magnet holds. The stock magnet has to be dealt with while the port arm is still live.
-2. *The arcs guard the keeper slots.* The slots are 1.9 m from the coils. The node fills the gap in front, so a keeper comes in from above. Close in there is 3.6 s between arcs. From 5 m up it can be threaded in with no danger from the coils, with a longer reach to hold steady against the pull. Or open the breaker first. Three answers, and none is the only one.
+1. *Magnet, then power, then magnet.* The starboard breaker is behind steel that a magnet holds. The stock magnet has to be dealt with while the long arm is still live.
+2. *The arcs guard the ways to the arm magnets.* In each arm one coil stands in the tunnel between the hall and the magnet, the other on the roof beside the walk plate, so it covers the way in from above to about 6 m up. The walk plate is steel and lies over the poles: cut it free without a tether and it drops on to them. Ways past, live: push the keeper down 9 m of tunnel from the hall door; move between arcs, 3.6 s at a time; on the long arm, come in through the nose. Or open the breaker.
 3. *Coils are copper.* A coil or a cable cut near an open magnet does not fly, it slows and waits.
 
 ## Rooms
 | Room | Holds | Lining |
 |---|---|---|
-| Port gallery, inside the arm | cable run, walkway, tool lockers | bare green primer, chalk marks |
-| Starboard gallery | the same, shorter, with the cable | the same |
-| Fabrication hall | assembly jig, plate rolls, pillar drill, welding set, girder stock, hoist rail under the roof | steel wear plate and peg board |
+| Long gallery, inside the starboard arm | cable, walkway, magnet, line-up bench | bare green primer, chalk marks |
+| Rigging loft, inside the port arm | slings, hooks and blocks on a rail, chain bin | tarred plank |
+| Fabrication hall | a large unfinished section on the jig, plate rolls, pillar drill, welding set, stock, hoist rail | steel wear plate and peg board |
 | Switch room | batteries, breaker, spares | orange rubber sheet |
-| Machine room | two gyros, generator, water | foil |
-| Battery house | one bank, one breaker | orange rubber sheet |
+| Machine room | gyro, generator, water | foil |
+| Battery house | one bank, one breaker | grey fibre board |
 | Mess | table, seats, galley, bunks | painted board, two colours |
 | Control cab | crane desk, seats, plan chest, survey level | cloth |
 
@@ -96,9 +102,15 @@ All are open to space: the tow crew let the air out.
 
 ## Order of work
 No fixed order. Three that work:
-- **Careful.** Switch room breaker on the way in. Keeper to the stock magnet, port breaker, keepers to both arms, send the node, portal, then the quiet hull.
-- **Quick.** Leave the port circuit live. Thread the port keeper from above between arcs. Use the time on the stern.
-- **Greedy.** Strip painted skins first, since no magnet touches them. This uncovers steel frames beside open magnets, so the easy part is soon gone.
+- **Careful.** Switch room breaker on the way in. Keeper to the stock magnet, starboard breaker, portal, both arms, send the node, then the quiet hull.
+- **Quick.** Leave the starboard circuit live. Bring the keeper in through the nose of the long arm. Use the time on the stern.
+- **Greedy.** Strip painted skins first, since no magnet touches them. This uncovers steel beside open magnets, so the easy part is soon gone.
+
+## Part budget
+Cap 220 (Winter Assembly has about 215).
+| Arms and what stands on them | Hall | Aft hull | Battery house, stock | Mess and cab | Portal | Engines, jets, tanks | Racks, keepers, node, cables, small parts |
+|---|---|---|---|---|---|---|---|
+| 50 | 34 | 30 | 9 | 26 | 12 | 17 | 40 |
 
 ## Work orders
 Deliver the station node. Deliver the four weld coils. Lose nothing, salvage 75%.
@@ -149,3 +161,23 @@ Verdict: not good enough to build. Ten faults, worst first.
 | 10. Name read as a joke; Weld head; no labelling habit | Fixed. New name, Weld coil, lengths and weights on everything |
 
 Rejected: racking the keepers inside the arcs. It would punish a new player before they had seen what an arc does.
+
+### Review 2 of 7, engineering on paper
+Verdict: not buildable as dimensioned. Twelve faults, worst first.
+
+| Fault | What was done |
+|---|---|
+| 1. Twelve-sided hall: roof houses and arm roots miss the hull by up to 1.7 m | Fixed. Flat roof with cut corners, houses kept on the flat |
+| 2. Node as wide as the gap | Fixed. Arms with upright sides, node 7.4 m, wear rails stop at the windows |
+| 3. Leans on rules the lead has not written | Fixed. Node held by clamps on one side, one magnet on the other. What is still needed from the lead is listed, with a fallback |
+| 4. Hovering 3 m up made the power hazard optional | Fixed in part. Coils moved: one in the tunnel, one on the roof, a steel plate over the poles. Skilled ways past stay, and the coils themselves cannot be taken without the breakers |
+| 5. Gallery sealed by its own coils, no way into the arms | Fixed. Doorways from the hall, a hatch in the long arm's nose |
+| 6. Keeper racks inside a field and behind an engine | Fixed. Racks moved, engines out to 6.2 m |
+| 7. No way to back off the work; engines hung off the hull | Fixed. Braking jets, thrust struts to the hall's rear wall |
+| 8. Weak first view on the menu | Fixed. Mirrored, waisted, portal raised to 10 m |
+| 9. Sending the node early is a trap | Kept as a consequence and written down: the portal comes before the node. The node is kept under 1 t so the weakest tether still wins |
+| 10. Open bay without structure | Fixed. One steel girder per arm on all frames, the magnet bed between frames |
+| 11. Keel through frames; lofts off centre | Fixed. Keel raised and split; hulls moved after lofting |
+| 12. Twin rooms, no part count | Fixed. Rigging loft, unfinished section in the hall, a budget of 220 |
+
+Rejected: folding the machine room into the switch room. The aft hull is 8 m long and would be one long room with a single lining.
