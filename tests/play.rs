@@ -164,7 +164,7 @@ impl Bot {
     }
     /// Brass Tally: open the lock from outside, cross between two arcs, and stand behind the shield while the cabin empties past it.
     fn work_the_lock(&mut self) {
-        let [front, inner, brk] = ["Front door", "Cabin door", "Breaker"].map(|n| self.g.parts.iter().position(|p| p.name == n).unwrap());
+        let [front, inner, brk] = ["Outer door", "Cabin door", "Breaker"].map(|n| self.g.parts.iter().position(|p| p.name == n).unwrap());
         self.go(v(0.7, 0.3, -8.4));
         let t = self.g.ppos(front);
         self.press(front, t);

@@ -45,7 +45,7 @@ pub fn build(mut b: Builder) -> Ship {
             _ => skin("Shoulder plate", stone),
         }
     });
-    let front = b.door("Front door", w1, d1, 1.0, -1.0, [bay, NOROOM], brass);
+    let front = b.door("Outer door", w1, d1, 1.0, -1.0, [bay, NOROOM], brass);
     let inner = b.door("Cabin door", w3, d2, 1.0, 1.0, [bay, cabin], brass);
     let _ = (front, inner);
 
@@ -61,11 +61,14 @@ pub fn build(mut b: Builder) -> Ship {
     let floor = fl(&mut b, "Bay floor", slate, 1.1, -4.48, -0.14, 0.05);
     b.join(floor, w1, v(-0.6, -0.4, -4.0));
     b.join(floor, f2, v(-0.8, -0.2, -1.4));
-    let wait = fl(&mut b, "Wait plate", brass, 1.1, -0.1, 1.1, 0.07);
-    b.parts[wait].mat = Mat::Paint;
-    b.label(wait, "WAIT HERE");
+    // the safe half of the threshold is behind the shield, and the half in line with the door says to keep off it
+    let half = |b: &mut Builder, name, word, tint, x: f32, w: f32| { let i = b.bx(name, Style::Deck, Bay::Press, Mat::Paint, tint, v(x, -0.73, 0.5), v(w, 0.07, 0.6)); b.label(i, word); i };
+    let wait = half(&mut b, "Wait plate", "WAIT HERE", brass, 0.6, 0.5);
+    let sill = half(&mut b, "Door plate", "KEEP CLEAR", maroon, -0.52, 0.58);
     b.join(wait, w3, v(0.6, -0.3, 0.6));
-    b.join(wait, keel, v(-0.8, -0.7, 0.2));
+    b.join(sill, w3, v(-0.2, -0.3, 0.6));
+    b.join(sill, floor, v(-0.8, -0.4, -0.2));
+    b.join(wait, floor, v(0.95, -0.4, -0.2));
     let cf = fl(&mut b, "Cabin floor", slate, 1.4, 1.3, 5.2, 0.05);
     b.join(cf, w3, v(-0.6, -0.4, 1.9));
     b.join(cf, stern, v(0.0, -0.3, 4.6));
@@ -107,7 +110,6 @@ pub fn build(mut b: Builder) -> Ship {
         b.join(i, cf, v(0.4, -0.4, zb + s * 0.8));
         b.join_as(i, brk, v(1.15, 0.9, zb + s * 0.42), Kind::Plug, Line::Power);
     }
-    b.join(brk, cf, v(0.4, -0.4, zb));
     let w_in = b.run("Power run", Role::Wire, &[v(1.25, 0.38, zb), v(1.25, 0.55, zb), v(side(zb, 0.55) - 0.26, 0.55, zb)], 0.08, wt);
     b.join_as(w_in, brk, v(0.45, 0.7, zb), Kind::Plug, Line::Power);
     let w_side = b.run("Power run", Role::Wire, &[v(side(zb, 0.55) + 0.1, 0.55, zb), v(side(2.6, 0.55) + 0.1, 0.55, 2.6), v(1.93, 0.55, 1.15), v(1.93, 0.55, -2.1), v(2.81, 0.57, -2.35), v(2.81, 0.57, -2.8)], 0.08, wt);
@@ -172,7 +174,7 @@ pub fn build(mut b: Builder) -> Ship {
         b.join(p, sk[2][7].unwrap(), v(0.6, 1.7, z));
         posts.push(p);
     }
-    let sign = b.part("Owner's board", Style::Wing, Bay::Press, Mat::Paint, stone, vec![Prim::new(Form::Box, v(0.28, 0.05, 1.5))], v(0.0, 2.35, -0.5), Q::axes(Y, X, -Z));
+    let sign = b.part("Owner's board", Style::Wing, Bay::Press, Mat::Paint, stone, vec![Prim::new(Form::Box, v(0.34, 0.05, 1.85))], v(0.0, 2.41, -0.5), Q::axes(Y, X, -Z));
     b.label(sign, "TOLMERE PORT DUES");
     for (p, z) in posts.iter().zip([-1.4f32, 0.4]) { b.join(sign, *p, v(0.7, 1.95, z)); }
     let roof = sk[4][7].unwrap();
@@ -242,7 +244,7 @@ pub fn build(mut b: Builder) -> Ship {
     let table = b.bx("Inspection table", Style::Table, Bay::Workshop, Mat::Steel, steel, v(-0.98, -0.4, -1.15), v(0.26, 0.3, 0.55));
     b.join(table, floor, v(-0.4, -0.5, -1.15));
     let m = v(-0.95, -0.35, -2.35);
-    let scale = b.part("Weigh scale", Style::Pod, Bay::Workshop, Mat::Copper, c(0xb98b4a), boxes(&[(v(-0.92, -0.64, -2.35), v(0.26, 0.055, 0.25)), (v(-1.08, -0.3, -2.35), v(0.05, 0.3, 0.05)), (v(-1.04, 0.12, -2.35), v(0.09, 0.2, 0.2))], m), m, QI);
+    let scale = b.part("Mass gauge", Style::Pod, Bay::Workshop, Mat::Copper, c(0xb98b4a), boxes(&[(v(-0.92, -0.64, -2.35), v(0.26, 0.055, 0.25)), (v(-1.08, -0.3, -2.35), v(0.05, 0.3, 0.05)), (v(-1.04, 0.12, -2.35), v(0.09, 0.2, 0.2))], m), m, QI);
     b.join(scale, floor, v(-0.4, -0.5, -2.35));
     // a barred cage for goods held as proof, floor to roof on the left just inside the front door
     let (cx, cz) = (-1.02f32, -3.4f32);

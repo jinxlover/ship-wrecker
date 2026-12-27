@@ -5,7 +5,7 @@ Working record for one ship. Status is at the bottom, kept current after each st
 ## The ship on one page
 - **Name:** Brass Tally. A brass tally was the token a dock office gave as proof that the dues were paid.
 - **Job:** customs cutter. It holds on to a ship outside a harbour, takes its goods in through the bow, scans them, and keeps what the dues are not paid on.
-- **Size:** small. hull 11.7 m, 16.3 m from arm pads to engine bells. Mudlark is 10 m of hull and 12 m over all.
+- **Size:** small. hull 11.7 m, about 16.5 m from arm pads to engine bells. Mudlark is 10 m of hull and 12 m over all.
 - **Owner:** Tolmere Port Dues, a fee collector the harbours hire to police their docks.
 - **Hazards:** power (six scanner coils) and air (the inspection bay, which is also the boarding lock, and the duty cabin). Nothing new in `src/systems.rs`.
 - **Place in the game:** ship index 5, opened by a score on Winter Assembly.
@@ -47,19 +47,19 @@ Side view, bow to the left. z in metres.
 ## Rooms
 | Room | Air | Inside | Lining |
 |---|---|---|---|
-| Bow dock | None, open ahead | Winch, suit locker, a held crate, front door, blue bay valve | Painted steel, scraped by crates |
-| Inspection bay | 101 kPa, about 53 m3 | Roller bed in line with the front door, held crates, scale and table on the left, a barred evidence cage floor to roof, and a **shield wall** the inspector stood behind. Behind it a brass-coloured plate marked `WAIT HERE` and the cabin door | Bare worn steel and grey scan panels |
+| Bow dock | None, open ahead | Winch, suit locker, a held crate, outer door, blue bay valve | Painted steel, scraped by crates |
+| Inspection bay | 101 kPa, about 53 m3 | Roller bed in line with the outer door, held crates, scale and table on the left, a barred evidence cage floor to roof, and a **shield wall** the inspector stood behind. Behind it a brass-coloured plate marked `WAIT HERE` and the cabin door | Bare worn steel and grey scan panels |
 | Duty cabin | 101 kPa, about 64 m3 | Helm, seat, fee desk, safe, bunk, batteries, **breaker**, blue **cabin valve** | Patched grey cloth and bare foil |
 
 ## The two hazards work on each other
 Numbers are from `src/systems.rs`. A coil reaches 3.0 m plus 0.6 of its bounding radius from its centre. These are 1.6 m long and 0.56 m thick, so 3.5 m. Their centres are at x 2.45 either side and z -3.5. The reach runs from z -6.5 to -0.5 in the middle lanes and from -6.9 to -0.2 beside the walls. So the wait plate (z -0.1 to 1.1) is clear, and so is anywhere ahead of the fenders (z -7.1).
 
 1. The coils run a 5 second cycle: 2.4 quiet, 1.2 hum, 1.4 arc. An arc costs 20 suit a second and 10 safety.
-2. The front door, the bay valve and most of the bay are **inside** the reach. The breaker is in the cabin, **outside** it, behind the air.
-3. The front door is on the right, the cabin door on the left, and the **shield wall** stands to the roof in front of the right half of the wait plate.
+2. The outer door, the bay valve and most of the bay are **inside** the reach. The breaker is in the cabin, **outside** it, behind the air.
+3. The outer door is on the right, the cabin door on the left, and the **shield wall** stands to the roof in front of the wait plate (yellow). The half in line with the door is a separate red plate marked `KEEP CLEAR`.
 4. The cabin holds air. Whoever opens its door gets the blast. In line with the door it throws you back up the bay into the coils. Behind the shield, beside the door, it blows past.
 
-Measured in the real game by `tests/tally.rs`, at no upgrades, front door open, hands off the keys for the first second:
+Measured in the real game by `tests/tally.rs`, at no upgrades, outer door open, hands off the keys for the first second:
 
 | Where you stand | What the air does |
 |---|---|
@@ -67,8 +67,13 @@ Measured in the real game by `tests/tally.rs`, at no upgrades, front door open, 
 | Behind the shield | Moved 0.2 m, untouched |
 | In front of the door, already pushing forward | In the cabin in 0.7 s, untouched |
 
+The test stands on the painted plates themselves, so the words can not point at the wrong place without failing it.
+
+### How big the idea really is
+It is an opening puzzle of about half a minute. After the coils drain the shift is cutting and hauling, with four sprung parts (arms and racks) that go off up to about two thirds of the way through. A player who pushes hard, or cuts in from outside, can skip most of it. This is a tidy short job, not a rival to Quiet Thunder for spectacle.
+
 ### Order of work
-1. Hold ahead of the fenders and watch one pulse. From there, within the 6 m reach of E, open the front door, or let the bay down first with the blue valve.
+1. Hold ahead of the fenders and watch one pulse. From there, within the 6 m reach of E, open the outer door, or let the bay down first with the blue valve.
 2. As an arc ends, cross the bay to the left of the shield wall and get behind it, onto the plate marked `WAIT HERE`.
 3. Open the cabin door from there. Wait for the air to pass.
 4. Open the breaker. The coils take 14 s to drain.
@@ -80,7 +85,7 @@ All of these work. None is blocked.
 | Way | Cost |
 |---|---|
 | Push hard through the cabin door as it opens | **The quickest way**, about 9 s sooner than the shield, and free if you time the pulse and keep pushing. The shield is the calm way, not the only one |
-| Shut the front door first | Slower. The rooms level out at about 50 kPa and the push is shorter, but in line with the door it still reaches the coils |
+| Shut the outer door first | Slower. The rooms level out at about 50 kPa and the push is shorter, but in line with the door it still reaches the coils |
 | Vent both rooms with their valves | Calm. The cabin valve is inside the cabin, so it only helps after the door |
 | Bleed the cabin by cutting seams from outside, then go in through the hole | About 7 s with four seams. Never enters the coils. Every ship in the game allows this, and it stays |
 | Shoot a cabin window | 20 safety, up to 40 suit within 7 m |
@@ -89,7 +94,7 @@ All of these work. None is blocked.
 ### Why it is fair
 - Coils, pulse, hum and arc can all be seen from outside before you commit.
 - The words already in the game cover it: `Coils charging`, `Coils discharging. Stay clear`, and the door prompt gives the pressure on the far side.
-- The safe spot is marked with words on the floor and on the shield, a raised plate and a colour.
+- The safe spot is marked with words on the floor and on the shield, and a yellow plate. The unsafe half says `KEEP CLEAR` on red.
 
 ## How it is built
 Hull half widths and heights at each frame. The section is the same shape everywhere, only scaled, so every panel is flat. The belly is level at y -1.49. Section, as parts of half width and half height, right side from the top: (0.62, 1.0), (1.0, 0.25), (0.72, -0.6), (0.22, -1.0).
@@ -139,10 +144,10 @@ All small, all for a sixth ship. The rules, parts, values and pars of the first 
 | `src/sim.rs` | Fifth value in `OPENS` (700 on Winter Assembly), save arrays from five to six, limits taken from the ship list |
 | `src/lib.rs` | Three numbers added at the end of `lw-ext`: work orders, best score and best salvage of ship six. The 12 numbers of `lw-save` are untouched. A save from before with 700 or more on Winter Assembly opens ship six |
 | `src/systems.rs` | One message the first time an arc hits |
-| `src/lib.rs` (page data), `web/src/fx.js`, `web/src/main.js` | A list of coils that still hold charge without power, so they hum and glow |
+| `src/lib.rs` (page data), `web/src/fx.js`, `web/src/main.js` | A list of coils that still hold charge without power, so they hum and glow. Ship six gets bolts across its bay |
 | `web/style.css` | Menu title, list and name band moved to fit six rows |
 | `web/src/main.js` | Accent colour, menu start index from the list |
-| `web/src/models.js` | Lining, light wear outside, brass doors, desk, scale dial and label size for ship six, a painted label on deck plates that have one (only the wait plate does) |
+| `web/src/models.js` | Lining, light wear outside, brass doors, desk, mass gauge and label size for ship six, a painted label on deck plates that have one (only the two threshold plates do) |
 | `web/src/parts.js` | One line for each new part name, stencils |
 | `tests/`, `examples/`, `tools/` | Loops cover every ship. `make_safe` in `tests/common` now also waits for the coils to drain. `tests/tally.rs` is new |
 
@@ -251,5 +256,31 @@ Old and new builds compared. The parts, joints, values, texts, scores, models an
 
 **Rejected:** a test that pins the par to a number. It would only repeat the constant, and the owner means to change it. `dist/` still holds five ships on purpose: it is not committed from this branch and must be rebuilt after a merge.
 
+### Review 7, cold look as first-time player and owner
+Verdict: fix first, not a reject.
+
+| Fault found | What was done |
+|---|---|
+| **Blocker.** `WAIT HERE` stood in line with the cabin door, so a player who obeyed it was thrown into the coils. The move made after review 3 caused it | Two plates. Yellow `WAIT HERE` behind the shield, red `KEEP CLEAR` in the path of the air. A test stands on each plate and checks what happens there |
+| The idea is mostly on paper | Said plainly above |
+| From inside, an arc is only a blue wash | Bolts jump across the bay from bank to bank, and the wash is a third as strong. This ship only |
+| The scanner line says crates stop between the coils | They roll past them. Line corrected |
+| A dial scale where nothing weighs anything | It is a mass gauge: it shakes a crate on springs and times it |
+| Loose or wrong part lines, two that lean towards story | Rewritten |
+| Menu text too long and does not say the air throws you into the coils | Shorter, and says it |
+| One door with three names | `OUTER DOOR`, as the prompt calls it |
+| `MAIN BREAKER` hidden by a clamp, owner's board small | Floor clamp removed (the breaker is held by its two battery plugs), board 23% longer |
+| Overall length wrong in this record | Corrected |
+
+**Left for the owner:** the last ship to open is a step down in value from Winter Assembly (11,000 against 19,000). Where it belongs in the order is the owner's choice.
+**Rejected:** the round stains on pale plates. They come from the paint shader every ship uses.
+**Noted, not touched:** the reviewer reports that `T.pos` in `tools/scenes.js` reads a part's rotation, not its place. That is older than this branch and not checked here.
+
+**Final par:** eight seeds took 336, 287, 312, 353, 304, 368, 347, 337 s, all 100% with nothing lost. Double the fastest is 575. The slowest run is now 1.3 times the fastest.
+
+**Real load:** 1.23 million triangles and 38 draws a frame on High at 1080p. No detail was cut to stay under a limit.
+
+**Pictures:** `docs/shots/ships/brass-tally/`.
+
 ## Status
-Reviews 1 to 6 done.
+All seven reviews done. Not tested: a person playing it, sound by ear, a real graphics card, any browser but Chromium.
