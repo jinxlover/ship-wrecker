@@ -266,3 +266,6 @@ The reviewer played from the screen alone, first in order and then wrong on purp
 | Nothing outside says that the stern port is inside | Fixed. PORT INSIDE is painted on the stern wall above the pipe that goes in |
 
 After these changes the eight scripted shifts take 8:34 to 13:42, all complete, with no gas accident, and score 950 to 1000. So par went from 18:05 to 17:10. A scripted shift that does everything right but leaves the stern gas alone sells 96 percent and scores 789 to 940. One that never touches any gas scores 613 to 815. Both were measured before par was lowered, so they are now a little lower.
+
+## Pictures
+In `docs/shots/ships/borrowed-iron/`: `menu`, `outside-front`, `outside-stern`, `inside-hold`, `inside-machine-room`, `hazard-gas-fire`. Taken from the built game at Ultra.

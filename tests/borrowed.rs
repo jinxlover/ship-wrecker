@@ -251,14 +251,18 @@ fn touches(g: &Game, k: usize, i: usize) -> bool { g.joints[k].a == i || g.joint
     let stays = named(&g, "Engine stay");
     for k in 0..g.joints.len() { if g.joints[k].alive && g.joints[k].line == Line::None && g.jpos(k).z > 4.45 && !stays.iter().any(|&i| touches(&g, k, i)) { g.cut_joint(k); } }
     assert!(stays.len() == 2 && stays.iter().all(|&i| g.parts[i].load), "a stay lost its load while its own clamps held");
-    // a finished port has nothing more to offer
+    // with only the front purged, its port has nothing more to offer and the other two still do
     let mut g = fresh(5, 0);
-    two_sides(&mut g);
-    for i in roles(&g, Role::Purge) {
-        g.eye = vantage(&g, g.ppos(i), Hit::Part(i), 77).unwrap();
+    let (v1, cross, ports) = (valve_of(&g, "GAS 1"), named(&g, "Cross valve")[0], roles(&g, Role::Purge));
+    let front = *ports.iter().min_by(|&&a, &&b| g.ppos(a).z.total_cmp(&g.ppos(b).z)).unwrap();
+    for i in [v1, cross, front] { use_part(&mut g, i); }
+    g.eye = v(0.0, 70.0, 0.0);
+    while g.purge > 0.0 { g.step(); }
+    for i in ports {
         let t = g.ppos(i);
+        g.eye = vantage(&g, t, Hit::Part(i), 77).unwrap();
         aim_at(&mut g, t);
         g.step();
-        assert_eq!(g.usable().map(|u| u.1), None, "a purged port still asks to be used");
+        assert_eq!(g.usable().is_some_and(|u| u.0 == i), i != front, "wrong offer at the port at z {:.1}", t.z);
     }
 }
