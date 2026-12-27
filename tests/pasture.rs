@@ -255,3 +255,13 @@ fn said(g: &Game, w: &str) -> usize { g.msgs.iter().filter(|m| m.0.contains(w)).
     for i in vs { use_part(&mut g, i); }
     assert_eq!(said(&g, "Every tank is shut off"), 1, "{:?}", g.msgs.iter().map(|m| &m.0).collect::<Vec<_>>());
 }
+/// A gate says what is on both sides when they differ, and nothing extra when it will open calmly.
+#[test] fn a_gate_prompt_tells_calm_from_wind() {
+    let mut g = fresh(SHIP, 0);
+    let i = gates(&g).into_iter().find(|&i| g.parts[i].label.contains("2 / 3")).unwrap();
+    let say = |g: &mut Game| { let at = g.ppos(i); g.eye = at + v(0.0, 0.0, 1.2); aim_at(g, at); g.aim = g.cast(g.eye, g.fwd(), 80.0, true); g.usable().map(|u| u.1).unwrap() };
+    assert_eq!(say(&mut g), "Open the door to pen 2, 101 kPa");
+    let k = g.rooms.iter().position(|r| r.name == "pen 3").unwrap();
+    g.rooms[k].p = 0.0;
+    assert_eq!(say(&mut g), "Open the door to pen 2, 101 kPa, 0 here");
+}

@@ -138,7 +138,7 @@ impl Game {
                 let r = self.parts[i].rooms[0];
                 if r != NOROOM && Self::seals(&self.parts[i]) && self.rooms[r as usize].p > 0.04 {
                     if !self.leaks.iter().any(|l| l.room == r) {
-                        self.say(format!("Air is leaking from the {}. Let it empty before you free the panel.", self.rooms[r as usize].name), 1);
+                        self.say(format!("Air is leaking from {}. Let it empty before you free the panel.", self.rooms[r as usize].the()), 1);
                     }
                     self.leaks.push(Leak { room: r, to: NOROOM, pos: at, area: SEAM_HOLE });
                     self.emit("leak", at, self.rooms[r as usize].p);
@@ -202,8 +202,8 @@ impl Game {
                 if !told.contains(&full) {
                     told.push(full);
                     self.slip("Burst a pressurised room", 20);
-                    let (name, part) = (self.rooms[full as usize].name, self.parts[i].name);
-                    self.say(format!("{part} blew out: the {name} was at {:.0} kPa. Vent it first.", self.rooms[full as usize].p * KPA), 2);
+                    let (name, part) = (self.rooms[full as usize].the(), self.parts[i].name);
+                    self.say(format!("{part} blew out: {name} was at {:.0} kPa. Vent it first.", self.rooms[full as usize].p * KPA), 2);
                 }
                 if (self.eye - at).len() < 7.0 && !struck.contains(&full) {
                     struck.push(full);
@@ -303,11 +303,12 @@ impl Game {
     // ---- air ----
     /// A valve has done its work. A full room with no valve of its own is behind a shut door, so say which.
     fn emptied(&mut self, r: usize) {
-        let m = self.rooms[r].name;
+        let cap = |s: String| s[..1].to_uppercase() + &s[1..];
+        let m = cap(self.rooms[r].the());
         let own = |k: usize| self.parts.iter().any(|p| p.alive && p.role == Role::AirValve && p.rooms[0] as usize == k);
         match (0..self.rooms.len()).rev().find(|&k| self.rooms[k].p > BURST && !own(k)) {
-            Some(k) => { let (f, p) = (self.rooms[k].name, self.rooms[k].p * KPA); self.say(format!("The {m} is empty. The {f} still holds {p:.0} kPa. Open the way to it and vent again."), 1) }
-            None => self.say(format!("The {m} is empty. Safe to cut."), 3),
+            Some(k) => { let (f, p) = (cap(self.rooms[k].the()), self.rooms[k].p * KPA); self.say(format!("{m} is empty. {f} still holds {p:.0} kPa. Open the way to it and vent again."), 1) }
+            None => self.say(format!("{m} is empty. Safe to cut."), 3),
         }
         self.beep_at_eye("done");
     }
@@ -445,9 +446,14 @@ impl Game {
         let i = self.aim.part?;
         let p = &self.parts[i];
         if self.aim.t > 6.0 || !p.alive { return None; }
-        let name = |r: u8| if r == NOROOM { "Open the outer door".to_string() } else { let r = &self.rooms[r as usize]; format!("Open the door to the {}, {:.0} kPa", r.name, r.p * KPA) };
+        let name = |r: u8| if r == NOROOM { "Open the outer door".to_string() } else {
+            let r = &self.rooms[r as usize];
+            // a difference means wind through the door, so say what is on this side too
+            let here = self.room_at(self.eye).map_or(0.0, |k| self.rooms[k].p) * KPA;
+            format!("Open the door to {}, {:.0} kPa{}", r.the(), r.p * KPA, if (here - r.p * KPA).abs() > 5.0 { format!(", {here:.0} here") } else { String::new() })
+        };
         let t = match p.role {
-            Role::AirValve if p.rooms[0] != NOROOM && self.rooms[p.rooms[0] as usize].p > 0.0 && !self.venting[p.rooms[0] as usize] => format!("Vent the {}", self.rooms[p.rooms[0] as usize].name),
+            Role::AirValve if p.rooms[0] != NOROOM && self.rooms[p.rooms[0] as usize].p > 0.0 && !self.venting[p.rooms[0] as usize] => format!("Vent {}", self.rooms[p.rooms[0] as usize].the()),
             Role::Door if !self.loose(i) => if p.on { "Close the door".into() } else {
                 // name the side the player is not on
                 let near = self.room_at(self.eye).map_or(NOROOM, |r| r as u8);
@@ -470,7 +476,7 @@ impl Game {
         let at = self.ppos(i);
         let on = self.parts[i].on;
         match self.parts[i].role {
-            Role::AirValve => { let r = self.parts[i].rooms[0] as usize; self.venting[r] = true; self.parts[i].on = true; self.emit("vent", at, 1.0); let n = self.rooms[r].name; self.say(format!("Venting the {n}."), 0); }
+            Role::AirValve => { let r = self.parts[i].rooms[0] as usize; self.venting[r] = true; self.parts[i].on = true; self.emit("vent", at, 1.0); let n = self.rooms[r].the(); self.say(format!("Venting {n}."), 0); }
             Role::Door => {
                 self.parts[i].on = !on;
                 self.emit("door", at, 1.0);

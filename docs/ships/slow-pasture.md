@@ -1,8 +1,8 @@
 # Slow Pasture
 
-Ship index 5, file `src/ships/pasture.rs`. A livestock carrier built and run by the Oxgarth Combine. Medium to large: between Tin Orchard and Quiet Thunder in parts, shift length and pay.
+Ship index 5, file `src/ships/pasture.rs`. A livestock carrier built and run by the Oxgarth Combine. Medium to large: pay is between Tin Orchard and Quiet Thunder; parts and shift length are a little above Quiet Thunder.
 
-Status: playable. See the review log at the end.
+Status: playable start to finish. All seven reviews are done; the log is at the end.
 
 ## The job
 Moves breeding stock between farm stations. She has been empty for years: no animals and no remains aboard, only stalls, troughs, chutes, hoses and a very large air plant.
@@ -22,12 +22,12 @@ A farming giant that treats a ship as a shed. It shows only in how she is built:
 - One white wash-down coat outside, one flat colour inside each pen (white, straw, green) with its number a metre high, one tin of salmon primer for the air plant, everything else bare galvanised.
 - Lot and pen numbers stencilled on every pen, gate, drum and tank. The gate number matches the pen it opens to, so the lettering is how you find your way.
 - Parts repeat: three tubs with the same seams in the same places, one gate type.
-- Cheap habits: one door for crew and stock, one dump valve for the whole ship, and engine fuel piped to the heaters because it was already aboard.
+- Cheap habits: one door for crew and stock, one vent valve for the whole ship, and engine fuel piped to the heaters because it was already aboard.
 
 ## Hazards: AIR and FUEL, and how each one gets in the way of the other
 Nothing new in `src/systems.rs`.
 
-- **Air.** Six spaces in a row: race (empty), pens 3, 2, 1, air plant, cab. The rest are full and every gate is shut. One dump valve, in pen 2, the middle of the stack. It empties whatever is linked to it, so a space with its gate shut keeps its air. No outside door on the cab or the plant.
+- **Air.** Six spaces in a row: race (empty), pens 3, 2, 1, air plant, cab. The rest are full and every gate is shut. One vent valve, in pen 2, the middle of the stack. It empties whatever is linked to it, so a space with its gate shut keeps its air. No outside door on the cab or the plant.
 - **Fuel.** One line, fed from **both ends**: three valves outside at the stern, one inside the air plant at the day tank, which feeds the plant's start-up burner. The purge port is in the plant too, and refuses while any valve is open.
 - **Together.** The main lies along the roof, clamped to every floor rim, so a blade on the roof plates or rims meets a full line. The valve that makes the line safe is behind all the air. Light the main with valves open and the fire runs to a tank; the stern tanks sit within blast range of pen 3 and the day tank sits inside the full plant, so a fuel mistake becomes an air burst.
 
@@ -36,15 +36,24 @@ Nothing new in `src/systems.rs`.
 2. Race: in, shut the outer door behind you, open the inner one. The race takes a little air from pen 3.
 3. Up the stack: gates to pen 2, pen 1, the plant, then the cab door. Equal pressure, so each opens calmly. Gates alternate side to side.
 4. Plant: shut the day tank valve, purge.
-5. Back to pen 2: dump. Out through pen 3 and the race while it drains, and start on the outside gear.
+5. Back to pen 2: vent. Out through pen 3 and the race while it drains, and start on the outside gear.
 6. Tubs, then fittings, then the tank bay, then the post.
 
 After that the danger is steel. Six tub ties and three thrust legs are still under load, spread along the whole ship, so there is something to stand clear of until the last pen. The middle length of the post is painted yellow and stencilled YARD HOLDS HERE: cut it early and everything drifts.
 
-Other orders work, and each has a result you can see. Dump pen 2 on the way up and the next gate pulls you through it. Leave a gate shut and the space behind it stays full. Open both race doors and the stack empties through them with you in the wind, in about 20 s, the same as the valve with no service kit upgrades. Slicing a hull plate lets a pen down slowly without a mishap, as on every ship: 31 s a pen, 38 s for the plant. A player who slices every space and flies in through a plant plate can skip the climb. That is allowed. It takes about as long as the gates, scored 932 and 936 in a script against 942 to 974 for the gates, and the last fuel valve and the port are still inside. Once the air is gone, cutting out through a plant plate is a fair short way home.
+Other orders work, and each has a result you can see:
+- **Go in before shutting the stern valves:** you climb the whole stack twice. The menu hint warns of this.
+- **Vent pen 2 on the way up:** the next gate opens with a blast that pushes you back. The prompt shows it, such as "101 kPa, 0 here".
+- **Leave a gate shut:** the space behind it stays full, and the message names it.
+- **Open both race doors:** the stack empties through them with you in the wind. With no service kit upgrades every room is under 25 kPa in 18 s and under 5 kPa in 37 s. The valve takes 11 s and 20 s. It costs nothing but control of where you are.
+- **Slice a hull plate:** that space drains slowly without a mishap, as on every ship. 31 s a pen, 38 s for the plant.
+- **Slice every space and fly in through a plant plate:** this skips the climb. It is allowed. It takes about as long as the gates and scored 932 and 936 in a script, against 942 to 974 for the gates. The last fuel valve and the port are still inside.
 
 ### Air numbers
-Worked with the game's own flow rule at all five service kit levels, all gates open. With the one valve in the middle, no linked space is above 17 kPa when it says its room is empty. A burst needs 25. With a full kit a valve in the plant leaves 31 kPa in pen 3, and one in pen 3 leaves 26 in the plant. A test holds this in the built ship.
+Worked with the game's own flow rule at all five service kit levels, all gates open. A burst needs 25 kPa.
+- Valve in the middle, as built: no linked space is above 17 kPa when the valve says its room is empty. A test holds this.
+- Valve in the plant, full kit: 31 kPa left in pen 3.
+- Valve in pen 3, full kit: 26 kPa left in the plant.
 
 ## Shape and structure
 x is starboard, y up, z towards the stern; the push is towards the bow, so inside, "up" is the bow. Sizes in metres.
@@ -65,7 +74,7 @@ x is starboard, y up, z towards the stern; the push is towards the bow, so insid
 - Openings: gates 1.24 x 1.8, race doors 1.24 x 1.5. The player is 0.84 across.
 - Gates slide outward on the floor side, clear of the post.
 
-Inside, everything stands on or hangs from a floor plate. Each pen has a stall of three straight rails that fit out through a gate, a trough, a tube heater, and one landmark of its own: pen 1 the calving box, pen 2 the shearing stand and the dump valve, pen 3 the hose reel. The plant holds the blower, two scrubber banks, the day tank and its valve, the burner and the purge port. The cab has a console, a seat and a locker.
+Inside, everything stands on or hangs from a floor plate. Each pen has a stall of three straight rails that fit out through a gate, a trough, a tube heater, and one landmark of its own: pen 1 the calving box, pen 2 the shearing stand and the vent valve, pen 3 the hose reel. The plant holds the blower, two scrubber banks, the day tank and its valve, the burner and the purge port. The cab has a console, a seat and a locker.
 
 151 parts and 245 seams. Tin Orchard has 125, Quiet Thunder 131, Winter Assembly 231.
 
@@ -87,18 +96,27 @@ The number of ships was written as 5 in many places. It is now `COUNT` in `src/s
 |---|---|
 | `src/ships/mod.rs` | Two names added to `LOADED`. `COUNT`, and one line each in `PAR`, `SHIPS`, `JOBS`, `mod` and `build` |
 | `src/sim.rs` | Array sizes and limits use `COUNT`. `OPENS` has a fifth score, 650 |
-| `src/systems.rs` | From review 3, for all ships: a room bursts once however many plates leave together, and only if one side is fuller; `frees_kpa` warns on the last weld holding a full room; the valve names a full room behind a shut door; a purge speaks only for its own line; shut valves with no tank are not counted. From review 5: `drafts` lists moving air. No new hazard |
+| `src/systems.rs` | No new hazard. Changes for all ships are listed under this table |
 | `web/src/audio.js` | A room of 100 m³ gets about 15% hall echo, a 17 m³ cab almost none. Rooms above about 300 m³ are as they were |
 | `web/src/ui.js` | The danger line stays under an E prompt for fuel and power, not for air pressure. The pause card repeats the ship's warning, at the top of its right column |
 | `src/lib.rs` | The second save key gains three numbers per later ship at its end, once there is progress on it. The first key keeps its 12 numbers. A save that already has 650 on Winter Assembly opens this ship. The pressure warning uses the difference across a part, the same rule as the burst |
 | `web/src/stock.js` | New file: this ship's own part models, by part name |
-| `web/src/models.js` | One import, one line in `lining`, and `model` looks in `stock` first |
+| `web/src/models.js` | One import, one line in `lining`, `model` looks in `stock` first, and MIND THE SILL is not drawn on this ship |
 | `web/src/parts.js` | Part texts and one row of stencils |
 | `web/src/main.js` | One accent colour; the menu starts on the last open ship, however many there are |
 | `tests/*`, `examples/*` | Loops use `COUNT`. The careful-player helpers open gates to rooms with no valve of their own, and press a valve again if air comes back. The scripted player can go through a lock. No shift on the other five ships needs either |
 | `tools/browser-test.mjs`, `tools/shot.mjs` | One more ship |
 | `docs/DESIGN.md` | One row in three tables |
 | `tests/pasture.rs` | New file: tests for this ship |
+
+Rules and messages that changed on every ship:
+- A room bursts once however many plates leave together, and only if one side is fuller.
+- The blade warns on the last weld holding a full room.
+- A valve names a full room left behind a shut door.
+- A purge speaks only for its own line. Shut valves with no tank are not counted.
+- Moving air through doors and valves is heard and seen.
+- A door prompt adds this side's pressure when the two sides differ.
+- A shut fuel valve says "Shut. Fuel still in the line" in place of telling you to shut it.
 
 ## Review log
 
@@ -205,3 +223,29 @@ The reviewer compared the old and new builds: 1,540 pairs of saves both ways, al
 | The pause card had grown | Fixed. The warning moved to the short column |
 
 Speed, natively on this machine with other work running: 0.09 ms a step untouched, 5.4 ms with every one of its seams cut at once. Winter Assembly is 7.1 ms in the same state. The 4 ms budget is only checked on untouched ships, and nobody can cut every seam at once in play.
+
+### Review 7 of 7: cold look, as a first-time player and as the owner
+The reviewer played the built page before reading any notes. They would keep the ship, below Winter Assembly and Quiet Thunder for looks and above Mudlark. Verdict: not ready, but close.
+
+| Fault | What was done |
+|---|---|
+| Nothing says to shut the stern valves first, or where the purge is. The reviewer climbed twice | Fixed. That is now the ship's one hint |
+| The air order has nothing at stake | The menu no longer states it as a rule. No penalty added: the wind already throws a careless player, and a new cost would change rules on every ship. Left for the owner |
+| A calm gate and a blasting gate had the same prompt | Fixed on every ship. "101 kPa, 0 here" |
+| Four sentences in the docs did not match the game | Fixed, with measured numbers |
+| A shut valve still told you to shut it | Fixed on every ship |
+| Signs and prompts used different words | Fixed. Rooms are pen 1, 2 and 3, and the sign, part and prompt all say vent. STOCK RACE stays on the door and is out of the hint |
+| MIND THE SILL cut by a wall rib | Removed on this ship. The other five still have it |
+| Dense blocks in this file | Fixed. Now lists |
+| Grey lump from the bow; pens differ by colour and an item or two; OXGARTH twice on one side | Taste, not changed. Identical pens are the corporation's habit |
+
+## Measured
+| | |
+|---|---|
+| Scripted shifts | Eight of eight deliver 100%. 594 to 1,063 s, scores 847 to 989. Seed 1, the slowest, scores 184 for speed, under the 200 the test asks of its one fixed seed; two Mudlark seeds are also under 200 |
+| Triangles at the worst view, Low to Ultra | 1.53, 1.91, 1.92, 1.92 million |
+| Draw calls | 39 |
+
+Not tested: a human player, real frame rate, and sound by ear. Only headless Chromium has run it.
+
+Pictures: [docs/shots/ships/slow-pasture](../shots/ships/slow-pasture).

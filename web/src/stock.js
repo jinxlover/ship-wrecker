@@ -68,6 +68,6 @@ export const stock = {
   /** A metre-high pen number painted on the lining, inside. */
   'Pen side'(g, p, ctx, make) { make.Skin(g, p, ctx); const z = ctx.home(p)[2], n = z < -3.3 ? '1' : z < 0 ? '2' : '3', q = P(p.prims[0]); if (p.burnt || q.form !== 1) return; const k = ctx.st.text(n, 100), up = turn(p, null, X)[1]; if (k) g.mark(k, [0, q.h[1] - .072, 0], up > 0 ? NZ : Z, NY, 1, [.12, .13, .13]) },
   /** The ceiling of pen 2 says what the blue wheel beside it is for. */
-  'Pen floor'(g, p, ctx, make) { make.Bulkhead(g, p, ctx); const z = ctx.home(p)[2]; if (z > -2 || p.burnt) return; g.with([0, 0, 0], p.rot && [-p.rot[0], -p.rot[1], -p.rot[2], p.rot[3]], () => { g.set(M.PAINT, C.bone, .5).with([-1.08, -.36, .092], null, () => g.box([.72, .13, .012], .004)); word(g, ctx, 'DUMP VALVE', [-1.08, -.36, .105], X, Z, .2, 1.3, C.bone) }) },
+  'Pen floor'(g, p, ctx, make) { make.Bulkhead(g, p, ctx); const z = ctx.home(p)[2]; if (z > -2 || p.burnt) return; g.with([0, 0, 0], p.rot && [-p.rot[0], -p.rot[1], -p.rot[2], p.rot[3]], () => { g.set(M.PAINT, C.bone, .5).with([-1.08, -.36, .092], null, () => g.box([.72, .13, .012], .004)); word(g, ctx, 'VENT VALVE', [-1.08, -.36, .105], X, Z, .2, 1.3, C.bone) }) },
   'Blower'(g, p, ctx, make) { make.Pump(g, p, ctx); const h = p.half; g.with([h[0] * .2, 0, -h[2]], null, () => { g.set(M.DARK, C.dark, .6).lathe([[h[0] * .3, 0], [h[0] * .62, 0], [h[0] * .62, .03], [h[0] * .3, .03]], 24); g.set(M.HOLE, C.black, .5, 0, .2).with([0, 0, .001], qlook([0, 0, -1]), () => g.lathe([[0, 0], [h[0] * .55, 0]], 20)) }) },
 };

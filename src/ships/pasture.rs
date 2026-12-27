@@ -49,7 +49,7 @@ pub fn build(mut b: Builder) -> Ship {
 
     let cab = b.room("cab", v(-1.45, -1.15, -13.1), v(1.45, 1.15, -10.5), 1.0);
     let plant = b.room("air plant", v(-4.6, -1.7, -10.3), v(4.6, 1.7, -6.7), 1.0);
-    let pens = [0usize, 1, 2].map(|n| b.room(["number 1 pen", "number 2 pen", "number 3 pen"][n], v(-3.0, -2.6, fl[n] + 0.09), v(3.0, 2.6, fl[n + 1] - 0.09), 1.0));
+    let pens = [0usize, 1, 2].map(|n| b.room(["pen 1", "pen 2", "pen 3"][n], v(-3.0, -2.6, fl[n] + 0.09), v(3.0, 2.6, fl[n + 1] - 0.09), 1.0));
     let race = b.room("stock race", v(3.35, -0.92, 1.87), v(5.48, 0.92, 3.22), 0.0);
 
     // ---- floors and the centre post ----
@@ -194,11 +194,11 @@ pub fn build(mut b: Builder) -> Ship {
     }
     // the dump valve stands on the ceiling of pen 2, beside the gate, and blows out through the belly
     let zt = fl[1] + 0.08;
-    let dump = b.bx("Dump valve", Style::Valve, Bay::Workshop, Mat::Paint, c(0x3d7fb5), v(-1.0, -0.8, zt + 0.18), v(0.25, 0.25, 0.16));
+    let dump = b.bx("Vent valve", Style::Valve, Bay::Workshop, Mat::Paint, c(0x3d7fb5), v(-1.0, -0.8, zt + 0.18), v(0.25, 0.25, 0.16));
     b.role(dump, Role::AirValve);
     b.parts[dump].rooms = [pens[1], NOROOM];
     b.join(dump, d1, v(-1.6, -0.8, zt + 0.1));
-    let pipe = b.run("Dump pipe", Role::Plain, &[v(-1.0, -1.12, zt + 0.18), v(-1.0, -1.85, zt + 0.18)], 0.09, zinc);
+    let pipe = b.run("Vent pipe", Role::Plain, &[v(-1.0, -1.12, zt + 0.18), v(-1.0, -1.85, zt + 0.18)], 0.09, zinc);
     b.join_as(pipe, dump, v(-1.0, -1.06, zt + 0.8), Kind::Collar, Line::None);
     b.join(pipe, d1, v(-1.6, -1.5, zt + 0.1));
 

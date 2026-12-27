@@ -51,11 +51,12 @@ if (job === 'flow' || job === 'zip') {
   const r = await p.evaluate(() => { for (let i = 0; i < 90; i++) SW.X.tick(1 / 60, 0); const t = performance.now(); for (let i = 0; i < 300; i++) SW.X.tick(1 / 60, 0); return { ...SW.perf, step: (performance.now() - t) / 300 } }); check(r.draws < 150 && r.tris < 3e6 && r.step < 4, `budget: ${JSON.stringify(r)}`);
   if (n === 5) {
     const { about } = await import('../web/src/parts.js'), names = await p.evaluate(() => [...new Set(SW.ship.parts.map(p => p.name))]), none = names.filter(n => !about(n)); check(!none.length, `every part has a line of text${none.length ? ', but not ' + none : ''}`);
-    check(await p.evaluate(() => ['DUMP VALVE', 'OXGARTH', 'WASH WATER'].every(w => SW.words.some(k => k.startsWith(w + '|')))), 'the ship has its own models and words');
+    check(await p.evaluate(() => ['VENT VALVE', 'OXGARTH', 'WASH WATER'].every(w => SW.words.some(k => k.startsWith(w + '|')))), 'the ship has its own models and words');
     const aim = async (e, t) => { await p.evaluate(([e, t]) => { SW.X.debug_view(...e, ...t); T.play(8); SW.X.debug_view(...e, ...t); T.play(1) }, [e, t]); return p.textContent('#aim') };
-    const door = await aim([1.4, .1, -4.6], [1.4, .1, -3.3]); check(/Open the door to the number 2 pen/.test(door) && !/Vent it first/.test(door), `a gate says one thing: ${door}`);
+    const door = await aim([1.4, .1, -4.6], [1.4, .1, -3.3]); check(/Open the door to pen 2, 101 kPa$/.test(door) && !/Vent it first/.test(door), `a gate says one thing: ${door}`);
     const port = await aim([1.55, 1.2, -8.2], [1.55, 1.58, -7]); check(/Fuel on this line/.test(port), `the purge port warns in words: ${port}`);
-    const n0 = await p.evaluate(() => SW.S.leaks.length); await p.evaluate(() => { const c = SW.ship.parts.find(p => p.name === 'Dump valve').pos; T.find(c, 1.2, s => /vent/i.test(s.use || '')); T.key(13); T.key(13, 0); T.play(6) }); check(n0 === 0 && await p.evaluate(() => SW.S.leaks.length) > 0, 'a running dump valve shows its air');
+    const shut = await p.evaluate(() => { const c = SW.ship.parts.find(p => p.name === 'Day tank valve' || /valve/i.test(p.name) && p.name !== 'Vent valve').pos; T.find(c, 1.4, s => /fuel valve/i.test(s.use || '')); T.key(13); T.key(13, 0); T.run(2); const d = T.find(c, 1.4, s => s.use === 'Open the fuel valve' && s.blade && s.blade.risk === 1); T.look(c, d); T.play(1); return document.getElementById('aim').textContent }); check(/Open the fuel valveShut\. Fuel still in the line$/.test(shut), `a shut valve says so: ${shut}`);
+    const n0 = await p.evaluate(() => SW.S.leaks.length); await p.evaluate(() => { const c = SW.ship.parts.find(p => p.name === 'Vent valve').pos; T.find(c, 1.2, s => /vent/i.test(s.use || '')); T.key(13); T.key(13, 0); T.play(6) }); check(n0 === 0 && await p.evaluate(() => SW.S.leaks.length) > 0, 'a running dump valve shows its air');
   }
 }
 check(!errors.length, errors.length ? errors.join('\n') : 'no console errors'); await b.close(); if (tmp) rmSync(tmp, { recursive: true, force: true });
