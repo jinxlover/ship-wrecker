@@ -1,7 +1,7 @@
 //! Charges left on the ship: one firing line, the box that fires it, and what heat, sparks and knocks do.
 //!
 //! A charge is a part with `Role::Charge`. `on` is its lead, `content` is 1 while it is live, `open` is 1 once it has
-//! been warmed by a cut. `param` is: 0 for a release bolt or 1 for a survey shot, then the two parts the bolt holds together.
+//! been warmed by a cut. `param` is: 0 for a release bolt or 1 for a survey shot, then the two parts the bolt holds together, then how far sparks have heated it.
 use crate::math::*;
 use crate::ships::*;
 use crate::sim::*;
@@ -15,12 +15,16 @@ pub const KNOCK: f32 = 3.0;
 pub const CARRY: f32 = 2.2;
 /// Seconds of horn before the line fires.
 pub const HORN: f32 = 5.0;
-/// How far a bolt throws its pieces.
-pub const THROW: f32 = 40.0;
+/// How far a bolt throws its pieces. Nothing slows them down out here, so this is past the edge of the yard.
+pub const THROW: f32 = 300.0;
 /// Half the width of a player in a suit, for cover.
 const BODY: f32 = 0.38;
 /// One charge sets off another this close, if nothing stands between them.
 const NEAR: f32 = 3.0;
+/// Seconds a charge stands sparks from a live cut cable.
+pub const SPARKS: f32 = 6.0;
+
+pub fn count(n: usize, s: &str) -> String { format!("{n} {s}{}", if n == 1 { "" } else { "s" }) }
 
 impl Game {
     pub fn charge_ids(&self) -> Vec<usize> { (0..self.parts.len()).filter(|&i| self.parts[i].alive && self.parts[i].role == Role::Charge && self.parts[i].content > 0.0).collect() }
@@ -29,20 +33,70 @@ impl Game {
     fn word(&self, i: usize, shot: &'static str, other: &'static str) -> &'static str { if self.parts[i].name == "Survey shot" { shot } else { other } }
     /// Charges that would go if the box were fired now.
     pub fn on_line(&self) -> Vec<usize> { self.charge_ids().into_iter().filter(|&i| self.wired.get(i).copied().unwrap_or(false)).collect() }
-    /// Follow the firing line out from the box.
+    /// Charges that would go if this box were fired now.
+    pub fn on_box(&self, b: usize) -> Vec<usize> { self.on_line().into_iter().filter(|&i| self.boxed[i] == b).collect() }
+    /// Follow each firing line out from its box.
     pub fn wire_up(&mut self) {
         let n = self.parts.len();
         let mut seen = vec![false; n];
-        let mut q: Vec<usize> = (0..n).filter(|&i| self.parts[i].alive && self.parts[i].role == Role::Firing).collect();
-        for &i in &q { seen[i] = true; }
-        while let Some(i) = q.pop() {
-            if self.parts[i].role == Role::Charge { continue; }
-            for j in self.joints.iter().filter(|j| j.alive && j.line == Line::Firing) {
-                let k = if j.a == i { j.b } else if j.b == i { j.a } else { continue };
-                if !seen[k] && self.parts[k].alive { seen[k] = true; q.push(k); }
+        let mut from = vec![usize::MAX; n];
+        for b in (0..n).filter(|&i| self.parts[i].alive && self.parts[i].role == Role::Firing) {
+            seen[b] = true;
+            from[b] = b;
+            let mut q = vec![b];
+            while let Some(i) = q.pop() {
+                if self.parts[i].role == Role::Charge { continue; }
+                for j in self.joints.iter().filter(|j| j.alive && j.line == Line::Firing) {
+                    let k = if j.a == i { j.b } else if j.b == i { j.a } else { continue };
+                    if !seen[k] && self.parts[k].alive { seen[k] = true; from[k] = b; q.push(k); }
+                }
             }
         }
         self.wired = seen;
+        self.boxed = from;
+    }
+    /// How many charges would drop off their line if these seams were cut.
+    pub fn orphans(&self, cut: &[usize]) -> usize {
+        // a box that is cut off its post, or a run cut off its box, counts the same as a cut in the line
+        let on = self.on_line();
+        if on.is_empty() || !cut.iter().any(|&k| { let j = &self.joints[k]; j.alive && (j.line == Line::Firing || [j.a, j.b].iter().any(|&i| self.parts[i].role == Role::Firing)) }) { return 0; }
+        let mut seen: Vec<usize> = (0..self.parts.len()).filter(|&b| self.parts[b].alive && self.parts[b].role == Role::Firing && !cut.iter().any(|&k| { let j = &self.joints[k]; j.line != Line::Firing && (j.a == b || j.b == b) })).collect();
+        let mut at = 0;
+        while at < seen.len() {
+            let i = seen[at];
+            at += 1;
+            if self.parts[i].role == Role::Charge { continue; }
+            for (k, j) in self.joints.iter().enumerate() {
+                if !j.alive || j.line != Line::Firing || cut.contains(&k) { continue; }
+                let n = if j.a == i { j.b } else if j.b == i { j.a } else { continue };
+                if !seen.contains(&n) { seen.push(n); }
+            }
+        }
+        on.iter().filter(|i| !seen.contains(i)).count()
+    }
+    /// A cut end of the firing line that can be joined up again: both sides still there and still on the ship.
+    pub fn splice(&self, i: usize) -> Option<usize> {
+        if self.loose(i) { return None; }
+        self.joints.iter().position(|j| !j.alive && j.line == Line::Firing && (j.a == i || j.b == i) && [j.a, j.b].iter().all(|&p| self.parts[p].alive && self.parts[p].role != Role::Charge && self.parts[p].body == self.parts[i].body))
+    }
+    pub fn press_splice(&mut self, i: usize) {
+        let Some(k) = self.splice(i) else { return };
+        (self.joints[k].alive, self.joints[k].heat, self.joints[k].hot) = (true, 0.0, 0.0);
+        self.nets();
+        let at = self.jpos(k);
+        self.emit("lead", at, 1.0);
+        let n = self.on_line().len();
+        self.say(format!("Line joined. {} on it.", count(n, "charge")), 3);
+    }
+    /// Said once when a cut takes charges off their line.
+    pub fn line_cut(&mut self, k: usize) {
+        if self.joints[k].line != Line::Firing || self.charge_ids().is_empty() { return; }
+        self.joints[k].alive = true;
+        self.wire_up();
+        let n = self.orphans(&[k]);
+        self.joints[k].alive = false;
+        self.wire_up();
+        if n > 0 && ![self.joints[k].a, self.joints[k].b].iter().any(|&i| self.parts[i].role == Role::Charge) { self.say(format!("Firing line cut. {} off it. Press E on a cut end to join it.", count(n, "charge")), 2); }
     }
     /// The plug between a charge and the line, on or off.
     fn lead(&self, i: usize) -> Option<usize> { (0..self.joints.len()).find(|&k| { let j = &self.joints[k]; j.line == Line::Firing && (j.a == i || j.b == i) }) }
@@ -71,22 +125,23 @@ impl Game {
         let y = x.cross(d).norm();
         [ZERO, x * BODY, x * -BODY, y * BODY, y * -BODY].iter().any(|&o| self.sees(i, e + o))
     }
-    /// Charges on the line, charges left, and how many on the line can see the player.
-    pub fn charge_state(&self) -> (usize, usize, usize) {
+    /// Charges on a line, charges left, bolts about to fire that can see the player, and shots about to fire.
+    pub fn charge_state(&self) -> (usize, usize, usize, usize) {
         let all = self.charge_ids();
         let on: Vec<usize> = all.iter().copied().filter(|&i| self.wired[i]).collect();
-        let sees = if self.horn > 0.0 { on.iter().filter(|&&i| !self.is_shot(i) && self.exposed(i, self.eye)).count() } else { 0 };
-        (on.len(), all.len(), sees)
+        let (mut sees, mut shots) = (0, 0);
+        if self.horn > 0.0 { for i in self.on_box(self.horn_at) { if self.is_shot(i) { shots += 1; } else if self.exposed(i, self.eye) { sees += 1; } } }
+        (on.len(), all.len(), sees, shots)
     }
 
     // ---- switches ----
     /// The box counts what is on its line, bolts and shots apart.
-    pub fn box_use(&self) -> Option<String> {
+    pub fn box_use(&self, b: usize) -> Option<String> {
         if self.horn > 0.0 { return Some("Stop the horn".into()); }
-        let on = self.on_line();
+        let on = self.on_box(b);
         let shots = on.iter().filter(|&&i| self.is_shot(i)).count();
-        let n = |k: usize, s: &str| format!("{k} {s}{}", if k == 1 { "" } else { "s" });
-        match (on.len() - shots, shots) { (0, 0) => None, (b, 0) => Some(format!("Fire the line: {}", n(b, "bolt"))), (0, s) => Some(format!("Fire the line: {}", n(s, "shot"))), (b, s) => Some(format!("Fire the line: {}, {}", n(b, "bolt"), n(s, "shot"))) }
+        let n = count;
+        match (on.len() - shots, shots) { (0, 0) => if self.charge_ids().is_empty() { None } else { Some("Nothing on this line".into()) }, (b, 0) => Some(format!("Fire the line: {}", n(b, "bolt"))), (0, s) => Some(format!("Fire the line: {}", n(s, "shot"))), (b, s) => Some(format!("Fire the line: {}, {}", n(b, "bolt"), n(s, "shot"))) }
     }
     pub fn charge_use(&self, i: usize) -> Option<&'static str> {
         if self.parts[i].content <= 0.0 || !self.seated(i) { return None; }
@@ -105,7 +160,7 @@ impl Game {
             if let Some(k) = self.lead(i) { self.joints[k].alive = on; }
             self.emit("lead", at, on as i32 as f32);
             self.nets();
-            self.say(if on { "Lead on. It goes with the line now." } else if self.is_shot(i) { self.word(i, "Lead off. Press E again to draw the shot.", "Lead off. Press E again to draw the charge.") } else { "Lead off. It stays when the line is fired." }, if on { 1 } else { 3 });
+            self.say(if on && !self.wired[i] { "Lead on, but the line is cut before it gets here." } else if on { "Lead on. It goes with the line now." } else if self.is_shot(i) { self.word(i, "Lead off. Press E again to draw the shot.", "Lead off. Press E again to draw the charge.") } else { "Lead off. It stays when the line is fired." }, if on && !self.wired[i] { 2 } else if on { 1 } else { 3 });
         } else {
             for j in &mut self.joints { if j.a == i || j.b == i { j.alive = false; } }
             let b = self.parts[i].body;
@@ -120,7 +175,13 @@ impl Game {
     pub fn press_box(&mut self, i: usize) {
         let at = self.ppos(i);
         if self.horn > 0.0 { self.horn = 0.0; self.emit("lead", at, 0.0); self.say("Horn stopped. Nothing fired.", 0); return; }
-        self.horn = HORN;
+        if self.on_box(i).is_empty() {
+            let off = self.charge_ids().into_iter().filter(|&k| !self.is_shot(k) && !self.parts[k].on).count();
+            self.emit("deny", at, 1.0);
+            self.say(if off > 0 { format!("Nothing on this line. {} with the lead off.", count(off, "bolt")) } else { "Nothing on this line.".into() }, 1);
+            return;
+        }
+        (self.horn, self.horn_at) = (HORN, i);
         self.emit("horn", at, 1.0);
         self.say("Horn is going. Get behind something.", 2);
     }
@@ -152,10 +213,12 @@ impl Game {
     }
     /// Seconds count here: the horn, sparks near a charge, chains, and loose charges on the move.
     pub fn charges(&mut self) {
+        self.quiet = (self.quiet - DT).max(0.0);
         if self.horn > 0.0 {
             let was = self.horn;
             self.horn -= DT;
-            let Some(b) = (0..self.parts.len()).find(|&i| self.parts[i].alive && self.parts[i].role == Role::Firing && !self.loose(i)) else { self.horn = 0.0; return };
+            let b = self.horn_at;
+            if !self.parts[b].alive || self.loose(b) { self.horn = 0.0; self.say("The firing box came off. Nothing fired.", 1); return; }
             if was.ceil() != self.horn.ceil() && self.horn > 0.0 { let p = self.ppos(b); self.emit("horn", p, 1.0 - self.horn / HORN); }
             if self.horn <= 0.0 { self.horn = 0.0; self.fire_line(); }
         }
@@ -167,9 +230,10 @@ impl Game {
             // a warmed collar goes on smoking
             if self.parts[i].open > 0.5 && (self.time + i as f32 * 0.37) % 0.6 < DT { self.emit("cook", p, 0.1); }
             if self.arcs.iter().any(|a: &Arc| (self.world(a.part, a.at) - p).len() < NEAR) {
-                self.parts[i].heat += DT * 0.7;
+                if self.parts[i].param[3] == 0.0 { self.say("Sparks beside a charge! It goes in 6 seconds. Get away from it.", 2); }
+                self.parts[i].param[3] += DT / SPARKS;
                 if self.time % 0.5 < DT { self.emit("cook", p, 0.6); }
-                if self.parts[i].heat > 1.0 { self.say("Sparks from the cut cable set off a charge.", 2); self.set_off(i, false); continue; }
+                if self.parts[i].param[3] > 1.0 { self.say("Sparks from the cut cable set off a charge.", 2); self.set_off(i, false); continue; }
             }
             if !self.loose(i) { continue; }
             let v = self.bodies[self.parts[i].body].vel;
@@ -188,23 +252,33 @@ impl Game {
 
     // ---- going off ----
     fn fire_line(&mut self) {
-        let on = self.on_line();
+        let on = self.on_box(self.horn_at);
         let seen: Vec<usize> = on.iter().copied().filter(|&i| !self.is_shot(i) && self.exposed(i, self.eye)).collect();
         let left = self.charge_ids().len() - on.len();
+        let roots: Vec<usize> = on.iter().filter(|&&i| !self.is_shot(i)).map(|&i| self.parts[i].param[2] as usize).collect();
+        let shots = on.len() - roots.len();
+        if shots > 0 { self.quiet = 2.0; }
         for &i in &on { self.set_off(i, true); }
+        self.tear_plugs(&roots);
         if !seen.is_empty() && self.phase == Phase::Play {
-            self.slip("Stood in sight of a bolt", 15);
+            self.slip_each("Stood in sight of a bolt", 15, seen.len() as u32);
             self.hit((12.0 + 6.0 * seen.len() as f32).min(40.0), "Pieces of a release bolt tore the suit open. Get steel between you and the bolts before the horn stops.");
-            self.say("A bolt could see you, and so its pieces hit you.", 2);
-        } else if left == 0 { self.say(format!("{} gone. No charges left.", on.len()), 3); }
-        else { self.say(format!("{} gone. {left} still on the ship.", on.len()), 1); }
+            self.say(format!("{} could see you, and so the pieces hit you.", count(seen.len(), "bolt")), 2);
+        }
+        if shots > 0 { self.say(format!("{} went off with the line. Pull their leads first.", count(shots, "survey shot")), 2); }
+        if left == 0 { self.say(format!("{} gone. No charges left.", on.len()), 3); }
+        else {
+            let s = self.charge_ids().into_iter().filter(|&i| self.is_shot(i)).count();
+            let b = left.saturating_sub(s);
+            self.say(match (b, s) { (0, s) => format!("{} gone. Still on board: {} to draw.", on.len(), count(s, "shot")), (b, 0) => format!("{} gone. Still on board: {}.", on.len(), count(b, "bolt")), (b, s) => format!("{} gone. Still on board: {}, and {} to draw.", on.len(), count(b, "bolt"), count(s, "shot")) }, 1);
+        }
     }
     /// `meant` is true when the box fired it.
     pub fn set_off(&mut self, i: usize, meant: bool) {
         if !self.parts[i].alive || self.parts[i].content <= 0.0 { return; }
         let (at, body, shot) = (self.ppos(i), self.parts[i].body, self.is_shot(i));
         self.parts[i].content = 0.0;
-        if !meant { self.slip_each("Set off a charge", 20); } else if shot { self.slip_each("Fired a survey shot in the yard", 20); }
+        if !meant { self.slip_each("Set off a charge", 20, 1); } else if shot { self.slip_each("Fired a survey shot in the yard", 20, 1); }
         for k in self.charge_ids() { if (self.ppos(k) - at).len() < NEAR && self.sees(i, self.ppos(k)) && !(meant && self.wired[k]) && !self.chain.iter().any(|c| c.0 == k) { self.chain.push((k, 0.18)); } }
         let near = !meant && !shot && self.exposed(i, self.eye);
         let (yoke, root) = (self.parts[i].param[1] as usize, self.parts[i].param[2] as usize);
@@ -236,17 +310,37 @@ impl Game {
         if near { self.hit(24.0, "A release bolt went off in sight of you and the suit failed. Fire it from the box, from behind steel."); }
     }
     /// Like `slip`, but charges that go together each count.
-    fn slip_each(&mut self, name: &'static str, cost: u32) {
-        let t = self.time;
-        self.time += 10.0;
-        self.slip(name, cost);
-        self.time = t;
+    fn slip_each(&mut self, name: &'static str, cost: u32, n: u32) {
+        let now = self.time;
+        match self.slips.iter_mut().find(|s| s.name == name) { Some(s) => { s.count += n; s.last = now; } None => self.slips.push(Slip { name, cost, count: n, last: now }) }
+    }
+    /// A piece let go by its bolts pulls its cables out of their plugs: a plug is not made to hold a leg or a tail.
+    fn tear_plugs(&mut self, roots: &[usize]) {
+        let Some(keel) = (0..self.parts.len()).find(|&i| self.parts[i].alive && self.parts[i].anchor && !self.loose(i)) else { return };
+        let mut held = vec![false; self.parts.len()];
+        let mut q = vec![keel];
+        held[keel] = true;
+        while let Some(i) = q.pop() { for j in self.joints.iter().filter(|j| j.alive && j.kind != Kind::Plug) { let k = if j.a == i { j.b } else if j.b == i { j.a } else { continue }; if !held[k] { held[k] = true; q.push(k); } } }
+        let mut free = vec![false; self.parts.len()];
+        for &r in roots {
+            if held[r] || free[r] || !self.parts[r].alive || self.loose(r) { continue; }
+            free[r] = true;
+            let mut q = vec![r];
+            while let Some(i) = q.pop() { for j in self.joints.iter().filter(|j| j.alive && j.kind != Kind::Plug) { let k = if j.a == i { j.b } else if j.b == i { j.a } else { continue }; if !free[k] { free[k] = true; q.push(k); } } }
+        }
+        let torn: Vec<usize> = (0..self.joints.len()).filter(|&k| { let j = &self.joints[k]; j.alive && j.kind == Kind::Plug && free[j.a] != free[j.b] }).collect();
+        if torn.is_empty() { return; }
+        let at = self.jpos(torn[0]);
+        for &k in &torn { self.joints[k].alive = false; }
+        self.emit("lead", at, 0.0);
+        self.nets();
+        self.rebuild(self.parts[keel].body, at);
     }
     /// A piece reached a bay with a charge still in it. Returns true if it went off there.
     pub fn live_load(&mut self, b: usize, bay: usize) -> bool {
         let who: Vec<usize> = self.charge_ids().into_iter().filter(|&i| self.parts[i].body == b && (self.seated(i) || !self.is_shot(i) || self.parts[i].bay as usize != bay)).collect();
         if who.is_empty() { return false; }
-        for _ in &who { self.slip_each("Sent a live charge into a bay", 30); }
+        self.slip_each("Sent a live charge into a bay", 30, who.len() as u32);
         self.say("There was still a charge in that piece. It went off in the rollers.", 2);
         let at = self.bodies[b].pos;
         for i in 0..self.parts.len() { if self.parts[i].alive && self.parts[i].body == b { self.lost += self.parts[i].value; self.drop_part(i); } }

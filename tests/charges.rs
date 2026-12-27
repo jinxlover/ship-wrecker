@@ -22,16 +22,16 @@ fn fire(g: &mut Game, from: V3) { near_box(g); g.eye = from; assert!(wait(g, HOR
 #[test] fn the_box_counts_bolts_and_shots_apart() {
     let mut g = ship();
     assert_eq!((bolts(&g).len(), shots(&g).len()), (12, 4));
-    assert_eq!(g.box_use().unwrap(), "Fire the line: 6 bolts, 4 shots");
+    assert_eq!(g.box_use(the_box(&g)).unwrap(), "Fire the line: 6 bolts, 4 shots");
     let i = shots(&g)[3];
     use_part(&mut g, i);
-    assert_eq!(g.box_use().unwrap(), "Fire the line: 6 bolts, 3 shots");
+    assert_eq!(g.box_use(the_box(&g)).unwrap(), "Fire the line: 6 bolts, 3 shots");
 }
 #[test] fn a_clean_firing_drops_the_legs_and_costs_nothing() {
     let mut g = ship();
     shots_off(&mut g);
     for i in bolts(&g) { if !g.parts[i].on && g.parts[g.parts[i].param[1] as usize].name != "Tail foot" { use_part(&mut g, i); } }
-    assert_eq!(g.box_use().unwrap(), "Fire the line: 8 bolts");
+    assert_eq!(g.box_use(the_box(&g)).unwrap(), "Fire the line: 8 bolts");
     let e = hide(&mut g);
     fire(&mut g, e);
     assert!(g.slips.is_empty(), "a careful player was blamed for {:?}", g.slips.iter().map(|s| s.name).collect::<Vec<_>>());
@@ -51,7 +51,7 @@ fn fire(g: &mut Game, from: V3) { near_box(g); g.eye = from; assert!(wait(g, HOR
     g.step();
     assert!(g.charge_state().2 > 0, "the display says covered in the open");
     assert!(wait(&mut g, HORN + 0.5, |g| g.horn <= 0.0));
-    assert_eq!(cost(&g, "Stood in sight of a bolt"), 15);
+    assert!(cost(&g, "Stood in sight of a bolt") >= 60, "four bolts or more can see that spot, and each counts");
     assert!(g.suit < 85.0, "suit {}", g.suit);
 }
 #[test] fn the_horn_can_be_stopped() {
@@ -69,7 +69,8 @@ fn fire(g: &mut Game, from: V3) { near_box(g); g.eye = from; assert!(wait(g, HOR
     for i in shots(&g).into_iter().skip(1) { use_part(&mut g, i); }
     let e = hide(&mut g);
     fire(&mut g, e);
-    assert!(cost(&g, "Fired a survey shot in the yard") == 20);
+    assert_eq!(cost(&g, "Fired a survey shot in the yard"), 20);
+    assert!(g.msgs.iter().any(|m| m.0.contains("Pull their leads first")), "the reason was never given");
     wait(&mut g, 1.0, |_| false);
     assert!(shots(&g).len() < 3, "the shots beside it should have gone too");
     assert!(g.lost > 0.0);
@@ -170,6 +171,54 @@ fn fire(g: &mut Game, from: V3) { near_box(g); g.eye = from; assert!(wait(g, HOR
     let before = g.charge_ids().len();
     for _ in 0..50 { let e = g.eye; aim_at(&mut g, t); g.input.laser = g.joints[k].alive; g.eye = e; g.vel = ZERO; g.step(); }
     assert!(!g.joints[k].alive, "not cut");
-    wait(&mut g, 4.0, |_| false);
+    assert!(g.msgs.iter().any(|m| m.0.contains("Sparks beside a charge")), "no warning");
+    // back out of the reach of the arc, as the warning says
+    g.eye = v(0.0, 30.0, 30.0);
+    wait(&mut g, SPARKS - 1.5, |_| false);
+    assert_eq!(g.charge_ids().len(), before, "it went off before the time it promised");
+    wait(&mut g, 2.5, |_| false);
     assert!(g.charge_ids().len() < before, "nothing went off");
+}
+#[test] fn a_shot_about_to_fire_is_never_called_safe() {
+    let mut g = ship();
+    for i in shots(&g).into_iter().take(3) { use_part(&mut g, i); }
+    let e = hide(&mut g);
+    near_box(&mut g);
+    g.eye = e;
+    g.step();
+    assert_eq!((g.charge_state().2, g.charge_state().3), (0, 1), "no bolt sees this spot, but a shot is still on the line");
+}
+#[test] fn a_cut_line_is_announced_counted_and_can_be_joined() {
+    let mut g = ship();
+    let trunk = (0..g.joints.len()).filter(|&k| { let j = &g.joints[k]; j.line == Line::Firing && [j.a, j.b].iter().all(|&i| g.parts[i].name == "Firing line") }).max_by_key(|&k| g.orphans(&[k])).unwrap();
+    let (was, lose) = (g.on_line().len(), g.orphans(&[trunk]));
+    assert!(lose > 0);
+    let a = g.joints[trunk].a;
+    g.cut_joint(trunk);
+    assert_eq!(g.on_line().len(), was - lose);
+    assert!(g.msgs.iter().any(|m| m.0.contains(&format!("{lose} charge")) && m.0.contains("Press E")), "{:?}", g.msgs);
+    use_part(&mut g, a);
+    assert_eq!(g.on_line().len(), was, "the line was not joined");
+    // cutting the box off its post counts the same
+    let b = the_box(&g);
+    let post = (0..g.joints.len()).find(|&k| { let j = &g.joints[k]; j.line == Line::None && (j.a == b || j.b == b) }).unwrap();
+    assert_eq!(g.orphans(&[post]), was);
+}
+#[test] fn the_tail_box_drops_the_tail() {
+    let mut g = ship();
+    let b = roles(&g, Role::Firing)[1];
+    assert_eq!(g.box_use(b).unwrap(), "Nothing on this line");
+    for i in bolts(&g) { if !g.parts[i].on { g.parts[i].on = true; for j in &mut g.joints { if j.line == Line::Firing && (j.a == i || j.b == i) { j.alive = true; } } } }
+    g.nets();
+    assert_eq!(g.box_use(b).unwrap(), "Fire the line: 4 bolts");
+    g.press_box(b);
+    g.eye = v(0.0, -40.0, -40.0);
+    assert!(wait(&mut g, HORN + 0.5, |g| g.horn <= 0.0));
+    assert_eq!(g.charge_ids().len(), 12, "only the tail line should fire");
+    for n in ["Tail frame", "Engine mount"] { assert!((0..g.parts.len()).filter(|&i| g.parts[i].name == n).all(|i| g.loose(i)), "the {n} still hangs on by a cable"); }
+}
+#[test] fn charges_that_go_together_each_count() {
+    let mut g = ship();
+    for i in bolts(&g).into_iter().take(3) { g.set_off(i, false); }
+    assert!(cost(&g, "Set off a charge") >= 60);
 }

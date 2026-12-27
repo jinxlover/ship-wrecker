@@ -418,15 +418,26 @@ pub fn build(mut b: Builder) -> Ship {
     }
     // across the stern, behind the shrouds and out to the back legs
     let ty = 0.3f32;
+    // the tail has a line and a box of its own: the bow box cannot drop the tail with somebody working on it
+    let tz = zs[1];
+    let tpost = b.rod("Firing post", Style::Mast, Bay::Workshop, Mat::Steel, steel, v(0.0, ya + 0.15, tz), v(0.0, ya + 0.95, tz), 0.1, 0.1);
+    b.join(tpost, fr2[1], v(-0.8, ya + 0.2, tz));
+    let tb = b.bx("Firing box", Style::Firer, Bay::Workshop, Mat::Paint, c(0xc3992f), v(0.0, ya + 1.21, tz), v(0.3, 0.25, 0.2));
+    b.role(tb, Role::Firing);
+    b.join(tb, tpost, v(-0.8, ya + 0.95, tz));
+    let feed = line(&mut b, &[v(0.32, ya + 1.15, tz), v(1.5, ya + 0.2, tz - 0.3), v(1.5, ya + 0.2, 4.9), v(1.0, ya + 0.2, 4.5), v(1.0, -0.2, 4.4), v(1.0, -0.2, 3.86)], fr2[0], v(1.5, ya + 0.8, 5.8));
+    b.join_as(feed, tb, v(0.6, ya + 1.75, tz), Kind::Plug, Line::Firing);
+    let cross = line(&mut b, &[v(-1.96, ty, 3.72), v(-1.4, ty, 3.72), v(-1.4, -0.2, 3.72), v(1.4, -0.2, 3.72), v(1.4, ty, 3.72), v(1.96, ty, 3.72)], stern, v(-0.3, 0.3, 3.9));
+    b.join_as(cross, feed, v(1.0, 0.4, 4.0), Kind::Plug, Line::Firing);
     for x in [-1.0f32, 1.0] {
         let a = if x > 0.0 { tx + 0.08 } else { tx - 0.08 };
-        let r = line(&mut b, &[v(a, ty + 0.1, 3.8), v(x * 1.2, ty, 3.72), v(x * 1.96, ty, 3.72)], stern, v(x * 1.25, ty + 0.4, 3.9));
+        let r = line(&mut b, &[v(a, ty + 0.1, 3.8), v(x * 1.17, ty + 0.05, 3.74)], stern, v(x * 1.05, ty + 0.4, 3.9));
         b.join_as(r, t2, v(tx, ty + 0.3, 4.5), Kind::Plug, Line::Firing);
         for &(k, _, y) in tail_bolts.iter().filter(|t| t.1 == x) {
             let up = if y > ty { 1.0f32 } else { -1.0 };
             let e = b.run("Firing line", Role::Plain, &[v(x * 1.96, ty + up * 0.08, 3.76), v(x * 1.96, y - up * 0.22, 3.92)], 0.05, c(0xd8a21c));
             b.parts[e].style = Style::Wire; b.parts[e].mat = Mat::Rubber;
-            b.join_as(e, r, v(x * 1.96, ty + up * 0.05, 4.4), Kind::Plug, Line::Firing);
+            b.join_as(e, cross, v(x * 1.96, ty + up * 0.05, 4.4), Kind::Plug, Line::Firing);
             b.join(e, b.parts[k].param[1] as usize, v(x * 1.96, y - up * 0.3, 4.3));
             lead(&mut b, k, e, v(x * 1.7, y - up * 0.2, 4.4));
         }

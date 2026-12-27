@@ -94,7 +94,7 @@ Web search, 27 December 2026. No result is a promise that a name is unused.
 - Passed over: Iron Courtesy (no match found, but sister branches have an Iron Laundry and a Borrowed Iron), Empty Scabbard (no crew would name a working ship that), Second Warning (reads as an alert in the menu). Companies: Marrable (one letter from a real arms firm), Tarrow (one letter from a real shipbuilder), Halvane (no match found).
 
 ## Lead agent
-Slate Cricket, `claude/friendly-thompson-c55xmb`. Merged at `df940ca`, then at `dc3c5cd` with its sounds, words and smoke: its rule (`src/charges.rs`) is used as it is. This ship comes after it in the list, at index 6. Every charge here is the kind that can be drawn. Only the wording changes with the part's name ("charge" here, "shot" there).
+Slate Cricket, `claude/friendly-thompson-c55xmb`. Merged at `df940ca`, then at `dc3c5cd` with its sounds, words and smoke, then at `4f76bfe` (its review 3; at that commit its own scripted shift takes 1681 s against a par of 1800 and fails its speed check, on its branch as here): its rule (`src/charges.rs`) is used as it is. This ship comes after it in the list, at index 6. Every charge here is the kind that can be drawn. Only the wording changes with the part's name ("charge" here, "shot" there).
 
 ## Shared lines touched
 | File | What |
