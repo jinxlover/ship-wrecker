@@ -1,0 +1,253 @@
+//! Magnets that never switch off: what they pull, what they hold, and how a player beats them.
+mod common;
+use common::*;
+use ship_wrecker::{magnets::*, math::*, ships::*, sim::*, *};
+
+const SHIP: usize = 5;
+fn named(g: &Game, n: &str) -> usize { g.parts.iter().position(|p| p.name == n && p.alive).unwrap_or_else(|| panic!("no {n}")) }
+fn magnet(g: &Game, l: &str) -> usize { g.parts.iter().position(|p| p.role == Role::Magnet && p.label == l).expect("no magnet") }
+/// Part `i` cut off everything and set down, at rest, with its centre `at`.
+fn free(g: &mut Game, i: usize, at: V3) -> usize {
+    while let Some(k) = (0..g.joints.len()).find(|&k| g.joints[k].alive && (g.joints[k].a == i || g.joints[k].b == i)) { g.cut_joint(k); }
+    let b = g.parts[i].body;
+    (g.bodies[b].pos, g.bodies[b].vel, g.bodies[b].w) = (at, ZERO, ZERO);
+    b
+}
+/// A shift with nobody in the way, and one magnet with nothing on it.
+fn bare(l: &str) -> (Game, usize) {
+    let mut g = fresh(SHIP, 4);
+    g.eye = v(0.0, 40.0, 0.0);
+    let m = magnet(&g, l);
+    for b in g.mag.holds.iter().filter(|h| h.magnet == m).map(|h| h.body).collect::<Vec<_>>() { g.bodies[b].alive = false; for p in &mut g.parts { if p.body == b { p.alive = false; } } }
+    g.step();
+    (g, m)
+}
+fn run(g: &mut Game, secs: f32, done: impl Fn(&Game) -> bool) -> bool { for _ in 0..(secs / DT) as usize { if done(g) { return true; } g.step(); } done(g) }
+fn count(g: &Game, n: &str) -> u32 { g.slips.iter().filter(|s| s.name == n).map(|s| s.count).sum() }
+
+#[test] fn steel_flies_to_the_poles_and_paint_does_not() {
+    for (n, comes) in [("Chute rail", true), ("Locker", true), ("Tine", false), ("Mess table", false), ("Side plate", false)] {
+        let (mut g, m) = bare("STARBOARD");
+        let (o, f) = g.poles(m);
+        let i = named(&g, n);
+        let at = o + f * 4.0 + v(0.0, 4.0, 0.0);
+        let b = free(&mut g, i, at);
+        let got = run(&mut g, 6.0, |g| g.held(b).is_some());
+        assert_eq!(got, comes, "{n}");
+        if !comes { assert!((g.bodies[b].pos - at).len() < 0.6, "{n} moved {:.2} m", (g.bodies[b].pos - at).len()); }
+    }
+}
+#[test] fn the_field_ends_where_it_says() {
+    let (mut g, m) = bare("STARBOARD");
+    let (o, f) = g.poles(m);
+    let i = named(&g, "Locker");
+    let at = o + v(0.0, 1.0, 0.6).norm() * (REACH + 1.2);
+    let b = free(&mut g, i, at);
+    run(&mut g, 4.0, |_| false);
+    assert!((g.bodies[b].pos - at).len() < 0.1 && f.len() > 0.9, "steel moved outside the field");
+}
+/// From close by it lands softly. From further off it cracks the magnet, and both are worth less.
+#[test] fn a_long_fall_cracks_the_magnet_and_a_short_one_does_not() {
+    for (d, cracks) in [(1.4, false), (5.0, true)] {
+        let (mut g, m) = bare("STARBOARD");
+        let (o, f) = g.poles(m);
+        let i = named(&g, "Wear plate");
+        let (vm, vi) = (g.parts[m].value, g.parts[i].value);
+        let b = free(&mut g, i, o + (f + v(0.0, 1.6, 0.0)).norm() * (d + 0.6));
+        assert!(run(&mut g, 8.0, |g| g.held(b).is_some()), "never landed");
+        assert_eq!(count(&g, "Slammed steel into a magnet") > 0, cracks, "from {d} m");
+        assert_eq!(g.parts[m].value < vm && g.parts[i].value < vi, cracks);
+    }
+}
+/// The display promises "hard enough to crack it" with this number, so it has to match what the game does.
+#[test] fn the_warning_matches_the_landing() {
+    for d in [1.0f32, 2.0, 3.5, 5.5] {
+        let (mut g, m) = bare("HOLD");
+        let (o, f) = g.poles(m);
+        let i = named(&g, "Tool chest");
+        let k = named(&g, "Keeper bridge");
+        for i in 0..g.parts.len() { if g.parts[i].role == Role::Keeper || i == k { g.parts[i].alive = false; } }
+        let h = g.parts[i].half.y;
+        let b = free(&mut g, i, o + f * (d + h));
+        let mut top = 0.0f32;
+        for _ in 0..600 { if g.held(b).is_some() { break; } top = top.max(g.bodies[b].vel.len()); g.step(); }
+        assert!((top - landing(d)).abs() < 0.12 * landing(d) + 0.25, "from {d} m: landed at {top:.2}, promised {:.2}", landing(d));
+    }
+}
+#[test] fn a_tether_beats_the_field_on_light_steel_and_loses_on_heavy() {
+    for (n, lv, wins) in [("Tool chest", 0, true), ("Lost anchor", 0, false), ("Lost anchor", 4, true)] {
+        let mut g = fresh(SHIP, lv);
+        g.eye = v(0.0, 40.0, 0.0);
+        let m = magnet(&g, "STARBOARD");
+        let (o, f) = g.poles(m);
+        g.mag.holds.retain(|h| g.parts[h.magnet].label != "PORT");
+        let i = named(&g, n);
+        let b = free(&mut g, i, o + f * 1.6 + v(0.0, 1.6, 0.0));
+        g.tethers.push(Tether::new(End::Part(i, ZERO), End::Bay(g.parts[i].bay as usize)));
+        run(&mut g, 5.0, |g| g.held(b).is_some() || !g.bodies[b].alive);
+        assert_eq!(g.held(b).is_none(), wins, "{n} with level {lv} tethers");
+    }
+}
+#[test] fn a_tether_cannot_take_steel_off_an_open_magnet() {
+    let mut g = fresh(SHIP, 4);
+    g.eye = v(0.0, 40.0, 0.0);
+    let i = named(&g, "Lost girder");
+    let b = g.parts[i].body;
+    assert!(g.held(b).is_some());
+    g.tethers.push(Tether::new(End::Part(i, ZERO), End::Bay(0)));
+    run(&mut g, 6.0, |_| false);
+    assert!(g.held(b).is_some(), "the tether won");
+    // but the moment a keeper goes on, it leaves by itself
+    close_magnets(&mut g);
+    assert!(run(&mut g, 30.0, |g| !g.bodies[b].alive), "it never reached the Press");
+    assert!(g.slips.is_empty(), "{:?}", g.slips.iter().map(|s| s.name).collect::<Vec<_>>());
+}
+/// Straight off, the magnet keeps it. Sideways, it lets go.
+#[test] fn the_grapple_slides_steel_off_but_never_lifts_it() {
+    for lv in [0u8, 4] { for (way, comes) in [(v(0.0, 0.0, 1.0), false), (v(0.0, 1.0, 0.15), true)] {
+        let mut g = fresh(SHIP, lv);
+        let i = named(&g, "Lost anchor");
+        let b = g.parts[i].body;
+        g.eye = g.ppos(i) + v(0.0, 0.6, 4.0);
+        g.vel = ZERO;
+        let t = g.ppos(i);
+        aim_at(&mut g, t);
+        g.step();
+        g.key(8, true);
+        g.step();
+        assert!(g.grab.is_some_and(|x| g.parts[x.0].body == b), "missed the anchor: {:?}", g.aim.hit);
+        for _ in 0..200 { g.eye += way * (2.2 * DT); g.vel = ZERO; g.step(); if g.held(b).is_none() { break; } }
+        assert_eq!(g.held(b).is_none(), comes, "level {lv}, dragged along {way:?}");
+    } }
+}
+#[test] fn a_keeper_closes_the_field_and_the_catch_lets_go() {
+    let mut g = fresh(SHIP, 4);
+    g.eye = v(0.0, 40.0, 0.0);
+    let m = magnet(&g, "STARBOARD");
+    let on: Vec<usize> = g.mag.holds.iter().filter(|h| h.magnet == m).map(|h| h.body).collect();
+    assert!(on.len() >= 2);
+    let (o, f) = g.poles(m);
+    let k = named(&g, "Keeper");
+    free(&mut g, k, o + f * 0.6);
+    g.step();
+    assert!(g.closed(m) && !g.pulls(m) && on.iter().all(|&b| g.held(b).is_none()));
+    // and steel nearby is left alone
+    let i = named(&g, "Locker");
+    let at = o + f * 2.0 + v(0.0, 3.0, 0.0);
+    let b = free(&mut g, i, at);
+    let mid = magnet(&g, "MIDDLE");
+    let k2 = (0..g.parts.len()).find(|&i| g.parts[i].role == Role::Keeper && g.held(g.parts[i].body).is_none()).unwrap();
+    let (o2, f2) = g.poles(mid);
+    free(&mut g, k2, o2 + f2 * 0.6);
+    g.bodies[b].pos = at;
+    g.bodies[b].vel = ZERO;
+    run(&mut g, 3.0, |_| false);
+    assert!((g.bodies[b].pos - at).len() < 0.2, "a closed magnet still pulls");
+}
+#[test] fn a_fast_keeper_cracks_the_magnet() {
+    for (speed, cracks) in [(1.0, false), (3.6, true)] {
+        let (mut g, m) = bare("STARBOARD");
+        let (o, f) = g.poles(m);
+        let k = named(&g, "Keeper");
+        let b = free(&mut g, k, o + f * 1.1);
+        g.bodies[b].vel = f * -speed;
+        g.step();
+        assert!(g.closed(m));
+        assert_eq!(count(&g, "Slammed steel into a magnet"), cracks as u32, "at {speed} m/s");
+    }
+}
+#[test] fn steel_across_the_poles_keeps_a_keeper_out() {
+    let mut g = fresh(SHIP, 4);
+    g.eye = v(0.0, 40.0, 0.0);
+    let m = magnet(&g, "PORT");
+    assert!(g.blocked(m) && !["STARBOARD", "MIDDLE", "HOLD"].iter().any(|l| g.blocked(magnet(&g, l))));
+    let (o, f) = g.poles(m);
+    let k = named(&g, "Keeper");
+    free(&mut g, k, o + f * 0.9);
+    run(&mut g, 1.0, |_| false);
+    assert!(!g.closed(m), "seated through the anchor");
+}
+#[test] fn an_open_magnet_pays_half_and_a_closed_one_pays_in_full() {
+    for shut in [false, true] {
+        let mut g = fresh(SHIP, 4);
+        g.eye = v(0.0, 40.0, 0.0);
+        if shut { close_magnets(&mut g); }
+        let m = magnet(&g, "STARBOARD");
+        let mut want = g.parts[m].value * if shut { 1.0 } else { 0.5 };
+        if shut { want += g.mag.holds.iter().find(|h| h.seat && h.magnet == m).map(|h| g.parts.iter().find(|p| p.body == h.body).unwrap().value).unwrap(); }
+        while let Some(k) = (0..g.joints.len()).find(|&k| g.joints[k].alive && (g.joints[k].a == m || g.joints[k].b == m)) { g.cut_joint(k); }
+        let (b, was) = (g.parts[m].body, g.paid);
+        g.bodies[b].pos = g.bays[2].pos;
+        g.step();
+        assert!((g.paid - was - want).abs() < 1.0, "paid {} for {want}", g.paid - was);
+        assert_eq!(count(&g, "Sent an open magnet to a bay"), !shut as u32);
+    }
+}
+#[test] fn an_open_magnet_cut_free_throws_itself_at_the_ship() {
+    let (mut g, m) = bare("STARBOARD");
+    let at = g.ppos(m);
+    let b = free(&mut g, m, at + v(0.0, 2.0, 3.0));
+    run(&mut g, 5.0, |g| (g.bodies[b].pos - at).len() > 6.0 || count(g, "Slammed steel into a magnet") > 0);
+    assert!((g.bodies[b].pos - at - v(0.0, 2.0, 3.0)).len() > 1.0, "it stayed where it was");
+}
+#[test] fn heat_kills_a_magnet_after_a_warning() {
+    let (mut g, m) = bare("STARBOARD");
+    let t = g.poles(m).0;
+    g.eye = t + v(1.5, 2.5, 3.0);
+    let was = g.parts[m].value;
+    let mut shots = 0;
+    while g.pulls(m) && shots < 12 { g.vel = ZERO; aim_at(&mut g, t); g.key(7, true); g.step(); g.key(7, false); shots += 1; if shots == 1 { assert!(g.msgs.iter().any(|x| x.0.contains("Heat kills"))); } while g.reload > 0.0 { g.eye = t + v(1.5, 2.5, 3.0); g.step(); } }
+    assert!((3..=6).contains(&shots), "{shots} shots");
+    assert!((g.parts[m].value - was * 0.4).abs() < 0.5 && count(&g, "Burned out a magnet") == 1);
+}
+#[test] fn pulled_steel_hits_whoever_stands_in_its_way() {
+    for aside in [false, true] {
+        let (mut g, m) = bare("STARBOARD");
+        let (o, f) = g.poles(m);
+        let up = (f + v(0.0, 0.8, 0.0)).norm();
+        let i = named(&g, "Wear plate");
+        free(&mut g, i, o + up * 6.6);
+        let eye = o + up * 1.9 + if aside { v(4.0, 1.0, 0.0) } else { ZERO };
+        let mut warned = false;
+        for _ in 0..400 { g.eye = eye; g.vel = ZERO; g.step(); warned |= g.incoming(); }
+        assert_eq!(count(&g, "Stood in the way of pulled steel"), !aside as u32);
+        assert_eq!(g.suit < 100.0, !aside);
+        assert!(aside || warned, "hit without a warning");
+    }
+}
+#[test] fn a_shift_can_always_be_finished_without_keepers() {
+    // every keeper wasted: the magnets can still be burned out, so nothing is ever stuck for good
+    let mut g = fresh(SHIP, 0);
+    for i in 0..g.parts.len() { if g.parts[i].role == Role::Keeper { g.parts[i].alive = false; } }
+    for m in g.magnets() { for _ in 0..4 { let p = g.ppos(m); g.sear(m, p); } }
+    g.eye = v(0.0, 40.0, 0.0);
+    g.step();
+    assert!(g.mag.holds.is_empty() && !g.magnets().iter().any(|&m| g.pulls(m)));
+}
+#[test] fn other_ships_have_no_magnets_and_pay_nothing_for_them() {
+    for s in 0..5 { let g = fresh(s, 0); assert!(g.magnets().is_empty() && g.mag.holds.is_empty() && !g.joints.iter().any(|j| j.kind == Kind::Grip), "{}", SHIPS[s].name); }
+}
+#[test] fn old_saves_keep_everything_and_the_sixth_ship_opens_by_score() {
+    let old = "1,7,12000,1,3,7,0,2,5,812,640,701,655,699,30";
+    let mut g = Game::new();
+    apply_save(&mut g, "900,1,2,3,4,0,1,60,70,80,90,95");
+    apply_ext(&mut g, old);
+    assert_eq!((g.save.money, g.save.up, g.save.best), (900, [1, 2, 3, 4, 0, 1], [60, 70, 80, 90, 95, 0]));
+    assert_eq!((g.save.ext.score, g.save.ext.orders), ([812, 640, 701, 655, 699, 0], [1, 3, 7, 0, 2, 0]));
+    assert!((0..5).all(|i| g.unlocked(i)) && !g.unlocked(5));
+    let mut h = Game::new();
+    apply_ext(&mut h, &old.replace("699", "700"));
+    assert!(h.unlocked(5), "a score from before the ship existed counts");
+    // what is written still starts with the same fifteen numbers and the same twelve
+    let (e, s) = (save_ext(&g), save_text(&g));
+    assert!(e.starts_with(old) && s.split(',').count() == 12, "{e} / {s}");
+    // a good shift on Winter Assembly opens it, and its own score survives a reload
+    g.start(4); g.paid = g.total; g.clock = 100.0; g.finish("");
+    assert!(g.unlocked(5));
+    g.start(5); g.paid = g.total; g.clock = 100.0; g.finish("");
+    let mut h = Game::new();
+    apply_save(&mut h, &save_text(&g));
+    apply_ext(&mut h, &save_ext(&g));
+    assert_eq!((h.save.ext.score, h.save.best, h.save.ext.orders), (g.save.ext.score, g.save.best, g.save.ext.orders));
+    assert!(h.save.ext.score[5] >= 990 && h.save.best[5] == 100 && h.unlocked(5), "{:?} {:?}", h.save.ext, h.save.best);
+}

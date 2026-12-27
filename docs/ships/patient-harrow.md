@@ -128,7 +128,18 @@ Searched 2026-12-27 on the web, with games, tabletop games, novels and Steam in 
 - `Hardspace: Shipbreaker`: hazards found were reactors, pressure, fuel and electrics. No magnet hazard turned up.
 
 ## Shared lines touched
-None yet.
+The ship is `src/ships/harrow.rs` and its rule is `src/magnets.rs`. Everything else is a few lines in shared files:
+
+| File | What changed |
+|---|---|
+| `src/ships/mod.rs` | `mod harrow`; sixth row in `PAR`, `SHIPS`, `LOADED`, `JOBS`; `build` match; `Role::Magnet`, `Role::Keeper`; `Style::Magnet`, `Keeper`, `Scrap`; `Kind::Grip` (a joint that is only a field) |
+| `src/sim.rs` | Fifth number in `OPENS`; six slots in `best`, `orders`, `score`; `Game.mag`; hooks in `load_ship`, `fire`, `grapple`, `physics`, `collide`, `touch`, `deliver`, `press_tether`. All of them do nothing on a ship without magnets |
+| `src/lib.rs` | Four numbers added to the END of the second save string: open ships already there, then the sixth ship's work orders, best score, best salvage. The first save string keeps its twelve. The state gains `mags`, `field`, `incoming`, and what a magnet would do with the part in view |
+| `src/render.rs` | Grips are not drawn; a magnet reports whether it is open |
+| `web/src` | `models.js`: three models, a lining, the FE stamp. `fx.js`: dust, pull line, bent tethers. `ui.js`: warnings. `audio.js`: five events, one loop. `parts.js`: part lines and stencils. `main.js`: accent colour, last ship from the list |
+| `tools/audio` | Five one-shots and one loop, from our own script |
+| `tests` | `0..5` became `0..6`; `common` closes magnets as part of making a ship safe; the scripted player can carry a keeper; new `tests/magnets.rs` |
+| `tools` | `browser-test.mjs`: job `ship5`. `shot.mjs`: opens the sixth ship |
 
 ## Reviews
 

@@ -39,7 +39,7 @@ impl Frame {
             for (s, o) in j.on.iter().enumerate() {
                 let p = &g.parts[o.0];
                 let f = feeding(p.body);
-                let seen = p.alive || f.is_some();
+                let seen = (p.alive || f.is_some()) && j.kind != Kind::Grip;
                 let (pp, pq) = g.pose(o.0);
                 let (w, q) = (pp + pq.rot(o.1), pq.mul(o.2));
                 put([[q.x, q.y, q.z, q.w], [w.x, w.y, w.z, seen as i32 as f32], [0.0, 0.0, 0.0, (i as f32 * 3.7 + s as f32) % 10.0], [j.half.x, j.half.y, j.half.z, f.unwrap_or(-1.0)],
@@ -62,6 +62,7 @@ impl Frame {
                 Role::Ember => 0.25 + g.core * 1.6,
                 Role::Coolant => (g.coolant > 0.0) as i32 as f32,
                 Role::Purge => (g.purge > 0.0) as i32 as f32,
+                Role::Magnet => g.pulls(i) as i32 as f32,
                 _ => 0.0,
             };
             let e = match p.prims[0].form { Form::Plate(e) if p.prims.len() == 1 => e, _ => [-p.half.x, p.half.x, -p.half.x, p.half.x] };

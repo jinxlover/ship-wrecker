@@ -78,10 +78,36 @@ const T = {
   'Coolant pump|Coolant line': 'Carries heat from the ember to the spires. Run it before you cut a latch',
   'Davit|Lifeboat': 'Lifeboat gear. Must work with no power at all',
   'Chart organ|Music box|Silver case|Painting crate|Clock crate|Wine chest': 'Goods from the hold. Handle with care: the Vault pays for whole ones',
+  'Sweep magnet|Hold magnet': 'Permanent magnet in a steel yoke. Needs no power and never switches off. A keeper across the poles shuts the field in',
+  'Keeper': 'Bar of soft steel, 600 kg. Across the poles it gives the field a short way round, so nothing outside is pulled',
+  'Keeper rack|Keeper bridge': 'Holds the keepers clear of the poles. Aluminium, so it does not pull',
+  'Swept scrap|Scrap bale|Lost girder|Lost hatch': 'Steel swept out of a shipping lane. It was moving faster than a shell',
+  'Lost anchor': 'Lost by a freighter. The best find of the last sweep, and it lies right across the poles',
+  'Sweep beam|Beam post': 'Carries the magnets ahead of the ship. Titanium, so they do not pull on it',
+  'Tine': 'Turns big pieces aside before they hit a magnet. Bronze, because steel would stick',
+  'Boom|Brace foot': 'Holds the beam out in front. Titanium',
+  'Boom brace': 'Steel stay to the end of the beam. Pulled tight, so it is under load',
+  'Steering jet': 'Swings the long beam round. Steel, and close to a magnet',
+  'Chute floor|Chute wall': 'Leads the catch into the hold. Bronze and titanium, so nothing sticks on the way',
+  'Chute rail': 'Steel edge that takes the scrape of the catch',
+  'Chute gate|Gate winch': 'Shuts the hold when the ship brakes. Steel, because everything hits it',
+  'Hold coaming': 'Outer skin of the hold. Titanium, 12 mm',
+  'Wear plate': 'Steel lining. Scrap wears it away and it gets changed',
+  'Cab front|Cab back|Cab stand': 'The cab stands high, so the crew can see over the hold to the poles',
+  'Sweep desk': 'Shows where each magnet is and what is on it',
+  'Lane plotter': 'Chart of the lanes and what has been reported lost in them',
+  'Lane radar|Radar bar': 'Finds scrap down to the size of a bolt',
+  'Slow engine': 'One big arc jet that runs on argon. Little push, for weeks on end',
+  'Argon tank': 'Argon gas. It does not burn',
+  'Argon pump': 'Feeds the engine. Drained by the last crew',
+  'Power plant': 'Sealed unit. Run down and cold',
+  'Finds crate': 'Small things worth keeping, sorted by the crew',
+  'Tool chest': 'Bronze tools for work near the poles. The chest is steel',
+  'Mess table': 'Table and bench, bolted down',
 };
 const MAP = new Map(); for (const [k, v] of Object.entries(T)) for (const n of k.split('|')) MAP.set(n, v);
 export const about = n => MAP.get(n) || '';
 /** Small stencils on the skins: first the ones every yard hand knows, then the ones for this ship. */
 const ALL = ['NO STEP', 'LIFT HERE', 'INSPECT', 'JACK POINT', 'EARTH POINT', 'KEEP DRY', 'TEST FOR GAS', 'AL-LI 8 MM', 'FRAME 14'];
-const SHIP = [['CRANE SWINGS', 'MAX PUSH 90 KN', 'STAYS UNDER LOAD'], ['CABIN PRESSURE', 'CONFINED SPACE', 'VENT BEFORE CUTTING'], ['NO HOT WORK', 'PURGE WITH NITROGEN', 'MIXED FUEL'], ['LOCK OUT FIRST', 'COILS HOLD CHARGE', 'RING UNDER LOAD'], ['CONFINED SPACE', 'CORE STAYS HOT', 'STRINGER UNDER LOAD', 'NO HOT WORK']];
+const SHIP = [['CRANE SWINGS', 'MAX PUSH 90 KN', 'STAYS UNDER LOAD'], ['CABIN PRESSURE', 'CONFINED SPACE', 'VENT BEFORE CUTTING'], ['NO HOT WORK', 'PURGE WITH NITROGEN', 'MIXED FUEL'], ['LOCK OUT FIRST', 'COILS HOLD CHARGE', 'RING UNDER LOAD'], ['CONFINED SPACE', 'CORE STAYS HOT', 'STRINGER UNDER LOAD', 'NO HOT WORK'], ['BARE METAL IS STEEL', 'POLES NEVER OFF', 'KEEPER ON BEFORE WORK']];
 export const stencils = which => [...ALL, ...(SHIP[which] || []), ...(SHIP[which] || [])];
