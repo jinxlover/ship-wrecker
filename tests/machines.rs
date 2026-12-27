@@ -286,7 +286,7 @@ fn told(g: &mut Game, e: V3, steps: usize, mut f: impl FnMut(&Game, &str)) {
             });
         }
     }
-    for w in ["", "It moves in 1\u{a0}s", "It is moving", "It is not pinned", "reach of the hammer", "reach of the rake"] { assert!(seen.iter().any(|t| if w.is_empty() { t.is_empty() } else { t.contains(w) }), "never said {w:?}: {seen:#?}"); }
+    for w in ["", "Moves in 1\u{a0}s", "Moving now", "Not pinned", "In reach of the hammer", "In reach of the rake"] { assert!(seen.iter().any(|t| if w.is_empty() { t.is_empty() } else { t.contains(w) }), "never said {w:?}: {seen:#?}"); }
 }
 /// Before any shot that would let a live machine go the page gets words, not only a colour: on the blade, on the part, and on a plate that carries a handle.
 #[test] fn every_warning_has_words() {
@@ -454,4 +454,50 @@ fn told(g: &mut Game, e: V3, steps: usize, mut f: impl FnMut(&Game, &str)) {
     let was = g.score();
     for _ in 0..600 { g.step(); }
     assert_eq!((g.safety(), g.score()), (100, was), "{:?}", slips(&g));
+}
+
+/// Over the anvil two reaches overlap. Before the blow the page names the hammer, not the drawer that slides past below it.
+#[test] fn under_the_hammer_the_hammer_is_named() {
+    for e in [v(0.0, -0.3, 0.0), v(0.0, -0.4, -0.9), v(0.0, 0.3, 0.0)] {
+        let mut g = quiet();
+        while g.time % BEAT > 0.02 { g.step(); }
+        let mut n = 0;
+        for _ in 0..240 { g.eye = e; g.vel = ZERO; g.step(); let t = g.time % BEAT; if t > 1.0 && t < 3.95 { n += 1; let w = g.machine_near(); assert!(w.starts_with("In reach of the hammer. Moves in"), "{t:.1} s at {e:?}: {w}"); } }
+        assert!(n > 150);
+    }
+}
+/// A machine on its way to its mark says how long that takes, and says so when starting it again is quicker.
+#[test] fn the_wait_for_a_mark_is_told() {
+    let (mut short, mut long) = (0, 0);
+    for m in 0..5 { for k in 0..12 {
+        let mut g = quiet();
+        run(&mut g, k as f32);
+        let h = g.machines[m].plan.stop;
+        g.machine_press(h);
+        while g.machines[m].run == Run::Slowing { run(&mut g, 0.05); }
+        let s = g.standing(m);
+        let told: Option<f32> = s.split(' ').zip(s.split(' ').skip(1)).find(|x| x.1.starts_with('s') && x.0.parse::<f32>().is_ok()).map(|x| x.0.parse().unwrap());
+        let Some(told) = told else { continue };
+        if s.contains("Wait for it") { short += 1; } else { assert!(s.contains("Let it run") && told > 15.0, "{s}"); long += 1; }
+        let mut real = 0.0;
+        while !g.machines[m].lined_up() { run(&mut g, 0.1); real += 0.1; assert!(real < 90.0, "never came: {s}"); }
+        assert!((real - told).abs() < 3.0, "{s} It took {real:.0}");
+    } }
+    assert!(short > 2 && long > 2, "{short} {long}");
+}
+/// The console's flags follow the five machines, and the last bottle is named with its place.
+#[test] fn the_console_and_the_list_say_what_is_left() {
+    let mut g = fresh(S, 0);
+    let desk = g.parts.iter().position(|p| p.name == "Hammer console").unwrap();
+    let flag = |g: &Game, m: u32| (g.parts[desk].param[1] as u32 / 5u32.pow(m)) % 5;
+    g.step();
+    assert!((0..5).all(|m| flag(&g, m) == 0) && g.to_bleed().is_empty());
+    for m in 0..5 { pin_machine(&mut g, m); g.step(); assert_eq!(flag(&g, m as u32), 2); }
+    for i in roles(&g, Role::Breaker) { use_part(&mut g, i); }
+    for i in roles(&g, Role::Bottle) { if g.parts[i].label != "4" { use_part(&mut g, i); run(&mut g, 6.0); } }
+    assert_eq!((0..5).map(|m| flag(&g, m)).collect::<Vec<_>>(), [3, 3, 2, 3, 3]);
+    assert_eq!(g.to_bleed(), "bottle 4, under the anvil");
+    let k = hold(&g, 2);
+    g.cut_joint(k); g.step();
+    assert_eq!(flag(&g, 2), 4);
 }

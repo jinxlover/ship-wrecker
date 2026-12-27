@@ -139,11 +139,12 @@ Every edit outside the ship's own files is added at the end of a list, or is one
 | `src/sim.rs` | `OPENS` fifth value; arrays of 6; `machines`, `fling`; calls to `load_machines`, `run_machines`, `machine_seam`, `machine_split`; two index limits; `deliver` pays no work order for a torn machine; near live machines a shot does only what the marks had shown |
 | `src/systems.rs` | `usable` and `press_use` pass the new roles on; `machine_controls` |
 | `src/render.rs` | when a pin, handle, bottle or pump lamp is lit |
-| `src/lib.rs` | extended save (old numbers unchanged, three added at the end), sixth ship in the lists, blade risks 4 and 5, `mach`, `moving`, `near`; the warning for a plate that carries a live handle; the menu camera starts at another angle for this ship; `state` is public for the tests |
+| `src/lib.rs` | extended save (old numbers unchanged, three added at the end), sixth ship in the lists, blade risks 4 and 5, `mach`, `moving`, `near`; the warning for a plate that carries a live handle; the menu camera swings to and fro in front of the jaw on this ship; `state` is public for the tests |
 | `web/src/models.js`, `parts.js`, `main.js`, `ui.js`, `audio.js` | models, lining, part lines, stencils, accent, hazard words, nine sound events |
 | `web/src/audio.js` | a pitch for each machine, and a `last` option that loops a sound's middle until its stroke ends |
 | `tools/audio/sfx.py`, `web/audio/` | ten sounds |
 | `tools/scenes.js`, `tools/browser-test.mjs` | helpers that find parts and seams anywhere in the yard; jobs `ship5`, `presets5`, `machines` |
+| `web/src/ui.js` | on this ship the name of a part stays above its warning; the last bottles are named; two words in the key list |
 | `tests/`, `tools/shot.mjs` | loops over six ships, saves that open the sixth, the scripted player's machine steps |
 
 ## Reviews
@@ -287,6 +288,30 @@ Triangles a frame in a shift at 720p, millions, averages over the viewpoints:
 | High | 2.5 | 1.95 to 2.50 | 2.06 to 2.65 |
 | Ultra | 3 | 1.95 to 2.52 | 2.07 to 2.68 |
 
+After Review 7 the menu view averages 1.10, 1.35, 1.83 and 1.83 M, and the heaviest picture at 1080p on High is 2.64 M.
+
 So Low and Medium run over their numbers inside both ships, in a shift. Moving machines also redraw their shadows, which ships without them do less often.
 
 Breaks still caught by nothing, and why: marks drawn ten times slower (a stale mark near a live machine can no longer do harm, which is the rule that is tested), and changed prices or pars of the older ships (they are the owner's to set; a test that pins them would fail every time they are).
+
+### Review 7: a cold look
+
+First as a player who had read nothing, then as the owner, with about 90 pictures beside Quiet Thunder and Winter Assembly. The verdict: better than Winter Assembly for its hazard, weaker for its first look and its centre.
+
+| Fault | Answer |
+|---|---|
+| **Under the hammer, the screen warned of the feed drawer until after the blow** | Where reaches overlap the page names the hardest stroke of those due within 3.5 s. Test at the anvil for the seconds before the blow |
+| "Wait for it" could mean 69 s | The wait is told in seconds. Over 15 s the page says to let the machine run and stop it nearer. The test times every wait against what was said |
+| Nothing inside said where bottle 4 is | "To bleed: bottle 4, under the anvil", and BOTTLE 4 is painted on both sides of the anvil |
+| A pin or bottle lost its name to the warning | On this ship the name stays, with the warning under it |
+| The countdown jumped between one line and two | "In reach of the feed drawer. Moves in 2 s" |
+| Smeared edges on the blocks | Narrower bevel |
+| The trim thruster was a bare cylinder | Four nozzles, straps and a feed pipe |
+| A story line on the console, "falls", "STANDS ON THE BEAT", two parts called a mouth, handles and pins missing from the key list | All rewritten. The second mouth is now the slot plate |
+| "PATIENT" alone on the hammer cylinder | "HAMMER" |
+| The menu circled round to the dark side and through a bay wall | The camera swings to and fro in front of the jaw |
+| "GATE 3" read as the third gate | "GATE", and "BOTTLE 3" under it |
+| The ship had no centre: five machines, and their state only in text | The console in the cab has five flags, turned by the gas: run, stop, pinned, dead, broken. It overlooks the hammer |
+
+Rejected: one fine instead of two when a cut both bursts a line and ruins a machine. Each fine is for something ruined, the blade warned first, and with a single fine bursting four pipes would become a shortcut past the whole job.
+Left as taste: "block ship", the arm mast in front of "KEEP OUT", a plain tube seen from far away. The menu still opens on black sky and not on the planet: the planet is behind the camera from every side that shows the open jaw.

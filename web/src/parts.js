@@ -83,14 +83,14 @@ const T = {
   'Rake ram|Drawer ram|Gate ram': 'Cylinder driven by nitrogen. It pushes for as long as its bottle holds pressure',
   'Feed drawer|Pusher blade': 'Pushes the last block off the anvil, then lays the next charge of dust',
   'Drawer rail|Rack rail|Gate track': 'Hardened rail. Carries a machine, so cut the machine first',
-  'Power hammer': 'Falls with a force of 800 tonnes. Rams dust into one block every beat',
+  'Power hammer': 'Strikes with a force of 800 tonnes. Rams dust into one block every beat',
   'Hammer rod|Hammer cylinder': 'Lifts the hammer slowly and drives it down fast',
   'Tower column|Tower crown|Tower tie|Bed beam': 'Holds the hammer to the anvil, so each blow stays inside the tower',
   'Anvil': 'Cast steel, four tonnes. Bedded on the keel',
   'Guard board': 'Marks how far a machine reaches. It does not stop anything',
   'Roller table|Block chute': 'Blocks roll out along it, pushed by the next one',
   'Shield block': 'Rammed ring dust. Stacked round a station to stop radiation',
-  'Mouth plate': 'Upper half of the slot where blocks leave the ship',
+  'Slot plate': 'Upper half of the slot where blocks leave the ship',
   'Block gate': 'Slides shut between blocks to keep dust out of the store',
   'Stacker arm|Arm mast|Mast foot': 'Four feet lock into a block, lift it off the chute and swing it onto the rack',
   'Rack tie|Rack strut|Outrigger': 'Carries the rack and its blocks out to the side',
@@ -109,7 +109,7 @@ const T = {
   'Cab mount': 'Rubber blocks. They keep the beat of the hammer out of the cab',
   'Cab front|Cab wall|Cab shoulder': 'Pressed panels round the only room with air in it',
   'Lock door': 'Outer door of the cab lock',
-  'Hammer console': 'Run and stop lights for the five machines. Nobody has read them for years',
+  'Hammer console': 'Five flags, one for each machine: run, stop, pinned, dead. The gas itself turns them',
   'Air bottle': 'Spare air for the cab',
   'Creep engine': 'Small and slow. Pushes the ship along the rings at walking pace',
   'Swivel collar': 'Lets an engine turn, so the push lines up with the weight of the rack',
@@ -118,5 +118,5 @@ const MAP = new Map(); for (const [k, v] of Object.entries(T)) for (const n of k
 export const about = n => MAP.get(n) || '';
 /** Small stencils on the skins: first the ones every yard hand knows, then the ones for this ship. */
 const ALL = ['NO STEP', 'LIFT HERE', 'INSPECT', 'JACK POINT', 'EARTH POINT', 'KEEP DRY', 'TEST FOR GAS', 'AL-LI 8 MM', 'FRAME 14'];
-const SHIP = [['CRANE SWINGS', 'MAX PUSH 90 KN', 'STAYS UNDER LOAD'], ['CABIN PRESSURE', 'CONFINED SPACE', 'VENT BEFORE CUTTING'], ['NO HOT WORK', 'PURGE WITH NITROGEN', 'MIXED FUEL'], ['LOCK OUT FIRST', 'COILS HOLD CHARGE', 'RING UNDER LOAD'], ['CONFINED SPACE', 'CORE STAYS HOT', 'STRINGER UNDER LOAD', 'NO HOT WORK'], ['STANDS ON THE BEAT', 'KEEP OUT OF REACH', 'STOP PIN BLEED', '200 BAR NITROGEN']];
+const SHIP = [['CRANE SWINGS', 'MAX PUSH 90 KN', 'STAYS UNDER LOAD'], ['CABIN PRESSURE', 'CONFINED SPACE', 'VENT BEFORE CUTTING'], ['NO HOT WORK', 'PURGE WITH NITROGEN', 'MIXED FUEL'], ['LOCK OUT FIRST', 'COILS HOLD CHARGE', 'RING UNDER LOAD'], ['CONFINED SPACE', 'CORE STAYS HOT', 'STRINGER UNDER LOAD', 'NO HOT WORK'], ['MACHINES CYCLE', 'KEEP OUT OF REACH', 'STOP PIN BLEED', '200 BAR NITROGEN']];
 export const stencils = which => [...ALL, ...(SHIP[which] || []), ...(SHIP[which] || [])];

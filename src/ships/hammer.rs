@@ -41,7 +41,7 @@ pub fn build(mut b: Builder) -> Ship {
     let sk = |s: usize, f: usize| sk[s][f].unwrap();
     b.door("Stern door", fr[7], back, -1.0, 1.0, [NOROOM; 2], blue);
     // the upper half of the opening the blocks leave by
-    let mouth = b.panel(skin("Mouth plate", dust).unwrap(), [v(3.0, 0.1, 4.0), v(3.0, 1.1, 4.0), v(3.0, 1.1, 6.3), v(3.0, 0.1, 6.3)], X, 0.14, 0.018);
+    let mouth = b.panel(skin("Slot plate", dust).unwrap(), [v(3.0, 0.1, 4.0), v(3.0, 1.1, 4.0), v(3.0, 1.1, 6.3), v(3.0, 0.1, 6.3)], X, 0.14, 0.018);
     b.join_as(mouth, fr[4], v(2.7, 0.6, 4.3), Kind::Weld, Line::None);
     b.join_as(mouth, fr[5], v(2.7, 0.6, 6.0), Kind::Weld, Line::None);
 
@@ -521,15 +521,15 @@ pub fn build(mut b: Builder) -> Ship {
     for (k, i) in [(1.0, rs), (1.0, rp), (2.0, ds), (2.0, dp), (4.0, hs), (4.0, hp), (3.0, gs), (3.0, gp), (3.0, as_), (3.0, ap)] { b.parts[i].param[3] = k; }
     b.machines = vec![
         Plan { name: "rake", broke: "Cut the rake while it was live", struck: "Hit by the rake", why: "The rake hit you and the suit failed. Stop it and pin it before you go into its reach.",
-            movers: rake.clone(), holds: vec![slide[0], slide[1]], path: rake_at, keys: &[(0.0, 0.0), (4.0, 0.0), (5.5, 1.0), (7.0, 1.0), (12.0, 0.0)], mark: 0.0, notch: 0.28, slow: 0.6, creep: 0.05, stop: rs, pin: rp, bottle: bottle[0] },
+            movers: rake.clone(), holds: vec![slide[0], slide[1]], path: rake_at, keys: &[(0.0, 0.0), (4.0, 0.0), (5.5, 1.0), (7.0, 1.0), (12.0, 0.0)], mark: 0.0, notch: 0.28, slow: 0.6, creep: 0.05, stop: rs, pin: rp, bottle: bottle[0], apart: "" },
         Plan { name: "feed drawer", broke: "Cut the feed drawer while it was live", struck: "Hit by the feed drawer", why: "The feed drawer hit you and the suit failed. Stop it and pin it before you go into its reach.",
-            movers: vec![drawer, blade], holds: vec![rail[0], rail[1], dram], path: draw_at, keys: &[(0.0, 0.0), (2.0, 0.0), (3.4, 1.0), (4.0, 1.0), (10.8, 0.0), (12.0, 0.0)], mark: 0.0, notch: 0.28, slow: 0.6, creep: 0.045, stop: ds, pin: dp, bottle: bottle[1] },
+            movers: vec![drawer, blade], holds: vec![rail[0], rail[1], dram], path: draw_at, keys: &[(0.0, 0.0), (2.0, 0.0), (3.4, 1.0), (4.0, 1.0), (10.8, 0.0), (12.0, 0.0)], mark: 0.0, notch: 0.28, slow: 0.6, creep: 0.045, stop: ds, pin: dp, bottle: bottle[1], apart: "" },
         Plan { name: "hammer", broke: "Cut the hammer while it was live", struck: "Hit by the hammer", why: "The hammer hit you and the suit failed. Stop it and pin it before you go into its reach.",
-            movers: vec![head, rod], holds: vec![col[0], col[1], col[2], col[3], crown, cyl, anvil, bed[0], bed[1]], path: ham_at, keys: &[(0.0, 0.0), (4.0, 0.0), (4.4, 1.0), (7.0, 1.0), (12.0, 0.0)], mark: 0.0, notch: 0.3, slow: 1.0, creep: 0.08, stop: hs, pin: hp, bottle: bottle[3] },
+            movers: vec![head, rod], holds: vec![col[0], col[1], col[2], col[3], crown, cyl, anvil, bed[0], bed[1]], path: ham_at, keys: &[(0.0, 0.0), (4.0, 0.0), (4.4, 1.0), (7.0, 1.0), (12.0, 0.0)], mark: 0.0, notch: 0.3, slow: 1.0, creep: 0.08, stop: hs, pin: hp, bottle: bottle[3], apart: ", under the anvil" },
         Plan { name: "gate", broke: "Cut the gate while it was live", struck: "Hit by the gate", why: "The gate shut on you and the suit failed. Pin it open before you use the doorway.",
-            movers: vec![gate], holds: vec![track, gram], path: gate_at, keys: &[(0.0, 0.0), (1.6, 0.0), (2.0, 1.0), (4.4, 1.0), (4.8, 0.0), (12.0, 0.0)], mark: 1.0, notch: 0.25, slow: 0.4, creep: 0.05, stop: gs, pin: gp, bottle: bottle[2] },
+            movers: vec![gate], holds: vec![track, gram], path: gate_at, keys: &[(0.0, 0.0), (1.6, 0.0), (2.0, 1.0), (4.4, 1.0), (4.8, 0.0), (12.0, 0.0)], mark: 1.0, notch: 0.25, slow: 0.4, creep: 0.05, stop: gs, pin: gp, bottle: bottle[2], apart: "" },
         Plan { name: "stacker arm", broke: "Cut the stacker arm while it was live", struck: "Hit by the stacker arm", why: "The stacker arm hit you and the suit failed. Stop it and pin it before you go into its reach.",
-            movers: vec![arm], holds: vec![mast, foot], path: arm_at, keys: &[(0.0, 0.0), (1.0, 0.0), (4.0, 1.0), (5.5, 1.0), (9.0, 0.0), (12.0, 0.0)], mark: 0.5, notch: 0.4, slow: 0.7, creep: 0.09, stop: as_, pin: ap, bottle: bottle[2] },
+            movers: vec![arm], holds: vec![mast, foot], path: arm_at, keys: &[(0.0, 0.0), (1.0, 0.0), (4.0, 1.0), (5.5, 1.0), (9.0, 0.0), (12.0, 0.0)], mark: 0.5, notch: 0.4, slow: 0.7, creep: 0.09, stop: as_, pin: ap, bottle: bottle[2], apart: "" },
     ];
     // the money sits where the danger is, and blocks weigh like blocks
     for p in &mut b.parts {

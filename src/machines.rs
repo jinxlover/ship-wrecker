@@ -44,6 +44,8 @@ pub struct Plan {
     /// Seconds it takes to stop, and how fast it leaks onward, in metres a second.
     pub slow: f32, pub creep: f32,
     pub stop: usize, pub pin: usize, pub bottle: usize,
+    /// Where the bottle is, for one that stands apart from the rest. Said after its number.
+    pub apart: &'static str,
 }
 pub struct Machine {
     pub plan: Plan, pub run: Run,
@@ -94,6 +96,15 @@ impl Machine {
         while let (Some(t), true) = (self.plan.rest((self.t + n) % BEAT), n < BEAT) { n += (t - (self.t + n) % BEAT).max(1e-3); }
         n
     }
+    /// The stroke it is in or makes next: seconds until it starts, and its top speed in metres a second.
+    fn stroke(&self) -> (f32, f32) {
+        let n = self.due();
+        let from = self.t + n + 0.01;
+        let top = (0..80).map(|k| from + k as f32 * 0.05).take_while(|&t| self.plan.rest(t % BEAT).is_none()).map(|t| self.plan.speed(t)).fold(0.0, f32::max);
+        (n, top)
+    }
+    /// Seconds of creeping until the pin fits.
+    fn wait(&self) -> f32 { ((self.place() - self.plan.mark).abs() * self.plan.path.len() - self.plan.notch).max(0.0) / self.plan.creep }
     /// A creeping machine that is still on its way to the notch.
     fn coming(&self) -> bool { let d = |t: f32| (self.plan.place(t) - self.plan.mark).abs(); d(self.t + 0.02) < d(self.t) }
     pub fn owns(&self, i: usize) -> bool { let p = &self.plan; p.movers.contains(&i) || p.holds.contains(&i) || i == p.stop || i == p.pin }
@@ -411,9 +422,9 @@ impl Game {
             Run::Running => format!("The {n} is running. Stop it, pin it, then bleed bottle {b}"),
             Run::Slowing => format!("The {n} is stopping"),
             Run::Creeping if mc.lined_up() => format!("The {n} is on its mark. Drive its pin"),
-            Run::Creeping if mc.coming() => format!("The {n} is creeping to its mark. Wait for it"),
+            Run::Creeping if mc.coming() => match mc.wait().ceil() { s if s <= 15.0 => format!("The {n} creeps to its mark in {s:.0} s. Wait for it"), s => format!("The {n} is {s:.0} s from its mark. Let it run, then stop it nearer") },
             Run::Creeping => format!("The {n} has crept off its mark. Let it run, then stop it again"),
-            _ => format!("The {n} is pinned, still under pressure. Bleed bottle {b}"),
+            _ => format!("The {n} is pinned, still under pressure. Bleed bottle {b}{}", mc.plan.apart),
         }
     }
     /// What the display says about a part of a machine or a bottle.
@@ -450,11 +461,12 @@ impl Game {
     pub fn carries(&self, i: usize) -> Option<usize> {
         (0..self.machines.len()).find(|&m| !self.dead(m) && self.joints.iter().any(|j| { let p = &self.machines[m].plan; j.alive && [(j.a, j.b), (j.b, j.a)].iter().any(|&(x, y)| x == i && (y == p.stop || y == p.pin)) }))
     }
-    /// Whose reach the player floats in, and how long they have.
+    /// Whose reach the player floats in, and how long they have. Where reaches overlap it names the one to fear:
+    /// the hardest stroke of those that come within a few seconds, or else the next to move.
     pub fn machine_near(&self) -> String {
-        let Some(m) = self.reached(self.eye, 0.5) else { return String::new() };
-        let mc = &self.machines[m];
-        format!("You are in reach of the {}. {}", mc.plan.name, if mc.run != Run::Running { "It is not pinned".into() } else { match mc.due() { d if d > 0.0 => format!("It moves in {:.0}\u{a0}s", d.ceil()), _ => "It is moving".into() } })
+        let fear = |mc: &Machine| { let (n, top) = if mc.run == Run::Running { mc.stroke() } else { (BEAT, 0.0) }; if n < 3.5 { 100.0 + top } else { -n } };
+        let Some(mc) = self.machines.iter().filter(|mc| !matches!(mc.run, Run::Pinned | Run::Wrecked) && mc.in_reach(self.eye, 0.5)).max_by(|a, b| fear(a).total_cmp(&fear(b))) else { return String::new() };
+        format!("In reach of the {}. {}", mc.plan.name, if mc.run != Run::Running { "Not pinned".into() } else { match mc.due() { d if d > 0.0 => format!("Moves in {:.0}\u{a0}s", d.ceil()), _ => "Moving now".into() } })
     }
     pub fn machine_press(&mut self, i: usize) {
         let at = self.ppos(i);
@@ -505,6 +517,11 @@ impl Game {
     fn pinned(&self, bottle: usize) -> bool { self.machines.iter().filter(|m| m.plan.bottle == bottle).all(|m| matches!(m.run, Run::Pinned | Run::Wrecked)) }
     /// Levers swing and pins slide home as they are used. The model is redrawn from `param[1]`.
     pub fn machine_controls(&mut self) {
+        // the flags on the console: 0 run, 1 stop, 2 pin, 3 dead, 4 broken, five to a digit
+        if let Some(i) = self.parts.iter().position(|p| p.alive && p.name == "Hammer console") {
+            let code = (0..self.machines.len()).rev().fold(0.0, |a, m| a * 5.0 + match self.machines[m].run { Run::Running => 0.0, Run::Slowing | Run::Creeping => 1.0, Run::Wrecked => 4.0, Run::Pinned => if self.dead(m) { 3.0 } else { 2.0 } });
+            if self.parts[i].param[1] != code { self.parts[i].param[1] = code; self.dirty.push(i); }
+        }
         for m in 0..self.machines.len() {
             for i in [self.machines[m].plan.stop, self.machines[m].plan.pin] {
                 let p = &mut self.parts[i];
@@ -516,6 +533,13 @@ impl Game {
     /// Counts for the display: machines not pinned, and bottles still holding pressure.
     pub fn machine_count(&self) -> [usize; 2] {
         [self.machines.iter().filter(|m| !matches!(m.run, Run::Pinned | Run::Wrecked)).count(), self.parts.iter().filter(|p| p.alive && p.role == Role::Bottle && p.content > EMPTY).count()]
+    }
+    /// The bottles still to bleed, by number, once few enough are left to name.
+    pub fn to_bleed(&self) -> String {
+        let left: Vec<usize> = (0..self.parts.len()).filter(|&i| { let p = &self.parts[i]; p.alive && p.role == Role::Bottle && p.content > EMPTY }).collect();
+        let name = |i: usize| format!("{}{}", self.parts[i].label, self.machines.iter().find(|m| m.plan.bottle == i).map_or("", |m| m.plan.apart));
+        if left.len() > 2 { return String::new(); }
+        format!("{} {}", if left.len() == 1 { "bottle" } else { "bottles" }, left.iter().map(|&i| name(i)).collect::<Vec<_>>().join(" and "))
     }
     /// The machines still to pin, by name.
     pub fn to_pin(&self) -> String { self.machines.iter().filter(|m| !matches!(m.run, Run::Pinned | Run::Wrecked)).map(|m| m.plan.name).collect::<Vec<_>>().join(", ") }
