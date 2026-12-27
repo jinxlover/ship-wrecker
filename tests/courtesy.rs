@@ -1,7 +1,7 @@
 //! Grave Courtesy: six charges that can all be drawn, and sprung steel that throws them if they are not.
 mod common;
 use common::*;
-use ship_wrecker::{charges::*, math::*, ships::*, sim::*, systems::*};
+use ship_wrecker::{charges::*, math::*, ships::*, sim::*};
 
 const S: usize = COURTESY;
 fn ship() -> Game { assert_eq!(SHIPS[S].name, "Grave Courtesy"); fresh(S, 0) }

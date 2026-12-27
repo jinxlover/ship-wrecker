@@ -32,6 +32,8 @@ Breath and heartbeat are single takes that the engine places one after another, 
 Patient Harrow adds `mag_grip`, `mag_seat`, `mag_slam`, `mag_slide`, `mag_free` and `mag_tick` (the field meter in the suit), and the loop `magnet`. `frame()` takes `field` (0..1) for the meter and `mags` for the open magnets.
 
 Grave Courtesy adds `lead` (the plug coming off), `draw` (a charge sliding out), `tick` (a loose charge moving too fast) and `cook` (a warmed case). `frame()` takes `shell` (0..1), a faint hum through the hull in its airless rooms.
+
+Slow Avalanche adds `hiss` (a machine is about to move), `ram`, `mach_slam` and `mach_seat` (it travels, strikes, settles), `lever`, `pin`, `knock` (its bottle is empty), `struck` and `tear`. `frame()` takes `gears`: a place and a speed for each running machine, and the nearest two are heard.
 `event()` also knows `latch` and `coolant`, which the game does not send yet. A `vent` within 6 m of the ember plays as coolant, and `alarm` picks its voice from where it is and whether anything burns.
 
 ## Rebuild and check

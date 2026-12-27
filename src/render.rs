@@ -73,6 +73,10 @@ impl Frame {
                 Role::ColdLine => (p.kpa / crate::cold::BURST).min(1.0),
                 Role::Purge => (g.purge > 0.0) as i32 as f32,
                 Role::Magnet => g.pulls(i) as i32 as f32,
+                Role::Pin => g.machines.iter().any(|m| m.plan.pin == i && m.run == crate::machines::Run::Creeping && m.lined_up()) as i32 as f32,
+                Role::Stop => g.machines.iter().position(|m| m.plan.stop == i).is_some_and(|m| !g.dead(m)) as i32 as f32,
+                Role::Bottle => (p.content > crate::machines::EMPTY) as i32 as f32,
+                Role::Pump => g.powered(i) as i32 as f32,
                 _ => 0.0,
             };
             let e = match p.prims[0].form { Form::Plate(e) if p.prims.len() == 1 => e, _ => [-p.half.x, p.half.x, -p.half.x, p.half.x] };

@@ -666,6 +666,67 @@ BANK = {}
 for mat, fn in dict(paint=hit_paint, steel=hit_steel, tank=hit_tank, glass=hit_glass, rubber=hit_rubber, wood=hit_wood).items():
     for lv, i in LV.items():
         BANK[f'hit_{mat}_{lv}'] = ((lambda fn, i: lambda r, v: fn(r, v, i))(fn, i), 4, [-25, -20, -15][i], 'impact')
+# ---------------------------------------------------------------- old machines on a cycle
+def mach_hiss(r, v):
+    """A valve opens and a cylinder takes up its load: click, rising gas, a tired squeak of the seal. Warns just before a machine moves."""
+    n = N(1.0)
+    e = env(n, (0, 0), (.03, 0), (.06, .5), (.55, 1), (.8, .7), (1.0, 0))
+    x = bp(noise(n, r), 500, 7000, 1) * e
+    y = pipe(r, x, r.uniform(240, 300), .02, .8) + .3 * unit(resonate(stick(n, r, r.uniform(95, 130), .1, e), r.uniform(500, 1700, 6), 1, .04))
+    return sat(unit(y) + .9 * clunk(r, n, .03, .14, .0006, 140, .12), 1.4)
+def mach_ram(r, v):
+    """A heavy slide travelling under gas: low rush, rail grind, chatter of loose guides."""
+    n = N(2.6)
+    e = env(n, (0, 0), (.2, 1), (1.7, .9), (2.6, 0))
+    f, a = plate(r, 1.8, .5, .02, 80)
+    grind = resonate(stick(n, r, r.uniform(30, 44), .25, e) + .06 * noise(n, r) * e, f, a, damp(f, .25, 700))
+    y = unit(grind) + .8 * unit(bp(noise(n, r), 60, 600) * e * (.7 + .5 * wander(n, r, 8))) + .22 * unit(bp(noise(n, r), 900, 4500) * e)
+    return sat(unit(y), 1.5)
+def mach_slam(r, v):
+    """Tonnes stopped dead: a deep blow, the frame ringing, gas thrown off afterwards."""
+    n = N(3.0)
+    f, a = plate(r, 2.4, 1.6, .06, 110)
+    y = unit(resonate(pulse(n, .003, .003), f, a, damp(f, 1.1, 700)))
+    y += 1.5 * unit(resonate(pulse(n, .018, .003), [r.uniform(33, 38), 61, 97], [1, .7, .4], [.6, .4, .25]))
+    y += .3 * unit(pipe(r, bp(noise(n, r), 400, 6000, 1) * env(n, (0, 0), (.12, 0), (.18, 1), (.9, .25), (1.8, 0)), 170, .02))
+    for q in r.uniform(.05, .4, 6): y += .12 * clunk(r, n, q, .2, .0006, 130, .15)
+    return sat(unit(y), 2.)
+def mach_seat(r, v):
+    """A slide reaches the end of its travel and settles."""
+    n = N(1.1)
+    return sat(unit(clunk(r, n, .004, .5, .0022, 70, .4) + .4 * clunk(r, n, .09 + r.uniform(0, .02), .3, .0012, 95, .2)), 1.5)
+def mach_knock(r, v):
+    """The bottle is empty: one dull knock as a dead machine drops against its pin."""
+    n = N(1.4)
+    y = clunk(r, n, .02, .6, .0035, 48, .3) + .5 * clunk(r, n, .16, .3, .002, 72, .2)
+    return sat(unit(y + .12 * unit(bp(noise(n, r), 300, 2500) * decay(n, .5, .02))), 1.4)
+def mach_lever(r, v):
+    """Stop handle: spring, throw, stop, and the valve choking off."""
+    n = N(1.2)
+    y = .4 * clunk(r, n, .004, .1, .0005, 170, .08) + clunk(r, n, .12, .3, .001, 84, .3)
+    return sat(unit(y + .35 * unit(pipe(r, bp(noise(n, r), 600, 8000, 1) * env(n, (0, 0), (.12, 0), (.14, 1), (.8, .1), (1.2, 0)), 260, .02))), 1.6)
+def mach_pin(r, v):
+    """Steel pin driven home by hand: slide, bite, ring."""
+    n = N(1.6)
+    e = env(n, (0, 0), (.01, 1), (.13, 1), (.15, 0))
+    y = .4 * unit(resonate(noise(n, r) * e, r.uniform(1500, 5200, 9), 1, .03)) + 1.2 * clunk(r, n, .15, .35, .0009, 78, .5)
+    return sat(unit(y + .35 * unit(bar(n, r, r.uniform(520, 560), .15, 1.3))), 1.6)
+def mach_struck(r, v):
+    """A machine hits the suit: hard shell, body, breath of the frame."""
+    n = N(1.2)
+    y = 1.3 * unit(resonate(pulse(n, .011, .003), [58, 101, 170], [1, .7, .5], [.2, .14, .1])) + .6 * clunk(r, n, .004, .3, .0012, 120, .15)
+    return sat(unit(y + .3 * unit(bp(noise(n, r), 200, 3000) * decay(n, .14, .003))), 2.2)
+def mach_tear(r, v):
+    """A live machine rips its fixings out: groaning steel, bolts going one after another, gas."""
+    n = N(3.4)
+    e = env(n, (0, 0), (.05, 1), (1.1, .8), (3.4, 0))
+    f, a = plate(r, 2.2, .9, .012, 120)
+    y = unit(resonate(stick(n, r, r.uniform(60, 80) * (1 + .6 * wander(n, r, 3)), .3, e), f, a, damp(f, .8, 900)))
+    q = .02
+    for k in range(8): y += (1 - .07 * k) * clunk(r, n, q, .35, .001, r.uniform(60, 110), .3); q += r.uniform(.05, .19)
+    y += .5 * unit(bp(noise(n, r), 150, 7000, 1) * decay(n, 1.2, .02))
+    return sat(unit(y), 2.)
+
 # ---------------------------------------------------------------- magnets
 def mag_slam(r, v):
     """Tonnes of pull stop dead: a huge flat clap of plate on plate, a crack, then the block rings."""
@@ -715,4 +776,6 @@ for a in [(bump_soft, 4, -23, 'suit'), (bump_hard, 4, -18, 'suit'), (hurt, 4, -1
           (alarm_fire, 2, -20, 'alarm'), (alarm_ember, 2, -19, 'alarm'), (refill, 4, -25, 'suit'), (breath_in, 5, -28, 'breath'), (breath_out, 5, -29.5, 'breath'),
           (gasp_in, 5, -24, 'breath'), (gasp_out, 5, -25, 'breath'), (heart, 4, -25, 'breath'), (click, 4, -27, 'ui'), (hover, 4, -36, 'ui'), (ui_open, 3, -27, 'ui'),
           (lead, 4, -21, 'machine'), (draw, 3, -20, 'machine'), (tick, 4, -23, 'alarm'), (cook, 3, -20, 'hazard'), (ui_close, 3, -27, 'ui'), (deny, 4, -22, 'ui'), (buy, 3, -21, 'ui'), (pay, 4, -21, 'ui'), (order, 3, -19, 'ui'), (done, 3, -24, 'ui'),
-          (mag_slam, 3, -12, 'hazard'), (mag_grip, 4, -19, 'hazard'), (mag_seat, 3, -16, 'machine'), (mag_slide, 5, -23, 'tool'), (mag_free, 3, -20, 'tool'), (mag_tick, 4, -46, 'suit')]: _b(*a)
+          (mag_slam, 3, -12, 'hazard'), (mag_grip, 4, -19, 'hazard'), (mag_seat, 3, -16, 'machine'), (mag_slide, 5, -23, 'tool'), (mag_free, 3, -20, 'tool'), (mag_tick, 4, -46, 'suit'),
+          (mach_hiss, 4, -21, 'machine'), (mach_ram, 4, -20, 'machine'), (mach_slam, 4, -12, 'machine'), (mach_seat, 4, -19, 'machine'), (mach_knock, 3, -17, 'machine'), (mach_lever, 4, -18, 'machine'),
+          (mach_pin, 4, -17, 'machine'), (mach_struck, 4, -13, 'hazard'), (mach_tear, 3, -12, 'hazard')]: _b(*a)

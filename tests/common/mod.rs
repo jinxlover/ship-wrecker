@@ -39,6 +39,8 @@ pub fn use_part(g: &mut Game, i: usize) {
     let mut t = g.ppos(i);
     let c = g.world(i, g.parts[i].prims[0].pos);
     if g.parts[i].prims.len() > 1 { t = c; }
+    // a bottle is worked at its valve, which may be all of it that shows
+    if g.parts[i].role == Role::Bottle { let q = g.parts[i].prims[0]; t = g.world(i, q.pos + q.rot.rot(Z) * (q.half.z - 0.06)); }
     g.eye = vantage(g, t, Hit::Part(i), 77).unwrap_or_else(|| panic!("{}: cannot reach {}", SHIPS[g.which].name, g.parts[i].name));
     g.vel = ZERO;
     aim_at(g, t);
@@ -103,6 +105,9 @@ pub fn make_safe(g: &mut Game) {
     for i in roles(g, Role::Coolant) { use_part(g, i); assert!(wait(g, 14.0, |g| g.coolant <= 0.0)); }
     assert!(!fuel_left(g), "fuel left in a line");
     assert!(!roles(g, Role::Coil).iter().any(|&i| g.powered(i)), "a coil still has power");
+    for m in 0..g.machines.len() { pin_machine(g, m); }
+    for i in roles(g, Role::Bottle) { use_part(g, i); assert!(wait(g, 8.0, |g| g.parts[i].content <= 0.0), "a bottle never emptied"); }
+    if !g.machines.is_empty() { assert!(wait(g, 20.0, |g| roles(g, Role::Coil).iter().all(|&i| g.charge(i) < 0.05)), "a coil never drained"); }
 }
 /// Clear every magnet's poles and set a keeper on them, gently. Takes the short way: pieces are placed, not flown.
 pub fn close_magnets(g: &mut Game) {
@@ -125,4 +130,26 @@ pub fn close_magnets(g: &mut Game) {
         g.step();
         assert!(g.closed(m), "{} would not close", g.magnet_name(m));
     }
+}
+/// Stop and pin one machine the slow, certain way: pull the handle early enough and drive the pin while the mark lines up.
+pub fn pin_machine(g: &mut Game, m: usize) {
+    use ship_wrecker::machines::*;
+    let (stop, pin, mark) = { let p = &g.machines[m].plan; (p.stop, p.pin, p.mark) };
+    // pull so that it comes to rest at its mark
+    let pull = |m: &Machine| { let ahead = m.t + m.plan.slow * 0.5; m.run == Run::Running && (m.plan.place(ahead) - mark).abs() * m.plan.path.len() < 0.1 };
+    assert!(wait(g, 26.0, |g| pull(&g.machines[m])), "{} never came to its mark", g.machines[m].plan.name);
+    use_part(g, stop);
+    assert!(wait(g, 9.0, |g| g.machines[m].run == Run::Creeping), "{} never stopped", g.machines[m].plan.name);
+    use_pin(g, pin);
+    assert_eq!(g.machines[m].run, Run::Pinned, "{} would not pin: {:?}", g.machines[m].plan.name, g.msgs.last());
+}
+/// The same as `use_part`, from arm's length.
+pub fn use_pin(g: &mut Game, i: usize) {
+    let t = g.ppos(i);
+    let mut r = Rng(77);
+    g.eye = (0..4000).find_map(|_| { let d = r.dir(); let e = t + d * r.r(1.0, 2.4); (g.cast(e, -d, 20.0, false).hit == Hit::Part(i) && sdf(g, e) > 0.45 && g.reached(e, 0.42).is_none()).then_some(e) }).unwrap_or_else(|| panic!("cannot reach {}", g.parts[i].name));
+    g.vel = ZERO;
+    aim_at(g, t);
+    g.step();
+    g.press_use();
 }

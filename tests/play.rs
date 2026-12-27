@@ -2,7 +2,7 @@
 //! It only ever calls `key`, `look` and `step`. It reads the ship to decide what to do, but never moves anything itself.
 mod common;
 use common::{on_a_tank, sdf};
-use ship_wrecker::{charges::HEAT, systems::DRAIN, math::*, ships::*, sim::*};
+use ship_wrecker::{charges::HEAT, machines::Run, systems::DRAIN, math::*, ships::*, sim::*};
 use std::collections::{BinaryHeap, HashMap, HashSet};
 
 const CELL: f32 = 0.5;
@@ -45,6 +45,8 @@ impl Bot {
             let g = &self.g;
             for (c, h) in &g.yard { let d = p - *c; if d.x.abs() < h.x + 0.7 && d.y.abs() < h.y + 0.7 && d.z.abs() < h.z + 0.7 { return -1.0; } }
             for b in &g.bays { if b.gap(p) < 8.0 || b.solid(p).0 < 0.7 { return -1.0; } }
+            // nobody flies through a machine that can still strike; one that is stopped and only creeping is just steel in the way
+            if g.machines.iter().any(|m| !matches!(m.run, Run::Pinned | Run::Wrecked | Run::Creeping) && m.in_reach(p, 0.5)) { return -1.0; }
             let mut m = 9.0f32;
             for q in g.parts.iter().filter(|q| q.alive && !(q.role == Role::Door && !q.on)) { let b = &g.bodies[q.body]; if !b.fixed { continue; } let l = b.rot.inv(p - b.pos); if (l - q.pos).len() - q.radius < m { m = m.min(q.sdf(l).0); } }
             m
@@ -55,13 +57,23 @@ impl Bot {
         let mut seen = HashMap::new();
         let (a, z) = (cell(self.g.eye), cell(to));
         let est = |c: Cell| (spot(c) - spot(z)).len();
+        // a place shut in on all sides is found out quickly from the far end
+        if !self.g.machines.is_empty() {
+            let (mut open, mut k) = (vec![z], 0);
+            let mut met = HashSet::from([z]);
+            while k < open.len() && open.len() < 8000 && !met.contains(&a) {
+                let c = open[k]; k += 1;
+                for x in -1..=1 { for y in -1..=1 { for w in -1..=1 { let n = (c.0 + x, c.1 + y, c.2 + w); if !met.contains(&n) && (self.clear(spot(n), &mut seen) >= 0.47 || (spot(n) - self.g.eye).len() <= 0.9) { met.insert(n); open.push(n); } } } }
+            }
+            if k >= open.len() && !met.contains(&a) { return None; }
+        }
         let mut heap = BinaryHeap::new();
         let mut cost: HashMap<Cell, (f32, Cell)> = HashMap::from([(a, (0.0, a))]);
         heap.push((std::cmp::Reverse((est(a) * 1000.0) as i64), a));
         let mut done = HashSet::new();
         while let Some((_, c)) = heap.pop() {
             if !done.insert(c) { continue; }
-            if done.len() > 60000 { return None; }
+            if done.len() > if self.g.machines.is_empty() { 60000 } else { 200000 } { return None; }
             if c == z {
                 let (mut way, mut c) = (vec![to], c);
                 while c != a { way.push(spot(c)); c = cost[&c].1; }
@@ -73,13 +85,16 @@ impl Bot {
                 let n = (c.0 + x, c.1 + y, c.2 + w);
                 if n == c || done.contains(&n) { continue; }
                 let room = self.clear(spot(n), &mut seen);
-                if room < 0.47 && n != z && (spot(n) - self.g.eye).len() > 0.9 { continue; }
+                // close quarters at the start are fine, but beside a machine not a step through a thin wall
+                if room < 0.47 && n != z && (!self.g.machines.is_empty() && room < 0.2 || (spot(n) - self.g.eye).len() > 0.9) { continue; }
                 let step = (spot(n) - spot(c)).len() * if room < 0.8 { 2.2 } else { 1.0 };
                 if cost.get(&n).is_none_or(|o| base + step < o.0 - 1e-4) { cost.insert(n, (base + step, c)); heap.push((std::cmp::Reverse(((base + step + est(n) * 1.3) * 1000.0) as i64), n)); }
             } } }
         }
         None
     }
+    /// Would a live coil's arc reach here? With a little to spare.
+    fn arc_reach(&self, e: V3) -> bool { !self.g.machines.is_empty() && (0..self.g.parts.len()).any(|i| self.g.parts[i].alive && self.g.parts[i].role == Role::Coil && self.g.powered(i) && (self.g.ppos(i) - e).len() < 3.4 + self.g.parts[i].radius * 0.6) }
     fn sight(&self, a: V3, b: V3) -> bool {
         let d = b - a;
         let n = (d.len() / 0.25).ceil() as i32;
@@ -109,6 +124,13 @@ impl Bot {
             while way.len() > 1 && self.sight(self.g.eye, way[1]) { way.remove(0); }
             let d = way[0] - self.g.eye;
             if d.len() < if way.len() == 1 { 0.2 } else { 0.45 } { way.remove(0); continue; }
+            // the coils arc for a moment in every five seconds: wait outside, and go in on the quiet part
+            if self.g.time % 5.0 > 0.6 && !self.arc_reach(self.g.eye) && self.arc_reach(self.g.eye + d.limit(1.0)) {
+                let e = self.g.eye;
+                self.hold(e); self.step();
+                mark = (self.secs, e); limit += 1.0 / 60.0;
+                continue;
+            }
             // a closed door ahead is opened, not rammed
             let ahead = self.g.cast(self.g.eye, d.norm(), d.len().min(3.0), false);
             if let Some(i) = ahead.part { if self.g.parts[i].role == Role::Door && !self.g.parts[i].on && !self.g.loose(i) {
@@ -137,7 +159,7 @@ impl Bot {
             let d = self.rng.dir();
             let e = t + d * self.rng.r(near, far);
             let a = self.g.cast(e, -d, 20.0, false);
-            if want(&self.g, &a) && sdf_fixed(&self.g, e) > 0.6 && !self.g.bays.iter().any(|b| b.gap(e) < 12.0) { found.push(e); if found.len() > 7 { break; } }
+            if want(&self.g, &a) && sdf_fixed(&self.g, e) > 0.6 && self.g.reached(e, 0.5).is_none() && !self.arc_reach(e) && !self.g.bays.iter().any(|b| b.gap(e) < 12.0) { found.push(e); if found.len() > 7 { break; } }
         }
         // with bare sources about, a dark spot is worth a longer flight
         let bare = self.g.hot().next().is_some();
@@ -240,7 +262,64 @@ impl Bot {
         }
         self.why.push(format!("{:.0}s hot source away: {}, dose {:.0}%", self.secs, hot(&self.g).is_none(), self.g.rad.dose * 100.0));
     }
+    /// Stop one machine as it comes to its mark, then drive its pin before it creeps away.
+    fn pin(&mut self, m: usize) {
+        let (stop, pin, mark, slow) = { let p = &self.g.machines[m].plan; (p.stop, p.pin, p.mark, p.slow) };
+        let tp = self.g.world(pin, self.g.parts[pin].prims[0].pos);
+        let ts = self.g.world(stop, self.g.parts[stop].prims[0].pos);
+        // of a few places to drive the pin from, the one nearest the handle
+        let mut spots: Vec<V3> = (0..6000).filter_map(|_| {
+            let d = self.rng.dir();
+            let e = tp + d * self.rng.r(1.2, 2.3);
+            (self.g.cast(e, -d, 20.0, false).hit == Hit::Part(pin) && sdf_fixed(&self.g, e) > 0.55 && self.g.reached(e, 0.5).is_none()).then_some(e)
+        }).collect();
+        spots.sort_by(|a, b| (*a - ts).len().total_cmp(&(*b - ts).len()));
+        let from = spots.iter().step_by((spots.len() / 12).max(1)).copied().find(|e| self.path(*e).is_some());
+        let Some(by) = from else { return };
+        if self.g.machines[m].run == Run::Creeping && !self.g.machines[m].lined_up() { if !self.switch(stop) { return; } }
+        if self.g.machines[m].run != Run::Creeping {
+            // the place at the handle that is closest to the pin
+            let mut best: Option<V3> = None;
+            for _ in 0..3 { if let Some(e) = self.stand(ts, |_, a| a.hit == Hit::Part(stop), 1.2, 4.5) { if best.is_none_or(|b| (e - by).len() < (b - by).len()) { best = Some(e); } } }
+            let Some(e) = best else { return };
+            if !self.go(e) { return; }
+            for _ in 0..1800 {
+                self.hold(e); let on = self.turn(ts); self.step(); if self.over() { return; }
+                let q = &self.g.machines[m];
+                // watch the mark come round and allow for the time it takes to stop
+                let near = |t: f32| (q.plan.place(t) - mark).abs() * q.plan.path.len();
+                if on && q.run == Run::Running && near(q.t + slow * 0.5) < 0.12 { self.tap(13); break; }
+            }
+        }
+        // the ore carrier's wheel is a doorway: once it has stopped, straight through its pocket is the short way to the pin
+        if m == 4 && self.g.eye.z < 8.6 && self.go(v(0.0, 0.4, 7.9)) {
+            for _ in 0..120 { if self.g.machines[m].run == Run::Creeping { break; } self.hold(v(0.0, 0.4, 7.9)); self.step(); }
+            let (out, until) = (v(0.0, 0.4, 9.95), self.secs + 5.0);
+            while (out - self.g.eye).len() > 0.2 && self.secs < until && !self.over() { let d = out - self.g.eye; self.drive(d.norm() * (d.len() * 2.0).min(2.0)); self.turn(out); self.step(); }
+        }
+        if !self.go(by) { return; }
+        self.look_at(by, |_| tp);
+        for _ in 0..300 { if self.g.machines[m].run == Run::Creeping { break; } self.hold(by); self.turn(tp); self.step(); }
+        // an arm stopped early creeps on to its mark by itself
+        for _ in 0..240 { if self.g.machines[m].lined_up() { break; } self.hold(by); self.turn(tp); self.step(); }
+        self.tap(13);
+        if std::env::var("TALK").is_ok() { let q = &self.g.machines[m]; println!("    {:?} place {:.2} off {:.2} m, {:?}", q.run, q.place(), (q.place() - mark) * q.plan.path.len(), self.g.aim.t); }
+    }
+    /// Bow to stern, one machine opening the way to the next. The supply is beyond the last of them, then the bottles.
+    fn machines(&mut self) {
+        for m in 0..self.g.machines.len() {
+            let (mut n, from) = (0, self.secs);
+            while self.g.machines[m].run != Run::Pinned && n < 6 && !self.over() { self.pin(m); n += 1; }
+            if self.g.machines[m].run != Run::Pinned { self.why.push(format!("never pinned the {}", self.g.machines[m].plan.name)); }
+            if std::env::var("TALK").is_ok() { println!("  {} in {:.0} s, {n} tries, at {:.0} s", self.g.machines[m].plan.name, self.secs - from, self.secs); }
+        }
+        for i in self.all(Role::Breaker) { for _ in 0..4 { if self.switch(i) { break; } } }
+        for i in self.all(Role::Bottle) { let mut n = 0; while !self.g.parts[i].on && n < 5 && !self.over() { self.switch(i); n += 1; } if !self.g.parts[i].on { self.why.push(format!("never bled the {}: {:?}", self.g.parts[i].name, self.g.msgs.last())); } }
+        self.rest(1.0);
+        while (self.all(Role::Coil).iter().any(|&i| self.g.charge(i) > 0.05 && !self.g.powered(i)) || self.all(Role::Bottle).iter().any(|&i| self.g.parts[i].on && self.g.parts[i].content > 0.0 && !self.g.filling(i))) && !self.over() { self.rest(0.5); }
+    }
     fn make_safe(&mut self) {
+        if !self.g.machines.is_empty() { self.machines(); if self.over() { return; } }
         if self.g.which == LINNET {
             for i in self.all(Role::FuelValve) { if self.g.parts[i].name == "Tank valve" { self.switch(i); } }
             self.open_bay();
@@ -254,7 +333,7 @@ impl Bot {
         }
         for (r, wait) in [(Role::FuelValve, 0.2), (Role::Purge, 4.0), (Role::Breaker, DRAIN + 1.0), (Role::Feed, 0.2), (Role::AirValve, 0.2), (Role::Coolant, 13.0)] {
             // a valve between two lines stays open, so the purge gets through
-            for i in self.all(r).into_iter().filter(|&i| r != Role::FuelValve || on_a_tank(&self.g, i)).collect::<Vec<_>>() { if r == Role::FuelValve && !self.g.parts[i].on { continue; } let mut ok = false; for _ in 0..4 { if self.switch(i) { ok = true; break; } self.rest(1.0); } if !ok && (r != Role::AirValve || self.g.rooms[self.g.parts[i].rooms[0] as usize].p > 0.05) { self.why.push(format!("could not reach {}", self.g.parts[i].name)); } self.rest(wait); if self.over() { return; } }
+            for i in self.all(r).into_iter().filter(|&i| (r != Role::FuelValve || on_a_tank(&self.g, i)) && (r != Role::Breaker || self.g.machines.is_empty())).collect::<Vec<_>>() { if r == Role::FuelValve && !self.g.parts[i].on { continue; } let mut ok = false; for _ in 0..4 { if self.switch(i) { ok = true; break; } self.rest(1.0); } if !ok && (r != Role::AirValve || self.g.rooms[self.g.parts[i].rooms[0] as usize].p > 0.05) { self.why.push(format!("could not reach {}", self.g.parts[i].name)); } self.rest(wait); if self.over() { return; } }
         }
         for (r, want) in [(Role::TankValve, false), (Role::ColdVent, true), (Role::ColdValve, true)] {
             for i in self.all(r) { if self.g.parts[i].on == want { continue; } let mut ok = false; for _ in 0..4 { if self.switch(i) { ok = true; break; } } if !ok { self.why.push(format!("could not reach {}", self.g.parts[i].name)); } if self.over() { return; } }
@@ -424,7 +503,7 @@ impl Bot {
         // a core in its own cask goes to the Vault in it
         let kept = |g: &Game, k: usize| { let (a, b) = (&g.parts[g.joints[k].a], &g.parts[g.joints[k].b]); ship_wrecker::hot::heat(a) > 0.0 && b.style == Style::Cask };
         let hurry = |g: &Game, k: usize| if g.strain.iter().any(|s| s.0 == g.joints[k].a || s.0 == g.joints[k].b) { -200.0 } else { 0.0 };
-        let mut list: Vec<(f32, usize)> = (0..self.g.joints.len()).filter(|&k| { let j = &self.g.joints[k]; j.alive && !self.waits(k) && !kept(&self.g, k) && !(j.line == Line::Cold && (self.g.wet(j.a) || self.g.wet(j.b))) }).map(|k| (hurry(&self.g, k) + shade(&self.g, k) + self.order(k) + (self.g.jpos(k) - e).len() + 40.0 * *self.skip.get(&k).unwrap_or(&0) as f32 + if ember(&self.g, k) { 500.0 } else if pump(&self.g, k) || holds(&self.g, k) { 900.0 } else { 0.0 }, k)).collect();
+        let mut list: Vec<(f32, usize)> = (0..self.g.joints.len()).filter(|&k| { let j = &self.g.joints[k]; j.alive && !self.waits(k) && self.g.machine_risk(&[k]).is_none() && !kept(&self.g, k) && !(j.line == Line::Cold && (self.g.wet(j.a) || self.g.wet(j.b))) }).map(|k| (hurry(&self.g, k) + shade(&self.g, k) + self.order(k) + (self.g.jpos(k) - e).len() + 40.0 * *self.skip.get(&k).unwrap_or(&0) as f32 + if ember(&self.g, k) { 500.0 } else if pump(&self.g, k) || holds(&self.g, k) { 900.0 } else { 0.0 }, k)).collect();
         list.sort_by(|a, b| a.0.total_cmp(&b.0));
         // what sits beside a charge, or would let sprung steel go with one on it, waits until that charge is out
         let live = self.g.charge_ids();
@@ -672,3 +751,4 @@ fn finish(s: usize) {
 #[test] fn plays_the_lean_almanac() { finish(ALMANAC) }
 #[test] fn plays_the_patient_harrow() { finish(HARROW) }
 #[test] fn plays_the_grave_courtesy() { finish(COURTESY) }
+#[test] fn plays_the_slow_avalanche() { finish(AVALANCHE) }

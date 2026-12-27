@@ -6,6 +6,7 @@ pub mod hot;
 pub mod pairs;
 pub mod weld;
 pub mod light;
+pub mod machines;
 pub mod magnets;
 pub mod math;
 pub mod rays;
@@ -172,6 +173,23 @@ fn fated(g: &Game, s: &mut String, i: usize, f: magnets::Fate) {
     let _ = write!(s, ",\"seats\":{},\"way\":{},\"iron\":{},\"to\":{:?},\"what\":{:?},\"hard\":{hard},\"pole\":[{:.2},{:.2},{:.2}]", f.seat, f.way, magnets::steel(&g.parts[i]), g.magnet_name(m), g.parts[i].name, o.x, o.y, o.z);
 }
 /// Everything the page is told after each step.
+/// Machines still running: how many to pin and bleed, whose reach the player floats in, where each one is, and the pointers on their handles and pins.
+fn running(g: &Game, s: &mut String, play: bool) {
+    let _ = write!(s, ",\"mach\":{:?},\"moving\":{},\"inreach\":{:?},\"topin\":{:?}", g.machine_count(), g.machines.iter().any(|m| m.moving()), if play { g.machine_near() } else { String::new() }, g.to_pin());
+    s.push_str(",\"gears\":[");
+    for (i, m) in g.machines.iter().enumerate() { let p = g.ppos(m.plan.movers[0]); let _ = write!(s, "{}[{:.2},{:.2},{:.2},{:.3}]", if i > 0 { "," } else { "" }, p.x, p.y, p.z, if m.run == machines::Run::Wrecked { 0.0 } else { m.plan.speed(m.t) * m.rate }); }
+    s.push_str("],\"dials\":[");
+    let mut n = 0;
+    for m in &g.machines { for (i, c, r) in [(m.plan.stop, math::v(0.0, 0.12, 0.03), 0.02), (m.plan.pin, math::v(0.0, 0.0, 0.03), 0.085)] {
+        if !g.parts[i].alive || m.run == machines::Run::Wrecked { continue; }
+        let a = ((m.place() - m.plan.mark) * m.plan.path.len() / m.plan.notch * 0.8).clamp(-2.9, 2.9);
+        let d = math::v(a.sin(), a.cos(), 0.0);
+        let (x, y) = (g.world(i, c + d * r), g.world(i, c + d * 0.125));
+        let _ = write!(s, "{}[{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{}]", if n > 0 { "," } else { "" }, x.x, x.y, x.z, y.x, y.y, y.z, m.lined_up() as i32);
+        n += 1;
+    } }
+    s.push(']');
+}
 pub fn state(g: &mut Game, s: &mut String) {
     let sv = &g.save.clone();
     let play = g.phase == Phase::Play;
@@ -220,6 +238,7 @@ pub fn state(g: &mut Game, s: &mut String) {
     let live = g.charge_ids();
     if !live.is_empty() { let _ = write!(s, ",\"charges\":[{},{},{}]", live.len(), live.iter().filter(|&&i| !g.fitted(i)).count(), live.iter().filter(|&&i| g.parts[i].open > 0.5).count()); }
     if let Some(t) = g.strain.iter().min_by(|a, b| a.1.total_cmp(&b.1)) { let _ = write!(s, ",\"strain\":[{:?},{}]", g.parts[t.0].label, t.1.ceil()); }
+    if !g.machines.is_empty() { running(g, s, play); }
     list(s, "sparks", g.arcs.iter().map(|a| g.world(a.part, a.at)));
     if play {
         list(s, "coils", g.parts.iter().enumerate().filter(|(i, p)| p.alive && p.role == ships::Role::Coil && g.powered(*i)).map(|(i, _)| g.ppos(i)));
@@ -242,7 +261,7 @@ pub fn state(g: &mut Game, s: &mut String) {
         match g.aim.hit {
             Hit::Joint(k) if g.aim.t < 30.0 => {
                 let j = g.joints[k].clone();
-                                let line = match j.line { ships::Line::None => 0, ships::Line::Fuel => if [j.a, j.b].iter().any(|&i| g.volatile(i)) { 2 } else { 1 }, ships::Line::Power => if g.powered(j.a) && g.powered(j.b) { 4 } else { 3 }, ships::Line::Coolant => 5, ships::Line::Cold => if g.cold_before(k).is_some() { 7 } else { 6 }, ships::Line::Lead => 8 };
+                                let line = match j.line { ships::Line::None => 0, ships::Line::Fuel => if [j.a, j.b].iter().any(|&i| g.volatile(i)) { 2 } else { 1 }, ships::Line::Power => if g.powered(j.a) && g.powered(j.b) { 4 } else { 3 }, ships::Line::Coolant => 5, ships::Line::Cold => if g.cold_before(k).is_some() { 7 } else { 6 }, ships::Line::Lead => 8, ships::Line::Gas => if [j.a, j.b].iter().any(|&i| g.charged(i).is_some()) { 10 } else { 9 } };
                 let coil = [j.a, j.b].iter().any(|&i| g.parts[i].role == ships::Role::Coil && g.charge(i) > 0.05);
                 let mut kpa = -1.0f32;
                 if j.seal { for i in [j.a, j.b] { let r = g.parts[i].rooms[0]; if r != ships::NOROOM { kpa = kpa.max(g.rooms[r as usize].p * systems::KPA); } } }
@@ -265,7 +284,7 @@ pub fn state(g: &mut Game, s: &mut String) {
                 // 1: a loose piece with a charge still on it. 2: a charge that has been pulled out
                 let armed = if !loose { 0 } else if p.role == ships::Role::Charge && p.content > 0.0 && !g.fitted(i) { 2 } else { g.charge_ids().iter().any(|&c| g.parts[c].body == p.body) as i32 };
                 if armed > 0 { s.pop(); let _ = write!(s, ",\"armed\":{armed}}}"); }
-                if let Some(n) = g.cold_note(i) { s.pop(); let _ = write!(s, ",\"note\":{n:?}}}"); }
+                if let Some(n) = g.cold_note(i).or_else(|| Some(ships::avalanche::how_long(g, g.machine_note(i))).filter(|n| !n.is_empty())) { s.pop(); let _ = write!(s, ",\"note\":{n:?}}}"); }
                 // what the magnets make of it
                 s.pop();
                 if p.role == ships::Role::Magnet { let _ = write!(s, ",\"poles\":{}", if p.content <= 0.0 { 0 } else if g.shielded(i) { 4 } else if g.closed(i) { 1 } else if g.blocked(i) { 2 } else if g.hung(i) { 5 } else { 3 }); if let Some((k, f)) = g.sends(i) { fated(g, s, k, f); } }
@@ -282,8 +301,12 @@ pub fn state(g: &mut Game, s: &mut String) {
         let risk = g.marked.iter().filter(|&&k| g.joints[k].alive).map(|&k| { let j = &g.joints[k]; let coil = g.charge(j.a).max(g.charge(j.b)) > 0.05; match j.line { ships::Line::Power if g.powered(j.a) && g.powered(j.b) => 2, _ if coil => 3, ships::Line::Fuel if g.volatile(j.a) || g.volatile(j.b) => 1, ships::Line::Cold if g.cold_before(k).is_some() => 4, _ => 0 } }).max().unwrap_or(0);
         // a charge the next shot would heat comes before everything else
         let risk = match g.hot_charge { Some(i) => if g.parts[i].alive && g.parts[i].open > 0.5 { 6 } else { 5 }, None => risk };
+        // a seam or a plate that holds a machine still running
+        let split = || g.aim.part.filter(|_| g.marked.is_empty() && matches!(g.aim.hit, Hit::Part(_))).filter(|&i| g.split_at(i, g.aim.n, g.aim.p).is_some()).and_then(|i| g.carries(i)).map(|m| (7, format!("This plate carries a live handle. {}", g.standing(m))));
+        let (risk, why) = match g.machine_risk(&g.marked).or_else(split) { Some((r, w)) => (r, ships::avalanche::how_long(g, w)), None => (risk, String::new()) };
         let kpa = g.marked.iter().filter(|&&k| g.joints[k].alive && g.joints[k].seal).flat_map(|&k| [g.joints[k].a, g.joints[k].b]).filter_map(|i| g.rooms.get(g.parts[i].rooms[0] as usize)).map(|r| r.p * systems::KPA).fold(0.0f32, f32::max);
         let _ = write!(s, ",\"blade\":{{\"half\":{:.2},\"turned\":{},\"seams\":{},\"risk\":{risk},\"kpa\":{kpa:.0},\"load\":{:.2},\"spring\":{}{}}}", g.blade(), g.turned, g.marked.len(), 1.0 - g.reload / sim::RELOAD[sv.up[0] as usize], g.springing(), if risk == 4 { g.marked.iter().find_map(|&k| g.cold_seam(k)).map_or(String::new(), |n| format!(",\"wet\":{n:?}")) } else { String::new() });
+        if !why.is_empty() { s.pop(); let _ = write!(s, ",\"why\":{why:?}}}"); }
         // where the blade has closed on a seam, and how many shots that seam still needs
         if let Some((k, c, w)) = g.focus { s.pop(); let (a, b) = (g.seam_at(k, c - w), g.seam_at(k, c + w)); let _ = write!(s, ",\"on\":[{:.3},{:.3},{:.3},{:.3},{:.3},{:.3}],\"kind\":{},\"shots\":{}}}", a.x, a.y, a.z, b.x, b.y, b.z, g.joints[k].kind as i32, g.joints[k].shots(g.blade())); }
         let _ = write!(s, ",\"shot\":{},\"shotOn\":{}", g.shot.n, g.shot.on);

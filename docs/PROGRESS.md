@@ -18,6 +18,11 @@
 - [x] Seven reviews
 - [ ] A person plays it: are the under-deck charges findable, how does it sound
 
+## Slow Avalanche
+- [x] Ship, running machines, sounds, native and browser tests. Design, sources and review log: [ships/slow-avalanche.md](ships/slow-avalanche.md)
+- [x] Seven reviews
+- [ ] A person plays it: is stopping a machine on its mark fun the fifth time, how does it sound
+
 ## Tests
 - `npm test`, or `cargo test --release` and `node tools/browser-test.mjs`
 - `cargo run --release --example look -- 0 out.ppm` draws a ship's shapes without a browser. `--example names` lists every part.

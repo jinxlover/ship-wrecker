@@ -22,6 +22,8 @@ const SEAM_HOLE: f32 = 0.05;
 pub const DRAIN: f32 = 14.0;
 pub const KPA: f32 = 101.0;
 
+/// How far a coil throws an arc.
+pub fn arc_reach(p: &Part) -> f32 { 3.0 + p.radius * 0.6 }
 impl Game {
     /// Work out which parts have power and which have fuel behind them.
     pub fn nets(&mut self) {
@@ -480,7 +482,7 @@ impl Game {
             if t > 2.4 && t < 2.4 + DT * 1.5 { self.emit("charge", p, 1.0); }
             if t > 3.6 && t < 3.6 + DT * 1.5 { self.emit("arc", p, 1.0); }
             // a coil inside a room strikes only what is in that room with it: its walls are earthed
-            if t > 3.6 && (p - self.eye).len() < 3.0 + self.parts[i].radius * 0.6 && self.room_at(p).is_none_or(|r| self.room_at(self.eye) == Some(r)) { near = true; }
+            if t > 3.6 && (p - self.eye).len() < arc_reach(&self.parts[i]) && self.room_at(p).is_none_or(|r| self.room_at(self.eye) == Some(r)) { near = true; }
         }
         if was > 0.0 && now <= 0.0 { self.say("Coils drained. Safe to cut.", 3); let p = self.eye; self.emit("done", p, 1.0); }
         self.arcs.retain(|a| self.parts[a.part].alive && self.live.get(a.part).copied().unwrap_or(false));
@@ -545,6 +547,7 @@ impl Game {
             Role::Coolant if self.coolant <= 0.0 && !self.core_loose => "Run the coolant pump".into(),
             Role::Charge => return self.charge_use(i).map(|t| (i, t.into())),
             Role::Ember if self.core_loose && self.quench <= 0.0 => "Cool the ember".into(),
+            Role::Stop | Role::Pin | Role::Bottle => self.machine_use(i)?,
             Role::TankValve | Role::ColdValve | Role::ColdVent => return self.cold_use(i).map(|t| (i, t)),
             _ => return None,
         };
@@ -575,6 +578,7 @@ impl Game {
                 if self.fed[i] { self.say("A tank still feeds this line. Close every red valve on a tank first.", 2); self.emit("deny", at, 1.0); }
                 else { self.purge = 2.8; self.emit("vent", at, 1.0); self.say("Purging the lines.", 0); }
             }
+            Role::Stop | Role::Pin | Role::Bottle => self.machine_press(i),
             Role::Breaker => {
                 self.parts[i].on = !on;
                 self.nets();
@@ -617,6 +621,7 @@ impl Game {
         self.electric();
         self.ember();
         self.charges();
+        self.machine_controls();
         self.cold();
         self.rays();
         self.pairs();

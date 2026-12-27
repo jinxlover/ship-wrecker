@@ -24,6 +24,9 @@ export class Fx {
     else if ((name === 'clank' || name === 'spring') && m > 14) this.sparks(p, to, Math.min(26, m / 4 | 0), 3 + Math.min(4, m / 40), 1.8, .8);
     else if (name === 'bump' && m > 3.5) this.sparks(p, to, m * 1.5 | 0, 2, 1.8, .7);
     else if (name === 'slam') { this.flash = Math.max(this.flash, .1); this.sparks(p, to, 60, 7, 6, 1.4); this.drops(p, to, 10, 2); this.glow(p, 2.2, [7, 4, 2], .35); this.rings.push({ p, t: 0, life: .4, r: 4.5, col: [1.4, 1.1, .7] }) }
+    else if (name === 'hiss') this.gas(p, to, 9, 2.5, .25, .14);
+    else if (name === 'mach_slam') { this.sparks(p, to, 10, 3, 1.4, .7); for (let i = 0; i < 9; i++) this.smoke(vadd(p, vmul(rdir(), .5)), vmul(rdir(), .8), 1, .22, .2, 1.4, .25) }
+    else if (name === 'tear') { this.sparks(p, to, 30, 6, 3); this.gas(p, to, 20, 6, .3, .2) }
     else if (name === 'grip') this.sparks(p, to, Math.min(16, m / 3 | 0), 2.5, 2, .8);
     else if (name === 'slide') this.sparks(p, to, 12, 3, 1.2, .7);
     else if (name === 'seat') { this.sparks(p, to, 14, 2.5, 3, .8); this.rings.push({ p, t: 0, life: .7, r: 3, col: [.3, 1.3, .8] }) }
@@ -65,6 +68,7 @@ export class Fx {
       const hot = [30 * f * f, 11 * f * f * f, 3 * f ** 5]; for (let i = 1; i < q.pts.length; i++) if (len(vsub(q.pts[i], q.pts[i - 1])) < .35) e.card(2, q.pts[i - 1], .035, q.pts[i], .035, hot); if (q.pts.length) L.push({ p: vsub(q.pts[q.pts.length >> 1], vmul(cam.fwd, .3)), r: 7, c: vmul([26, 13, 5], f * f * fl), pri: 40 }); return true });
     if (playing && s.grab) { const a = yard.wrist, b = s.grab; e.card(2, a, .02, b, .02, [.5, 1.5, 2.6]); e.card(3, b, .28, b, .28, [.5, 1.6, 2.8]); for (let i = 0; i < 3; i++) { const u = (t * 1.7 + i / 3) % 1, p = vadd(vmul(b, 1 - u), vmul(a, u)); e.card(3, p, .06, p, .06, [1.2, 3, 5]) } }
     if (playing && s.from) { this.cable(yard.wrist, s.from, [.10, .11, .12], .012, .03, t); e.card(3, s.from, .2, s.from, .2, [2, 1.3, .3]) }
+    for (const d of s.dials || []) this.cable(d.slice(0, 3), d.slice(3, 6), d[6] ? [.9, .85, .7] : [.75, .05, .03], .011, 0);
     for (const l of s.lines || []) { const a = l.slice(0, 3), b = l.slice(3, 6); this.cable(a, b, [.085, .09, .10], .022, l[6] ? .12 : .008, t, l.slice(7)); for (let i = 0; i < 4; i++) { const u = (t * .45 + i / 4) % 1, p = vadd(vadd(vmul(a, 1 - u), vmul(b, u)), vmul(l.slice(7), bow(u))); e.card(3, p, .10, p, .10, l[6] ? [3, 1, .3] : [2.1, 1.4, .4]) } e.card(3, a, .22, a, .22, [2.4, 1.5, .35]) }
     if (playing) for (const m of s.mags || []) this.field(m, eye, t);
     if (playing && s.aim && s.aim.to && s.aimAt && s.aimAt[3] < 24) this.pull(s.aimAt.slice(0, 3), s.aim.pole, s.aim.hard, t);

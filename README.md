@@ -48,6 +48,7 @@ You need a mouse, a keyboard and a current version of Chrome, Edge or Firefox.
 | Lean Almanac | Science cruiser | Three hot sources that cannot be switched off, live coils, and stays under load |
 | Patient Harrow | Lane sweeper | Magnets that never switch off, and the loose steel they pull |
 | Grave Courtesy | Old patrol frigate, guns removed | Charges still fitted on loaded steel |
+| Slow Avalanche | Ore carrier | Five machines still running, driven by bottled pressure |
 
 ## Scoring
 

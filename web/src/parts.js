@@ -270,10 +270,51 @@ const T = {
   'Gangway': 'The way across to a stopped ship',
   'Search lamp': 'Lit the other ship while it was searched',
   'Engine room door|Control room door|Chart room door': 'Pressure door. Slides, so air on one side cannot slam it',
+  // Slow Avalanche
+  'Bow lid|Rock hold nose|Rock hold plate': 'Rock hold. Mild steel, thick and cheap. New plate is bolted over old',
+  'Funnel plate': 'The hold narrows aft, so rock works its way to the jaw when the thrower pushes',
+  'Bow strut': 'Holds the full hold back against the push of the thrower. Still under load',
+  'Raw rock': 'Last of the load, wedged in the funnel. Mostly waste',
+  'Keel box': 'Takes the push of the thrower. The yard holds the ship by the middle length: cut it last',
+  'Saddle|Rock hold saddle|Gallery foot|Jaw bed|Thrust post': 'One welded pattern, used everywhere on the ship',
+  'Throat wall|Gallery wall|Side door wall|Jaw house side|Jaw house floor|Jaw house roof|Jaw house plate': 'Jaw house. Bare steel, so cracks show',
+  'Fixed jaw': 'Manganese steel teeth. They get harder the more they are hit',
+  'Thrower strut': 'Takes the kick of every slug of sand. Still under load',
+  'Cab face|Cab rear|Cab upper floor': 'Crew cab. Thin plate and cheap enamel',
+  'Lookout window': 'The only window. It looks over the hold to the loading chute',
+  'Crew locker|Cab desk|Desk seat': 'Crew fittings, bought by the hundred',
+  'Gallery rib|Gallery leg|Gallery roof': 'Carries the conveyor over the cribs',
+  'Trough floor|Trough side': 'The bed of rock slides along this. Turned over when one face wears out',
+  'Ore chute': 'Turns the ore the kicker knocks loose down into its crib',
+  'Crib floor|Crib end|Crib side': 'Open crib. The ore sets hard, so it needs no walls',
+  'Set ore': 'Broken ore, sprayed with a binder and set hard. The Vault wants it whole',
+  'Stern house front|Wheel wall|Stern wall|Pump room wall|Stern house side|Stern house floor|Stern house roof|Stern house plate': 'Stern house. Pumps forward, breech aft',
+  'Mill floor|Mill house front|Mill house back|Mill house side|Mill house roof|Mill house plate': 'Mill house. Shakes loose in a year, so it is all bolted',
+  'Mill drum': 'Grinds the waste to sand inside a closed casing',
+  'Empty plant bed|Capped pipe': 'The power plant stood here. It was lifted out before the tow',
+  'Bore tube': 'Where the sand leaves the breech and the hoops take hold of it',
+  'Breech': 'Wide mouth that catches sand from the loader wheel',
+  'Thrower rail|Thrust collar|Muzzle frame': 'The thrower. Sand goes one way, the ship goes the other',
+  'Thrower hoop': 'Coil that pulls a slug of sand aft. Holds its charge after the power is off',
+  'Sweep hub|Spider leg': 'Holds the sweep in the middle of the hold',
+  'Kicker stop|Sweep stop|Jaw stop|Plate stop|Wheel stop': 'Pull it and the machine runs on, halts, then creeps. The pointer shows how far it is off its mark',
+  'Kicker pin|Sweep pin|Jaw pin|Plate pin|Wheel pin': 'Goes home only while the machine is halted on its mark, with the pointer in the white notch',
+  'Bow bottle': 'Drives the sweep and the jaw, and stands off the pump. Pin both, then bleed it. No need to wait for the breaker',
+  'Line bottle': 'Drives the kicker and the drag plate. Pin both, open the breaker, then bleed it',
+  'Stern bottle': 'Drives the loader wheel. Pin it, open the breaker, then bleed it',
+  'Pump lead': 'Feeds the pressure pump from the breaker',
+  'Pressure pipe': 'Carries pressure from the pump to one bottle. Bleed the bottle before you cut it',
+  'Sweep arm': 'Scrapes rock off the hold walls. One turn every 12 seconds',
+  'Swing jaw|Jaw bearing': 'Shuts on the rock once every 12 seconds. It opens slowly and shuts fast',
+  'Line motor': 'Drives the jaw and the plate',
+  'Drag plate': 'Shoves the bed of rock up the trough, then comes back for more',
+  'Kicker bar|Kicker ram|Kicker rail|Rail strut': 'Three heads that knock ore off the belt into the chutes. It hisses, then strikes',
+  'Loader wheel|Wheel yoke|Sand spout': 'One pocket. It fills at the top and empties at the bottom, half a turn at a time',
+  'Pressure pump': 'Tops the bottles up while the breaker is shut',
 };
 const MAP = new Map(); for (const [k, v] of Object.entries(T)) for (const n of k.split('|')) MAP.set(n, v);
 export const about = n => MAP.get(n) || '';
 /** Small stencils on the skins: first the ones every yard hand knows, then the ones for this ship. */
 const ALL = ['NO STEP', 'LIFT HERE', 'INSPECT', 'JACK POINT', 'EARTH POINT', 'KEEP DRY', 'TEST FOR GAS', 'AL-LI 8 MM', 'FRAME 14'];
-const SHIP = [['CRANE SWINGS', 'MAX PUSH 90 KN', 'STAYS UNDER LOAD'], ['CABIN PRESSURE', 'CONFINED SPACE', 'VENT BEFORE CUTTING'], ['NO HOT WORK', 'PURGE WITH NITROGEN', 'MIXED FUEL'], ['LOCK OUT FIRST', 'COILS HOLD CHARGE', 'RING UNDER LOAD'], ['CONFINED SPACE', 'CORE STAYS HOT', 'STRINGER UNDER LOAD', 'NO HOT WORK'], ['STAYS UNDER LOAD', 'CHECK TORQUE', 'NO STEP'], ['HIRE UNIT 31', 'LEGS UNDER LOAD', 'KEEP OUT OF CLAW', 'RETURN CORE BOXES'], ['VENT BEFORE CUTTING', 'KEEP OUT OF SUN', 'LIQUID NITROGEN', 'RAIL UNDER LOAD'], ['TEST BY 09', 'STAY IN SHADOW', 'LEAD LINED', 'OUT OF USE'], ['BARE METAL IS STEEL', 'POLES NEVER OFF', 'KEEPER ON BEFORE WORK'], ['PROVED', 'TORQUE 900', 'STUDS FIRST', 'CHARGE CABLE']];
+const SHIP = [['CRANE SWINGS', 'MAX PUSH 90 KN', 'STAYS UNDER LOAD'], ['CABIN PRESSURE', 'CONFINED SPACE', 'VENT BEFORE CUTTING'], ['NO HOT WORK', 'PURGE WITH NITROGEN', 'MIXED FUEL'], ['LOCK OUT FIRST', 'COILS HOLD CHARGE', 'RING UNDER LOAD'], ['CONFINED SPACE', 'CORE STAYS HOT', 'STRINGER UNDER LOAD', 'NO HOT WORK'], ['STAYS UNDER LOAD', 'CHECK TORQUE', 'NO STEP'], ['HIRE UNIT 31', 'LEGS UNDER LOAD', 'KEEP OUT OF CLAW', 'RETURN CORE BOXES'], ['VENT BEFORE CUTTING', 'KEEP OUT OF SUN', 'LIQUID NITROGEN', 'RAIL UNDER LOAD'], ['TEST BY 09', 'STAY IN SHADOW', 'LEAD LINED', 'OUT OF USE'], ['BARE METAL IS STEEL', 'POLES NEVER OFF', 'KEEPER ON BEFORE WORK'], ['PROVED', 'TORQUE 900', 'STUDS FIRST', 'CHARGE CABLE'], ['WEAR LIMIT 20 MM', 'PLATE 14', 'TURN AND REFIT', 'LOCK OUT FIRST']];
 export const stencils = which => [...ALL, ...(SHIP[which] || []), ...(SHIP[which] || [])];
