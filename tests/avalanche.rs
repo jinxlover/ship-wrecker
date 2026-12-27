@@ -137,19 +137,27 @@ fn fly(g: &mut Game, to: V3, secs: f32) -> bool {
     assert!(!roles(&g, Role::Coil).iter().any(|&i| g.powered(i)), "the breaker is still shut");
     assert!(g.slips.is_empty() && g.suit == 100.0, "{:?} {}", g.slips.iter().map(|x| x.name).collect::<Vec<_>>(), g.why);
 }
-/// Nobody loses a handle or a pin without being told: every seam that sets one adrift is marked live, and costs safety to cut.
+/// Nobody loses a handle or a pin without being told: cut the plate it stands on free, seam by seam, and the last one is marked and costs safety.
 #[test] fn what_carries_a_live_control_is_marked_and_costs_you() {
-    let g = quiet();
-    for m in &g.machines { for i in [m.plan.stop, m.plan.pin] {
-        let on: Vec<usize> = g.joints.iter().filter(|j| j.a == i || j.b == i).map(|j| if j.a == i { j.b } else { j.a }).collect();
-        assert_eq!(on.len(), 1);
-        for (k, j) in g.joints.iter().enumerate().filter(|(_, j)| j.a == on[0] || j.b == on[0]) {
-            assert!(g.machine_state(j.a).max(g.machine_state(j.b)) > 0, "{} comes away unmarked at seam {k}", g.parts[on[0]].name);
+    let g0 = quiet();
+    for m in 0..5 { for i in [g0.machines[m].plan.stop, g0.machines[m].plan.pin] {
+        let mut g = quiet();
+        let j = g.joints.iter().find(|j| j.a == i || j.b == i).unwrap();
+        let on = if j.a == i { j.b } else { j.a };
+        let own = |j: &Joint| [j.a, j.b].iter().any(|k| g0.machines.iter().any(|m| m.plan.stop == *k || m.plan.pin == *k || m.plan.bottle == *k));
+        let mut seams: Vec<usize> = (0..g.joints.len()).filter(|&k| { let j = &g.joints[k]; (j.a == on || j.b == on) && !own(j) }).collect();
+        // the pump lines hold on to the wall through the bottles that stand on it
+        seams.extend((0..g.joints.len()).filter(|&k| { let j = &g.joints[k]; j.line == Line::Gas && [j.a, j.b].iter().any(|&b| g.parts[b].role == Role::Bottle) }));
+        let mut told = false;
+        for k in seams {
+            let risk = g.machine_risk(&[k]).is_some();
+            let was = g.slips.len();
+            g.cut_joint(k);
+            g.step();
+            let paid = g.slips.len() > was && g.slips.iter().any(|x| x.cost == 20);
+            if g.loose(i) || paid { assert!(risk, "{} came away unmarked", g.parts[on].name); assert!(paid, "{} was cut for free", g.parts[on].name); told = true; break; }
         }
-        let mut h = quiet();
-        let k = h.joints.iter().position(|j| j.a == on[0] || j.b == on[0]).unwrap();
-        h.cut_joint(k);
-        assert!(h.slips.iter().any(|x| x.cost == 20), "{} was cut for free", g.parts[on[0]].name);
+        assert!(told, "{} never came away", g.parts[on].name);
     } }
 }
 /// The coils reach no control: nobody is arced while working a pin, a handle or the breaker from in front.

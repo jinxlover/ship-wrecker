@@ -43,6 +43,7 @@ You need a mouse, a keyboard and a current version of Chrome, Edge or Firefox.
 | Quiet Thunder | Storm surveyor | Live power, and coils that stay charged after it is off |
 | Winter Assembly | Star liner | All of these, and a reactor core that stays hot |
 | Patient Hammer | Block ship | Five machines that never stopped |
+| Slow Avalanche | Ore carrier | A line of five machines still running, with the breaker behind the last one |
 
 ## Scoring
 

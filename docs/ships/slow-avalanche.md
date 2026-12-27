@@ -1,7 +1,7 @@
 # Slow Avalanche
 
 An ore carrier. Very large. New hazard: **machines still running** (the rule belongs to the lead ship, Patient Hammer). Original hazard: **power**.
-Branch `claude/peaceful-fermi-xw7q4l`, from `claude/beautiful-rubin-hh42kg`. State: playable from start to finish on the lead's rule; reviews 1 and 2 done on paper, 3 to 7 on the built ship.
+Branch `claude/peaceful-fermi-xw7q4l`, from `claude/beautiful-rubin-hh42kg`. State: playable from start to finish on the lead's rule; reviews 1 and 2 done on paper, 3 to 5 on the built ship. To do: 6 (damage elsewhere), 7 (cold look).
 
 ## The job
 Raw ore is mostly waste rock. Hauling waste is dear, so this ship works through its load on the way home. It crushes the rock, picks out the ore, grinds what is left to sand and **throws the sand out of the back to push itself along**. The waste is the fuel. That is why the line never stops: with no waste to throw, there is no engine.
@@ -178,15 +178,15 @@ These were read as search summaries, not in full.
 That is what the searches showed. It is not a clearance.
 
 ## Lead's rule
-Branch `claude/serene-lovelace-ojwjct`. Merged at `0ab2d64` (rule) and `8c6efb0` (models, words). Its `src/machines.rs` is used as it is; the stand-in this ship first ran on is gone.
-- Known fault there, left to the lead: `seams_touch_both_parts` fails for one Patient Hammer pressure line by 1 cm. It fails on the lead's own branch at `8c6efb0` too.
+Branch `claude/serene-lovelace-ojwjct`. Merged at `0ab2d64` (rule), `8c6efb0` (models, words) and `27106c7` (sounds, spoken states, warnings). Its `src/machines.rs` is used as it is; the stand-in this ship first ran on is gone.
+- The lead's newer rule warns about any cut that frees a live handle or pin, so this ship's own longer lists of what holds a machine are gone.
 - The drag plate's straight slide is given to the rule as an arc of 800 m radius, because a straight slide is guarded by one upright box and this one climbs a slope.
 
 ## Shared lines touched
 All small, all at the end of a list where there is one.
 - `src/ships/mod.rs`: module, `PAR`, `SHIPS`, `JOBS`, `build`. `src/sim.rs`: `N` (how many ships) in place of a written five or six, one more number in `OPENS`.
 - `src/lib.rs`: save numbers for any count of ships, three more for each ship past the fifth and only once it has been worked; `gears` (where each machine is, for sound) and `dials`.
-- `web/src/main.js` accent, `parts.js` lines and stencils, `models.js` one hook to `avalanche.js`, `fx.js` dial pointers and gas, `audio.js` sounds for the rule's events.
+- `web/src/main.js` accent, `parts.js` lines and stencils, `models.js` one hook to `avalanche.js`, `fx.js` dial pointers and gas, `audio.js` one loop for a running machine, `main.js` hands it `gears` and lets the menu open on any ship.
 - `tests/`: loops run over every ship, one more `finish`, one more seam test, helpers wait for coils to drain. `tools/`: open masks, views.
 
 ## Review log
@@ -264,5 +264,26 @@ Not taken: more drag far out for loose lumps. That is every ship's physics, not 
 
 Still true: a player who makes the whole ship safe first is done with the machines in about 90 seconds of a shift three times that of a small ship. The rest is stripping, loaded struts, and keeping clear of what floats.
 
-Par: eight shifts took 845 to 1082 seconds, all 100%, so 1690.
+Par: eight shifts took 845 to 1082 seconds, all 100%, so 1690. (Now 1410, see review 5.)
 
+### Review 5 of 7: pictures and sound, beside the other ships
+Verdict: do not ship yet. Twelve faults.
+
+| Fault | What was done |
+|---|---|
+| Running machines made no sound: the page never passed them to the sound engine | Passed on. Checked in a real page: loud beside the sweep, silent 80 m away. The browser test now checks that the sound is told |
+| Bottle names were mirrored and faced the wall, gauges too | Both face where you stand, name on a plate no wider than the tank |
+| The thrower began at a blank wall | A bore tube comes out through the stern wall, collared and bolted, with its own seams |
+| The sweep's sound was more than four times too loud, and it had no cue | The lead's own machine sounds are used, with a fixed level. The sweep now rests 0.8 s in every 12, so the rule announces it |
+| The wheel's seam bracket turned through its yoke | The seam is on the hub |
+| The kicker's ram drove nothing | A rodless ram: its tube spans the stroke and two cheeks on the bar ride along it |
+| Crib floors bright green below, ore poking through | Own floor model, primer below. Stones stay inside their block |
+| Ore striped like a zebra under the lamp | Broken-stone surface without the stripes |
+| Ribs cut through lettering | Sill notices are on plates. Chute lettering has a clear gap |
+| The menu showed the dull side | The menu opens on the kicker side |
+| Too much flat red | Bare roofs and mill sides, a ladder, conduit and junction box on the crew cab |
+| Slam and tear had no visible effect | Sparks and dust on a slam, sparks and gas on a tear |
+
+Rejected: nothing. Not given pictures of their own: the pin, lever, knock and seat events, which are heard and seen as moving parts.
+
+Par: eight shifts took 704 to 1175 seconds, all 100%, scores 938 to 1000, so 1410. All seven ships are finished by the scripted player.

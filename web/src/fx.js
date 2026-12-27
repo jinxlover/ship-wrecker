@@ -25,6 +25,8 @@ export class Fx {
     else if (name === 'leak') this.gas(p, to, 14, 6, .22);
     else if (name === 'hiss') this.gas(p, to, 9, 2.5, .25, .14);
     else if (name === 'vent') this.gas(p, to, 26, 5, .3, .22);
+    else if (name === 'slam') { this.sparks(p, to, 10, 3, 1.4, .7); for (let i = 0; i < 9; i++) this.smoke(vadd(p, vmul(rdir(), .5)), vmul(rdir(), .8), 1, .22, .2, 1.4, .25) }
+    else if (name === 'tear') { this.sparks(p, to, 30, 6, 3); this.gas(p, to, 20, 6, .3, .2) }
     else if (name === 'ignite') { this.glow(p, 2.6, [14, 6, 1.6], .5); for (let i = 0; i < 9; i++) this.add(FIRE, p, vmul(rdir(), rr(.4, 2)), rr(.3, .7), rr(.2, .5), [6, 3, 1], 2) }
     else if (name === 'zap' || name === 'arc' || name === 'spark' || name === 'surge') { const big = name === 'spark' ? .5 : 1.5; this.sparks(p, to, 12 * big + 6 | 0, 5, 2.4); this.glow(p, 1.4 * big, [4, 6, 13], .22); if (name === 'surge') { this.flash = Math.max(this.flash, .25); this.rings.push({ p, t: 0, life: .6, r: 7, col: [3, 1.2, .4] }) } }
     else if (name === 'intake') this.glow(p, 3, [2, 1.6, 1.1], .5);

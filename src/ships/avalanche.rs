@@ -75,7 +75,7 @@ pub fn build(mut b: Builder) -> Ship {
     let ja = b.bulkhead("Foot wall", jst[1], &ob, 0.0, 0.18, bare, Some((0.0, 1.42, 0.02, 3.0)));
     for x in [-1.0f32, 1.0] { b.join(f3, jf, v(x * 3.2, cy, -11.72)); }
     b.join(f3, jf, v(0.0, cy + 3.2, -11.72));
-    let js = b.loft(&jst, &ob, &[jf, ja], &[jaws], |_, i| match i { 5 => None, 1 => named("Jaw house side", lead, "PLATE 14"), 3 => skin("Jaw house floor", bare), 7 => skin("Jaw house roof", lead), _ => skin("Jaw house plate", lead) });
+    let js = b.loft(&jst, &ob, &[jf, ja], &[jaws], |_, i| match i { 5 => None, 1 => named("Jaw house side", lead, "PLATE 14"), 3 => skin("Jaw house floor", bare), 7 => skin("Jaw house roof", bare), _ => skin("Jaw house plate", lead) });
     let side = b.part("Side door wall", Style::Bulkhead, Bay::Press, Mat::Paint, lead, holed(2.5, 2.05, 0.07, (-1.2, 0.3, -1.1, 1.1)), v(-2.33, cy, -9.0), Q::axes(Z, Y, -X));
     b.parts[side].rooms = [jaws, NOROOM];
     for (f, z) in [(jf, -11.4f32), (ja, -6.6)] { b.join_as(side, f, v(-3.0, cy + 1.6, z), Kind::Weld, Line::None); }
@@ -206,7 +206,7 @@ pub fn build(mut b: Builder) -> Ship {
     let s2 = b.bulkhead("Stern wall", sst[2], &od, 0.0, 0.18, lead, Some((0.0, 0.85, 2.0, 3.7)));
     b.label(s2, "SE 0417");
     let hatch = b.part("Mill floor", Style::Deck, Bay::Press, Mat::Steel, bare, holed(2.1, 1.33, 0.05, (-1.6, -0.1, -1.0, 0.45)), v(0.0, 4.13, 7.8), Q::axes(X, Z, -Y));
-    let ss = b.loft(&sst, &od, &[s0, s1, s2], &[pumps, bay], |s, i| match (s, i) { (0, 5) | (0, 7) => None, (1, 1) | (1, 5) => named("Stern house side", chalk, "SKARNHOLT EXTRACTION"), (_, 3) => skin("Stern house floor", bare), (_, 7) => skin("Stern house roof", lead), (_, 1) | (_, 5) => skin("Stern house side", lead), _ => skin("Stern house plate", lead) });
+    let ss = b.loft(&sst, &od, &[s0, s1, s2], &[pumps, bay], |s, i| match (s, i) { (0, 5) | (0, 7) => None, (1, 1) | (1, 5) => named("Stern house side", chalk, "SKARNHOLT EXTRACTION"), (_, 3) => skin("Stern house floor", bare), (_, 7) => skin("Stern house roof", bare), (_, 1) | (_, 5) => skin("Stern house side", lead), _ => skin("Stern house plate", lead) });
     for x in [-1.0f32, 1.0] { b.join_as(hatch, s0, v(x * 1.2, 5.0, 6.6), Kind::Weld, Line::None); b.join_as(hatch, s1, v(x * 1.2, 3.4, 8.8), Kind::Weld, Line::None); }
     let pd = b.part("Pump room wall", Style::Bulkhead, Bay::Press, Mat::Paint, lead, holed(1.3, 2.6, 0.07, (-0.75, 0.75, -2.2, 0.0)), v(-2.63, 0.9, 7.8), Q::axes(Z, Y, -X));
     b.parts[pd].rooms = [pumps, NOROOM];
@@ -220,7 +220,7 @@ pub fn build(mut b: Builder) -> Ship {
     let m0 = b.bulkhead("Mill house front", mst[0], &om, 0.0, 0.18, lead, Some((0.0, 1.42, 4.24, 7.3)));
     let m1 = b.bulkhead("Mill house back", mst[1], &om, 0.0, 0.18, lead, None);
     b.label(m1, "TURN AND REFIT");
-    let ms = b.loft(&mst, &om, &[m0, m1], &[mill], |_, i| match i { 2 => None, 5 => skin("Mill house roof", lead), 1 | 3 => skin("Mill house side", lead), _ => skin("Mill house plate", lead) });
+    let ms = b.loft(&mst, &om, &[m0, m1], &[mill], |_, i| match i { 2 => None, 5 => skin("Mill house roof", dark), 1 | 3 => skin("Mill house side", bare), _ => skin("Mill house plate", lead) });
     for x in [-1.0f32, 1.0] {
         b.join(ribs[3], m0, on(x * 2.2, 0.4, 13.2));
         b.join(m0, s0, v(x * 1.65, 4.2, 5.8));
@@ -247,6 +247,9 @@ pub fn build(mut b: Builder) -> Ship {
     b.parts[br].style = Style::Engine;
     b.join(br, s2, v(1.2, cy, 12.2));
     b.join(br, s2, v(-1.2, cy, 12.2));
+    let bore = b.rod("Bore tube", Style::Engine, Bay::Workshop, Mat::Steel, worn, v(0.0, cy, 12.62), v(0.0, cy, 13.5), 0.52, 0.52);
+    b.join(bore, s2, v(0.9, cy, 12.8));
+    b.join(bore, s2, v(-0.9, cy, 12.8));
     let mut rails = vec![];
     for (x, y) in [(1.0f32, 1.0f32), (1.0, -1.0), (-1.0, -1.0), (-1.0, 1.0)] {
         let r = b.bx("Thrower rail", Style::Truss, Bay::Press, Mat::Steel, worn, v(x * 0.8, cy + y * 0.8, 16.6), v(0.1, 0.1, 3.98));
@@ -350,16 +353,18 @@ pub fn build(mut b: Builder) -> Ship {
     }
     let mut p = vec![slab(ZERO, v(0.17, 0.2, 4.2))];
     for z in [-4.0f32, 0.0, 4.0] { p.push(slab(v(1.5, 0.0, z), v(1.4, 0.09, 0.1))); p.push(slab(v(2.98, -0.02, z), v(0.09, 0.4, 0.68))); }
+    // two cheeks that ride along the ram and carry the bar with them
+    for s in [-1.0f32, 1.0] { p.push(slab(v(0.0, 0.44, -1.6 + s * 0.24), v(0.15, 0.32, 0.05))); }
     let kick = b.part("Kicker bar", Style::Beam, Bay::Workshop, Mat::Paint, yellow, p, on(-4.9, 0.56, 6.6), q);
     for (r, l) in krails.iter().zip([4.6f32, 8.6]) { b.join(kick, *r, on(-5.8, 0.4, l)); }
-    let ram = b.rod("Kicker ram", Style::Pump, Bay::Workshop, Mat::Steel, bare, on(-1.6, 1.1, 5.0), on(-4.2, 1.1, 5.0), 0.15, 0.15);
+    let ram = b.rod("Kicker ram", Style::Pump, Bay::Workshop, Mat::Steel, bare, on(-1.6, 1.1, 5.0), on(-5.2, 1.1, 5.0), 0.15, 0.15);
     b.join(ram, ribs[1], on(-2.1, 1.5, 4.6));
     let yoke = b.part("Wheel yoke", Style::Beam, Bay::Press, Mat::Paint, dark, vec![slab(ZERO, v(2.52, 0.17, 0.14)), Prim::new(Form::Cone(0.36, 0.36), v(0.36, 0.36, 0.16)).at(v(0.0, 0.0, 0.14), QI)], v(0.0, 1.7, 8.32), QI);
     b.join(yoke, ss[0][1].unwrap(), v(2.2, 2.4, 8.0));
     b.join(yoke, pd, v(-2.2, 2.4, 8.0));
     let wheel = b.bulkhead("Loader wheel", Station(8.8, 2.15, 2.15, 1.7), &round(12), 0.0, 0.3, yellow, Some((0.0, 0.7, 2.3, 3.7)));
     b.parts[wheel].bay = Bay::Workshop;
-    b.join(wheel, yoke, v(1.3, 1.3, 8.3));
+    b.join(wheel, yoke, v(0.36, 1.7, 8.62));
     let spout = b.bx("Sand spout", Style::Pylon, Bay::Press, Mat::Steel, bare, v(0.0, 3.6, 8.4), v(0.6, 0.46, 0.18));
     b.join(spout, hatch, v(0.9, 3.7, 8.2));
 
@@ -419,18 +424,17 @@ pub fn build(mut b: Builder) -> Ship {
     // The plate climbs a slope. A straight slide is guarded by one upright box, which here would take in half the ship, so it is
     // followed as a very wide arc instead: 16 mm off straight at the middle, and its reach is a row of small boxes.
     let climb = Path::Swing { pivot: b.parts[drag].pos + q.rot(Y) * 800.0, axis: -X, angle: 10.1 / 800.0, arm: 800.0 };
-    // What holds a machine includes whatever carries its handle and its pin, so neither can be cut away unwarned while it is live.
     b.machines = vec![
         Plan { name: "kicker bar", broke: "Cut the kicker bar while it was live", struck: "Hit by the kicker bar", why: "The kicker bar hit you and the suit failed. Stop it and pin it before you go into its reach.",
-            movers: vec![kick], holds: vec![krails[0], krails[1], ram, legs[0]], path: Path::Slide(X * 2.75), keys: &[(0.0, 0.0), (7.0, 0.0), (7.45, 1.0), (8.4, 1.0), (10.0, 0.0), (12.0, 0.0)], mark: 0.0, notch: 0.3, slow: 0.5, creep: 0.05, stop: h[0], pin: p[0], bottle: bots[1] },
+            movers: vec![kick], holds: vec![krails[0], krails[1], ram], path: Path::Slide(X * 2.75), keys: &[(0.0, 0.0), (7.0, 0.0), (7.45, 1.0), (8.4, 1.0), (10.0, 0.0), (12.0, 0.0)], mark: 0.0, notch: 0.3, slow: 0.5, creep: 0.05, stop: h[0], pin: p[0], bottle: bots[1] },
         Plan { name: "sweep", broke: "Cut the sweep while it was live", struck: "Hit by the sweep", why: "The sweep hit you and the suit failed. Stop it and pin it before you go into its reach.",
-            movers: vec![sweep], holds: vec![boss, lid], path: Path::Swing { pivot: v(0.0, cy, -18.08), axis: Z, angle: TAU, arm: 3.85 }, keys: &[(0.0, 0.0), (12.0, 1.0)], mark: 0.5, notch: 0.6, slow: 1.5, creep: 0.09, stop: h[1], pin: p[1], bottle: bots[0] },
+            movers: vec![sweep], holds: vec![boss], path: Path::Swing { pivot: v(0.0, cy, -18.08), axis: Z, angle: TAU, arm: 3.85 }, keys: &[(0.0, 0.0), (11.2, 1.0), (12.0, 1.0)], mark: 0.5, notch: 0.6, slow: 1.5, creep: 0.09, stop: h[1], pin: p[1], bottle: bots[0] },
         Plan { name: "swing jaw", broke: "Cut the swing jaw while it was live", struck: "Hit by the swing jaw", why: "The swing jaw hit you and the suit failed. Stop it and pin it before you go into its reach.",
-            movers: vec![jaw], holds: vec![bearings[0], bearings[1], side], path: Path::Swing { pivot: piv, axis: X, angle: 0.44, arm: 3.2 }, keys: &[(0.0, 0.0), (0.45, 1.0), (2.0, 1.0), (7.0, 0.0), (12.0, 0.0)], mark: 0.0, notch: 0.25, slow: 1.4, creep: 0.05, stop: h[2], pin: p[2], bottle: bots[0] },
+            movers: vec![jaw], holds: vec![bearings[0], bearings[1]], path: Path::Swing { pivot: piv, axis: X, angle: 0.44, arm: 3.2 }, keys: &[(0.0, 0.0), (0.45, 1.0), (2.0, 1.0), (7.0, 0.0), (12.0, 0.0)], mark: 0.0, notch: 0.25, slow: 1.4, creep: 0.05, stop: h[2], pin: p[2], bottle: bots[0] },
         Plan { name: "drag plate", broke: "Cut the drag plate while it was live", struck: "Hit by the drag plate", why: "The drag plate hit you and the suit failed. Stop it and pin it before you go into its reach.",
-            movers: vec![drag], holds: vec![trough[0][0], trough[1][0], trough[2][0], m0, ja], path: climb, keys: &[(0.0, 0.0), (4.0, 1.0), (5.5, 1.0), (9.5, 0.0), (12.0, 0.0)], mark: 0.0, notch: 0.5, slow: 0.8, creep: 0.05, stop: h[3], pin: p[3], bottle: bots[1] },
+            movers: vec![drag], holds: vec![trough[0][0], trough[1][0], trough[2][0]], path: climb, keys: &[(0.0, 0.0), (4.0, 1.0), (5.5, 1.0), (9.5, 0.0), (12.0, 0.0)], mark: 0.0, notch: 0.5, slow: 0.8, creep: 0.05, stop: h[3], pin: p[3], bottle: bots[1] },
         Plan { name: "loader wheel", broke: "Cut the loader wheel while it was live", struck: "Hit by the loader wheel", why: "The loader wheel hit you and the suit failed. Stop it and pin it before you go into its reach.",
-            movers: vec![wheel], holds: vec![yoke, s0, s1], path: Path::Swing { pivot: v(0.0, 1.7, 8.8), axis: Z, angle: TAU, arm: 1.3 }, keys: &[(0.0, 0.0), (2.5, 0.5), (6.0, 0.5), (8.5, 1.0), (12.0, 1.0)], mark: 0.5, notch: 0.25, slow: 0.5, creep: 0.05, stop: h[4], pin: p[4], bottle: bots[2] },
+            movers: vec![wheel], holds: vec![yoke], path: Path::Swing { pivot: v(0.0, 1.7, 8.8), axis: Z, angle: TAU, arm: 1.3 }, keys: &[(0.0, 0.0), (2.5, 0.5), (6.0, 0.5), (8.5, 1.0), (12.0, 1.0)], mark: 0.5, notch: 0.25, slow: 0.5, creep: 0.05, stop: h[4], pin: p[4], bottle: bots[2] },
     ];
 
     // ---- lights ----

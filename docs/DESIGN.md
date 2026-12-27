@@ -25,6 +25,7 @@ Goal: the same game, rebuilt to look, sound and work like a real breaking yard. 
 | Quiet Thunder | Power: breaker, live runs, coils |
 | Winter Assembly | Ember: feed, coolant, latches, extraction |
 | Patient Hammer | Machines still running: stop, pin, bleed |
+| Slow Avalanche | Nothing new: running machines and live coils together |
 
 - Air leaves through real holes: a cut seam leaks slowly, a missing panel empties a room at once. Doors equalise. The prompt on a door or valve gives the pressure on the other side.
 - Fuel burns along the line at 1.6 m/s towards the tank. A closed valve or a cut ahead of the fire stops it. Full lines stay dangerous until purged.
@@ -44,6 +45,7 @@ People live around many stars. Nothing carries a message faster than a ship, and
 | Quiet Thunder | Reads storms on gas giants for fuel skimmers | Superconducting coils bend charged dust away | Lock out the supply, then wait for stored charge to drain | Electricians |
 | Winter Assembly | Carried passengers between stars for forty years | One reactor core, the ember, cooled by the spires | Shut the feed, run the coolant, move the core cold | Nuclear decommissioning |
 | Patient Hammer | Hammers ring dust into shield blocks for station walls | Two small swivelling engines. It only had to creep | Stop a machine on its mark, pin it, then bleed what still pushes it | Lockout, press and block plant work |
+| Slow Avalanche | Crushes and sorts ore on the way home | Throws its waste sand out through three coil hoops | Choose the order: which end to make dead first, and the way in to the breaker | Mine and quarry plant work |
 
 ### Real practice behind each hazard
 - **Stored charge.** Lockout rules treat residual energy as live until it is released and checked. Opening the breaker stops the supply; the coils take 14 seconds to drain, and the display counts it down.
