@@ -2,7 +2,7 @@
 //! Helpers shared by the native tests.
 use ship_wrecker::{math::*, ships::*, sim::*};
 
-pub fn fresh(s: usize, lv: u8) -> Game { let mut g = Game::new(); g.save.ext.open = 62; g.save.up = [lv; 6]; g.start(s); g }
+pub fn fresh(s: usize, lv: u8) -> Game { let mut g = Game::new(); g.save.ext.open = 126; g.save.up = [lv; 6]; g.start(s); g }
 pub fn aim_at(g: &mut Game, p: V3) {
     // turn the shortest way from where the player is already facing
     let d = (p - g.eye).norm();
@@ -51,8 +51,33 @@ pub fn wait(g: &mut Game, secs: f32, done: impl Fn(&Game) -> bool) -> bool {
     for _ in 0..(secs * 60.0) as usize { if done(g) { return true; } g.eye = e; g.vel = ZERO; g.step(); }
     done(g)
 }
+/// Clear whatever jams the guide tube and wind the source home, with the motor.
+pub fn home_source(g: &mut Game) {
+    if g.rad.part.is_none() { return; }
+    let jams: Vec<usize> = (0..g.joints.len()).filter(|&k| { let j = &g.joints[k]; [j.a, j.b].iter().any(|&i| g.parts[i].role == Role::Jam) }).collect();
+    for k in jams {
+        if !g.joints[k].alive { continue; }
+        // a place from which the blade does not run on through the tube
+        let spare = |g: &Game| !g.marked.iter().any(|&m| [g.joints[m].a, g.joints[m].b].iter().any(|&i| g.parts[i].role == Role::GuideTube));
+        let ok = (5..45).any(|seed| [false, true].into_iter().any(|t| {
+            let Some(e) = vantage(g, g.jpos(k), Hit::Joint(k), seed) else { return false };
+            (g.eye, g.vel, g.turned) = (e, ZERO, t);
+            for _ in 0..4 { let t = g.jpos(k); (g.eye, g.vel) = (e, ZERO); aim_at(g, t); g.step(); }
+            spare(g)
+        }));
+        assert!(ok, "cannot reach a jam without cutting the tube");
+        g.input.laser = true;
+        for _ in 0..200 { if !g.joints[k].alive { break; } let t = g.jpos(k); aim_at(g, t); g.step(); }
+        g.input.laser = false;
+        assert!(!g.joints[k].alive, "a jam would not cut");
+    }
+    calm(g);
+    for _ in 0..2 { if g.rad.home { break; } for i in roles(g, Role::WindIn) { use_part(g, i); } assert!(wait(g, 30.0, |g| g.rad.goal.is_none()), "the source never arrived"); calm(g); }
+    assert!(g.rad.home, "the source is not home");
+}
 /// Follow the safe procedure for everything the ship carries.
 pub fn make_safe(g: &mut Game) {
+    home_source(g);
     for i in roles(g, Role::FuelValve) { use_part(g, i); }
     for i in roles(g, Role::Purge) { use_part(g, i); assert!(wait(g, 5.0, |g| g.purge <= 0.0), "purge never ended"); }
     for i in roles(g, Role::Breaker) { use_part(g, i); }

@@ -8,8 +8,12 @@ use std::f32::consts::FRAC_PI_2;
 pub const YAW: f32 = 0.2094;
 /// Where the source is stuck, on the boom before it is turned.
 pub const STUCK: V3 = v(0.5, -0.7, -3.2);
-/// The way the source runs home: out of the shoe, through the gate, down the right arm and into the pot.
-pub const PATH: [V3; 4] = [v(-0.6, -0.7, -3.2), v(2.1, -0.7, -3.2), v(5.43, -2.4077, -3.2), v(5.85, -2.623, -3.2)];
+/// Where the tube meets the pot, and the middle of the pot, on the boom before it is turned.
+const PORT: [V3; 2] = [v(5.43, -2.4077, -3.2), v(5.85, -2.623, -3.2)];
+/// The way the source runs home: through the gate, down the right arm and into the pot. Turned with the boom.
+static PATH: [V3; 4] = [v(-0.17624, -0.7, -3.23406), v(1.38881, -0.7, -3.56672), v(4.64606, -2.4077, -4.25906), v(5.05689, -2.623, -4.34639)];
+/// The cable only pulls, so the crank winds the source one way: home.
+pub static ROUTE: crate::rays::Route = crate::rays::Route { path: &PATH, stops: &[0, 3], port: 2, inside: 0.0, jams: &[(99.0, "Stuck. The fallen stay is holding the tube gate shut.")] };
 /// A point on the boom, turned with it.
 pub fn boom(p: V3) -> V3 { Q::axis(Y, YAW).rot(p) }
 
@@ -22,6 +26,8 @@ fn turn(b: &mut Builder, from: (usize, usize), q: Q) {
 fn arm(s: f32, t: f32, h: f32, z: f32) -> V3 { v(s * (2.0 + 3.9 * t + 0.4563 * h), -1.2 - 2.0 * t + 0.8898 * h, z) }
 /// Local x runs outwards or inwards along the arm, y stands off it.
 fn lean(s: f32) -> Q { Q::axes(v(0.8898, -0.4563 * s, 0.0), v(0.4563 * s, 0.8898, 0.0), Z) }
+/// Lead weighs more than its size suggests.
+fn heavy(b: &mut Builder, i: usize) { b.parts[i].style = Style::Lead; b.parts[i].mass *= 2.5; }
 fn boxes(l: &[(V3, V3)], m: V3) -> Vec<Prim> { l.iter().map(|(p, h)| Prim::new(Form::Box, *h).at(*p - m, QI)).collect() }
 
 pub fn build(mut b: Builder) -> Ship {
@@ -37,7 +43,7 @@ pub fn build(mut b: Builder) -> Ship {
     let floor = b.bulkhead("Cabin floor", st[0], &o, 0.02, 0.16, slate, None);
     let sill = b.ring(st[1], &o, 0.15, steel);
     b.parts[sill].name = "Sill ring";
-    let hatchway = (0.0f32, 0.48f32, -1.43f32, -0.47f32);
+    let hatchway = (0.0f32, 0.58f32, -1.58f32, -0.42f32);
     let roof = b.bulkhead("Cabin roof", st[2], &o, 0.02, 0.16, chalk, Some(hatchway));
     let named = |label, name, t| Some(Skin { label, ..skin(name, t).unwrap() });
     // facets run clockwise from the front right: 1 is the right side, 3 the back, 5 the left side, 7 the front
@@ -74,7 +80,8 @@ pub fn build(mut b: Builder) -> Ship {
         let k = low(*f);
         let (n, x) = { let q = b.parts[k].rot; (q.rot(Y), q.rot(X)) };
         let c0 = v(n.x * 1.985, -0.375, n.z * 1.985);
-        let s = b.part("Lead slab", Style::Wing, Bay::Press, Mat::Dark, lead, vec![Prim::new(Form::Box, v(0.8, 0.08, 0.475))], c0, Q::axes(x, n, x.cross(n)));
+        let s = b.part("Lead slab", Style::Lead, Bay::Press, Mat::Dark, lead, vec![Prim::new(Form::Box, v(0.8, 0.08, 0.475))], c0, Q::axes(x, n, x.cross(n)));
+        heavy(&mut b, s);
         b.label(s, ["1 OF 3", "2 OF 3", "3 OF 3"][i]);
         for e in [-0.5f32, 0.5] { b.join_as(s, k, c0 + x * e + n * 0.3 - Y * 0.7, Kind::Bracket, Line::None); }
     }
@@ -145,6 +152,8 @@ pub fn build(mut b: Builder) -> Ship {
                 let stay = b.part("Fallen stay", Style::Beam, Bay::Workshop, Mat::Steel, brass, boxes(&[
                     (v(1.3, -0.35, -3.1), v(0.66, 0.05, 0.06)), (v(0.8, -0.3, -3.1), v(0.24, 0.05, 0.16)), (v(0.62, -0.24, -3.1), v(0.04, 0.09, 0.05)), (v(0.98, -0.24, -3.1), v(0.04, 0.09, 0.05))], m), m, QI);
                 b.join(stay, sp, v(1.8, 0.1, -2.9));
+                b.role(stay, Role::Jam);
+                b.parts[stay].param[0] = 0.3;
                 fallen(&mut b, stay, span[0]);
             } else {
                 let a = v(s * 1.8, -0.5, z.signum() * 3.0);
@@ -161,11 +170,13 @@ pub fn build(mut b: Builder) -> Ship {
     let m = v(-0.6, -0.72, -3.23);
     let shoe = b.part("Source shoe", Style::Crate, Bay::Press, Mat::Dark, lead, boxes(&[
         (v(-0.6, -0.5, -3.23), v(0.32, 0.06, 0.32)), (v(-0.6, -0.77, -3.5), v(0.32, 0.21, 0.05)), (v(-0.6, -0.77, -2.96), v(0.32, 0.21, 0.05)), (v(-0.87, -0.77, -3.23), v(0.05, 0.21, 0.22))], m), m, QI);
+    heavy(&mut b, shoe);
     b.label(shoe, "SHOE");
     b.join(shoe, span[0], v(-0.9, -0.5, -2.6));
     b.join(shoe, span[0], v(-0.35, -0.5, -2.6));
     let t1 = b.run("Source tube", Role::Plain, &[v(-0.45, -0.7, -3.2), v(2.06, -0.7, -3.2)], 0.06, brass);
     let t2 = b.run("Source tube", Role::Plain, &[v(2.13, -0.715, -3.2), v(5.36, -2.372, -3.2)], 0.06, brass);
+    for t in [t1, t2] { b.role(t, Role::GuideTube); }
     b.join_as(t1, shoe, v(-0.3, -0.2, -3.3), Kind::Collar, Line::None);
     b.join_as(t2, t1, v(2.1, -0.3, -3.4), Kind::Collar, Line::None);
     let gate = b.parts.iter().position(|p| p.name == "Tube gate").unwrap();
@@ -178,13 +189,27 @@ pub fn build(mut b: Builder) -> Ship {
         b.join(i, k, c0 + n * 0.5 + Z * 0.45);
         b.join(i, t, c0 + n * 0.1 - Z * 0.5 + q.rot(X) * 0.2);
     }
-    let along = (PATH[3] - PATH[2]).norm();
-    let pot = b.rod("Source pot", Style::Pod, Bay::Vault, Mat::Paint, ox, PATH[2] - along * 0.05, PATH[3] + along * 0.42, 0.36, 0.36);
+    // the pot is a shell: eight staves and two ends, with the source at rest in the middle
+    let along = (PORT[1] - PORT[0]).norm();
+    let (a, e) = (PORT[0] - along * 0.05, PORT[1] + along * 0.42);
+    let (r, l) = (0.36f32, (e - a).len() * 0.5);
+    let mut shell = vec![];
+    for z in [-1.0f32, 1.0] { shell.push(Prim::new(Form::Cone(r, r), v(r, r, 0.1)).at(Z * (z * (l - 0.1)), QI)); }
+    for i in 0..8 { let q = Q::axis(Z, i as f32 * FRAC_PI_2 * 0.5); shell.push(Prim::new(Form::Box, v(0.1, 0.14, l - 0.2)).at(q.rot(X * (r - 0.1)), q)); }
+    let pot = b.part("Source pot", Style::Flask, Bay::Vault, Mat::Paint, ox, shell, (a + e) * 0.5, Q::frame(along, Y));
+    b.parts[pot].param = [r, l, 0.0, 0.0];
+    b.parts[pot].mass *= 3.0;
+    b.parts[pot].value *= 3.0;
+    b.role(pot, Role::Flask);
     b.label(pot, "ATTESBY");
-    b.join_as(pot, t2, PATH[2] + v(0.2, 0.6, -0.3), Kind::Collar, Line::None);
+    let plug = b.rod("Pot plug", Style::Lead, Bay::Vault, Mat::Paint, c(0xa8321f), e + along * 0.01, e + along * 0.13, 0.22, 0.22);
+    b.role(plug, Role::Plug);
+    b.join(plug, pot, e + v(0.3, 0.6, 0.0));
+    b.join_as(pot, t2, PORT[0] + v(0.2, 0.6, -0.3), Kind::Collar, Line::None);
     b.join(pot, arms[0], v(5.6, -1.9, -2.6));
     b.join(pot, arms[0], v(5.5, -3.4, -2.8));
     let ballast = b.part("Boom weight", Style::Crate, Bay::Press, Mat::Dark, lead, vec![Prim::new(Form::Box, v(0.42, 0.34, 0.3))], arm(-1.0, 0.82, 0.0, -3.22), lean(-1.0));
+    heavy(&mut b, ballast);
     b.label(ballast, "BALANCE");
     b.join(ballast, arms[2], arm(-1.0, 0.75, 0.6, -2.9));
     b.join(ballast, arms[2], arm(-1.0, 0.9, -0.6, -2.9));
@@ -243,6 +268,7 @@ pub fn build(mut b: Builder) -> Ship {
         for (y, zz) in [(0.54f32, z - 0.38), (1.3, z + 0.35)] {
             let i = b.crate_("Plate box", ox, v(x * 1.14, y, zz), v(0.25, 0.29, 0.38));
             b.label(i, "PLATES");
+            b.role(i, Role::Film);
             b.join_as(i, r, v(x * 0.5, y - 0.2, zz), Kind::Latch, Line::None);
         }
     }
@@ -305,8 +331,10 @@ pub fn build(mut b: Builder) -> Ship {
     let desk = b.bx("Crank desk", Style::Console, Bay::Workshop, Mat::Dark, green, v(0.0, -0.74, -1.24), v(0.62, 0.62, 0.26));
     b.join(desk, floor, v(-0.4, -1.2, -0.7));
     b.join(desk, low(7), v(0.75, -0.6, -1.4));
+    b.role(desk, Role::Winder);
     let crank = b.rod("Source crank", Style::Valve, Bay::Workshop, Mat::Paint, brass, v(0.3, -0.48, -0.97), v(0.3, -0.48, -0.78), 0.24, 0.24);
     b.join_as(crank, desk, v(0.3, 0.0, -0.8), Kind::Plug, Line::None);
+    b.role(crank, Role::WindIn);
     let seat = b.bx("Seat", Style::Seat, Bay::Workshop, Mat::Rubber, line, v(-0.2, -0.98, 0.0), v(0.3, 0.42, 0.3));
     b.join(seat, floor, v(0.3, -1.2, 0.1));
     let bunk = b.bx("Bunk", Style::Bunk, Bay::Workshop, Mat::Dark, green, v(-1.36, -0.95, 0.0), v(0.34, 0.3, 0.72));
@@ -324,7 +352,7 @@ pub fn build(mut b: Builder) -> Ship {
     b.finish(WHICH, v(5.5, 2.2, 13.0))
 }
 /// Where this ship stands in the list.
-pub const WHICH: usize = 5;
+pub const WHICH: usize = 6;
 
 /// The gate on the tube, held shut by the fork that fell on it.
 fn fallen(b: &mut Builder, stay: usize, truss: usize) {
@@ -334,4 +362,12 @@ fn fallen(b: &mut Builder, stay: usize, truss: usize) {
     b.label(g, "GATE");
     b.join(g, truss, v(0.8, -0.55, -2.7));
     for x in [0.62f32, 0.98] { b.join(stay, g, v(x, 0.4, -3.1)); }
+    // a steel guard round the gate, open only towards the cabin so the crew can reach it from the window
+    let m = v(0.8, -0.35, -3.3);
+    let k = b.part("Gate guard", Style::Holder, Bay::Press, Mat::Paint, c(0xd9d3c4), boxes(&[
+        (v(0.9, -0.44, -3.66), v(0.66, 0.5, 0.025)), (v(0.9, 0.045, -3.09), v(0.66, 0.02, 0.6)),
+        (v(0.265, -0.29, -2.99), v(0.025, 0.32, 0.7)), (v(1.535, -0.13, -2.99), v(0.025, 0.16, 0.7)), (v(1.535, -0.51, -3.32), v(0.025, 0.12, 0.33)), (v(1.535, -0.4, -2.65), v(0.025, 0.21, 0.34)), (v(0.265, -0.87, -3.42), v(0.025, 0.08, 0.24)), (v(0.8, -0.93, -3.35), v(0.56, 0.02, 0.3))], m), m, QI);
+    b.label(k, "KEEP CLEAR");
+    b.join(k, truss, v(0.55, -0.9, -3.05));
+    b.join(k, truss, v(1.05, -0.9, -3.05));
 }

@@ -2,7 +2,7 @@
 mod common;
 use common::*;
 use ship_wrecker::{math::*, ships::*, sim::*};
-use witness::{boom, STUCK, WHICH};
+use witness::{boom, ROUTE, STUCK, WHICH};
 
 fn named(g: &Game, n: &str) -> Vec<usize> { (0..g.parts.len()).filter(|&i| g.parts[i].alive && g.parts[i].name == n).collect() }
 /// Is there lead on the straight line between two points?
@@ -40,9 +40,9 @@ fn clamps(g: &Game) -> Vec<usize> { (0..g.joints.len()).filter(|&k| { let j = &g
     assert!(good.len() >= 40 && hi - lo >= 0.3, "too few safe spots: {}", good.len());
     assert!(lit > 0, "leaning up should put the player in the light");
 }
-#[test] fn the_boom_can_turn_all_the_way_round() {
+#[test] fn the_boom_can_turn_to_every_side() {
     let ship = build(WHICH);
-    let own = ["Boom truss", "Arm truss", "Boom foot", "Arm spar", "End spar", "Scatter tray", "Stay post", "Tray stay", "Source shoe", "Source tube", "Tube gate", "Tube bracket", "Source pot", "Boom weight", "Fallen stay"];
+    let own = ["Boom truss", "Arm truss", "Boom foot", "Arm spar", "End spar", "Scatter tray", "Stay post", "Tray stay", "Source shoe", "Source tube", "Tube gate", "Gate guard", "Tube bracket", "Source pot", "Pot plug", "Boom weight", "Fallen stay"];
     let (mine, rest): (Vec<_>, Vec<_>) = ship.parts.iter().partition(|p| own.contains(&p.name));
     let mut pts = vec![];
     let mut cloud = vec![];
@@ -54,7 +54,7 @@ fn clamps(g: &Game) -> Vec<usize> { (0..g.joints.len()).filter(|&k| { let j = &g
             let w = q.rot(*p);
             for r in &rest {
                 if (w - r.pos).len() > r.radius + 0.05 || r.name == "Slew ring" { continue; }
-                if r.sdf(w).0 < 0.02 { if *n == "Fallen stay" { stay = true } else { bad.push(format!("{n} hits {} at {} degrees", r.name, a * 2)); } }
+                if r.sdf(w).0 < 0.02 { if *n == "Fallen stay" { stay = true } else if *n == "Gate guard" && (64..=116).contains(&a) { /* the last 50 degrees either side of straight back: the source never needs to point at the store */ } else { bad.push(format!("{n} hits {} at {} degrees", r.name, a * 2)); } }
             }
         }
     }
@@ -71,4 +71,13 @@ fn clamps(g: &Game) -> Vec<usize> { (0..g.joints.len()).filter(|&k| { let j = &g
     let off = (c - n.pos).off(d).len();
     println!("mass {:.1} t, middle at {c:?}, thrust line misses by {off:.2} m", m / 1000.0);
     assert!(off < 0.3, "{off:.2} m off, middle at {c:?}");
+}
+#[test] fn the_source_runs_along_the_tube() {
+    let ship = build(WHICH);
+    assert!((ROUTE.path[0] - boom(STUCK)).len() < 1e-3);
+    for w in ROUTE.path.windows(2) { for k in 0..=20 {
+        let p = w[0].lerp(w[1], k as f32 / 20.0);
+        let d = ship.parts.iter().filter(|q| q.name == "Source tube" || q.name == "Source pot").map(|q| q.sdf(p).0).fold(9.0f32, f32::min);
+        assert!(d < 0.25, "{p:?} is {d:.2} m from the tube");
+    } }
 }

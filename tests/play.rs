@@ -12,7 +12,7 @@ fn spot(c: Cell) -> V3 { v(c.0 as f32 * CELL, c.1 as f32 * CELL, c.2 as f32 * CE
 
 struct Bot { g: Game, secs: f32, skip: HashMap<usize, u32>, rng: Rng, why: Vec<String> }
 impl Bot {
-    fn new(s: usize) -> Bot { let mut g = Game::new(); g.save.ext.open = 62; g.save.up = [s.min(4) as u8; 6]; g.start(s); Bot { g, secs: 0.0, skip: HashMap::new(), rng: Rng(std::env::var("SEED").ok().and_then(|s| s.parse().ok()).unwrap_or(99)), why: vec![] } }
+    fn new(s: usize) -> Bot { let mut g = Game::new(); g.save.ext.open = 126; g.save.up = [s.min(4) as u8; 6]; g.start(s); Bot { g, secs: 0.0, skip: HashMap::new(), rng: Rng(std::env::var("SEED").ok().and_then(|s| s.parse().ok()).unwrap_or(99)), why: vec![] } }
     fn over(&self) -> bool { self.g.phase != Phase::Play }
     fn step(&mut self) { self.g.step(); self.secs += DT; self.g.ev.clear(); for (m, k) in std::mem::take(&mut self.g.msgs) { if k == 2 { self.why.push(format!("{:.0}s {m}", self.secs)); } } }
     fn tap(&mut self, k: u32) { self.g.key(k, true); self.step(); self.g.key(k, false); }
@@ -138,6 +138,8 @@ impl Bot {
         found.into_iter().take(3).find(|e| self.path(*e).is_some())
     }
     fn look_at(&mut self, stay: V3, t: impl Fn(&Game) -> V3) { for _ in 0..80 { let p = t(&self.g); self.hold(stay); let on = self.turn(p); self.step(); if on || self.over() { break; } } }
+    /// The long way round to the inside of the hull, or back out, by way of the open space behind the stern door.
+    fn travel(&mut self, to: V3) -> bool { self.path(to).is_some() && self.go(to) || self.go(v(0.0, 3.5, 21.0)) && self.go(v(0.0, 0.0, 19.6)) && self.go(to) }
     fn switch(&mut self, i: usize) -> bool {
         let t = self.g.world(i, self.g.parts[i].prims[0].pos);
         let Some(e) = self.stand(t, |_, a| a.hit == Hit::Part(i), 1.2, 4.5) else { return false };
@@ -148,8 +150,85 @@ impl Bot {
     }
     fn rest(&mut self, secs: f32) { let e = self.g.eye; for _ in 0..(secs * 60.0) as i32 { self.hold(e); self.step(); if self.over() { return; } } }
     fn all(&self, r: Role) -> Vec<usize> { (0..self.g.parts.len()).filter(|&i| self.g.parts[i].alive && self.g.parts[i].role == r).collect() }
+    /// Honest Shadow: get the source home. Stand where the least light falls, put it in the whole cup before opening the wall.
+    fn home_source(&mut self) {
+        // on the small inspector the blade can run on through the tube. None: it does whichever way it is held. Some(true): turn it
+        let tube = |b: &Bot, e: V3, t: V3| {
+            if b.g.which != witness::WHICH { return Some(false); }
+            let d = (t - e).norm();
+            let r = d.cross(Y).norm();
+            let hits = |side: V3| (-40..=40).any(|n| matches!(b.g.cast(e, (d * (t - e).len() + side * (n as f32 * 0.03)).norm(), LASER_RANGE, false).hit, Hit::Joint(j) if [b.g.joints[j].a, b.g.joints[j].b].iter().any(|&i| matches!(b.g.parts[i].role, Role::GuideTube | Role::Flask))));
+            let (flat, tall) = (!hits(r), !hits(r.cross(d)));
+            let now = b.g.turned;
+            if flat { Some(now) } else if tall { Some(!now) } else { None }
+        };
+        let shield = |b: &mut Bot, part: usize| {
+            for _ in 0..12 {
+                let Some(k) = (0..b.g.joints.len()).find(|&k| b.g.joints[k].alive && [b.g.joints[k].a, b.g.joints[k].b].contains(&part)) else { break };
+                let t = b.g.jpos(k);
+                let mut best: Option<(f32, V3)> = None;
+                for _ in 0..1500 {
+                    let d = b.rng.dir();
+                    let e = t + d * b.rng.r(1.5, 9.0);
+                    if b.g.cast(e, -d, 20.0, false).hit != Hit::Joint(k) || sdf_fixed(&b.g, e) < 0.6 { continue; }
+                    let cost = b.g.dose_at(e, usize::MAX) * 5.0 + (e - b.g.eye).len() * 0.002;
+                    if tube(b, e, t).is_none() { continue; }
+                    if best.is_none_or(|x| cost < x.0) { best = Some((cost, e)); }
+                }
+                let Some((_, e)) = best else { b.why.push("no place to cut a jam from".into()); return };
+                if !(if b.g.which == witness::WHICH { b.go(e) } else { b.travel(e) }) { continue; }
+                b.look_at(e, |g| g.jpos(k));
+                if tube(b, b.g.eye, t) == Some(true) { b.tap(14); }
+                for _ in 0..90 { if !b.g.joints[k].alive || b.over() { break; } let t = b.g.jpos(k); b.hold(e); b.turn(t); b.g.key(7, true); b.step(); b.g.key(7, false); }
+            }
+        };
+        if self.g.which == witness::WHICH {
+            // small enough to do in one go: let the air out, free the stay from the cover of the cabin or a long way off, then crank
+            for i in self.all(Role::AirValve) { for _ in 0..4 { if self.switch(i) { break; } } }
+            for _ in 0..40 { if self.g.rooms.iter().all(|r| r.p < 0.03) { break; } self.rest(0.5); }
+            // the front window comes out from inside, behind the lead, and goes to its bay; then the stay's clamps show over the sill
+            let win = (0..self.g.parts.len()).filter(|&i| self.g.parts[i].name == "Cabin window").min_by(|&a, &b| self.g.ppos(a).z.total_cmp(&self.g.ppos(b).z)).unwrap();
+            shield(self, win);
+            self.why.push(format!("{:.0}s window out, dose {:.0}%", self.secs, self.g.rad.dose * 100.0));
+            for _ in 0..3 { if self.send() { for _ in 0..24 { if !self.g.parts[win].alive || self.over() { break; } self.rest(0.25); } } if !self.g.parts[win].alive || self.over() { break; } }
+            self.why.push(format!("{:.0}s window gone {}, dose {:.0}%", self.secs, !self.g.parts[win].alive, self.g.rad.dose * 100.0));
+            for i in self.all(Role::Jam) { shield(self, i); }
+            self.why.push(format!("{:.0}s stay clear: {}, dose {:.0}%", self.secs, self.all(Role::Jam).iter().all(|&i| self.g.loose(i)), self.g.rad.dose * 100.0));
+            for _ in 0..6 {
+                let Some(i) = self.all(Role::WindIn).first().copied() else { break };
+                let t = self.g.ppos(i);
+                if self.g.rad.home || self.over() { break; }
+                let Some(e) = self.stand(t, |_, a| a.hit == Hit::Part(i), 1.0, 2.4) else { self.why.push("cannot see the crank".into()); continue };
+                if !self.go(e) { self.why.push(format!("cannot get to the crank from {:?}", self.g.eye)); continue; }
+                self.look_at(e, |g| g.ppos(i));
+                if self.g.usable().is_some_and(|u| u.0 == i) { self.tap(13); }
+                for _ in 0..80 { if self.g.rad.goal.is_none() || self.over() { break; } self.rest(0.25); }
+            }
+            self.why.push(format!("{:.0}s source home: {}, dose {:.0}%", self.secs, self.g.rad.home, self.g.rad.dose * 100.0));
+            return;
+        }
+        let mut jams = self.all(Role::Jam);
+        jams.sort_by(|&a, &b| self.g.parts[a].param[0].total_cmp(&self.g.parts[b].param[0]));
+        for (n, jam) in jams.into_iter().enumerate() {
+            shield(self, jam);
+            if self.over() { return; }
+            for i in self.all(Role::WindIn) {
+                if !(0..4).any(|n| { if n > 0 { self.travel(v(0.2, 0.3, 5.4)); } self.switch(i) }) { self.why.push(format!("could not reach the handle from {:?}", self.g.eye)); }
+                for _ in 0..80 { if self.g.rad.goal.is_none() || self.over() { break; } self.rest(0.25); }
+            }
+            self.why.push(format!("{:.0}s jam {n} clear, dose {:.0}%, home {}", self.secs, self.g.rad.dose * 100.0, self.g.rad.home));
+        }
+    }
     fn make_safe(&mut self) {
+        let rad = self.g.rad.part.is_some();
+        if rad {
+            // both jaw lines run beside the work, so they are emptied first; everything needed is behind the wall
+            for (r, wait) in [(Role::FuelValve, 0.2), (Role::Purge, 4.0)] { for i in self.all(r) { for _ in 0..4 { if self.switch(i) { break; } } self.rest(wait); } }
+            self.home_source();
+            if self.over() { return; }
+        }
         for (r, wait) in [(Role::FuelValve, 0.2), (Role::Purge, 4.0), (Role::Breaker, DRAIN + 1.0), (Role::Feed, 0.2), (Role::AirValve, 0.2), (Role::Coolant, 13.0)] {
+            if rad && (matches!(r, Role::FuelValve | Role::Purge) || r == Role::AirValve && self.g.which == witness::WHICH) { continue; }
             for i in self.all(r) { let mut ok = false; for _ in 0..4 { if self.switch(i) { ok = true; break; } } if !ok { self.why.push(format!("could not reach {}", self.g.parts[i].name)); } self.rest(wait); if self.over() { return; } }
         }
         for _ in 0..40 { if self.g.rooms.iter().all(|r| r.p < 0.03) { break; } self.rest(0.5); }
@@ -200,7 +279,9 @@ impl Bot {
         let ember = |g: &Game, k: usize| [g.joints[k].a, g.joints[k].b].iter().any(|&i| g.parts[i].role == Role::Ember);
         let holds = |g: &Game, k: usize| { let cradle = |i: usize| g.joints.iter().any(|j| j.alive && (j.a == i && g.parts[j.b].role == Role::Ember || j.b == i && g.parts[j.a].role == Role::Ember)); cradle(g.joints[k].a) || cradle(g.joints[k].b) };
         let pump = |g: &Game, k: usize| [g.joints[k].a, g.joints[k].b].iter().any(|&i| g.parts[i].role == Role::Coolant) && g.parts.iter().any(|p| p.alive && p.role == Role::Ember);
-        let mut list: Vec<(f32, usize)> = (0..self.g.joints.len()).filter(|&k| self.g.joints[k].alive).map(|k| ((self.g.jpos(k) - e).len() + 40.0 * *self.skip.get(&k).unwrap_or(&0) as f32 + if ember(&self.g, k) { 500.0 } else if pump(&self.g, k) || holds(&self.g, k) { 900.0 } else { 0.0 }, k)).collect();
+        // the flask keeps its plug: cut the plug from the cradle instead
+        let plug = |g: &Game, k: usize| { let r = |i: usize| g.parts[i].role; matches!((r(g.joints[k].a), r(g.joints[k].b)), (Role::Plug, Role::Flask) | (Role::Flask, Role::Plug)) };
+        let mut list: Vec<(f32, usize)> = (0..self.g.joints.len()).filter(|&k| self.g.joints[k].alive && !plug(&self.g, k)).map(|k| ((self.g.jpos(k) - e).len() + 40.0 * *self.skip.get(&k).unwrap_or(&0) as f32 + if ember(&self.g, k) { 500.0 } else if pump(&self.g, k) || holds(&self.g, k) { 900.0 } else { 0.0 }, k)).collect();
         list.sort_by(|a, b| a.0.total_cmp(&b.0));
         for (_, k) in list.into_iter().take(6) {
             // cool it again right before letting it go
@@ -249,3 +330,5 @@ fn finish(s: usize) {
 #[test] fn plays_the_tin_orchard() { finish(2) }
 #[test] fn plays_the_quiet_thunder() { finish(3) }
 #[test] fn plays_the_winter_assembly() { finish(4) }
+#[test] fn plays_the_honest_shadow() { finish(5) }
+#[test] fn plays_the_sober_witness() { finish(6) }

@@ -2,7 +2,7 @@
 // marks its owner leaves. Also browns the paint and glass that the source could see for years.
 import { M, F, rng, mix, vadd, vsub, vmul, unit, len, dot, qrot, qlook, qaxis } from './geo.js';
 /** Its place in the ship list, the same as WHICH in src/ships/witness.rs. */
-export const WITNESS = 5;
+export const WITNESS = 6;
 const srgb = h => [16, 8, 0].map(s => ((h >> s & 255) / 255) ** 2.2), shade = (c, k) => c.map(x => Math.min(1, x * k));
 const K = { ox: srgb(0x6e2323), chalk: srgb(0xc9c6ba), ink: srgb(0x24262a), lead: srgb(0x6c7178), brass: srgb(0x9a7b3c), steel: srgb(0x9aa0a6), dark: srgb(0x3a3d42), black: srgb(0x151618), green: srgb(0x8fa793), yellow: srgb(0xc98f1e), copper: srgb(0xa8623c), silver: srgb(0xb9bdc2), mint: [.35, 1, .72] };
 const X = [1, 0, 0], Y = [0, 1, 0], Z = [0, 0, 1], NX = [-1, 0, 0], NY = [0, -1, 0], NZ = [0, 0, -1];
@@ -60,9 +60,10 @@ const own = {
   'Tray stay'(g, p) { each(g, p, q => { const r = q.e[0], L = q.h[2]; g.set(M.STEEL, K.brass, .6).cyl(r * .72, -L + .1, L - .1, 14, .004); for (const z of [-.3, .3]) g.lathe([[r * .72, z - .03], [r, z - .026], [r, z + .026], [r * .72, z + .03]], 14, { crease: 2 }); g.set(M.STEEL, K.dark, .7); for (const s of [-1, 1]) for (const y of [-1, 1]) g.span([-.03, y * .035 - .01, s > 0 ? L - .16 : -L], [.03, y * .035 + .01, s > 0 ? L : -L + .16], .004) }) },
   'Tube bracket'(g, p) { each(g, p, (q, i) => { g.set(M.STEEL, K.dark, .7, F.RIVET); if (i) return g.box(q.h, .008); g.box([q.h[0], q.h[1], q.h[2]], .008) }) },
   'Source pot'(g, p, ctx) {
-    const q = P(p.prims[0]), r = q.e[0], L = q.h[2]; g.set(M.PAINT, K.ox, .5, F.LINES).lathe([[0, L], [r * .7, L], [r * .92, L - .07], [r * .92, -L + .1], [r * .8, -L], [.11, -L]], 32); g.set(M.HOLE, K.black, .5, 0, .1).lathe([[.11, -L], [.09, -L + .3], [0, -L + .3]], 18, { inside: true }); g.set(M.STEEL, K.silver, .8).lathe([[.11, -L + .01], [.11, -L - .012], [.17, -L - .012], [.17, -L + .01]], 24, { crease: 2 });
+    const [r, L] = p.param; g.set(M.PAINT, K.ox, .5, F.LINES).lathe([[0, L], [r * .7, L], [r * .92, L - .07], [r * .92, -L + .1], [r * .8, -L], [.11, -L]], 32); g.set(M.HOLE, K.black, .5, 0, .1).lathe([[.11, -L], [.09, -L + .3], [0, -L + .3]], 18, { inside: true }); g.set(M.STEEL, K.silver, .8).lathe([[.11, -L + .01], [.11, -L - .012], [.17, -L - .012], [.17, -L + .01]], 24, { crease: 2 });
     g.set(M.PAINT, shade(K.ox, .8), .6); for (const z of [-L * .62, -L * .45, L * .5, L * .67]) g.lathe([[r * .9, z - .02], [r, z - .016], [r, z + .016], [r * .9, z + .02]], 32, { crease: 2 }); g.set(M.HAZARD, K.yellow, .6).lathe([[r * .921, L * .74], [r * .935, L * .75], [r * .935, L * .84], [r * .921, L * .85]], 32);
     g.detail(() => { for (let i = 0; i < 3; i++) { const a = i * 2.094 + .5, n = [Math.cos(a), Math.sin(a), 0], at = z => [n[0] * r * .925, n[1] * r * .925, z], t = [-n[1], n[0], 0]; g.mark(ctx.st.map.trefoil, at(-.05), t, n, .3, K.yellow); g.mark(ctx.st.text('ATTESBY SURETY', 36), at(L * .32), t, n, .06, K.chalk); g.mark(ctx.st.text('KEEP SHUT', 36), at(-L * .3), t, n, .055, K.chalk) } g.set(M.STEEL, K.steel, .8); for (const s of [-1, 1]) g.tube([[s * .12, 0, L], [s * .12, 0, L + .05], [s * .12, .16, L + .05], [s * .12, .16, L]], .014, 6, .03); for (let i = 0; i < 10; i++) { const a = i * .6283; g.bolt([Math.cos(a) * r * .6, Math.sin(a) * r * .6, L], Z, .018) } }); seal(g, [0, r * .95, L * .62], Y, 1.2) },
+  'Pot plug'(g, p, ctx) { const q = P(p.prims[0]), r = q.e[0], L = q.h[2]; g.set(M.PAINT, p.tint, .6).cyl(r, -L, L * .6, 28, .02); g.set(M.STEEL, K.dark, .7).cyl(r * .45, L * .6, L, 6, .008); g.detail(() => { for (let i = 0; i < 6; i++) { const a = i * 1.0472; g.set(M.STEEL, K.steel, .8).bolt([Math.cos(a) * r * .76, Math.sin(a) * r * .76, L * .6], Z, .016) } }) },
   'Boom weight'(g, p, ctx) { const h = p.half; g.set(M.PAINT, K.lead, .4, 0); const n = 5; for (let i = 0; i < n; i++) g.span([-h[0] + i * h[0] * 2 / n + .008, -h[1], -h[2]], [-h[0] + (i + 1) * h[0] * 2 / n - .008, h[1] - .02, h[2]], .018); g.set(M.STEEL, K.dark, .7, F.RIVET); for (const z of [-.55, .55]) g.span([-h[0] - .004, -h[1] - .004, z * h[2] - .035], [h[0] + .004, h[1], z * h[2] + .035], .006); g.detail(() => { for (const s of [-1, 1]) g.mark(ctx.st.text('BALANCE', 36), [0, 0, s * h[2]], [s, 0, 0], [0, 0, s], .12, K.ink) }) },
   'Counter wheel'(g, p, ctx) {
     const q = P(p.prims[0]), r = q.e[0], L = q.h[2]; g.set(M.STEEL, K.steel, .35, F.LINES).lathe([[r * .84, -L * .7], [r * .98, -L * .7], [r, -L * .5], [r, L * .5], [r * .98, L * .7], [r * .84, L * .7], [r * .84, -L * .7]], 48); g.set(M.PAINT, K.ox, .5); for (let i = 0; i < 6; i++) g.with([0, 0, 0], qaxis(Z, i * 1.0472), () => g.solid((x, y, z) => [x < 0 ? r * .1 : r * .86, y * (x < 0 ? .07 : .04), z * L * .4], .008));
@@ -82,6 +83,7 @@ const own = {
   'Dose locker'(g, p, ctx, make) { make.Locker(g, p, ctx); const h = p.half, s = -Math.sign(p.pos[0]); g.detail(() => g.mark(ctx.st.map.trefoil, [s * (h[0] + .021), -h[1] * .4, 0], [0, 0, -s], [s, 0, 0], .16, K.ink)); seal(g, [s * (h[0] + .02), .06, h[2] * .1], [s, 0, 0]) },
   'Bulkhead'(g, p, ctx, make) { make.Bulkhead(g, { ...p, name: { 'Cabin floor': 'AS-114', 'Store end': 'ATTESBY SURETY' }[p.name] || p.name }, ctx) },
 };
+own['Empty flask'] = own['Source pot']; own['Fogged film'] = own['Plate box'];
 own['Cabin floor'] = own['Store end'] = own.Bulkhead;
 
 /** Skins: ruled lines outside, a dated stamp, and the owner's lining inside. */

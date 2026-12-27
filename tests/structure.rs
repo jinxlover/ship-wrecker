@@ -55,6 +55,7 @@ fn every_seam_can_be_cut(s: usize) {
         let (n, mut secs) = (g.joints.len(), 0.0);
         loop {
             g.core = 0.0;
+            g.rad.dose = 0.0;
             let left: Vec<usize> = (0..n).filter(|&k| g.joints[k].alive).collect();
             if left.is_empty() { break; }
             let Some((k, e)) = left.iter().find_map(|&k| vantage(&g, g.jpos(k), Hit::Joint(k), 77 + k as u32).map(|e| (k, e))) else {
@@ -78,4 +79,5 @@ fn every_seam_can_be_cut(s: usize) {
 #[test] fn seams_of_the_tin_orchard() { every_seam_can_be_cut(2) }
 #[test] fn seams_of_the_quiet_thunder() { every_seam_can_be_cut(3) }
 #[test] fn seams_of_the_winter_assembly() { every_seam_can_be_cut(4) }
+#[test] fn seams_of_the_honest_shadow() { every_seam_can_be_cut(5) }
 #[test] fn seams_of_the_sober_witness() { every_seam_can_be_cut(witness::WHICH) }

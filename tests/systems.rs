@@ -225,8 +225,18 @@ fn latches(g: &Game) -> Vec<usize> { (0..g.joints.len()).filter(|&k| g.joints[k]
     apply_save(&mut g, "99999999,9,9,9,9,9,9,200,200,0,0,0");
     assert_eq!(save_text(&g), "9999999,4,4,4,4,4,4,100,100,0,0,0");
     let e = "1,7,12000,1,3,7,0,2,5,900,0,1000,0,12,3";
+    // a save from before the later ships keeps every number and opens none of them
+    apply_ext(&mut g, e);
+    assert_eq!(save_ext(&g), e.to_string() + &",0,0,0,0".repeat(SHIPS.len() - 5));
+    assert!((5..SHIPS.len()).all(|i| !g.unlocked(i)));
+    // unless the score was already there, then the next ship is open
+    apply_ext(&mut g, "1,7,12000,1,3,7,0,2,5,900,0,1000,0,700,31");
+    assert!(g.unlocked(5) && !g.unlocked(6));
+    // every later ship has its own four numbers and none of them move
+    let e = "1,7,12000,1,3,7,0,2,5,900,0,1000,0,12,3,1,720,81,1,2,640,55,1";
     apply_ext(&mut g, e);
     assert_eq!(save_ext(&g), e);
+    assert_eq!((g.save.ext.orders[6], g.save.ext.score[6], g.save.best[6], g.unlocked(6)), (2, 640, 55, true));
     apply_ext(&mut g, "nonsense");
     assert_eq!(save_ext(&g), e);
 }
@@ -234,7 +244,7 @@ fn latches(g: &Game) -> Vec<usize> { (0..g.joints.len()).filter(|&k| g.joints[k]
     let mut g = Game::new();
     assert!(g.unlocked(0) && !g.unlocked(1));
     // a ship opens on the score of the one before it, and stays open
-    for s in 0..4 {
+    for s in 0..OPENS.len() {
         for (over, opens) in [(-0.02, false), (0.02, true)] {
             let mut g = fresh(s, 0);
             g.save.ext.open = 1 << s; g.clock = 9e4;
@@ -243,7 +253,7 @@ fn latches(g: &Game) -> Vec<usize> { (0..g.joints.len()).filter(|&k| g.joints[k]
             g.paid = g.total * need / 0.75;
             g.finish("");
             assert_eq!(g.unlocked(s + 1), opens, "ship {s}, {:?}", g.score());
-            assert!(!(s + 2..5).any(|i| g.unlocked(i)));
+            assert!(!(s + 2..SHIPS.len()).any(|i| g.unlocked(i)));
             g.start(s); g.finish("");
             assert_eq!(g.unlocked(s + 1), opens, "a bad shift closed a ship");
         }
