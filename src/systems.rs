@@ -78,6 +78,7 @@ impl Game {
     }
     pub fn seam_cut(&mut self, k: usize, at: V3, was: Before) {
         let (a, b, line, kind) = (self.joints[k].a, self.joints[k].b, self.joints[k].line, self.joints[k].kind);
+        self.line_cut(k);
         if was.coil > 0.0 && !was.powered {
             // the breaker may be open, but the coil has not emptied yet
             self.slip("Cut a charged coil", 20);
@@ -179,7 +180,8 @@ impl Game {
             if p > 0.25 {
                 self.slip("Burst a pressurised room", 20);
                 let (name, part) = (self.rooms[r as usize].name, self.parts[i].name);
-                self.say(format!("{part} blew out: the {name} was at {:.0} kPa. Vent it first.", p * KPA), 2);
+                // a shot in the store bursts every plate around it: one message is enough
+                if self.quiet <= 0.0 { self.say(format!("{part} blew out: the {name} was at {:.0} kPa. Vent it first.", p * KPA), 2); }
                 if (self.eye - at).len() < 7.0 {
                     self.hit(40.0 * p, "A pressurised room burst on you and the suit failed. Vent rooms before you cut them.");
                     self.vel += (self.eye - at).norm() * (6.0 * p);
@@ -400,8 +402,9 @@ impl Game {
             Role::Feed => if p.on { "Shut the ember feed".into() } else { "Open the ember feed".into() },
             Role::Coolant if self.coolant <= 0.0 && !self.core_loose => "Run the coolant pump".into(),
             Role::Charge => return self.charge_use(i).map(|t| (i, t.into())),
-            Role::Firing if !self.loose(i) => self.box_use()?,
+            Role::Firing if !self.loose(i) => self.box_use(i)?,
             Role::Ember if self.core_loose && self.quench <= 0.0 => "Cool the ember".into(),
+            Role::Plain if p.style == Style::Wire && self.splice(i).is_some() => "Join the firing line".into(),
             _ => return None,
         };
         Some((i, t))
@@ -450,6 +453,7 @@ impl Game {
             Role::Ember => { self.core = (self.core - 0.45).max(0.0); self.quench = 14.0; self.emit("vent", at, 0.7); }
             Role::Charge => self.press_charge(i),
             Role::Firing => self.press_box(i),
+            Role::Plain => self.press_splice(i),
             _ => {}
         }
     }

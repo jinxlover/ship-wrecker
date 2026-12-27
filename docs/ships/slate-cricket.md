@@ -1,7 +1,7 @@
 # Slate Cricket
 
 Sixth ship (index 5). Hazard: charges still fitted. Branch `claude/friendly-thompson-c55xmb`.
-Status: **reviews 1 and 2 answered, first build under way.**
+Status: **playable. Reviews 1 to 3 answered.**
 
 ## The job
 A ground sounder. Before anyone digs into an asteroid, somebody has to find out what is inside it. The Slate Cricket lands on the rock, screws its six feet in, pushes a small shot down a tube into the ground, sets it off and listens. The feet are the ears: each has a listening cup, and six ears a long way apart can place an echo. It does this a few dozen times and leaves with a map.
@@ -17,15 +17,15 @@ A ground sounder. Before anyone digs into an asteroid, somebody has to find out 
 Silhouette: a narrow-bellied body slung between six bent orange legs, back knees far above the roof, two long feelers forward, bare frame behind.
 
 ## The new system: the firing line
-One firing box, one line, 16 charges. **Everything joined to the line goes when the box is fired.** The player decides what is joined to it, and where to stand.
+Two firing boxes, each with its own line, and 16 charges. **Everything joined to a line goes when its box is fired.** The bow box has the legs, the booms and the shots. The tail box has only the four bolts at the root of the tail. The player decides what is joined to it, and where to stand.
 
 Three facts, and the player can see each one:
 
 | Fact | What it means | How it shows |
 |---|---|---|
-| **The line fires everything joined to it** | `E` on a charge pulls its lead off or pushes it on. `E` on the box fires the lot after a 5 s horn. `E` again stops it | A pin on each cap: standing up when joined, flat when not. The box counts bolts and shots apart: "Fire the line: 6 bolts, 4 shots" |
+| **The line fires everything joined to it** | `E` on a charge pulls its lead off or pushes it on. `E` on the box fires the lot after a 5 s horn. `E` again stops it | A pin on each cap: standing up when joined, flat when not. The box counts bolts and shots apart: "Fire the line: 6 bolts, 4 shots". A box with nothing on it says so, and says how many leads are off |
 | **Heat and knocks set a charge off** | A cut within 1 m of one is a warning, the next sets it off. It never cools. A loose charge that touches anything at 3 m/s or more goes off | The collar smokes after the warning. A loose charge ticks when it is moving too fast. The crosshair says so before the shot, measured from the whole blade line |
-| **What it can see, it hits** | A bolt throws pieces 40 m. Steel in between stops them. The whole suit has to be covered, not only the eyes | During the horn, one line of text says whether a bolt can see the player |
+| **What it can see, it hits** | A bolt throws pieces right across the yard. Steel in between stops them. The whole suit has to be covered, not only the eyes | During the horn, one line of text says how many bolts can see the player, on red. Under cover it is on black. A shot left on the line always turns it red |
 
 There are 12 **release bolts**: six legs, two booms, and four at the root of the tail. They cannot be pulled out, and cutting the collar means cutting within 1 m of the charge. So the clean way to take a leg off is the way it was made to come off: fire it.
 
@@ -33,8 +33,8 @@ There are 4 **survey shots**. These must *not* be fired here: one tears a 6 m ho
 
 ### What there is to work out
 1. **Find.** The box says 6 bolts, but eight hold the legs and booms. Left front and right middle came in with their leads off. The box also says 4 shots, and the shot store holds three. The fourth was already down the middle tube when the ship stopped work.
-2. **Cover.** The box stands on the roof at the bow. From there a bolt is in sight almost everywhere: out of 36,000 places tried within 24 m, 1 in 70 was covered. The nearest is 4.8 m back along the roof. The next is under the belly.
-3. **A second firing.** The four tail bolts sit behind two bolted shrouds, leads off. The shrouds have to be cut away without heating what is behind them. Then the leads go on and the box is used again, in the middle of the shift, with the hull already opened.
+2. **Cover.** The box stands on the roof at the bow. From there a bolt is in sight almost everywhere: out of 36,000 places tried within 24 m, 1 in 70 was covered. The nearest is 4.8 m back along the roof. Flying straight away does not help: nothing slows the pieces down.
+3. **A second firing.** The four tail bolts sit behind two bolted shrouds, leads off. The shrouds have to be cut away without heating what is behind them. Then the leads go on and the tail box is fired. It stands on the open tail frame, in sight of all four, with nothing solid near it. The way out is back over the stern.
 4. **Order.** Leave a lead on a shot and firing costs a hull. Fire while the shots are still in the breeches with leads off, or carry them out first: either works, but a bolt that goes off within 3 m of a shot, with nothing between, takes the shot with it.
 5. **Power.** A live cable that is cut near a charge throws sparks, and sparks are heat. The tail run passes one of the tail bolts. Breaker first.
 
@@ -43,7 +43,9 @@ There are 4 **survey shots**. These must *not* be fired here: one tears a 6 m ho
 |---|---|
 | Shoot a bolt off from far away | It sees you as well as you see it, 20 safety for each charge, and it was free to do it properly |
 | Cut the leg above the collar and the hull round it | Allowed, slow. A piece sent to a bay with a charge still in it goes off in the rollers: 30 each |
-| Cut the firing line | Safe. Whatever is beyond the cut is off the line for good. Bolts out there can only be cooked off |
+| Cut the firing line | The crosshair says how many charges hang on it before the cut, and a message counts them after. `E` on a cut end joins it again while both ends are still on the ship |
+| Stand beside the box and take it | 15 safety for every bolt that sees you, 60 or more, and the suit damage |
+| Cut the box off its post | The same warning. What was on its line can then only be cooked off |
 | Fire everything at once, shots too | Four holes, the loss of the store, four mishaps |
 | Drag a shot out with a tether | It pulls to 8 m/s. In open space that is fine. Through the hatch or past a leg it is not |
 | Park the shots together | One sets off the next within 3 m |
@@ -54,14 +56,14 @@ There is no dead end: every charge can be got rid of by at least one way that co
 | | |
 |---|---|
 | Set off a charge by heat or a knock | 20 for each charge |
-| Hit by a bolt fired from the box | 15, and 18 suit, plus 6 for each further bolt that can see you, 40 at most |
+| Seen by a bolt fired from the box | 15 for each bolt, and 18 suit, plus 6 for each further bolt that can see you, 40 at most |
 | Survey shot | 6 m blast, 55 suit at the centre |
 | Charge sent into a bay still fitted | 30 each |
 
 Bolts have no scrap value, so firing them does not touch the "lose nothing" order.
 
 ### Works with
-- **Power.** Sparks near a charge.
+- **Power.** Sparks near a charge. It takes 6 s, said out loud at the start.
 - **Air.** Listening room, plant room, cabin and shot store are full. Air rushing through a hatch throws a loose shot.
 - **Loaded steel.** Each leg has a spring that jumps when freed, after the leg is off.
 
@@ -114,6 +116,7 @@ Two keel rails run either side of the breeches, tied across at z = -0.7, which i
 | Loading hatch | belly, z = -2.1 |
 | Firing box | roof, z = -9.0, on a post |
 | Tail bolts | (±1.9, 1.75 and -1.15, 3.9), behind the shrouds |
+| Tail firing box | top of the middle tail frame, z = 9.0, on a post |
 | Main engines | end of the tail, splayed 12 degrees |
 
 A leg from the hull out: yoke (stays on the hull), root with the bolt between them, thigh, leg spring, knee, shin, ankle, listening foot with a screw under it and an ear on top.
@@ -124,7 +127,7 @@ A leg from the hull out: yoke (stays on the hull), root with the bolt between th
 3. Shot store: three leads off.
 4. Box: it should say 8 bolts and no shots. Fire, get behind the hull. Six legs and two booms step off.
 5. Draw the shots, carry them out softly one at a time, tether each to the Vault once it is in the open.
-6. Cut the two shrouds off the stern. Four leads on. Fire again: the tail parts from the hull.
+6. Cut the two shrouds off the stern. Four leads on. Fire the tail box from the other side of the stern: the tail parts from the hull and pulls its cables out of their plugs.
 7. Now it is a hull like any other: legs, tail, skins, decks, frames, keel. Springs from the side.
 
 ## Name
@@ -145,3 +148,4 @@ To be filled in while building.
 |---|---|---|---|
 | 1, idea | Drawing every charge beat firing, so there was no choice. The key was Quiet Thunder's breaker again. Cover was automatic. Heat could be waited out. One slip for six charges. Fake timer on the hung bolt. Two boxes, six rules. Same room plan as Quiet Thunder. Jets shook the ears. Weak sources | New rule: the firing line. No key, one box, three facts. Bolts can only be fired. The box is out in the open. Heat stays. Cost for each charge. The loose lead is now a thing to spot and fix. Added power. New hull section, two decks and an open tail. Jets shut off after landing. Sources cut to those that match a rule | "A tether beats carrying": in open space it should. The hatch and the legs are the obstacle. "Loose pieces pass through yard steel": true for all ships, not changed here, but charges will count the yard as solid |
 | 2, engineering | Two mistakes cancelled out and made the box show the number the player was told to expect. Full cover 2 s from the box, and flying straight away was safe too. All the danger was over before the first cut. The "cage of legs" was 12 m wide. Hatch, tubes and keel wanted the same space. The jump would have turned the ship over. Collars bolted to thin air. No bracing in the tail. The shot went off under its own tube. Stove, battery and breaker above the shot store. A bug, not a ship. Smaller than Winter Assembly, and the same leg six times | Bolts and shots are counted apart, and two leads start off. Box moved to the bow roof, throw 40 m, horn 5 s, the whole suit must be covered: 1 place in 70 is safe. Four tail bolts behind shrouds give a second firing in the middle of the shift. The cage claim is gone. Hatch at z = -2.1, tubes aft of it, two keel rails. Back feet moved under the ship. Every collar is on a frame. Tail braced, with a frame at each end and an engine mount. Drill heads. New plant room holds everything that sparks. Fourth room, longer hull, three kinds of leg, one loud leg colour, wide cups | Horn of 4 s: kept at 5. By hand, the way round the hull to the belly is about 12 m, which is 2 to 3 s for the slowest suit once it has turned round. "Show how the box is powered": it has its own cell, and the game never needs to say so |
+| 3, first build | "Behind cover. Stay there" beside a shot that then killed the player. One unmarked click cut the line, and the game then lied about it. The second firing needed no cover at all. The tail stayed on after its bolts went, held by three cables. Fast suits could fly out of range. "20 each" was really 20 for the lot. Standing in the open cost 37 points. Sparks, shock and bang within 2 s. A box with nothing on it said nothing. A shift that stalled at 98%. The message about fired shots was buried | A shot on the line always shows red, and safe looks different from danger. The sight counts what hangs on the line, the cut is announced, and it can be joined again. The tail has its own box in the open: cover is now 3 m or more away, over the stern. Plugs pull out when the bolts go. No range limit. Every charge and every bolt that sees you counts. Sparks take 6 s and say so. The box says what is missing. The stall was a cut line and a shroud left lying on the bolts: the scripted player now joins the one and pulls the other clear. All eight scripted shifts finish, 966 to 1000 points | Nothing rejected |
