@@ -228,6 +228,7 @@ All of them append-only unless it says otherwise.
 | `web/src/shaders.js`, `fx.js` | eaten surface, balls of liquid, events |
 | `web/src/engine.js` | room for 1,700 pieces instead of 1,200 |
 | `web/src/ui.js`, `parts.js`, `main.js`, `audio.js` | words, stencils, accent colour, events |
+| the same, felt on every ship | the menu camera starts from the same place each time a ship is picked (`src/sim.rs`), and a message over 70 letters stays up 11 seconds, not 4 (`ui.js`) |
 | `tools/audio/sfx.py` | six sounds: spray, eating, a seal about to go, suit, soda, blow |
 | `tools/audio/loops.py` | two loops: fizz and drip |
 | `web/style.css` | three rules, for short windows, tall windows and UI size Big, so six ships fit in the menu |
@@ -400,3 +401,7 @@ Rejected, in whole or part:
 - *Start in front of the planet.* The planet is off the bow, so a player who faces the open mouth has it behind them. Seeing it first would mean starting at the stern, and the mouth is the better first sight.
 
 Fastest of eight is now 15:46, so par is 31:30.
+
+## Pictures
+
+In `docs/shots/ships/iron-laundry/`, taken at High and 1080p with `tools/shot.mjs`: `outside-bow`, `outside-stern`, `inside-cab`, `inside-gallery`, `blow-levers`, `menu`, and `hazard-seal-goes`: four minutes in, the first seal has let go and three beads are on their way to a plate gauge.
