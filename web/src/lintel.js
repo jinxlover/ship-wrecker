@@ -1,7 +1,7 @@
 // Standing Lintel only: how Staddle and Cope finish their panels, and the machines no other ship carries.
 import { M, F, rng, mix, vadd, vsub, vmul, unit, len, qlook, qaxis } from './geo.js';
 import { C, P, each, long, shade, boltRow, handle } from './models.js';
-export const LINTEL = 5;
+export const LINTEL = 6;
 const srgb = h => [16, 8, 0].map(s => ((h >> s & 255) / 255) ** 2.2), X = [1, 0, 0], Y = [0, 1, 0], Z = [0, 0, 1], NY = [0, -1, 0], NZ = [0, 0, -1];
 const COATS = [srgb(0x64827e), srgb(0x86452f), srgb(0xb3a684)], MILL = srgb(0x858b90), CHALK = [.62, .62, .58], YEL = srgb(0xc98f1e), hot = [M.CUT, srgb(0x9aa0a6), 1, 0];
 

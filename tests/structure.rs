@@ -78,4 +78,5 @@ fn every_seam_can_be_cut(s: usize) {
 #[test] fn seams_of_the_tin_orchard() { every_seam_can_be_cut(2) }
 #[test] fn seams_of_the_quiet_thunder() { every_seam_can_be_cut(3) }
 #[test] fn seams_of_the_winter_assembly() { every_seam_can_be_cut(4) }
+#[test] fn seams_of_the_patient_harrow() { every_seam_can_be_cut(5) }
 #[test] fn seams_of_the_standing_lintel() { every_seam_can_be_cut(SHIPS.iter().position(|s| s.name == "Standing Lintel").unwrap()) }

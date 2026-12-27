@@ -3,6 +3,17 @@
 //! The design, its numbers and its reviews are in `docs/ships/standing-lintel.md`.
 use super::*;
 
+/// What each piece of steel weighs, in kilograms. The bay sets the mass of everything else.
+const STEEL: [(&str, f32); 38] = [
+    ("Keeper", 600.0), ("Station node", 950.0), ("Unfinished section", 700.0), ("Shutter plate", 280.0), ("Crossbeam", 420.0), ("Jig beam", 190.0),
+    ("Splice plate", 85.0), ("Stock girder", 380.0), ("Jig cradle", 240.0), ("Rack post", 120.0), ("Wear rail", 160.0), ("Assembly jig", 460.0),
+    ("Plate stack", 620.0), ("Bar stock", 300.0), ("Keel beam", 640.0), ("Arm girder", 680.0), ("Deck plate", 560.0), ("Walk plate", 330.0),
+    ("Walkway", 240.0), ("Mess floor", 320.0), ("Cab floor", 250.0), ("Magnet bed", 260.0), ("Magnet hanger", 110.0), ("Crane rail", 180.0),
+    ("Portal hoist", 140.0), ("Hoist rail", 190.0), ("Hoist trolley", 80.0), ("Sling rail", 60.0), ("Lifting hook", 45.0), ("Chain bin", 150.0),
+    ("Tool locker", 120.0), ("Contractor engine", 1200.0), ("Braking jet", 190.0), ("Drained tank", 420.0), ("Water tank", 120.0),
+    ("Water pipe", 25.0), ("Galley", 70.0), ("Radio mast", 20.0),
+];
+
 /// Move everything made since `p0` / `j0`. Hulls are lofted on the centre line and carried to their place.
 fn shift(b: &mut Builder, p0: usize, j0: usize, d: V3) {
     for p in &mut b.parts[p0..] { p.pos += d; }
@@ -268,20 +279,22 @@ pub fn build(mut b: Builder) -> Ship {
         }
     }
 
-    // ---- magnets. Built here as plain machinery; the rule that makes them pull is the lead ship's ----
-    let magnet = |b: &mut Builder, at: V3, half: V3, down: bool, on: usize, hints: [V3; 2]| {
-        let m = b.bx("Lifting magnet", Style::Cradle, Bay::Vault, Mat::Paint, ochre, at, half);
-        if down { b.parts[m].rot = Q::axes(X, -Y, -Z); }
+    // ---- magnets: the same size and rule as Patient Harrow's, in `src/magnets.rs`. The poles are on the local +z face ----
+    let magnet = |b: &mut Builder, at: V3, rot: Q, label: &'static str, on: usize, hints: [V3; 2]| {
+        let m = b.part("Lifting magnet", Style::Magnet, Bay::Vault, Mat::Dark, dark, vec![Prim::new(Form::Box, v(1.1, 0.5, 0.34))], at, rot);
+        b.role(m, Role::Magnet);
+        b.label(m, label);
+        b.parts[m].mass = 780.0;
         for h in hints { b.join(m, on, h); }
         m
     };
     let mut held = vec![];
     for (x, _, fr, sk, gd, _) in &arms {
         let (x, n) = (*x, fr.len());
-        let bed = b.bx("Magnet bed", Style::Pylon, Bay::Press, Mat::Steel, steel, v(x * 5.2, -0.95, -10.0), v(0.76, 0.13, 1.3));
+        let bed = b.bx("Magnet bed", Style::Pylon, Bay::Press, Mat::Steel, steel, v(x * 5.2, -0.9, -10.0), v(0.76, 0.19, 1.3));
         b.join(bed, *gd, v(x * 6.1, -0.9, -11.0));
         b.join(bed, *gd, v(x * 6.1, -0.9, -9.0));
-        let m = magnet(&mut b, v(x * 4.95, -0.4, -10.0), v(0.55, 0.4, 0.7), false, bed, [v(x * 5.7, -0.7, -10.0), v(x * 4.95, -0.7, -9.0)]);
+        let m = magnet(&mut b, v(x * 4.92, -0.35, -10.0), Q::axes(-Z, -X, Y), if x > 0.0 { "LONG ARM" } else { "SHORT ARM" }, bed, [v(x * 5.7, -0.6, -10.0), v(x * 4.92, -0.6, -8.8)]);
         held.push(m);
         // one coil in the tunnel, one over the walk plate
         let walk = arms[if x > 0.0 { 0 } else { 1 }].5.last().copied().unwrap();
@@ -296,21 +309,33 @@ pub fn build(mut b: Builder) -> Ship {
         b.join(cr, ca, v(x * 6.7, 2.95, -10.0));
         held.push(ck); held.push(cr);
     }
-    let bed = b.bx("Magnet bed", Style::Pylon, Bay::Press, Mat::Steel, steel, v(4.7, 2.82, 0.38), v(0.8, 0.11, 0.55));
+    let bed = b.bx("Magnet bed", Style::Pylon, Bay::Press, Mat::Steel, steel, v(4.7, 2.84, 0.38), v(0.8, 0.13, 0.5));
     for x in [-1.0f32, 1.0] { b.join(bed, hall[0][0].unwrap(), v(4.7 + x, 2.9, 0.0)); }
-    let stock = magnet(&mut b, v(4.7, 3.34, 0.4), v(0.55, 0.4, 0.5), false, bed, [v(4.7, 3.0, -0.4), v(5.5, 3.0, 0.3)]);
+    let stock = magnet(&mut b, v(4.7, 3.32, 0.4), Q::axes(X, -Z, Y), "STOCK", bed, [v(4.7, 3.0, -0.4), v(5.7, 2.9, 0.3)]);
     let hang = b.bx("Magnet hanger", Style::Pylon, Bay::Press, Mat::Steel, steel, v(0.0, 9.02, -4.0), v(0.22, 0.22, 0.3));
     b.join(hang, rail, v(0.0, 9.2, -4.6));
-    let top = magnet(&mut b, v(0.0, 8.39, -4.0), v(0.6, 0.4, 0.6), true, hang, [v(0.5, 8.85, -4.0), v(-0.5, 8.85, -4.0)]);
+    let top = magnet(&mut b, v(0.0, 8.45, -4.0), Q::axes(X, Z, -Y), "PORTAL", hang, [v(0.5, 8.85, -4.0), v(-0.5, 8.85, -4.0)]);
 
     // ---- what the magnets hold ----
     let sh = b.bx("Shutter plate", Style::Wing, Bay::Press, Mat::Steel, steel, v(4.7, 3.78, 0.95), v(0.98, 0.93, 0.04));
-    b.join(sh, stock, v(4.7, 3.9, 0.7));
-    let cb = b.bx("Crossbeam", Style::Beam, Bay::Press, Mat::Steel, steel, v(0.0, 8.35, -3.23), v(4.0, 0.2, 0.16));
-    b.join(cb, top, v(0.0, 8.7, -3.3));
+    b.join_as(sh, stock, v(4.7, 3.9, 0.7), Kind::Grip, Line::None);
+    let cb = b.bx("Crossbeam", Style::Beam, Bay::Press, Mat::Steel, steel, v(0.0, 8.35, -3.33), v(4.0, 0.2, 0.16));
+    b.join_as(cb, top, v(0.0, 8.7, -3.3), Kind::Grip, Line::None);
     let jb = b.bx("Jig beam", Style::Beam, Bay::Press, Mat::Steel, steel, v(-4.95, 0.13, -10.0), v(0.15, 0.12, 1.4));
-    b.join(jb, held[3], v(-4.6, 0.1, -9.6));
-    for z in [-10.36f32, -9.64] { let k = b.bx("Splice plate", Style::Wing, Bay::Press, Mat::Steel, steel, v(-5.55, -0.4, z), v(0.04, 0.36, 0.33)); b.join(k, held[3], v(-5.6, 0.1, z)); }
+    b.join_as(jb, held[3], v(-4.6, 0.1, -9.6), Kind::Grip, Line::None);
+    for z in [-10.4f32, -9.6] { let k = b.bx("Splice plate", Style::Wing, Bay::Press, Mat::Steel, steel, v(-5.47, -0.33, z), v(0.04, 0.34, 0.33)); b.join_as(k, held[3], v(-5.5, 0.1, z), Kind::Grip, Line::None); }
+
+    // ---- keepers on the flanks of the aft hull, out of every reach ----
+    for (x, z, ys) in [(-1.0f32, 9.1f32, &[1.0f32, -1.0][..]), (-1.0, 13.0, &[1.05]), (1.0, 13.0, &[1.05, -1.05])] {
+        let side = aft[if z > 11.0 { 1 } else { 0 }][if x > 0.0 { 1 } else { 5 }].unwrap();
+        for &y in ys {
+            let r = b.bx("Keeper rack", Style::Frame, Bay::Press, Mat::Paint, ochre, v(x * 3.28, y, z), v(0.07, 0.3, 1.0));
+            b.join(r, side, v(x * 3.3, y * 1.36, z - 0.4));
+            let k = b.part("Keeper", Style::Keeper, Bay::Vault, Mat::Steel, dark, vec![Prim::new(Form::Box, v(0.36, 0.13, 1.15))], v(x * 3.5, y, z), Q::axes((X * x).cross(Z), X * x, Z));
+            b.role(k, Role::Keeper);
+            for dz in [-0.9f32, 0.9] { b.join_as(k, r, v(x * 3.37, y * 1.37, z + dz), Kind::Latch, Line::None); }
+        }
+    }
 
     // the station node, never fitted: a hub with six stubs, each with a flange
     let nc = v(0.66, -0.4, -10.0);
@@ -320,9 +345,8 @@ pub fn build(mut b: Builder) -> Ship {
         np.push(bar(d * (l - 0.24), d * l, 0.93));
     }
     let node = b.part("Station node", Style::Pod, Bay::Vault, Mat::Steel, steel, np, nc, QI);
-    b.parts[node].mass = 950.0;
     b.parts[node].value *= 2.5;
-    b.join(node, held[0], v(4.38, 0.2, -10.0));
+    // no seam to the long arm's magnet: the clamps hold the node, and the field takes it when they are cut
     let gp = arms[1].4;
     let cr = b.part("Jig cradle", Style::Frame, Bay::Press, Mat::Steel, steel, vec![slab(v(1.15, 0.13, 0.13), v(0.0, 0.0, -1.2)), slab(v(1.15, 0.13, 0.13), v(0.0, 0.0, 1.2)), slab(v(0.16, 0.13, 1.35), v(0.95, -0.12, 0.0))], v(-4.12, -1.36, -10.0), QI);
     for z in [-11.2f32, -8.8] { b.join(cr, gp, v(-5.1, -1.0, z)); }
@@ -447,7 +471,7 @@ pub fn build(mut b: Builder) -> Ship {
     // ---- mess and cab ----
     let mr0 = mf;
     let my = hr + 0.13;
-    let tb = b.bx("Mess table", Style::Table, Bay::Workshop, Mat::Wood, dark, v(-4.4, my + 0.36, 1.2), v(0.55, 0.36, 0.6));
+    let tb = b.bx("Site table", Style::Table, Bay::Workshop, Mat::Wood, dark, v(-4.4, my + 0.36, 1.2), v(0.55, 0.36, 0.6));
     b.join(tb, mr0, v(-3.7, my + 0.3, 1.2));
     for x in [-1.0f32, 1.0] {
         let k = b.bx("Mess seat", Style::Seat, Bay::Workshop, Mat::Dark, brick, v(mx + x * 1.25, my + 0.45, 1.2), v(0.3, 0.44, 0.3));
@@ -488,5 +512,7 @@ pub fn build(mut b: Builder) -> Ship {
         b.lamp(on, at, d, col, lo, hi);
     }
     let _ = (&floor, node, p1, dark);
-    b.finish(5, v(24.0, 10.0, -34.0))
+    for p in &mut b.parts { if matches!(p.name, "Ring frame" | "Cab frame") { p.mat = Mat::Paint; } }
+    for p in &mut b.parts { if crate::magnets::steel(p) { if let Some(m) = STEEL.iter().find(|m| m.0 == p.name) { p.mass = m.1; } else { debug_assert!(false, "no mass for {}", p.name); } } }
+    b.finish(6, v(24.0, 10.0, -34.0))
 }

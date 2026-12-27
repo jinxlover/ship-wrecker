@@ -12,7 +12,7 @@ fn spot(c: Cell) -> V3 { v(c.0 as f32 * CELL, c.1 as f32 * CELL, c.2 as f32 * CE
 
 struct Bot { g: Game, secs: f32, skip: HashMap<usize, u32>, rng: Rng, why: Vec<String> }
 impl Bot {
-    fn new(s: usize) -> Bot { let mut g = Game::new(); g.save.ext.open = 0xfe; g.save.up = [s.min(4) as u8; 6]; g.start(s); Bot { g, secs: 0.0, skip: HashMap::new(), rng: Rng(std::env::var("SEED").ok().and_then(|s| s.parse().ok()).unwrap_or(99)), why: vec![] } }
+    fn new(s: usize) -> Bot { let mut g = Game::new(); g.save.ext.open = ((1u16 << SHIPS.len()) - 2) as u8; g.save.up = [std::env::var("TOOLS").ok().and_then(|s| s.parse().ok()).unwrap_or(s.min(4) as u8); 6]; g.start(s); Bot { g, secs: 0.0, skip: HashMap::new(), rng: Rng(std::env::var("SEED").ok().and_then(|s| s.parse().ok()).unwrap_or(99)), why: vec![] } }
     fn over(&self) -> bool { self.g.phase != Phase::Play }
     fn step(&mut self) { self.g.step(); self.secs += DT; self.g.ev.clear(); for (m, k) in std::mem::take(&mut self.g.msgs) { if k == 2 { self.why.push(format!("{:.0}s {m}", self.secs)); } } }
     fn tap(&mut self, k: u32) { self.g.key(k, true); self.step(); self.g.key(k, false); }
@@ -153,45 +153,181 @@ impl Bot {
             for i in self.all(r) { let mut ok = false; for _ in 0..4 { if self.switch(i) { ok = true; break; } } if !ok { self.why.push(format!("could not reach {}", self.g.parts[i].name)); } self.rest(wait); if self.over() { return; } }
         }
         for _ in 0..40 { if self.g.rooms.iter().all(|r| r.p < 0.03) { break; } self.rest(0.5); }
+        self.close_magnets();
     }
     /// Tether every loose piece in reach, nearest first.
     fn send(&mut self) -> bool {
         if self.g.tethers.len() >= self.g.tether_max() { return false; }
         let used = |g: &Game, b: usize| g.tethers.iter().any(|t| matches!(t.a, End::Part(k, _) if g.parts[k].body == b)) || g.intake.iter().any(|n| n.body == b);
-        let mut list: Vec<(f32, usize)> = (0..self.g.parts.len()).filter(|&i| { let g = &self.g; g.parts[i].alive && g.loose(i) && !used(g, g.parts[i].body) && !g.parts.iter().any(|q| q.alive && q.body == g.parts[i].body && q.bay != g.parts[i].bay) })
+        let mut list: Vec<(f32, usize)> = (0..self.g.parts.len()).filter(|&i| { let g = &self.g; g.parts[i].alive && g.loose(i) && g.held(g.parts[i].body).is_none() && !used(g, g.parts[i].body) && !g.parts.iter().any(|q| q.alive && q.body == g.parts[i].body && q.bay != g.parts[i].bay) })
             .map(|i| (if self.g.parts[i].role == Role::Ember { 0.0 } else { (self.g.ppos(i) - self.g.eye).len() }, i)).collect();
         list.sort_by(|a, b| a.0.total_cmp(&b.0));
-        for (d, i) in list.into_iter().take(4) {
-            let same = |g: &Game, a: &Aim| match a.hit { Hit::Part(k) => g.parts[k].body == g.parts[i].body, _ => false };
-            let c = self.g.world(i, self.g.parts[i].prims[0].pos);
-            let bay = self.g.parts[i].bay as usize;
-            let open = |g: &Game, e: V3| [ZERO, v(0.0, 2.5, 0.0), v(0.0, -2.5, 0.0), v(0.0, 0.0, 2.5)].into_iter().map(|o| g.bays[bay].pos + o).find(|p| g.cast(e, (*p - e).norm(), 80.0, true).hit == Hit::Bay(bay));
-            let here = d < 18.0 && (c - self.g.eye).len() < 18.0 && same(&self.g, &self.g.cast(self.g.eye, (c - self.g.eye).norm(), 22.0, false)) && open(&self.g, self.g.eye).is_some();
-            if !here {
-                let e = self.stand(c, |g, a| same(g, a) && open(g, a.p - (a.p - c).norm() * 0.0).is_some() || same(g, a), 2.0, 13.0);
-                let Some(e) = e else { continue };
-                if !self.go(e) { continue; }
-            }
-            let stay = self.g.eye;
-            self.look_at(stay, |g| g.world(i, g.parts[i].prims[0].pos));
-            if !same(&self.g, &self.g.cast(self.g.eye, self.g.fwd(), 23.0, false)) { continue; }
-            self.tap(10);
-            if self.g.pending.is_none() { continue; }
-            // find somewhere the bay can be seen from
-            let mut aim = open(&self.g, self.g.eye);
-            for _ in 0..12 {
-                if aim.is_some() || self.over() { break; }
-                let to = self.g.eye.norm() * (self.g.bodies[0].radius + 3.0) + self.rng.dir() * 5.0;
-                self.go(to);
-                aim = open(&self.g, self.g.eye);
-            }
-            let Some(p) = aim else { self.tap(11); continue };
-            let stay = self.g.eye;
-            self.look_at(stay, |_| p);
-            self.tap(10);
-            return true;
+        list.into_iter().take(4).any(|(d, i)| self.tie(d, i))
+    }
+    fn tie(&mut self, d: f32, i: usize) -> bool {
+        let same = |g: &Game, a: &Aim| match a.hit { Hit::Part(k) => g.parts[k].body == g.parts[i].body, _ => false };
+        let c = self.g.world(i, self.g.parts[i].prims[0].pos);
+        let bay = self.g.parts[i].bay as usize;
+        let open = |g: &Game, e: V3| [ZERO, v(0.0, 2.5, 0.0), v(0.0, -2.5, 0.0), v(0.0, 0.0, 2.5)].into_iter().map(|o| g.bays[bay].pos + o).find(|p| g.cast(e, (*p - e).norm(), 80.0, true).hit == Hit::Bay(bay));
+        let here = d < 18.0 && (c - self.g.eye).len() < 18.0 && same(&self.g, &self.g.cast(self.g.eye, (c - self.g.eye).norm(), 22.0, false)) && open(&self.g, self.g.eye).is_some();
+        if !here {
+            let e = self.stand(c, |g, a| same(g, a) && open(g, a.p - (a.p - c).norm() * 0.0).is_some() || same(g, a), 2.0, 13.0);
+            let Some(e) = e else { return false };
+            if !self.go(e) { return false; }
         }
-        false
+        let stay = self.g.eye;
+        self.look_at(stay, |g| g.world(i, g.parts[i].prims[0].pos));
+        if !same(&self.g, &self.g.cast(self.g.eye, self.g.fwd(), 23.0, false)) { return false; }
+        self.tap(10);
+        if self.g.pending.is_none() { return false; }
+        // find somewhere the bay can be seen from
+        let mut aim = open(&self.g, self.g.eye);
+        for _ in 0..12 {
+            if aim.is_some() || self.over() { break; }
+            let to = self.g.eye.norm() * (self.g.bodies[0].radius + 3.0) + self.rng.dir() * 5.0;
+            self.go(to);
+            aim = open(&self.g, self.g.eye);
+        }
+        let Some(p) = aim else { self.tap(11); return false };
+        let stay = self.g.eye;
+        self.look_at(stay, |_| p);
+        self.tap(10);
+        true
+    }
+    /// Stand by a piece, look at it and take it with the grapple.
+    fn take(&mut self, i: usize, e: V3) -> bool {
+        self.look_at(e, |g| g.ppos(i));
+        self.g.key(8, true);
+        self.step();
+        matches!(self.g.grab, Some((k, _, _)) if self.g.parts[k].body == self.g.parts[i].body)
+    }
+    /// Fly along points with a piece in the grapple, looking the way it goes.
+    fn haul(&mut self, i: usize, way: &[V3], look: impl Fn(V3) -> V3, top: f32) -> bool {
+        for (n, &p) in way.iter().enumerate() {
+            let end = self.secs + 25.0;
+            while (p - self.g.eye).len() > if n + 1 == way.len() { 0.35 } else { 1.0 } {
+                if self.over() || self.secs > end || self.g.grab.is_none() { return false; }
+                let d = p - self.g.eye;
+                self.drive(d.norm() * (d.len() * 1.5).min(top));
+                let at = look(self.g.eye);
+                self.turn(at);
+                self.step();
+            }
+        }
+        let _ = i;
+        true
+    }
+    /// The nearest free keeper, cut off its rack and carried to the poles.
+    fn carry(&mut self, m: usize) -> bool {
+        let (at, n) = self.g.poles(m);
+        let mut free: Vec<usize> = self.all(Role::Keeper).into_iter().filter(|&i| self.g.held(self.g.parts[i].body).is_none_or(|h| !h.seat)).collect();
+        free.sort_by(|&a, &b| (self.g.ppos(a) - at).len().total_cmp(&(self.g.ppos(b) - at).len()));
+        let Some(&i) = free.first() else { return false };
+        while let Some(k) = (0..self.g.joints.len()).find(|&k| self.g.joints[k].alive && (self.g.joints[k].a == i || self.g.joints[k].b == i)) {
+            let t = self.g.jpos(k);
+            let Some(e) = self.stand(t, |_, a| a.hit == Hit::Joint(k), 2.0, 6.0) else { return false };
+            if !self.go(e) { return false; }
+            self.look_at(e, |g| g.jpos(k));
+            for _ in 0..120 { if !self.g.joints[k].alive || self.over() { break; } let t = self.g.jpos(k); self.hold(e); self.turn(t); self.g.key(7, true); self.step(); self.g.key(7, false); }
+        }
+        self.rest(0.6);
+        if self.g.closed(m) { return true; }
+        let c = self.g.ppos(i);
+        let Some(e) = self.stand(c, |g, a| matches!(a.hit, Hit::Part(k) if g.parts[k].body == g.parts[i].body), 2.6, 4.0) else { return false };
+        if !self.go(e) || !self.take(i, e) { self.g.key(8, false); return false; }
+        // out from the hull, along above everything, then down to the poles from behind and above
+        let side = if c.x >= 0.0 { 1.0 } else { -1.0 };
+        let x = at.x + n.x;
+        let mut way = vec![v(side * 9.0, 4.0, c.z), v(side * 9.0, 7.0, -2.0), at + v((x - at.x) * 0.5, 6.0, 5.0)];
+        if self.g.which == LINTEL { way = lintel_way(side, c, at, n); }
+        if !self.haul(i, &way, |e| e + v(0.0, -0.1, -1.0) * 5.0, 4.5) { self.g.key(8, false); return false; }
+        let end = self.secs + 20.0;
+        while !self.g.closed(m) && self.secs < end && !self.over() && self.g.grab.is_some() {
+            let to = at + n * 0.3;
+            let d = (self.g.eye - to).norm();
+            let want = to + d * (self.g.grab.unwrap().2);
+            self.drive((want - self.g.eye).limit(1.1));
+            self.turn(to);
+            self.step();
+        }
+        self.g.key(8, false);
+        self.rest(0.3);
+        self.g.closed(m)
+    }
+    /// Tether what lies across the poles, then drag it sideways until the field lets go.
+    fn unblock(&mut self, m: usize) {
+        let (at, n) = self.g.poles(m);
+        let list: Vec<usize> = self.g.mag.holds.iter().filter(|h| h.magnet == m && !h.seat).filter_map(|h| (0..self.g.parts.len()).find(|&i| self.g.parts[i].alive && self.g.parts[i].body == h.body)).collect();
+        for i in list {
+            if !self.g.blocked(m) { return; }
+            if !self.go(at + n * 5.0 + v(0.0, 3.5, 0.0)) { continue; }
+            let d = (self.g.ppos(i) - self.g.eye).len();
+            let tied = self.g.tethers.iter().any(|t| matches!(t.a, End::Part(k, _) if self.g.parts[k].body == self.g.parts[i].body));
+            if !tied && !self.tie(d, i) { self.why.push(format!("{:.0}s no tether on {}", self.secs, self.g.parts[i].name)); }
+            let e = at + n * 3.0 + v(0.0, 3.0, 0.0);
+            if !self.go(e) || !self.take(i, e) { self.g.key(8, false); continue; }
+            for _ in 0..240 { let aim = at + v(0.0, 9.0, 1.0); self.drive(v(0.0, 2.0, 0.6)); self.turn(aim); self.step(); if self.over() { return; } }
+            self.g.key(8, false);
+            self.rest(1.0);
+        }
+    }
+    /// What a magnet lets go of flies to the next open one, unless a tether has it first.
+    fn tie_catch(&mut self, m: usize) {
+        if !self.g.magnets().iter().any(|&o| o != m && self.g.pulls(o) && (self.g.ppos(o) - self.g.ppos(m)).len() < 9.0) { return; }
+        let list: Vec<usize> = self.g.mag.holds.iter().filter(|h| h.magnet == m && !h.seat).filter_map(|h| (0..self.g.parts.len()).find(|&i| self.g.parts[i].alive && self.g.parts[i].body == h.body)).collect();
+        for i in list {
+            if self.g.tethers.len() >= self.g.tether_max() || self.g.tethers.iter().any(|t| matches!(t.a, End::Part(k, _) if self.g.parts[k].body == self.g.parts[i].body)) { continue; }
+            let d = (self.g.ppos(i) - self.g.eye).len();
+            self.tie(d, i);
+        }
+    }
+    /// Standing Lintel: the stock magnet first, because the second breaker is behind what it holds. Then the walk plates
+    /// come off the arms on a tether, so that a keeper can be let down from above.
+    fn lintel(&mut self) {
+        let find = |g: &Game, l: &str| g.magnets().into_iter().find(|&m| g.parts[m].label == l);
+        for l in ["STOCK", "PORTAL", "SHORT ARM", "LONG ARM"] {
+            let Some(m) = find(&self.g, l) else { continue };
+            if l.contains("ARM") { self.lift_off(m); }
+            for _ in 0..4 {
+                if self.g.closed(m) || self.over() { break; }
+                self.tie_catch(m);
+                if self.g.blocked(m) { self.unblock(m); }
+                if !self.carry(m) { self.why.push(format!("{:.0}s carry to {l} failed: blocked {}, eye {:?} grab {}", self.secs, self.g.blocked(m), self.g.eye, self.g.grab.is_some())); }
+            }
+            if !self.g.closed(m) { self.why.push(format!("{:.0}s {l} left open", self.secs)); }
+            for _ in 0..6 { if self.all(Role::Breaker).into_iter().any(|i| self.g.parts[i].on) && l == "STOCK" { self.send(); self.rest(2.0); for i in self.all(Role::Breaker) { if self.g.parts[i].on && self.switch(i) { self.rest(DRAIN + 1.0); } } } }
+        }
+    }
+    /// Tether the walk plate over a magnet and cut it loose.
+    fn lift_off(&mut self, m: usize) {
+        let Some(i) = self.g.parts.iter().enumerate().filter(|(_, p)| p.alive && p.name == "Walk plate").map(|x| x.0).min_by(|&a, &b| (self.g.ppos(a) - self.g.ppos(m)).len().total_cmp(&(self.g.ppos(b) - self.g.ppos(m)).len())) else { return };
+        if (self.g.ppos(i) - self.g.ppos(m)).len() > 4.0 { return; }
+        let d = (self.g.ppos(i) - self.g.eye).len();
+        if !self.tie(d, i) { self.why.push(format!("{:.0}s no tether on the walk plate", self.secs)); }
+        for _ in 0..12 {
+            let Some(k) = (0..self.g.joints.len()).find(|&k| self.g.joints[k].alive && (self.g.joints[k].a == i || self.g.joints[k].b == i)) else { break };
+            let t = self.g.jpos(k);
+            let Some(e) = self.stand(t, |_, a| a.hit == Hit::Joint(k), 2.0, 8.0) else { continue };
+            if !self.go(e) { continue; }
+            self.look_at(e, |g| g.jpos(k));
+            for _ in 0..90 { if !self.g.joints[k].alive || self.over() { break; } let t = self.g.jpos(k); self.hold(e); self.turn(t); self.g.key(7, true); self.step(); self.g.key(7, false); }
+        }
+        self.rest(4.0);
+    }
+    fn close_magnets(&mut self) {
+        if self.g.which == LINTEL { return self.lintel(); }
+        let mut order = self.g.magnets();
+        // the one with the clearest poles first, the blocked one last
+        order.sort_by_key(|&m| self.g.blocked(m));
+        for m in order {
+            for _ in 0..4 {
+                if self.g.closed(m) || self.over() { break; }
+                self.tie_catch(m);
+                if self.g.blocked(m) { self.unblock(m); }
+                if !self.carry(m) { self.why.push(format!("{:.0}s carry failed: blocked {}, keepers {}, eye {:?} grab {}", self.secs, self.g.blocked(m), self.all(Role::Keeper).into_iter().filter(|&i| self.g.held(self.g.parts[i].body).is_none()).count(), self.g.eye, self.g.grab.is_some())); }
+            }
+            if !self.g.closed(m) { self.why.push(format!("{:.0}s {} left open", self.secs, self.g.magnet_name(m))); }
+        }
     }
     /// Pick a seam in reach, fly to it and shoot until it parts.
     fn cut(&mut self) -> bool {
@@ -230,9 +366,15 @@ impl Bot {
         }
     }
 }
+const LINTEL: usize = 6;
+/// Round the ship with a keeper: out past the engines, over the top or round the front, then in to face the poles.
+fn lintel_way(side: f32, c: V3, at: V3, n: V3) -> Vec<V3> {
+    if n.y < 0.0 { return vec![v(side * 10.5, 2.0, c.z), v(side * 11.0, 4.0, -12.0), v(0.0, 5.0, -13.0), at + v(0.0, -2.8, -5.0)]; }
+    vec![v(side * 10.5, 4.0, c.z), v(side * 10.5, 13.0, -2.0), v(at.x, 13.0, -9.0), at + v(0.0, 6.0, -2.5)]
+}
 fn sdf_fixed(g: &Game, p: V3) -> f32 { let _ = sdf; let mut m = 9.0f32; for q in g.parts.iter().filter(|q| q.alive) { let b = &g.bodies[q.body]; if !b.fixed { continue; } let l = b.rot.inv(p - b.pos); if (l - q.pos).len() - q.radius < m { m = m.min(q.sdf(l).0); } } m }
 
-/// Set SEED to try another player. The pars come from the fastest of seeds 1, 2, 3, 5, 8, 13, 21 and 99.
+/// Set SEED to try another player, and TOOLS (0 to 4) for one with worse tools. The pars come from the fastest of seeds 1, 2, 3, 5, 8, 13, 21 and 99.
 fn finish(s: usize) {
     let mut b = Bot::new(s);
     b.play();
@@ -249,4 +391,5 @@ fn finish(s: usize) {
 #[test] fn plays_the_tin_orchard() { finish(2) }
 #[test] fn plays_the_quiet_thunder() { finish(3) }
 #[test] fn plays_the_winter_assembly() { finish(4) }
+#[test] fn plays_the_patient_harrow() { finish(5) }
 #[test] fn plays_the_standing_lintel() { finish(SHIPS.iter().position(|s| s.name == "Standing Lintel").unwrap()) }

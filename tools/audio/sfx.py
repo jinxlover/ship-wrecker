@@ -574,6 +574,37 @@ BANK = {}
 for mat, fn in dict(paint=hit_paint, steel=hit_steel, tank=hit_tank, glass=hit_glass, rubber=hit_rubber, wood=hit_wood).items():
     for lv, i in LV.items():
         BANK[f'hit_{mat}_{lv}'] = ((lambda fn, i: lambda r, v: fn(r, v, i))(fn, i), 4, [-25, -20, -15][i], 'impact')
+# ---------------------------------------------------------------- magnets
+def mag_slam(r, v):
+    """Tonnes of pull stop dead: a huge flat clap of plate on plate, a crack, then the block rings."""
+    n = N(2.6)
+    y = metal_hit(r, 2, 2.2, 1500, .04, 1.9, 1.6, .2, 2.2)
+    y = np.r_[y, np.zeros(max(0, n - len(y)))][:n]
+    crack = unit(crackle(n, r, 900, t=.0004) * decay(n, .05))
+    low = unit(resonate(pulse(n, .009, .003), [38, 61, 97], [1, .8, .4], [.4, .3, .2]))
+    return sat(unit(unit(y) + .5 * crack + 1.1 * low), 2)
+def mag_grip(r, v):
+    """Loose steel snaps on and shuffles flat."""
+    n = N(1.1)
+    y = clunk(r, n, .004, .5, .0012, 66, .35)
+    for k in range(3): y += .5 ** (k + 1) * clunk(r, n, .05 + .045 * k + r.uniform(0, .02), .3, .0008, 90, .2)
+    return sat(unit(y), 1.7)
+def mag_seat(r, v):
+    """The keeper drops on to both poles at once, and the pull goes quiet."""
+    n = N(1.8)
+    y = 1.1 * clunk(r, n, .004, .7, .0018, 52, .8) + .8 * clunk(r, n, .034, .7, .0018, 58, .7)
+    fall = spectral(n, r, 100, [(k, 1 / k) for k in range(1, 9)], 10) * decay(n, .22)
+    return sat(unit(unit(y) + .35 * unit(fall)), 1.6)
+def mag_slide(r, v):
+    """Steel dragged along a pole face, then the edge lets go."""
+    n = N(.9)
+    scrape = bp(noise(n, r), 500, 3800) * env(n, (0, 0), (.04, .7), (.4, 1), (.46, 0)) * (1 + .6 * np.sign(np.sin(2 * np.pi * np.cumsum(np.linspace(60, 130, n)) / SR)))
+    return sat(unit(unit(scrape) + .7 * clunk(r, n, .44, .3, .0009, 100, .25)), 1.5)
+def mag_tick(r, v):
+    """Field meter in the suit: one dry click of a small relay."""
+    n = N(.05)
+    f = r.uniform(1500, 1700)
+    return unit(resonate(pulse(n, .0004, .001), [f, f * 1.9, f * 3.1], [1, .5, .25], [.005, .004, .003]))
 def _b(fn, k, lufs, cat, name=None): BANK[name or fn.__name__.rstrip('_')] = (fn, k, lufs, cat)
 for a in [(bump_soft, 4, -23, 'suit'), (bump_hard, 4, -18, 'suit'), (hurt, 4, -16, 'suit'), (shot, 6, -19, 'cutter'), (reload, 4, -34, 'cutter'), (tink, 6, -34, 'tool'), (cut_weld, 6, -16, 'tool'), (cut_plug, 4, -17, 'tool'),
           (slice_l, 4, -17, 'tool'), (slice_h, 4, -14, 'tool'), (creak, 6, -24, 'ship'), (groan, 5, -19, 'ship'), (grab, 4, -21, 'tool'), (grab_off, 4, -25, 'tool'),
@@ -584,4 +615,5 @@ for a in [(bump_soft, 4, -23, 'suit'), (bump_hard, 4, -18, 'suit'), (hurt, 4, -1
           (intake_shop, 4, -18, 'machine'), (intake_vault, 4, -19, 'machine'), (alarm_low, 2, -21, 'alarm'), (alarm_air, 2, -20, 'alarm'), (alarm_heat, 2, -20, 'alarm'),
           (alarm_fire, 2, -20, 'alarm'), (alarm_ember, 2, -19, 'alarm'), (refill, 4, -25, 'suit'), (breath_in, 5, -28, 'breath'), (breath_out, 5, -29.5, 'breath'),
           (gasp_in, 5, -24, 'breath'), (gasp_out, 5, -25, 'breath'), (heart, 4, -25, 'breath'), (click, 4, -27, 'ui'), (hover, 4, -36, 'ui'), (ui_open, 3, -27, 'ui'),
-          (ui_close, 3, -27, 'ui'), (deny, 4, -22, 'ui'), (buy, 3, -21, 'ui'), (pay, 4, -21, 'ui'), (order, 3, -19, 'ui'), (done, 3, -24, 'ui')]: _b(*a)
+          (ui_close, 3, -27, 'ui'), (deny, 4, -22, 'ui'), (buy, 3, -21, 'ui'), (pay, 4, -21, 'ui'), (order, 3, -19, 'ui'), (done, 3, -24, 'ui'),
+          (mag_slam, 3, -12, 'hazard'), (mag_grip, 4, -19, 'hazard'), (mag_seat, 3, -16, 'machine'), (mag_slide, 3, -20, 'tool'), (mag_tick, 4, -36, 'suit')]: _b(*a)
