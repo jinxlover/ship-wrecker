@@ -87,7 +87,7 @@ pub fn build(mut b: Builder) -> Ship {
     let cs = b.loft(&ct, &o, &cf, &[cab, cab], |s, i| match (s, i) {
         (0, 2 | 8 | 11) => glazed("Cab window"),
         (1, 2 | 8) => None, // spar roots
-        (_, 5) => skin("Cab belly", slate),
+        (_, 5) => skin("Cab underside", slate),
         (_, 11) => skin("Cab roof", mint),
         _ => None,
     });

@@ -78,10 +78,11 @@ const T = {
   'Coolant pump|Coolant line': 'Carries heat from the ember to the spires. Run it before you cut a latch',
   'Davit|Lifeboat': 'Lifeboat gear. Must work with no power at all',
   'Chart organ|Music box|Silver case|Painting crate|Clock crate|Wine chest': 'Goods from the hold. Handle with care: the Vault pays for whole ones',
+  // Linen Hour
   'Main bulkhead': 'The yard holds the ship by this wall. Cut it last',
   'Corner plate': 'Rounded corner, pressed in one piece. A round corner has no crack to hold dirt',
   'Ward window': 'Window for the beds. Filtered, so sunlight cannot burn',
-  'Cab belly': 'Outer skin under the cab. Titanium, 12 mm',
+  'Cab underside': 'Outer skin under the cab. Titanium, 12 mm',
   'Lock door|Treatment room door|Ward door': 'Pressure door, wide enough for a stretcher. All four stand in one line',
   'Spar root': 'Carries the push of an engine through the side of the hull. Welded to the bulkhead behind it',
   'Engine spar': 'Holds an engine out ahead, far from the beds',
@@ -112,6 +113,8 @@ const T = {
 const MAP = new Map(); for (const [k, v] of Object.entries(T)) for (const n of k.split('|')) MAP.set(n, v);
 export const about = n => MAP.get(n) || '';
 /** Small stencils on the skins: first the ones every yard hand knows, then the ones for this ship. */
+/** Linen Hour's place in the list of ships. The page code that is only for it goes by this. */
+export const LINEN = 5;
 const ALL = ['NO STEP', 'LIFT HERE', 'INSPECT', 'JACK POINT', 'EARTH POINT', 'KEEP DRY', 'TEST FOR GAS', 'AL-LI 8 MM', 'FRAME 14'];
 const SHIP = [['CRANE SWINGS', 'MAX PUSH 90 KN', 'STAYS UNDER LOAD'], ['CABIN PRESSURE', 'CONFINED SPACE', 'VENT BEFORE CUTTING'], ['NO HOT WORK', 'PURGE WITH NITROGEN', 'MIXED FUEL'], ['LOCK OUT FIRST', 'COILS HOLD CHARGE', 'RING UNDER LOAD'], ['CONFINED SPACE', 'CORE STAYS HOT', 'STRINGER UNDER LOAD', 'NO HOT WORK'], ['THREE SUPPLIES', 'LOCK OUT EACH ONE', 'CABIN PRESSURE', 'METERED']];
 export const stencils = which => [...ALL, ...(SHIP[which] || []), ...(SHIP[which] || [])];

@@ -212,7 +212,7 @@ impl Game {
         }
     }
     pub fn start(&mut self, i: usize) {
-        if i > 5 || !self.unlocked(i) { return; }
+        if i >= SHIPS.len() || !self.unlocked(i) { return; }
         self.load_ship(i);
         self.phase = Phase::Play;
         self.tut = if i == 0 { 1 } else { 0 };
@@ -220,7 +220,7 @@ impl Game {
         self.old_score = self.save.ext.score[i];
         if i > 0 { self.say(SHIPS[i].warn, 1); }
     }
-    pub fn menu(&mut self, i: usize) { self.phase = Phase::Menu; self.load_ship(i.min(5)); }
+    pub fn menu(&mut self, i: usize) { self.phase = Phase::Menu; self.load_ship(i.min(SHIPS.len() - 1)); }
     pub fn buy(&mut self, i: usize) -> bool {
         if i > 5 { return false; }
         let l = self.save.up[i] as usize;
@@ -241,7 +241,7 @@ impl Game {
         if pc > self.save.best[self.which] { self.save.best[self.which] = pc; }
         let sc = self.score().iter().sum::<u32>() as u16;
         if sc > self.save.ext.score[self.which] { self.save.ext.score[self.which] = sc; }
-        if self.which < 5 && sc as u32 >= OPENS[self.which] { self.save.ext.open |= 2 << self.which; }
+        if self.which < OPENS.len() && sc as u32 >= OPENS[self.which] { self.save.ext.open |= 2 << self.which; }
         self.save.ext.shifts += 1;
         self.save.ext.earned = self.save.ext.earned.saturating_add(self.paid.round() as u32);
         self.input = Input::default();

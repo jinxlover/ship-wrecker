@@ -321,10 +321,19 @@ impl Game {
     pub fn charging(&self) -> bool { let t = self.time % 5.0; t > 2.4 && t <= 3.6 && self.parts.iter().enumerate().any(|(i, p)| p.alive && p.role == Role::Coil && self.powered(i)) }
     /// How to name the breakers of this ship in a warning.
     fn breakers(&self) -> &'static str { if self.parts.iter().filter(|p| p.role == Role::Breaker).count() > 1 { "every breaker" } else { "the breaker" } }
-    /// A live coil is close enough to matter soon.
-    pub fn coil_near(&self) -> bool { (0..self.parts.len()).any(|i| self.parts[i].alive && self.parts[i].role == Role::Coil && self.powered(i) && (self.ppos(i) - self.eye).len() < 7.0 + self.parts[i].radius * 0.6) }
+    /// A live coil is close enough to warn about: 4 m short of its reach in the open, only within reach through a wall.
+    pub fn coil_near(&self) -> bool {
+        (0..self.parts.len()).any(|i| {
+            let (p, reach) = (self.ppos(i), 3.0 + self.parts[i].radius * 0.6);
+            let d = (p - self.eye).len();
+            self.parts[i].alive && self.parts[i].role == Role::Coil && self.powered(i) && d < reach + 4.0
+                && (!self.walled(p, self.eye) || d < reach && self.room_at(p).is_none())
+        })
+    }
     /// The room a part is shut in, while every wall of it still stands.
-    pub fn cage(&self, i: usize) -> Option<usize> { self.room_at(self.ppos(i)).filter(|&r| !self.parts.iter().enumerate().any(|(k, p)| Self::seals(p) && p.rooms.contains(&(r as u8)) && p.role != Role::Door && (!p.alive || self.loose(k)))) }
+    pub fn cage(&self, i: usize) -> Option<usize> { self.room_at(self.ppos(i)).filter(|&r| self.whole(r)) }
+    /// Every wall of a room still stands. Doors do not count.
+    fn whole(&self, r: usize) -> bool { !self.parts.iter().enumerate().any(|(k, p)| Self::seals(p) && p.rooms.contains(&(r as u8)) && p.role != Role::Door && (!p.alive || self.loose(k))) }
     /// A standing wall, door or hull panel lies between two points.
     fn walled(&self, a: V3, b: V3) -> bool {
         let n = ((b - a).len() / 0.05).ceil() as i32;
@@ -428,9 +437,10 @@ impl Game {
                 self.emit("door", at, 1.0);
                 let r = self.parts[i].rooms;
                 let p = |r: u8| if r == NOROOM { 0.0 } else { self.rooms[r as usize].p };
-                let empty = r.into_iter().find(|&k| k != NOROOM && p(k) < 0.02).map(|k| self.rooms[k as usize].name);
+                let open = |k: u8| self.parts.iter().any(|q| q.alive && q.role == Role::Door && q.on && q.rooms == [k, NOROOM]);
+                let empty = r.into_iter().find(|&k| k != NOROOM && p(k) < 0.02 && self.whole(k as usize) && !open(k)).map(|k| self.rooms[k as usize].name);
                 if !on && (p(r[0]) - p(r[1])).abs() > 0.3 { self.emit("leak", at, (p(r[0]) - p(r[1])).abs()); 
-                    self.say(match empty { Some(n) => format!("Air rushes through the door. The {n} is filling."), None => "Air rushes through the door.".to_string() }, 1);
+                    self.say(match empty { Some(n) => format!("Air rushes through the door and fills the {n}."), None => "Air rushes through the door.".to_string() }, 1);
                 }
             }
             Role::FuelValve => {

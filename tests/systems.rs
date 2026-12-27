@@ -291,13 +291,17 @@ fn latches(g: &Game) -> Vec<usize> { (0..g.joints.len()).filter(|&k| g.joints[k]
     for s in ["", "junk", "1,2,3", "1,2,3,4,5,6,7,8,9,10,11,12,13", "-5,a"] { let was = save_text(&g); apply_save(&mut g, s); assert_eq!(save_text(&g), was, "{s:?} changed the save"); }
     apply_save(&mut g, "99999999,9,9,9,9,9,9,200,200,0,0,0");
     assert_eq!(save_text(&g), "9999999,4,4,4,4,4,4,100,100,0,0,0");
-    // the sixth ship's three numbers follow the old fifteen, so a save from before it still loads and only grows
+    // the old fifteen numbers come back as they were, whatever the sixth ship holds
     let old = "1,7,12000,1,3,7,0,2,5,900,0,1000,0,12,3";
     apply_ext(&mut g, old);
-    assert_eq!(save_ext(&g), format!("{old},0,0,0"));
-    let e = "1,7,12000,1,3,7,0,2,5,900,0,1000,0,12,63,5,640,88";
+    assert_eq!(save_ext(&g), old);
+    let e = "1,7,12000,1,3,7,0,2,5,900,0,1000,0,12,31";
     apply_ext(&mut g, e);
-    assert_eq!(save_ext(&g), e);
+    apply_linen(&mut g, "5,640,88,1");
+    // a build without this ship rewrites the old keys and leaves this one alone
+    assert_eq!((save_ext(&g), save_linen(&g)), (e.to_string(), "5,640,88,1".to_string()));
+    for s in ["", "junk", "1,2,3", "1,2,3,4,5"] { apply_linen(&mut g, s); assert_eq!(save_linen(&g), "5,640,88,1"); }
+    { let mut g = Game::new(); apply_linen(&mut g, "99,5000,300,0"); assert_eq!(save_linen(&g), "3,1000,100,0"); }
     assert_eq!((g.save.ext.orders[5], g.save.ext.score[5], g.save.best[5], g.unlocked(5)), (5, 640, 88, true));
     // a player who had already earned the sixth ship finds it open; one who had not does not
     for (score, opens) in [(OPENS[4] - 1, false), (OPENS[4], true)] { let mut g = Game::new(); apply_ext(&mut g, &format!("1,7,12000,1,3,7,0,2,5,900,900,900,900,{score},31")); assert_eq!(g.unlocked(5), opens, "{score}"); }
@@ -354,4 +358,65 @@ fn latches(g: &Game) -> Vec<usize> { (0..g.joints.len()).filter(|&k| g.joints[k]
         }
     }
     assert!(worst > 5.0 && worst < 27.0, "took {worst}");
+}
+
+/// What the page is told on Linen Hour: whether a warning is due, which room holds the bolts, how many breakers are open, and the words around them.
+#[test] fn the_ambulance_tells_the_page_the_truth() {
+    let told = |g: &mut Game| { let mut s = String::new(); ship_wrecker::state(g, &mut s); s };
+    let at = |g: &mut Game, p: V3| { while g.time % 5.0 < 4.0 { g.eye = p; g.vel = ZERO; g.step(); } g.eye = p; };
+    // beside a scan coil the warning shows, behind a standing wall or far off it does not
+    for (p, near) in [(v(-0.35, -0.4, 3.8), true), (v(-0.35, -0.4, -4.4), false), (v(0.0, 0.0, 9.0), false), (v(4.6, -7.0, -2.8), true), (v(14.0, 6.0, -21.0), false)] {
+        let mut g = fresh(5, 0);
+        at(&mut g, p);
+        assert!(g.arcing());
+        assert_eq!(told(&mut g).contains("\"near\":true"), near, "{p:?}");
+    }
+    // bolts stay in the treatment room until one of its walls is gone
+    let mut g = fresh(5, 0);
+    let scan = (0..g.parts.len()).find(|&i| g.parts[i].name == "Scan coil").unwrap();
+    let ward = (0..g.parts.len()).find(|&i| g.parts[i].name == "Ward coil").unwrap();
+    assert_eq!((g.cage(scan), g.cage(ward)), (Some(1), None));
+    assert!(told(&mut g).contains("\"cage\":[0,0,[-2.05"));
+    let roof = (0..g.parts.len()).find(|&i| g.parts[i].name == "Roof plate" && g.parts[i].rooms[0] == 1).unwrap();
+    g.parts[roof].alive = false;
+    assert_eq!(g.cage(scan), None);
+    // breakers: how many are open, what the prompt calls them, and what a shock says
+    let mut g = fresh(5, 0);
+    assert!(told(&mut g).contains("\"brk\":[0,3]") && told(&mut g).contains("\"hum\":[["));
+    let b = roles(&g, Role::Breaker);
+    use_part(&mut g, b[0]);
+    assert!(told(&mut g).contains("\"brk\":[1,3]"));
+    assert_eq!(g.usable().unwrap().1, "Close the breaker, mains");
+    let k = (0..g.joints.len()).find(|&k| g.joints[k].line == Line::Power && g.powered(g.joints[k].a) && g.powered(g.joints[k].b)).unwrap();
+    let (at_, was) = (g.jpos(k), g.cut_state(k));
+    g.eye = at_ + v(0.0, 2.0, 0.0);
+    g.seam_cut(k, at_, was);
+    assert!(g.msgs.iter().any(|m| m.0.contains("every breaker")), "{:?}", g.msgs);
+}
+/// A door says which room fills, and only when it really does.
+#[test] fn a_door_names_the_room_it_fills_only_if_the_room_can_hold_air() {
+    let door = |g: &Game| (0..g.parts.len()).find(|&i| g.parts[i].name == "Treatment room door").unwrap();
+    for hole in [false, true] {
+        let mut g = fresh(5, 0);
+        if hole { let i = (0..g.parts.len()).find(|&i| g.parts[i].name == "Roof plate" && g.parts[i].rooms[0] == 2).unwrap(); g.parts[i].alive = false; }
+        let d = door(&g);
+        g.eye = v(-0.35, -0.4, 9.4);
+        let t = g.ppos(d);
+        aim_at(&mut g, t);
+        g.step();
+        assert_eq!(g.usable().map(|u| u.0), Some(d));
+        g.press_use();
+        assert!(g.msgs.iter().any(|m| m.0.contains("Air rushes")));
+        assert_eq!(g.msgs.iter().any(|m| m.0.contains("fills the stretcher lock")), !hole, "{:?}", g.msgs);
+        run(&mut g, 0.5);
+        if !hole { assert!(g.rooms[2].p > 0.1); }
+    }
+}
+/// Two ships may share a part name only if the scanner's words suit both: the later ship brings none of the old ships' names with a new meaning.
+#[test] fn the_ambulance_does_not_reuse_a_name_it_explains_anew() {
+    let js = include_str!("../web/src/parts.js");
+    let block = js.split("// Linen Hour").nth(1).expect("the Linen Hour lines are marked").split("};").next().unwrap();
+    let new: Vec<&str> = block.lines().filter_map(|l| l.trim().strip_prefix('\'')).flat_map(|l| l.split("':").next().unwrap().split('|')).collect();
+    assert!(new.len() > 25, "{new:?}");
+    for s in 0..5 { for p in &fresh(s, 0).parts { assert!(!new.contains(&p.name), "{} is already on {}", p.name, SHIPS[s].name); } }
 }

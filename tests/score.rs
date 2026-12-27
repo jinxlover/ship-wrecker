@@ -62,6 +62,7 @@ fn sum(g: &Game) -> u32 { g.score().iter().sum() }
     let e = save_ext(&g);
     let mut h = Game::new();
     apply_ext(&mut h, &e);
+    apply_linen(&mut h, &save_linen(&g));
     assert_eq!(h.save.ext, g.save.ext);
     assert!(h.unlocked(1));
     g.start(0); g.finish("");
@@ -69,4 +70,10 @@ fn sum(g: &Game) -> u32 { g.score().iter().sum() }
     // saves from before scoring still load
     apply_ext(&mut h, "1,7,12000,1,3,7,0,2,5");
     assert_eq!((h.save.ext.shifts, h.save.ext.score), (7, [0; 6]));
+}
+
+#[test] fn linen_hour_opens_at_700_and_its_orders_pay_for_full_sets() {
+    assert_eq!(OPENS[4], 700);
+    let need: Vec<_> = JOBS[5].iter().map(|j| (j.need, j.pay)).collect();
+    assert_eq!(need, [(2, 1200), (3, 900), (1, 1400)]);
 }

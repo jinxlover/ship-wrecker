@@ -77,7 +77,7 @@ Done 2026-12-27 by web search. No name here is claimed to be free.
 |---|---|
 | `src/ships/mod.rs` | Module, `PAR`, `SHIPS`, `JOBS`, `build`, and style `Meter` at the end of `Style` |
 | `src/sim.rs` | `OPENS` gets a fifth number (700 on Winter Assembly), save arrays hold six, limits 4 to 5 |
-| `src/lib.rs` | `lw-save` unchanged at 12 numbers. `lw-ext` keeps its 15 and gains 3 at the end: orders, score, best |
+| `src/lib.rs` | `lw-save` unchanged at 12 numbers, `lw-ext` unchanged at 15. This ship keeps its orders, score, best and open mark in a key of its own, `lw-linen`, so older builds and other ship branches cannot touch it |
 | `src/systems.rs` | Breaker message when another supply still feeds the run; a coil inside a room stops at standing walls; warnings say "every breaker" where there are several; the door message names a room that fills |
 | `web/src/models.js` | `Meter`, rounded corners, linings for this ship, breaker lettering from its label |
 | `web/src/ui.js` | Breaker count, drain of a cut-off coil, coil warning only near a coil |
@@ -174,3 +174,23 @@ The scripted player and the careful test player now heed the live power warning:
 Found while checking: one scripted shift took 3082 s. It had cut the main bulkhead at 61% and a forgotten tether then swung the freed hull round the yard. Letting go of the tether ended it, so nothing was stuck for good. The scripted player now follows the scanner's note to cut that wall last. Eight shifts take 458 to 680 s, so par is 915 s.
 
 Nobody has listened to the hum. It was checked in code only.
+
+### 6. Damage elsewhere
+A reviewer ran the old scripted player on both builds. Every score and message of the five other ships matched, and 13 pictures taken from the same spots matched.
+
+| Fault found | What was done |
+|---|---|
+| Committed `dist/` still holds the five-ship game | Rejected. `dist/` is not to be committed from a ship branch. It must be rebuilt with `node build.mjs` after a merge |
+| Sixth menu row ran under the name band at the largest UI size | Real. Rows shrink when there are more than five. Checked at all four sizes. Many more ships will need a new menu |
+| Opening an older build wiped this ship's marks | Real. Own key, `lw-linen` |
+| Two ship branches would claim the same save numbers | Real for this ship, solved by the same key |
+| `open` holds only 8 ships | True, old, and enough for this branch. Must be widened before the ninth ship |
+| Nine deliberate breaks in the page code passed the browser test | Real. The `ship5` job now checks models, prompt, warnings, breaker count, hum and shut-in bolts. Five breaks tried again, all caught |
+| Twelve deliberate breaks in the rules passed the tests | Real. All twelve caught now |
+| "Cab belly" changed a scanner text on Tin Orchard | Real. Renamed "Cab underside", with a test on all part names |
+| Door message false or badly worded on Winter Assembly | Real. Names the room only if it can hold air |
+| Coil warning shown through standing walls | Real. Hidden behind walls |
+| Number 5 written into shared code | Partly. Rules now go by the length of the ship list. Page code goes by one constant, `LINEN` in `web/src/parts.js`. Change it if the ship moves in the list |
+| Budget table not updated | Real. Updated |
+
+Small changes the other ships do see: coil warnings only when a coil is close, drain shown while power is live, and doors that name the room they fill.

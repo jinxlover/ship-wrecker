@@ -280,6 +280,8 @@ fn finish(s: usize) {
     let (sc, slips) = (g.score(), g.slips.iter().map(|x| (x.name, x.count)).collect::<Vec<_>>());
     println!("  score {sc:?} = {}, clock {:.0} s of a {:.0} s target, mishaps {slips:?}", sc.iter().sum::<u32>(), g.clock, SHIPS[s].par);
     assert!(g.pct() >= 95, "{} reached {}%", SHIPS[s].name, g.pct());
+    // par is double the fastest of the eight seeds, so no shift may run under half of it
+    assert!(g.clock > SHIPS[s].par * 0.45, "{}: {:.0} s makes a par of {:.0} s too soft", SHIPS[s].name, g.clock, SHIPS[s].par);
     assert!(sc[0] >= 475 && sc[1] >= 200 && g.save.ext.score[s] as u32 >= OPENS.get(s).copied().unwrap_or(0), "a good, quick shift scores well: {sc:?}");
 }
 #[test] fn plays_the_mudlark() { finish(0) }
