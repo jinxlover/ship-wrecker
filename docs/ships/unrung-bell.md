@@ -112,7 +112,9 @@ No fuel, no charged coils, no ember. The ember is one object to cool and then ru
 Any order works. Opening both breakers at the start makes every wire safe to cut and puts all ten taps on three clocks. Stripping other parts of the ship first costs nothing, as long as the moulds stay up.
 
 ## Size of the job
-219 parts and 373 seams (Quiet Thunder 131 and 207, Winter Assembly 231 and 369). The scripted player takes 695 to 881 s, against about 500 for Quiet Thunder and 1175 to 1668 for Winter Assembly. Par is double its fastest shift: 1390 s.
+219 parts and 373 seams (Quiet Thunder 131 and 207, Winter Assembly 231 and 369). The scripted player takes 664 to 927 s, median 762 s, against about 500 for Quiet Thunder and 1175 to 1668 for Winter Assembly. Par is double its fastest shift: 1330 s.
+
+Measured in the browser at 1080p on High: 39 draw calls, 2.05 M triangles with two floods running, 2.15 M in the heaviest view tried. A rules step takes 0.31 ms with four streams. The whole download is 23.4 MB.
 
 ## Real practice behind it
 - **Drain it before you wreck it.** Before a blast furnace is taken down, the metal left below the tap hole (the *salamander*) is let out through a hole made for it while it is still liquid, with some gas pressure kept on to push it. If it freezes in place it has to be broken out in huge lumps. [Salamander tapping, IspatGuru](https://www.ispatguru.com/salamander-tapping-for-capital-repairs-of-blast-furnace/), [Danieli Corus](https://www.danieli-corus.com/services/salamander-tapping-services), [US2810634A, piercing the hearth with a lance](https://patents.google.com/patent/US2810634A/en).
@@ -143,7 +145,20 @@ So the phrase is in use for songs and poems, and as a spell effect in one game. 
 Looked at and dropped: Slow Carillon, Iron Carillon (several games called Carillon), Iron, Slow and Copper Vesper (several games called Vesper).
 
 ## Shared lines touched
-None yet.
+New files: `src/ships/unrung.rs`, `src/melt.rs`, `tests/melt.rs`, `examples/melt.rs`, 20 sounds in `web/audio`.
+
+| File | What was added or changed |
+|---|---|
+| `src/ships/mod.rs` | Sixth entry in `PAR`, `SHIPS`, `JOBS`, `build`. Roles `Vessel`, `Mould`, `Casting`. Six styles. `Tie rod` is a loaded part. `Part.holes`, `Ship.melts`, `Ship.upright`. The metal's value is shared out at the end of `finish` |
+| `src/sim.rs` | 700 in `OPENS`. Save arrays of six. Metal fields in `Game`. One press lets out one tap. A shot at a full vessel cuts no seams. Pieces freed on an upright ship pass it sideways. `deliver` charges for liquid metal |
+| `src/systems.rs` | Calls to `flood` and `metal`. Loaded beams on an upright ship spring away from its own axis. A breaker's prompt uses its name, which changes nothing on the older ships |
+| `src/lib.rs` | Three numbers at the end of `lw-ext`. `holes`, `tap`, `pours`, `hot`, `vats` in the page's state. Menu camera steps back for a tall ship |
+| `src/render.rs` | How brightly a vessel or casting glows. Mould clamps show before there is a casting |
+| `web/src` | `models.js`, `parts.js`, `fx.js`, `audio.js`, `shaders.js`, `geo.js`: new shapes, lines, streams, sounds, the melt surface. `ui.js`: the lines for vessels and taps. `main.js`: sixth accent colour, stream sounds, menu starts at the newest open ship out of six |
+| `web/style.css` | The ship list sits 10 px higher with tighter rows, so six fit at every size |
+| `tests` | Loops over five ships now run over all of them. `play.rs` and `common/mod.rs`: how the scripted player handles metal, used only on a ship that has some |
+| `tools` | `browser-test.mjs`: job `ship5`, six ships in the list. `scenes.js`: `T.pos` read a rotation where it should read a position. `shot.mjs`: opens the sixth ship. `tools/audio`: the new sounds |
+| Documents | README, CREDITS, DESIGN, PROGRESS, AUDIO |
 
 ## Review log
 ### Review 1, on paper: the idea
@@ -242,5 +257,27 @@ The reviewer photographed the ship beside the other five and measured the sounds
 
 The hot top pouring into the ceiling moulds, which the reviewer could not reach, was photographed afterwards and works. Not photographed: a casting bleeding from an early cut.
 
+### Review 6, damage to the rest
+The reviewer looked for harm to the other five ships, old saves, budgets and the tests. The five ships' parts, seams, values, jobs and pictures came out identical, twelve kinds of old save loaded whole, and every budget held.
+
+| Fault found | What was done |
+|---|---|
+| At UI size Big the sixth row of the menu ran under the name slab, on every ship | Fixed, and a browser test looks for it at all four sizes |
+| The scripted player's new habits had changed its shifts on the old ships, so their pars rested on a different player | Fixed. Those habits are only used where there is metal. Seeds 1 and 5 on all five ships now give the same results, to the byte, as before this ship. One of those ten shifts fails, and it fails the same way in the original |
+| The scripted player failed this ship on 2 of 8 seeds | Fixed in the player. It fired from the same bad spot over and over, listed seams it would never cut, and could be shoved against a bay by a stream. All eight finish at 98 to 100%. Its rules for passing are unchanged |
+| Par and lengths out of date | Measured again: 890, 847, 927, 664, 760, 747, 697, 714 s. Par 1330 s |
+| Both breakers said "Open the breaker" | Fixed. The prompt names the breaker |
+| The frame budget was only checked at 720p, with no metal running | Fixed. Checked at 1080p with two floods running |
+| 21 rules could be broken without a test noticing | Fixed. See below |
+| README, DESIGN, PROGRESS, AUDIO, CREDITS and comments still said five ships | Fixed |
+| A build from before this ship erases its three numbers when it saves | Not fixed, written down in DESIGN. Old saves in the new build lose nothing. Avoiding it would need a third key for one ship |
+| The commit author is not a GitHub noreply address | Later commits use one. Pushed history was not rewritten |
+
+Rejected: "`dist/` still has five ships". It is left out of commits on purpose. **Whoever merges must run `node build.mjs`.**
+
+**Rules broken on purpose.** Each was broken alone in a copy, and `melt` failed each time: tap rate, burst damage, stream damage, suit upgrade against streams, shove, set times, a loose vessel losing heat, melting again, the cost of a spill, the cost of liquid at a bay, the pay for a liquid casting, the cost of an early cut, the warning on an early cut, a casting staying with its mould, its clamps moving with it, the aim line, moulds facing the stream, spoiling what a spill hits, eight pigs in the order, and beams springing the wrong way or by the lying-down rule.
+
+Found while fixing: a helper in `tools/scenes.js` read a part's rotation as its position, so browser tests that said "beside this part" stood near the middle of the ship. Fixed, and all browser jobs were run again.
+
 ## Status
-Built, after review 5. Next: review 6, damage to the rest of the game.
+Built, after review 6. Next: review 7, a cold look.
