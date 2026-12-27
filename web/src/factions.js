@@ -30,6 +30,7 @@ export const SHIPLORE = [
 ];
 const OLD = { 'PAPER HERON': 1, 'TIN ORCHARD': 2, 'QUIET THUNDER': 3, 'WINTER ASSEMBLY': 4, 'QUICK LINNET': 5, 'SLOW BURDOCK': 6, 'BORROWED SHADE': 7, 'LEAN ALMANAC': 8, 'PATIENT HARROW': 9, 'GRAVE COURTESY': 10, 'SLOW AVALANCHE': 11, 'EVENING ROPEWALK': 12, 'UNRUNG BELL': 13, 'CAREFUL NOON': 14 };
 /** What is painted on the hull in place of the yard's name. */
+export const LOCK = E('<path fill-rule="evenodd" d="M-9-1H-7V-4A7 7 0 0 1 7-4V-1H9V11H-9zM-4-1H4V-4A4 4 0 0 0-4-4z"/>');
 export const painted = t => t in OLD ? SHIPLORE[OLD[t]][1].toUpperCase() : t;
 /** Give every ship on the list its owner's name. */
 export function lore(info) { info.ships.forEach((s, i) => { const [f, name, past] = SHIPLORE[i] || []; if (f) { s.faction = FACTION[f]; s.name = name; s.past = past } }); return info }
