@@ -10,29 +10,46 @@ and stacked them on its own side for station builders to collect. Menu text: "Ha
 The line runs from bow to stern, one machine handing on to the next, all on one beat of 12 seconds. Nobody ever stopped it, so with no
 dust left it is still hammering nothing.
 
+## How a block is made
+
+1. The rake draws dust into the jaw. Its teeth lean aft.
+2. A slanted sieve drum drops the fine dust into the feed drawer.
+3. The drawer runs aft. Its long pusher blade shoves the last block off the anvil and through the gate, and lays the next charge.
+4. The hammer strikes. It stops 0.35 m above the anvil: that gap is one block.
+5. Blocks push each other along a roller table, out through a mouth in the starboard wall and onto a shelf.
+6. The arm takes one from the shelf, swings a quarter turn and pushes the row on the rack aft.
+
 ## The machines
 
-Everything is driven both ways by gas pressure. Nothing here falls; there is no weight.
+Everything is driven both ways by gas pressure. Nothing here falls; there is no weight. Bow is -z, starboard +x, metres.
 
-| Machine | Where | Seconds in the beat | Mark for the pin | What it asks of the player |
+| Machine | Path | Seconds in the 12 second beat | Mark | What it asks of the player |
 |---|---|---|---|---|
-| Jaw rake | across the open jaw at the bow, outside | rests up 0-4, sweeps down 4-5.5, rests 5.5-7, rises 7-12 | up | The plain case: handle and pin side by side |
-| Feed box | floor of the hammer hall | rests forward 7-2.5, runs aft 2.5-4, tips 4-5, returns 5-7 | forward | Handle at one end, pin at the other: get there before it creeps off |
-| Hammer | tower through the hall and the roof | rests up 11-6, strikes 6-6.4, holds 6.4-8.5, rises 8.5-11 | up | Heavy: takes a full second to stop and creeps fastest |
-| Gate | doorway between hall and block room | shut, opens 9-9.4, open to 11.5, shuts by 11.8 | open | Handle on the far side: go through on the beat first |
-| Stacker arm | mast on the starboard side, outside | at the chute 9-1, swings out 1-4, sets down 4-5.5, returns 5.5-9 | halfway, pointing straight out | Passes its mark without resting: pull early |
+| Jaw rake | bar across the mouth, y 2.2 to -2.0 at z -12.9 | rests up 0-4, down 4-5.5, rests 5.5-7, up 7-12 | up | The plain case: handle and pin side by side |
+| Feed drawer | z -5.2 to -2.3, blade 2 m ahead of it | rests forward 5.5-2, aft 2-3.4, rests 3.4-4, back 4-5.5 | forward | Handle at one end, pin at the other: get there before it creeps off |
+| Hammer | stroke 2 m at x 0, z 0, face 2.4 m over the anvil when up | rests up 11-6, strikes 6-6.4, holds 6.4-8.5, rises 8.5-11 | up | Heavy: takes a full second to stop, creeps fastest |
+| Gate | doorway at z 4, 1.6 by 1.55 m, lifts 1.6 m | opens 1.6-2, open to 4.4, shut by 4.8 | open | Handle on the far side: go through on the beat first |
+| Stacker arm | pivot x 3.6, z 8.6, 3.6 m long, from straight ahead to straight out | at the shelf 9-1, out 1-4, rests 4-5.5, back 5.5-9 | halfway, 45 degrees | Passes its mark without resting: pull early |
 
-No machine can touch another, whatever moment each one is stopped at.
+The pusher blade works below the lowest point of the hammer, and the drawer stops short of it, so no machine can touch another
+at any two positions. A test walks every pair through every position.
+
+| Control | Rake | Drawer | Hammer | Gate | Arm |
+|---|---|---|---|---|---|
+| Handle | starboard cheek, by the mouth | port wall, z -2.4 | port wall, aft of the hammer | block room side of the bulkhead | hull roof edge, z 9.8 |
+| Pin and notch | top of the starboard rail | deck beside the drawer, z -5.2 | aft port column, y 1.9 | top of the gate track | on the mast |
+
+Bottles: bow bottle (rake), hammer bottle (drawer and hammer), rack bottle (gate and arm), all on the port wall of the block room.
 
 ## The rule: stop, pin, bleed
 
-Three pressure bottles feed the five machines: one for the rake, one for the feed box and hammer, one for the gate and arm. Banded pipes show which.
+Three pressure bottles feed the five machines: one for the rake, one for the feed drawer and hammer, one for the gate and arm. Banded pipes show which.
 
 1. **Stop.** Pull the red stop handle. The machine runs on a little, then halts. A pointer on the machine and a notch on its frame show its mark.
 2. **Pin.** A stop is not a lock. Pressure leaks past the shut valve and the machine creeps on, slowly and in plain sight. Drive the lock pin
    from outside the reach while the pointer is still in the notch. Off the mark the pin will not go: pull the handle again, wait for the machine to
    pick up the beat, and stop it better.
-3. **Bleed.** Open the breaker first, or the pumps fill the bottle again as fast as it empties. Then open the bleed valve on the bottle. It will not turn
+3. **Bleed.** Open the breaker first, or the pump fills the bottle again as fast as it empties. A pump that is cut loose cannot fill anything either. Then open the bleed valve on the bottle. It will not turn
    until every machine on that bottle is pinned. The gauge falls to zero, the machines knock once against their pins and their flags read DEAD.
 
 Only DEAD is safe to cut. The order is the real one: shut down, isolate, restrain, relieve, check. The check is the knock and the gauge; it is folded
@@ -55,33 +72,38 @@ Reach is framed in red and white with the words KEEP OUT. Yellow and black stays
 
 - Power: pumps, lights and cable. The breaker is in the block room, behind the gate. Nothing stays bled until it is open.
 - The gate is the short way in. The long way is to cut a hull plate or fly round to the stern door.
-- Air: the crew cab on the port side is still at pressure.
-- Fuel: two tanks and two valves. One valve sits under the stacker arm.
+- Air: the crew cab is still at pressure. Its lock is not.
+- Fuel: two tanks to port, against the weight of the rack, with two valves and a purge port.
 - Beams under load: the four tower columns are stretched tie rods. Stand to one side.
 
 ## Shape
 
-About 27 m long, 10 m tall, and lopsided. No existing ship is lopsided.
+About 29 m long and 11 m tall, lopsided from every side. No existing ship is lopsided.
 
-- Bow: a square jaw, 9 m wide, open to the front, with the rake crossing it.
-- Middle: a low slab hull with a hammer tower standing through its roof: four columns, a crown, and the hammer rising and falling in plain sight.
-- Port side: a small crew cab hung off the hull with a window on the tower, and two fuel tanks behind it.
-- Starboard side: a long open rack of blocks under the swing of the arm.
-- Stern: two engines, one above the other. It only had to creep, so they are small for the ship.
+- Bow: a square jaw flaring to 8 m wide, open to the front, with the rake crossing it.
+- Middle: a tower through the roof: four stretched columns, a crown, a tall cylinder, and the hammer on its bright rod in plain sight with sky showing through.
+- Port: a small crew cab up on the roof with its window on the hammer, two fuel tanks on the hull below it.
+- Starboard: a block rack held well out from the hull on two outriggers, under the swing of the arm. A trim thruster sits at its outer end.
+- Stern: two engines one above the other, set 0.6 m to starboard, where the weight is. They swivel. The ship only had to creep, so they are small.
+
+The hammer drives along the middle of the ship: its anvil is bolted to the keel, the columns run from a bed beam on each side of the anvil to the crown, and the beds
+are tied into two ring frames. The hull still shakes; it was built heavy for that.
 
 ## Rooms
 
 | Room | z | Air | Lining and contents |
 |---|---|---|---|
-| Hammer hall | -9.5 to 3.5 | none, open at the jaw and the tower | bare plate, grit; sieve, dust bins, mould, feed box, hammer |
-| Block room | 3.5 to 8.5 | none | block racks, pumps, bottles, breaker, batteries |
-| Engine room | 8.5 to 12 | none | fuel lines, purge port, spares |
-| Crew cab | port side | 101 kPa | console, seats, bunk, line gauge |
+| Hammer hall | -8 to 4 | none, open at the jaw and the tower | bare ribs and dust; sieve drum, cone bins, drawer, anvil, hammer, roller table |
+| Block room | 4 to 12.5 | none | grey paint; gate, bottles, pump, batteries, breaker, block mouth, fuel lines, stern door |
+| Crew cab | on the roof, 4.2 to 7.2 | 101 kPa | pale paint; console facing the hammer, seat, bunk |
+| Cab lock | 7.2 to 8.6 | none | suit locker, outer door |
+
+The anchor keel lies under the anvil from z -3.4 to 3.9 and goes last.
 
 ## Order of work
 
-1. Go in: through the gate on the beat, or round to the stern door.
-2. Open the breaker. Stop and pin the gate from the block room, then the hammer, the feed box, the arm and the rake. Bleed the three bottles.
+1. Go in: jaw, over the drawer, under the hammer, through the gate on the beat. Or round to the stern door.
+2. Open the breaker. Stop and pin the gate, back through it for the hammer and the drawer, out by the jaw for the rake, down the starboard side for the arm, in at the stern. Bleed the three bottles.
 3. Vent the cab. Shut both fuel valves and purge.
 4. Strip: blocks and small gear, the arm and rack, the tower from the crown down standing clear of the columns, cab, tanks, engines, skins, frames, keel.
 
@@ -128,3 +150,25 @@ Nothing with the exact title "Patient Hammer" turned up; the results were reflex
 
 Rejected: "Patient reads as medical". On a menu beside Quiet Thunder and Winter Assembly, over a picture of a hammer tower, it does not. Not done: reading the government pages in full, which the network here blocks.
 
+
+### Review 2: engineering, shape, rooms, order
+
+| Fault | Answer |
+|---|---|
+| Nothing moved the block from anvil to rack | Drawer blade, roller table, mouth and shelf; gate now opens when the drawer pushes |
+| Drawer and hammer shared space | The blade runs under the hammer's lowest point; proved by a test over all positions |
+| No anvil, no load path | Anvil on the keel, bed beams, stretched columns, two frames |
+| Keel not placed | Anchor keel under the anvil, last piece |
+| Tower heights did not add up | Stroke 2 m, crown at 4.6, cylinder to 8.3 |
+| Menu view hides the bow and port side | Cab raised onto the roof, jaw flared past the hull, shift starts off the starboard bow |
+| Arm could not fill a long rack | Quarter turn, then it pushes the row aft; mark moved to 45 degrees |
+| Thrust line | Engines set towards the weight, tanks to port, trim thruster on the rack |
+| Controls had no places | Table above; handle, pin and notch meant to show in one view, to be checked in the build |
+| Order doubled back | One loop round the ship |
+| A cut pump could block bleeding | A loose or dead pump does not fill |
+| Fuel valve under the arm made no sense | Dropped; both tanks to port |
+| Cab beside vacuum with no lock | Cab lock added |
+| Engine room had no job | Merged into the block room; drum, cones and domed bottles instead of boxes |
+| Rake and jaw too big for the bay | Mouth frame is eight separate beams; rake is 6.4 m |
+
+Rejected: swivel yokes as separate parts. The engines show a swivel collar; two more brackets each would add cuts and no new decision.
