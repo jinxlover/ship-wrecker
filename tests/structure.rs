@@ -58,7 +58,9 @@ fn every_seam_can_be_cut(s: usize) {
             // a careful player leaves the dead legs till after the rest, and picks a view whose cut does not catch one by accident
             let leg = |g: &Game, k: usize| [g.joints[k].a, g.joints[k].b].iter().any(|&i| g.parts[i].role == Role::Trap);
             let mut left: Vec<usize> = (0..n).filter(|&k| g.joints[k].alive).collect();
-            left.sort_by_key(|k| if later.contains(k) { 2 } else { leg(&g, *k) as u8 });
+            // of the legs, those whose spout still faces something bolted on wait until it is loose and can be put aside
+            let faced = |g: &Game, k: usize| g.lands_all(k).into_iter().any(|i| g.spoils(i) && g.joints.iter().any(|j| j.alive && (j.a == i || j.b == i)));
+            left.sort_by_key(|&k| if later.contains(&k) { 3 } else if !leg(&g, k) { 0 } else { 1 + faced(&g, k) as u8 });
             if left.is_empty() { break; }
             let Some((k, mut e)) = left.iter().find_map(|&k| vantage(&g, g.jpos(k), Hit::Joint(k), 77 + k as u32).map(|e| (k, e))) else {
                 panic!("{}: buried seams: {:?}", SHIPS[s].name, left.iter().map(|&k| (g.parts[g.joints[k].a].name, g.parts[g.joints[k].b].name)).collect::<Vec<_>>())

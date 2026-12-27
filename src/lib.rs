@@ -35,7 +35,7 @@ pub fn apply_ext(g: &mut Game, s: &str) {
     if n.len() < 9 || n[0] < 1 { return; }
     let at = |i: usize| n.get(i).copied().unwrap_or(0);
     let later = |i: usize, k: usize| 15 + (i - 5) * 3 + k;
-    let mut e = Ext { shifts: n[1], earned: n[2], taught: (n[8] & 255) as u8, open: n.get(14).map_or(g.save.ext.open, |&o| (o & ((1 << sim::N) - 1)) as u8), ..Ext::default() };
+    let mut e = Ext { shifts: n[1], earned: n[2], taught: (n[8] & 255) as u8, open: n.get(14).map_or(g.save.ext.open, |&o| o & ((1 << sim::N) - 1)), ..Ext::default() };
     for i in 0..sim::N {
         e.orders[i] = (at(if i < 5 { 3 + i } else { later(i, 0) }) & 7) as u8;
         e.score[i] = at(if i < 5 { 9 + i } else { later(i, 1) }).min(1000) as u16;

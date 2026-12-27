@@ -233,9 +233,19 @@ fn latches(g: &Game) -> Vec<usize> { (0..g.joints.len()).filter(|&k| g.joints[k]
     assert_eq!(save_ext(&g), later(e));
     // the longest save fits what the page can hand over
     assert!(save_ext(&g).len() < 160);
-    let e = format!("1,7,12000,1,3,7,0,2,5,900,0,1000,0,700,127{}", ",5,812,97".repeat(N - 5));
+    // every ship after the fifth keeps its own three numbers
+    let own = |i: usize| (i % 8, 700 + i, 90 + i % 10);
+    let e = format!("1,7,12000,1,3,7,0,2,5,900,0,1000,0,700,{}{}", (1 << N) - 1, (5..N).map(|i| { let (o, s, b) = own(i); format!(",{o},{s},{b}") }).collect::<String>());
     apply_ext(&mut g, &e);
-    assert_eq!((save_ext(&g), g.save.best[5], g.save.ext.score[5], g.save.ext.orders[5]), (e, 97, 812, 5));
+    assert_eq!(save_ext(&g), e);
+    for i in 5..N { assert_eq!((g.save.ext.orders[i] as usize, g.save.ext.score[i] as usize, g.save.best[i] as usize), own(i), "ship {i}"); }
+    // a save from when there were six ships, word for word, with the sixth beaten or not
+    for (score, open) in [(OPENS[5], true), (OPENS[5] - 1, false)] {
+        let mut g = Game::new();
+        apply_ext(&mut g, &format!("1,7,12000,1,3,7,0,2,5,900,0,1000,0,700,63,5,{score},97"));
+        assert_eq!((g.save.best[5], g.save.ext.score[5] as u32, g.save.ext.orders[5], g.unlocked(5), g.unlocked(6)), (97, score, 5, true, open));
+        assert!(g.save.ext.score[6..].iter().all(|&x| x == 0) && g.save.best[6..].iter().all(|&x| x == 0));
+    }
     // someone who had already beaten the last of the first five finds the next one open
     for (score, open) in [(OPENS[4], true), (OPENS[4] - 1, false)] { let mut g = Game::new(); apply_ext(&mut g, &format!("1,7,12000,1,3,7,0,2,5,900,900,900,900,{score},31")); assert_eq!(g.unlocked(5), open); }
 }

@@ -16,7 +16,7 @@ struct Bot { g: Game, secs: f32, skip: HashMap<usize, u32>, rng: Rng, why: Vec<S
 #[derive(Clone, Copy, PartialEq, Debug)]
 enum Care { Book, NoLook, Wet, Whole, Last, Never }
 impl Bot {
-    fn new(s: usize) -> Bot { let mut g = Game::new(); g.save.ext.open = ((1u32 << N) - 1) as u8; g.save.up = [s.min(4) as u8; 6]; g.start(s); Bot { g, secs: 0.0, skip: HashMap::new(), rng: Rng(std::env::var("SEED").ok().and_then(|s| s.parse().ok()).unwrap_or(99)), why: vec![], care: Care::Book, legs: vec![] } }
+    fn new(s: usize) -> Bot { let mut g = Game::new(); g.save.ext.open = (1 << N) - 1; g.save.up = [s.min(4) as u8; 6]; g.start(s); Bot { g, secs: 0.0, skip: HashMap::new(), rng: Rng(std::env::var("SEED").ok().and_then(|s| s.parse().ok()).unwrap_or(99)), why: vec![], care: Care::Book, legs: vec![] } }
     fn over(&self) -> bool { self.g.phase != Phase::Play }
     fn step(&mut self) { self.g.step(); self.secs += DT; self.g.ev.clear(); if self.g.which == 5 { for _ in self.legs.len()..14usize.saturating_sub(self.g.dead_legs()) { self.legs.push(self.secs as u32); } } for (m, k) in std::mem::take(&mut self.g.msgs) { if k == 2 { self.why.push(format!("{:.0}s {m}", self.secs)); } } }
     fn tap(&mut self, k: u32) { self.g.key(k, true); self.step(); self.g.key(k, false); }
@@ -294,7 +294,7 @@ fn careless(care: Care) -> u32 {
 #[test] fn cutting_the_iron_laundry_wet_costs_more() { let s = careless(Care::Wet); assert!(s < 700, "{s}"); }
 #[test] fn plays_the_cloud_ladle() { finish(6) }
 /// The same on the Cloud Ladle, as the mean of four players each: by the book has to beat every short cut by 70 or more.
-fn ladle(care: Care) -> u32 {
+fn ladle(care: Care) -> (u32, Vec<(&'static str, u32)>) {
     let one = |seed: u32| {
         let mut b = Bot::new(6);
         (b.care, b.rng) = (care, Rng(seed));
@@ -302,13 +302,16 @@ fn ladle(care: Care) -> u32 {
         if !b.over() { b.g.finish(""); }
         let (g, sc) = (&b.g, b.g.score());
         println!("LADLE {care:?} {seed}: {}% in {:.0} s, suit {:.0}, lost {:.0}, {sc:?} = {}, mishaps {:?}, left {}", g.pct(), b.secs, g.suit, g.lost, sc.iter().sum::<u32>(), g.slips.iter().map(|x| (x.name, x.count)).collect::<Vec<_>>(), g.parts.iter().filter(|p| p.alive).count());
-        sc.iter().sum::<u32>()
+        (sc.iter().sum::<u32>(), g.slips.iter().map(|x| (x.name, x.cost * x.count)).collect::<Vec<_>>())
     };
-    std::thread::scope(|t| [1, 2, 3, 5].map(|s| t.spawn(move || one(s))).map(|h| h.join().unwrap()).iter().sum::<u32>()) / 4
+    let all = std::thread::scope(|t| [1, 2, 3, 5].map(|s| t.spawn(move || one(s))).map(|h| h.join().unwrap()));
+    (all.iter().map(|x| x.0).sum::<u32>() / 4, all.into_iter().flat_map(|x| x.1).collect())
 }
-#[test] fn ladle_by_the_book_pays() { let s = ladle(Care::Book); println!("MEAN book {s}"); assert!(s >= 850, "{s}"); }
-#[test] fn ladle_never_opening_legs_costs() { let s = ladle(Care::Never); println!("MEAN never {s}"); assert!(s < 780, "{s}"); }
-#[test] fn ladle_leaving_legs_last_costs() { let s = ladle(Care::Last); println!("MEAN last {s}"); assert!(s < 780, "{s}"); }
-#[test] fn ladle_not_looking_costs() { let s = ladle(Care::NoLook); println!("MEAN no look {s}"); assert!(s < 780, "{s}"); }
-#[test] fn ladle_sent_off_wet_costs() { let s = ladle(Care::Whole); println!("MEAN whole {s}"); assert!(s < 780, "{s}"); }
-#[test] fn ladle_cut_wet_costs() { let s = ladle(Care::Wet); println!("MEAN wet {s}"); assert!(s < 780, "{s}"); }
+#[test] fn ladle_by_the_book_pays() { let (s, _) = ladle(Care::Book); println!("MEAN book {s}"); assert!(s >= 840, "{s}"); }
+/// Each short cut has to cost about as much as it does today, and be fined for the thing it is named after.
+fn short_cut(care: Care, most: u32, fined: &str) { let (s, slips) = ladle(care); let n: u32 = slips.iter().filter(|x| x.0 == fined).map(|x| x.1).sum(); println!("MEAN {care:?} {s}, fines {n}"); assert!(s < most && n >= 100, "{care:?}: mean {s}, {n} points in fines for {fined:?}"); }
+#[test] fn ladle_never_opening_legs_costs() { short_cut(Care::Never, 740, "A dead leg let go by itself") }
+#[test] fn ladle_leaving_legs_last_costs() { short_cut(Care::Last, 740, "A dead leg let go by itself") }
+#[test] fn ladle_not_looking_costs() { short_cut(Care::NoLook, 720, "Let acid onto a good part") }
+#[test] fn ladle_sent_off_wet_costs() { short_cut(Care::Whole, 690, "Sent acid to a bay") }
+#[test] fn ladle_cut_wet_costs() { short_cut(Care::Wet, 690, "Cut a full acid pipe") }

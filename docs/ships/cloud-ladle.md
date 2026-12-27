@@ -265,3 +265,23 @@ Not changed, and why:
 - Nobody has listened to the sound. It was checked by reading code and clip lengths.
 
 Measured after: eight shifts at 98 to 100%, 594 to 1342 s, 811 to 996 points, so par is 1190. Means of four: by the book 869, legs last 724, never opened 676, cut wet 616, sent off wet 615, no looking 589.
+
+### Review 6, damage elsewhere
+
+| Fault | Done |
+|---|---|
+| Iron Laundry's seam test failed after the last merge. It had not been run since | The test's player now waits until what a spout faces is loose before opening that leg. Both acid ships pass with no exception for either |
+| At the big UI size the seventh ship in the list lay under the red name band and could not be clicked | The list shrinks to end above the band (`fitList` in `ui.js`). `flow` clicks through every row at all four sizes in two window sizes, and fails without the fix |
+| The save test could not see one ship's numbers land on another | Every ship has its own numbers in the test, and the six-ship save is there word for word |
+| Nothing tested that an old Iron Laundry score opens this ship | Tested at the score and one below it |
+| The mask of open ships was full at eight ships | 32 bits. The saved text is the same |
+| Browser tests passed with the ship missing from the menu, or without its own models | Rows are compared with the number of ships, and `ship6` looks for lettering only this ship's models draw |
+| Careless-play tests had up to 175 points of slack | Limits near today's scores, and each must be fined for the thing it is named after |
+| `examples/bench.rs` timed the Mudlark every time | It opens the ships first |
+| When the shared lettering sheet is full, words vanish silently | It says so in the console now, which fails the browser tests. With one more ship like this one it may fill |
+
+Not changed: `dist/` is not committed on this branch, by instruction, so it has to be rebuilt at the merge. A save with a blank in the middle still shifts what follows, as it always did.
+
+Timing: a step of the rules takes 0.13 ms, with every part loose 4.7 ms. Winter Assembly takes 7.1 and Iron Laundry 11.0. The 4 ms budget is for a normal step. Triangles, average over a shift view: 1.02 M on Low, 1.58 M on Medium, 1.83 M on High and Ultra, 2.45 M at most at 1080p on High. No detail was cut to stay under a limit.
+
+Means of four at this point: by the book 888, never opened 672, legs last 662, no looking 657, sent off wet 607, cut wet 605.

@@ -1,6 +1,6 @@
 //! What every dead leg's spout points at on Iron Laundry, first and once that is gone, with the time its seal lasts.
 //! All three beads count: they fan out a little. `cargo run --release --example acid`
-use ship_wrecker::{ships::*, sim::*};
+use ship_wrecker::sim::*;
 
 fn main() {
     let mut g = Game::new();

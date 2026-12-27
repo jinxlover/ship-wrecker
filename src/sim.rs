@@ -74,7 +74,7 @@ pub struct Save { pub money: u32, pub up: [u8; 6], pub best: [u8; N], pub ext: E
 #[derive(Default, Clone, Copy, PartialEq, Debug)]
 pub struct Ext { pub shifts: u32, pub earned: u32, pub orders: [u8; N], pub taught: u8, pub score: [u16; N],
     /// One bit for each ship that is open. Once open, a ship stays open.
-    pub open: u8 }
+    pub open: u32 }
 /// Something done unsafely: what it was, the safety it costs each time, and how often.
 pub struct Slip { pub name: &'static str, pub cost: u32, pub count: u32, last: f32 }
 
@@ -88,7 +88,7 @@ pub struct Game {
     pub suit: f32, pub hurt: f32, pub shake: f32, pub why: &'static str,
     pub aim: Aim, pub cuts: Vec<Slice>, pub shot: Shot, pub reload: f32, pub turned: bool, pub marked: Vec<usize>, pub scan: bool, pub tool: f32,
     pub grab: Option<(usize, V3, f32)>, pub tethers: Vec<Tether>, pub pending: Option<End>, pub intake: Vec<Intake>,
-    pub total: f32, pub paid: f32, pub lost: f32, pub fee: u32, pub old_open: u8, pub old_score: u16, pub clock: f32, pub slips: Vec<Slip>, pub towed: &'static str,
+    pub total: f32, pub paid: f32, pub lost: f32, pub fee: u32, pub old_open: u32, pub old_score: u16, pub clock: f32, pub slips: Vec<Slip>, pub towed: &'static str,
     pub ev: Vec<Ev>, pub msgs: Vec<(String, u8)>, pub rng: Rng, pub jobs: [u32; 3], pub tut: u8, pub has: [bool; 4], pub dirty: Vec<usize>, pub changed: u32, frame: u32, scratch: Vec<V3>, pub acid: Acid,
 }
 
