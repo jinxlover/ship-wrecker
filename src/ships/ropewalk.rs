@@ -302,7 +302,13 @@ pub fn build(mut b: Builder) -> Ship {
     // ---- stern: fairlead and four thrusters on an X of arms ----
     let mut cheeks = vec![];
     for x in [-1.0f32, 1.0] {
-        let k = b.part("Fairlead cheek", Style::Pylon, Bay::Press, Mat::Paint, green, vec![Prim::new(Form::Plate([-1.5, 1.5, -1.95, 1.95]), v(1.95, 0.07, 1.65))], v(x * 0.46, 0.0, 17.36), Q::axes(Y, X * -1.0, Z));
+        let k = b.part("Fairlead cheek", Style::Frame, Bay::Press, Mat::Paint, green, {
+            let q = |y: f32, z: f32| v(0.0, y, z - 17.36);
+            let mut p = vec![strut(q(-1.45, 15.72), q(-1.86, 18.95), 0.075, 0.13), strut(q(1.45, 15.72), q(1.86, 18.95), 0.075, 0.13)];
+            for z in [17.0f32, 18.1, 18.87] { p.push(bar(q(0.0, z), v(0.075, 1.48, 0.1))); }
+            for (a, b) in [(-1.35f32, 1.4f32), (1.35, -1.4)] { p.push(strut(q(a, 15.9), q(b, 16.85), 0.07, 0.07)); }
+            p
+        }, v(x * 0.46, 0.0, 17.36), QI);
         b.join(k, g4, v(x * 1.0, 1.1, 15.8));
         b.join(k, g4, v(x * 1.0, -1.5, 15.8));
         cheeks.push(k);
@@ -337,7 +343,10 @@ pub fn build(mut b: Builder) -> Ship {
     // ---- capstan room ----
     let y0 = -1.63;
     for x in [-1.0f32, 1.0] {
-        let k = b.bx("Capstan frame", Style::Beam, Bay::Press, Mat::Paint, green, v(x * 0.72, y0 + 1.69, 9.7), v(0.07, 1.68, 0.76));
+        let mut p = vec![bar(v(0.0, -1.58, 0.0), v(0.07, 0.1, 0.85)), bar(v(0.0, 1.58, 0.0), v(0.07, 0.1, 0.76))];
+        for z in [-0.67f32, 0.67] { p.push(bar(v(0.0, 0.0, z), v(0.07, 1.48, 0.09))); }
+        for y in [-0.92f32, 0.8] { p.push(bar(v(0.0, y, 0.0), v(0.07, 0.17, 0.58))); }
+        let k = b.part("Capstan frame", Style::Frame, Bay::Press, Mat::Paint, green, p, v(x * 0.72, y0 + 1.69, 9.7), QI);
         b.join(k, deck[2], v(x * 1.1, y0 + 0.3, 9.95));
         cheeks.push(k);
     }
@@ -407,7 +416,7 @@ pub fn build(mut b: Builder) -> Ship {
     b.join(k, deck[1], v(-0.2, y0 + 0.3, -13.6));
     let seat = b.bx("Seat", Style::Seat, Bay::Workshop, Mat::Dark, orange, v(-0.95, y0 + 0.46, -14.55), v(0.3, 0.45, 0.32));
     b.join(seat, deck[1], v(-0.3, y0 + 0.3, -14.55));
-    let gauge = b.bx("Lay gauge", Style::Gauge, Bay::Workshop, Mat::Steel, steel, v(-1.0, y0 + 0.86, -15.45), v(0.38, 0.85, 0.28));
+    let gauge = b.bx("Lay gauge", Style::Console, Bay::Workshop, Mat::Steel, steel, v(-1.0, y0 + 0.86, -15.45), v(0.38, 0.85, 0.28));
     b.join(gauge, deck[1], v(-0.3, y0 + 0.3, -15.4));
     let table = b.bx("Splicing bench", Style::Table, Bay::Workshop, Mat::Wood, wood, v(1.0, y0 + 0.45, -14.4), v(0.4, 0.44, 0.8));
     b.join(table, deck[1], v(0.3, y0 + 0.3, -14.4));
@@ -439,7 +448,7 @@ pub fn build(mut b: Builder) -> Ship {
     let (lo, hi) = l(&b, cap);
     b.lamp(g2, v(0.0, 1.85, 11.6), v(0.0, -0.8, -0.6), warm, lo, hi);
     let (lo, hi) = l(&b, pow);
-    b.lamp(g2, v(0.0, 1.0, 12.0), v(0.0, -0.8, 0.7), v(1.0, 0.45, 0.25) * 4.0, lo, hi);
+    b.lamp(g2, v(0.0, 1.0, 12.0), v(0.0, -0.8, 0.7), v(1.0, 0.62, 0.38) * 5.0, lo, hi);
     // outermost work first
     b.joints.reverse();
     b.finish(5, v(12.5, 7.5, 24.0))
