@@ -3,7 +3,9 @@ import { rested } from './shift.js';
 import { BAY } from './bays.js';
 import { about } from './parts.js';
 /** The ship that opens after this one. */
-export const nextShip = (info, i) => info.order[info.order.indexOf(i) + 1];
+const capital = (info, i) => info.capital.includes(i);
+/** The ship that this one opens. The last on the list opens the capital ships. */
+export const nextShip = (info, i) => capital(info, i) ? undefined : info.order[info.order.indexOf(i) + 1] ?? (info.fleet ? info.capital[0] : undefined);
 export const $ = i => document.getElementById(i), show = (i, y) => $(i).classList.toggle('hide', !y);
 // torn edges: a few ragged outlines, shared by every slab, and the sheet behind the ship list
 { let q = 7; const R = () => (q = q * 16807 % 2147483647) / 2147483647; const css = document.documentElement.style;
@@ -31,7 +33,9 @@ export function room() {
   const t = Math.tan(7 * Math.PI / 180); for (let f = parseFloat(getComputedStyle(list.lastChild).fontSize); f > 9; f -= .5) { const r = list.lastChild.getBoundingClientRect(), d = h2.getBoundingClientRect(); if (!r.height || r.bottom + 5 < d.top + (d.right - r.left) * t) return; list.style.setProperty('--berth', f - .5 + 'px') } }
 export function hangar(S, info, sel, more = '') {
   const open = i => S.open[i], s = info.ships[sel];
-  $('berths').style.setProperty('--rows', info.order.length); $('berths').innerHTML = info.order.map((i, k) => { const s = info.ships[i], b = info.order[k - 1], was = info.ships[b]; return `<button class="berth" data-i="${i}" aria-pressed="${i === sel}" ${open(i) ? '' : `disabled title="Score ${was.opens} on ${was.name} to unlock"`}>${s.faction?.emblem || ''}<span>${s.name}</span>${open(i) ? (S.scores[i] ? `<b class="num">${S.scores[i]}</b>` : '') : k && open(b) ? `<small>score ${was.opens} to open</small>` : ''}</button>` }).join('');
+  // the capital ships have a list of their own, one press away
+  const own = info.view ?? +capital(info, sel), last = info.order.at(-1); info.view = own; $('fleet').innerHTML = info.fleet ? ['Ships', 'Capital ships'].map((t, k) => `<button data-l="${k}" aria-pressed="${k === own}">${t}</button>`).join('') : '';
+  const list = own ? info.capital : info.order; $('berths').style.setProperty('--rows', list.length); $('berths').innerHTML = list.map((i, k) => { const s = info.ships[i], b = own ? last : list[k - 1], was = info.ships[b]; return `<button class="berth" data-i="${i}" aria-pressed="${i === sel}" ${open(i) ? '' : `disabled title="Score ${was.opens} on ${was.name} to unlock"`}>${s.faction?.emblem || ''}<span>${s.name}</span>${open(i) ? (S.scores[i] ? `<b class="num">${S.scores[i]}</b>` : '') : (k || own) && open(b) ? `<small>score ${was.opens} to open</small>` : ''}</button>` }).join('');
   $('detail').innerHTML = `<h2${s.name.length > 13 ? ` class="${s.name.length > 22 ? 'xl' : 'l'}"` : ''}>${s.name}</h2><p class="own">${s.faction?.emblem || ''}${s.faction?.name || ''}</p><p class="num">${s.kind}, worth ${fmt(S.wreck ? S.total : s.worth)}</p>${more}<p class="job">${s.past || s.blurb}</p><p class="warnt">${s.warn}</p><button class="go" id="go">Start shift</button>`; room();
   $('shopb').innerHTML = `Upgrades <b class="num k1">${fmt(S.money)}</b>`; $('money').textContent = fmt(S.money);
   $('ups').innerHTML = UPS.map(([n, d], i) => { const l = S.up[i], c = info.costs[i][l]; return `<button class="up" data-u="${i}" ${l >= 4 || S.money < c ? 'disabled' : ''}><b>${n}<span class="pips" role="img" aria-label="level ${l} of 4">${[0, 1, 2, 3].map(k => `<i class="${k < l ? 'on' : ''}"></i>`).join('')}</span></b><small>${d}</small><span class="cost num">${l >= 4 ? 'Full' : fmt(c)}</span></button>` }).join('') }

@@ -1,9 +1,9 @@
 //! What must be true of a giant before anyone plays it: every seam lies on both its parts, nothing starts loose, no part
 //! sits inside another, and every space inside can be reached from outside without cutting.
-use ship_wrecker::{math::*, ships::*};
+use ship_wrecker::{math::*, ships::*, sim::OPENS_CAPITALS};
 
 /// Every giant with each of its stories.
-fn all() -> Vec<(usize, u8)> { GIANTS.into_iter().flat_map(|w| (0..STORIES).map(move |s| (w, s))).collect() }
+fn all() -> Vec<(usize, u8)> { (SHIPS.len()..SHIPS.len() + CAPITALS.len()).flat_map(|w| (0..STORIES).map(move |s| (w, s))).collect() }
 
 #[test]
 fn seams_touch_both_parts() {
@@ -116,7 +116,7 @@ fn every_space_can_be_reached() {
 /// The words on the boards are the words in the plan: each version has all of its own and none of another's.
 #[test]
 fn each_story_has_its_own_words() {
-    let plan = include_str!("../docs/ships/pilgrimage-giant.md");
+    let plan = include_str!("../docs/ships/hundredth-winter.md");
     let plan = &plan[plan.find("### Clues").unwrap()..plan.find("## Hazards by place").unwrap()];
     let (always, each) = plan.split_once("One version each:").unwrap();
     let quoted = |s: &str| s.split('"').skip(1).step_by(2).map(|x| x.to_string()).collect::<Vec<_>>();
@@ -128,7 +128,7 @@ fn each_story_has_its_own_words() {
     for row in each.lines().filter(|l| l.starts_with("| ")) { for (n, cell) in row.split('|').skip(2).take(3).enumerate() { want[n].extend(quoted(cell)); } }
     assert!(want.iter().all(|w| w.len() > 18), "the plan was not read: {want:?}");
     for story in 0..STORIES {
-        let s = build_big(4, story);
+        let s = build_big(VIGIL, story);
         let boards: Vec<String> = s.parts.iter().filter(|p| p.style == Style::Gauge && p.name != "Way board" && !p.label.is_empty()).map(|p| p.label.replace('~', "").replace('\n', " ")).collect();
         let mine = &want[story as usize];
         for w in mine { assert!(boards.iter().any(|b| b.contains(w.as_str())), "story {story} has no board that says {w:?}"); }
@@ -144,10 +144,10 @@ fn each_story_has_its_own_words() {
 fn a_boat_can_be_towed_out_whole() {
     use ship_wrecker::sim::*;
     let mut g = Game::new();
-    g.giant = true;
+    g.early = true;
     g.save.up = [2; 6];
     g.save.ext.open = !0;
-    g.start(4);
+    g.start(VIGIL);
     g.set_front(5);
     let clamps: Vec<usize> = (0..g.parts.len()).filter(|&i| g.parts[i].name == "Docking clamp" && (g.parts[i].pos.z - 45.2).abs() < 5.0).collect();
     let held: Vec<usize> = (0..g.joints.len()).filter(|&k| { let j = &g.joints[k]; j.alive && j.kind == Kind::Clamp && clamps.iter().any(|&c| j.a == c || j.b == c) }).collect();
@@ -174,9 +174,9 @@ fn a_boat_can_be_towed_out_whole() {
 fn a_mixed_piece_pays_what_was_said() {
     use ship_wrecker::sim::*;
     let mut g = Game::new();
-    g.giant = true;
+    g.early = true;
     g.save.ext.open = !0;
-    g.start(4);
+    g.start(VIGIL);
     let mut tried = 0;
     let doors: Vec<usize> = (0..g.parts.len()).filter(|&i| g.parts[i].name == "Doorway wall" || g.parts[i].name == "Cabin wall").step_by(9).take(12).collect();
     for (n, i) in doors.into_iter().enumerate() {
@@ -213,10 +213,10 @@ fn a_mixed_piece_pays_what_was_said() {
 /// The page builds a giant in short steps. What comes out is the same ship.
 #[test]
 fn a_giant_built_in_steps_is_the_same_ship() {
-    let whole = std::thread::spawn(|| build_big(4, 1)).join().unwrap();
+    let whole = std::thread::spawn(|| build_big(VIGIL, 1)).join().unwrap();
     let mut n = 0;
-    while prepare_big(4, 1) { n += 1; }
-    let s = build_big(4, 1);
+    while prepare_big(VIGIL, 1) { n += 1; }
+    let s = build_big(VIGIL, 1);
     assert!(n > 20, "{n} steps");
     assert_eq!((s.parts.len(), s.joints.len()), (whole.parts.len(), whole.joints.len()));
     for (a, b) in s.joints.iter().zip(&whole.joints) { assert!((a.a, a.b, a.kind, a.alive, a.n) == (b.a, b.b, b.kind, b.alive, b.n) && (a.pos - b.pos).len() < 1e-6 && (a.half - b.half).len() < 1e-6); }
@@ -226,7 +226,7 @@ fn a_giant_built_in_steps_is_the_same_ship() {
 #[test]
 fn the_signs_lead_where_they_say() {
     for story in 0..STORIES {
-        let s = build_big(4, story);
+        let s = build_big(VIGIL, story);
         let signs: Vec<_> = s.parts.iter().filter(|p| p.param[3] == 7.0 && p.label.contains('|')).collect();
         assert!(signs.len() > 25, "{} signs", signs.len());
         for p in &signs {
@@ -242,20 +242,34 @@ fn the_signs_lead_where_they_say() {
         }
     }
 }
-/// A score kept from the small Pilgrimage still opens what it opened, and the giant is scored in the same place.
+/// A capital ship has a score of its own. Playing her changes nothing that is kept of the ordinary ships, and what is kept of her comes back.
 #[test]
-fn an_old_score_still_counts() {
+fn her_score_is_her_own() {
+    use ship_wrecker::{apply_caps, apply_ext, save_caps, save_ext, save_text};
     let mut g = ship_wrecker::sim::Game::new();
-    let k = ORDER.iter().position(|&s| s == 4).unwrap();
-    g.save.ext.score[4] = 900;
-    g.save.ext.open = 1 << 4;
-    g.open_ships();
-    g.giant = true;
-    assert!(g.unlocked(4) && ORDER.get(k - 1).is_none_or(|&n| g.unlocked(n)));
-    g.start(4);
-    assert_eq!((g.big, g.old_score), (true, 900));
+    let last = ORDER[ORDER.len() - 1];
+    assert!(!g.unlocked(VIGIL), "open before it is earned");
+    g.save.ext.score[last] = OPENS_CAPITALS as u16;
+    g.save.ext.open = (1 << SHIPS.len()) - 1;
+    assert!(g.unlocked(VIGIL) && !g.unlocked(VIGIL + 1));
+    // the money and the count of shifts are the player's, whichever ship earned them
+    let past = |s: String, n: usize| s.split(',').skip(n).collect::<Vec<_>>().join(",");
+    let was = (past(save_ext(&g), 3), past(save_text(&g), 1));
+    g.start(VIGIL);
+    assert!(g.big && g.which == VIGIL && g.old_score == 0);
+    g.paid = g.total;
     g.release();
-    assert_eq!(g.save.ext.score[4], 900, "handing over a giant untouched must not lower an old score");
+    let c = g.save.caps[0];
+    assert!(c.score > 500 && c.best == 100, "{c:?}");
+    assert_eq!(was, (past(save_ext(&g), 3), past(save_text(&g), 1)), "a capital ship wrote into what is kept of the others");
+    let mut h = ship_wrecker::sim::Game::new();
+    apply_caps(&mut h, &save_caps(&g));
+    assert_eq!(h.save.caps, g.save.caps);
+    // a save from before there were capital ships, and rubbish, leave them empty
+    for s in ["", "2,900,90,7", "nonsense"] { apply_caps(&mut h, s); assert_eq!(h.save.caps[0], Default::default(), "{s}"); }
+    apply_ext(&mut h, "1,5,900,0,0,0,0,0,0,600,500,400,700,800,31");
+    assert_eq!((h.save.ext.score[last], h.save.caps[0].score), (800, 0));
+    assert!(h.unlocked(VIGIL));
 }
 /// The places a player goes to, each with a cell of it.
 const PLACES: [(&str, (usize, usize, usize)); 14] = [("helm", (2, 2, 0)), ("charts", (3, 1, 1)), ("children", (2, 0, 4)), ("school", (3, 0, 5)), ("cabins", (1, 0, 8)), ("sick bay", (1, 3, 8)), ("long table", (3, 3, 13)), ("galley", (2, 0, 13)), ("grain", (5, 3, 13)), ("nave", (3, 2, 17)), ("boat hall", (4, 2, 26)), ("workshop", (2, 0, 24)), ("stokers' hall", (4, 2, 32)), ("engines", (3, 2, 36))];
@@ -308,7 +322,7 @@ fn a_maze_with_more_ways_than_one() {
         println!("story {story}\n{out}few: {few:?}\nends: {ends:?}");
         for d in 0..7 { let mut line = format!("deck {}: ", d + 1); for s in 0..38 { let c = [1, 2, 3].map(|l| hall(&(d, l, s)) as u32); line += match c { [0, 0, 0] => " ", [0, 1, 0] => "=", [1, 1, 0] | [0, 1, 1] => "%", [1, 0, 0] => "p", [0, 0, 1] => "s", _ => "#" }; } println!("{line}"); }
         let mut sight = vec![];
-        let s = build_big(4, story);
+        let s = build_big(VIGIL, story);
         let near = Near::new(&s);
         for (k, (l, _)) in &m { if *l == b'.' { for dir in [Z, -Z] {
             let e = v([-8.0f32, -3.6, 0.0, 3.6, 8.0][k.1], 9.0 - 3.0 * k.0 as f32 + if k.0 == 0 { 0.9 } else { 1.4 }, -114.0 + 6.0 * k.2 as f32 + if dir.z > 0.0 { 0.4 } else { 5.6 });

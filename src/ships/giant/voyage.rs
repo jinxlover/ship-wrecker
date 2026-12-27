@@ -1,8 +1,8 @@
-//! The last voyage of the Pilgrimage, as the rooms tell it. docs/ships/pilgrimage-giant.md has the whole of it, and the
+//! The last voyage of the Vigil, as the rooms tell it. docs/ships/hundredth-winter.md has the whole of it, and the
 //! words here are the words there: a test holds the two against each other. Story 0 is the spill, 1 the bad bins, 2 the
 //! light bars. Everything in a story belongs together, so nothing is ever taken from two of them.
 use super::kit::*;
-use super::pilgrimage::Ink;
+use super::vigil::Ink;
 use super::super::*;
 
 fn at(deck: usize, lane: usize, seg: usize) -> Cell { Cell { deck, lane, seg } }
@@ -68,6 +68,8 @@ pub(super) fn tell(t: &mut Kit, k: &Ink, story: u8) {
     let mut all: Vec<(&'static str, &'static str, V3, Cell, V3, f32)> = vec![
         ("Slate", "~One crossing left\nLast one done.\nNine days to\nthe yard port.", slate, at(2, 1, 1), Z, 0.15),
         ("Course board", "Day 140 Tarn.\nDay 166 left.\nNo garden ship.", slate, at(3, 3, 1), -X, 0.15),
+        ("Winter board", "Winter 100.\nWatch kept.", wood, at(2, 3, 2), X, 0.2),
+        ("Course board", "Day 151.\nPilgrimage is in.\nHer ember is\nfailing too.", slate, at(3, 3, 2), -X, 0.13),
         ("Courier's note", "Garden ship turned back.\nBorder shut.", paper, at(3, 1, 1), X, 0.07),
         ("Tally board", "90 bins\nof 270", slate, at(4, 3, 13), -X, 0.2),
         ("Notice board", "38 off at Tarn.\nKeep their\nblankets dry.", wood, at(2, 3, 6), -X, 0.13),

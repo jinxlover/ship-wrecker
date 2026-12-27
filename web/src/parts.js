@@ -242,7 +242,7 @@ const T = {
   'Power plant': 'Sealed unit. Run down and cold',
   'Finds crate': 'Small things worth keeping, sorted by the crew',
   'Tool chest': 'Bronze tools for work near the poles. The chest is steel',
-  // the great Pilgrimage
+  // Vigil of the Hundredth Winter
   'Hull frame': 'One arc of a frame. Six metres to the next. Forged steel',
   'Deck beam': 'Carries a deck. Rolled steel, 24 cm deep',
   'Passage floor|Ceiling plate': 'Ribbed steel plate, laid between two beams',
@@ -316,7 +316,7 @@ const T = {
   'Wall of names': 'One plate for each voyage, with the families aboard. Brass',
   'Last name plate|Case plate': 'Engraved brass',
   'Slate|Course board|Tally board|Ration board|Vote board|Feed board|Watch board': 'Slate in an oak frame. Written in chalk',
-  'Notice board|Door board|Cradle board|Bin board': 'Painted by hand on planks',
+  'Notice board|Winter board|Door board|Cradle board|Bin board': 'Painted by hand on planks',
   'Courier\'s note|Trunk tag': 'Written on linen paper',
   'Crucible|Tipped crucible': 'Melts scrap for the hearth. Graphite clay in a steel shell',
   'Crucible stand': 'Lets the crucible tilt. It takes four people. Steel',
@@ -336,7 +336,7 @@ const T = {
   'Crane housing': 'Drives the hall crane. Gears and a brake',
   'Radiator boom|Shield mount': 'Steel arm, bolted through the skin',
   'Heat radiator': 'Sheds the heat of the ember. Aluminium, white enamel',
-  'Heat shield': 'Keeps the heat of the melting hall off the boats. Steel, stood off the hull',
+  'Hall shield': 'Keeps the heat of the melting hall off the boats. Steel, stood off the hull',
   'Vent cowl|Vent stack': 'Lets hot air out and keeps grit from getting in. Steel',
   'Deck hatch|Roof light': 'Opens onto the roof of the hull',
   'Spire finial': 'Tip of a spire. Solid brass',
@@ -536,4 +536,5 @@ export const about = n => MAP.get(n) || '';
 /** Small stencils on the skins: first the ones every yard hand knows, then the ones for this ship. */
 const ALL = ['NO STEP', 'LIFT HERE', 'INSPECT', 'JACK POINT', 'EARTH POINT', 'KEEP DRY', 'TEST FOR GAS', 'AL-LI 8 MM', 'FRAME 14'];
 const SHIP = [['CRANE SWINGS', 'MAX PUSH 90 KN', 'STAYS UNDER LOAD'], ['CABIN PRESSURE', 'CONFINED SPACE', 'VENT BEFORE CUTTING'], ['NO HOT WORK', 'PURGE WITH NITROGEN', 'MIXED FUEL'], ['LOCK OUT FIRST', 'COILS HOLD CHARGE', 'RING UNDER LOAD'], ['CONFINED SPACE', 'CORE STAYS HOT', 'STRINGER UNDER LOAD', 'NO HOT WORK'], ['STAYS UNDER LOAD', 'CHECK TORQUE', 'NO STEP'], ['HIRE UNIT 31', 'LEGS UNDER LOAD', 'KEEP OUT OF CLAW', 'RETURN CORE BOXES'], ['VENT BEFORE CUTTING', 'KEEP OUT OF SUN', 'LIQUID NITROGEN', 'RAIL UNDER LOAD'], ['TEST BY 09', 'STAY IN SHADOW', 'LEAD LINED', 'OUT OF USE'], ['BARE METAL IS STEEL', 'POLES NEVER OFF', 'KEEPER ON BEFORE WORK'], ['PROVED', 'TORQUE 900', 'STUDS FIRST', 'CHARGE CABLE'], ['WEAR LIMIT 20 MM', 'PLATE 14', 'TURN AND REFIT', 'LOCK OUT FIRST'], ['PIN BEFORE ENTRY', 'WHEELS TURN', 'BRAKE NEEDS POWER', 'TIES UNDER LOAD'], ['HOT METAL', 'STAND CLEAR OF TAP', 'ROD UNDER LOAD', 'NO WATER HERE'], ['DO NOT TOUCH FACE', 'FELT GLOVES ONLY', 'COVER WHEN IDLE']];
-export const stencils = which => [...ALL, ...(SHIP[which] || []), ...(SHIP[which] || [])];
+const CAPITAL = ['CORE STAYS HOT', 'CONFINED SPACE', 'KEEP CLEAR', 'WATCH YOUR HEAD'];
+export const stencils = which => [...ALL, ...(SHIP[which] || CAPITAL), ...(SHIP[which] || CAPITAL)];

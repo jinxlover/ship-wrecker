@@ -21,7 +21,7 @@ pub mod ships;
 pub mod sim;
 pub mod systems;
 
-use ships::{ORDER, SHIPS};
+use ships::{CAPITALS, ORDER, SHIPS};
 use sim::*;
 use std::cell::RefCell;
 use std::fmt::Write;
@@ -41,6 +41,17 @@ fn with<R>(f: impl FnOnce(&mut App) -> R) -> R { APP.with(|a| f(a.borrow_mut().a
 #[no_mangle] pub extern "C" fn load_ext(n: usize) {
     with(|a| { let s = String::from_utf8_lossy(&a.inbuf[..n.min(SAVE_ROOM)]).to_string(); apply_ext(&mut a.g, &s); })
 }
+/// What is kept of the capital ships, under a key of its own: version, then score, salvage and work orders for each.
+#[no_mangle] pub extern "C" fn load_caps(n: usize) {
+    with(|a| { let s = String::from_utf8_lossy(&a.inbuf[..n.min(SAVE_ROOM)]).to_string(); apply_caps(&mut a.g, &s); })
+}
+pub fn apply_caps(g: &mut Game, s: &str) {
+    let n: Vec<u32> = s.split(',').filter_map(|x| x.trim().parse().ok()).collect();
+    g.save.caps = Default::default();
+    if n.first() != Some(&1) { return; }
+    for (c, x) in g.save.caps.iter_mut().zip(n[1..].chunks_exact(3)) { *c = Cap { score: x[0].min(1000) as u16, best: x[1].min(100) as u8, orders: (x[2] & 7) as u8 }; }
+}
+pub fn save_caps(g: &Game) -> String { let mut s = "1".to_string(); for c in &g.save.caps { let _ = write!(s, ",{},{},{}", c.score, c.best, c.orders); } s }
 /// How much text a save may be: twenty ships need about 400 characters.
 const SAVE_ROOM: usize = 1024;
 /// Later additions, under their own key: version, shifts, marks earned, five work order marks, hints seen, five best scores, which of the first five ships are open, then four numbers for each ship after the fifth: work orders, best score, best salvage, open.
@@ -123,8 +134,8 @@ pub fn apply_save(g: &mut Game, s: &str) {
 #[no_mangle] pub extern "C" fn far_version() -> u32 { with(|a| a.far.version) }
 /// The corner of the light volume, which moves on a giant.
 #[no_mangle] pub extern "C" fn vol_lo() -> *const math::V3 { with(|a| &a.vol.lo as *const _) }
-/// Ask for the giant version of a ship that has one, from the next load on.
-#[no_mangle] pub extern "C" fn set_giant(on: u32) { with(|a| a.g.giant = on != 0) }
+/// Let the capital ships be flown before they are earned.
+#[no_mangle] pub extern "C" fn early(on: u32) { with(|a| a.g.early = on != 0) }
 #[no_mangle] pub extern "C" fn cam_ptr() -> *const f32 { with(|a| a.cam.as_ptr()) }
 #[no_mangle] pub extern "C" fn json_ptr() -> *const u8 { with(|a| a.json.as_ptr()) }
 #[no_mangle] pub extern "C" fn json_len() -> usize { with(|a| a.json.len()) }
@@ -266,13 +277,13 @@ pub fn state(g: &mut Game, s: &mut String) {
     let sv = &g.save.clone();
     let play = g.phase == Phase::Play;
     let _ = write!(s, "{{\"phase\":{},\"ship\":{},\"time\":{:.3},\"money\":{},\"up\":{:?},\"best\":{:?},\"open\":{:?},\"suit\":{:.1},\"pct\":{}",
-        g.phase as i32, g.which, g.time, sv.money, sv.up, sv.best, (0..SHIPS.len()).map(|i| g.unlocked(i)).collect::<Vec<_>>(), g.suit, g.pct());
+        g.phase as i32, g.which, g.time, sv.money, sv.up, sv.best.iter().copied().chain(sv.caps.iter().map(|c| c.best)).collect::<Vec<_>>(), (0..SHIPS.len() + CAPITALS.len()).map(|i| g.unlocked(i)).collect::<Vec<_>>(), g.suit, g.pct());
     let _ = write!(s, ",\"paid\":{},\"lost\":{},\"burned\":{},\"total\":{},\"fee\":{},\"old\":{},\"towed\":{:?},\"tut\":{},\"tethers\":[{},{}],\"pending\":{},\"scan\":{},\"left\":{}",
         g.paid.round() as u32, (g.lost - g.burned).max(0.0).round() as u32, g.burned.round() as u32, g.total.round() as u32, g.fee, g.old_open, g.towed, g.tut, g.tethers.len(), g.tether_max(), g.pending.is_some(), g.scan, g.grid.by.iter().map(|b| b.len()).sum::<usize>());
     let _ = write!(s, ",\"has\":{:?},\"core\":{:.3},\"loose\":{},\"soak\":{:.1},\"arc\":{},\"charge\":{},\"laser\":{},\"tool\":{:.3},\"speed\":{:.2},\"brake\":{},\"purge\":{},\"drain\":{:.2},\"changed\":{},\"ext\":{{\"shifts\":{},\"earned\":{},\"orders\":{:?},\"taught\":{}}}",
-        g.has, g.core, g.core_loose, g.soak, play && g.arcing() && g.coil_near(), play && g.charging() && g.coil_near(), g.reload > 0.0 && play, g.tool, g.vel.len(), g.input.brake, g.purge > 0.0, g.of(ships::Role::Coil).iter().filter(|&&i| !g.powered(i)).map(|&i| g.charge(i)).fold(0.0, f32::max), g.changed, sv.ext.shifts, sv.ext.earned, sv.ext.orders, sv.ext.taught);
+        g.has, g.core, g.core_loose, g.soak, play && g.arcing() && g.coil_near(), play && g.charging() && g.coil_near(), g.reload > 0.0 && play, g.tool, g.vel.len(), g.input.brake, g.purge > 0.0, g.of(ships::Role::Coil).iter().filter(|&&i| !g.powered(i)).map(|&i| g.charge(i)).fold(0.0, f32::max), g.changed, sv.ext.shifts, sv.ext.earned, sv.ext.orders.iter().copied().chain(sv.caps.iter().map(|c| c.orders)).collect::<Vec<_>>(), sv.ext.taught);
     let sc = g.score();
-    let _ = write!(s, ",\"score\":{:?},\"scores\":{:?},\"oldScore\":{},\"clock\":{:.1},\"par\":{},\"safety\":{},\"slips\":[", sc, sv.ext.score, g.old_score, g.clock, g.par(), g.safety());
+    let _ = write!(s, ",\"score\":{:?},\"scores\":{:?},\"oldScore\":{},\"clock\":{:.1},\"par\":{},\"safety\":{},\"slips\":[", sc, sv.ext.score.iter().copied().chain(sv.caps.iter().map(|c| c.score)).collect::<Vec<_>>(), g.old_score, g.clock, g.par(), g.safety());
     for (i, x) in g.slips.iter().enumerate() { let _ = write!(s, "{}[{:?},{},{}]", if i > 0 { "," } else { "" }, x.name, x.count, x.cost); }
     s.push(']');
     if g.big && g.scan { let (p, (d, f)) = (g.eye, ships::giant::place(g.eye)); if let Some(k) = g.sections.iter().rposition(|x| x.lo.z <= p.z).filter(|&k| p.z < g.sections[k].hi.z) { let x = &g.sections[k]; let _ = write!(s, ",\"place\":[{k},{d},{f},{},{:.1}]", p.x > x.lo.x && p.x < x.hi.x && p.y > x.lo.y && p.y < x.hi.y, p.z); } }
@@ -297,7 +308,7 @@ pub fn state(g: &mut Game, s: &mut String) {
     s.push(']');
     if let Some(p) = g.procedure() { let _ = write!(s, ",\"steps\":{p:?}"); }
     s.push_str(",\"jobs\":[");
-    for (i, j) in ships::JOBS[g.which].iter().enumerate() { let _ = write!(s, "{}[{:?},{},{},{}]", if i > 0 { "," } else { "" }, j.text, g.jobs[i], j.need, j.pay); }
+    for (i, j) in ships::jobs(g.which).iter().enumerate() { let _ = write!(s, "{}[{:?},{},{},{}]", if i > 0 { "," } else { "" }, j.text, g.jobs[i], j.need, j.pay); }
     s.push(']');
     list(s, "bays", g.bays.iter().map(|b| b.pos + math::v(0.0, 15.6 * b.size, 0.0)));
     if g.lit() && play {
@@ -420,7 +431,7 @@ pub fn state(g: &mut Game, s: &mut String) {
     for (i, e) in g.ev.iter().enumerate() { let _ = write!(s, "{}[{:?},{:.2},{:.2},{:.2},{:.2},{}]", if i > 0 { "," } else { "" }, e.name, e.p.x, e.p.y, e.p.z, e.m, e.k); }
     s.push_str("],\"msgs\":[");
     for (i, (m, k)) in g.msgs.iter().enumerate() { let _ = write!(s, "{}[{m:?},{k}]", if i > 0 { "," } else { "" }); }
-    let _ = write!(s, "],\"save\":\"{}\",\"saveExt\":\"{}\"}}", save_text(g), save_ext(g));
+    let _ = write!(s, "],\"save\":\"{}\",\"saveExt\":\"{}\",\"saveCaps\":\"{}\"}}", save_text(g), save_ext(g), save_caps(g));
     g.ev.clear();
     g.msgs.clear();
     g.dirty.clear();
@@ -441,9 +452,9 @@ pub fn state(g: &mut Game, s: &mut String) {
         a.json.clear();
         let s = &mut a.json;
         s.push_str("{\"ships\":[");
-        for (i, x) in SHIPS.iter().enumerate() {
-            let _ = write!(s, "{}{{\"name\":{:?},\"kind\":{:?},\"blurb\":{:?},\"warn\":{:?},\"worth\":{},\"par\":{},\"opens\":{}}}", if i > 0 { "," } else { "" }, x.name, x.kind, x.blurb, x.warn, x.worth, x.par, sim::opens(i).unwrap_or(0));
+        for (i, x) in SHIPS.iter().chain(CAPITALS).enumerate() {
+            let _ = write!(s, "{}{{\"name\":{:?},\"kind\":{:?},\"blurb\":{:?},\"warn\":{:?},\"worth\":{},\"par\":{},\"opens\":{}}}", if i > 0 { "," } else { "" }, x.name, x.kind, x.blurb, x.warn, x.worth, x.par, if i >= SHIPS.len() { 0 } else { sim::opens(i).unwrap_or(0) });
         }
-        let _ = write!(s, "],\"order\":{ORDER:?},\"costs\":{COSTS:?}}}");
+        let _ = write!(s, "],\"order\":{ORDER:?},\"capital\":{:?},\"opensCapital\":{},\"costs\":{COSTS:?}}}", (SHIPS.len()..SHIPS.len() + CAPITALS.len()).collect::<Vec<_>>(), sim::OPENS_CAPITALS);
     })
 }

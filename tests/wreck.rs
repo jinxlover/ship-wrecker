@@ -3,10 +3,10 @@ use ship_wrecker::{math::*, ships::*, sim::*, wreck};
 
 fn giant(kept: &str) -> Game {
     let mut g = Game::new();
-    g.giant = true;
+    g.early = true;
     g.save.ext.open = !0;
     g.kept = kept.into();
-    g.start(4);
+    g.start(VIGIL);
     assert!(g.big);
     g
 }
@@ -86,7 +86,7 @@ fn leaving_a_giant_costs_nothing_and_the_score_waits_for_the_finish() {
     g.paid += g.total * 0.3;
     g.finish("");
     assert!(g.phase == Phase::Done && g.save.money == money && g.fee == 0 && !g.kept.is_empty());
-    assert_eq!((g.save.best[4], g.save.ext.score[4]), (0, 0), "a wreck that is not finished has no score yet");
+    assert_eq!((g.save.caps[0].best, g.save.caps[0].score), (0, 0), "a wreck that is not finished has no score yet");
     let kept = g.kept.clone();
     let mut g = giant(&kept);
     assert!((g.pct() as i32 - 30).abs() <= 1 && g.wreck.shift == 1);
@@ -96,5 +96,5 @@ fn leaving_a_giant_costs_nothing_and_the_score_waits_for_the_finish() {
     assert!(g.wreck.met && g.save.money > money, "the goal of the shift pays a little");
     g.paid = g.total * 0.97;
     g.finish("");
-    assert!(g.kept.is_empty() && g.save.best[4] >= 96 && g.save.ext.score[4] > 400, "{:?} {}", g.score(), g.save.best[4]);
+    assert!(g.kept.is_empty() && g.save.caps[0].best >= 96 && g.save.caps[0].score > 400, "{:?} {}", g.score(), g.save.caps[0].best);
 }

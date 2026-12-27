@@ -8,7 +8,7 @@ import { own as mirrored, lining as feltlining } from './noon.js';
 import { room as hall, own_, after, moved } from './courtesy.js';
 import { painted } from './factions.js';
 import { made, plates } from './plates.js';
-import { deck, pilgrim, sign, wall } from './pilgrim.js';
+import { deck, vigil, sign, wall } from './vigil.js';
 import { stencils } from './parts.js';
 import { own, covers, hole } from './burdock.js';
 import { cross, M, F, rng, mix, vadd, vsub, vmul, unit, len, qrot, qlook, qaxis } from './geo.js';
@@ -381,7 +381,7 @@ function hotEnds(g, p, ctx) {
 /** Share of the usual wear and dirt a ship shows. */
 export const KEEP = { [LINNET]: .1, [CAREFUL]: .3 };
 export function model(g, p, ctx) { g.keep = KEEP[ctx.which] || 1; ctx.st.plain = ctx.which === LINNET; // painted on, not stencilled
-  const f = ctx.big && pilgrim[p.name] || (ctx.which === BURDOCK && own[p.name] ? (g, p, ctx) => own[p.name](g, p, ctx, { P, C, truss, long, make }) : make[S[p.style]] || generic); g.upright = (p, x, n) => stands(p, qrot(p.rot, cross(n, x))) ? x : vmul(x, -1); if (ctx.which === HARROW) finish(g, p); try { if (!own_(g, p, ctx) && !orecarrier(g, p, ctx) && !ropelayer(g, p, ctx, S[p.style], f) && !bellfoundry(g, p, ctx, S[p.style], f) && !mirrored(g, p, ctx, S[p.style], f)) f(g, p, ctx); after(g, p, ctx) } catch (e) { console.error('model', p.name, e); generic(g, p) } delete g.set; if (ctx.big && p.param[3] === 7) sign(g, p, ctx); if (p.load && p.name !== 'Stay cable') loaded(g, p); if (ctx.which === HARROW) iron(g, p, ctx) }
+  const f = ctx.big && vigil[p.name] || (ctx.which === BURDOCK && own[p.name] ? (g, p, ctx) => own[p.name](g, p, ctx, { P, C, truss, long, make }) : make[S[p.style]] || generic); g.upright = (p, x, n) => stands(p, qrot(p.rot, cross(n, x))) ? x : vmul(x, -1); if (ctx.which === HARROW) finish(g, p); try { if (!own_(g, p, ctx) && !orecarrier(g, p, ctx) && !ropelayer(g, p, ctx, S[p.style], f) && !bellfoundry(g, p, ctx, S[p.style], f) && !mirrored(g, p, ctx, S[p.style], f)) f(g, p, ctx); after(g, p, ctx) } catch (e) { console.error('model', p.name, e); generic(g, p) } delete g.set; if (ctx.big && p.param[3] === 7) sign(g, p, ctx); if (p.load && p.name !== 'Stay cable') loaded(g, p); if (ctx.which === HARROW) iron(g, p, ctx) }
 /** Letters stand up on a wall. On a flat top they are read from outboard, so their tops point at the middle of the ship. */
 const stands = (p, u) => Math.abs(u[1]) > .3 ? u[1] > 0 : Math.abs(p.pos[0]) > .1 && Math.abs(u[0]) > .3 ? u[0] * p.pos[0] < 0 : true;
 const isSteel = p => p.mat === 1 || p.mat === 3, IRON = srgb(0x565a60);

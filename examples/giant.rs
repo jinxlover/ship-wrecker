@@ -3,7 +3,7 @@ use ship_wrecker::{math::*, ships::*, sim::*};
 use std::collections::BTreeMap;
 fn main() {
     let t = std::time::Instant::now();
-    let s = build_big(4, std::env::args().nth(1).and_then(|x| x.parse().ok()).unwrap_or(0));
+    let s = build_big(VIGIL, std::env::args().nth(1).and_then(|x| x.parse().ok()).unwrap_or(0));
     println!("{} parts, {} seams, {} lamps, laid in {:.2} s; wide {:.1} rear {:.1}", s.parts.len(), s.joints.iter().filter(|j| j.alive).count(), s.lamps.len(), t.elapsed().as_secs_f32(), s.wide, s.rear);
     for (n, x) in s.sections.iter().enumerate() { println!("  {:14} {:4} parts  z {:.0} to {:.0}", x.name, s.parts.iter().filter(|p| p.sec as usize == n).count(), x.lo.z, x.hi.z); }
     // is everything joined to an anchor?
@@ -27,9 +27,9 @@ fn main() {
     let short: BTreeMap<(&str, &str), usize> = s.joints.iter().filter(|j| j.alive && j.kind == Kind::Weld && j.half.x < 0.17).fold(BTreeMap::new(), |mut m, j| { *m.entry((s.parts[j.a].name, s.parts[j.b].name)).or_insert(0) += 1; m });
     println!("short seams: {short:?}");
     let mut g = Game::new();
-    g.giant = true; g.save.ext.open = !0;
+    g.early = true; g.save.ext.open = !0;
     let t = std::time::Instant::now();
-    g.start(4);
+    g.start(VIGIL);
     println!("loaded in {:.2} s", t.elapsed().as_secs_f32());
     let t = std::time::Instant::now();
     for _ in 0..600 { g.step(); }

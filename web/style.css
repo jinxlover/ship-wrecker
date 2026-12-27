@@ -15,6 +15,7 @@ h1,h2,h3{font-family:var(--head);font-weight:400;text-transform:uppercase;line-h
 #hangar{position:fixed;inset:0;overflow:hidden}
 #sheet{position:absolute;left:0;top:0;height:100%;width:calc(590px*var(--z))}
 #hangar h1{position:absolute;left:38px;top:52px;font-size:50px;color:var(--ochre);transform:skewY(-7deg);transform-origin:0 0;white-space:nowrap}
+#fleet{position:absolute;left:306px;top:62px;transform:skewY(-7deg);transform-origin:-268px 0;display:flex;gap:2px}#fleet button{font:400 19px/1 var(--head);text-transform:uppercase;padding:6px 9px 7px;color:var(--paper)}#fleet button[aria-pressed=true]{background:var(--ochre);color:var(--ink)}
 #berths{position:absolute;left:28px;top:108px;transform:skewY(-7deg);transform-origin:0 0;display:grid;grid-auto-flow:column;grid-template-rows:repeat(var(--rows),auto);gap:0 6px;justify-items:start}
 /* two columns, read down the left one first */
 .berth{display:flex;gap:9px;align-items:baseline;padding:1px 10px;font:400 var(--berth,20.5px)/1.1 var(--head);text-transform:uppercase;white-space:nowrap}.berth small{font:600 max(13px,calc(9.5px/var(--z)))/1 var(--text);color:var(--dim);-webkit-text-stroke:0}
@@ -74,5 +75,5 @@ kbd{font:400 .95em/1.35 var(--head);background:var(--paper);color:var(--ink);pad
 @media(max-height:480px){#detail h2{font-size:62px;padding:12px 40px 16px 34px;margin-bottom:8px}}
 @media(max-width:900px){.two{grid-template-columns:1fr}}
 /* everything grows with the window and with the UI size setting */
-#hangar h1,#berths,#detail,#corner,#tl,#bl,#aim,#stat,#keys,#top,#log,.card{zoom:var(--z)}
+#hangar h1,#fleet,#berths,#detail,#corner,#tl,#bl,#aim,#stat,#keys,#top,#log,.card{zoom:var(--z)}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}

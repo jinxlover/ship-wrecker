@@ -198,12 +198,27 @@ pub const SHIPS: &[ShipInfo] = &[
     ShipInfo { name: "Careful Noon", kind: "Solar furnace tender", blurb: "Melts copper ore with sunlight for camps too small to own a smelter.", warn: "Mirrors bounce your cut. The dashed line shows where it lands. The shell folds shut if it loses power.", worth: 14000.0, tough: 2.9, par: PAR[14] },
 ];
 
+/// Capital ships: hundreds of metres long, worked on over many shifts, and listed apart from the others. Their numbers follow the
+/// last ordinary ship, so they move when one is added; a save keeps them by their place on this list instead.
+pub const CAPITALS: &[ShipInfo] = &[
+    ShipInfo { name: "Hundredth Winter", kind: "Capital ship, pilgrim carrier", blurb: "A town that flies: homes, a school, a kitchen for four hundred and a hall of boats.", warn: "Air, fuel, power and an ember. You will not finish in one shift. Pick a section and start there.", worth: 114000.0, tough: 3.8, par: BIG_PAR },
+];
+pub const VIGIL: usize = SHIPS.len();
+/// Any ship by its number.
+pub fn info(i: usize) -> &'static ShipInfo { SHIPS.get(i).unwrap_or_else(|| &CAPITALS[i - SHIPS.len()]) }
+pub fn jobs(i: usize) -> &'static [Job; 3] { JOBS.get(i).unwrap_or_else(|| &CAPITAL_JOBS[i - SHIPS.len()]) }
+/// The number of a capital ship on its own list.
+pub fn capital(i: usize) -> Option<usize> { i.checked_sub(SHIPS.len()).filter(|&k| k < CAPITALS.len()) }
+
 /// A bonus job: deliver `need` parts called `part` to the right bay. An empty name means lose nothing.
 pub struct Job { pub text: &'static str, pub part: &'static str, pub need: u32, pub pay: u32 }
 const fn job(text: &'static str, part: &'static str, need: u32, pay: u32) -> Job { Job { text, part, need, pay } }
 /// Members the builders left under tension: crane stays, wing spars, truss braces, the storm ring, hull stringers, sprung legs, the shade's edge rails.
 const LOADED: &[&str] = &["Crane leg", "Wing spar", "Truss brace", "Ring section", "Side stringer", "Stay", "Pump cover", "Grab leg", "Shade rail", "Thrust strut", "Stay cable", "Drill pipe", "Boom brace", "Drum tie", "Roof slab", "Bow strut", "Thrower strut", "Bed tie", "Bed keel", "Tie rod"];
-pub const JOBS: [[Job; 3]; SHIPS.len()] = [
+static CAPITAL_JOBS: [[Job; 3]; CAPITALS.len()] = [
+    [job("Deliver the ember", "Ember", 1, 8000), job("Deliver the five engine bells", "Engine bell", 5, 6000), job("Lose nothing, salvage 75%", "", 1, 12000)],
+];
+pub static JOBS: [[Job; 3]; SHIPS.len()] = [
     [job("Deliver both tug engines", "Tug engine", 2, 120), job("Deliver the tool crate", "Tool crate", 1, 60), job("Lose nothing, salvage 75%", "", 1, 150)],
     [job("Deliver both courier engines", "Courier engine", 2, 250), job("Deliver the letter crates", "Letter crate", 3, 200), job("Lose nothing, salvage 75%", "", 1, 300)],
     [job("Deliver the lemon trees", "Lemon tree", 2, 350), job("Deliver the fuel tanks", "Fuel tank", 3, 500), job("Lose nothing, salvage 75%", "", 1, 550)],
@@ -271,7 +286,7 @@ pub struct Builder { pub parts: Vec<Part>, pub joints: Vec<Joint>, pub rooms: Ve
     /// Molten metal on board, and whether the ship stands on its engines instead of lying along z.
     pub melts: Vec<crate::melt::Melt>, pub upright: bool, pub hinges: Vec<crate::mirrors::Hinge>, tough: f32 }
 impl Builder {
-    pub fn new(which: usize) -> Builder { Builder { parts: vec![], joints: vec![], rooms: vec![], lamps: vec![], sections: vec![Section { name: "", lo: ZERO, hi: ZERO }], sec: 0, machines: vec![], rotors: vec![], melts: vec![], upright: false, hinges: vec![], tough: SHIPS[which].tough } }
+    pub fn new(which: usize) -> Builder { Builder { parts: vec![], joints: vec![], rooms: vec![], lamps: vec![], sections: vec![Section { name: "", lo: ZERO, hi: ZERO }], sec: 0, machines: vec![], rotors: vec![], melts: vec![], upright: false, hinges: vec![], tough: info(which).tough } }
     /// Everything made from here on belongs to a named stretch of a big ship. A name used before goes back to that stretch.
     pub fn section(&mut self, name: &'static str) {
         if self.parts.is_empty() { self.sections.clear(); }
@@ -517,7 +532,7 @@ impl Builder {
 
     pub fn finish(mut self, which: usize, start: V3) -> Ship {
         let sum: f32 = self.parts.iter().map(|p| p.value).sum();
-        let k = SHIPS[which].worth / sum;
+        let k = info(which).worth / sum;
         for p in &mut self.parts { p.value *= k; p.load |= LOADED.contains(&p.name); }
         let reach = |f: fn(&Part) -> f32| self.parts.iter().map(f).fold(0.0, f32::max);
         let rear = reach(|p| p.prims.iter().map(|q| p.pos.z + p.rot.rot(q.pos).z + p.rot.rot(q.rot.rot(Z)).z.abs() * q.half.z + q.half.x.min(q.half.y)).fold(0.0, f32::max));
@@ -535,11 +550,9 @@ impl Builder {
     }
 }
 
-/// The ship numbers that also have a giant version.
-pub const GIANTS: [usize; 1] = [4];
-/// How many whole stories a giant has. The seed of a wreck picks one.
+/// How many whole stories a capital ship has. The seed of a wreck picks one.
 pub const STORIES: u8 = 3;
-/// Seconds of work, over all shifts, that a giant is meant to take.
+/// Seconds of work, over all shifts, that a capital ship is meant to take.
 pub const BIG_PAR: f32 = 14400.0;
 thread_local! { static SLIP: std::cell::RefCell<Option<(usize, u8, Ship)>> = const { std::cell::RefCell::new(None) }; }
 thread_local! { static DOCK: std::cell::RefCell<Option<(usize, u8, Ship, crate::weld::Fit)>> = const { std::cell::RefCell::new(None) }; }
@@ -547,7 +560,7 @@ thread_local! { static DOCK: std::cell::RefCell<Option<(usize, u8, Ship, crate::
 pub fn prepare_big(which: usize, story: u8) -> bool {
     if SLIP.with_borrow(|y| y.as_ref().is_some_and(|y| (y.0, y.1) == (which, story))) { return false; }
     DOCK.with_borrow_mut(|d| {
-        if d.as_ref().is_none_or(|d| (d.0, d.1) != (which, story)) { let s = giant::pilgrimage(Builder::new(which), story); let f = crate::weld::Fit::new(&s); *d = Some((which, story, s, f)); return true; }
+        if d.as_ref().is_none_or(|d| (d.0, d.1) != (which, story)) { let s = giant::vigil(Builder::new(which), story); let f = crate::weld::Fit::new(&s); *d = Some((which, story, s, f)); return true; }
         let w = d.as_mut().unwrap();
         if w.3.step(&mut w.2, 300) { return true; }
         let w = d.take().unwrap();
@@ -555,10 +568,10 @@ pub fn prepare_big(which: usize, story: u8) -> bool {
         false
     })
 }
-/// The giant version of a ship, as one of its stories left it.
+/// A capital ship, as one of its stories left it.
 pub fn build_big(which: usize, story: u8) -> Ship {
     SLIP.with_borrow_mut(|y| {
-        if y.as_ref().is_none_or(|y| (y.0, y.1) != (which, story)) { let mut s = giant::pilgrimage(Builder::new(which), story); crate::weld::fit(&mut s); *y = Some((which, story, s)); }
+        if y.as_ref().is_none_or(|y| (y.0, y.1) != (which, story)) { let mut s = giant::vigil(Builder::new(which), story); crate::weld::fit(&mut s); *y = Some((which, story, s)); }
         y.as_ref().unwrap().2.clone()
     })
 }

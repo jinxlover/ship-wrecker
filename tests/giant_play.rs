@@ -13,11 +13,11 @@ struct Bot { g: Game, secs: f32, skip: HashMap<usize, u32>, rng: Rng, said: Vec<
 impl Bot {
     fn new(front: u8, kept: String) -> Bot {
         let mut g = Game::new();
-        g.giant = true;
+        g.early = true;
         g.kept = kept;
         g.save.ext.open = (1 << SHIPS.len()) - 1;
         g.save.up = [3; 6];
-        g.start(4);
+        g.start(VIGIL);
         g.set_front(front);
         Bot { g, secs: 0.0, skip: HashMap::new(), rng: Rng(7), said: vec![], doors: 0 }
     }

@@ -6,7 +6,7 @@
 import { Batch, PER_ROW, TEXELS } from './gl.js';
 import { M, F, Geo, qrot } from './geo.js';
 import { model, seam, slant } from './models.js';
-import { pane as far } from './pilgrim.js';
+import { pane as far } from './vigil.js';
 
 const W = TEXELS * 4, BLOCK = [9, 6, 9], NEAR = 8, WELD = '0weld';
 

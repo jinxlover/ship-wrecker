@@ -19,6 +19,8 @@ pub const COSTS: [[u32; 4]; 6] = [
 pub const OPENS: [u32; SHIPS.len() - 1] = [500, 500, 550, 550, 600, 600, 650, 650, 700, 700, 700, 700, 700, 700];
 /// The score on this ship that opens the next one, or nothing for the last ship.
 pub fn opens(ship: usize) -> Option<u32> { OPENS.get(place(ship)).copied() }
+/// The score on the last ship of `ORDER` that opens the capital ships.
+pub const OPENS_CAPITALS: u32 = 700;
 /// What a perfect shift is worth: salvage, speed, safety.
 pub const POINTS: [f32; 3] = [500.0, 250.0, 250.0];
 pub const LASER_RANGE: f32 = 14.0;
@@ -75,7 +77,10 @@ pub const MOST_DRAWN: usize = 2400;
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum Phase { Menu, Play, Done }
 
-#[derive(Clone)] pub struct Save { pub money: u32, pub up: [u8; 6], pub best: [u8; SHIPS.len()], pub ext: Ext }
+#[derive(Clone)] pub struct Save { pub money: u32, pub up: [u8; 6], pub best: [u8; SHIPS.len()], pub ext: Ext, pub caps: [Cap; CAPITALS.len()] }
+/// What is kept of each capital ship: the best score, the best salvage in percent, and the work orders done.
+#[derive(Default, Clone, Copy, PartialEq, Debug)]
+pub struct Cap { pub score: u16, pub best: u8, pub orders: u8 }
 /// Progress added since the first version. Kept under its own key, so an old save still loads and an old build still reads the rest.
 #[derive(Default, Clone, Copy, PartialEq, Debug)]
 pub struct Ext { pub shifts: u32, pub earned: u32, pub orders: [u8; SHIPS.len()], pub taught: u8, pub score: [u16; SHIPS.len()],
@@ -103,8 +108,8 @@ pub struct Game {
     pub ev: Vec<Ev>, pub msgs: Vec<(String, u8)>, pub rng: Rng, pub jobs: [u32; 3], pub tut: u8, pub has: [bool; 4], pub dirty: Vec<usize>, pub changed: u32, pub rad: Rad, frame: u32, scratch: Vec<V3>,
     /// Where everything is, and whether this is a giant ship, where far things may rest.
     pub grid: Grid, pub big: bool,
-    /// The player asked for the giant version where a ship has one.
-    pub giant: bool, pub loads: u32,
+    /// The page lets capital ships be flown before they are earned.
+    pub early: bool, pub loads: u32,
     /// The shift on a giant, and the record of its wreck between shifts. See `wreck.rs`.
     pub wreck: crate::wreck::Wreck, pub kept: String, /** A number from the page that picks the story of the next whole giant. */ pub fate: u32, pub beside: Option<u8>, pub mag: Magnets,
     pub melts: Vec<Melt>, /** The blade as last looked at, the second seam it would cut off a mirror, the parts that turn together, whether polish has been announced, and the warning on display. See `mirrors.rs`. */ pub rays: Vec<crate::mirrors::Ray>, pub echo: Option<(usize, f32, f32)>, pub hinges: Vec<crate::mirrors::Hinge>, pub glinted: bool, pub threat: (Option<String>, f32), pub shown: Option<crate::mirrors::Shown>, pub denied: f32, pub streams: Vec<Stream>, pub upright: bool,
@@ -119,7 +124,7 @@ impl Game {
     pub fn new() -> Game {
         let bay = || BayBox { pos: ZERO, dir: ZERO, size: 1.0 };
         let mut g = Game {
-            save: Save { money: 0, up: [0; 6], best: [0; SHIPS.len()], ext: Ext::default() }, phase: Phase::Menu, which: 0, time: 0.0, acc: 0.0,
+            save: Save { money: 0, up: [0; 6], best: [0; SHIPS.len()], ext: Ext::default(), caps: Default::default() }, phase: Phase::Menu, which: 0, time: 0.0, acc: 0.0,
             parts: vec![], joints: vec![], bodies: vec![], bays: [bay(), bay(), bay()], pull: Pull::default(), rear: 0.0, yard: vec![],
             rooms: vec![], lamps: vec![], sections: vec![], leaks: vec![], venting: vec![], fires: vec![], live: vec![], fed: vec![], arcs: vec![], shocked: 0.0, purge: 0.0,
             blown: false, drip: vec![], dry: vec![],
@@ -129,7 +134,7 @@ impl Game {
             eye: ZERO, vel: ZERO, view: QI, roll: 0.0, thrust: 0.0, pushing: ZERO, input: Input::default(), suit: 100.0, hurt: 0.0, shake: 0.0, why: "",
             aim: NOAIM, cuts: vec![], shot: Shot::default(), reload: 0.0, turned: false, marked: vec![], scan: false, tool: 0.0,
             grab: None, tethers: vec![], pending: None, intake: vec![],
-            total: 1.0, paid: 0.0, lost: 0.0, burned: 0.0, reeled: false, focus: None, strain: vec![], fee: 0, old_open: 0, old_score: 0, clock: 0.0, slips: vec![], towed: "", ev: vec![], msgs: vec![], rng: Rng(0x1234567), jobs: [0; 3], tut: 0, has: [false; 4], dirty: vec![], changed: 0, rad: Rad::default(), frame: 0, scratch: vec![], grid: Grid::default(), big: false, giant: false, loads: 0, wreck: Default::default(), kept: String::new(), fate: 0, beside: None, mag: Magnets::default(), rays: vec![], echo: None, hinges: vec![], glinted: false, threat: (None, 0.0), shown: None, denied: -9.0, melts: vec![], streams: vec![], upright: false, wasted: vec![], tapped: false, rotors: vec![], spin_said: [false; 2], machines: vec![], fling: None, steady: 0.0,
+            total: 1.0, paid: 0.0, lost: 0.0, burned: 0.0, reeled: false, focus: None, strain: vec![], fee: 0, old_open: 0, old_score: 0, clock: 0.0, slips: vec![], towed: "", ev: vec![], msgs: vec![], rng: Rng(0x1234567), jobs: [0; 3], tut: 0, has: [false; 4], dirty: vec![], changed: 0, rad: Rad::default(), frame: 0, scratch: vec![], grid: Grid::default(), big: false, early: false, loads: 0, wreck: Default::default(), kept: String::new(), fate: 0, beside: None, mag: Magnets::default(), rays: vec![], echo: None, hinges: vec![], glinted: false, threat: (None, 0.0), shown: None, denied: -9.0, melts: vec![], streams: vec![], upright: false, wasted: vec![], tapped: false, rotors: vec![], spin_said: [false; 2], machines: vec![], fling: None, steady: 0.0,
         };
         g.load_ship(0);
         g
@@ -149,7 +154,13 @@ impl Game {
         let last = (0..ORDER.len()).rev().find(|&k| e.open >> ORDER[k] & 1 == 1 || k > 0 && e.score[ORDER[k - 1]] as u32 >= OPENS[k - 1]).unwrap_or(0);
         for &s in &ORDER[1..=last] { e.open |= 1 << s; }
     }
-    pub fn unlocked(&self, i: usize) -> bool { i == 0 || self.save.ext.open >> i & 1 == 1 }
+    pub fn unlocked(&self, i: usize) -> bool {
+        if let Some(k) = capital(i) { return self.early || self.save.caps[k].score > 0 || self.save.ext.score[ORDER[ORDER.len() - 1]] as u32 >= OPENS_CAPITALS; }
+        i == 0 || i < SHIPS.len() && self.save.ext.open >> i & 1 == 1
+    }
+    /// One bit for every ship that is open, capital ships too.
+    pub fn all_open(&self) -> u32 { (0..SHIPS.len() + CAPITALS.len()).fold(0, |o, i| o | (self.unlocked(i) as u32) << i) }
+    pub fn best_score(&self, i: usize) -> u16 { capital(i).map_or_else(|| self.save.ext.score[i], |k| self.save.caps[k].score) }
     pub fn pct(&self) -> u8 { (self.paid / self.total * 100.0 + 0.01).floor().min(100.0) as u8 }
     /// Points for salvage, speed and safety. Speed is full at half of par, two thirds at par and gone at twice par.
     /// Both bonuses grow with the salvage, so rushing out with an empty hold earns nothing. A lost shift scores nothing.
@@ -160,7 +171,7 @@ impl Game {
         let k = if self.towed.is_empty() || self.big { [1.0, speed, if self.big { (self.wreck.care + self.safety() as f32) / (self.wreck.shift + 1) as f32 } else { self.safety() as f32 } / 100.0] } else { [0.0; 3] };
         [0, 1, 2].map(|i| (POINTS[i] * part * k[i]).round() as u32)
     }
-    pub fn par(&self) -> f32 { if self.big { BIG_PAR } else { SHIPS[self.which].par } }
+    pub fn par(&self) -> f32 { info(self.which).par }
     /// Safety left, in percent, after every mishap this shift.
     pub fn safety(&self) -> u32 { 100u32.saturating_sub(self.slips.iter().map(|s| s.cost * s.count).sum()) }
     /// Mark a mishap. Repeats within a second are the same one.
@@ -187,9 +198,9 @@ impl Game {
     fn beep(&mut self, name: &'static str) { let p = self.eye; self.emit(name, p, 1.0); }
 
     /// Do a little of the work of building a giant ahead of time. True while there is more.
-    pub fn prepare(&mut self, i: usize) -> bool { if !self.giant || !GIANTS.contains(&i) || self.phase == Phase::Play { return false; } self.which = i; self.pick(); prepare_big(i, self.story()) }
+    pub fn prepare(&mut self, i: usize) -> bool { if capital(i).is_none() || self.phase == Phase::Play { return false; } self.which = i; self.pick(); prepare_big(i, self.story()) }
     pub fn load_ship(&mut self, i: usize) {
-        self.big = self.giant && GIANTS.contains(&i);
+        self.big = capital(i).is_some();
         let s = if self.big { self.which = i; self.pick(); build_big(i, self.story()) } else { build(i) };
         self.take_ship(i, s);
         if self.big { self.begin_wreck(); }
@@ -275,15 +286,15 @@ impl Game {
         }
     }
     pub fn start(&mut self, i: usize) {
-        if i >= SHIPS.len() || !self.unlocked(i) { return; }
+        if !self.unlocked(i) { return; }
         self.load_ship(i);
         self.phase = Phase::Play;
         self.tut = if i == 0 { 1 } else { 0 };
-        self.old_open = self.save.ext.open;
-        self.old_score = self.save.ext.score[i];
-        if i > 0 { self.say(SHIPS[i].warn, 1); }
+        self.old_open = self.all_open();
+        self.old_score = self.best_score(i);
+        if i > 0 { self.say(info(i).warn, 1); }
     }
-    pub fn menu(&mut self, i: usize) { self.phase = Phase::Menu; self.load_ship(i.min(SHIPS.len() - 1)); }
+    pub fn menu(&mut self, i: usize) { self.phase = Phase::Menu; self.load_ship(i.min(SHIPS.len() + CAPITALS.len() - 1)); }
     pub fn buy(&mut self, i: usize) -> bool {
         if i > 5 { return false; }
         let l = self.save.up[i] as usize;
@@ -307,10 +318,9 @@ impl Game {
         let pc = self.pct();
         if done && why.is_empty() && pc >= 75 && self.lost - self.burned < 0.5 && self.burned < self.total * 0.02 { self.credit(""); }
         if done {
-            let best = &mut self.save.best[self.which];
-            *best = pc.max(*best);
             let sc = self.score().iter().sum::<u32>() as u16;
-            let score = &mut self.save.ext.score[self.which];
+            let (best, score) = match capital(self.which) { Some(k) => { let c = &mut self.save.caps[k]; (&mut c.best, &mut c.score) } None => (&mut self.save.best[self.which], &mut self.save.ext.score[self.which]) };
+            *best = pc.max(*best);
             *score = sc.max(*score);
             self.open_ships();
         }
@@ -823,7 +833,7 @@ impl Game {
         self.systems();
         self.deliver();
         if self.suit <= 0.0 { self.suit = 0.0; let w = self.why; self.finish(w); }
-        else if self.grid.by.iter().all(|b| b.is_empty()) { self.finish(""); }
+        else if self.grid.by.iter().all(|b| b.iter().all(|&i| !self.parts[i].alive)) { self.finish(""); }
     }
     fn player(&mut self) {
         let (f, r, i) = (self.fwd(), self.right(), self.input);
@@ -1197,12 +1207,12 @@ impl Game {
     /// Count a delivery (or "" for a clean shift) towards the ship's work orders.
     fn credit(&mut self, name: &str) {
         for k in 0..3 {
-            let j = &JOBS[self.which][k];
+            let j = &jobs(self.which)[k];
             if j.part != name || self.jobs[k] >= j.need { continue; }
             self.jobs[k] += 1;
             if self.jobs[k] == j.need {
                 self.save.money += j.pay;
-                self.save.ext.orders[self.which] |= 1 << k;
+                match capital(self.which) { Some(c) => self.save.caps[c].orders |= 1 << k, None => self.save.ext.orders[self.which] |= 1 << k }
                 self.say(format!("Work order done: {}  +{}", j.text, j.pay), 3);
                 self.beep("order");
             }

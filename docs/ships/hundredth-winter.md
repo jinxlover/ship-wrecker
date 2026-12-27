@@ -1,6 +1,6 @@
-# Pilgrimage of the Last Ember, full size
+# Vigil of the Hundredth Winter
 
-The first giant. It is the same ship as Winter Assembly (index 4) at the size its story asks for: about 260 metres from stem to engine bells, eight sections, and a hall of boats. It opens with `&big` in the address. The small one stays the default until this one is better. The code is in `src/ships/giant/`; the letter maps in `pilgrimage.rs` are the floor plans.
+The first capital ship: a ship of her own, not a larger copy of any other. About 260 metres from stem to engine bells, eight sections, and a hall of boats. The yard calls her Hundredth Winter. She is on the list of capital ships, which is there with `&big` in the address until she has passed her review. The code is in `src/ships/giant/`; the letter maps in `vigil.rs` are the floor plans.
 
 ## Job
 The Keepers of the Ember send a ship to the place where the first crossing's ember was lit. Whole families go. It is seven to eight months out and as long back, so the ship is a town: homes, a kitchen, a children's room, a school room, a sick bay, workshops, and boats to land with. It is driven by an ember, so it also has to get rid of a great deal of heat, all the time.
@@ -13,10 +13,16 @@ Every date on the ship follows from this.
 - Twenty-five years ago, on her twelfth voyage, more families wanted to go than she could hold, and the berths and the long table were added.
 - Ten years ago, on her twenty-third voyage, she got the boat hall. Before that she had to hire boats at each port.
 
+## Her name
+When the old ship was launched, her people promised to keep a watch at the bow and one at the hearth every night until she came home for good. They count years by winters, wherever the ship is, and paint the count over the helm. The present name was given at the last repainting: this voyage was to be the hundredth winter. The promise was kept. The four who stayed to feed the ember were the last watch, and it ended when the yard signed for her.
+
+## The other Keepers ship
+Pilgrimage of the Last Ember (index 4) is a liner a fraction of her size, and the two know each other. When the Vigil's berths were built, many families moved over to her, which is one reason the Pilgrimage flew half empty at the end. The Pilgrimage called at Tarn Landing on day 151, while the Vigil lay there waiting. Her ember was failing too, so neither could help the other. She went on to the yard with what she had. Nothing from the one ship is aboard the other but a line on a board in the chart room.
+
 ## Weight
 Under way there is weight on the decks, and at the yard there is none (see WORLD.md). So there are benches, bunks, stairs and pots that pour, and the player floats past all of them. Everything loose was strapped down when the drive was shut.
 
-**Menu text.** Kind: Pilgrim ship. Blurb: "Carried whole families between the stars for forty years on one ember." Warning: "Air, fuel, power and an ember. You will not finish in one shift. Pick a section and start there."
+**Menu text.** Kind: Capital ship, pilgrim carrier. Past: "Someone stood watch at her bow for a hundred winters. Then most of her stokers signed off, and four could not feed her ember for long." Warning: "Air, fuel, power and an ember. You will not finish in one shift. Pick a section and start there."
 
 ## What it looks like and why
 She was built in four goes, each in the way of its time. Read from the bow, at 200 metres:
@@ -87,7 +93,7 @@ deck 7:     ==^%p#^s%=^=       ===%p%==%s^
 
 Events in order. All are always true but the sixth, which has three versions.
 
-1. The Pilgrimage leaves home on her thirty-first voyage. Her ember is forty years old. It has the three crossings in it that this voyage needs, and not many more.
+1. The Vigil leaves home on her thirty-first voyage with this ember. The ember is forty years old. It has the three crossings in it that this voyage needs, and not many more.
 2. **Day 140.** Tarn Landing. A Mandate garden ship should be there with 270 bins. It is not. Nobody knows why.
 3. **Days 140 to 166.** They wait. The young find work ashore and 38 sign off. Each day of waiting costs six bars.
 4. **Day 163.** A courier brings the news: the garden ship was turned back at a border that had shut eleven days before it got there. **Day 166.** 504 bars are left, 84 days' worth, and the first hearth is 75 days off. They go now or not at all, so they go with 90 bins.
@@ -123,6 +129,8 @@ One thing to remember in each room: the star globe in the bow watch, the model o
 |---|---|---|
 | Helm | Slate | "One crossing left" struck out. Under it: "Last one done. Nine days to the yard port." |
 | Chart room | Course board | "Day 140 Tarn. Day 166 left. No garden ship." |
+| Helm | The count, painted over at each new year | "Winter 100. Watch kept." |
+| Chart room | A second board | "Day 151. Pilgrimage is in. Her ember is failing too." |
 | Chart room | The courier's note, pinned | "Garden ship turned back. Border shut." |
 | Grain store | Most bins never filled, a tally board | "90 bins of 270" |
 | Young people's berth | Stripped bunks, folded blankets, 38 hand prints in paint on the wall | "38 off at Tarn. Keep their blankets dry." |
@@ -177,4 +185,6 @@ Up to 5,000 parts. On Low: 1.2 million triangles, 1,200 draws. On Medium: 1.8 mi
 
 ## In the list of ships
 
-The giant is ship 4, the same number as the small Pilgrimage, so scores, best results and what a save has open count for both. `GREAT` in `web/src/main.js` turns it on for everyone. Until it has passed its review it is only there with `?big`.
+Capital ships have a list of their own beside the other one: two words over the list, "Ships" and "Capital ships", say which is shown. She has her own number (the next after the last ordinary ship), her own score, best salvage and work orders, kept under `lw-capital`, and the record of her wreck under `lw-wreck0`. Nothing she does is written into what is kept of the ordinary ships, and old saves load as they did. She opens with 700 points on the last ship of the ordinary list. Until she has passed her review the switch is only there with `?big`, and then she is open at once.
+
+Work orders: the ember, the five engine bells, and nothing lost with three quarters salvaged.

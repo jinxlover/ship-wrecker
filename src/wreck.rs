@@ -68,7 +68,7 @@ fn home(p: &Part, whole: &[Part]) -> V3 { let w = &whole[p.src]; w.pos + p.rot.r
 pub fn save(g: &Game) -> String {
     let whole = build_big(g.which, g.story());
     let (n, m) = (whole.parts.len(), whole.joints.len());
-    let mut o = Out(vec![VERSION, g.which as u8]);
+    let mut o = Out(vec![VERSION, capital(g.which).unwrap_or(0) as u8]);
     o.0.extend(mark(&whole).to_le_bytes());
     let w = &g.wreck;
     o.n(w.shift as usize); o.b(w.front); o.n((w.seed & 0xff_ffff) as usize);
@@ -129,7 +129,7 @@ pub fn load(g: &mut Game, text: &str) -> bool {
 }
 fn seed_of(text: &str, which: usize) -> Option<u32> {
     let b = from_text(text)?;
-    if b.len() < 12 || b[0] != VERSION || b[1] as usize != which { return None; }
+    if b.len() < 12 || b[0] != VERSION || Some(b[1] as usize) != capital(which) { return None; }
     let mut r = In(&b, 6);
     (r.n()?, r.b()?);
     Some(r.n()? as u32)
@@ -139,7 +139,7 @@ struct Read { wreck: Wreck, nums: [f32; 8], jobs: [u32; 3], rooms: Vec<f32>, par
 
 fn read(b: &[u8], g: &Game, whole: &Ship) -> Option<Read> {
     let (n, m) = (whole.parts.len(), whole.joints.len());
-    if b.len() < 12 || b[0] != VERSION || b[1] as usize != g.which { return None; }
+    if b.len() < 12 || b[0] != VERSION || Some(b[1] as usize) != capital(g.which) { return None; }
     let (b, tail) = b.split_at(b.len() - 4);
     if sum(b.iter().copied()).to_le_bytes() != tail || b[2..6] != mark(whole).to_le_bytes() { return None; }
     let mut r = In(b, 6);

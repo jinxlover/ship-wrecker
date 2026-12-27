@@ -1,4 +1,4 @@
-//! Pilgrimage of the Last Ember: 240 metres of the Keepers' last great pilgrim ship. The plan, the routes and the story
+//! Vigil of the Hundredth Winter: 260 metres of the Keepers' last great ship. The plan, the routes and the story
 //! are in docs/ships/pilgrimage-giant.md; the letters below are its map.
 use super::kit::*;
 use super::voyage;
@@ -78,7 +78,7 @@ pub fn place(p: V3) -> (usize, usize) { (FLOORS.iter().position(|&f| p.y >= f - 
 pub fn build(b: Builder, story: u8) -> Ship { raise(b, story).1 }
 /// The ways through her as she stands: every open cell with its letter, and the cells that lead on from it.
 pub fn map(story: u8) -> std::collections::BTreeMap<(usize, usize, usize), (u8, Vec<(usize, usize, usize)>)> {
-    let t = raise(Builder::new(4), story).0;
+    let t = raise(Builder::new(VIGIL), story).0;
     let key = |c: &Cell| (c.deck, c.lane, c.seg);
     t.links().iter().filter(|(c, _)| !t.closed.contains(c)).map(|(c, n)| (key(c), (t.of(*c), n.iter().filter(|e| !t.closed.contains(e)).map(key).collect()))).collect()
 }
@@ -108,7 +108,7 @@ fn raise(b: Builder, story: u8) -> (Kit, Ship) {
                 // homes have windows; the long table has a wall of them
                 if side && p.x > 0.0 && s >= 12 && p.y > 0.4 && p.y < 7.4 { return glazed("Table window").map(|w| (w, 1)); }
                 if side && p.y > 5.0 && s < 12 && s % 3 != 1 { return glazed("Berth window").map(|w| (w, 1)); }
-                if side && p.y > 0.4 && p.y < 3.2 { let n = [(5, "PILGRIMAGE"), (7, "OF THE LAST"), (9, "EMBER")].iter().find(|n| s == n.0 || s == n.0 + 1); if let Some(n) = n { return set("Side plate", k.black, n.1, 2); } return set("Side plate", k.black, "", long); }
+                if side && p.y > 0.4 && p.y < 3.2 { let n = [(5, "VIGIL"), (7, "OF THE HUNDREDTH"), (9, "WINTER")].iter().find(|n| s == n.0 || s == n.0 + 1); if let Some(n) = n { return set("Side plate", k.black, n.1, 2); } return set("Side plate", k.black, "", long); }
                 if up { set("Roof plate", tint, "", long) } else if side && p.y > -4.9 { set("Side plate", tint, "", long) } else if p.y > -10.5 { set("Bilge plate", k.oxide, "", long) } else { set("Belly plate", k.oxide, "", 2) }
             }
             2 => {
@@ -161,12 +161,9 @@ fn raise(b: Builder, story: u8) -> (Kit, Ship) {
     let outs: Vec<Cell> = [(2, 1, 2), (1, 1, 7), (5, 1, 13), (3, 1, 36)].into_iter().chain((24..29).flat_map(|s| [3, 4, 5].map(|d| (d, 3, s)))).map(|(deck, lane, seg)| Cell { deck, lane, seg }).collect();
     t.signs(&outs, 12);
     lights(&mut t);
-    let mut s = std::mem::replace(&mut t.b, Builder::new(4)).finish(4, v(46.0, 7.0, 40.0));
-    for p in &mut s.parts { p.value *= WORTH; }
+    let s = std::mem::replace(&mut t.b, Builder::new(VIGIL)).finish(VIGIL, v(46.0, 7.0, 40.0));
     (t, s)
 }
-/// How much more the giant is worth than the ship's own present size.
-const WORTH: f32 = 6.0;
 
 /// Wall and floor paint, by what a room is for.
 fn paint(k: &Ink, kind: u8, c: Cell) -> (V3, V3) {
@@ -567,7 +564,7 @@ fn fittings(t: &mut Kit, k: &Ink) {
         let p = t.plate(v(s * 12.0, -2.2, z));
         let sd = t.b.bx("Shield mount", Style::Pylon, Bay::Press, Mat::Steel, k.grey, v(s * 12.42, -2.2, z), v(0.4, 0.5, 1.2));
         t.b.join(sd, p, v(s * 12.2, -1.2, z));
-        let q = t.b.part("Heat shield", Style::Bulkhead, Bay::Workshop, Mat::Steel, k.steel, vec![Prim::new(Form::Plate([-2.6, 2.6, -2.6, 2.6]), v(2.6, 0.06, 3.0))], v(s * 12.9, -2.2, z), Q::axes(Z, X * s, Z.cross(X * s)));
+        let q = t.b.part("Hall shield", Style::Bulkhead, Bay::Workshop, Mat::Steel, k.steel, vec![Prim::new(Form::Plate([-2.6, 2.6, -2.6, 2.6]), v(2.6, 0.06, 3.0))], v(s * 12.9, -2.2, z), Q::axes(Z, X * s, Z.cross(X * s)));
         t.b.join(q, sd, v(s * 12.8, -1.2, z + 1.0));
     } }
     // on the roof and the flanks: over wash rooms, galley, shafts and locks
