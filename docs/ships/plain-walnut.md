@@ -6,10 +6,10 @@ Branch `claude/nice-bardeen-7zap5r`, from `claude/beautiful-rubin-hh42kg`. Statu
 ## The job
 Some things cannot be sent as a message, because only the original counts: deeds, seals, wills, keys, samples, stones. Banks keep them in deposit boxes. The Plain Walnut is a bank strongroom that flies. It calls at stations too small for a bank. A customer comes aboard, sits at the counter, and an arm fetches their box.
 
-**Menu text.** Kind: Deposit ship. Blurb: "Carries locked deposit boxes to stations too small for a bank." Warning: "Its machines still run, and the arms run on live power. Stop each one on its mark, pin it, then open the breaker."
+**Menu text.** Kind: Deposit ship. Blurb: "Carries locked deposit boxes to stations too small for a bank." Warning: "Its machines still run, and the arms run on live power. Stop, pin, open the breaker, bleed. In that order."
 
 ## What it teaches
-**One machine can hold two dangers, and two machines can share one space.** The arms move, and the bar they draw power from is live. Pinning an arm does not make the bar safe. Opening the breaker does not hold the arm. And while you pin the first arm, the second still runs through the same aisle. Real lockout rules say the same: list every source, isolate each one, then work.
+**One machine can hold two dangers, and two machines can share one space.** The arms move, and the bar they draw power from is live. Pinning an arm does not make the bar safe. Opening the breaker does not hold the arm, or empty the bottle that drives it. And while you pin the first arm, the second still runs through the same aisle. Real lockout rules say the same: list every source, isolate each one, then work.
 
 ## The corporation: Dunmarrow Deposit
 A bank that wants nobody to look twice at its ship.
@@ -19,32 +19,43 @@ A bank that wants nobody to look twice at its ship.
 - Lettering: `41`, `DUNMARROW DEPOSIT`, `TWO KEYS`, `PANEL 07`, `BOXES 001-120`, `STAND CLEAR`.
 
 ## Drive, and why it is this shape
-- **Tall.** Box stores on Earth are one aisle with racks on both sides and a machine that runs along it. To hold more boxes you go up. Hull 6.9 m wide, 10.6 m high.
-- **Thrust beams outside.** The strongroom is most of the weight. It hangs in four heavy beams that run the length of the ship *outside* the skin, through eight mounts that pass through the hull. The engine pushes the beams, the beams push the strongroom, and the skin in between carries nothing, so it is thin and dull. The beams are stretched when fitted, so they are under load.
-- **A flat plug engine.** Two upright rows of burners fire along a wedge the full height of the stern. Its one gain here is that it is short and leaves no bells standing out behind. Pattern: the XRS-2200 of the 1990s.
-- **Open stern.** Between hull and engine nothing is skinned: two upright tanks stand in the frame, in plain sight. Emptied before the tow.
-- **A gap all round the strongroom,** 1 m, so a guard can see every wall of it.
-- **Silhouette:** an upright slab caged in four outside beams, a watch cab on its back, open tanks, a blade for a stern, and a boarding bridge that keeps sliding out of the bow. The others are a tug, a winged plane, a long truss, a cylinder in a ring, and a liner with spires.
+- **Tall.** Box stores on Earth are one aisle with racks on both sides and a machine that runs along it. To hold more boxes you go up. Hull 6.9 m wide, 10.8 m high.
+- **Thrust beams outside.** The strongroom is most of the weight. Two heavy frames, one at each end of it, are held by eight mounts to four beams that run *outside* the skin. A cross-shaped thrust frame at the stern joins the beams to the engine. The skin carries nothing, so it is thin and dull. The beams are stretched when fitted, so they are under load.
+- **Two open bands.** The skin stops short at each strongroom frame, all the way round, to let the mounts through. The polished frames show there.
+- **Axe bow.** The hull narrows forward in width only, because in front of the strongroom there is only a counter to cover.
+- **A flat plug engine.** Two upright rows of burners fire along a wedge 8 m high. It is short and leaves no bells standing out behind. Pattern: the XRS-2200 of the 1990s.
+- **Open stern.** Nothing is skinned behind the strongroom: two upright tanks stand in the open between it and the thrust frame. Emptied before the tow.
+- **A walk all round the strongroom,** 1.1 m, so a guard can see every wall of it. It opens to the stern.
+- **Silhouette:** an upright axe caged in four beams that stand clear of it by 0.5 m, cut through by two open bands, a watch cab on its back, naked tanks, a blade for a stern, and a boarding bridge that keeps sliding out of the bow. The shift starts off the bow, so the bridge is the first thing seen moving.
 
 ## Layout (metres, bow at -z, y up)
-Section: eight-sided, flat top, sloped shoulders, sides creased below the middle, flat bottom. **No room holds air.** The yard shows 0 kPa from the start.
+Section: vertical sides, flat top and bottom, cut corners (0.75, 0.75). Sides split at y 0. The keel sits proud in a slot between the belly plates. **No room holds air.**
 
-| z | What | Size |
+| z | What | Numbers |
 |---|---|---|
-| -11.8 to -9.4 | Boarding bridge, sliding in and out over the outer door | 1.6 wide |
-| -9.4 to -8.0 | Blunt bow | half width 2.6 to 3.45, half height 4.2 to 5.3 |
-| -8.0 to -3.9 | Below: **banking hall**. Above: **counter room**, where customers sit | marble deck between, open at the back so each can be seen from the other |
-| -7.4 to -4.8 | **Watch cab** on the roof, slit windows | 1.4 half width |
-| -3.9 to 4.7 | **Strongroom**: 0.3 m panels, outer half width 2.1, y -3.7 to 3.7 | |
-| 4.8 to 7.6 | Open tank frame: two upright tanks, pumps | |
-| 7.6 to 10.6 | Plug engine: burner blocks, ramp plates, blunt tip | 9 m high |
+| -12.3 to -8.4 | Boarding bridge under the outer door | parked -10.3 to -8.4, out to -12.3; top 0.1 below the sill |
+| -8.2 to -3.95 | Axe bow | half width 2.3 to 3.45, half height 5.4 |
+| -8.0 to -3.8 | Below: **banking hall**, y -3.4 to -0.1. Above: **counter room**, y 0 to 5 | marble floors at y -3.5 and 0; the upper one stops 0.5 short of the strongroom |
+| -6.6 to -4.2 | **Watch cab** on the roof: slit window, console, two seats, own lining | 1.4 half width, 1.9 high inside, reached by a 1.0 m hatch from the counter room |
+| -3.95 to -3.25 | Open band, front mounts | |
+| -3.75 to 4.7 | **Strongroom**: 0.2 m panels between two frames | outer half width 2.0, y -3.6 to 3.6 |
+| 4.2 to 4.9 | Open band, aft mounts | |
+| 5.1 to 7.5 | Two upright tanks on rails | radius 1.0, 7.6 high |
+| 7.6 to 8.1 | Thrust frame: a column and four arms | beams at x 4.2, y 3.0, 0.5 square, in two lengths of 5.8 |
+| 8.1 to 10.4 | Plug engine: three wedges, six burner blocks | 8 m high |
+| -8.0 to 7.6 | Keel, y -5.65 to -5.25 | joints at -2.4 and 2.6, clear of the yard clamps at 0 and 4.7 |
 
-**Strongroom inside.** 8.0 m long, 6.8 m high. Aisle 2.4 m, racks 0.6 m deep on both sides, two bays, two high. Between the bays a gap 1.2 m wide. At the far end, past the last racks, an alcove 1.5 m deep on each side.
+**Strongroom inside** (z): racks -3.5 to -1.1, rack gap -1.1 to 0.1, racks 0.1 to 2.5, alcoves 2.5 to 4.5. Racks fill x 1.2 to 1.8, two high. The arms are 0.4 wide at x -0.3 and 0.3, 0.6 long, so their outside edge is at 0.5.
+- In the rack gap a player at x 1.0 has their edge at 0.58. Clear by 0.08 there, 0.4 pressed to the wall.
+- Beside a running arm there is 0.7 m. A player is 0.84 across. There is no squeezing past; use the gap.
+- Both arms parked fill z 3.85 to 4.45. That leaves 1.35 m to get out of the alcoves.
 
-The arms are 0.5 m wide and run at x -0.5 and +0.5, so their outside edge is at 0.75. A player (0.84 m across) pressed into a rack gap has their inner edge at 0.96. **Clear by 0.2 m.**
+**Front wall openings.** Gate: x 0.65 each way, y -3.0 to -1.5, grille on the hall face, rises to 0. Counter: y 1.0 to 1.9, shutter rises to 2.8. Round door: radius 1.1, hinged at x 1.2, stands open in the hall and reaches back to z -6.1.
 
 ## The machines
-They run a stock count that never ends: the arms go along the racks, stop at the counter, and start again. Rule: **stop, pin**, from the lead ship Patient Hammer. A red handle, out of the reach, stops a machine only if it is resting on its painted mark. Then there are 15 seconds to put the pin in, and the pin is inside the reach.
+They run a stock count that never ends: the arms go along the racks, stop at the counter, and start again. The rule is the lead ship's, unchanged: **stop, pin, bleed.** The red handle stops a machine, but it creeps on. The pin goes in from outside the reach while the pointer is in the notch. With the breaker open and every machine on a bottle pinned, the bottle can be bled. Only DEAD is safe to cut.
+
+Bottles: one for both arms, one for gate and shutter, one for the bridge.
 
 | Machine | Where | Moves | Mark | What it asks |
 |---|---|---|---|---|
@@ -56,28 +67,32 @@ They run a stock count that never ends: the arms go along the racks, stop at the
 
 The **round door** does not move. It stands swung open in the hall, as a bank leaves it in business hours. The day gate does the work by day; that is real practice.
 
-**Not skippable.** The arms' stop handles, the breaker and the batteries are in the alcoves at the far end, facing sideways behind the last racks. No spot in front of the last bay may see any of them (a test checks this, for the switch and for the laser).
+**Not skippable.** The arms' stop handles, breaker, batteries, pump and arm bottle hang on the *back faces* of the last racks, facing aft. A thing on the side wall could be seen across the aisle from the opposite rack gap; a thing behind the rack cannot. No spot forward of z 2.5 may see any of them (a test checks this, for the switch and for the laser). The arms' pins are in the aft frame, outside the reach.
+
+**Way out.** A test walks from the alcove to the gate with both arms pinned.
 
 ## Live power
-One battery pair and one breaker, in the port alcove. They feed the **pickup bar**, a bare copper bar along the aisle ceiling that the arms slide on, and a run to the gate and shutter motors.
+Two batteries, one breaker and the pump on the back of the port rack. They feed the **pickup bar**, a bare copper bar along the aisle ceiling that lights and works the arms' grippers, and the pump that keeps the bottles full.
 - Cutting the bar or a run while live shocks, as on Quiet Thunder.
 - The batteries plug straight into the breaker, so nothing is live behind an open breaker.
-- What an open breaker does to the machines is the lead's rule.
+- Opening the breaker stops the pump. It stops no machine.
 
 ## Order of work
-1. Stop and pin the bridge, or slip past it. In by the outer door.
+1. Stop, pin the bridge, or slip past it. In by the outer door.
 2. Through the day gate on its cycle, down the aisle by way of the rack gap, into an alcove.
-3. Stop and pin both arms. Open the breaker. Pin the gate and shutter on the way back.
-4. Strip the strongroom: boxes, racks, arms, bar.
-5. Skins off. Then the thrust beams, standing to one side: they spring. Then the strongroom panels, which are the heaviest pieces.
-6. Tanks, engine, frames, keel last.
+3. Stop and pin both arms. Open the breaker. Bleed the arm bottle.
+4. Back to the hall. Stop, pin and bleed gate and shutter, then the bridge.
+5. Strip the strongroom: boxes, arms, tracks, bar.
+6. Skins off. Tanks and engine. Then the strongroom panels, back wall last, once the tanks are out of its way.
+7. Thrust beams, standing to one side: they spring. They are still under load when everything else feels finished.
+8. Strongroom frames, hull frames, keel last.
 
-Cutting in through hull and panel is always possible. Panels take several seams each and open on to the racks, not the alcoves: the alcove walls are the back wall's side flanges, one piece with the back wall.
+Cutting in through hull and panel is always possible. The alcove walls are flanges of the back wall, one piece with it, with the tanks standing behind.
 
 **Work orders:** deliver 8 box blocks; deliver both arms; lose nothing at 75%.
 
-## Parts, target 145
-Hull 45, strongroom shell 16, racks and boxes 16, machines with handles and pins about 15, power 7, hall and counter 14, cab 9, tanks and engine 16, beams and mounts 12.
+## Parts, target 150
+Hull 45, cab 12, hall and counter 9, strongroom shell 18, boxes, rails and tracks 15, beams, mounts and thrust frame 21, tanks and engine 13, machines, controls and power about 24.
 
 ## Real practice
 - Automated deposit stores: a robot fetches the box, a shutter at the counter opens ([one bank's store](https://www.ajc.com/business/suntrust-tries-robotic-safe-deposit-boxes/dwfMWnzDAVoDscRF3UbiJP), [1988 patent](https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/4792270)).
@@ -100,7 +115,7 @@ Web search with game, ship, tabletop and Steam as extra words, 27 December 2026.
 None yet.
 
 ## Lead's rule
-`claude/serene-lovelace-ojwjct`, `docs/ships/patient-hammer.md`. On paper only so far (27 December 2026); not merged yet.
+`claude/serene-lovelace-ojwjct`, `docs/ships/patient-hammer.md`. On paper only so far (read at 0598f08, 27 December 2026); not merged yet.
 
 ## Review log
 
@@ -123,3 +138,23 @@ Twelve faults. All real ones changed the design:
 | Air not mentioned, "Vault" confused with the yard's Vault, a line of story | No air, "Deposit ship", line cut |
 
 Not taken: a machine whose parked place must be changed by closing the breaker again. The lead's rule holds a pinned machine for good.
+
+### Review 2, engineering (paper)
+Twelve faults, with arithmetic. All were real:
+
+| Fault | What changed |
+|---|---|
+| Both arms parked would lock the player in the alcove | Thinner arms, closer together, longer alcove: 1.35 m to get out, and a test |
+| Freeing the beams set the whole strongroom adrift, 15 t in one lump | Two end frames carry the mounts. Panels come off first, beams near the end |
+| Side-wall switches could be seen and shot across the aisle | Everything hangs on the back faces of the last racks, facing aft |
+| The rack gap and the walk were too tight to use | 0.2 m panels, gap centred, hull 0.2 taller, walk 1.1 |
+| Hull corners cut into the strongroom | Vertical sides, small cut corners, no crease |
+| Eight mounts passed through solid plates | Two open bands all round the hull |
+| No path from engine to beams, beams too long for the bay | Thrust frame added, beams in two lengths |
+| The bridge ran through its own door | Parked and extended places given, below the sill |
+| Gate, shutter and round door had no heights | All given; round door now covers its opening (diagonal 1.98, door 2.2 across) |
+| The lead's rule had moved on | Stop, pin, breaker, bleed. Three bottles added |
+| Back wall trapped behind the tanks, keel out of reach of the clamps | Tanks first; keel proud of the belly, joints clear of the clamps |
+| Weak silhouette, big blank plates, cab not a room | Axe bow, open bands, daylight behind the beams, open stern, sides split, cab given height, hatch and fittings. Start moved to the bow |
+
+Changed from the advice: the bands are open all round, not only at the sides, and the beams start at the front mounts, since nothing forward of them needs pushing.
