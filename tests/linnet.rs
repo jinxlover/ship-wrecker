@@ -189,7 +189,7 @@ fn told(g: &mut Game) -> String { let mut s = String::new(); ship_wrecker::state
     g.eye = v(0.0, 40.0, 0.0);
     g.cut_joint(seam_of(&g, "Feed line", "Feed line")[0]);
     let mut cook = false;
-    for _ in 0..600 { g.step(); let on = g.fires.iter().any(|f| g.parts[f.part].role == Role::Tank); let s = told(&mut g); assert_eq!(on, s.contains("\"cook\":true")); cook |= on; }
+    for _ in 0..600 { g.step(); let on = g.fires.iter().any(|f| g.parts[f.part].role == Role::Tank); let s = told(&mut g); assert_eq!(on, s.contains("\"cook\":[[")); assert_eq!(!on, s.contains("\"cook\":[]")); cook |= on; }
     assert!(cook);
 }
 /// Follow the fuel: every tank reaches the engine and the purge port along lines, and the pump sits in one of them.

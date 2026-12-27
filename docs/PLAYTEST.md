@@ -206,3 +206,78 @@ It works, so nothing changed. A careless player put one or three wasted shots in
 
 ### Pars
 Every ship goes faster now, so pars were measured again: eight scripted shifts a ship, double the fastest. Mudlark 6:50 to 4:35, Quick Linnet 5:30 to 3:10, Paper Heron 12:20 to 9:20, Tin Orchard 17:15 to 10:50, Slow Burdock 10:40 to 7:10. The rest are in [DESIGN.md](DESIGN.md). The script never hesitates or gets lost, so a person must say whether these are fair.
+
+## Hazards: fair and readable
+The question: does a player who meets a hazard for the first time see it coming, know what to do, and hear what went wrong? Measured in two ways: the rules alone, for numbers (a player who does the obvious thing, from hundreds of spots), and the real page, stepped by 1/60 s, for what is on screen and when. The careful player is the scripted one, on every ship with four seeds before and after. "At the cut" means the words are under the crosshair before the shot, for as long as the player looks.
+
+| Hazard | Before it happens | Warning | Cost: safety, suit with the first kit | Named afterwards | Verdict |
+| --- | --- | --- | --- | --- | --- |
+| Air behind a panel | "101 kPa behind it. Vent it first", red cutter | At the cut | 20, up to 40 | Yes | Fair |
+| Full fuel line | "Fuel on this line", red cutter | At the cut | 20 | Yes | Fair |
+| Cooking tank | Words, alarm, fire | 3 s, up to 5.8 from the cut | 30, often the shift | Yes | Which tank was never said: round 6 |
+| Live cable | "Live power on this line" | At the cut | 20, 26 | Yes | Fair |
+| Coil arc | Words, glow, hum | 1.2 s, now 2.1 | 10, 8 to 17 for staying | Yes, by the words at the top | Too short: round 5 |
+| Sprung stay or leg | "Under load. You are in its path" | At the cut | 10, 10 | Yes | Fair |
+| Engine | Harms nobody by itself; its fuel line and struts do | - | - | - | Not a hazard |
+| Ember latch with the feed open | Green cutter, no words | None, now at the cut | 15, 12 | Yes | Unfair: round 4 |
+| Cold pipe | "This pipe still holds liquid"; the pipe about to burst is named | At the cut | 15 or 20 | Yes | Fair |
+| Hot sources | "Get behind lead", lit dust | Words from a dose of 1 to 2% a second; a mark is 5% | 5 a mark | Yes | Fair |
+| Pulled steel | At the cut: which magnet will take it. In flight: "Move aside" | Median 0.5 s in flight | 15, about 7 with the fourth kit | Yes | Fair at the cut |
+| Loose charge | "A knock sets it off", then "tether it to the Vault" | The advice itself set it off, after 0.4 and 1.3 s | 20, up to 15 with the fifth kit | Yes | Unfair: round 3 |
+| Running machine | "You are in reach of the sweep. It moves in 3 s" | Up to 7 s, but the picture stopped | 10, 15 to 45 | Yes | Broken: round 1 |
+| Turning cage | "Turning" on its bar; red cutter with words | Seen, not said | 5, about 6 | Yes | Fair and rare: 4 of 366 spots |
+| Molten metal | "Will spill into open space" | At the cut | 15, and 10 for standing in it | Yes | Fair: 3 of 36 shots reached the player, all from within 2 m of a pot |
+| Bounced cut | Dashed line, "Cracks sighting mirror" | At the cut | 15 | Yes | Fair |
+| Bay | Which bay pulls, from which side, and the key to press | About 2.3 s | 15, 60 | Yes | Fair |
+| Hitting something at speed | Nothing for a piece from behind | None | 5, 2 to 8 | Only on the pay slip | Unfair: round 2 |
+
+### Round 1. The picture stopped inside a machine's reach. **Kept.**
+- **Seen.** On Slow Avalanche, "It moves in 3 s" held a character written in a way the page could not read. Each picture failed for as long as a machine stood still with the player in its reach: 34 errors in one second beside the swing jaw. The clock ran on, so the machine then struck out of a frozen picture.
+- **Changed.** A plain space. The new test in `tests/machines.rs` reads the words in the reach of all five machines, and fails on the old code.
+- **After.** No errors from the same spot, and [the words count down](shots/play/hazard-machine.jpg).
+
+### Round 2. Hit from behind, and blamed for it. **Kept.**
+- **Seen.** "Hit something at speed" was the commonest mishap of careful play. All 15 cases in four seeds were the same: one of the player's own pieces, on its tether to a bay, ran into a player who was slow. In 11 of them it was out of view.
+- **Against it.** Keeping out of the way of a tether is a skill. But nothing shows a piece that comes from behind, and the pay slip said the player had hit something.
+- **Changed.** Only the player's own speed counts. The piece still shoves. A real crash now says "You hit that too fast. Shift brakes." when it happens.
+- **After** (same four seeds). 15 to 0. The other mishaps did not rise.
+
+### Round 3. The advice set off the charge. **Kept, at the third try.**
+- **Seen.** Grave Courtesy says to tether a loose charge to the Vault. Pressing F twice where it was pulled set off two of the three charges that can be reached at the start.
+- **First try.** A slow start until the charge was 1.5 m clear of everything. None of the three went off, but one hung between the two hulls on a tether that never gave up, and seed 1 ran into the script's limit of an hour. **Undone.**
+- **Second try.** The tether let go of a stuck charge. Then a charge that had come clear sped up and hit the yard, and was told "Slower", which nobody on a tether can do. **Undone.**
+- **Changed.** A tether never pulls a charge faster than the grapple may carry one, 2.2 m/s, and lets go of one that is stuck, with the words "Grab the piece and guide it out". Cutting too close, sparks, sprung steel and careless carrying still set charges off.
+- **After.** None of the three goes off; two get home alone, the third has to be led out. Over eight scripted shifts two charges went off before and two after, both late in the shift and not on the way from being pulled. The fastest shift is still 641 s, so par stays. Seed 1 took 1,067 s instead of 798.
+
+### Round 4. A green cutter on a latch that bites. **Kept.**
+- **Seen.** With its feed open, cutting an ember latch costs 15 safety and 12 suit. Every other cut that costs turns the cutter red and says why. This one was green.
+- **Against it.** The steps at the top do say "1 Shut feed". But the cutter's colour is what the other ships teach.
+- **Changed.** Red, with "The ember feed is still open. Shut it first". [Before and after](shots/play/hazard-latch.jpg).
+
+### Round 5. The coils gave 1.2 seconds. **Kept.**
+- **Seen.** A player who backs off 0.7 s after the words was still hit at 31 of 120 spots.
+- **Changed.** The words, the glow and the louder hum start 2.1 s before the arc. The rising note still fills the last 1.2 s. The arc is as long and as strong as before.
+- **After.** 16 of 120. On Slow Avalanche fewer were hit, 3 instead of 6 of 18, but the mean cost rose from 2 to 4, for a reason not looked into.
+
+### Round 6. Which tank? **Kept.**
+- **Seen.** "A tank is cooking. Get clear", but in about half the cases the tank was out of view, and backing away from the cut can mean backing towards it.
+- **Changed.** The tank is marked for the three seconds it cooks, with the same red tag as a stay that is about to tear, at the edge of the screen if it is out of view. [Before and after](shots/play/hazard-tank.jpg). How much it helps a person was not measured.
+
+### Round 7. Thrown out of a bay into the hull. **Undone.**
+- **Seen.** With the last kit, a player thrown out of a bay who touches nothing usually hits the ship as well, a second mishap.
+- **Against it.** Braking 0.7 s after the throw avoided it in all 45 cases, and the words say what happened. Nothing changed.
+
+### Round 8. Cages, metal and pulled steel. Nothing to change
+The numbers are in the table. Pulled steel gives little time in flight, but the cutter names the magnet before the shot.
+
+### Colour and flashing
+In a simulation of red-green blindness the red and green of the cutter come close together. [Every danger still has words](shots/play/hazard-colour-blind.jpg), and the two tags have a shape and a word. With reduced flashing on and shaking off, the words and the tank's tag are the same.
+
+### Pars
+Unchanged. Over the four seeds every shift took the same time as before to the second, except on Grave Courtesy, where eight were run.
+
+### For a person to judge
+- Whether 2.1 s feels like enough at a coil, and whether the words are read at all in a busy moment.
+- Whether being shoved from behind without a cost feels right, or like nothing.
+- Whether a charge that takes 15 s or so to get home is tense or dull.
+- How the warnings sound. Only their timing was checked. The real frame rate is untested.
