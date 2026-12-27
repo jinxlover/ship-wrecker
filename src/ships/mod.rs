@@ -104,7 +104,7 @@ impl Room {
 pub struct Lamp { pub pos: V3, pub dir: V3, pub col: V3, pub part: usize, pub at: V3, pub lo: V3, pub hi: V3 }
 
 /// Par for each ship, in seconds: double the fastest shift of the scripted player in `tests/play.rs`. Change these to retune the speed score.
-pub const PAR: [f32; 7] = [255.0, 605.0, 735.0, 850.0, 2350.0, 1870.0, 465.0];
+pub const PAR: [f32; 7] = [255.0, 605.0, 735.0, 850.0, 2350.0, 1870.0, 425.0];
 pub struct ShipInfo { pub name: &'static str, pub kind: &'static str, pub blurb: &'static str, pub warn: &'static str, pub worth: f32, pub tough: f32, /** Target time for a full speed score, in seconds. */ pub par: f32 }
 pub const SHIPS: [ShipInfo; 7] = [
     ShipInfo { name: "Mudlark", kind: "Harbour tug", blurb: "Pushes dead hulls into dock and lifts the heavy parts off them.", warn: "The crane legs are under load. Stand to one side when you free them.", worth: 1400.0, tough: 1.0, par: PAR[0] },
@@ -120,7 +120,7 @@ pub const SHIPS: [ShipInfo; 7] = [
 pub struct Job { pub text: &'static str, pub part: &'static str, pub need: u32, pub pay: u32 }
 const fn job(text: &'static str, part: &'static str, need: u32, pay: u32) -> Job { Job { text, part, need, pay } }
 /// Members the builders left under tension: crane stays, wing spars, truss braces, the storm ring, hull stringers.
-const LOADED: [&str; 9] = ["Crane leg", "Wing spar", "Truss brace", "Ring section", "Side stringer", "Yoke brace", "Squeezed frame", "Jaw screw", "Thrust strut"];
+const LOADED: [&str; 10] = ["Crane leg", "Wing spar", "Truss brace", "Ring section", "Side stringer", "Yoke brace", "Squeezed frame", "Jaw screw", "Thrust strut", "Tray stay"];
 pub const JOBS: [[Job; 3]; 7] = [
     [job("Deliver both tug engines", "Tug engine", 2, 120), job("Deliver the tool crate", "Tool crate", 1, 60), job("Lose nothing, salvage 75%", "", 1, 150)],
     [job("Deliver both courier engines", "Courier engine", 2, 250), job("Deliver the letter crates", "Letter crate", 3, 200), job("Lose nothing, salvage 75%", "", 1, 300)],

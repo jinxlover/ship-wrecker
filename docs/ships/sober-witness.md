@@ -86,6 +86,8 @@ Ways in: a hatch in the cabin roof; an inner door from the cabin to the store.
 | Bent bracket: it is out on the arm with no cover, so back off, or put the drum between | Distance is the answer here |
 | Strip the slabs first | The cabin and the store are lit. The film fogs in seconds, where with the slabs on it keeps for many minutes |
 | Stop the crank with the source out on the arm | The film in the front rack is lost. Wound straight home, the worst box keeps about a third |
+| The red plug | It covers a real hole. Cut it off with the source home and the back of the flask gives 40% of the limit a second at 1.5 m |
+| The three tray stays | They are pulled tight and spring when cut. Stand to one side |
 
 One level shot frees both clamps. A blade held upright, or a shot from the wrong side, runs on through the source tube or the crank. The marks on the seams show that before the shot. If the source can no longer be wound home, the game says so at that moment, and what to do instead.
 
@@ -151,7 +153,7 @@ Done 2026-12-27 by web search. No name is claimed to be free.
 Taken from `claude/modest-mayer-a1j0zp`: 7425843 (rule), 4d9ec31 (meter, streaks, clicks), then 67c2151 (dose costs safety by the twentieth, what is cut free must be hauled off the tube, a closed flask does not leak, leaving the source out costs 60, slower winding). Used as it is. Its words say "flask" and "film", so this ship's parts do too.
 
 ## Par
-Double the fastest of eight scripted shifts: 232 s, so 465 s. The eight took 231 to 375 s and scored 899 to 1000, with 0 to 15% of the dose limit. Open: seed 99, the default run, gets 199 for speed where `tests/play.rs` wants 200. To be settled after review 4, not by moving the bar.
+Double the fastest of eight scripted shifts: 213 s, so 425 s. The eight took 213 to 386 s, with 1 to 15% of the dose limit and no mishap but dose. The rule makes this a tight par: half of the eight took over 325 s. No person has been timed.
 
 ## Review log
 ### Review 1: the idea
@@ -203,3 +205,20 @@ Reviewed as "Honest Shadow", a C-shaped arm with film on the far side. The fixes
 | Hatch prompt from inside shows no pressure | Fixed on this ship by the held hatch |
 | Air valve half exposed | Moved back 0.5 m; 23% of the places it can be used from are dark, the rest about 1% a second. Kept: coming at it from behind is the skill |
 | Par timed on the wrong route | Measured again. The scripted player had also been planning routes through the cabin wall and losing 40 s against it; fixed for this ship only |
+
+### Review 4: the whole shift
+The first run of this review was stopped after three minutes, because the lead had just changed the rule it was judging.
+
+| Fault | What was done |
+|---|---|
+| The flask's hole did not exist, yet it was warned about and fined | Fixed. The back is open under the plug: 0.008% a second with the plug on, 40% behind it with the plug off |
+| Nothing can hurt you after the source is home | Fixed in part. Three tray stays are under load and the flask must be handled plug on. Most of the shift is still cutting and hauling, as on Paper Heron |
+| Too many small bits | 109 parts to 100. Posts went into the stays, boom feet, cradle and gas line became one piece each, one tube bracket went |
+| The fallen stay rattled about in its guard | Fixed. One wall flares out and the stay goes to the Press. 12 of 12 hooks clear the tube in 11 s and reach the bay in 19 s |
+| A flawless wind home was scolded about the film | Fixed. Said only if the source stops out there, or the film is nearly gone |
+| A box with a third of its film left pays in full | Left. That is the lead's rule, the same on both ships |
+| The lead was not worth taking early | A slab is now worth six times as much |
+| Part lines that promised cover from glass and thin sheet | Fixed |
+| Work orders ask for nothing extra | Left. They match the five older ships |
+| The bent bracket was hard to hook | Bigger. Half a degree of wobble misses 8% of the time, was 16% |
+| Par is tight | Left. It follows the owner's rule |

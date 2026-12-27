@@ -42,7 +42,7 @@ fn clamps(g: &Game) -> Vec<usize> { (0..g.joints.len()).filter(|&k| { let j = &g
 }
 #[test] fn the_boom_can_turn_to_every_side() {
     let ship = build(WHICH);
-    let own = ["Boom truss", "Arm truss", "Boom foot", "Arm spar", "End spar", "Scatter tray", "Stay post", "Tray stay", "Source shoe", "Source tube", "Tube gate", "Gate guard", "Tube bracket", "Bent bracket", "Source flask", "Flask plug", "Boom weight", "Fallen stay"];
+    let own = ["Boom truss", "Arm truss", "Boom foot", "Arm spar", "End spar", "Scatter tray", "Tray stay", "Source shoe", "Source tube", "Tube gate", "Gate guard", "Tube bracket", "Bent bracket", "Source flask", "Flask plug", "Boom weight", "Fallen stay"];
     let (mine, rest): (Vec<_>, Vec<_>) = ship.parts.iter().partition(|p| own.contains(&p.name));
     let mut pts = vec![];
     let mut cloud = vec![];

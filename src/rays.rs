@@ -200,7 +200,7 @@ impl Game {
                 let p = self.ppos(i);
                 let d = self.dose_at(p, i) * DT * 15.0 / FOG;
                 self.parts[i].content -= d;
-                if self.parts[i].content < 0.5 && !self.rad.told[0] { self.rad.told[0] = true; self.say(if self.way().stops.len() > 2 { "The film is fogging. Wind the source back to a cup, or get lead in its way." } else { "The film in the store is fogging. Do not stop the source out on the arm." }, 2); let e = self.eye; self.emit("alarm", e, 1.0); }
+                if self.parts[i].content < 0.5 && !self.rad.told[0] && !self.rad.home && (self.way().stops.len() > 2 || self.rad.goal.is_none() || self.parts[i].content < 0.2) { self.rad.told[0] = true; self.say(if self.way().stops.len() > 2 { "The film is fogging. Wind the source back to a cup, or get lead in its way." } else { "The film in the store is fogging. Do not stop the source out on the arm." }, 2); let e = self.eye; self.emit("alarm", e, 1.0); }
                 if self.parts[i].content > 0.0 { continue; }
                 self.parts[i].content = 0.0;
                 self.spoil(i, 0.25, "Fogged film");
