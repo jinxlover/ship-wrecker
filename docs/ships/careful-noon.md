@@ -3,7 +3,7 @@
 A solar furnace tender, medium size, built by Vennimore Optical. Sixth ship on this branch.
 New hazard: **mirrors**. Original hazard it is paired with: **power**.
 
-Status: built and playable; reviews 4 to 7 to come.
+Status: built and playable; reviews 5 to 7 to come.
 
 Menu words
 - Kind: Solar furnace tender
@@ -76,7 +76,7 @@ Stripping is what bares the polish and the glass.
 4. **The mirror hold.** Cased spares face each other across the aisle, square on, behind flaps that swing up. A lens rack stands at the end.
 
 ## Why use a bounce
-Free flight reaches everything in the end, so a bounce has to save time. The furnace, the heaviest single piece, is held to its tower by two clamps, one each side, tucked behind **heat shields**. No straight line reaches either while its shield is on. On the deck under each stands an **inspection mirror**, and a cut sent at the glass goes up behind the shield to the clamp. The other way is to cut each shield off first and move it aside.
+Free flight reaches everything in the end, so a bounce has to save time. The furnace, the heaviest single piece, is held to its tower by two clamps, one each side, tucked behind **heat shields** that stand on the tower. No straight line reaches either while its shield is on. On the deck under each stands an **inspection mirror**, and a cut sent at the glass goes up behind the shield to the clamp. Two bounced cuts free the furnace and leave the shields for later. The other way is to cut each shield off first and move it aside.
 
 `tests/careful.rs` holds this to it: at most 4 of 20,000 straight lines reach a clamp, and about one standing place in seven on that side of the deck reaches it off the mirror when aiming at the middle of the glass.
 
@@ -219,3 +219,24 @@ Reviewer verdict: not good enough, 0 fatal, 4 serious, 5 minor. The reviewer ran
 The reviewer could not get a player stuck, wedged or hurt by a folding petal, nor find a clip without a harmless place to shoot it from.
 
 After these changes the scripted player finished the ship on all eight seeds: 604, 659, 672, 720, 867, 933, 980 and 1,480 seconds, 97 to 99 percent. The slowest is the script getting wedged against big loose pieces, which it does not plan around.
+
+### 4 of 7, whole shift
+Reviewer verdict: not good enough, 1 fatal, 5 serious, 6 minor. The reviewer played 28 scripted shifts in five styles.
+- *Fatal: on drifting glass the warning was missing before every one of 16 cracks.* The page asked again after things had moved. The words, lines and crosses are now worked out once and kept, and the cutter waits on exactly what is shown. A test fires at 40 drifting panes and checks that each crack was announced first.
+- *Folding the shell on to the mast cost 8 points and saved 115 seconds.* It is now a mishap of its own, 20 percent of safety, on top of the three mirrors. Measured again on the same four seeds: 839 to 869 against 943 to 980 for the careful way.
+- *The mirror order paid for broken mirrors.* Only whole ones count, and the order says so.
+- *The inspection mirrors saved nothing, because the shields had to come off the furnace anyway.* The shields now stand on the tower.
+- *Mirrors were worth less than a locker.* Finished glass is now worth 1.8 to 3 times as much, out of the same total.
+- *Every pane cost the same.* A lens costs 3 percent of safety, a mirror 6.
+- *The copper order was a gift.* Replaced with the four spare mirrors, uncracked, which sends the player into the hold.
+- *The scripted player ignored warnings while firing.* It now holds fire while one is up.
+- *`docs/DESIGN.md` had no row for this ship.* Added.
+
+Not taken, with reasons:
+- *Money may buy nothing by now, and the ship is smaller than the one before it.* Both true. New ships go at the end of the list on every branch; where this one belongs is the owner's choice. It is a medium ship and would sit well before Winter Assembly.
+- *Big mixed lumps come away and drift.* True of every ship whose hull is cut in the middle first. The pilot now survives it. Cutting from the ends in avoids it.
+- *Polish is on the blade in 9 to 17 percent of shots.* Accepted. The rest of the shift is the hull, as on every ship.
+
+Eight scripted shifts after these changes: 752, 755, 803, 830, 836, 884, 965 and 1,081 seconds, all 100 percent with no glass cracked. Par 25:05. One seed ended with 4 percent suit left after flying into a live arc four times.
+
+Found on the way, not fixed here: a tether between a heavy and a light loose piece pulls the two ends with different force, so the pair can drive itself round the yard. It is in the shared rules (`physics` in `src/sim.rs`) and touches every ship.

@@ -36,6 +36,11 @@ pub struct Ray {
 #[derive(Clone, Debug)]
 pub struct Bounce { pub path: Vec<V3>, pub land: Vec<V3>, pub bad: bool }
 
+/// What the player is told about the blade: worked out once, and kept. The cutter waits on exactly these words, so the
+/// display must show them as they are and never ask again after things have moved.
+#[derive(Clone, Debug)]
+pub struct Shown { pub word: String, pub bad: bool, pub paths: Vec<Bounce>, pub cracks: Vec<V3> }
+
 /// Parts that turn together about a line. `Part::hinge` holds the number of its hinge, counted from one.
 #[derive(Clone, Debug)]
 pub struct Hinge {
@@ -87,6 +92,7 @@ impl Game {
         let (q, l) = (m.prims[0], self.local(i, a.p));
         (q.sdf(q.rot.inv(l - q.pos)).0 < 5e-3 && self.gloss(i, a.p).is_none()).then_some(i)
     }
+    pub fn cracked(&self, i: usize) -> bool { let p = &self.parts[i]; matches!(p.role, Role::Mirror | Role::Lens) && p.param[2] > 0.0 }
     pub fn crack(&mut self, i: usize) {
         if self.parts[i].param[2] > 0.0 { return; }
         self.parts[i].param[2] = 1.0;
@@ -96,8 +102,9 @@ impl Game {
         let at = self.ppos(i);
         self.emit("glass", at, 1.0);
         // every pane is a mishap of its own, however quickly they go
-        if let Some(s) = self.slips.iter_mut().find(|s| s.name == "Cracked the glass") { s.last = -9.0; }
-        self.slip("Cracked the glass", 6);
+        let (name, cost) = if self.parts[i].role == Role::Mirror { ("Cracked a mirror", 6) } else { ("Cracked a lens", 3) };
+        if let Some(s) = self.slips.iter_mut().find(|s| s.name == name) { s.last = -9.0; }
+        self.slip(name, cost);
     }
     /// Crack whatever glass this shot landed on.
     pub fn shatter(&mut self, hits: &[Ray]) {
@@ -194,7 +201,8 @@ impl Game {
     }
     /// Keep count of how long the same warning has been up.
     pub fn heed(&mut self) {
-        let w = self.bounce_word().filter(|w| w.1).map(|w| w.0);
+        self.shown = self.bounce_word().map(|(word, bad)| Shown { word, bad, paths: self.bounces(), cracks: self.cracks() });
+        let w = self.shown.as_ref().filter(|w| w.bad).map(|w| w.word.clone());
         if w.is_some() && w == self.threat.0 { self.threat.1 += DT; } else { self.threat = (w, 0.0); }
     }
     /// True while a warning is too new to have been read. The cutter waits for it, so a flick past glass never costs any.
@@ -249,7 +257,7 @@ impl Game {
             if step == 0.0 { continue; }
             if let (true, Some(f)) = (k.want && k.at + step >= end, blocked) {
                 let glass: Vec<usize> = (0..self.parts.len()).filter(|&i| self.carried(h, i) && matches!(self.parts[i].role, Role::Mirror | Role::Lens) && self.parts[i].param[2] == 0.0).collect();
-                if !glass.is_empty() { let t = format!("The {} folded into the {}. Glass cracked.", self.hinges[h].what, self.parts[f.0].name.to_lowercase()); if !self.msgs.iter().any(|m| m.0 == t) { self.say(t, 2); } }
+                if !glass.is_empty() { self.slip("Folded mirrors into something", 20); let t = format!("The {} folded into the {}. Glass cracked.", self.hinges[h].what, self.parts[f.0].name.to_lowercase()); if !self.msgs.iter().any(|m| m.0 == t) { self.say(t, 2); } }
                 for i in glass { self.crack(i); }
             }
             self.hinges[h].at += step;

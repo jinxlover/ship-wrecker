@@ -189,3 +189,36 @@ fn open_covers_clear_everything() {
         }
     }
 }
+
+#[test]
+fn folding_on_to_the_mast_costs_more_than_a_shock() {
+    let mut g = fresh(S, 0);
+    fold(&mut g);
+    let lost = 100 - g.safety();
+    assert!(lost >= 35, "only {lost} percent of safety");
+}
+
+#[test]
+fn a_cracked_mirror_does_not_fill_the_order() {
+    for broken in [false, true] {
+        let mut g = fresh(S, 0);
+        let m = named(&g, "Shell mirror")[0];
+        if broken { g.crack(m); }
+        for k in (0..g.joints.len()).filter(|&k| g.joints[k].a == m || g.joints[k].b == m).collect::<Vec<_>>() { g.cut_joint(k); }
+        let b = g.parts[m].body;
+        g.bodies[b].pos = g.bays[2].pos; g.bodies[b].vel = ZERO;
+        g.eye = v(0.0, 2.0, -30.0);
+        wait(&mut g, 2.0, |g| !g.parts[m].alive);
+        assert!(!g.parts[m].alive, "never went in");
+        assert_eq!(g.jobs[0], !broken as u32);
+    }
+}
+
+/// The bounce has to free the furnace by itself, or it saves nothing.
+#[test]
+fn two_bounced_cuts_free_the_furnace_from_its_tower() {
+    let g = fresh(S, 0);
+    let (f, t) = (named(&g, "Furnace")[0], named(&g, "Furnace tower")[0]);
+    assert!(!g.joints.iter().any(|j| [j.a, j.b].contains(&f) && [j.a, j.b].iter().any(|&i| g.parts[i].name == "Heat shield")));
+    assert_eq!(g.joints.iter().filter(|j| [j.a, j.b].contains(&f) && [j.a, j.b].contains(&t)).count(), 2);
+}

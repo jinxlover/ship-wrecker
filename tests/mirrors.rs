@@ -274,7 +274,7 @@ fn cracked_glass_is_lost_value_and_every_pane_a_mishap() {
     let mut g = bench();
     let t: Vec<usize> = (0..3).map(|i| slab(&mut g, Role::Lens, v(i as f32, 0.0, -4.0), Z, v(0.4, 0.05, 0.4), "Glass")).collect();
     let worth: f32 = t.iter().map(|&i| g.parts[i].value).sum();
-    for i in t { g.crack(i); g.crack(i); }
+    for i in t { g.crack(i); assert!(g.cracked(i)); g.crack(i); }
     assert!((g.lost - worth * 0.5).abs() < 0.01, "lost {}", g.lost);
     assert_eq!(g.slips.iter().map(|s| s.count).sum::<u32>(), 3);
 }
@@ -288,4 +288,30 @@ fn nothing_is_cut_through_polish() {
         look(&mut g);
         assert_eq!(g.marked.contains(&k), cut, "{role:?}");
     }
+}
+
+/// A loose pane goes on moving between the check and the picture. Whatever cracks must have been on screen, unbroken, for as long as the rule says.
+#[test]
+fn a_drifting_pane_never_cracks_without_a_word() {
+    let mut cracked = 0;
+    for run in 0..40 {
+        let mut r = Rng(run + 5);
+        let mut g = bench();
+        let t = slab(&mut g, Role::Lens, v(r.r(-1.0, 1.0), r.r(-0.4, 0.4), r.r(-6.0, -3.0)), Z, v(0.5, 0.04, 0.5), "Glass");
+        let p = &mut g.parts[t];
+        let at = p.pos; p.pos = ZERO;
+        p.body = g.bodies.len();
+        g.bodies.push(Body { pos: at, rot: p.rot, vel: v(r.r(-0.6, 0.6), r.r(-0.6, 0.6), r.r(-1.2, 1.2)), w: r.dir() * 0.6, mass: 40.0, inertia: 8.0, radius: 0.8, fixed: false, alive: true });
+        p.rot = QI;
+        let (mut said, mut worth) = (0, g.parts[t].value);
+        for _ in 0..240 {
+            g.input.laser = true;
+            // the page draws what is in `shown` after each step
+            let up = g.shown.as_ref().is_some_and(|w| w.bad && w.word == "Cracks Glass" && !w.cracks.is_empty());
+            said = if up { said + 1 } else { 0 };
+            g.step(); g.eye = ZERO; g.vel = ZERO;
+            if g.parts[t].value < worth { cracked += 1; worth = g.parts[t].value; assert!(said as f32 * DT >= READ - 2.0 * DT, "run {run}: cracked after {said} steps of warning"); }
+        }
+    }
+    assert!(cracked >= 10, "only {cracked} panes cracked, so this proved nothing");
 }

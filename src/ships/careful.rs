@@ -157,11 +157,14 @@ pub fn build(mut b: Builder) -> Ship {
         let mut wrap = vec![
             Prim::new(Form::Box, v(0.03, 0.77, 0.95)).at(v(0.0, -0.05, 0.0), QI),
             Prim::new(Form::Box, v(0.13, 0.03, 0.95)).at(v(-x * 0.12, 0.69, 0.0), QI),
+            // two lugs carry it on the tower, so the furnace leaves without it
+            Prim::new(Form::Box, v(0.125, 0.05, 0.08)).at(v(-x * 0.155, -0.75, -0.6), QI),
+            Prim::new(Form::Box, v(0.125, 0.05, 0.08)).at(v(-x * 0.155, -0.75, 0.6), QI),
         ];
         // the ends step in under the curve of the drum
         for z in [-0.92f32, 0.92] { for (y0, y1, w) in [(0.73f32, 1.49f32, 0.9f32), (1.49, 1.62, 0.62), (1.6, 1.85, 0.42), (1.85, 2.24, 0.25)] { wrap.push(Prim::new(Form::Box, v(w * 0.5, (y1 - y0) * 0.5, 0.03)).at(v(-x * w * 0.5, (y0 + y1) * 0.5 - 1.55, z), QI)); } }
         let sh = b.part("Heat shield", Style::Pylon, Bay::Press, Mat::Steel, steel, wrap, v(x * 0.98, 1.55, -0.6), QI);
-        for z in [-1.25f32, 0.05] { b.join(sh, furn, v(x * 1.2, 2.7, z)); }
+        for z in [-1.2f32, 0.0] { b.join(sh, tower, v(x * 0.95, 0.4, z)); }
         let m = v(x * 1.12, 0.2, -0.6);
         let n = ((v(x * 4.2, 1.9, -0.6) - m).norm() + (hold - Y * 0.08 - m).norm()).norm();
         let (stand, _) = framed(&mut b, "Inspection mirror", m, n, 0.3, None);
@@ -411,5 +414,7 @@ pub fn build(mut b: Builder) -> Ship {
     let (lo, hi) = l(&b, mach);
     b.lamp(w2, v(0.0, -0.4, 3.3), v(0.0, -0.8, 0.6), cool, lo, hi);
     b.lamp(stern, v(0.0, -0.5, 8.2), v(0.0, -0.8, -0.6), cool, lo, hi);
+    // finished glass is what the yard is paid for. Bare, it is worth more than the plate behind it
+    for p in &mut b.parts { p.value *= match p.name { "Shell mirror" => 2.4, "Spare mirror" | "Mouth mirror" => 1.8, "Sighting lens" | "Spare lens" | "Furnace eye" => 3.0, _ => 1.0 }; }
     b.finish(5, start)
 }
