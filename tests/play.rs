@@ -248,7 +248,8 @@ impl Bot {
         let x = at.x + n.x;
         let mut way = if n.y > 0.5 { vec![v(side * 9.0, 4.0, c.z), at + v(side * 5.0, 7.0, 0.0), at + n * 6.0] } else { vec![v(side * 9.0, 4.0, c.z), v(side * 9.0, 7.0, -2.0), at + v((x - at.x) * 0.5, 6.0, 5.0)] };
         if self.g.which == LINTEL { way = lintel_way(side, c, at, n); }
-        if !self.haul(i, &way, |e| e + v(0.0, -0.1, -1.0) * 5.0, if self.g.which == LINTEL { 3.5 } else { 4.5 }) { self.g.key(8, false); return false; }
+        let ahead = if self.g.which == LINTEL && (at.z > -1.0 && at.y < 0.0) { v(0.0, -0.3, 1.0) } else { v(0.0, -0.1, -1.0) };
+        if !self.haul(i, &way, |e| e + ahead * 5.0, if self.g.which == LINTEL { 3.5 } else { 4.5 }) { self.g.key(8, false); return false; }
         // swing the bar round gently, or it arrives faster than the magnet can stand
         if self.g.which == LINTEL {
             let (e, f) = (self.g.eye, self.g.fwd());
@@ -276,7 +277,24 @@ impl Bot {
         let (at, n) = self.g.poles(m);
         let list: Vec<usize> = self.g.mag.holds.iter().filter(|h| h.magnet == m && !h.seat).filter_map(|h| (0..self.g.parts.len()).find(|&i| self.g.parts[i].alive && self.g.parts[i].body == h.body)).collect();
         for i in list {
-            if !self.g.blocked(m) { return; }
+            let hall = self.g.which == LINTEL && self.g.parts[m].label == "HALL";
+            if !self.g.blocked(m) && !hall { return; }
+            if hall {
+                // under a roof: from the mouth of the hall, drag it forward and out, and only then let a tether have it
+                let e = at + v(0.0, 2.2, -3.6);
+                if !self.go(e) || !self.take(i, e) { self.g.key(8, false); continue; }
+                let d = (self.g.ppos(i) - self.g.eye).norm();
+                for _ in 0..260 { self.drive(v(0.0, 0.25, -1.8)); let p = self.g.eye + d * 5.0; self.turn(p); self.step(); if self.over() { return; } }
+                // stop it before letting go, or it sails off
+                let e = self.g.eye;
+                for _ in 0..150 { self.hold(e); let p = self.g.eye + d * 5.0; self.turn(p); self.step(); if self.over() { return; } }
+                self.g.key(8, false);
+                if self.g.parts[i].role == Role::Keeper { self.rest(0.5); continue; }
+                let d = (self.g.ppos(i) - self.g.eye).len();
+                self.tie(d, i);
+                self.rest(2.0);
+                continue;
+            }
             if !self.go(at + n * 5.0 + v(0.0, 3.5, 0.0)) { continue; }
             let d = (self.g.ppos(i) - self.g.eye).len();
             let tied = self.g.tethers.iter().any(|t| matches!(t.a, End::Part(k, _) if self.g.parts[k].body == self.g.parts[i].body));
@@ -303,13 +321,14 @@ impl Bot {
     /// the portal lets go of lands on it.
     fn lintel(&mut self) {
         let find = |g: &Game, l: &str| g.magnets().into_iter().find(|&m| g.parts[m].label == l);
-        for l in ["STOCK", "SHORT ARM", "PORTAL", "LONG ARM"] {
+        for l in ["STOCK", "SHORT ARM", "PORTAL", "LONG ARM", "HALL"] {
             let Some(m) = find(&self.g, l) else { continue };
+            if self.g.shielded(m) { continue; }
             for _ in 0..4 {
                 if self.g.closed(m) || self.over() { break; }
                 self.tie_catch(m);
-                if self.g.blocked(m) { self.unblock(m); }
-                if !self.carry(m) { self.why.push(format!("{:.0}s carry to {l} failed: blocked {}, on it {:?}, eye {:?} grab {}", self.secs, self.g.blocked(m), self.g.mag.holds.iter().filter(|h| h.magnet == m).map(|h| self.g.parts.iter().find(|p| p.body == h.body).map_or("", |p| p.name)).collect::<Vec<_>>(), self.g.eye, self.g.grab.is_some())); }
+                if self.g.blocked(m) || l == "HALL" { self.unblock(m); }
+                if !self.carry(m) { self.rest(2.0); self.why.push(format!("{:.0}s carry to {l} failed: blocked {}, on it {:?}, eye {:?} grab {}", self.secs, self.g.blocked(m), self.g.mag.holds.iter().filter(|h| h.magnet == m).map(|h| self.g.parts.iter().find(|p| p.body == h.body).map_or("", |p| p.name)).collect::<Vec<_>>(), self.g.eye, self.g.grab.is_some())); }
             }
             if !self.g.closed(m) { self.why.push(format!("{:.0}s {l} left open", self.secs)); }
             for _ in 0..6 { if self.all(Role::Breaker).into_iter().any(|i| self.g.parts[i].on) && l == "STOCK" { self.send(); self.rest(2.0); for i in self.all(Role::Breaker) { if self.g.parts[i].on && self.switch(i) { self.rest(DRAIN + 1.0); } } } }
@@ -339,7 +358,9 @@ impl Bot {
         let ember = |g: &Game, k: usize| [g.joints[k].a, g.joints[k].b].iter().any(|&i| g.parts[i].role == Role::Ember);
         let holds = |g: &Game, k: usize| { let cradle = |i: usize| g.joints.iter().any(|j| j.alive && (j.a == i && g.parts[j.b].role == Role::Ember || j.b == i && g.parts[j.a].role == Role::Ember)); cradle(g.joints[k].a) || cradle(g.joints[k].b) };
         let pump = |g: &Game, k: usize| [g.joints[k].a, g.joints[k].b].iter().any(|&i| g.parts[i].role == Role::Coolant) && g.parts.iter().any(|p| p.alive && p.role == Role::Ember);
-        let mut list: Vec<(f32, usize)> = (0..self.g.joints.len()).filter(|&k| self.g.joints[k].alive && !self.waits(k)).map(|k| ((self.g.jpos(k) - e).len() + 40.0 * *self.skip.get(&k).unwrap_or(&0) as f32 + if ember(&self.g, k) { 500.0 } else if pump(&self.g, k) || holds(&self.g, k) { 900.0 } else { 0.0 }, k)).collect();
+        // over the hall magnet: this steel goes before its cover does
+        let hung = |g: &Game, k: usize| g.which == LINTEL && [g.joints[k].a, g.joints[k].b].iter().any(|&i| OVERHEAD.contains(&g.parts[i].name));
+        let mut list: Vec<(f32, usize)> = (0..self.g.joints.len()).filter(|&k| self.g.joints[k].alive && !self.waits(k)).map(|k| ((self.g.jpos(k) - e).len() + 40.0 * *self.skip.get(&k).unwrap_or(&0) as f32 + if hung(&self.g, k) && self.g.joints.iter().filter(|j| j.alive).count() < 330 { -30.0 } else if ember(&self.g, k) { 500.0 } else if pump(&self.g, k) || holds(&self.g, k) { 900.0 } else { 0.0 }, k)).collect();
         list.sort_by(|a, b| a.0.total_cmp(&b.0));
         for (_, k) in list.into_iter().take(6) {
             // cool it again right before letting it go
@@ -370,6 +391,12 @@ impl Bot {
         self.rest(0.5);
         self.close_magnets();
     }
+    /// Nothing steel adrift where the hall magnet could take it.
+    fn quiet(&self) -> bool {
+        let Some(m) = self.g.magnets().into_iter().find(|&m| self.g.shielded(m)) else { return true };
+        let (at, own) = (self.g.poles(m).0, self.g.parts[m].body);
+        !(0..self.g.parts.len()).any(|i| { let p = &self.g.parts[i]; p.alive && p.body != own && !self.g.bodies[p.body].fixed && matches!(p.mat, Mat::Steel | Mat::Rust) && (self.g.ppos(i) - at).len() < 14.0 })
+    }
     fn burn(&mut self, m: usize) {
         let t = self.g.poles(m).0;
         let Some(e) = self.stand(t, |_, a| a.hit == Hit::Part(m), 2.5, 9.0) else { return };
@@ -380,7 +407,7 @@ impl Bot {
     /// Seams that wait: the shield, the keeper it needs, and what the engine magnet hangs on.
     fn waits(&self, k: usize) -> bool {
         let j = &self.g.joints[k];
-        let Some(m) = self.g.magnets().into_iter().find(|&m| self.g.parts[m].label == "ENGINE" && self.g.parts[m].content > 0.0 && !self.g.mag.holds.iter().any(|h| h.seat && h.magnet == m)) else { return false };
+        let Some(m) = self.g.magnets().into_iter().find(|&m| ["ENGINE", "HALL"].contains(&self.g.parts[m].label) && self.g.parts[m].content > 0.0 && !self.g.mag.holds.iter().any(|h| h.seat && h.magnet == m)) else { return false };
         [j.a, j.b].iter().any(|&i| i == m || self.g.parts[i].role == Role::Keeper)
     }
     fn play(&mut self) {
@@ -389,6 +416,7 @@ impl Bot {
         while !self.over() && self.secs < 3600.0 && idle < 60 {
            
             if self.g.which == 5 && self.g.joints.iter().filter(|j| j.alive).count() < 190 { self.engine(); }
+            if self.g.which == LINTEL && (!self.g.parts.iter().any(|p| p.alive && OVERHEAD.contains(&p.name)) && self.quiet() || self.g.parts.iter().filter(|p| p.alive).count() < 40) { self.engine(); }
             // an open magnet comes first; when nothing else works, heat does
             if let Some(m) = self.g.magnets().into_iter().find(|&m| self.g.pulls(m)) {
                 tries += 1;
@@ -399,12 +427,19 @@ impl Bot {
             // tethers in flight: wait a little, then free any that never arrive
             self.rest(1.5);
             if idle % 12 == 11 { self.tap(11); }
+            // shoved up against a bay by something large: fly up and out from behind it
+            if idle % 12 == 6 && self.g.which == LINTEL { for _ in 0..150 { self.drive(v(0.0, 3.5, -1.5)); self.step(); if self.over() { return; } } }
         }
     }
 }
 const LINTEL: usize = 6;
+/// Steel in the hall that the hall magnet would take. It goes first, while the hull still holds the rest.
+const OVERHEAD: [&str; 5] = ["Hoist rail", "Hoist trolley", "Plate stack", "Unfinished section", "Assembly jig"];
 /// Round the ship with a keeper: out past the engines, over the top or round the front, then in to face the poles.
 fn lintel_way(side: f32, c: V3, at: V3, n: V3) -> Vec<V3> {
+    // the one in the hall, from ahead
+    if at.z > -1.0 && at.y < 0.0 && c.x.abs() < 4.5 && c.z < 1.0 { return vec![at + v(0.0, 3.0, -9.0), at + v(0.0, 3.1, -4.2)]; }
+    if at.z > -1.0 && at.y < 0.0 { return vec![v(side * 10.5, 4.0, c.z), v(side * 10.5, 5.0, -13.0), at + v(0.0, 4.0, -9.0), at + v(0.0, 3.1, -4.2)]; }
     if n.y < 0.0 { return vec![v(side * 10.5, 2.0, c.z), v(side * 11.0, 4.0, -13.0), v(0.0, 3.0, -15.0), at + v(0.0, -4.0, -7.5)]; }
     if n.z < -0.5 { return vec![v(side * 10.5, 4.0, c.z), v(side * 10.5, 8.5, -7.0), at + v(-0.3, 5.0, -6.5)]; }
     vec![v(side * 10.5, 4.0, c.z), v(side * 10.5, 13.0, -2.0), v(at.x, 13.0, -9.0), at + v(0.0, 8.5, -2.5)]

@@ -43,6 +43,7 @@ You need a mouse, a keyboard and a current version of Chrome, Edge or Firefox.
 | Quiet Thunder | Storm surveyor | Live power, and coils that stay charged after it is off |
 | Winter Assembly | Star liner | All of these, and a reactor core that stays hot |
 | Patient Harrow | Lane sweeper | Magnets that never switch off, and the loose steel they pull |
+| Standing Lintel | Station builder | Five lifting magnets among live power on two separate circuits |
 
 ## Scoring
 

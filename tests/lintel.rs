@@ -116,3 +116,35 @@ fn close(g: &mut Game, l: &str) {
     away(&mut g, 16.0);
     assert!(g.msgs.iter().any(|m| m.0 == "Coils drained. Safe to cut."), "{:?}", g.msgs);
 }
+#[test] fn the_battery_house_cannot_be_lifted_off_a_live_breaker() {
+    let mut g = fresh(ship(), 0);
+    let h = named(&g, "Battery house");
+    let ks: Vec<usize> = (0..g.joints.len()).filter(|&k| g.joints[k].a == h || g.joints[k].b == h).collect();
+    let live: Vec<usize> = ks.iter().copied().filter(|&k| g.joints[k].line == Line::Power && g.powered(g.joints[k].a) && g.powered(g.joints[k].b)).collect();
+    assert_eq!(live.len(), 1, "the supply cable does not hold it");
+    for &k in ks.iter().filter(|k| !live.contains(k)) { g.cut_joint(k.to_owned()); }
+    assert!(g.slips.is_empty() && !g.loose(h), "it came off without touching the cable");
+    g.cut_joint(live[0]);
+    assert!(g.slips.iter().any(|s| s.name.contains("live power")), "{:?}", g.slips.iter().map(|s| s.name).collect::<Vec<_>>());
+}
+#[test] fn the_hall_magnet_sleeps_until_its_cover_is_cut() {
+    let mut g = fresh(ship(), 0);
+    let (m, c) = (magnet(&g, "HALL"), named(&g, "Magnet cover"));
+    assert!(g.shielded(m) && !g.pulls(m));
+    cut_out(&mut g, c);
+    away(&mut g, 1.0);
+    assert!(g.pulls(m) && g.blocked(m) && on(&g, "Magnet cover") == Some("HALL"));
+}
+#[test] fn a_tether_that_a_magnet_beats_says_so() {
+    let mut g = fresh(ship(), 0);
+    // away from everything else: a bar of stock on a tether, with the stock magnet between it and its bay
+    let i = named(&g, "Bar stock");
+    cut_out(&mut g, i);
+    let (at, n) = g.poles(magnet(&g, "STOCK"));
+    let b = g.parts[i].body;
+    (g.bodies[b].pos, g.bodies[b].vel) = (at + n * 2.4, ZERO);
+    g.tethers.push(Tether::new(End::Part(i, ZERO), End::Bay(0)));
+    g.msgs.clear();
+    for _ in 0..240 { let b = g.parts[i].body; if g.held(b).is_none() { g.bodies[b].pos = at + n * 2.4; g.bodies[b].vel = ZERO; } away(&mut g, 1.0 / 30.0); }
+    assert!(g.msgs.iter().any(|m| m.0.contains("stock magnet holds back")), "{:?}", g.msgs);
+}

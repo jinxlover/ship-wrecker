@@ -13,6 +13,10 @@
 - [ ] Reviews 5 to 7
 - [ ] The owner decides whether it joins the game
 
+## Standing Lintel (seventh ship, on its own branch)
+- [x] Ship, rooms, finish, tests. Design, order of work and review log: [ships/standing-lintel.md](ships/standing-lintel.md)
+- [ ] The owner decides whether it joins the game
+
 ## Tests
 - `npm test`, or `cargo test --release` and `node tools/browser-test.mjs`
 - `cargo run --release --example look -- 0 out.ppm` draws a ship's shapes without a browser. `--example names` lists every part.

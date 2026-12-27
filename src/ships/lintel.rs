@@ -4,11 +4,11 @@
 use super::*;
 
 /// What each piece of steel weighs, in kilograms. The bay sets the mass of everything else.
-const STEEL: [(&str, f32); 39] = [
+const STEEL: [(&str, f32); 40] = [
     ("Keeper", 600.0), ("Station node", 500.0), ("Unfinished section", 700.0), ("Shutter plate", 900.0), ("Crossbeam", 420.0), ("Jig beam", 190.0),
     ("Splice plate", 85.0), ("Stock girder", 380.0), ("Jig cradle", 240.0), ("Rack post", 120.0), ("Wear rail", 160.0), ("Assembly jig", 460.0),
     ("Plate stack", 620.0), ("Bar stock", 300.0), ("Keel beam", 640.0), ("Arm girder", 680.0), ("Deck plate", 560.0),
-    ("Walkway", 240.0), ("Mess floor", 320.0), ("Cab floor", 250.0), ("Magnet bed", 260.0), ("Magnet hanger", 110.0), ("Crane rail", 180.0),
+    ("Walkway", 240.0), ("Mess floor", 320.0), ("Cab floor", 250.0), ("Magnet bed", 260.0), ("Magnet hanger", 110.0), ("Magnet cover", 260.0), ("Crane rail", 180.0),
     ("Portal hoist", 140.0), ("Hoist rail", 190.0), ("Hoist trolley", 80.0), ("Sling rail", 60.0), ("Lifting hook", 45.0), ("Crane hook", 240.0), ("Hoist rope", 28.0), ("Chain bin", 150.0),
     ("Tool locker", 120.0), ("Contractor engine", 1200.0), ("Braking jet", 190.0), ("Drained tank", 420.0), ("Water tank", 120.0),
     ("Water pipe", 25.0), ("Galley", 70.0), ("Radio mast", 20.0),
@@ -198,16 +198,12 @@ pub fn build(mut b: Builder) -> Ship {
     b.join_as(hk, rope, v(0.4, 4.3, -4.0), Kind::Collar, Line::None);
 
     // ---- battery house on the starboard roof, crew tower on the port one ----
-    let sq: Outline = vec![(1.0, 1.0), (1.0, -1.0), (-1.0, -1.0), (-1.0, 1.0)];
     let hr = 2.7f32;
-    let (p0, j0) = (b.parts.len(), b.joints.len());
-    let bs = [Station(1.16, 1.3, 1.05, hr + 1.07), Station(4.0, 1.3, 1.05, hr + 1.07)];
-    let bf = wall(&mut b, "Battery house wall", bs[0], &sq, 0.0, 0.12, brick, &[(-0.8, 0.8, hr + 0.15, hr + 1.8)]);
-    let bk = wall(&mut b, "Battery house wall", bs[1], &sq, 0.0, 0.12, brick, &[]);
-    b.loft(&bs, &sq, &[bf, bk], &[], |_, i| match i { 1 => None, 3 => tag("Battery house roof", grey, "HIGH VOLTAGE"), 0 => skin("Battery house side", cream), _ => skin("Battery house side", teal) });
-    let hx = 4.7f32;
-    shift(&mut b, p0, j0, X * hx);
-    for (f, z) in [(bf, 0.7f32), (bk, 4.5)] { for x in [-1.05f32, 1.05] { b.join(f, hall[(z > 3.0) as usize][0].unwrap(), v(hx + x, hr + 0.4, z)); } }
+    // one welded box, doorway forward. The live cable goes out through its side, so it cannot be lifted off a live breaker
+    let house = b.part("Battery house", Style::Bulkhead, Bay::Press, Mat::Paint, brick, vec![
+        slab(v(1.3, 0.06, 1.42), v(0.0, 1.0, 0.0)), slab(v(0.06, 0.99, 1.42), v(1.24, -0.05, 0.0)), slab(v(0.06, 0.99, 1.42), v(-1.24, -0.05, 0.0)), slab(v(1.18, 0.99, 0.06), v(0.0, -0.05, 1.36)),
+        slab(v(0.19, 0.99, 0.06), v(0.99, -0.05, -1.36)), slab(v(0.19, 0.99, 0.06), v(-0.99, -0.05, -1.36)), slab(v(0.8, 0.1, 0.06), v(0.0, 0.84, -1.36))], v(4.7, hr + 1.07, 2.58), QI);
+    for z in [1.0f32, 4.2] { for x in [-1.05f32, 1.05] { b.join(house, hall[(z > 3.0) as usize][0].unwrap(), v(4.7 + x, hr + 0.3, z)); } }
 
     let (p0, j0) = (b.parts.len(), b.joints.len());
     let mo: Outline = vec![(0.8, 1.0), (1.0, 0.65), (1.0, -1.0), (-1.0, -1.0), (-1.0, 0.65), (-0.8, 1.0)];
@@ -352,7 +348,7 @@ pub fn build(mut b: Builder) -> Ship {
         np.push(bar(d * (l - 0.24), d * l, 0.93));
     }
     let node = b.part("Station node", Style::Pod, Bay::Workshop, Mat::Steel, steel, np, nc, QI);
-    b.parts[node].value *= 2.5;
+    b.parts[node].value *= 1.4;
     // no seam to the long arm's magnet: the clamps hold the node, and the field takes it when they are cut
     let gp = arms[1].4;
     let cr = b.part("Jig cradle", Style::Frame, Bay::Press, Mat::Steel, steel, vec![slab(v(1.15, 0.13, 0.13), v(0.0, 0.0, -1.2)), slab(v(1.15, 0.13, 0.13), v(0.0, 0.0, 1.2)), slab(v(0.16, 0.13, 1.35), v(0.95, -0.12, 0.0))], v(-4.12, -1.36, -10.0), QI);
@@ -381,6 +377,11 @@ pub fn build(mut b: Builder) -> Ship {
     // ---- fabrication hall ----
     let jig = b.bx("Assembly jig", Style::Frame, Bay::Press, Mat::Steel, steel, v(4.1, hf + 0.2, 1.0), v(1.3, 0.19, 1.3));
     for z in [0.3f32, 1.7] { b.join(jig, floor[0], v(2.5, hf + 0.2, z)); }
+    // the spare magnet, stowed on the floor under its own steel cover: asleep until the yard takes that off
+    let sp = magnet(&mut b, v(1.2, hf + 0.35, 0.6), Q::axes(-Z, -X, Y), "HALL", floor[0], [v(1.9, hf + 0.2, -0.2), v(1.9, hf + 0.2, 1.4)]);
+    let cov = b.bx("Magnet cover", Style::Deck, Bay::Press, Mat::Steel, steel, v(1.2, hf + 0.75, 0.6), v(0.5, 0.05, 1.12));
+    b.role(cov, Role::Shield);
+    for z in [-0.75f32, 0.75] { b.join(cov, sp, v(1.2 + z.signum() * 0.6, hf + 0.65, 0.6 + z)); }
     let hub = v(4.1, -0.43, 1.0);
     let ring: Vec<Prim> = (0..8).filter(|&i| i != 0).map(|i| { let a = i as f32 * std::f32::consts::TAU / 8.0; let d = v(a.sin(), a.cos(), 0.0); Prim::new(Form::Box, v(0.55, 0.09, 1.0)).at(d * 1.28, Q::axes(v(d.y, -d.x, 0.0), d, Z)) }).collect();
     let un = b.part("Unfinished section", Style::Bulkhead, Bay::Vault, Mat::Steel, steel, ring, hub, QI);
@@ -453,6 +454,7 @@ pub fn build(mut b: Builder) -> Ship {
     b.join_as(b2, br2, v(4.5, hr + 1.4, 2.8), Kind::Plug, Line::Power);
     let s1 = run(&mut b, &[v(5.48, hr + 0.9, 2.9), v(6.2, hr + 0.9, 2.8), v(6.3, hr + 0.12, 2.2), v(6.3, hr + 0.12, -0.9)]);
     b.join_as(s1, br2, v(5.45, hr + 1.4, 2.8), Kind::Plug, Line::Power);
+    b.join_as(s1, house, v(6.05, hr + 1.1, 2.85), Kind::Plug, Line::Power);
     b.join(s1, hs1, v(6.0, hr + 0.4, 0.4));
     let s2 = run(&mut b, &[v(6.3, hr + 0.06, -1.1), v(6.4, 1.92, -1.5), v(6.4, 1.92, -4.3), v(6.33, 1.0, -4.5)]);
     b.join_as(s2, s1, v(6.7, hr + 0.3, -1.0), Kind::Plug, Line::Power);
@@ -468,7 +470,7 @@ pub fn build(mut b: Builder) -> Ship {
     let gn = b.bx("Generator", Style::Pump, Bay::Workshop, Mat::Paint, teal, v(1.35, fl + 0.62, 12.5), v(0.6, 0.6, 0.95));
     b.join(gn, mr, v(0.6, fl + 0.3, 12.5));
     let wtr = b.rod("Water tank", Style::Tank, Bay::Workshop, Mat::Steel, cream, v(-1.4, fl + 0.62, 13.4), v(-1.4, fl + 0.62, 14.8), 0.6, 0.6);
-    b.join(wtr, mr, v(-0.7, fl + 0.3, 14.1));
+    b.join(wtr, mr, v(-0.45, fl + 0.25, 13.8));
 
     let scr = b.bx("Air scrubber", Style::Battery, Bay::Workshop, Mat::Dark, cream, v(1.45, fl + 0.82, 14.3), v(0.5, 0.8, 0.42));
     b.join(scr, mr, v(0.7, fl + 0.3, 14.3));
@@ -492,7 +494,8 @@ pub fn build(mut b: Builder) -> Ship {
     let cfl = cy + 0.11;
     let k = b.bx("Crane desk", Style::Console, Bay::Vault, Mat::Dark, dark, v(mx, cfl + 0.5, -1.6), v(0.95, 0.48, 0.32));
     b.join(k, cf, v(mx, cfl + 0.3, -1.1));
-    for x in [-0.5f32, 0.5] { let k = b.bx("Crane seat", Style::Seat, Bay::Workshop, Mat::Dark, brick, v(mx + x, cfl + 0.45, -0.7), v(0.28, 0.44, 0.3)); b.join(k, cf, v(mx + x, cfl + 0.2, -0.2)); }
+    let k = b.part("Crane seat", Style::Seat, Bay::Workshop, Mat::Dark, brick, vec![slab(v(0.62, 0.44, 0.3), ZERO)], v(mx, cfl + 0.45, -0.7), QI);
+    b.join(k, cf, v(mx, cfl + 0.2, -0.2));
     let k = b.bx("Plan chest", Style::Locker, Bay::Vault, Mat::Wood, brick, v(mx - 1.25, cfl + 0.42, 1.0), v(0.36, 0.4, 0.7));
     b.join(k, cf, v(mx - 0.6, cfl + 0.2, 1.0));
     let k = b.part("Survey level", Style::Gauge, Bay::Vault, Mat::Copper, ochre, vec![bar(v(0.0, 0.0, 0.0), v(0.0, 0.75, 0.0), 0.06), Prim::new(Form::Cone(0.12, 0.17), v(0.17, 0.17, 0.28)).at(v(0.0, 0.88, 0.0), QI)], v(mx + 1.2, cfl + 0.01, 0.9), QI);
@@ -513,7 +516,7 @@ pub fn build(mut b: Builder) -> Ship {
         ("fabrication hall", v(-7.0, -2.6, -0.9), v(7.0, 2.6, 6.9), mid, v(0.0, 2.2, 2.8), v(0.0, -1.0, -0.2), work),
         ("switch room", v(-3.1, -2.5, 7.1), v(3.1, 2.5, 10.9), a1, v(0.0, 1.9, 10.8), v(0.0, -0.8, -0.6), warm),
         ("machine room", v(-3.1, -2.5, 11.1), v(3.1, 2.5, 14.9), a2, v(0.0, 1.9, 14.8), v(0.0, -0.8, -0.6), cool),
-        ("battery house", v(3.45, 2.75, 1.2), v(5.95, 4.8, 3.95), bk, v(4.7, 4.4, 3.85), v(0.0, -0.7, -0.6), warm),
+        ("battery house", v(3.45, 2.75, 1.2), v(5.95, 4.8, 3.95), house, v(4.7, 4.4, 3.85), v(0.0, -0.7, -0.6), warm),
         ("mess", v(-6.25, 2.75, -0.7), v(-2.55, 5.15, 3.9), m1, v(-4.4, 4.7, 3.85), v(0.0, -0.7, -0.7), warm),
         ("control cab", v(-6.15, 5.32, -2.1), v(-2.65, 7.5, 2.1), c1, v(-4.4, 7.2, 2.05), v(0.0, -0.8, -0.6), cool)] {
         b.room(name, lo, hi, 0.0);

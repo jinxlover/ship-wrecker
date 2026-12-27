@@ -40,8 +40,8 @@ impl Body {
 /// The end of a tether. Offsets are in the part's own frame.
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum End { Part(usize, V3), Bay(usize) }
-pub struct Tether { pub a: End, pub b: End, pub snag: f32, pub detour: f32, pub tries: u32, pub free: bool }
-impl Tether { pub fn new(a: End, b: End) -> Tether { Tether { a, b, snag: 0.0, detour: 0.0, tries: 0, free: false } } }
+pub struct Tether { pub a: End, pub b: End, pub snag: f32, pub detour: f32, pub tries: u32, pub free: bool, /** Seconds a magnet has won against it. */ pub held: f32 }
+impl Tether { pub fn new(a: End, b: End) -> Tether { Tether { a, b, snag: 0.0, detour: 0.0, tries: 0, free: false, held: 0.0 } } }
 pub struct BayBox { pub pos: V3, pub dir: V3 }
 pub const BAY_HALF: V3 = v(4.2, 4.2, 4.2);
 /// A piece the bay machinery is pulling in. It is already paid for.
@@ -861,6 +861,7 @@ impl Game {
         self.magnet_pull();
         let tug = self.tug();
         let mut stuck = false;
+        let mut caught = None;
         for t in 0..self.tethers.len() {
             let (a, b) = (self.tethers[t].a, self.tethers[t].b);
             let (pa, pb) = (self.end_pos(a), self.end_pos(b));
@@ -895,6 +896,8 @@ impl Game {
                         bd.w *= 1.0 - 0.9 * DT;
                         continue;
                     }
+                    // a magnet that wins against the tether is not a snag: no use trying another way round
+                    if self.mag.pull.get(self.parts[i].body).is_some_and(|&a| a > 1.5) { tw.held = if close < 0.3 { tw.held + DT } else { 0.0 }; if tw.held > 3.0 { tw.held = -12.0; caught = Some(self.parts[i].body); } }
                     tw.snag = if self.mag.pull.get(self.parts[i].body).is_some_and(|&a| a > 1.5) { 0.0 } else if close < 0.7 { tw.snag + DT } else { (tw.snag - DT * 2.0).max(0.0) };
                     if tw.snag > 1.3 {
                         tw.snag = 0.0; tw.tries += 1; tw.detour = 2.5 + 0.45 * tw.tries.min(8) as f32;
@@ -912,6 +915,7 @@ impl Game {
                 bd.w *= 1.0 - 0.9 * DT;
             }
         }
+        if let Some(m) = caught.and_then(|b| self.puller(b)) { self.say(format!("The {} holds back what you tethered. Close it first.", self.magnet_name(m)), 1); }
         if stuck { self.say("A tether is snagged. Grab the piece and guide it out.", 1); }
         let edge = 60.0f32.max(self.bodies[0].radius + 32.0);
         let bays = [self.bays[0].pos, self.bays[1].pos, self.bays[2].pos];

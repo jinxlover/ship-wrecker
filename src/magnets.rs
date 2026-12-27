@@ -63,7 +63,7 @@ impl Game {
     /// A keeper lies across the poles.
     pub fn closed(&self, m: usize) -> bool { self.mag.holds.iter().any(|h| h.seat && h.magnet == m) || self.shielded(m) }
     /// Its own shield is still bolted across it.
-    pub fn shielded(&self, m: usize) -> bool { self.parts[m].label == "ENGINE" && self.joints.iter().any(|j| j.alive && (j.a == m && self.parts[j.b].role == Role::Shield || j.b == m && self.parts[j.a].role == Role::Shield)) }
+    pub fn shielded(&self, m: usize) -> bool { self.joints.iter().any(|j| j.alive && (j.a == m && self.parts[j.b].role == Role::Shield || j.b == m && self.parts[j.a].role == Role::Shield)) }
     /// Open and still magnetic.
     pub fn pulls(&self, m: usize) -> bool { let p = &self.parts[m]; p.alive && p.role == Role::Magnet && p.content > 0.0 && !self.closed(m) }
     /// The middle of the poles, and the way they face.
@@ -457,7 +457,12 @@ impl Game {
         let need: Vec<usize> = self.magnets().into_iter().filter(|&m| self.parts[m].content > 0.0 && !self.mag.holds.iter().any(|h| h.seat && h.magnet == m)).collect();
         if left <= need.len() { need.last().copied() } else { None }
     }
-    pub fn magnet_name(&self, m: usize) -> &'static str { match self.parts[m].label { "PORT" => "port magnet", "STARBOARD" => "starboard magnet", "MIDDLE" => "middle magnet", "STOCK" => "stock magnet", "LONG ARM" => "long arm magnet", "SHORT ARM" => "short arm magnet", "PORTAL" => "portal magnet", "ENGINE" => "engine magnet", _ => "hold magnet" } }
+    /// The open magnet nearest to a loose body.
+    pub(crate) fn puller(&self, b: usize) -> Option<usize> {
+        let c = self.bodies[b].pos;
+        self.magnets().into_iter().filter(|&m| self.pulls(m) && self.parts[m].body != b).min_by(|&x, &y| (self.poles(x).0 - c).len().total_cmp(&(self.poles(y).0 - c).len()))
+    }
+    pub fn magnet_name(&self, m: usize) -> &'static str { match self.parts[m].label { "PORT" => "port magnet", "STARBOARD" => "starboard magnet", "MIDDLE" => "middle magnet", "STOCK" => "stock magnet", "LONG ARM" => "long arm magnet", "SHORT ARM" => "short arm magnet", "PORTAL" => "portal magnet", "HALL" => "hall magnet", "ENGINE" => "engine magnet", _ => "hold magnet" } }
     /// Drag a gripped piece sideways and it comes off. Straight off, it never will. True while the magnet still has it.
     pub(crate) fn magnet_drag(&mut self, b: usize, p: V3, want: V3) -> bool {
         let Some(h) = self.held(b).cloned() else { return false };
