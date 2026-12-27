@@ -228,7 +228,7 @@ impl Game {
                     if !self.fed[i] || self.parts[i].role == Role::FuelLine { self.parts[i].content = (self.parts[i].content - 0.42 * DT * kit).max(0.0); }
                     for (_, k) in self.links(i, Line::Fuel) { if !seen.contains(&k) { seen.push(k); q.push(k); } }
                 }
-                if self.purge <= 0.0 { let p = self.ppos(port); self.emit("done", p, 1.0); self.say("Lines purged. Safe to cut.", 3); }
+                if self.purge <= 0.0 { let p = self.ppos(port); self.emit("done", p, 1.0); if self.parts.iter().any(|p| p.alive && p.role == Role::FuelLine && p.content > 0.05 && self.bodies[p.body].fixed) { self.say("Purged as far as a shut valve. Fuel is trapped behind it. Open it, then purge again.", 2); } else { self.say("Lines purged. Safe to cut.", 3); } }
             }
         } else {
             for i in 0..self.parts.len() {
@@ -421,11 +421,12 @@ impl Game {
                 self.parts[i].on = !on;
                 self.nets();
                 self.emit("valve", at, 1.0);
-                let open = self.parts.iter().filter(|p| p.alive && p.role == Role::FuelValve && p.on).count();
-                self.say(if on { if open == 0 { "Every tank is shut off. Purge the lines next.".to_string() } else { format!("Valve closed. {open} still open.") } } else { "Valve open. The line is filling.".to_string() }, if on { 3 } else { 1 });
+                // a valve with no tank behind it is not feeding anything
+                let open = self.parts.iter().enumerate().filter(|(k, p)| p.alive && p.role == Role::FuelValve && p.on && self.fed[*k]).count();
+                self.say(if on { if open == 0 { "Every tank is shut off. Purge the lines next.".to_string() } else { format!("Valve closed. {open} still open.") } } else { if self.fed[i] { "Valve open. The line is filling." } else { "Valve open. No tank feeds it." }.to_string() }, if on { 3 } else { 1 });
             }
             Role::Purge => {
-                if self.fed[i] { self.say("A tank still feeds this line. Close every red valve first.", 2); self.emit("deny", at, 1.0); }
+                if self.fed[i] { self.say("A tank still feeds this line. Close every red valve on a tank first.", 2); self.emit("deny", at, 1.0); }
                 else { self.purge = 2.8; self.emit("vent", at, 1.0); self.say("Purging the lines.", 0); }
             }
             Role::Breaker => {

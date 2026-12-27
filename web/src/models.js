@@ -48,6 +48,7 @@ function lining(p, ctx, r) {
   const foil = [M.FOIL, r() < .6 ? C.foil : C.silver, .5, 0, .8], z = ctx.home(p)[2];
   if (ctx.which === 1) return [M.CLOTH, r() < .25 ? srgb(0x8f5a34) : srgb(0xb7ab90), .5, 0, .85];
   if (ctx.which === 3) return z > 3 ? foil : [M.PAINT, r() < .2 ? srgb(0x8b97a3) : srgb(0xc4c6c2), .28, F.RIVET | F.LINES, .85];
+  if (ctx.which === 5) return z < .3 ? [M.RUBBER, r() < .3 ? srgb(0x3c4240) : srgb(0x2f3433), .7, F.LINES, .85] : r() < .3 ? foil : [M.CLOTH, r() < .5 ? srgb(0x7a5f45) : srgb(0x6a5a48), .75, 0, .85];
   if (ctx.which === 4) return z < -7 ? [M.WOOD, r() < .5 ? srgb(0x4a2f1e) : srgb(0x57361f), .2, 0, .85] : z < -1.5 ? [M.CLOTH, r() < .5 ? srgb(0x6b2f2a) : srgb(0x5d3a34), .4, 0, .85] : z < 4 ? [M.PAINT, srgb(0x8d8672), .55, F.LINES, .85] : [M.FOIL, r() < .7 ? srgb(0xb0763f) : srgb(0x6d6660), .5, 0, .8];
   return foil }
 /** A hull panel: outer skin, edge rails, stringers and lining. Cut sides are left open so the inside shows. */

@@ -49,7 +49,7 @@ The game's fuel messages assume every valve is on a tank. Four small changes in 
 |---|---|---|
 | A valve is shut | Counts every open valve | Counts open valves that still have fuel behind them |
 | A valve is opened | "The line is filling." | Only if a tank feeds it |
-| Purge refused | "Close every red valve first." | "Shut the valve on every tank first." |
+| Purge refused | "Close every red valve first." | "Close every red valve on a tank first." |
 | Purge ends with fuel left | "Lines purged. Safe to cut." | "Purged as far as a shut valve. Fuel is trapped behind it. Open it, then purge again." |
 
 ## Layout
@@ -118,7 +118,15 @@ Searched on 2026-12-27 with a general web search. A search that finds nothing do
 - Trapped pressure between closed valves: [CSB, Goodyear 2008](https://www.csb.gov/assets/1/20/Case_Study.pdf), [OSHA letter on bleeding trapped fluid](https://www.osha.gov/laws-regs/standardinterpretations/2011-08-30).
 
 ## Shared lines touched
-None yet. Expected: a bow-first menu view in `src/lib.rs`; the scripted safe routine in the tests, which shuts every valve and must learn to open the cross valve when fuel is trapped; `LOADED`, `SHIPS`, `PAR`, `JOBS` and `build` in `src/ships/mod.rs`; ship count and saves in `src/sim.rs` and `src/lib.rs`; the four messages in `src/systems.rs`; lining, stencils and part text in `web/src`; ship lists in the tests.
+- `src/ships/mod.rs`: module, `PAR`, `SHIPS`, `LOADED`, `JOBS`, `build`.
+- `src/sim.rs`: `OPENS`, the sizes of `best`, `orders` and `score`, and three checks that assumed five ships.
+- `src/lib.rs`: the `lw-ext` save reads and writes three more numbers at the end (best salvage, work orders, score), only once this ship has been worked; `lw-save` is untouched. A menu view that starts at the bow for this ship.
+- `src/systems.rs`: four messages, listed under Messages. They change what other ships say only where a valve has no fuel behind it.
+- `web/src/main.js`, `models.js`, `parts.js`: accent colour, lining, stencils, part text.
+- `tests/`, `examples/`, `tools/`: ship lists. The scripted routines leave a valve open if it is not on a tank. New file `tests/burdock.rs`.
+
+## Numbers
+Scripted shifts, seeds 1 2 3 5 8 13 21 99: 212, 245, 205, 179, 198, 210, 327, 172 s. All eight delivered 100%, one was hit by a leg. Fastest 172 s, so par is 345 s. It opens on a score of 700 on the Winter Assembly.
 
 ## Review log
 ### Review 1: idea, job, corporation, hazards (paper)
