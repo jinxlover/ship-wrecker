@@ -47,21 +47,31 @@ use ship_wrecker::{math::*, ships::*, sim::*};
     bad.sort(); bad.dedup();
     assert!(bad.is_empty(), "{} overlaps:\n{}", bad.len(), bad.join("\n"));
 }
+/// The blade would take something that holds a lock pin along with seam `k`.
+fn clips(g: &Game, k: usize) -> bool { g.rotors.iter().any(|r| r.pinned) && g.cage_risk(k) != 6 && g.fan().1.iter().any(|&m| g.joints[m].alive && g.cage_risk(m) == 6) }
 /// Stand somewhere with a clear view of each seam, fire, and see it part, with the ship made safe first.
 fn every_seam_can_be_cut(s: usize) {
     {
         let mut g = fresh(s, s.min(4) as u8);
         make_safe(&mut g);
         let (n, mut secs) = (g.joints.len(), 0.0);
+        let mut later = std::collections::HashSet::new();
         loop {
             g.core = 0.0;
-            let left: Vec<usize> = (0..n).filter(|&k| g.joints[k].alive).collect();
+            let mut left: Vec<usize> = (0..n).filter(|&k| g.joints[k].alive).collect();
+            left.sort_by_key(|&k| if g.cage_risk(k) == 6 { 2 } else { later.contains(&k) as u8 });
             if left.is_empty() { break; }
             let Some((k, e)) = left.iter().find_map(|&k| vantage(&g, g.jpos(k), Hit::Joint(k), 77 + k as u32).map(|e| (k, e))) else {
                 panic!("{}: buried seams: {:?}", SHIPS[s].name, left.iter().map(|&k| (g.parts[g.joints[k].a].name, g.parts[g.joints[k].b].name)).collect::<Vec<_>>())
             };
             g.eye = e;
             g.vel = ZERO;
+            // the blade marks every seam it would cut; turn it if one of them holds a lock pin, or come back to this seam later
+            let t = g.jpos(k);
+            aim_at(&mut g, t);
+            g.step();
+            aim_at(&mut g, t);
+            if clips(&g, k) { g.key(14, true); g.key(14, false); if clips(&g, k) && later.insert(k) { continue; } }
             g.input.laser = true;
             for _ in 0..600 { if !g.joints[k].alive { break; } let t = g.jpos(k); aim_at(&mut g, t); g.step(); secs += DT; }
             g.input.laser = false;

@@ -773,7 +773,7 @@ impl Game {
         self.grapple();
     }
     /// Follow the blade out from the eye: every place it lands, and the seams it would sever.
-    fn fan(&self) -> (Vec<(Aim, f32)>, Vec<usize>) {
+    pub fn fan(&self) -> (Vec<(Aim, f32)>, Vec<usize>) {
         let (half, edge, f) = (self.blade(), self.edge(), self.fwd());
         let far = if self.aim.t < LASER_RANGE { self.aim.t.max(0.6) } else { 7.0 };
         let n = (half / 0.055).ceil() as i32;

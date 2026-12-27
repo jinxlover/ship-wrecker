@@ -47,7 +47,7 @@ Each cage has a **speed**, a **brake heat** and a **shake**.
 1. **Brake.** An electric retarder on the bearing stand. `E` switches it on or off. It has no pads: magnets drag on a disc. So it **needs live power**, and the energy it takes out turns into **heat in the disc**. Energy goes with the square of speed, so the first third of the speed is more than half of the heat. Overfill the disc and it **burns out**: the brake drops off and will not come back until the disc is cold.
 2. **Cooling is driven by the shaft.** The faster the cage still turns, the faster its pump cools the disc. So stopping the pull early means more energy left but quick cooling, and stopping late means less energy but slow cooling. Where to let go is the player's choice, and it is different for the two cages.
 3. **Shaking band.** At one range of speed the ship rocks in time with the cage on its yard clamps. Passing through is fine. Staying there builds the shake for about 4 seconds, then a bobbin is thrown. So let the disc cool **above** the band, then go through in one pull.
-4. **Pin.** A magnet brake cannot hold a wheel still: no movement, no drag. Under 8% speed, set the **lock pin**. The cage rolls on to the next of six holes and the pin drops. A wheel that has nearly stopped can still turn when you cut it.
+4. **Pin.** A magnet brake cannot hold a wheel still: no movement, no drag. Under 8% speed, set the **lock pin**. The cage rolls on to the next of six holes and the pin drops. A wheel that has nearly stopped can still turn when you cut it. The pin counts until the cage's bobbins are off, so pins and forward stands come last.
 5. **Then** open the breaker, and cut.
 
 Cage A is light and forgiving. Cage B has twice the bobbins, so it carries more energy, turns slower and has a wider band. A teaches, B asks. Two cages also turn one long wait into a choice: while one disc cools, work the other.
@@ -76,6 +76,7 @@ So the first pull always ends above the band on a held brake, and a player has t
 | Cut into any part of a turning cage, or into a stand it turns in | The piece leaves in a straight line at the speed it was turning (single bobbins up to 7.5 m/s). A cage let go whole drops on the bed, jams, and the bobbins on its open side fly out | -20, at most three times for each cage |
 | Let a cage shake itself full | It throws a bobbin, always off the rising side, so it goes straight up. Only once for each trip through the band | -20 |
 | Cut a stopped cage with no pin in | It rolls and kicks the piece out, every time | -10, at most three times for each cage |
+| Cut away a cage's lock pin, or the stand that holds it, before its bobbins are off | The cage can roll again: every later cut kicks, as above. The seam warns first | as above |
 | Burn out a brake | It drops off until the disc is cold, often inside the band | -10 |
 | Tether a turning cage | The tether snaps | 0 |
 | Fly into a turning wheel | Hits from 3 m/s up, lower than the usual limit, because a wheel does not give | -5 and suit |
@@ -127,14 +128,14 @@ For whoever merges. Everything below is outside `src/ships/ropewalk.rs`, `src/sp
 | File | What |
 |---|---|
 | `src/ships/mod.rs` | `mod ropewalk`; roles `Brake`, `Pin`; styles `Bobbin`, `Retarder`, `Drum`, `Rope`, `Pin` at the end of the list (*); `Part.spin`; `rotors` in `Ship` and `Builder`; sixth entries in `PAR`, `SHIPS`, `LOADED`, `JOBS` (*); `match` in `build` (*) |
-| `src/sim.rs` | `OPENS` has a fifth number (*); arrays in `Save` and `Ext` go from 5 to 6 (*); limits `i > 5`, `min(5)`, `which < 5` (*); `Game.rotors`; `nick` in `cut_joint` and `cut_part`; `flung` and `flew` where a piece leaves the ship; `surface` in place of `vel_at` for bumps, and the turning-wheel bump; `Game.shown`; `Slip.last` is public; equal pull at both ends of a tether between two loose pieces |
+| `src/sim.rs` | `OPENS` has a fifth number (*); arrays in `Save` and `Ext` go from 5 to 6 (*); limits `i > 5`, `min(5)`, `which < 5` (*); `Game.rotors`; `nick` in `cut_joint` and `cut_part`; `flung` and `flew` where a piece leaves the ship; `fan` is public; `surface` in place of `vel_at` for bumps, and the turning-wheel bump; `Game.shown`; `Slip.last` is public; equal pull at both ends of a tether between two loose pieces |
 | `src/systems.rs` | `Brake` and `Pin` in the use key; the breaker's message while a cage is loose; `self.spin()` in the step |
-| `src/lib.rs` | `pub mod spin`; the save's extra line (*); six ships in `unlocked` (*); `cages` in the state; two more cut warnings, 4 and 5 |
+| `src/lib.rs` | `pub mod spin`; the save's extra line (*); six ships in `unlocked` (*); `cages` in the state; three more cut warnings, 4 to 6 |
 | `src/render.rs` | Glow value for `Brake`, `Pin` and the brake disc |
 | `web/src/models.js` | Five styles at the end of the list and their models (*); room lining for ship 5 (*) |
 | `web/src/parts.js` | Lines for the new part names; sixth stencil list (*) |
 | `web/src/main.js` | Sixth accent colour (*); `sel < 5` (*); `S.eye`; cages go to the sound and keep shadows redrawn while they turn |
-| `web/src/ui.js`, `web/index.html`, `web/style.css` | The cage strip and two warnings |
+| `web/src/ui.js`, `web/index.html`, `web/style.css` | The cage strip and three warnings |
 | `web/src/fx.js`, `web/src/audio.js`, `tools/audio/*.py`, `web/audio/` | Effects and sounds for the cages, brake, pin and throw |
 | `web/src/engine.js` | Room for 2400 moving pieces instead of 1200. This ship has more seams than the old limit allowed |
 | `tests/common/mod.rs`, `tests/play.rs`, `tests/structure.rs`, `tests/score.rs`, `tests/systems.rs`, `examples/`, `tools/browser-test.mjs`, `tools/shot.mjs` | Loops and lists go from five ships to six (*); the helper that makes a ship safe also stops cages |
@@ -201,3 +202,22 @@ Found while checking these fixes, not by the reviewer: two loose pieces tied tog
 The scripted player also got two changes, both in how it plays and not in what is asserted: it lets go of a brake a little earlier, and looks back at the brake before flying off to find a new spot.
 
 My own test `an_unpinned_cage_kicks_once` became `an_unpinned_cage_kicks_each_time`, because the rule itself changed.
+
+### 4. The whole shift
+The reviewer played eight scripted shifts here and eight on Winter Assembly, with a log of every event.
+
+| Fault | What was done |
+|---|---|
+| The new danger was over in the first minute, 5% of the shift, and nothing replaced it | Fixed. A pin now counts until its cage's bobbins are off. The pin, the bearing collar and the feet of that stand all warn first. The blade cuts everything on its line, so a careless cut past a pin loses it. Before the scripted player learned to turn its blade, it lost a pin in all three shifts I ran |
+| Brake discs, ring gears and strand sets were whole rings round the shaft. Four parts took 46 s each to get off, or never came off | Fixed. All made in halves, as split gears are. Test `rings_come_off_the_shaft` |
+| A long list of repeated small jobs | Partly fixed. Rims are two pieces, not three: ten seams fewer. Cradles stay as they are, because the bobbins hang in them |
+| Order of work did not matter after the pins | Fixed by the pin rule |
+| The opening warning left out the air | Fixed |
+| "Worth more than anything else aboard" was false, and a bobbin was as light as a panel | Fixed. New line. Bobbins and the core reel have a weight set by hand |
+| The finished rope was scrap for the Press | Fixed. The three laid lengths go to the Vault |
+| A battery lead was plugged in too close to the wall | Fixed |
+| Par was a guess | Set to 1845: double the fastest of the eight shifts (923 s) |
+| The pars of the other ships are out of date: Winter Assembly would be 2110, not 2350 | **Not changed.** Four branches share that line, and changing another ship's par moves the owner's saved scores. It is in the final report |
+| Money has nothing left to buy by this ship | **Not changed.** It is true of the whole game and is the owner's choice |
+
+`tests/structure.rs` changed in how its player works, not in what it asserts: on a ship with lock pins it cuts what holds them last, and turns the blade when the marks show it would take one.

@@ -280,3 +280,33 @@ fn free(g: &mut Game, i: usize) { let js: Vec<usize> = (0..g.joints.len()).filte
     free(&mut g, i);
     assert_eq!((slips(&g, "Cut a turning cage"), slips(&g, "Cut a cage with no pin in")), (0, 1));
 }
+/// The pin matters until the cage is empty. What holds it warns first.
+#[test] fn the_pin_comes_off_after_the_bobbins() {
+    let seams = |g: &Game| (0..g.joints.len()).filter(|&k| g.joints[k].alive && g.cage_risk(k) == 6).collect::<Vec<_>>();
+    for empty in [false, true] {
+        let mut g = fresh(SHIP, 0);
+        stop_cages(&mut g);
+        away(&mut g); g.step();
+        assert_eq!(seams(&g).len(), 8, "a pin, a bearing collar and two stand feet for each cage");
+        let bobs: Vec<usize> = (0..g.parts.len()).filter(|&i| g.parts[i].name == "Bobbin" && g.rotor_of(i) == Some(0)).collect();
+        if empty { for &i in &bobs { free(&mut g, i); } assert!(!seams(&g).iter().any(|&k| [g.joints[k].a, g.joints[k].b].contains(&fit(&g, Role::Pin, 0)))); }
+        let p = fit(&g, Role::Pin, 0);
+        free(&mut g, p);
+        run(&mut g, 0.1, |_| false);
+        assert_eq!(g.rotors[0].lost, !empty);
+        assert!(g.held(1), "the other cage lost its pin too");
+        assert!(!g.loose_cage(), "a lost pin is no reason to close the breaker again");
+        if empty { let w = named(&g, "Wheel rim", 0); free(&mut g, w); assert!(g.slips.is_empty()); }
+        else { free(&mut g, bobs[0]); assert_eq!(slips(&g, "Cut a cage with no pin in"), 1); assert!(g.rotors[0].w > 0.0 && !g.rotors[0].fast()); }
+    }
+}
+/// Half rings come straight off the shaft: nothing that is left stands in the way.
+#[test] fn rings_come_off_the_shaft() {
+    let mut g = fresh(SHIP, 4);
+    make_safe(&mut g);
+    for n in ["Ring gear", "Brake disc", "Strand set"] { assert_eq!(g.parts.iter().filter(|p| p.name == n).count(), 4, "{n}"); }
+    for i in (0..g.parts.len()).filter(|&i| ["Bobbin", "Bobbin cradle", "Wheel rim"].contains(&g.parts[i].name)).collect::<Vec<_>>() { free(&mut g, i); }
+    let d: Vec<usize> = (0..g.parts.len()).filter(|&i| g.parts[i].name == "Brake disc").collect();
+    for &i in &d { free(&mut g, i); g.tethers.push(Tether::new(End::Part(i, ZERO), End::Bay(g.parts[i].bay as usize))); }
+    assert!(run(&mut g, 60.0, |g| d.iter().filter(|&&i| !g.parts[i].alive).count() >= 3), "brake discs still hang on the shaft after a minute");
+}

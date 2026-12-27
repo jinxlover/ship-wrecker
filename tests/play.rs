@@ -222,7 +222,7 @@ impl Bot {
         let ember = |g: &Game, k: usize| [g.joints[k].a, g.joints[k].b].iter().any(|&i| g.parts[i].role == Role::Ember);
         let holds = |g: &Game, k: usize| { let cradle = |i: usize| g.joints.iter().any(|j| j.alive && (j.a == i && g.parts[j.b].role == Role::Ember || j.b == i && g.parts[j.a].role == Role::Ember)); cradle(g.joints[k].a) || cradle(g.joints[k].b) };
         let pump = |g: &Game, k: usize| [g.joints[k].a, g.joints[k].b].iter().any(|&i| g.parts[i].role == Role::Coolant) && g.parts.iter().any(|p| p.alive && p.role == Role::Ember);
-        let mut list: Vec<(f32, usize)> = (0..self.g.joints.len()).filter(|&k| self.g.joints[k].alive).map(|k| ((self.g.jpos(k) - e).len() + 40.0 * *self.skip.get(&k).unwrap_or(&0) as f32 + if ember(&self.g, k) { 500.0 } else if pump(&self.g, k) || holds(&self.g, k) { 900.0 } else { 0.0 }, k)).collect();
+        let mut list: Vec<(f32, usize)> = (0..self.g.joints.len()).filter(|&k| self.g.joints[k].alive).map(|k| ((self.g.jpos(k) - e).len() + 40.0 * *self.skip.get(&k).unwrap_or(&0) as f32 + if self.g.cage_risk(k) == 6 { 600.0 } else if ember(&self.g, k) { 500.0 } else if pump(&self.g, k) || holds(&self.g, k) { 900.0 } else { 0.0 }, k)).collect();
         list.sort_by(|a, b| a.0.total_cmp(&b.0));
         for (_, k) in list.into_iter().take(6) {
             // cool it again right before letting it go
@@ -233,7 +233,16 @@ impl Bot {
             let Some(to) = to else { *self.skip.entry(k).or_default() += 1; continue };
             if !here && !self.go(to) { *self.skip.entry(k).or_default() += 1; continue; }
             self.look_at(to, |g| g.jpos(k));
-            for _ in 0..90 { if !self.g.joints[k].alive || self.over() { break; } let t = self.g.jpos(k); self.hold(to); self.turn(t); self.g.key(7, true); self.step(); self.g.key(7, false); }
+            let mut bad = 0;
+            for _ in 0..90 {
+                if !self.g.joints[k].alive || self.over() { break; }
+                let t = self.g.jpos(k);
+                self.hold(to);
+                self.turn(t);
+                // the blade marks every seam it would cut; if one of them holds a lock pin, turn the blade, and if that is no help come back later
+                if clips(&self.g, k) { bad += 1; if bad == 12 { self.g.key(14, true); self.g.key(14, false); } if bad > 24 { break; } self.step(); continue; }
+                self.g.key(7, true); self.step(); self.g.key(7, false);
+            }
             if !self.g.joints[k].alive { return true; }
             *self.skip.entry(k).or_default() += 1;
         }
@@ -252,6 +261,8 @@ impl Bot {
         }
     }
 }
+/// The blade would take something that holds a lock pin along with seam `k`.
+fn clips(g: &Game, k: usize) -> bool { g.rotors.iter().any(|r| r.pinned) && g.cage_risk(k) != 6 && g.fan().1.iter().any(|&m| g.joints[m].alive && g.cage_risk(m) == 6) }
 /// Inside the space a turning cage sweeps.
 fn swept(g: &Game, p: V3) -> bool {
     (0..g.rotors.len()).any(|k| g.rotors[k].w > 0.0 && g.caged(k) && (p.x * p.x + p.y * p.y).sqrt() < 4.1 && {

@@ -17,6 +17,10 @@ fn tube(n: usize, r0: f32, r1: f32, hz: f32) -> Vec<Prim> {
         else { Prim::new(Form::Plate([-r0 * k, r0 * k, -r1 * k, r1 * k]), v(r1 * k, hz, (r1 - r0) * 0.5)).at(d * ((r0 + r1) * 0.5), Q::axes(x, d.cross(x), d)) }
     }).collect()
 }
+/// Half of a ring.
+fn split(p: Vec<Prim>, h: usize) -> Vec<Prim> { let n = p.len() / 2; p.into_iter().skip(h * n).take(n).collect() }
+/// The same pieces about their own middle, and where that is.
+fn middle(mut p: Vec<Prim>) -> (Vec<Prim>, V3) { let c = p.iter().fold(ZERO, |a, p| a + p.pos) * (1.0 / p.len() as f32); let c = v(c.x, c.y, 0.0); for q in &mut p { q.pos -= c; } (p, c) }
 fn bar(pos: V3, half: V3) -> Prim { Prim::new(Form::Box, half).at(pos, QI) }
 fn strut(a: V3, b: V3, w: f32, h: f32) -> Prim { Prim::new(Form::Box, v(w, h, (b - a).len() * 0.5)).at((a + b) * 0.5, Q::frame(b - a, Z)) }
 fn round_bar(a: V3, b: V3, r: f32) -> Prim { Prim::new(Form::Cone(r, r), v(r, r, (b - a).len() * 0.5)).at((a + b) * 0.5, Q::frame(b - a, Y)) }
@@ -73,12 +77,11 @@ pub fn build(mut b: Builder) -> Ship {
             for i in 0..6 { let d = dir(60.0 * i as f32); p.push(Prim::new(Form::Box, v(0.16, 1.2, 0.12)).at(d * 1.93, Q::axes(v(d.y, -d.x, 0.0), d, v(d.y, -d.x, 0.0).cross(d)))); }
             let w = b.part("Wheel spider", Style::Drum, Bay::Press, Mat::Paint, orange, p, v(0.0, 0.0, z), QI);
             for a in [30.0f32, 210.0] { b.join_as(w, shaft, at(dir(a), 0.9, z - 0.5), Kind::Collar, Line::None); }
-            for i in 0..3 {
-                let a = 120.0 * i as f32;
-                let mid = dir(a + 60.0) * 2.9;
-                let p = [10.0f32, 30.0, 50.0, 70.0, 90.0, 110.0].map(|g| { let d = dir(a + g); let x = v(d.y, -d.x, 0.0); Prim::new(Form::Box, v(3.49 * (PI / 18.0).tan() - 0.012, 0.17, 0.14)).at(d * 3.32 - mid, Q::axes(x, d, x.cross(d))) }).to_vec();
+            for a in [0.0f32, 180.0] {
+                let mid = dir(a + 90.0) * 2.1;
+                let p = [10.0f32, 30.0, 50.0, 70.0, 90.0, 110.0, 130.0, 150.0, 170.0].map(|g| { let d = dir(a + g); let x = v(d.y, -d.x, 0.0); Prim::new(Form::Box, v(3.49 * (PI / 18.0).tan() - 0.012, 0.17, 0.14)).at(d * 3.32 - mid, Q::axes(x, d, x.cross(d))) }).to_vec();
                 let r = b.part("Wheel rim", Style::Frame, Bay::Press, Mat::Paint, orange, p, mid + Z * z, QI);
-                for g in [5.0f32, 115.0] { b.join(r, w, at(dir(a + g), 2.9, z - 0.5)); }
+                for g in [5.0f32, 175.0] { b.join(r, w, at(dir(a + g), 2.9, z - 0.5)); }
             }
             spiders.push(w);
         }
@@ -94,20 +97,30 @@ pub fn build(mut b: Builder) -> Ship {
                 b.join(cr, spiders[q + 1], at(d, 2.3, z + 1.3) - t * 0.4);
                 let disc = |x: f32, r: f32, h: f32| Prim::new(Form::Cone(r, r), v(r, r, h)).at(Z * x, QI);
                 let bo = b.part("Bobbin", Style::Bobbin, Bay::Vault, Mat::Steel, zinc, vec![disc(-0.6, 0.78, 0.06), disc(0.0, 0.64, 0.54), disc(0.6, 0.78, 0.06), disc(0.0, 0.1, 0.72)], at(d, 2.3, z), Q::axes(-Z, d, t));
+                b.parts[bo].mass = 220.0;
                 b.join(bo, cr, at(d, 2.75, z) + t * 0.95);
                 b.join(bo, cr, at(d, 2.75, z) - t * 0.95);
             }
         }
         // strands from the last wheel into the shaft
-        let legs = (0..6).map(|i| { let d = dir(60.0 * i as f32 + 30.0); round_bar(at(d, 2.1, -0.42), at(d, 0.62, 0.3), 0.045) }).chain(tube(8, 0.52, 0.7, 0.07).into_iter().map(|mut p| { p.pos.z += 0.32; p })).collect();
-        let st = b.part("Strand set", Style::Rope, Bay::Press, Mat::Steel, zinc, legs, v(0.0, 0.0, za + 0.58), QI);
-        b.join_as(st, shaft, at(dir(0.0), 0.95, za + 0.7), Kind::Collar, Line::None);
-        b.join_as(st, shaft, at(dir(180.0), 0.95, za + 0.7), Kind::Collar, Line::None);
-        let gear = b.part("Ring gear", Style::Drum, Bay::Workshop, Mat::Steel, steel, tube(12, 1.3, 1.6, 0.06), v(0.0, 0.0, zf - 0.2), QI);
-        for a in [15.0f32, 195.0] { b.join(gear, spiders[0], at(dir(a), 1.45, zf - 0.1)); }
+        // rings that sit round the shaft are made in halves, so they come off without being slid along it
+        for h in 0..2 {
+            let legs = (0..3).map(|i| { let d = dir(180.0 * h as f32 + 60.0 * i as f32 + 30.0); round_bar(at(d, 2.1, -0.42), at(d, 0.62, 0.3), 0.045) }).chain(split(tube(8, 0.52, 0.7, 0.07), h).into_iter().map(|mut p| { p.pos.z += 0.32; p })).collect();
+            let (p, c) = middle(legs);
+            let st = b.part("Strand set", Style::Rope, Bay::Press, Mat::Steel, zinc, p, c + Z * (za + 0.58), QI);
+            b.join_as(st, shaft, at(dir(90.0 + 180.0 * h as f32), 0.95, za + 0.7), Kind::Collar, Line::None);
+        }
+        for (h, a) in [(0, 15.0f32), (1, 195.0)] {
+            let (p, c) = middle(split(tube(12, 1.3, 1.6, 0.06), h));
+            let gear = b.part("Ring gear", Style::Drum, Bay::Workshop, Mat::Steel, steel, p, c + Z * (zf - 0.2), QI);
+            b.join(gear, spiders[0], at(dir(a), 1.45, zf - 0.1));
+        }
         let zd = zf - 0.75;
-        let disc = b.part("Brake disc", Style::Drum, Bay::Workshop, Mat::Steel, steel, tube(12, 0.52, 1.15, 0.06), v(0.0, 0.0, zd), QI);
-        b.join_as(disc, shaft, at(dir(225.0), 0.9, zd + 0.3), Kind::Collar, Line::None);
+        for (h, a) in [(0, 45.0f32), (1, 225.0)] {
+            let (p, c) = middle(split(tube(12, 0.52, 1.15, 0.06), h));
+            let disc = b.part("Brake disc", Style::Drum, Bay::Workshop, Mat::Steel, steel, p, c + Z * zd, QI);
+            b.join_as(disc, shaft, at(dir(a), 0.9, zd + 0.3), Kind::Collar, Line::None);
+        }
         for i in first..b.parts.len() { b.parts[i].spin = k as u8 + 1; }
 
         // the stands it turns in
@@ -154,6 +167,7 @@ pub fn build(mut b: Builder) -> Ship {
     // ---- core reel, dies and the rope through the middle ----
     let zr = -9.9f32;
     let reel = b.part("Core reel", Style::Bobbin, Bay::Vault, Mat::Steel, zinc, vec![(-0.62f32, 1.06f32, 0.07f32), (0.0, 0.95, 0.55), (0.62, 1.06, 0.07), (0.0, 0.12, 0.86)].into_iter().map(|(x, r, h)| Prim::new(Form::Cone(r, r), v(r, r, h)).at(Z * x, QI)).collect(), v(0.0, -1.08, zr), Q::axes(-Z, Y, X));
+    b.parts[reel].mass = 420.0;
     for x in [-1.0f32, 1.0] {
         let s = b.part("Reel stand", Style::Pylon, Bay::Press, Mat::Paint, green, vec![bar(v(0.0, 1.35, 0.0), v(0.07, 0.24, 0.24)), strut(v(0.0, 1.2, 0.0), v(0.0, -1.4, -0.55), 0.08, 0.07), strut(v(0.0, 1.2, 0.0), v(0.0, -1.4, 0.55), 0.08, 0.07), bar(v(0.0, -1.5, 0.0), v(0.09, 0.075, 0.75)), bar(v(x * 0.5, -1.5, 0.0), v(0.5, 0.075, 0.12))], v(x * 0.94, -2.43 - 0.09, zr), QI);
         b.join(s, rail_at(&rails, x, zr), v(x * 1.9, TOP + 0.6, zr));
@@ -161,7 +175,7 @@ pub fn build(mut b: Builder) -> Ship {
     }
     let mut rope = vec![];
     let ropes = [("Core strand", 0.1f32, -9.85f32, -2.54f32), ("Inner rope", 0.17, -2.26, 6.06), ("Laid rope", 0.25, 6.34, 11.5), ("Laid rope", 0.25, 11.54, 15.9), ("Laid rope", 0.25, 15.94, 20.4)];
-    for (n, r, z0, z1) in ropes { rope.push(b.rod(n, Style::Rope, Bay::Press, Mat::Steel, zinc, v(0.0, 0.0, z0), v(0.0, 0.0, z1), r, r)); }
+    for (n, r, z0, z1) in ropes { rope.push(b.rod(n, Style::Rope, if n == "Laid rope" { Bay::Vault } else { Bay::Press }, Mat::Steel, zinc, v(0.0, 0.0, z0), v(0.0, 0.0, z1), r, r)); }
     b.join_as(rope[0], reel, v(0.5, 0.4, zr + 0.3), Kind::Collar, Line::None);
     for (i, z) in [(0usize, -2.4f32), (1, 6.2)] {
         let mut p = tube(8, 0.2, 0.46, 0.13);
@@ -378,7 +392,7 @@ pub fn build(mut b: Builder) -> Ship {
         // part of the supply: safe to pull once the breaker is open, like the bank itself
         b.role(r, Role::Source);
         b.join(r, i, v(0.6, -0.4, z + 0.1));
-        b.join_as(r, brk, v(0.85, y + 0.25, 11.42), Kind::Plug, Line::Power);
+        b.join_as(r, brk, v(0.85, y + 0.25, 11.25), Kind::Plug, Line::Power);
     }
     let pu = b.rod("Power unit", Style::Tank, Bay::Workshop, Mat::Paint, cream, v(-1.2, y0 + 0.51, 12.2), v(-1.2, y0 + 0.51, 14.3), 0.5, 0.5);
     b.label(pu, "EMPTIED");
