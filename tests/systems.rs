@@ -226,15 +226,27 @@ fn latches(g: &Game) -> Vec<usize> { (0..g.joints.len()).filter(|&k| g.joints[k]
     assert_eq!(save_text(&g), "9999999,4,4,4,4,4,4,100,100,0,0,0");
     let e = "1,7,12000,1,3,7,0,2,5,900,0,1000,0,12,3";
     apply_ext(&mut g, e);
-    assert_eq!(save_ext(&g), e);
+    assert_eq!(save_ext(&g), format!("{e}{}", ",0,0,0".repeat(SHIPS.len() - 5)));
     apply_ext(&mut g, "nonsense");
-    assert_eq!(save_ext(&g), e);
+    assert_eq!(save_ext(&g), format!("{e}{}", ",0,0,0".repeat(SHIPS.len() - 5)));
+}
+#[test] fn ships_after_the_fifth_are_saved_after_everything_else() {
+    let mut g = Game::new();
+    let n = SHIPS.len();
+    for i in 0..n { g.save.best[i] = 50 + i as u8; g.save.ext.score[i] = 700 + i as u16; g.save.ext.orders[i] = (i % 7) as u8 + 1; }
+    g.save.ext.open = (1 << n) - 2;
+    let (a, b) = (save_text(&g), save_ext(&g));
+    assert_eq!(a.split(',').count(), 12, "the first save key never changes");
+    let mut h = Game::new();
+    apply_save(&mut h, &a);
+    apply_ext(&mut h, &b);
+    assert_eq!((h.save.best, h.save.ext), (g.save.best, g.save.ext));
 }
 #[test] fn ships_unlock_upgrades_cost_and_failure_costs() {
     let mut g = Game::new();
     assert!(g.unlocked(0) && !g.unlocked(1));
     // a ship opens on the score of the one before it, and stays open
-    for s in 0..4 {
+    for s in 0..OPENS.len() {
         for (over, opens) in [(-0.02, false), (0.02, true)] {
             let mut g = fresh(s, 0);
             g.save.ext.open = 1 << s; g.clock = 9e4;
@@ -243,7 +255,7 @@ fn latches(g: &Game) -> Vec<usize> { (0..g.joints.len()).filter(|&k| g.joints[k]
             g.paid = g.total * need / 0.75;
             g.finish("");
             assert_eq!(g.unlocked(s + 1), opens, "ship {s}, {:?}", g.score());
-            assert!(!(s + 2..5).any(|i| g.unlocked(i)));
+            assert!(!(s + 2..SHIPS.len()).any(|i| g.unlocked(i)));
             g.start(s); g.finish("");
             assert_eq!(g.unlocked(s + 1), opens, "a bad shift closed a ship");
         }
