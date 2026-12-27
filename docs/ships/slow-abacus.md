@@ -2,7 +2,7 @@
 
 A container hauler, about Quiet Thunder's size. New hazard: strong magnets. Original hazard: power. Nothing else on board can hurt you: no air, fuel, loaded steel or ember.
 
-State: paper design. Nothing is built yet.
+State: paper design, two reviews done. The hull is next.
 
 ## The job
 Boxes of freight go from a hub to stations that have no crane. A box is floated up to an empty place, a guide magnet pulls it into line, and a clamp magnet and two pins hold it. At the other end one place is let go and the rest stay. So every place has its own clamp.
@@ -10,41 +10,66 @@ Boxes of freight go from a hub to stations that have no crane. A box is floated 
 ## What drives it, and the shape that follows
 - **The engines are in front and pull.** They sit on a wide yoke at the bow and fire backwards past the load, turned 8 degrees outward so the exhaust misses it. A frame that is pulled straight can be lighter than one that is pushed and can buckle. The owner pays for steel once and for fuel every trip.
 - **The crew are at the tail**, as far from the engines as the ship allows, with the whole load between.
-- **Side view:** a hammer. Wide head, long shaft with boxes hung on it in steps, one narrow two-storey block at the end.
-- **Unlike the five:** none pulls from the front, none is loaded unevenly, none has its crew behind the cargo. Tin Orchard is also a frame with things on it, but its cab leads, its engines push, and its frame is an open triangle with glasshouses slung below. Here the frame is two flat beams, one above the other, and the boxes sit tight against them on both sides, so what shows is boxes and gaps.
+- **Side view:** an abacus frame. A tall upright at each end, two rods between them, and boxes hung on the rods like beads, with gaps where beads are missing.
+- The front upright carries one engine at its top and one at its foot, 15 m apart, so both exhausts pass over and under the load instead of beside it. That is why it is tall. A slanted stay on each arm takes the pull into the beam.
+- The rear upright is three freight boxes laid crosswise and stacked. The bridge is the top one, so the pilot sees forward over the load.
+- **Unlike the five:** none pulls from the front, none has its engines one above the other, none has an upright at each end. Tin Orchard is also a frame with things on it, but it is low and level, its cab leads and its engines push side by side.
 
-Metres. Bow is -z, stern +z, x is across, y up. The standard box is 2.8 x 2.8 x 5.4.
+Metres. Bow is -z, stern +z, x is across, y up. The standard box is 3.0 x 3.0 x 4.7, and there is only one size.
 
-| Piece | z from, to | Size |
-|---|---|---|
-| Drive tanks, two, empty | -13.6 to -10.6 | radius 1.05, at x +-1.7 |
-| Yoke arms, two | -10.5 to -9.0 | tapered, 1.5 deep at the middle, 0.8 at the tip, 0.8 high, out to x +-6 |
-| Pull plate | -9.1 to -9.0 | 2.6 wide, 4.7 high. Joins yoke to both beams |
-| Engines, two | -11.2 to -7.6 | radius 0.8, at x +-6.9, turned 8 degrees out. Bells to -5.8 |
-| Blast plates, two | -9.2 to -5.2 | at x +-4.6, 3.2 high |
-| Radiators, two | -10.9 to -9.2 | upright fins above and below the pull plate |
-| Top beam (y 2.1) and keel beam (y -2.1) | -9.0 to 10.1 | flat box girders, 2.3 wide, 0.4 deep, three lengths each |
-| Stations A, B, C | centres -5.6, 0.6, 6.8 | see below |
-| Crew box (y 0.15 to 2.95) over power box | 10.2 to 15.6 | standard boxes, pinned to each other |
+| Piece | Count | Where | Held by |
+|---|---|---|---|
+| Drive tank, empty | 2 | x +-1.2, z -13.2 to -10.4, radius 1.1 | saddle |
+| Tank saddle | 1 | z -10.4 to -9.9 | bow frame, 2 brackets |
+| Bow frame | 1 | an upright portal, 2.5 wide, 4.8 high, z -9.8 to -8.8 | both beams |
+| Bow plate | 1 | fills the bow frame | bow frame |
+| Thrust arm | 2 | from the bow frame up and down to y +-5.8, tapered | bow frame |
+| Stay | 2 | arm tip to beam, on the centre line | arm, beam |
+| Engine and bell | 2 + 2 | y +-6.6, z -11 to -5.4, turned 6 degrees out | arm; engine |
+| Radiator | 4 | flat, either side of each arm | arm, 2 brackets |
+| Top beam, keel beam | 3 + 3 | y +-2.1, 0.4 deep, 2.5 wide, z -8.8 to 9.4 | each other, end frames, clamp frames |
+| Stations A, B, C | 3 | centres z -6, 0, 6 | below |
+| Tail frame | 1 | as the bow frame, z 9.4 to 9.65 | both beams |
+| Bridge, bunk room, power room | 3 | crosswise, one freight box each, y 3.1, 0, -3.1, z 9.65 to 12.65 | tail frame, and each other |
 
 ### One station
 | Part | Count | Where | Held by |
 |---|---|---|---|
-| Clamp frame | 1 | a steel portal between the beams, inner width 1.24, with a rail along each side at y 0 | one bracket to each beam |
-| Box arm | 4 | out from the rails at y 0, 1.8 either side of centre, to x 4.0. In the 0.3 gap between upper and lower boxes | one bracket to the rail |
-| Clamp magnet | 4 | on the outer face of the portal, one behind each box | one bracket to the portal |
-| Box pin | 2 a box | between box and arm, near the outer end | is the seam |
-| Guide post and guide magnet | 1 + 1 | on the top beam, magnet at y 3.65, 0.5 clear of the box tops | bracket, bracket |
-| Battery | 1 | on the keel beam, 1.9 aft of centre. It fills the walk | bracket |
-| Breaker | 1 | on the bow face of the battery | plug |
-| Cable run | 2 | from the breaker to the two clamps on one side | three plugs, one bracket |
+| Clamp frame | 1 | portal between the beams, opening 1.4 wide, with a rail along each side at y 0 | one bracket to each beam |
+| Box arm | 4 | out from the rail ends at y 0, just past the ends of the boxes, with an upright head at x 3.8 | rail |
+| Box pin | 2 a box | between the box corner and the arm head | is the seam. Upper and lower pins are 0.9 apart |
+| Clamp magnet | 4 | outer face of the frame, one behind each box | frame |
+| Guide post, guide magnet | 1 + 1 | on the top beam, between the upper boxes | beam; post |
+| Battery | 1 | in the opening of the frame. It leaves 0.8, and a player is 0.84 | keel beam |
+| Breaker | 1 | on the battery's bow face | battery |
+| Cable run | 3 | breaker to all four clamps | plugs |
 
-- **The walk** is the space between the beams, inside the frames: 1.24 wide, 3.6 high. The two flat beams are its roof and floor, the boxes are its walls. It ends at the pull plate in front and at the crew box door behind.
-- **Loads in flight:** engines pull the yoke, the yoke pulls the pull plate, the plate pulls both beams, and each frame hangs from both beams. The upper box sits on its arms, the lower one hangs under them, and the clamp stops both from swinging.
-- **Places filled:** A all four. B three, open at upper right. C two, open at upper left and lower right.
-- **Why the breaker of A cannot be reached first:** its walk is closed by the pull plate, the beams, four boxes and the battery of A itself, whose breaker faces the bow. The gaps between box ends are 0.8 wide and look at the walk square on, not along it.
+- **The walk** is between the beams: 3.8 high, 2.6 wide between boxes, closed at each station by its battery.
+- **The gaps** between stations are 1.3, wide enough to fly through, and lead into the walk. So the breakers of B and C are open to anyone who flies into the gap ahead of them.
+- **Station A was parked hard against the bow frame.** The gap there is 0.45, clearly shut. Its breaker cannot be seen or reached at the start.
 
-About 130 parts and 210 seams (Quiet Thunder: 131 and 207).
+About 145 parts and 240 seams (Quiet Thunder: 131 and 207). The real count goes here when it is built.
+
+### Places, loads and ways out
+A box slides out sideways between its arm heads. The Press is off the port side and the Workshop off the starboard side, and each side carries only what its bay takes. So a tether pulls a box straight off its clamp.
+
+| Place | Load | Bay | Way out |
+|---|---|---|---|
+| A port upper, lower | steel box, steel box | Press | sideways |
+| A starboard upper | cold box | Workshop | sideways, off a live clamp if the breaker is still closed |
+| A starboard lower | part box | in pieces | open on its outer side |
+| B port upper | rack with three steel rolls | Press | rolls first, upward and out past the guide, then the rack |
+| B port lower | steel box | Press | sideways |
+| B starboard upper, lower | empty, tank box | Workshop | sideways |
+| C port upper, lower | empty, steel box | Press | sideways |
+| C starboard upper, lower | cold box, empty | Workshop | sideways |
+
+### Three ways to the breaker of A
+| Way | Costs |
+|---|---|
+| Pull the cold box off its live clamp and go in where it was | tethers. A cold box holds weakly |
+| Take off the tanks and the saddle, then the bow plate | time, but no fight with a magnet |
+| Cut out the top beam over it | its guide magnet has to go first |
 
 ## The corporation: Corrow Unit Freight
 A freight giant. What a player sees of it:
@@ -75,13 +100,11 @@ So the fields never all go out at the start. Two choices last the whole shift:
 A guide magnet still pulls while it is towed. Send it when the space around it is empty.
 
 ### What each station asks
-| Station | Load | Its own problem |
-|---|---|---|
-| C, by the crew | steel box, cold box, two empty places | The first lesson. The breaker is in sight through an empty place. The guide sits between the two upper places, so the steel box has to leave sideways |
-| B, middle | rack with three steel rolls, tank box, steel box, one empty place | The rolls are the densest steel on board. Three pieces to let go one at a time, right below the guide. Free all at once and they fly together |
-| A, by the engines | two steel boxes, part box, cold box; full | The breaker faces the walk. Its own battery closes the walk behind it and the pull plate closes it in front. One box must come off while the clamps are live. Only the cold box can: it is aluminium with four steel grip plates, so the clamp holds it weakly. V shows which box that is |
-
-Breakers face the walk because the crew serviced a station when it was empty.
+| Station | Its own problem |
+|---|---|
+| C, by the crew | The first lesson. The breaker is in sight. The guide hangs over the steel box's neighbour place |
+| B, middle | The rolls are the densest steel on board. Three pieces, right beside the guide. Free all at once and they fly together |
+| A, by the engines | The breaker is shut in. Three ways to it, listed above |
 
 ### What I need from the magnet rule (the lead agent owns it)
 | Need | Target |
@@ -95,7 +118,7 @@ Breakers face the walk because the crew serviced a station when it was empty.
 | Harm | steel flying into the player costs suit and a named mishap, with a warning first |
 | A magnet with no switch | the guide |
 
-A tether at the level expected here beats a cold box on a live clamp and does not beat a steel box. That is the whole test at station A. If the rule comes with other numbers, the places change, not the rule.
+Tethers stack: a player may put several on one piece, and that is the intended answer to a strong clamp. Two on a cold box with no upgrades, four or more on a steel one. A player with one tether can always cut the clamp off instead. If the rule comes with other numbers, the places change, not the rule.
 
 If the clamps use the coil rule, live ones also hum and arc every 5 seconds. That is the reason to do station A's cold box from outside, at the full length of the cutter, and not from the walk.
 
@@ -103,30 +126,30 @@ If the clamps use the coil rule, live ones also hum and arc every 5 seconds. Tha
 Nine, in five kinds. All are sent whole except the two that open.
 | Load | Count | How it is held and what it is |
 |---|---|---|
-| Steel box | 4 | sealed, to the Vault |
+| Steel box | 4 | sealed and empty, to the Press |
 | Cold box | 2 | aluminium and foam, steel grip plates, a cooling unit on one end that comes off for the Workshop |
 | Tank box | 1 | a tank in an open steel frame, empty |
 | Roll rack | 1 | open bed, two end frames, three steel rolls |
 | Part box | 1 | built of plates. One end stands open. Small freight inside |
 
 ## Rooms
-All were let down to vacuum by the last crew. The doors stand shut but hold nothing back.
-| Room | Lining | In it |
-|---|---|---|
-| Bridge, upper box, aft end | grey felt over ribs | desk, seat, two side windows, one looking aft |
-| Bunk room, upper box, forward end | same felt, orange webbing | two bunks one above the other, lockers, water tank, galley |
-| Power box, lower | bare foil | gyro, air scrubber, spare clamps on a rack, cable drums |
-| Part box, station A | corrugated wall, ply floor | crates of small freight, strapped |
+One box each, 2.7 x 2.7 x 4.4 inside. The middle of each is kept clear and the fittings stand at the ends. All were let down to vacuum by the last crew.
+| Room | Lining | In it | Way in |
+|---|---|---|---|
+| Bunk room, middle | grey felt, orange webbing | bunks at one end, lockers and galley at the other | door from the walk |
+| Bridge, top | grey felt | desk and seat, windows forward over the load and aft | open hatch from the bunk room |
+| Power room, bottom | bare foil | gyro, air scrubber, spare clamp, cable drums | open hatch from the bunk room |
+| Part box, station A | corrugated wall, ply floor | crates of small freight | open outer side |
 
 ## Order of work
 1. Open C's breaker, then B's.
 2. Decide on the guide magnets.
-3. C: cold box, then the steel box, sideways.
-4. B: rolls one at a time, rack, tank box, steel box.
-5. A: tether the cold box, cut its pins, let the tether win. Open the breaker behind it. Then the rest, the part box from inside.
-6. Crew box and power box.
-7. Engines, blast plates, tanks, yoke.
-8. Clamps, arms, frames, ridge beam. Keel beam last.
+3. C: cold box, then steel box.
+4. B: rolls one at a time, rack, steel box, tank box.
+5. A: tether the cold box, cut its pins, let the tethers win. Go in and open the breaker. Then the rest.
+6. Bridge, bunk room, power room.
+7. Engines, radiators, tanks, thrust arms.
+8. Arms, clamps, batteries, frames, top beam. Keel beam last.
 
 ## Name search
 Searched on 2026-12-27 with a web search engine, US results. "No match found" is all this shows.
@@ -163,3 +186,20 @@ None yet.
 | Name read as a pun; HSE overstated; corporation hidden in claims | New name, reworded, visible signs listed |
 
 Kept: rooms at vacuum. Air would be a third hazard, and this ship is allowed two.
+
+### Review 2 of 7: engineering, silhouette, rooms, order of work
+| Fault | What changed |
+|---|---|
+| Every box went to the Vault, straight through the boxes behind it and the crew box | Sides: Press loads to port, Workshop loads to starboard, all leave sideways |
+| Station A's breaker could be reached by the bow | Kept as one of three ways, each with a cost. A test casts from outside |
+| One tether against one box is not how the game counts | Tethers stack, and the plan says so |
+| Blast plates shut in station A | Gone. The engines are above and below the load |
+| No hammer from the side, only a row of boxes | A tall upright at each end; three boxes crosswise at the tail; four empty places |
+| Gaps of 0.7 and 0.8 m | 1.3 m, or 0.45 m and clearly shut |
+| Parts held by nothing | "Held by" column for every part |
+| Rooms were closets | One box per room, fittings at the ends |
+| One shot freed two boxes | Pins 0.9 m apart on an upright head |
+| Thrust went through the middle of a thin plate | A bow frame the beams run into, and a stay on each arm |
+| Tables disagreed; order of work unfinished | One table; a way out for every place |
+
+Rejected: "the crew boxes are the same boxes as the load". That is the point of the corporation. They now lie crosswise and stand higher than the load.
