@@ -26,6 +26,11 @@ export class Fx {
     else if (name === 'vent') this.gas(p, to, 26, 5, .3, .22);
     else if (name === 'ignite') { this.glow(p, 2.6, [14, 6, 1.6], .5); for (let i = 0; i < 9; i++) this.add(FIRE, p, vmul(rdir(), rr(.4, 2)), rr(.3, .7), rr(.2, .5), [6, 3, 1], 2) }
     else if (name === 'zap' || name === 'arc' || name === 'spark' || name === 'surge') { const big = name === 'spark' ? .5 : 1.5; this.sparks(p, to, 12 * big + 6 | 0, 5, 2.4); this.glow(p, 1.4 * big, [4, 6, 13], .22); if (name === 'surge') { this.flash = Math.max(this.flash, .25); this.rings.push({ p, t: 0, life: .6, r: 7, col: [3, 1.2, .4] }) } }
+    else if (name === 'pierce') { this.sparks(p, to, 40 * m | 0, 7, 2, 1.3); this.drops(p, to, 14 * m | 0, 3); this.glow(p, 1.6 * m, [14, 6, 1.4], .5) }
+    else if (name === 'spatter') { this.sparks(p, to, 14, 5, 3.4, 1.3); this.drops(p, to, 12, 4) }
+    else if (name === 'sizzle') { this.sparks(p, to, 26, 5, 3); this.smoke(p, to, 7, .5, .12, 1.8, .4) }
+    else if (name === 'plug') { this.drops(p, to, 6, 1); this.glow(p, .6, [6, 2, .4], .8) }
+    else if (name === 'set') this.glow(p, 1.4, [1.6, .5, .1], .9)
     else if (name === 'intake') this.glow(p, 3, [2, 1.6, 1.1], .5);
     else if (name === 'push') this.rings.push({ p: vadd(cam.eye, vmul(cam.fwd, 1.4)), t: 0, life: .3, r: .7, col: [.25, .5, .7] });
     else if (name === 'done' || name === 'valve') this.glow(p, .7, [.5, 2.4, 1.5], .5) }
@@ -50,6 +55,12 @@ export class Fx {
     s.sparks.forEach((p, i) => { const on = Math.sin(t * 47 + i * 5) + Math.sin(t * 31) > (this.calm ? 1.2 : -.2); if (on) { for (let k = 0; k < 3; k++) this.jag(p, vadd(p, vmul(rdir(), rr(.2, .75))), 1, vmul([5, 8, 18], fl), .016); e.card(3, p, .6, p, .6, vmul([2.4, 4, 9], fl)); L.push({ p, r: 7, c: vmul([7, 11, 24], fl), pri: 25 }) } this.sparks(p, rdir(), this.every('as' + i, 20, dt), 3, 2) });
     (s.coils || []).forEach((p, i, A) => { const g = s.arc ? 1 : s.charge ? .45 : .1; e.card(3, p, 1.5 + g, p, 1.5 + g, vmul([.5, .8, 2.1], g * fl)); if (s.arc) { const q = A[(i + 1) % A.length]; if (R() < .75) this.jag(p, len(vsub(p, q)) < 12 && R() < .6 ? q : vadd(p, vmul(rdir(), rr(1.2, 3.6))), 1.2, vmul([6, 9, 20], fl), .035); L.push({ p, r: 14, c: vmul([12, 18, 42], fl), pri: 10 }) } else if (s.charge && R() < .3) this.jag(p, vadd(p, vmul(rdir(), rr(.5, 1.1))), 1, vmul([2, 3, 7], fl), .014) });
     if (s.ember) { const k = .2 + s.core * s.core * 1.6, f = .94 + .06 * Math.sin(t * 7); e.card(3, s.ember, 1.2 + 2 * k, s.ember, 1.2 + 2 * k, vmul([5, 1.5, .3], k * f)); L.push({ p: s.ember, r: 11, c: vmul([38, 11, 2.4], k * f), pri: 12 }) }
+    // liquid metal: a rope of light from the hole, beading as it runs, and spatter where it lands
+    (s.pours || []).forEach((q, i) => { const o = q.slice(0, 3), d = q.slice(3, 6), l = q[6], w = q[7] ? .17 : .06, n = Math.max(2, Math.min(26, l / .16 | 0)), a = Math.abs(d[1]) > .9 ? [1, 0, 0] : [0, 1, 0], b = cross(d, a), at = k => { const u = k / n * l, j = Math.min(1, u) * w * .22; return vadd(vadd(o, vmul(d, u)), vadd(vmul(a, Math.sin(u * 9 - t * 26) * j), vmul(b, Math.cos(u * 7 - t * 21) * j))) };
+      for (let k = 0; k < n; k++) { const p = at(k), z = at(k + 1), r = w * (.86 + .16 * Math.sin(k * 1.9 - t * 34)), f = 1 - .3 * k / n; e.card(2, p, r * 1.7, z, r * 1.7, [4.5 * f, 1.3 * f, .16 * f]); e.card(2, p, r, z, r, [22 * f, 9.5 * f, 1.9 * f]); e.card(2, p, r * .42, z, r * .42, [30 * f, 20 * f, 8 * f]) }
+      const end = vadd(o, vmul(d, l)), back = vmul(d, -1); e.card(3, o, w * 6, o, w * 6, [5, 1.9, .3]); if (l < 13.5) { e.card(3, end, w * 9, end, w * 9, [6, 2.3, .4]); this.sparks(end, back, this.every('pr' + i, 80, dt), 4, 2.4, 1.2); this.drops(end, back, this.every('pd' + i, 34, dt), 2.4) }
+      L.push({ p: vadd(o, vmul(d, Math.min(l, 1) * .5)), r: 12, c: vmul([30, 11, 2.4], .92 + .08 * Math.sin(t * 23)), pri: 35 }); if (l < 13.5) L.push({ p: vadd(end, vmul(back, .3)), r: 9, c: [20, 7, 1.5], pri: 26 }) });
+    for (const q of s.hot || []) { const p = q.slice(0, 3), k = q[3] * (.94 + .06 * Math.sin(t * 3 + p[0])); L.push({ p, r: q[4] ? 8 : 5, c: vmul([13, 3.6, .6], k), pri: 8 + 6 * k }); if (!q[4]) e.card(3, p, .9, p, .9, vmul([1.1, .3, .04], k)) }
     if (yard.weld && R() < .6) { this.sparks(yard.weld, [0, 1, 0], 3, 4, 1.4); e.card(3, yard.weld, .5, yard.weld, .5, [6, 8, 14]) }
     if (playing && s.push && len(s.push) > .1) { const n = this.every('th', 40, dt), v = vmul(s.push, -1); for (let i = 0; i < n; i++) { const sd = R() < .5 ? -1 : 1, p = vadd(vadd(eye, vmul(cam.right, sd * rr(.42, .6))), vadd(vmul(cam.up, rr(-.5, -.3)), vmul(cam.fwd, rr(.35, .6)))); this.add(GAS, p, vadd(vmul(v, 5), s.vel || [0, 0, 0]), .16, .035, [.5, .56, .62, .07], .5) } }
     // fixed glows: work lamps

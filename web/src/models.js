@@ -2,7 +2,7 @@
 // this adds plating, frames, bolts, pipes and markings inside that outline.
 import { stencils } from './parts.js';
 import { cross, M, F, rng, mix, vadd, vsub, vmul, unit, len, qrot, qlook, qaxis } from './geo.js';
-const S = ['Skin', 'Frame', 'Deck', 'Bulkhead', 'Beam', 'Truss', 'Engine', 'Bell', 'Tank', 'Pipe', 'Wire', 'Valve', 'Breaker', 'Crate', 'Locker', 'Console', 'Seat', 'Glass', 'Dome', 'Dish', 'Mast', 'Coil', 'Battery', 'Radiator', 'Wing', 'Tree', 'Tray', 'Door', 'Cradle', 'Ember', 'Pump', 'Bunk', 'Fender', 'Winch', 'Gauge', 'Spire', 'Pylon', 'Pod', 'Organ', 'Table'];
+const S = ['Skin', 'Frame', 'Deck', 'Bulkhead', 'Beam', 'Truss', 'Engine', 'Bell', 'Tank', 'Pipe', 'Wire', 'Valve', 'Breaker', 'Crate', 'Locker', 'Console', 'Seat', 'Glass', 'Dome', 'Dish', 'Mast', 'Coil', 'Battery', 'Radiator', 'Wing', 'Tree', 'Tray', 'Door', 'Cradle', 'Ember', 'Pump', 'Bunk', 'Fender', 'Winch', 'Gauge', 'Spire', 'Pylon', 'Pod', 'Organ', 'Table', 'Furnace', 'Winding', 'Mould', 'Casting', 'Track', 'Ladder'];
 const srgb = h => [16, 8, 0].map(s => ((h >> s & 255) / 255) ** 2.2);
 export const C = { steel: srgb(0x9aa0a6), dark: srgb(0x3a3d42), black: srgb(0x1c1d20), bone: srgb(0xc9c1ad), yellow: srgb(0xc98f1e), red: srgb(0x9c2f20), blue: srgb(0x2b5d96), green: srgb(0x3f6b4a), copper: srgb(0xa8623c), foil: srgb(0xc9a052), silver: srgb(0xb9bdc2), orange: srgb(0xc2571e), lamp: [1, .82, .55], cold: [.75, .9, 1], mint: [.35, 1, .72], rubber: srgb(0x26272a), wood: srgb(0x7a5533), white: srgb(0xd8d6cf) };
 const shade = (c, k) => c.map(x => Math.min(1, x * k));
@@ -82,7 +82,33 @@ function dome(g, p, ctx) { const q = P(p.prims[0]), h = q.h, gl = ctx.glass; if 
 const mats = [M.PAINT, M.STEEL, M.DARK, M.RUST, M.COPPER, M.RUBBER, M.FOIL, M.GLASS, M.LEAF, M.WOOD, M.GLOW];
 function generic(g, p) { each(g, p, q => { g.set(mats[p.mat] ?? M.PAINT, p.tint, .55, F.RIVET); if (q.form === 0) g.box(q.h, .02); else if (q.form === 1) g.plate(q.e, q.h, .015); else if (q.form === 2) g.cyl(q.e[0], -q.h[2], q.h[2], 20, .02, q.e[1]); else g.ball(q.h) }) }
 
+const T8 = Math.tan(Math.PI / 8);
 const make = {
+  /** Eight-sided steel shell on a brick lining. The shell joints glow while the metal inside is liquid. */
+  Furnace(g, p, ctx) {
+    const h = P(p.prims[0]).h, r = h[2], H = h[1], w = r * T8, big = H > 1, marks = big ? [[0, NZ, -.6], [2, X, -.6], [4, Z, .6], [6, NX, .6]] : [[0, NZ, .2], [4, Z, .2]];
+    for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2, n = [Math.sin(a), 0, -Math.cos(a)]; g.with(vmul(n, r), qlook(n), () => {
+      g.set(M.PAINT, shade(p.tint, i % 2 ? .92 : 1.06), .8, F.RIVET | F.LINES).with([0, 0, -.03], null, () => g.box([w - .022, H - .07, .03], .012));
+      g.set(M.MELT, C.copper, .4, F.LIT); for (const s of [-1, 1]) g.with([s * w, 0, -.028], null, () => g.box([.016, H - .1, .012], .002, { flat: true }));
+      g.detail(() => { g.set(M.DARK, C.dark, .8); for (let y = -H + .3; y < H - .2; y += .42) for (const s of [-1, 1]) g.with([s * (w - .02), y, 0], null, () => g.box([.045, .035, .014], .006)) }) }) }
+    g.set(M.SOIL, srgb(0x7d6a56), .8).with([0, 0, 0], qlook(Y), () => g.with([0, 0, 0], qaxis(Z, Math.PI / 8), () => { g.lathe([[r * .5, -H + .02], [r * 1.02, -H + .02], [r * 1.02, H - .02], [r * .5, H - .02]], 8, { crease: 2 }); g.set(M.DARK, C.dark, .8); for (const z of [-H, H - .09]) g.lathe([[r * .5, z], [r * 1.07, z], [r * 1.07, z + .09], [r * .5, z + .09]], 8, { crease: 2 }); g.set(M.MELT, C.copper, .4, F.LIT).lathe([[0, H - .06], [r * .5, H - .06]], 16) }));
+    // painted tap points, one on each side that faces a mould
+    g.set(M.PAINT, C.bone, .5); const k = ctx.st.text('TAP'); for (const [, n, y] of marks) { const at = vadd(vmul(n, r), [0, y, 0]); g.with(at, qlook(n), () => g.lathe([[.15, .001], [.15, .006], [.175, .006], [.175, .001]], 28, { crease: 2 })); g.mark(k, vadd(vadd(at, vmul(n, .004)), [0, 0, 0]), cross(Y, n), n, .1, C.bone) } },
+  /** Water-cooled copper turns clamped between insulating bars. */
+  Winding(g, p) { each(g, p, q => { const [w, h, t] = q.h, n = Math.max(3, Math.round(h * 2 / .1)); g.set(M.RUBBER, C.black, .6).with([0, 0, -t * .7], null, () => g.box([w - .004, h, t * .28], .006)); g.set(M.COPPER, p.tint, .7); for (let i = 0; i < n; i++) g.with([0, -h + (i + .5) * h * 2 / n, t * .1], null, () => g.box([w, h / n * .78, t * .68], .014));
+    g.set(M.WOOD, srgb(0x4a2f1e), .5); if (w > .3) for (const x of [-.55, .55]) g.with([x * w, 0, t * .72], null, () => g.box([.045, h + .01, t * .3], .01)); g.detail(() => { if (w > .3) for (const x of [-.55, .55]) for (const y of [-.8, .8]) { g.set(M.STEEL, C.steel, .7).bolt([x * w, y * h, t], Z, .016) } g.set(M.TELL, C.orange, .4, F.LIT).with([0, h * .02, t * .8], null, () => g.box([.03, .03, .012], .006)) }) }) },
+  /** Thick refractory slabs in a steel strap frame: moulds, pans, screens and skips. */
+  Mould(g, p) { const metal = p.mat !== 2 || p.name === 'Bell mould', c = p.half; each(g, p, (q, i) => { const h = q.h, ax = h.indexOf(Math.min(...h)), o = [0, 1, 2].filter(a => a !== ax), out = q.pos[ax] >= 0 ? 1 : -1; if (Math.max(h[o[0]], h[o[1]]) < .06 || Math.min(h[o[0]], h[o[1]]) < .06) return g.set(M.PAINT, shade(p.tint, .7), .7).box(h, .01);
+      metal ? g.set(p.mat === 3 ? M.RUST : M.PAINT, p.mat === 1 ? shade(p.tint, .8) : p.tint, .85, F.RIVET | F.LINES) : g.set(M.SOIL, p.tint, .8); g.box(h, .014);
+      const bar = (a, b, s) => { const x = [0, 0, 0], k = [0, 0, 0]; x[ax] = s * (h[ax] + .008); k[ax] = .014; x[o[0]] = a[0]; x[o[1]] = a[1]; k[o[0]] = b[0]; k[o[1]] = b[1]; g.with(x, null, () => g.box(k, .005)) };
+      g.set(metal ? M.PAINT : M.DARK, metal ? shade(p.tint, .62) : C.dark, .75); const a = h[o[0]], b = h[o[1]], W = .035; for (const s of p.prims.length > 1 ? [out] : [-1, 1]) { for (const e of [-1, 1]) { bar([e * (a - W), 0], [W, b], s); bar([0, e * (b - W)], [a, W], s) } const n = Math.round(Math.max(a, b) / .32); for (let j = 1; j < n; j++) a > b ? bar([-a + j * 2 * a / n, 0], [W * .7, b], s) : bar([0, -b + j * 2 * b / n], [a, W * .7], s) } }) },
+  /** Copper that sets from the outside in. */
+  Casting(g, p) { const q = P(p.prims[0]), h = q.h, lip = Math.min(.05, h[2] * .3); g.with(q.pos, q.rot, () => { g.set(M.MELT, p.tint, .5, F.LIT).with([0, 0, -lip / 2], null, () => g.box([h[0] - .004, h[1] - .004, h[2] - lip / 2], .03)); for (const s of [-1, 1]) { g.with([s * (h[0] - .05), 0, h[2] - lip], null, () => g.box([.05, h[1] - .004, lip * .6], .015)); g.with([0, s * (h[1] - .05), h[2] - lip], null, () => g.box([h[0] - .1, .05, lip * .6], .015)) } }) },
+  /** Skip track: two rails on ties over an open truss. */
+  Track(g, p) { each(g, p, q => { const [a, b, L] = q.h; g.with([0, 0, 0], null, () => truss(g, [a * .96, b * .7, L], p.tint)); const n = Math.max(2, Math.round(L * 2 / .45)); for (const s of [-1, 1]) { g.set(M.WOOD, srgb(0x4a3524), .8); for (let i = 0; i < n; i++) g.with([0, s * b * .8, -L + (i + .5) * 2 * L / n], null, () => g.box([a, b * .1, .06], .01)); g.set(M.STEEL, C.steel, .85); for (const x of [-.72, .72]) g.with([x * a, s * b * .94, 0], null, () => { g.box([.022, b * .06 + .008, L - .004], .005) }) } }) },
+  /** Caged ladder. */
+  Ladder(g, p) { const [w, L, d] = p.half; g.set(M.PAINT, p.tint, .75); for (const s of [-1, 1]) g.with([s * (w - .06), 0, -d * .55], null, () => g.box([.028, L, .04], .008)); g.set(M.STEEL, C.steel, .8); const n = Math.round(L * 2 / .3); for (let i = 0; i < n; i++) { const y = -L + (i + .5) * 2 * L / n; g.rod([-w + .06, y, -d * .55], [w - .06, y, -d * .55], .016, 7) }
+    g.set(M.PAINT, shade(p.tint, .8), .75); const m = Math.max(2, Math.round(L * 2 / .9)), arc = y => [0, 1, 2, 3, 4, 5, 6].map(i => { const a = i / 6 * Math.PI; return [-Math.cos(a) * (w - .03), y, -d * .5 + Math.sin(a) * d * 1.42] }); for (let i = 0; i <= m; i++) { const y = -L + .06 + i * (2 * L - .12) / m, A = arc(y); for (let j = 0; j < 6; j++) g.bar(A[j], A[j + 1], .008, .03, .003, Y) } for (const j of [1, 3, 5]) { const a = arc(0)[j]; g.with(a, null, () => g.box([.014, L - .04, .008], .003)) } },
   Skin: skin, Glass: glass, Dome: dome,
   Frame(g, p) { each(g, p, q => long(g, q.h, h => { ibeam(g, h, M.PAINT, p.tint, .6) })) },
   Beam(g, p, ctx) { g.shift = [...p.tex]; each(g, p, q => q.form === 1 ? g.set(M.PAINT, p.tint, .6, F.RIVET | F.LINES).plate(q.e, q.h, .02) : long(g, q.h, h => {

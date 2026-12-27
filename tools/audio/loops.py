@@ -160,8 +160,20 @@ def leak(r):
     w = resonate(noise(n, r), [1830, 2790, 4300], [1, .6, .5], [.03, .02, .015], True, True) * wander(n, r, 3, .2, 1)
     return unit(unit(x) + .35 * unit(w) + .3 * unit(bp(tilt(n, r, 3), 200, 900, 1, True)))
 
+def pour(r):
+    """A rope of metal running: a thick roar, slow bubbles, drops ticking off the plate."""
+    n = N(8)
+    roar = bp(tilt(n, r, 4), 90, 1500, 1, True) * wander(n, r, 8, .6, 1.1)
+    g = np.zeros(n)
+    for q in np.sort(r.uniform(0, 8, 150)):
+        m = N(r.uniform(.05, .15))
+        f = r.uniform(65, 240) * (1 + .5 * np.linspace(0, 1, m) ** 2)
+        add(g, np.sin(2 * np.pi * np.cumsum(f) / SR) * decay(m, .07, .004), q, r.uniform(.3, 1), True)
+    fz = bp(noise(n, r), 2500, 7500, 1, True) * wander(n, r, 22, .1, 1) ** 2
+    return sat(unit(unit(roar) + .8 * unit(g) + .2 * unit(fz) + .25 * unit(crackle(n, r, 40, .05, 1, .001, True))), 1.5)
+
 # name -> (function, target loudness in LUFS, bus)
 LOOPS = {f.__name__: (f, l, b) for f, l, b in [
     (thruster, -26, 'fx'), (reel, -28, 'fx'),
     (strain, -23, 'fx'), (suit, -39, 'ambience'), (room, -31, 'ambience'), (yard, -33, 'ambience'), (press_idle, -25, 'fx'), (press_run, -17, 'fx'), (shop_idle, -27, 'fx'),
-    (shop_run, -20, 'fx'), (vault_idle, -29, 'fx'), (vault_run, -22, 'fx'), (ember, -21, 'fx'), (coil, -24, 'fx'), (engine, -24, 'fx'), (fire, -20, 'fx'), (leak, -22, 'fx')]}
+    (shop_run, -20, 'fx'), (vault_idle, -29, 'fx'), (vault_run, -22, 'fx'), (ember, -21, 'fx'), (coil, -24, 'fx'), (engine, -24, 'fx'), (fire, -20, 'fx'), (leak, -22, 'fx'), (pour, -20, 'fx')]}

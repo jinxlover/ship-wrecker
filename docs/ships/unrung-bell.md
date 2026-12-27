@@ -184,4 +184,4 @@ Rejected: "cut wide and it floods, cut small and it drains cleanly". The blade i
 Rejected: a pot that sets in 40 s. A new player has to cut two plugs, move a cable and find a place to stand. 80 s is short but fair. To be tested in review 3.
 
 ## Status
-Paper design, after review 2. Next: build it.
+Built and playable: `src/melt.rs` (the rule), `src/ships/unrung.rs` (the ship), `tests/melt.rs`. The scripted player finishes it. Next: review 3.

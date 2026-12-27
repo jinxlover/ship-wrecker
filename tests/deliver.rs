@@ -3,12 +3,13 @@ mod common;
 use common::*;
 use ship_wrecker::{math::*, ships::*, sim::*};
 
-fn dead(g: &mut Game) { for r in &mut g.rooms { r.p = 0.0; } for p in &mut g.parts { p.on = p.role == Role::Door; if p.role != Role::Tank { p.content = 0.0; } } g.nets(); }
+fn dead(g: &mut Game) { for m in &mut g.melts { if m.amount > 0.0 { m.set = 1.0; } } for r in &mut g.rooms { r.p = 0.0; } for p in &mut g.parts { p.on = p.role == Role::Door; if p.role != Role::Tank { p.content = 0.0; } } g.nets(); }
 fn park(g: &mut Game) { (g.core, g.eye, g.vel) = (0.0, v(0.0, 80.0, 0.0), ZERO); }
 
 #[test] fn tethers_deliver_whole_ships() {
     std::thread::scope(|sc| for s in 0..SHIPS.len() { sc.spawn(move || {
         let mut g = fresh(s, s as u8);
+        pour_all(&mut g);
         dead(&mut g);
         while let Some(k) = (0..g.joints.len()).find(|&k| g.joints[k].alive) { g.cut_joint(k); }
         let mut secs = 0.0;
@@ -57,6 +58,7 @@ fn park(g: &mut Game) { (g.core, g.eye, g.vel) = (0.0, v(0.0, 80.0, 0.0), ZERO);
         let mut g = fresh(s, 4);
         for j in JOBS[s].iter().filter(|j| !j.part.is_empty()) { assert!(g.parts.iter().filter(|p| p.name == j.part).count() as u32 >= j.need, "{}: {} is impossible", SHIPS[s].name, j.text); }
         let m = g.save.money;
+        pour_all(&mut g);
         dead(&mut g);
         while let Some(k) = (0..g.joints.len()).find(|&k| g.joints[k].alive) { g.cut_joint(k); }
         for i in 0..g.parts.len() {

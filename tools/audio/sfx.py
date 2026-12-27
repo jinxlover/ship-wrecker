@@ -570,6 +570,56 @@ def done(r, v):
     return unit(clunk(r, n, .003, .12, .0006, 125, .1) + .45 * unit(bar(n, r, 392, .09, .9) + .5 * bar(n, r, 587.3, .09, .8)))
 
 # name -> (function, variants, target loudness in LUFS (loudest 400 ms), category)
+# ---------------------------------------------------------------- molten metal
+def glug(n, r, rate, size=1., amt=1.):
+    """Heavy liquid: fat bubbles, each a falling-damped tone that slides up as it closes."""
+    y = np.zeros(n)
+    q = 0.
+    while q < n / SR - .1:
+        m = N(r.uniform(.05, .13) * size)
+        f = r.uniform(70, 260) / size * (1 + .55 * np.linspace(0, 1, m) ** 2)
+        add(y, np.sin(2 * np.pi * np.cumsum(f) / SR) * decay(m, .06 * size, .004), q, r.uniform(.3, 1) * amt)
+        q += r.exponential(1 / rate)
+    return y
+def pierce(r, v):
+    """The shot goes through shell and lining: a punch, bricks cracking, then the metal bursts out."""
+    n = N(1.5)
+    f, a = plate(r, .9, .8, .02, 70)
+    y = unit(strike(r, n, f, a, damp(f, .5, 1200), .0012, 2, .04, .3, (500, 5000)))
+    y += .9 * unit(resonate(pulse(n, .009, .002), [47, 82, 131], [1, .8, .4], [.3, .22, .12]))
+    y += .5 * unit(crackle(n, r, 220, t=.0012) * decay(n, .16, .01))
+    rush = bp(noise(n, r), 140, 1800, 1) * env(n, (0, 0), (.04, 0), (.1, 1), (.5, .5), (1.4, 0))
+    return sat(unit(unit(y) + .55 * unit(rush) + .5 * unit(glug(n, r, 22, 1.2) * env(n, (0, 0), (.08, 1), (1.4, 0)))), 1.8)
+def spatter(r, v):
+    """Metal hits cold plate and flies apart in beads."""
+    n = N(.8)
+    f, a = plate(r, .5, .4, .008, 50)
+    x = np.zeros(n)
+    for q in np.sort(r.exponential(.12, 22)): x += pulse(n, .0011, min(.6, q + .002), r.uniform(.15, 1) * np.exp(-q * 4))
+    y = unit(resonate(x, f, a, damp(f, .09, 1800))) + .6 * unit(bp(noise(n, r), 1400, 7000) * decay(n, .13, .003))
+    return sat(unit(y + .35 * unit(glug(n, r, 30, .6) * decay(n, .3))), 1.4)
+def sizzle(r, v):
+    """Metal on the suit: a slap, then cloth and resin frying, close to the ear."""
+    n = N(1.6)
+    fry = crackle(n, r, 520, .04, 1, .0007) * env(n, (0, 0), (.02, 1), (.5, .6), (1.5, 0)) * (.4 + wander(n, r, 9))
+    hiss = bp(noise(n, r), 2200, 8500, 1) * env(n, (0, 0), (.015, 1), (.3, .45), (1.5, 0)) * wander(n, r, 18, .4, 1)
+    return sat(unit(.9 * unit(fry) + .6 * unit(hiss) + .8 * unit(resonate(pulse(n, .008, .002), [88, 143], [1, .5], [.1, .07]))), 1.5)
+def plug(r, v):
+    """The hole freezes shut: the run gulps, thins and stops with a tick."""
+    n = N(.9)
+    y = unit(glug(n, r, 16, .9) * env(n, (0, 1), (.3, .5), (.42, 0))) + .4 * unit(bp(noise(n, r), 300, 2200, 1) * env(n, (0, .7), (.35, 0)))
+    f = np.sort(r.uniform(700, 3600, 8))
+    return unit(y + .5 * unit(resonate(pulse(n, .0005, .44) + pulse(n, .0004, .52 + r.uniform(0, .1), .5), f, r.uniform(.3, 1, 8), r.uniform(.04, .2, 8))))
+def set_(r, v):
+    """A casting goes solid: it shrinks off the mould with a run of ticks and one dull ring."""
+    n = N(2.2)
+    f, a = plate(r, .7, .6, .05, 40, 6000)
+    x = np.zeros(n)
+    for q in np.cumsum(r.exponential(.11, 9)): x += pulse(n, .0004, min(1.5, q), r.uniform(.15, .5))
+    y = .7 * unit(resonate(x, r.uniform(1400, 5200, 10), 1, r.uniform(.03, .16, 10)))
+    y += unit(resonate(pulse(n, .0018, .35) + pulse(n, .001, .47, .3), f, a, damp(f, 1.1, 900)))
+    return sat(unit(y + .5 * unit(resonate(pulse(n, .008, .35), [66, 104], [1, .5], [.3, .2]))), 1.3)
+
 BANK = {}
 for mat, fn in dict(paint=hit_paint, steel=hit_steel, tank=hit_tank, glass=hit_glass, rubber=hit_rubber, wood=hit_wood).items():
     for lv, i in LV.items():
@@ -584,4 +634,5 @@ for a in [(bump_soft, 4, -23, 'suit'), (bump_hard, 4, -18, 'suit'), (hurt, 4, -1
           (intake_shop, 4, -18, 'machine'), (intake_vault, 4, -19, 'machine'), (alarm_low, 2, -21, 'alarm'), (alarm_air, 2, -20, 'alarm'), (alarm_heat, 2, -20, 'alarm'),
           (alarm_fire, 2, -20, 'alarm'), (alarm_ember, 2, -19, 'alarm'), (refill, 4, -25, 'suit'), (breath_in, 5, -28, 'breath'), (breath_out, 5, -29.5, 'breath'),
           (gasp_in, 5, -24, 'breath'), (gasp_out, 5, -25, 'breath'), (heart, 4, -25, 'breath'), (click, 4, -27, 'ui'), (hover, 4, -36, 'ui'), (ui_open, 3, -27, 'ui'),
-          (ui_close, 3, -27, 'ui'), (deny, 4, -22, 'ui'), (buy, 3, -21, 'ui'), (pay, 4, -21, 'ui'), (order, 3, -19, 'ui'), (done, 3, -24, 'ui')]: _b(*a)
+          (ui_close, 3, -27, 'ui'), (deny, 4, -22, 'ui'), (buy, 3, -21, 'ui'), (pay, 4, -21, 'ui'), (order, 3, -19, 'ui'), (done, 3, -24, 'ui'),
+          (pierce, 4, -16, 'hazard'), (spatter, 4, -23, 'hazard'), (sizzle, 3, -17, 'suit'), (plug, 4, -24, 'hazard'), (set_, 4, -24, 'hazard')]: _b(*a)
