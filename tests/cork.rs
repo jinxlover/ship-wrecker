@@ -211,7 +211,7 @@ fn park(g: &mut Game) { g.eye = v(0.0, 70.0, 0.0); g.vel = ZERO; }
 }
 /// Every single shot at a seam of the full cab, from outside and inside, wide blade or narrow: if it bursts, it said so first.
 #[test] fn no_shot_bursts_the_cab_without_saying_so() {
-    let (mut burst, mut calm) = (0, 0);
+    let (mut burst, mut calm, mut wolf) = (0, 0, 0);
     for lv in [0, 4] { for turn in [false, true] {
         let mut g0 = fresh(5, lv);
         for r in &mut g0.rooms { if r.name == "boarding hall" { r.p = 0.0; } }
@@ -231,12 +231,36 @@ fn park(g: &mut Game) { g.eye = v(0.0, 70.0, 0.0); g.vel = ZERO; }
                 let did = slips(&g, "Burst a pressurised room") > 0;
                 if did && !said { println!("aim {:?}, eye {e:?}, turn {turn}, cut {:?}, freed {:?}", g0.jpos(k), (0..g0.joints.len()).filter(|&q| g0.joints[q].alive && !g.joints[q].alive).map(|q| (g0.parts[g0.joints[q].a].name, g0.parts[g0.joints[q].b].name)).collect::<Vec<_>>(), (0..g.parts.len()).filter(|&q| g.loose(q)).map(|q| g.parts[q].name).collect::<Vec<_>>()); }
                 assert!(said || !did, "level {lv}: {} / {} burst the cab without a word", g0.parts[g0.joints[k].a].name, g0.parts[g0.joints[k].b].name);
-                if did { burst += 1; } else { calm += 1; }
+                if did { burst += 1; } else { calm += 1; if said { wolf += 1; } }
             }
         }
     } }
-    println!("{burst} shots burst the cab, {calm} did not");
-    assert!(burst > 5 && calm > 50);
+    println!("{burst} shots burst the cab, {calm} did not, {wolf} of those were warned about");
+    assert!(burst > 5 && calm > 50 && wolf * 5 < calm, "{wolf} false warnings in {calm} harmless shots");
+}
+/// Hands drift between reading the words and pulling the trigger. A shot a hair to the side must not burst what the words called safe.
+#[test] fn the_warning_still_holds_when_the_hand_drifts() {
+    let g0 = { let mut g = fresh(5, 0); for r in &mut g.rooms { if r.name == "boarding hall" { r.p = 0.0; } } g };
+    let cab = g0.rooms.iter().position(|r| r.name == "cab").unwrap() as u8;
+    let (mut burst, mut silent, mut r) = (0, 0, Rng(9));
+    for k in 0..g0.joints.len() {
+        if ![g0.joints[k].a, g0.joints[k].b].iter().any(|&i| g0.parts[i].rooms.contains(&cab)) { continue; }
+        for seed in 0..12 {
+            let Some(e) = vantage(&g0, g0.jpos(k), Hit::Joint(k), 60 + seed) else { continue };
+            let mut g = fresh(5, 0);
+            for r in &mut g.rooms { if r.name == "boarding hall" { r.p = 0.0; } }
+            g.eye = e;
+            aim_at(&mut g, g0.jpos(k));
+            if seed % 2 == 1 { g.key(14, true); g.key(14, false); }
+            for _ in 0..4 { g.step(); }
+            let said = g.bursts().is_some();
+            g.look(r.r(-0.012, 0.012), r.r(-0.012, 0.012));
+            g.key(7, true); g.step(); g.key(7, false);
+            if slips(&g, "Burst a pressurised room") > 0 { burst += 1; if !said { silent += 1; } }
+        }
+    }
+    println!("{burst} bursts after a drift, {silent} without a word");
+    assert!(burst > 40 && silent * 50 <= burst, "{silent} of {burst} bursts came without a word");
 }
 /// A side can leave in one big piece. Its springs stay cocked and still jump when they are cut out later.
 #[test] fn springs_on_a_big_loose_piece_stay_cocked() {
@@ -254,4 +278,139 @@ fn park(g: &mut Game) { g.eye = v(0.0, 70.0, 0.0); g.vel = ZERO; }
     g.cut_joint(f);
     for k in seams(&g, i) { g.cut_joint(k); }
     assert!(!g.parts[i].load);
+}
+
+// ---- faults found by the sixth review: rules that no test would have missed ----
+/// Look at a seam from a spot a person could float in, long enough for the words to appear.
+fn look(g: &mut Game, k: usize, seed: u32) -> bool {
+    let t = g.jpos(k);
+    let Some(e) = vantage(g, t, Hit::Joint(k), seed) else { return false };
+    (g.eye, g.vel) = (e, ZERO);
+    aim_at(g, t);
+    for _ in 0..4 { (g.eye, g.vel) = (e, ZERO); g.step(); }
+    true
+}
+fn words(g: &Game) -> String { g.said.clone().map(|s| s.0).unwrap_or_default() }
+fn heard(g: &Game, t: &str) -> bool { g.msgs.iter().any(|m| m.0.contains(t)) }
+
+/// The new words belong to this ship. Rooms on the others that fill through a door say what they always said.
+#[test] fn the_other_ships_say_nothing_new() {
+    for s in 0..5 {
+        let mut g = fresh(s, 0);
+        assert!(!g.bleed.contains(&true), "{}", SHIPS[s].name);
+        let doors = roles(&g, Role::Door);
+        for d in doors { use_part(&mut g, d); }
+        for _ in 0..240 { park(&mut g); g.step(); }
+        let filled = (0..g.rooms.len()).filter(|&r| g.rooms[r].p > 0.02).count();
+        if s == 1 || s == 3 { assert!(filled > 1, "{}: the doors filled nothing", SHIPS[s].name); }
+        for k in (0..g.joints.len()).step_by(g.joints.len() / 24) { if look(&mut g, k, 5) { assert!(g.said.is_none(), "{}: {:?}", SHIPS[s].name, g.said); } }
+        g.msgs.clear();
+        for r in &mut g.rooms { r.p = r.p.min(0.021); }
+        for r in 0..g.rooms.len() { g.leaks.push(systems::Leak { room: r as u8, to: NOROOM, pos: v(0.0, 50.0, 0.0), area: 0.5 }); }
+        for _ in 0..300 { park(&mut g); g.step(); }
+        assert!(!heard(&g, "is empty"), "{}: {:?}", SHIPS[s].name, g.msgs);
+    }
+}
+#[test] fn the_words_about_the_cab_are_the_right_ones() {
+    let mut g = fresh(5, 0);
+    let k = bleed_seams(&g)[0];
+    assert!(look(&mut g, k, 3));
+    assert_eq!(words(&g), "101 kPa and no valve. One cut lets it out slowly");
+    g.msgs.clear();
+    g.cut_joint(k);
+    for _ in 0..1800 { park(&mut g); g.step(); }
+    assert_eq!(g.msgs.iter().filter(|m| m.0 == "The cab is empty. Safe to cut.").count(), 1, "{:?}", g.msgs);
+}
+#[test] fn a_loose_wall_on_a_spring_says_why_it_stays() {
+    let mut g = fresh(5, 0);
+    empty(&mut g);
+    let i = springs(&g)[0];
+    let coil = g.world(i, g.parts[i].prims[5].pos);
+    let wall = (0..g.parts.len()).filter(|&p| g.parts[p].name == "Cab wall").min_by(|&a, &b| (g.ppos(a) - coil).len().total_cmp(&(g.ppos(b) - coil).len())).unwrap();
+    for k in seams(&g, wall) { g.cut_joint(k); }
+    assert!(g.loose(wall));
+    calm(&mut g);
+    let mut found = false;
+    for n in 0..40 {
+        let t = g.world(wall, g.parts[wall].prims[n % g.parts[wall].prims.len()].pos);
+        let Some(e) = vantage(&g, t, Hit::Part(wall), 1 + n as u32) else { continue };
+        (g.eye, g.vel) = (e, ZERO);
+        aim_at(&mut g, t);
+        for _ in 0..4 { calm(&mut g); g.step(); }
+        if words(&g) == "A launch spring runs through it. Free the spring first" { found = true; break; }
+    }
+    assert!(found, "nothing said why the wall is stuck");
+}
+#[test] fn boats_have_the_clamps_the_plan_gives_them() {
+    let g = fresh(5, 0);
+    assert_eq!(springs(&g).iter().map(|&i| g.clamps(i)).collect::<Vec<_>>(), [3, 3, 4, 1]);
+}
+/// How far and how wide the danger reaches, and what it costs.
+#[test] fn the_danger_zone_is_as_big_as_the_plan_says() {
+    for (off, hurt) in [(v(3.8, 0.0, 0.0), true), (v(4.3, 0.0, 0.0), false), (v(2.4, 0.0, 2.6), true), (v(1.6, 0.0, 3.0), false)] {
+        let mut g = fresh(5, 0);
+        empty(&mut g);
+        let i = springs(&g)[1];
+        for k in clamps(&g, i) { g.cut_joint(k); }
+        let at = g.ppos(i);
+        g.eye = at + v(off.x * at.x.signum(), off.y, off.z);
+        let f = foot(&g, i);
+        g.cut_joint(f);
+        assert_eq!(g.suit < 95.0, hurt, "{off:?}: suit {}", g.suit);
+    }
+}
+/// The hood is what keeps a foot hidden once a plate is off.
+#[test] fn with_one_plate_off_a_foot_is_still_hard_to_hit_from_outside() {
+    // where the foot stands, and the most outside spots it may show from: the hall's hoods are closed on one side more
+    let limit = |room: &str| if room == "cab" { 0.055 } else { 0.036 };
+    let mut worst: (f32, &str) = (0.0, "");
+    let g0 = fresh(5, 0);
+    for p in 0..g0.parts.len() {
+        if !["wall", "plate", "roof", "side", "belly"].iter().any(|w| g0.parts[p].name.to_lowercase().contains(w)) || g0.parts[p].rooms[0] == NOROOM { continue; }
+        let mut g = fresh(5, 0);
+        g.parts[p].alive = false;
+        for i in springs(&g) {
+            let f = foot(&g, i);
+            let (t, mut r, mut tried, mut hit) = (g.jpos(f), Rng(3), 0, 0);
+            while tried < 1500 {
+                let d = r.dir();
+                let e = t + d * r.r(2.0, 7.0);
+                if g.rooms.iter().any(|q| q.has(e)) || (e.x.abs() < 0.8 && e.y > 1.2 && e.y < 3.2 && e.z > -2.4 && e.z < 0.0) || sdf(&g, e) < 0.3 { continue; }
+                tried += 1;
+                if g.cast(e, -d, 20.0, false).hit == Hit::Joint(f) { hit += 1; }
+            }
+            let share = hit as f32 / tried as f32;
+            let room = g.rooms[foot_room(&g, i)].name;
+            assert!(share <= limit(room), "{share:.3} of the spots outside see a foot in the {room} with the {} off", g0.parts[p].name);
+            if share > worst.0 { worst = (share, g0.parts[p].name); }
+        }
+    }
+    assert!(worst.0 > 0.01, "nothing was measured");
+}
+#[test] fn the_orders_are_paid_only_when_they_are_met() {
+    let end = |share: f32, burst: bool, lost: f32| { let mut g = fresh(5, 0); g.paid = g.total * share; g.lost = lost; if burst { g.slip("Burst a pressurised room", 20); } g.finish(""); (g.jobs[1], g.jobs[2]) };
+    assert_eq!(end(0.8, false, 0.0), (1, 1));
+    assert_eq!(end(0.8, true, 0.0), (0, 1), "a burst loses the calm order");
+    assert_eq!(end(0.7, false, 0.0), (0, 0), "too little salvage");
+    assert_eq!(end(0.8, false, 50.0), (1, 0), "something was lost");
+}
+#[test] fn seven_hundred_on_the_liner_opens_it() {
+    for (score, opens) in [(699, false), (700, true)] {
+        let mut g = Game::new();
+        g.save.ext.open = 30;
+        g.start(4);
+        g.clock = SHIPS[4].par;
+        let total = g.total;
+        // the share of the ship that gives exactly this score
+        g.paid = (0..=2000).map(|k| total * k as f32 / 2000.0).find(|&p| { g.paid = p; g.score().iter().sum::<u32>() == score }).expect("no share gives this score");
+        assert_eq!(g.score().iter().sum::<u32>(), score);
+        g.finish("");
+        assert_eq!(g.unlocked(5), opens, "{score}");
+    }
+}
+/// It pays by the minute like its neighbour, not ten times more.
+#[test] fn the_pay_is_in_line_with_the_ship_before_it() {
+    let rate = |s: usize| SHIPS[s].worth / SHIPS[s].par;
+    let k = rate(5) / rate(4);
+    assert!((0.6..1.6).contains(&k), "{k:.2} times the liner's pay for a minute");
 }

@@ -157,8 +157,8 @@ impl Bot {
         for &k in &bleed { for _ in 0..4 { let e = self.g.eye; if self.shoot(k, e) || self.over() { break; } } }
         for _ in 0..40 { if self.over() || self.g.rooms.iter().all(|r| r.p < 0.03) { break; } if bleed.is_empty() || !(self.send() || self.cut()) { self.rest(0.5); } }
     }
-    /// A room that still holds air is left alone.
-    fn full(&self, k: usize) -> bool { let g = &self.g; [g.joints[k].a, g.joints[k].b].iter().any(|&i| g.parts[i].rooms.iter().any(|&r| r != NOROOM && g.rooms[r as usize].p > 0.05)) }
+    /// A room without a valve is left alone while it still holds air.
+    fn full(&self, k: usize) -> bool { let g = &self.g; [g.joints[k].a, g.joints[k].b].iter().any(|&i| g.parts[i].rooms.iter().any(|&r| r != NOROOM && g.bleed[r as usize] && g.rooms[r as usize].p > 0.05)) }
     /// Tether every loose piece in reach, nearest first.
     fn send(&mut self) -> bool {
         if self.g.tethers.len() >= self.g.tether_max() { return false; }
@@ -215,8 +215,9 @@ impl Bot {
             // cool it again right before letting it go
             if ember(&self.g, k) && self.g.soak < 15.0 { for i in self.all(Role::Coolant) { if self.switch(i) { self.rest(12.0); } } }
             // a boat that would fly away from its bay goes on a tether first
-            if let Some(i) = self.boat(k) { if self.g.clamps(i) == 0 && !self.g.tethered(i) && self.g.tethers.len() < self.g.tether_max() { self.tie(i); } }
-            if self.shoot(k, self.g.eye) { return true; }
+            let mut from = e;
+            if let Some(i) = self.boat(k) { if self.g.clamps(i) == 0 && !self.g.tethered(i) && self.g.tethers.len() < self.g.tether_max() { self.tie(i); } from = self.g.eye; }
+            if self.shoot(k, from) { return true; }
             *self.skip.entry(k).or_default() += 1;
         }
         false

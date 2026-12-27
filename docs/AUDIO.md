@@ -6,7 +6,7 @@ Nobody has listened to any of it: everything below is a measurement, not a judge
 ## What exists
 - `tools/audio/dsp.py` synthesis kit: plate and shell modes, stick and slip, shaped noise, spectral tones, measuring.
 - `tools/audio/sfx.py` one-shots, `loops.py` loops, `music.py` score, `rooms.py` impulse responses, `build.py` renders and encodes.
-- `web/audio/` 335 Ogg Opus files (9.5 MB) and `manifest.json`: file, category, loop points, and the gain that brings each to its planned loudness.
+- `web/audio/` 338 Ogg Opus files (9.5 MB) and `manifest.json`: file, category, loop points, and the gain that brings each to its planned loudness.
 - `web/src/audio.js` the engine, class `Sound`. No dependencies.
 
 Struck metal is the bending modes of a real plate size and thickness, hit at a different point for each take; damping follows the material. Creaks and groans are stick-slip through those same modes. Loops and music are computed on a ring, so the end already leads into the start.
@@ -40,7 +40,7 @@ python3 tools/audio/sheet.py out.png cut_weld_1 groan_2   # spectrograms (also n
 
 ## Measured
 ```
-Files: 335, 9.49 MB (limit 14)
+Files: 338, 9.52 MB (limit 14)
 category    files  seconds  worst peak dBTP  worst DC
 alarm          10      5.9             -1.7   0.00148
 ambience        3     64.7             -1.5   0.00019
@@ -50,7 +50,7 @@ cutter         10      5.3             -1.7   0.00044
 danger          1     30.2             -1.9   0.00004
 fx             14    136.4             -1.2   0.00083
 hazard         46     99.7             -1.2   0.00141
-impact         72     58.2             -1.2   0.00167
+impact         75     62.7             -1.2   0.00167
 ir              3      5.4             -2.4   0.00098
 machine        32     68.6             -1.2   0.00131
 menu            1     60.2             -2.1   0.00004
@@ -92,7 +92,7 @@ Mixed scene, 60 s through the real engine: -18.4 LUFS (target -18 +/- 2), true p
   ok    scene loudness
   ok    scene true peak
   ok    nothing is created or loaded before the first gesture
-  ok    one gesture opens one context, 335 files decoded
+  ok    one gesture opens one context, 338 files decoded
   ok    all 32 event names in src make a sound, in vacuum and in air []
   ok    no take twice running in 105 banks
   ok    200 events in 1005 ms with every loop on: at most 40 sounding (limit 40), frame() 0.053 ms
@@ -103,7 +103,7 @@ Mixed scene, 60 s through the real engine: -18.4 LUFS (target -18 +/- 2), true p
   ok    scene layer changes on bar lines
   ok    pause closes effects and ambience and reopens them {'paused': [0, 0.009, 0.458], 'after': 1}
   ok    missing and broken fields are tolerated []
-  ok    plays on with files missing [{'missing': 114, 'voices': 38}, {'missing': 335, 'voices': 0}]
+  ok    plays on with files missing [{'missing': 115, 'voices': 37}, {'missing': 338, 'voices': 0}]
   ok    limiter: quiet tone 0 dB, +18 dB tone comes out at -2.89 dB
   ok    no page errors []
 ```

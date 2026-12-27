@@ -1,6 +1,6 @@
 # Penny Cork
 
-Lifeboat carrier, small. Ship index 5, after Winter Assembly. File: `src/ships/cork.rs`. Branch: `claude/great-hopper-lhp7ha`.
+Lifeboat carrier, small. Ship index 5, after Winter Assembly. File: `src/ships/cork.rs`.
 
 ## Job and shape
 Ports and old liners must have lifeboats beside them. When their own are away for service, a carrier parks alongside and stands in. It holds still, takes people in through the trunk on its roof and throws its boats clear on springs, so they need no power.
@@ -26,7 +26,7 @@ Builds safety gear down to a price. It shows only in what the player can see and
 ## Launch gear
 Each boat has its spring built into an arm on its side. The spring goes through a port in the wall. Its **foot** is inside, hooked to a **spring post** that stands on the keel, under a **hood** with an open side. The foot hook is what holds it cocked: trip the foot and the spring throws the boat. That is how the ship launches a boat, and it is the only way a boat comes off.
 
-No shot from outside the whole ship reaches a foot hook or the weld under its post; a test fires at each from everywhere. With one plate off the hull, a foot shows from at most 4 in 100 outside spots, because of the hood. A spring stays cocked for as long as its foot holds, even on a big piece that has already come away.
+No shot from outside the whole ship reaches a foot hook or the weld under its post; a test fires at each from everywhere. With one plate off the hull, a foot shows from at most 5 in 100 outside spots, and a test checks that too, because of the hood. A spring stays cocked for as long as its foot holds, even on a big piece that has already come away.
 
 A boat is one piece: shell, flange, arm, spring. It has two hatch collars and one cradle latch, all outside, plus the foot, inside. All of it, the post too, belongs to the Workshop.
 
@@ -78,13 +78,30 @@ Searched the web on 2026-12-27 (general search, plus Steam, itch.io, BoardGameGe
 ## Shared lines touched
 - `src/ships/mod.rs`: `mod cork`, styles `Spring`, `Boat`, `Bench` and `Radio`, "Launch spring" in the loaded list, sixth row in `PAR`, `SHIPS`, `JOBS`, two work orders that are not about a part (`LAUNCH`, `CALM`), one arm in `build`, `Part::sdf_through`.
 - `src/sim.rs`: `OPENS` has a fifth score (700 on Winter Assembly), save arrays hold six, `fan_of`, one call to `let_go`, one line that pays the `CALM` order.
-- `src/systems.rs`: launch springs answer to their foot (`let_go`), the words at the crosshair (`note`, `bursts`), and a line when a room without a valve is empty. All of it applies only to launch springs, boats and rooms without a valve; no other ship has either.
+- `src/systems.rs`: launch springs answer to their foot (`let_go`), the words at the crosshair (`note`, `bursts`), and a line when a room without a valve is empty. All of it applies only to launch springs, boats and rooms that start full and were built without a valve (`bleed`). No other ship has any of these, and a test opens every door on the other five to check.
 - `src/lib.rs`: `lw-save` keeps its 12 numbers. Three numbers are added to the end of `lw-ext`, only once there is something to store. `note` in the state.
 - `web/src/models.js`, `parts.js`, `main.js`, `ui.js`: models, words, accent, one line for `note`.
 - `web/src/audio.js`, `fx.js`, `tools/audio/sfx.py`, `web/audio/`: one new sound, `launch`, in three takes, and its sparks.
+- `web/src/main.js`: the menu opens on the newest ship, however many there are. `examples/bench.rs`: opens all ships.
+- `README.md`, `CREDITS.md`, `docs/DESIGN.md`, `docs/PROGRESS.md`, `docs/AUDIO.md`: one row or number each.
 - `tests/`: loops over all ships, `bleed_seams`, a scripted player that bleeds rooms without a valve. `tests/cork.rs` is new. `tools/shot.mjs` and `tools/browser-test.mjs` know ship 5.
 
 ## Review log
+### Review 6 (damage elsewhere)
+Fixed:
+- The new words for a room without a valve also came up on Paper Heron and Quiet Thunder, in rooms that fill through a door. They belong only to rooms that start full and were built without a valve. A test opens every door on the other ships.
+- The sign on Tin Orchard's nose plate had moved. It is back.
+- The scripted player had changed for every ship and found a quicker way through Tin Orchard. It plays the old ships as before again: same seeds, same seconds.
+- Twelve faults planted in the code passed the tests. Ten new tests came in and fifteen faults were planted again. Fourteen are caught. The one left takes the back plate off the hoods, which opens no new line to a foot; it is there to hold the top and bottom.
+- The menu could never start on Penny Cork, because the last ship was a fixed number.
+- The words at the crosshair were worked out every frame, up to 1 ms. Now every fourth step.
+- The timing example measured nothing for ships 1 to 5.
+- An old build that saves over a new save drops this ship's three numbers. `docs/DESIGN.md` says so now.
+- README, DESIGN, PROGRESS, AUDIO and CREDITS counted five ships and 335 sounds.
+
+Rejected:
+- Commit `dist/`. The task forbids it. `dist/` on this branch is the game without this ship until someone runs `node build.mjs`.
+
 ### Review 5 (pictures and sound)
 Fixed:
 - Warnings on the outer walls were upside down.

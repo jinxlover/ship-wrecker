@@ -245,7 +245,6 @@ impl Game {
             if boat && clean && set.len() == 1 { self.credit(LAUNCH); }
         }
     }
-    fn has_valve(&self, r: usize) -> bool { self.parts.iter().any(|p| p.alive && p.role == Role::AirValve && p.rooms[0] == r as u8) }
     /// What would still hang on the ship if these seams were cut.
     fn held_without(&self, cut: &[usize]) -> Vec<bool> {
         let mut next: Vec<Vec<usize>> = vec![vec![]; self.parts.len()];
@@ -257,17 +256,17 @@ impl Game {
     }
     /// The room without a valve that this shot would burst, with the panel it would free.
     pub fn bursts(&self) -> Option<(usize, usize)> {
-        if self.marked.is_empty() || (0..self.rooms.len()).all(|r| self.rooms[r].p < 0.25 || self.has_valve(r)) { return None; }
+        if self.marked.is_empty() || (0..self.rooms.len()).all(|r| self.rooms[r].p < 0.25 || !self.bleed[r]) { return None; }
         // a seam just past the tip of the blade counts too: hands drift
         let cut: Vec<usize> = self.fan_of(self.blade()).1.into_iter().chain(self.fan_of(self.blade() * 1.15 + 0.05).1).collect();
         let held = self.held_without(&cut);
-        (0..self.parts.len()).filter(|&i| self.parts[i].alive && !held[i] && !self.loose(i) && Self::seals(&self.parts[i])).find_map(|i| self.parts[i].rooms.iter().map(|&r| r as usize).chain(self.sprung(i).then(|| self.foot_room(i))).find(|&r| r < self.rooms.len() && self.rooms[r].p > 0.25 && !self.has_valve(r)).map(|r| (r, i)))
+        (0..self.parts.len()).filter(|&i| self.parts[i].alive && !held[i] && !self.loose(i) && Self::seals(&self.parts[i])).find_map(|i| self.parts[i].rooms.iter().map(|&r| r as usize).chain(self.sprung(i).then(|| self.foot_room(i))).find(|&r| r < self.rooms.len() && self.rooms[r].p > 0.25 && self.bleed[r]).map(|r| (r, i)))
     }
     /// A line for the player about what they aim at: a room with no valve, or a launch spring. True if it is a warning.
     pub fn note(&self) -> Option<(String, bool)> {
         if self.aim.t > LASER_RANGE { return None; }
         if let Some((r, i)) = self.bursts() { return Some((format!("This frees the {}. The {} is full and will burst", self.parts[i].name.to_lowercase(), self.rooms[r].name), true)); }
-        if let Some(r) = self.marked.iter().filter(|&&k| self.joints[k].alive && self.joints[k].seal).flat_map(|&k| [self.joints[k].a, self.joints[k].b]).flat_map(|i| self.parts[i].rooms).map(|r| r as usize).find(|&r| r < self.rooms.len() && self.rooms[r].p > 0.02 && !self.has_valve(r)) {
+        if let Some(r) = self.marked.iter().filter(|&&k| self.joints[k].alive && self.joints[k].seal).flat_map(|&k| [self.joints[k].a, self.joints[k].b]).flat_map(|i| self.parts[i].rooms).map(|r| r as usize).find(|&r| r < self.rooms.len() && self.rooms[r].p > 0.02 && self.bleed[r]) {
             return Some((format!("{:.0} kPa and no valve. One cut lets it out slowly", self.rooms[r].p * KPA), true));
         }
         let springs: Vec<usize> = (0..self.parts.len()).filter(|&i| self.parts[i].alive && self.parts[i].load && self.sprung(i)).collect();
@@ -407,7 +406,7 @@ impl Game {
         if gone { for r in &mut self.rooms { r.p = 0.0; } }
         for r in &mut self.rooms { if r.p < 0.004 { r.p = 0.0; } }
         // nothing else says when a room without a valve has bled out
-        for r in 0..n { if full[r] && self.rooms[r].p < 0.02 && !self.has_valve(r) { let m = self.rooms[r].name; self.say(format!("The {m} is empty. Safe to cut."), 3); self.beep_at_eye("done"); } }
+        for r in 0..n { if full[r] && self.rooms[r].p < 0.02 && self.bleed[r] { let m = self.rooms[r].name; self.say(format!("The {m} is empty. Safe to cut."), 3); self.beep_at_eye("done"); } }
         // moving air drags people and loose things with it
         let here = self.room_at(self.eye).map_or(NOROOM, |r| r as u8);
         for (at, f, from, to) in push {
