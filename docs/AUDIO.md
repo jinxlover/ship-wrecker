@@ -109,3 +109,6 @@ Mixed scene, 60 s through the real engine: -18.4 LUFS (target -18 +/- 2), true p
 ```
 The scene covers quiet flight, single and held cutter fire, a blade through seven seams, impacts, a pressurised room, leak, fire, alarm, explosion and three deliveries.
 Held at 0.28 s, the cutter is 32% quieter from the fifth shot on.
+
+## Slow Quarry
+Five new sounds, made by `tools/audio/sfx.py`: `rod_snap` (a tight rod lets go and rings), `stay_snap` (a long wire parts and whips), `load_groan` (what is left takes up the load), `pack_open` (tonnes of stone knock loose), `hit_stone` in three strengths. With them the set is 363 files and 35 event names. Likeness of the rod crack to the weld cut it follows is 0.36 (it was 0.73). Nobody has listened to these either.

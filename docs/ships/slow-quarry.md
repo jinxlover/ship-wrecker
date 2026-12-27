@@ -129,6 +129,8 @@ Settled on: **Slow Quarry**. Searched 2026-12-27: "Slow Quarry" with game, studi
 | `src/lib.rs` | `pub mod rig`; `apply_ext` reads three more numbers at the end (sixth ship's orders, score, best) and opens a sixth ship; a save that already has the score on Winter Assembly opens it at once; `save_ext` writes the three only when they are not zero; `state()` lists six ships and adds `"rig"` when a pack is on the blade's line. The 12-number save is unchanged |
 | `src/ships/mod.rs` | `pub mod quarry`; two names at the end of `LOADED`; styles 40 to 44; `Mat::Stone`; sixth entry in `PAR`, `SHIPS`, `JOBS`; `rigs` on `Ship` and `Builder`; `5 =>` in `build` |
 | `web/src/audio.js` | Two ropes at once are not merged; the random creak gives way to a rope or a load groan |
+| `docs/DESIGN.md`, `docs/PROGRESS.md`, `docs/AUDIO.md`, `README.md` | One row or line added in each table; Winter Assembly's empty last cell now says 650; "Five ships" says six |
+| `examples/bench.rs` | Opens every ship. Since ships open by score it had been timing Mudlark five times |
 | `src/sim.rs` | `whips` beside `rigs`; how long a slow piece waits before it counts as caught; the shot uses the line last shown while a pack is loaded; `Clone` on the game's own types, for tests; fifth entry in `OPENS`; arrays of six for best, orders and score; `rigs` and `let_go`; the ship number checks; `press_tether` may join two pieces of a loaded pack; `press_release` asks twice |
 | `src/systems.rs` | `ignite` made public; `self.packs()` at the end of the step |
 | `src/rig.rs`, `src/ships/quarry.rs`, `web/src/quarry.js`, `tests/quarry.rs` | New files |
