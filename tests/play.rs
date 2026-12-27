@@ -10,11 +10,11 @@ type Cell = (i32, i32, i32);
 fn cell(p: V3) -> Cell { ((p.x / CELL).round() as i32, (p.y / CELL).round() as i32, (p.z / CELL).round() as i32) }
 fn spot(c: Cell) -> V3 { v(c.0 as f32 * CELL, c.1 as f32 * CELL, c.2 as f32 * CELL) }
 
-struct Bot { g: Game, secs: f32, skip: HashMap<usize, u32>, rng: Rng, why: Vec<String>, slow: bool }
+struct Bot { trace: usize, g: Game, secs: f32, keep: Vec<usize>, hold: bool, tenth: f32, skip: HashMap<usize, u32>, rng: Rng, why: Vec<String>, slow: bool }
 impl Bot {
-    fn new(s: usize) -> Bot { let mut g = Game::new(); g.save.ext.open = ((1u32 << COUNT) - 2) as u8; g.save.up = [s.min(4) as u8; 6]; g.start(s); Bot { g, secs: 0.0, skip: HashMap::new(), rng: Rng(std::env::var("SEED").ok().and_then(|s| s.parse().ok()).unwrap_or(99)), why: vec![], slow: false } }
+    fn new(s: usize) -> Bot { let mut g = Game::new(); g.save.ext.open = ((1u32 << COUNT) - 2) as u8; g.save.up = [s.min(4) as u8; 6]; g.start(s); Bot { trace: 0, g, secs: 0.0, keep: vec![], hold: false, tenth: 0.0, skip: HashMap::new(), rng: Rng(std::env::var("SEED").ok().and_then(|s| s.parse().ok()).unwrap_or(99)), why: vec![], slow: false } }
     fn over(&self) -> bool { self.g.phase != Phase::Play }
-    fn step(&mut self) { self.g.step(); self.secs += DT; self.g.ev.clear(); for (m, k) in std::mem::take(&mut self.g.msgs) { if k == 2 { self.why.push(format!("{:.0}s {m}", self.secs)); } } }
+    fn step(&mut self) { let was = if std::env::var("TRACE").is_ok() && self.hold { self.g.parts.iter().filter(|p| p.alive && p.name == "Firing line").count() } else { 0 }; let mk: Vec<usize> = self.g.fan().1; self.g.step(); if was > 0 { let n = self.g.parts.iter().filter(|p| p.alive && p.name == "Firing line").count(); let o: Vec<_> = mk.iter().filter(|&&k| !self.g.joints[k].alive).map(|&k| { let j = &self.g.joints[k]; (self.g.parts[j.a].name, self.g.parts[j.b].name, format!("{:?}", j.line)) }).collect(); if n != was || o.iter().any(|x| x.0 == "Firing line" || x.1 == "Firing line") { println!("  LINE {:.0} s {was}->{n} {o:?}", self.secs); } let all: Vec<usize> = (0..self.g.joints.len()).collect(); let t = self.g.orphans(&all); if t != self.trace { println!("  REACH {:.0} s {} -> {t}, cut {:?}", self.secs, self.trace, mk.iter().map(|&k| { let j = &self.g.joints[k]; (self.g.parts[j.a].name, self.g.parts[j.b].name, j.alive) }).collect::<Vec<_>>()); self.trace = t; } } self.secs += DT; if self.tenth == 0.0 && self.g.pct() >= 10 { self.tenth = self.secs; } self.g.ev.clear(); for (m, k) in std::mem::take(&mut self.g.msgs) { if k == 2 { self.why.push(format!("{:.0}s {m}", self.secs)); } } }
     fn tap(&mut self, k: u32) { self.g.key(k, true); self.step(); self.g.key(k, false); }
     fn stop(&mut self) { for k in 0..9 { self.g.key(k, false); } }
     /// Turn no faster than a brisk hand on a mouse. True once on target.
@@ -280,11 +280,12 @@ impl Bot {
     /// Pick a seam in reach, fly to it and shoot until it parts.
     fn cut(&mut self) -> bool {
         let e = self.g.eye;
+        self.keep = if self.hold { self.needed() } else { vec![] };
         // the ember's own seams wait until the rest of its hall is open
         let ember = |g: &Game, k: usize| [g.joints[k].a, g.joints[k].b].iter().any(|&i| g.parts[i].role == Role::Ember);
         let holds = |g: &Game, k: usize| { let cradle = |i: usize| g.joints.iter().any(|j| j.alive && (j.a == i && g.parts[j.b].role == Role::Ember || j.b == i && g.parts[j.a].role == Role::Ember)); cradle(g.joints[k].a) || cradle(g.joints[k].b) };
         let pump = |g: &Game, k: usize| [g.joints[k].a, g.joints[k].b].iter().any(|&i| g.parts[i].role == Role::Coolant) && g.parts.iter().any(|p| p.alive && p.role == Role::Ember);
-        let mut list: Vec<(f32, usize)> = (0..self.g.joints.len()).filter(|&k| self.g.joints[k].alive).map(|k| ((self.g.jpos(k) - e).len() + 40.0 * *self.skip.get(&k).unwrap_or(&0) as f32 + if ember(&self.g, k) { 500.0 } else if pump(&self.g, k) || holds(&self.g, k) { 900.0 } else { 0.0 } + self.order(k), k)).collect();
+        let mut list: Vec<(f32, usize)> = (0..self.g.joints.len()).filter(|&k| { let j = &self.g.joints[k]; j.alive && !self.keep.contains(&k) && (!self.hold || *self.skip.get(&k).unwrap_or(&0) < 3) }).map(|k| ((self.g.jpos(k) - e).len() + 40.0 * *self.skip.get(&k).unwrap_or(&0) as f32 + if ember(&self.g, k) { 500.0 } else if pump(&self.g, k) || holds(&self.g, k) { 900.0 } else { 0.0 } + self.order(k), k)).collect();
         list.sort_by(|a, b| a.0.total_cmp(&b.0));
         let live = self.g.charge_ids();
         let hot = |g: &Game, k: usize| live.iter().any(|&i| (g.ppos(i) - g.jpos(k)).len() < if g.parts[i].body == g.parts[g.joints[k].a].body { HEAT + 0.1 } else { 0.7 } || g.seated(i) && g.parts[g.joints[k].a].load | g.parts[g.joints[k].b].load && g.joints.iter().any(|j| j.alive && (j.a == i || j.b == i) && [g.joints[k].a, g.joints[k].b].iter().any(|&q| q == j.a || q == j.b)));
@@ -299,14 +300,14 @@ impl Bot {
             if !here && !self.go(to) { *self.skip.entry(k).or_default() += 1; continue; }
             self.look_at(to, |g| g.jpos(k));
             if !self.cool(to, k) { *self.skip.entry(k).or_default() += 1; continue; }
-            for _ in 0..90 { if !self.g.joints[k].alive || self.over() { break; } if self.risky(k) { break; } let t = self.g.jpos(k); self.hold(to); self.turn(t); self.g.key(7, true); self.step(); self.g.key(7, false); }
+            for _ in 0..90 { if !self.g.joints[k].alive || self.over() { break; } let t = self.g.jpos(k); self.hold(to); self.turn(t); if self.risky(k) { break; } self.g.key(7, true); self.step(); self.g.key(7, false); }
             if !self.g.joints[k].alive { return true; }
             *self.skip.entry(k).or_default() += 1;
         }
         false
     }
     /// This shot would warm a charge, or cut the firing line on the way to another seam.
-    fn risky(&self, k: usize) -> bool { let (hits, seams) = self.g.fan(); !self.g.charge_ids().is_empty() && (self.g.near_charge(&hits).is_some() || seams.iter().any(|&j| j != k && self.g.joints[j].line == Line::Firing)) }
+    fn risky(&self, k: usize) -> bool { let (hits, seams) = self.g.fan(); !self.g.charge_ids().is_empty() && (self.hold && { let near: Vec<usize> = (0..self.g.joints.len()).filter(|&j| self.g.joints[j].alive && (seams.contains(&j) || hits.iter().any(|h| (h.0.p - self.g.jpos(j)).len() < 0.45))).collect(); self.g.orphans(&near) > 0 } || self.g.near_charge(&hits).is_some() || seams.iter().any(|&j| j != k && self.g.joints[j].line == Line::Firing)) }
     /// Would this shot warm a charge? Try the blade the other way round before giving up on it.
     fn cool(&mut self, stay: V3, k: usize) -> bool {
         if self.g.charge_ids().is_empty() { return true; }
@@ -319,6 +320,27 @@ impl Bot {
         false
     }
     fn must(&mut self, i: usize) { for _ in 0..5 { if self.switch(i) { return; } } let g = &self.g; self.why.push(format!("could not reach {} at {:?}, use {:?}, {} clear spots", g.parts[i].name, g.ppos(i), g.charge_use(i), { let (mut r, t) = (Rng(5), g.ppos(i)); (0..2000).filter(|_| { let d = r.dir(); g.cast(t + d * 3.0, -d, 9.0, false).hit == Hit::Part(i) }).count() })); }
+    /// Seams to leave alone until the keel is fired: the saddles, and any that would leave a charge with no box to fire it.
+    fn needed(&self) -> Vec<usize> {
+        let g = &self.g;
+        (0..g.joints.len()).filter(|&k| { let j = &g.joints[k]; j.alive && ([j.a, j.b].iter().any(|&i| g.parts[i].name == "Keel saddle") || g.orphans(&[k]) > 0) }).collect()
+    }
+    /// The last firing, from a hull that is mostly gone: the floors are up, so the keel bolts can be reached.
+    fn keel(&mut self) {
+        println!("  keel at {:.0} s, {} seams left of {}", self.secs, self.g.joints.iter().filter(|j| j.alive).count(), self.g.joints.len());
+        self.hold = false;
+        for _ in 0..3 {
+            for i in self.g.charge_ids() { if !self.g.is_shot(i) && !self.g.parts[i].on { self.must(i); } }
+            for i in 0..self.g.parts.len() { if self.g.parts[i].alive && self.g.parts[i].name == "Firing line" && self.g.splice(i).is_some() { self.must(i); } }
+            // not with a lead still off: clear what is in the way of it first
+            if self.g.charge_ids().iter().any(|&i| !self.g.is_shot(i) && !self.g.parts[i].on && self.g.seated(i)) { self.skip.clear(); self.hold = true; for _ in 0..12 { while self.send() {} if !self.cut() { break; } } self.hold = false; self.rest(3.0); for i in self.g.charge_ids() { if !self.g.is_shot(i) && !self.g.parts[i].on { self.must(i); } } }
+            let last = self.all(Role::Firing).len().saturating_sub(1);
+            self.fire(last);
+        }
+        // any shot that would not come before, now that the hull is out of the way
+        for i in self.g.charge_ids() { if self.g.is_shot(i) && self.g.seated(i) { if self.g.parts[i].on { self.must(i); } self.draw(i, v(3.3, -0.8, 0.0), v(5.5, -2.0, 0.0)); } }
+        println!("  keel done at {:.0} s, charges left {}", self.secs, self.g.charge_ids().len());
+    }
     /// Cut a named part free and send it in.
     fn take(&mut self, i: usize) {
         for _ in 0..12 {
@@ -331,14 +353,14 @@ impl Bot {
                 if !self.go(to) { continue; }
                 self.look_at(to, |g| g.jpos(k));
                 if !self.cool(to, k) { continue; }
-                for _ in 0..90 { if !self.g.joints[k].alive || self.over() || self.risky(k) { break; } let t = self.g.jpos(k); self.hold(to); self.turn(t); self.g.key(7, true); self.step(); self.g.key(7, false); }
+                for _ in 0..90 { if !self.g.joints[k].alive || self.over() { break; } let t = self.g.jpos(k); self.hold(to); self.turn(t); if self.risky(k) { break; } self.g.key(7, true); self.step(); self.g.key(7, false); }
             }
         }
         if !self.g.loose(i) { self.why.push(format!("could not free {} {:?}", self.g.parts[i].name, (0..self.g.joints.len()).filter(|&k| { let j = &self.g.joints[k]; j.alive && (j.a == i || j.b == i) }).map(|k| (self.g.jpos(k), self.g.parts[self.g.joints[k].a].name, self.g.parts[self.g.joints[k].b].name)).collect::<Vec<_>>())); }
         for _ in 0..6 { if !self.send() { break; } }
     }
     /// Pick cover first, press the box, then get there before the horn stops.
-    fn fire(&mut self, k: usize) { let b = self.all(Role::Firing)[k]; for _ in 0..5 { if self.g.on_box(b).is_empty() || self.over() || self.press(b) { return; } } self.why.push("cannot use the box".into()); }
+    fn fire(&mut self, k: usize) { let Some(&b) = self.all(Role::Firing).get(k) else { self.why.push("no box left".into()); return }; for _ in 0..5 { if self.g.on_box(b).is_empty() || self.over() || self.press(b) { return; } } self.why.push("cannot use the box".into()); }
     fn press(&mut self, b: usize) -> bool {
         let at = self.g.ppos(b);
         let Some(e) = self.stand(at, |_, a| a.hit == Hit::Part(b), 1.5, 4.0) else { return false };
@@ -398,6 +420,8 @@ impl Bot {
         let named = |g: &Game, n: &str| (0..g.parts.len()).filter(|&i| g.parts[i].alive && g.parts[i].name == n).collect::<Vec<_>>();
         let (shots, bolts): (Vec<usize>, Vec<usize>) = self.g.charge_ids().into_iter().partition(|&i| self.g.is_shot(i));
         let tail = |g: &Game, i: usize| g.parts[g.parts[i].param[1] as usize].name == "Tail foot";
+        // the collars on the keel are under the floors, and wait for the last firing
+        let bolts: Vec<usize> = bolts.into_iter().filter(|&i| self.g.parts[self.g.parts[i].param[1] as usize].name != "Keel saddle").collect();
         for &i in bolts.iter().filter(|&&i| !self.g.parts[i].on && !tail(&self.g, i)).collect::<Vec<_>>() { self.must(i); }
         self.must(shots[3]);
         for &i in &shots[..3] { self.must(i); }
@@ -435,11 +459,15 @@ impl Bot {
     }
     fn play(&mut self) {
         self.make_safe();
-        if !self.all(Role::Firing).is_empty() { self.charges(); }
+        if !self.all(Role::Firing).is_empty() { self.charges(); self.hold = true; }
         let mut idle = 0;
         while !self.over() && self.secs < 3600.0 && idle < 60 {
+           
+            // a line parted by accident gets joined again before anything else is cut away from it
+            if self.hold { for i in 0..self.g.parts.len() { if self.g.parts[i].alive && self.g.parts[i].name == "Firing line" && self.g.splice(i).is_some_and(|k| self.g.mends(k)) { self.must(i); } } }
             if self.unload() || self.send() || self.cut() { idle = 0; continue; }
             idle += 1;
+            if self.hold && idle > 3 { self.keel(); idle = 0; continue; }
             // tethers in flight: wait a little, then free any that never arrive
             self.rest(1.5);
             if idle % 12 == 11 { self.tap(11); }
@@ -454,7 +482,7 @@ fn finish(s: usize) {
     b.play();
     let g = &b.g;
     let left: Vec<_> = g.parts.iter().filter(|p| p.alive).map(|p| p.name).collect();
-    println!("{}: {}% in {:.0} s of play, {} shots, suit {:.0}, lost {:.0}, {:?}, left {left:?}\n  {:?} {}", SHIPS[s].name, g.pct(), b.secs, g.shot.n, g.suit, g.lost, g.phase, b.why, g.towed);
+    println!("{}: {}% in {:.0} s of play, first tenth by {:.0} s, {} shots, suit {:.0}, lost {:.0}, {:?}, left {left:?}\n  {:?} {}", SHIPS[s].name, g.pct(), b.secs, b.tenth, g.shot.n, g.suit, g.lost, g.phase, b.why, g.towed);
     let (sc, slips) = (g.score(), g.slips.iter().map(|x| (x.name, x.count)).collect::<Vec<_>>());
     println!("  score {sc:?} = {}, clock {:.0} s of a {:.0} s target, mishaps {slips:?}", sc.iter().sum::<u32>(), g.clock, SHIPS[s].par);
     assert!(g.pct() >= 95, "{} reached {}%", SHIPS[s].name, g.pct());

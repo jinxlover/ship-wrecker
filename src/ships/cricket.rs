@@ -29,6 +29,20 @@ fn line(b: &mut Builder, pts: &[V3], clip: usize, hint: V3) -> usize {
     b.join(i, clip, hint);
     i
 }
+/// A box on its own post, standing on `deck`. It is held down by the two ends of a long foot, across the way its cables leave, so that one cut never takes both.
+fn firing_box(b: &mut Builder, deck: usize, foot: V3, along: V3) -> usize {
+    let up = 1.06f32;
+    let back = if along.x > 0.5 { Z * 0.35 } else { ZERO };
+    let foot = foot - back * 0.43;
+    let i = b.part("Firing box", Style::Firer, Bay::Workshop, Mat::Paint, c(0xc3992f), vec![
+        Prim::new(Form::Box, v(0.3, 0.25, 0.2)),
+        Prim::new(Form::Box, v(0.09, 0.38, 0.09)).at(back * 0.43 - Y * 0.63, QI),
+        Prim::new(Form::Box, v(0.12, 0.03, 0.12) + along * 0.68).at(back + Y * (0.04 - up), QI),
+    ], foot + Y * up, QI);
+    b.role(i, Role::Firing);
+    for s in [-1.4f32, 1.4] { b.join(i, deck, foot + along * s + back * 4.0 + Y * 0.1); }
+    i
+}
 /// The plug that puts a charge on the line. A charge that is off has its plug hanging loose.
 fn lead(b: &mut Builder, charge: usize, run: usize, hint: V3) {
     let k = b.join_as(charge, run, hint, Kind::Plug, Line::Firing);
@@ -48,7 +62,7 @@ fn leg(b: &mut Builder, kind: Leg, yoke: usize, root: V3, knee: V3, foot: V3, ti
     b.join(r, yoke, root + v(-s * 0.2, 0.0, if root.z > 3.0 { -1.0 } else { 1.0 }));
     let big = if kind == Leg::Jump { 1.0 } else { 0.0 };
     let kr = 0.5 + 0.2 * big;
-    let kj = b.rod("Knee", Style::Knee, Bay::Workshop, Mat::Steel, steel, knee - Z * (0.42 + 0.1 * big), knee + Z * (0.42 + 0.1 * big), kr, kr);
+    let kj = b.rod("Knee", Style::Knee, Bay::Press, Mat::Steel, steel, knee - Z * (0.42 + 0.1 * big), knee + Z * (0.42 + 0.1 * big), kr, kr);
     let d = (knee - root).norm();
     let n = Z.cross(d).norm() * s; // up, across the thigh
     let (a, e) = (root + X * (s * 0.18) + d * 0.12, knee - d * (kr + 0.01));
@@ -75,13 +89,13 @@ fn leg(b: &mut Builder, kind: Leg, yoke: usize, root: V3, knee: V3, foot: V3, ti
     let ank = foot + Y * 0.72;
     let q2 = (ank - knee).norm();
     let (a, e) = (knee + q2 * (kr + 0.01), ank - q2 * 0.3);
-    let an = b.ball("Ankle", Style::Knee, Bay::Workshop, Mat::Steel, steel, ank, v(0.3, 0.3, 0.3));
+    let an = b.ball("Ankle", Style::Knee, Bay::Press, Mat::Steel, steel, ank, v(0.3, 0.3, 0.3));
     match kind {
         Leg::Ram => {
             let h = a.lerp(e, 0.55);
-            let u = b.rod("Shin tube", Style::Ram, Bay::Workshop, Mat::Paint, tint, a, h, 0.27, 0.27);
+            let u = b.rod("Shin tube", Style::Ram, Bay::Press, Mat::Paint, tint, a, h, 0.27, 0.27);
             b.join(u, kj, a + m * 0.9);
-            let l = b.rod("Shin ram", Style::Ram, Bay::Workshop, Mat::Steel, steel, h + q2 * 0.01, e, 0.16, 0.16);
+            let l = b.rod("Shin ram", Style::Ram, Bay::Press, Mat::Steel, steel, h + q2 * 0.01, e, 0.16, 0.16);
             b.join(l, u, h + m * 0.8);
             b.join(l, an, e + m * 0.8);
         }
@@ -93,13 +107,13 @@ fn leg(b: &mut Builder, kind: Leg, yoke: usize, root: V3, knee: V3, foot: V3, ti
             if kind == Leg::Jump {
                 // the ram that throws the leg straight
                 let t0 = root.lerp(knee, 0.62) - n * 0.85;
-                let ram = b.rod("Jump ram", Style::Ram, Bay::Workshop, Mat::Steel, steel, t0, knee.lerp(ank, 0.24) - m * (s * 0.36), 0.14, 0.14);
+                let ram = b.rod("Jump ram", Style::Ram, Bay::Press, Mat::Steel, steel, t0, knee.lerp(ank, 0.24) - m * (s * 0.36), 0.14, 0.14);
                 b.join(ram, u, knee.lerp(ank, 0.22) + Z * 0.9);
             }
         }
     }
     // a wide cup with a screw under it
-    let f = b.part("Listening foot", Style::Foot, Bay::Workshop, Mat::Steel, steel, vec![
+    let f = b.part("Listening foot", Style::Foot, Bay::Vault, Mat::Steel, steel, vec![
         Prim::new(Form::Cone(1.15, 0.34), v(1.15, 1.15, 0.2)).at(v(0.0, 0.0, 0.12), QI),
         Prim::new(Form::Cone(0.05, 0.2), v(0.2, 0.2, 0.28)).at(v(0.0, 0.0, -0.36), QI),
     ], foot + Y * 0.08, Q::frame(Y, Z));
@@ -171,15 +185,22 @@ pub fn build(mut b: Builder) -> Ship {
 
     // ---- keel, decks ----
     let mut rails = vec![];
+    let mut keel = vec![];
     for x in [-1.0f32, 1.0] {
         let a = b.bx("Keel rail", Style::Beam, Bay::Press, Mat::Paint, dark, v(x, -1.86, -5.2), v(0.13, 0.13, 1.71));
         let k = b.bx("Keel rail", Style::Beam, Bay::Press, Mat::Paint, dark, v(x, -1.86, 0.0), v(0.13, 0.13, 3.3));
-        for (r, f, z, g) in [(a, w2, -6.3, 1.0f32), (a, w3, -4.1, -1.0), (k, w3, -2.6, 1.0), (k, stern, 2.6, -1.0)] { let _ = g; b.join(r, f, v(x * 1.7, -1.7, z)); }
-        b.join(k, f4, v(x * 1.6, -1.6, 0.5));
+        for (r, f, z, g) in [(a, w2, -6.93, 1.0f32), (a, w3, -3.47, -1.0), (k, w3, -3.33, 1.0), (k, stern, 3.32, -1.0)] {
+            // each end of a rail sits in a collar: fire them and the whole hull lifts off its keel
+            let s = b.bx("Keel saddle", Style::Yoke, Bay::Press, Mat::Steel, steel, v(x * 0.71, -1.86, z + g * 0.12), v(0.15, 0.14, 0.1));
+            b.join(s, f, v(x * 0.71, -1.2, z + g * 0.1));
+            b.join(s, r, v(x * 0.87, -1.3, z + g * 0.12));
+            keel.push((bolt(&mut b, s, r, v(x * 0.7, -1.86, z + g * 0.4), Z * g, false), x));
+        }
         rails.push((a, k));
     }
     let tie = b.bx("Keel tie", Style::Beam, Bay::Press, Mat::Paint, dark, v(0.0, -1.86, -0.7), v(0.85, 0.13, 0.16));
-    b.parts[tie].anchor = true;
+    // the yard has hold of the rails and of the tie between them, which carries the keel's firing box
+    for i in [tie, rails[0].1] { b.parts[i].anchor = true; }
     b.join(tie, rails[0].1, v(-0.8, -1.3, -0.5));
     b.join(tie, rails[1].1, v(0.8, -1.3, -0.5));
     let fl0 = b.bx("Deck plate", Style::Deck, Bay::Press, Mat::Steel, steel, v(0.0, -1.45, -8.35), v(1.3, 0.05, 1.22));
@@ -187,12 +208,14 @@ pub fn build(mut b: Builder) -> Ship {
     b.join(fl0, f1, v(-0.9, -0.8, -9.0));
     b.join(fl0, w2, v(-0.9, -0.8, -7.6));
     let fl1 = b.bx("Deck plate", Style::Deck, Bay::Press, Mat::Steel, steel, v(0.0, -1.68, -5.2), v(1.65, 0.05, 1.7));
-    b.join(fl1, w2, v(-1.1, -1.0, -6.4));
-    b.join(fl1, w3, v(1.1, -1.0, -4.0));
+    // screwed down to the rails in the middle, well clear of the collars at their ends
+    for (x, r) in [(-1.0f32, rails[0].0), (1.0, rails[1].0)] { b.join(fl1, r, v(x * 0.5, -1.0, -5.2)); }
     for (x, r) in [(-1.0f32, rails[0].1), (1.0, rails[1].1)] { for z in [-1.75f32, 1.75] {
-        let p = b.bx("Store board", Style::Deck, Bay::Press, Mat::Wood, timber, v(x * 1.3, -1.67, z), v(0.38, 0.05, 1.45));
-        b.join(p, r, v(x * 0.7, -1.4, z + 0.6));
-        b.join(p, r, v(x * 0.7, -1.4, z - 0.6));
+        let p = b.bx("Store board", Style::Deck, Bay::Press, Mat::Wood, timber, v(x * 1.14, -1.67, z), v(0.57, 0.05, 1.45));
+        // nailed down at the middle of the ship, away from the collars
+        let s = z.signum();
+        b.join(p, r, v(x * 0.7, -1.4, s * 0.7));
+        b.join(p, r, v(x * 0.7, -1.4, s * 1.55));
     } }
     // the deck between cabin and store, with a hatch forward
     let (x0, x1, z0, z1) = (0.75f32, 2.15f32, -2.5f32, -1.1f32);
@@ -373,11 +396,7 @@ pub fn build(mut b: Builder) -> Ship {
 
     // ---- the firing box and its line ----
     let py = hull(&st, -9.0).3 + hull(&st, -9.0).2;
-    let post = b.rod("Firing post", Style::Mast, Bay::Workshop, Mat::Steel, steel, v(0.0, py + 0.03, -9.0), v(0.0, py + 0.8, -9.0), 0.1, 0.1);
-    b.join(post, top(1), v(-0.8, py + 0.1, -9.0));
-    let fb = b.bx("Firing box", Style::Firer, Bay::Workshop, Mat::Paint, c(0xc3992f), v(0.0, py + 1.06, -9.0), v(0.3, 0.25, 0.2));
-    b.role(fb, Role::Firing);
-    b.join(fb, post, v(-0.8, py + 0.8, -9.0));
+    let fb = firing_box(&mut b, top(1), v(0.0, py, -9.0), Z);
     let roof = |z: f32| hull(&st, z).3 + hull(&st, z).2 + 0.1;
     let tx = 0.85f32;
     let t0 = line(&mut b, &[v(0.32, py + 1.0, -9.0), v(tx, roof(-8.8) + 0.1, -8.8), v(tx, roof(-7.1), -7.1)], top(1), v(tx + 0.7, roof(-8.0) + 0.2, -8.0));
@@ -420,24 +439,21 @@ pub fn build(mut b: Builder) -> Ship {
     let ty = 0.3f32;
     // the tail has a line and a box of its own: the bow box cannot drop the tail with somebody working on it
     let tz = zs[1];
-    let tpost = b.rod("Firing post", Style::Mast, Bay::Workshop, Mat::Steel, steel, v(0.0, ya + 0.15, tz), v(0.0, ya + 0.95, tz), 0.1, 0.1);
-    b.join(tpost, fr2[1], v(-0.8, ya + 0.2, tz));
-    let tb = b.bx("Firing box", Style::Firer, Bay::Workshop, Mat::Paint, c(0xc3992f), v(0.0, ya + 1.21, tz), v(0.3, 0.25, 0.2));
-    b.role(tb, Role::Firing);
-    b.join(tb, tpost, v(-0.8, ya + 0.95, tz));
-    let feed = line(&mut b, &[v(0.32, ya + 1.15, tz), v(1.5, ya + 0.2, tz - 0.3), v(1.5, ya + 0.2, 4.9), v(1.0, ya + 0.2, 4.5), v(1.0, -0.2, 4.4), v(1.0, -0.2, 3.86)], fr2[0], v(1.5, ya + 0.8, 5.8));
-    b.join_as(feed, tb, v(0.6, ya + 1.75, tz), Kind::Plug, Line::Firing);
+    let tb = firing_box(&mut b, fr2[1], v(0.0, ya + 0.15, tz), X);
+    let feed = line(&mut b, &[v(0.0, ya + 1.15, tz - 0.38), v(0.0, ya + 0.6, tz - 0.55), v(1.5, ya + 0.2, tz - 0.55), v(1.5, ya + 0.2, 4.9), v(1.0, ya + 0.2, 4.5), v(1.0, -0.2, 4.4), v(1.0, -0.2, 3.86)], fr2[0], v(1.5, ya + 0.8, 5.8));
+    b.join_as(feed, tb, v(0.0, ya + 1.75, tz - 0.6), Kind::Plug, Line::Firing);
     let cross = line(&mut b, &[v(-1.96, ty, 3.72), v(-1.4, ty, 3.72), v(-1.4, -0.2, 3.72), v(1.4, -0.2, 3.72), v(1.4, ty, 3.72), v(1.96, ty, 3.72)], stern, v(-0.3, 0.3, 3.9));
     b.join_as(cross, feed, v(1.0, 0.4, 4.0), Kind::Plug, Line::Firing);
     for x in [-1.0f32, 1.0] {
         let a = if x > 0.0 { tx + 0.08 } else { tx - 0.08 };
         let r = line(&mut b, &[v(a, ty + 0.1, 3.8), v(x * 1.17, ty + 0.05, 3.74)], stern, v(x * 1.05, ty + 0.4, 3.9));
         b.join_as(r, t2, v(tx, ty + 0.3, 4.5), Kind::Plug, Line::Firing);
+        // one drop on each side, past both bolts
+        let e = b.run("Firing line", Role::Plain, &[v(x * 1.96, yb2 + 0.22, 3.92), v(x * 1.96, ty, 3.84), v(x * 1.96, ya - 0.22, 3.92)], 0.05, c(0xd8a21c));
+        b.parts[e].style = Style::Wire; b.parts[e].mat = Mat::Rubber;
+        b.join_as(e, cross, v(x * 2.3, ty, 3.8), Kind::Plug, Line::Firing);
         for &(k, _, y) in tail_bolts.iter().filter(|t| t.1 == x) {
             let up = if y > ty { 1.0f32 } else { -1.0 };
-            let e = b.run("Firing line", Role::Plain, &[v(x * 1.96, ty + up * 0.08, 3.76), v(x * 1.96, y - up * 0.22, 3.92)], 0.05, c(0xd8a21c));
-            b.parts[e].style = Style::Wire; b.parts[e].mat = Mat::Rubber;
-            b.join_as(e, cross, v(x * 1.96, ty + up * 0.05, 4.4), Kind::Plug, Line::Firing);
             b.join(e, b.parts[k].param[1] as usize, v(x * 1.96, y - up * 0.3, 4.3));
             lead(&mut b, k, e, v(x * 1.7, y - up * 0.2, 4.4));
         }
@@ -459,6 +475,17 @@ pub fn build(mut b: Builder) -> Ship {
     b.join_as(il, sl, v(-0.7, by + 0.35, 1.5), Kind::Plug, Line::Firing);
     b.join(il, belly, v(-0.9, by + 0.5, 1.2));
     for (k, z) in shots.iter().zip([0.9f32, 1.7, 2.5]) { lead(&mut b, *k, il, v(-0.35, -0.4, z)); }
+    // the keel has a box of its own, standing on the keel tie in the shot store: nothing cut off the hull can take it away
+    let kb = firing_box(&mut b, tie, v(0.0, -1.73, -0.7), X);
+    let yk = -2.065f32;
+    let k1 = line(&mut b, &[v(0.72, yk, 2.93), v(-0.6, yk, 2.93), v(-0.6, yk, -3.26), v(0.72, yk, -2.93)], tie, v(-0.5, -1.9, -0.4));
+    let kf = line(&mut b, &[v(0.0, -0.72, -1.07), v(0.0, -1.3, -1.2), v(-0.35, -1.7, -1.2), v(-0.35, yk, -1.2), v(-0.49, yk, -1.2)], k1, v(-0.6, -1.7, -1.7));
+    b.join_as(kf, kb, v(0.0, -0.1, -1.4), Kind::Plug, Line::Firing);
+    let q = b.joints.iter().rposition(|j| j.a == kf && j.b == k1).unwrap();
+    b.joints[q].kind = Kind::Plug; b.joints[q].line = Line::Firing;
+    let k0 = line(&mut b, &[v(0.72, yk, -3.87), v(-0.6, yk, -3.54), v(-0.6, yk, -6.53), v(0.72, yk, -6.53)], rails[0].0, v(-0.8, -1.7, -5.2));
+    b.join_as(k0, k1, v(-0.52, -1.5, -3.4), Kind::Plug, Line::Firing);
+    for &(k, x) in &keel { let p = b.parts[k].pos; let run = if p.z < -3.4 { k0 } else { k1 }; lead(&mut b, k, run, v(x * 0.45, -1.8, p.z)); }
 
     // ---- power ----
     let wt = c(0x1c1d20);
@@ -467,7 +494,7 @@ pub fn build(mut b: Builder) -> Ship {
     b.join(bat, fl1, v(-0.2, -1.4, -5.5));
     let brk = b.bx("Breaker", Style::Breaker, Bay::Workshop, Mat::Paint, c(0xc3992f), v(-1.42, -1.02, -4.3), v(0.18, 0.6, 0.42));
     b.role(brk, Role::Breaker);
-    b.join(brk, fl1, v(-0.2, -1.4, -4.4));
+    b.join(brk, fl1, v(-1.42, -1.4, -5.3));
     b.join_as(brk, bat, v(-1.35, 0.1, -4.75), Kind::Plug, Line::Power);
     let p0 = b.run("Power run", Role::Wire, &[v(-1.5, -0.36, -4.3), v(-1.9, 1.9, -4.3), v(-1.9, 2.0, -3.52)], 0.07, wt);
     b.join_as(p0, brk, v(-1.5, 0.2, -4.3), Kind::Plug, Line::Power);
@@ -496,7 +523,7 @@ pub fn build(mut b: Builder) -> Ship {
     let scr = b.bx("Air scrubber", Style::Pump, Bay::Workshop, Mat::Paint, slate, v(1.0, -1.05, -5.7), v(0.42, 0.56, 0.7));
     b.join(scr, fl1, v(0.2, -1.4, -5.6));
     let stove = b.bx("Stove", Style::Locker, Bay::Workshop, Mat::Steel, steel, v(1.2, -1.13, -4.45), v(0.4, 0.5, 0.35));
-    b.join(stove, fl1, v(0.4, -1.4, -4.4));
+    b.join(stove, fl1, v(1.2, -1.4, -5.3));
     let wat = b.rod("Water tank", Style::Tank, Bay::Workshop, Mat::Steel, steel, v(1.2, 2.18, -6.5), v(1.2, 2.18, -3.8), 0.4, 0.4);
     b.join(wat, top(2), v(0.4, 2.6, -5.2));
     let bench = b.bx("Drill rack", Style::Crate, Bay::Workshop, Mat::Paint, dark, v(0.36, 2.2, -5.2), v(0.3, 0.38, 1.2));
@@ -547,5 +574,7 @@ pub fn build(mut b: Builder) -> Ship {
     let (lo, hi) = l(&b, plant); b.lamp(w3, v(0.0, 2.3, -3.7), v(0.0, -0.8, -0.6), warm, lo, hi);
     let (lo, hi) = l(&b, cabin); b.lamp(f4, v(0.0, 2.7, 0.0), v(0.0, -1.0, 0.1), warm, lo, hi);
     let (lo, hi) = l(&b, store); b.lamp(dk1, v(0.0, 0.5, 0.6), v(0.0, -1.0, 0.25), red_l, lo, hi); b.lamp(dk0, v(-0.8, 0.5, -1.9), v(0.0, -1.0, 0.0), red_l, lo, hi);
+    // pay for what the ship was built to carry and hear with, not for its cable
+    for p in &mut b.parts { p.value *= match p.name { "Survey shot" => 3.0, "Range head" => 2.5, "Listening foot" => 1.5, "Ground ear" => 1.5, "Core rack" => 0.7, "Firing line" => 0.15, _ => 1.0 }; }
     b.finish(5, v(13.0, 7.5, -20.0))
 }
