@@ -1,7 +1,7 @@
 // Models that only the Grave Courtesy has: machined armour, empty gun drums, brass serial plates.
 // `own` is asked first for every part of that ship; whatever it does not know is drawn like on any other ship.
 import { M, F, mix, vadd, vsub, vmul, unit, len, cross, qrot, qmul, qaxis, qlook, rng } from './geo.js';
-export const COURTESY = 5;
+export const COURTESY = 6;
 const srgb = h => [16, 8, 0].map(s => ((h >> s & 255) / 255) ** 2.2);
 const K = { sage: srgb(0xaab39d), deep: srgb(0x8d977f), steel: srgb(0x9aa0a6), bright: srgb(0xc3c7c8), dark: srgb(0x33373a), black: srgb(0x17191b), brass: srgb(0xb8913c), lead: srgb(0x8a3a26), white: srgb(0xe6e2d3), edge: srgb(0xa8391f), wood: srgb(0x7a5230), rubber: srgb(0x202224), egg: srgb(0xa9c0bd), glow: srgb(0xe8b25a) };
 const X = [1, 0, 0], Y = [0, 1, 0], Z = [0, 0, 1], NZ = [0, 0, -1];

@@ -1,6 +1,6 @@
 # Grave Courtesy
 
-Status: on paper, reviews 1 and 2 done. This file is kept current so another worker can pick it up. Branch `claude/upbeat-hypatia-7yskhp`, cut from `claude/beautiful-rubin-hh42kg` at `4a85e67`.
+Status: playable by the scripted player; pictures and reviews 3 to 7 to come. This file is kept current so another worker can pick it up. Branch `claude/upbeat-hypatia-7yskhp`, cut from `claude/beautiful-rubin-hh42kg` at `4a85e67`.
 
 ## The ship in one paragraph
 A patrol frigate, sixty years old, sold for scrap with its guns taken out. Two narrow armoured hulls lie one above the other with an open slot between them. The guns stood in the slot on two drums, so each could turn to either side with a hull over it and under it. The drums are still there, empty, and daylight shows through them. Each hull has its own engine and its own control room, so one could be lost and the other would come home.
@@ -46,7 +46,7 @@ No room holds air: the ship was opened up to get the guns out. Decks sit 0.9 m b
 | Outside | Where |
 |---|---|
 | Gun drums | z = ±4.8, radius 1.1, between the drum frames of the two hulls. Two curved walls fore and aft, open to both sides, a gun ring at the top and the bottom |
-| Ties | one on each side of each drum at x = ±1.45, frame to frame, 2.9 m long. They pull the hulls together on the drum and bar its way out |
+| Ties | one on each side of each drum at x = ±1.3, frame to frame, 2.9 m long. They pull the hulls together on the drum and bar its way out |
 | Hatches | in the slot at z = 0: floor of the crew cabin, roof of the shell store. Each is a heavy machined frame with a plate that slides aft |
 | Armour slabs | 0.24 thick, 0.16 off the hull, folded over the sharp edge, held by a stud at each end on the sharp edge. Nine on the sides, four on the bow. Studs are 3 m from any charge |
 | No slab | over the two engine room holes, and over the **blow-off panel** on the left of the shell store |
@@ -94,10 +94,18 @@ Web search, 27 December 2026. No result is a promise that a name is unused.
 - Passed over: Iron Courtesy (no match found, but sister branches have an Iron Laundry and a Borrowed Iron), Empty Scabbard (no crew would name a working ship that), Second Warning (reads as an alert in the menu). Companies: Marrable (one letter from a real arms firm), Tarrow (one letter from a real shipbuilder), Halvane (no match found).
 
 ## Lead agent
-Slate Cricket, `claude/friendly-thompson-c55xmb`. On paper when last looked at. Nothing merged yet.
+Slate Cricket, `claude/friendly-thompson-c55xmb`. Merged at `df940ca`: its rule (`src/charges.rs`) is used as it is. This ship comes after it in the list, at index 6. Every charge here is the kind that can be drawn. Only the wording changes with the part's name ("charge" here, "shot" there).
 
 ## Shared lines touched
-None yet.
+| File | What |
+|---|---|
+| `src/ships/mod.rs` | `mod`, `COUNT`, one entry each in `PAR`, `SHIPS`, `JOBS`, two names in `LOADED`, one arm in `build` |
+| `src/sim.rs` | array sizes by `COUNT`, one entry in `OPENS`, a second yard arm for a ship with a part called "Clamp lug" |
+| `src/systems.rs` | drum ties kick at 5 m/s; a sliding door's seams move the right way when the door is turned |
+| `src/lib.rs` | save text for ships after the fifth, three numbers each: best salvage, work orders, best score. A ship added later opens for anyone who had already earned it |
+| `src/charges.rs` | `word`: "charge" in place of "shot" on other ships |
+| `web/src/models.js`, `parts.js`, `main.js` | hooks for `courtesy.js`, part lines, stencils, one accent, menu loop without a fixed count |
+| `tests/`, `examples/`, `tools/` | loops by `COUNT`; the scripted player can draw and carry charges; `shot.mjs` opens every ship |
 
 ## Review log
 | Round | Found | Done | Rejected |

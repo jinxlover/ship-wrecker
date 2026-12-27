@@ -306,12 +306,31 @@ pub fn build(mut b: Builder) -> Ship {
     let inn = -b.parts[bl].rot.rot(Y);
     let inn = if inn.x < 0.0 { -inn } else { inn };
     at.push((bl, b.parts[bl].pos + inn * 0.22 + Z * 0.9, inn));
+    let posts1 = posts[1];
     for (k, p, n) in at {
         let tie = b.parts[k].name == "Drum tie";
         let q = if tie { Q::frame(Y, X) } else { QI };
         let ch = b.part("Release charge", Style::Pod, Bay::Vault, Mat::Paint, edge, vec![Prim::new(Form::Cone(0.13, 0.13), v(0.13, 0.13, 0.2))], p, q);
+        b.role(ch, Role::Charge);
+        b.parts[ch].on = true;
+        b.parts[ch].param = [1.0, 0.0, 0.0, 0.0];
         let side = if tie { Z } else { X.off(n).norm() };
         b.join_as(ch, k, p + side * 0.8 + n * 0.3, Kind::Plug, Line::None);
+        // its cable, cut off where the firing box was, and the lead that joins the two
+        let (pts, clip, hint) = if tie {
+            let (x, s) = (p.x - n.x * 0.235, p.y.signum());
+            ([v(x, p.y - s * 0.1, p.z - 0.17), v(x, s * 1.34, p.z - 0.17)], all_fr[if s > 0.0 { 0 } else { 1 }][if p.z < 0.0 { 2 } else { 5 }], v(x, s * 1.5, p.z - 0.8))
+        } else if n.y > 0.9 {
+            ([v(0.0, top + 0.07, 0.3), v(0.0, top + 0.07, 2.2)], posts1, v(0.5, top + 0.4, 2.2))
+        } else {
+            let e = p - n * 0.13;
+            ([e + Z * 0.3, v(e.x, e.y, 2.24)], all_fr[1][4], e + v(0.5, 0.2, 1.2))
+        };
+        let run = b.run("Charge cable", Role::Plain, &pts, 0.05, ink);
+        b.parts[run].style = Style::Wire;
+        b.parts[run].mat = Mat::Rubber;
+        b.join(run, clip, hint);
+        b.join_as(ch, run, if tie { p - Z * 0.8 } else { p + Z * 0.6 + n * 0.5 }, Kind::Plug, Line::Firing);
     }
 
     // ---- lights ----
@@ -330,4 +349,4 @@ pub fn build(mut b: Builder) -> Ship {
     b.finish(WHICH, v(21.0, 2.5, 13.0))
 }
 /// Its place in the list.
-pub const WHICH: usize = 5;
+pub const WHICH: usize = 6;

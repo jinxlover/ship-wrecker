@@ -51,6 +51,8 @@ use ship_wrecker::{math::*, ships::*, sim::*};
 fn every_seam_can_be_cut(s: usize) {
     {
         let mut g = fresh(s, s.min(4) as u8);
+        // charges have tests of their own, in tests/charges.rs
+        for p in &mut g.parts { if p.role == Role::Charge { p.content = 0.0; } }
         make_safe(&mut g);
         let (n, mut secs) = (g.joints.len(), 0.0);
         loop {
@@ -78,4 +80,5 @@ fn every_seam_can_be_cut(s: usize) {
 #[test] fn seams_of_the_tin_orchard() { every_seam_can_be_cut(2) }
 #[test] fn seams_of_the_quiet_thunder() { every_seam_can_be_cut(3) }
 #[test] fn seams_of_the_winter_assembly() { every_seam_can_be_cut(4) }
-#[test] fn seams_of_the_grave_courtesy() { every_seam_can_be_cut(5) }
+#[test] fn seams_of_the_slate_cricket() { every_seam_can_be_cut(5) }
+#[test] fn seams_of_the_grave_courtesy() { every_seam_can_be_cut(6) }

@@ -1,4 +1,5 @@
 //! Ship Wrecker: everything the browser page calls.
+pub mod charges;
 pub mod light;
 pub mod math;
 pub mod render;
@@ -28,17 +29,18 @@ fn with<R>(f: impl FnOnce(&mut App) -> R) -> R { APP.with(|a| f(a.borrow_mut().a
     with(|a| { let s = String::from_utf8_lossy(&a.inbuf[..n.min(256)]).to_string(); apply_ext(&mut a.g, &s); })
 }
 /// Later additions, under their own key: version, shifts, marks earned, five work order marks, hints seen, five best scores, which ships are open.
+/// Ships after the fifth add three numbers each at the end: best salvage, work orders, best score.
 pub fn apply_ext(g: &mut Game, s: &str) {
     let n: Vec<u32> = s.split(',').filter_map(|x| x.trim().parse().ok()).collect();
     if n.len() < 9 || n[0] < 1 { return; }
-    g.save.ext = Ext { shifts: n[1], earned: n[2], orders: std::array::from_fn(|i| if i < 5 { (n[3 + i] & 7) as u8 } else { later(&n, i, 0).min(7) as u8 }), taught: (n[8] & 255) as u8, score: std::array::from_fn(|i| if i < 5 { n.get(9 + i).copied().unwrap_or(0).min(1000) as u16 } else { later(&n, i, 1).min(1000) as u16 }), open: n.get(14).map_or(g.save.ext.open, |&o| (o & ((1 << ships::COUNT) - 1)) as u8) };
+    g.save.ext = Ext { shifts: n[1], earned: n[2], orders: std::array::from_fn(|i| if i < 5 { (n[3 + i] & 7) as u8 } else { later(&n, i, 1).min(7) as u8 }), taught: (n[8] & 255) as u8, score: std::array::from_fn(|i| if i < 5 { n.get(9 + i).copied().unwrap_or(0).min(1000) as u16 } else { later(&n, i, 2).min(1000) as u16 }), open: n.get(14).map_or(g.save.ext.open, |&o| (o & ((1 << ships::COUNT) - 1)) as u8) };
     // a ship added later opens at once for anyone who had already earned it
     for i in 5..ships::COUNT { if g.save.ext.score[i - 1] as u32 >= OPENS[i - 1] { g.save.ext.open |= 1 << i; } }
-    for i in 5..ships::COUNT { g.save.best[i] = later(&n, i, 2).min(100) as u8; }
+    for i in 5..ships::COUNT { g.save.best[i] = later(&n, i, 0).min(100) as u8; }
 }
-/// Ships after the first five keep their marks at the end: work orders, best score, best salvage for each.
+/// Ships after the first five keep their marks at the end: best salvage, work orders, best score for each.
 fn later(n: &[u32], ship: usize, k: usize) -> u32 { n.get(15 + (ship - 5) * 3 + k).copied().unwrap_or(0) }
-pub fn save_ext(g: &Game) -> String { let e = &g.save.ext; let mut s = format!("1,{},{},{},{},{},{},{},{}", e.shifts, e.earned, e.orders[0], e.orders[1], e.orders[2], e.orders[3], e.orders[4], e.taught); for x in &e.score[..5] { let _ = write!(s, ",{x}"); } let _ = write!(s, ",{}", e.open); for i in 5..ships::COUNT { let _ = write!(s, ",{},{},{}", e.orders[i], e.score[i], g.save.best[i]); } s }
+pub fn save_ext(g: &Game) -> String { let e = &g.save.ext; let mut s = format!("1,{},{},{},{},{},{},{},{}", e.shifts, e.earned, e.orders[0], e.orders[1], e.orders[2], e.orders[3], e.orders[4], e.taught); for x in &e.score[..5] { let _ = write!(s, ",{x}"); } let _ = write!(s, ",{}", e.open); for i in 5..ships::COUNT { let _ = write!(s, ",{},{},{}", g.save.best[i], e.orders[i], e.score[i]); } s }
 pub fn save_text(g: &Game) -> String { let mut s = g.save.money.to_string(); for x in g.save.up.iter().chain(&g.save.best[..5]) { let _ = write!(s, ",{x}"); } s }
 /// Save format: money, six upgrade levels, five best salvage percentages, comma separated. Never changed, so old and new builds share it.
 pub fn apply_save(g: &mut Game, s: &str) {
@@ -153,6 +155,8 @@ fn state(g: &mut Game, s: &mut String) {
     s.push_str(",\"rooms\":[");
     for (i, r) in g.rooms.iter().enumerate() { let _ = write!(s, "{}[{:?},{:.3},{:.1},{}]", if i > 0 { "," } else { "" }, r.name, r.p, r.vol(), g.venting[i]); }
     s.push(']');
+    let (on, left, sees) = g.charge_state();
+    if left > 0 || g.horn > 0.0 { let _ = write!(s, ",\"charges\":[{on},{left}],\"horn\":{:.1},\"open_to\":{sees}", g.horn); }
     if let Some(p) = g.procedure() { let _ = write!(s, ",\"steps\":{p:?}"); }
     s.push_str(",\"jobs\":[");
     for (i, j) in ships::JOBS[g.which].iter().enumerate() { let _ = write!(s, "{}[{:?},{},{},{}]", if i > 0 { "," } else { "" }, j.text, g.jobs[i], j.need, j.pay); }
@@ -173,7 +177,7 @@ fn state(g: &mut Game, s: &mut String) {
         match g.aim.hit {
             Hit::Joint(k) if g.aim.t < 30.0 => {
                 let j = &g.joints[k];
-                                let line = match j.line { ships::Line::None => 0, ships::Line::Fuel => if [j.a, j.b].iter().any(|&i| g.volatile(i)) { 2 } else { 1 }, ships::Line::Power => if g.powered(j.a) && g.powered(j.b) { 4 } else { 3 }, ships::Line::Coolant => 5 };
+                                let line = match j.line { ships::Line::None => 0, ships::Line::Fuel => if [j.a, j.b].iter().any(|&i| g.volatile(i)) { 2 } else { 1 }, ships::Line::Power => if g.powered(j.a) && g.powered(j.b) { 4 } else { 3 }, ships::Line::Coolant => 5, ships::Line::Firing => 6 };
                 let coil = [j.a, j.b].iter().any(|&i| g.parts[i].role == ships::Role::Coil && g.charge(i) > 0.05);
                 let mut kpa = -1.0f32;
                 if j.seal { for i in [j.a, j.b] { let r = g.parts[i].rooms[0]; if r != ships::NOROOM { kpa = kpa.max(g.rooms[r as usize].p * systems::KPA); } } }
@@ -196,6 +200,7 @@ fn state(g: &mut Game, s: &mut String) {
         vec3(s, "aimN", g.aim.n);
         // anything on the blade's line that would bite back
         let risk = g.marked.iter().filter(|&&k| g.joints[k].alive).map(|&k| { let j = &g.joints[k]; let coil = g.charge(j.a).max(g.charge(j.b)) > 0.05; match j.line { ships::Line::Power if g.powered(j.a) && g.powered(j.b) => 2, _ if coil => 3, ships::Line::Fuel if g.volatile(j.a) || g.volatile(j.b) => 1, _ => 0 } }).max().unwrap_or(0);
+        let risk = match g.hot_charge { Some(i) => if g.parts[i].open > 0.5 { 5 } else { 4 }, None => risk };
         let kpa = g.marked.iter().filter(|&&k| g.joints[k].alive && g.joints[k].seal).flat_map(|&k| [g.joints[k].a, g.joints[k].b]).filter_map(|i| g.rooms.get(g.parts[i].rooms[0] as usize)).map(|r| r.p * systems::KPA).fold(0.0f32, f32::max);
         let _ = write!(s, ",\"blade\":{{\"half\":{:.2},\"turned\":{},\"seams\":{},\"risk\":{risk},\"kpa\":{kpa:.0},\"load\":{:.2}}}", g.blade(), g.turned, g.marked.len(), 1.0 - g.reload / sim::RELOAD[sv.up[0] as usize]);
         let _ = write!(s, ",\"shot\":{}", g.shot.n);

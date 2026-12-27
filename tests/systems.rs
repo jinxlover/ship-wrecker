@@ -226,9 +226,18 @@ fn latches(g: &Game) -> Vec<usize> { (0..g.joints.len()).filter(|&k| g.joints[k]
     assert_eq!(save_text(&g), "9999999,4,4,4,4,4,4,100,100,0,0,0");
     let e = "1,7,12000,1,3,7,0,2,5,900,0,1000,0,12,3";
     apply_ext(&mut g, e);
-    assert_eq!(save_ext(&g), e);
+    // the first fifteen numbers stay where they were, so an older build still reads them; ships added later follow
+    let now = format!("{e},0,0,0,0,0,0");
+    assert_eq!(save_ext(&g), now);
     apply_ext(&mut g, "nonsense");
-    assert_eq!(save_ext(&g), e);
+    assert_eq!(save_ext(&g), now);
+    // every ship's marks come back, whichever ship they belong to
+    let all = "1,9,50000,1,2,3,4,5,6,700,710,720,730,740,127,81,5,750,82,6,760";
+    apply_ext(&mut g, all);
+    assert_eq!(save_ext(&g), all);
+    assert_eq!((&g.save.best[5..], &g.save.ext.orders[5..], &g.save.ext.score[5..]), (&[81u8, 82][..], &[5u8, 6][..], &[750u16, 760][..]));
+    // someone who had already earned a ship that was added later finds it open, and nobody else does
+    for (score, opens) in [(699, false), (700, true)] { let mut g = Game::new(); apply_ext(&mut g, &format!("1,7,12000,1,3,7,0,2,5,900,0,1000,0,{score},31")); assert_eq!((g.unlocked(5), g.unlocked(6)), (opens, false)); }
 }
 #[test] fn ships_unlock_upgrades_cost_and_failure_costs() {
     let mut g = Game::new();

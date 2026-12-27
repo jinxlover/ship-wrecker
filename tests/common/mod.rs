@@ -2,7 +2,7 @@
 //! Helpers shared by the native tests.
 use ship_wrecker::{math::*, ships::*, sim::*};
 
-pub fn fresh(s: usize, lv: u8) -> Game { let mut g = Game::new(); g.save.ext.open = 255; g.save.up = [lv; 6]; g.start(s); g }
+pub fn fresh(s: usize, lv: u8) -> Game { let mut g = Game::new(); g.save.ext.open = ((1u32 << COUNT) - 2) as u8; g.save.up = [lv; 6]; g.start(s); g }
 pub fn aim_at(g: &mut Game, p: V3) {
     // turn the shortest way from where the player is already facing
     let d = (p - g.eye).norm();
