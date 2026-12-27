@@ -22,6 +22,8 @@ const SEAM_HOLE: f32 = 0.05;
 pub const DRAIN: f32 = 14.0;
 pub const KPA: f32 = 101.0;
 
+/// How far a coil throws an arc.
+pub fn arc_reach(p: &Part) -> f32 { 3.0 + p.radius * 0.6 }
 impl Game {
     /// Work out which parts have power and which have fuel behind them.
     pub fn nets(&mut self) {
@@ -91,10 +93,11 @@ impl Game {
             if (self.eye - at).len() < 7.0 {
                 // one shot can part several live seams, but it is one shock
                 if self.shocked <= 0.0 { self.shocked = 0.4; self.hit(26.0, "A live cable shocked you and the suit failed. Open the breaker before you cut power."); }
-                self.say("Shock! That run was still live. Open the breaker first.", 2);
+                self.say(if self.loose_cage() { "Shock! That run is live. Pin the cages, then open the breaker, then cut it." } else { "Shock! That run was still live. Open the breaker first." }, 2);
             } else { self.say("That run was live. The cut end is arcing.", 2); }
             if line == Line::Power { for i in [a, b] { if self.parts[i].alive && self.powered(i) { let l = self.local(i, at); self.arcs.push(Arc { part: i, at: l }); } } }
         }
+        self.flood(k, at);
         if let Some(c) = was.cold { self.cold_cut(at, c); }
         if !was.fuel.is_empty() {
             self.slip("Cut a full fuel line", 20);
@@ -148,7 +151,7 @@ impl Game {
     /// A racing frame is tight all through: a big piece of it stays under load until it is taken apart. On the older ships a big piece goes slack.
     pub fn tight(&self) -> bool { self.which == LINNET }
     /// Which way a loaded part springs: away from the ship's middle line, or from the middle of the loose piece it leaves.
-    fn way(&self, i: usize, from: Option<V3>) -> V3 { let at = self.ppos(i); from.map_or(v(at.x, at.y, 0.0), |c| at - c).norm() }
+    fn way(&self, i: usize, from: Option<V3>) -> V3 { let at = self.ppos(i); from.map_or(if self.upright { v(at.x, 0.0, at.z) } else { v(at.x, at.y, 0.0) }, |c| at - c).norm() }
     /// True if a loaded part would hit the player on its way out.
     fn in_path(&self, i: usize, from: Option<V3>) -> bool {
         let (d, out) = (self.eye - self.ppos(i), self.way(i, from));
@@ -480,7 +483,7 @@ impl Game {
             if t > 2.4 && t < 2.4 + DT * 1.5 { self.emit("charge", p, 1.0); }
             if t > 3.6 && t < 3.6 + DT * 1.5 { self.emit("arc", p, 1.0); }
             // a coil inside a room strikes only what is in that room with it: its walls are earthed
-            if t > 3.6 && (p - self.eye).len() < 3.0 + self.parts[i].radius * 0.6 && self.room_at(p).is_none_or(|r| self.room_at(self.eye) == Some(r)) { near = true; }
+            if t > 3.6 && (p - self.eye).len() < arc_reach(&self.parts[i]) && self.room_at(p).is_none_or(|r| self.room_at(self.eye) == Some(r)) { near = true; }
         }
         if was > 0.0 && now <= 0.0 { self.say("Coils drained. Safe to cut.", 3); let p = self.eye; self.emit("done", p, 1.0); }
         self.arcs.retain(|a| self.parts[a.part].alive && self.live.get(a.part).copied().unwrap_or(false));
@@ -540,11 +543,13 @@ impl Game {
             Role::FuelValve => if p.on { format!("Close the {}", p.name.to_lowercase()) } else { format!("Open the {}", p.name.to_lowercase()) },
             Role::Purge if (!self.loose(i) || self.port_reaches_fuel(i)) && self.purge <= 0.0 && self.parts.iter().any(|q| q.alive && q.role == Role::FuelLine && q.content > 0.05) => if self.fed[i] { "Purge, once every red valve is shut".into() } else { "Purge the fuel lines".into() },
             // its cable is the same piece on one ship: only the box has the switch
-            Role::Breaker if (self.aim.p - self.ppos(i)).len() < 1.2 => if p.on { "Open the breaker".into() } else { "Close the breaker".into() },
+            Role::Breaker if (self.aim.p - self.ppos(i)).len() < 1.2 => format!("{} the {}", if p.on { "Open" } else { "Close" }, if self.melts.is_empty() { "breaker".into() } else { p.name.to_lowercase() }),
             Role::Feed => if p.on { "Shut the ember feed".into() } else { "Open the ember feed".into() },
             Role::Coolant if self.coolant <= 0.0 && !self.core_loose => "Run the coolant pump".into(),
             Role::Charge => return self.charge_use(i).map(|t| (i, t.into())),
             Role::Ember if self.core_loose && self.quench <= 0.0 => "Cool the ember".into(),
+            Role::Stop | Role::Pin | Role::Bottle => self.machine_use(i)?,
+            Role::Brake | Role::Lock => self.spin_use(i)?,
             Role::TankValve | Role::ColdValve | Role::ColdVent => return self.cold_use(i).map(|t| (i, t)),
             _ => return None,
         };
@@ -575,11 +580,16 @@ impl Game {
                 if self.fed[i] { self.say("A tank still feeds this line. Close every red valve on a tank first.", 2); self.emit("deny", at, 1.0); }
                 else { self.purge = 2.8; self.emit("vent", at, 1.0); self.say("Purging the lines.", 0); }
             }
+            Role::Stop | Role::Pin | Role::Bottle => self.machine_press(i),
+            Role::Brake | Role::Lock => self.spin_press(i),
             Role::Breaker => {
+                let hot = |g: &Game| (0..g.melts.len()).filter(|&k| g.melts[k].kind == crate::melt::Hold::Vessel && g.melts[k].liquid() > 0.0 && g.heated(k)).count();
+                let was = hot(self);
                 self.parts[i].on = !on;
                 self.nets();
+                let cools = hot(self) < was;
                 self.emit("breaker", at, 1.0);
-                self.say(if on { if self.parts.iter().any(|p| p.alive && p.role == Role::Coil && p.content > 0.0) { "Supply off. The coils still hold charge. Wait for them to drain." } else { "Breaker open. That circuit is dead." } } else { "Breaker closed. That circuit is live." }, if on { 3 } else { 1 });
+                self.say(if on { if self.loose_cage() { "Breaker open, but the cages are not pinned and the brakes need power. Close it again." } else if self.parts.iter().any(|p| p.alive && p.role == Role::Coil && p.content > 0.0) { "Supply off. The coils still hold charge. Wait for them to drain." } else if cools { "Breaker open. The metal it kept hot is now setting." } else { "Breaker open. That circuit is dead." } } else { "Breaker closed. That circuit is live." }, if on && self.loose_cage() { 2 } else if on { 3 } else { 1 });
             }
             Role::Feed => {
                 self.parts[i].on = !on;
@@ -617,6 +627,9 @@ impl Game {
         self.electric();
         self.ember();
         self.charges();
+        self.machine_controls();
+        self.spin();
+        self.metal();
         self.cold();
         self.rays();
         self.pairs();

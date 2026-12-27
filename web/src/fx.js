@@ -24,6 +24,18 @@ export class Fx {
     else if ((name === 'clank' || name === 'spring') && m > 14) this.sparks(p, to, Math.min(26, m / 4 | 0), 3 + Math.min(4, m / 40), 1.8, .8);
     else if (name === 'bump' && m > 3.5) this.sparks(p, to, m * 1.5 | 0, 2, 1.8, .7);
     else if (name === 'slam') { this.flash = Math.max(this.flash, .1); this.sparks(p, to, 60, 7, 6, 1.4); this.drops(p, to, 10, 2); this.glow(p, 2.2, [7, 4, 2], .35); this.rings.push({ p, t: 0, life: .4, r: 4.5, col: [1.4, 1.1, .7] }) }
+    else if (name === 'hiss') this.gas(p, to, 9, 2.5, .25, .14);
+    else if (name === 'throw') { this.shock = Math.max(this.shock, 2.5 * m); this.sparks(p, to, 40 * m + 8 | 0, 8, 3, 1.2); this.drops(p, to, 10 * m | 0, 3); this.glow(p, 2, [6, 3, 1], .3) }
+    else if (name === 'brake_on') this.glow(p, .8, [3, 1.6, .5], .35);
+    else if (name === 'burnout') { this.smoke(p, [0, 0, 0], 14, .35, .06, 3, .45); this.sparks(p, to, 34, 5, 2.4); this.glow(p, 1.8, [9, 4, 1], .5) }
+    else if (name === 'lock_pin') { this.sparks(p, to, 8, 2, 1.6); this.glow(p, .9, [.5, 2.4, 1.5], .5) }
+    else if (name === 'pierce') { this.sparks(p, to, 40 * m | 0, 7, 2, 1.3); this.drops(p, to, 14 * m | 0, 3); this.glow(p, 1.6 * m, [14, 6, 1.4], .5) }
+    else if (name === 'spatter') { this.sparks(p, to, 14, 5, 3.4, 1.3); this.drops(p, to, 12, 4) }
+    else if (name === 'sizzle') { this.sparks(p, to, 26, 5, 3); this.smoke(p, to, 7, .5, .12, 1.8, .4) }
+    else if (name === 'plug') { this.drops(p, to, 6, 1); this.glow(p, .6, [6, 2, .4], .8) }
+    else if (name === 'set') this.glow(p, 1.4, [1.6, .5, .1], .9)
+    else if (name === 'mach_slam') { this.sparks(p, to, 10, 3, 1.4, .7); for (let i = 0; i < 9; i++) this.smoke(vadd(p, vmul(rdir(), .5)), vmul(rdir(), .8), 1, .22, .2, 1.4, .25) }
+    else if (name === 'tear') { this.sparks(p, to, 30, 6, 3); this.gas(p, to, 20, 6, .3, .2) }
     else if (name === 'grip') this.sparks(p, to, Math.min(16, m / 3 | 0), 2.5, 2, .8);
     else if (name === 'slide') this.sparks(p, to, 12, 3, 1.2, .7);
     else if (name === 'seat') { this.sparks(p, to, 14, 2.5, 3, .8); this.rings.push({ p, t: 0, life: .7, r: 3, col: [.3, 1.3, .8] }) }
@@ -65,6 +77,7 @@ export class Fx {
       const hot = [30 * f * f, 11 * f * f * f, 3 * f ** 5]; for (let i = 1; i < q.pts.length; i++) if (len(vsub(q.pts[i], q.pts[i - 1])) < .35) e.card(2, q.pts[i - 1], .035, q.pts[i], .035, hot); if (q.pts.length) L.push({ p: vsub(q.pts[q.pts.length >> 1], vmul(cam.fwd, .3)), r: 7, c: vmul([26, 13, 5], f * f * fl), pri: 40 }); return true });
     if (playing && s.grab) { const a = yard.wrist, b = s.grab; e.card(2, a, .02, b, .02, [.5, 1.5, 2.6]); e.card(3, b, .28, b, .28, [.5, 1.6, 2.8]); for (let i = 0; i < 3; i++) { const u = (t * 1.7 + i / 3) % 1, p = vadd(vmul(b, 1 - u), vmul(a, u)); e.card(3, p, .06, p, .06, [1.2, 3, 5]) } }
     if (playing && s.from) { this.cable(yard.wrist, s.from, [.10, .11, .12], .012, .03, t); e.card(3, s.from, .2, s.from, .2, [2, 1.3, .3]) }
+    for (const d of s.dials || []) this.cable(d.slice(0, 3), d.slice(3, 6), d[6] ? [.9, .85, .7] : [.75, .05, .03], .011, 0);
     for (const l of s.lines || []) { const a = l.slice(0, 3), b = l.slice(3, 6); this.cable(a, b, [.085, .09, .10], .022, l[6] ? .12 : .008, t, l.slice(7)); for (let i = 0; i < 4; i++) { const u = (t * .45 + i / 4) % 1, p = vadd(vadd(vmul(a, 1 - u), vmul(b, u)), vmul(l.slice(7), bow(u))); e.card(3, p, .10, p, .10, l[6] ? [3, 1, .3] : [2.1, 1.4, .4]) } e.card(3, a, .22, a, .22, [2.4, 1.5, .35]) }
     if (playing) for (const m of s.mags || []) this.field(m, eye, t);
     if (playing && s.aim && s.aim.to && s.aimAt && s.aimAt[3] < 24) this.pull(s.aimAt.slice(0, 3), s.aim.pole, s.aim.hard, t);
@@ -72,6 +85,26 @@ export class Fx {
     if (!s.menu) for (const [i, l] of (s.gas || []).entries()) { const f = l[3], d = l.slice(4, 7); this.gas(l, d, this.every('gs' + i, 26 * f + 8, dt), 4 + 6 * f, .10 + .20 * f, .13 + .12 * f) }
     // collars weep before a pipe lets go: a wisp past half way, a jet near the end
     if (!s.menu) for (const [i, l] of (s.weep || []).entries()) { const f = l[3], d = unit([Math.sin(i * 2.4) * .5, 1, Math.cos(i * 2.4) * .5]); this.gas(l, d, this.every('we' + i, 8 + 40 * f, dt), 1.2 + 5 * f, .05 + .13 * f, .16 + .22 * f) }
+    for (const c of s.cages || []) { if (c[5] > .35) { const k = c[5] - .3; e.card(3, [1.1, 0, c[13] + .18], 1.1, [1.1, 0, c[13] + .18], 1.1, vmul([4, 1.1, .2], k)); L.push({ p: [1.6, .3, c[13] + .2], r: 5, c: vmul([14, 4, .7], k), pri: 14 }) } if (c[8] && !c[9]) this.smoke([1.35, .35, c[13] + .15], [0, .4, 0], this.every('burnt' + c[0], 7, dt), .22, .3, 2.4, .4); if (c[6] > .05) { const a = R() * 6.283, r = 2.3; this.sparks([c[10] + Math.cos(a) * r, c[11] + Math.sin(a) * r, c[12] + rr(-1, 1)], rdir(), this.every('sh' + c[0], 170 * c[6], dt), 5, 2.4, 1) } }
+    // liquid metal: a solid rope at the hole that necks, breaks into lumps and cools as it flies
+    (s.pours || []).forEach((q, i) => { const o = q.slice(0, 3), d = q.slice(3, 6), l = q[6], big = q[7], w = big ? .15 : .055, id = q[8] % 97, a = unit(cross(d, Math.abs(d[1]) > .9 ? [1, 0, 0] : [0, 1, 0])), b = cross(d, a), open_ = l > 13.5;
+      // whole for the first stretch, swelling and necking; then surface tension pulls it into round drops, as in a real falling stream
+      const rope = (o, d, l, w, brk, fade, ph) => { const hot = u => { const c = Math.exp(-u * .10); return [9 * c + .3, 3.1 * c * c, .42 * c * c * c] }, side = (x, k) => vadd(vmul(a, Math.sin(x * 2.3) * k), vmul(b, Math.sin(x * 1.7 + 2) * k)), pitch = 8 * w, run = t * 7 - ph, B = Math.min(l, brk);
+        const W = u => w * (1 - .15 * Math.min(1, u)) * (1 + Math.min(1, u / brk) * .42 * Math.sin((u - run) * 6.283 / pitch) + .06 * Math.sin((u - run) * 31)), at = u => vadd(vadd(o, vmul(d, u)), side(u - run, w * .7 * Math.min(1, u / 2.5))), n = Math.ceil(B / Math.max(.03, w * .45));
+        let p = at(0), r = W(0); for (let k = 1; k <= n; k++) { const u = B * k / n, z = at(u), R2 = W(u); e.card(9, p, r, z, R2, hot(u), 1, 0, 1); if (k % 5 === 0) e.card(3, z, w * 6, z, w * 6, [.9, .26, .03]); p = z; r = R2 }
+        e.card(9, p, r, p, r, hot(B), 1, .3);
+        const j0 = Math.ceil((B - run) / pitch - .25), f = u => fade ? Math.min(1, Math.max(0, (l - u) / fade)) : 1;
+        for (let j = j0; ; j++) { const id = ((j * 7919) % 997 + 997) % 997 / 997, u = (j + .25 + .22 * (id - .5)) * pitch + run; if (u > l) break; const k = Math.min(1, (u - B) / 1.5), g = f(u), R1 = w * (1.35 + .55 * id) * (.35 + .65 * g), st = R1 * (.45 * (1 - k) + .16 * Math.sin(t * 9 + id * 40)), q = vadd(at(u), vmul(vadd(vmul(a, Math.sin(id * 71)), vmul(b, Math.cos(id * 53))), (u - B) * .045)), cool = 1 - .5 * id * k; if (g <= .02) continue;
+          const col = hot(u); e.card(9, vsub(q, vmul(d, Math.abs(st))), R1, vadd(q, vmul(d, Math.abs(st) + .001)), R1 * .92, vmul(col, cool), 1, id * 9); if (j % 2) e.card(3, q, R1 * 5, q, R1 * 5, vmul([.8, .22, .03], g)); if (k < .5) { const nx = vadd(at(u + pitch * .5), [0, 0, 0]); e.card(9, q, w * .3 * (1 - k * 2), nx, w * .12, vmul(col, .8), 1, id) }
+          if (id > .45) { const s1 = vadd(q, vadd(vmul(d, pitch * .45), vmul(a, (id - .7) * w * 3))); e.card(9, s1, R1 * .32, vadd(s1, vmul(d, .001)), R1 * .32, vmul(col, .8), 1, id * 5) } } };
+      rope(o, d, l, w, big ? 1.4 : 2.2, open_ ? 6 : 0, id);
+      // a cut seam lets go all along its length
+      if (big) { for (let k = 0; k < 7; k++) { const s1 = Math.sin(k * 2.4 + id), s2 = Math.cos(k * 1.7 + id * 2); rope(vadd(o, vmul(a, s1 * .16)), unit(vadd(d, vadd(vmul(a, s1 * .75), vmul(b, s2 * .75)))), Math.min(l, 1.4 + (k * 7 % 5) * .35), .05, .5, .9, k * 3.1) } for (let k = this.every('fd' + i, 90, dt); k--;) this.add(DROP, vadd(o, vmul(a, rr(-.2, .2))), vmul(unit(vadd(d, vmul(rdir(), .8))), rr(2, 7)), rr(.7, 2), rr(.014, .045), [8, 2.6, .4], .1) }
+      // beads that left the rope keep flying past the end of it
+      for (let k = this.every('pb' + i, open_ ? 46 : 8, dt); k--;) { const u = rr(.4, 1) * l; this.add(DROP, vadd(o, vmul(d, u)), vadd(vmul(d, rr(4, 7)), vmul(rdir(), .8)), open_ ? rr(.8, 2.2) : .2, w * rr(.15, .5), [7, 2.1, .3], .05) }
+      const end = vadd(o, vmul(d, l)), back = vmul(d, -1); e.card(3, o, w * 7, o, w * 7, [5, 1.7, .25]); if (!open_) { e.card(3, end, w * 9, end, w * 9, [6, 2.1, .3]); this.sparks(end, back, this.every('pr' + i, 60, dt), 4, 2.4, 1.2); for (let k = this.every('pd' + i, 40, dt); k--;) this.add(DROP, end, vmul(unit(vadd(back, vmul(rdir(), 1.3))), rr(.5, 3)), rr(.5, 1.8), rr(.008, .03), [8, 2.6, .4], .3) }
+      L.push({ p: vadd(o, vmul(d, Math.min(l, 1) * .5)), r: 12, c: vmul([30, 11, 2.4], .92 + .08 * Math.sin(t * 23)), pri: 35 }); if (!open_) L.push({ p: vadd(end, vmul(back, .3)), r: 9, c: [20, 7, 1.5], pri: 26 }) });
+    for (const q of s.hot || []) { const p = q.slice(0, 3), k = q[3] * (.94 + .06 * Math.sin(t * 3 + p[0])); L.push({ p, r: q[4] ? 8 : 5, c: vmul([13, 3.6, .6], k), pri: 8 + 6 * k }); if (!q[4]) e.card(3, p, .9, p, .9, vmul([1.1, .3, .04], k)) }
     s.fires.forEach((p, i) => { e.card(7, p, .55, p, .55, [6, 3, 1], .3, i * 3); e.card(3, p, 1.7, p, 1.7, [3.6, 1.5, .4]); L.push({ p, r: 11, c: vmul([34, 15, 4.6], .8 + .2 * Math.sin(t * 31 + i)), pri: 30 }); this.sparks(p, rdir(), this.every('fi' + i, 26, dt), 2.6, 2); this.smoke(p, rdir(), this.every('fs' + i, 9, dt), .3, .05, 2.6, .5); if (this.every('ff' + i, 16, dt)) this.add(FIRE, p, vmul(rdir(), 1.1), .5, .3, [5, 2.2, .7], 1) });
     s.sparks.forEach((p, i) => { const on = Math.sin(t * 47 + i * 5) + Math.sin(t * 31) > (this.calm ? 1.2 : -.2); if (on) { for (let k = 0; k < 3; k++) this.jag(p, vadd(p, vmul(rdir(), rr(.2, .75))), 1, vmul([5, 8, 18], fl), .016); e.card(3, p, .6, p, .6, vmul([2.4, 4, 9], fl)); L.push({ p, r: 7, c: vmul([7, 11, 24], fl), pri: 25 }) } this.sparks(p, rdir(), this.every('as' + i, 20, dt), 3, 2) });
     (s.coils || []).forEach((p, i, A) => { const g = s.arc ? 1 : s.charge ? .45 : .1; e.card(3, p, 1.5 + g, p, 1.5 + g, vmul([.5, .8, 2.1], g * fl)); if (s.arc) { const q = A[(i + 1) % A.length]; if (R() < .75) this.jag(p, len(vsub(p, q)) < 12 && R() < .6 ? q : vadd(p, vmul(rdir(), rr(1.2, 3.6))), 1.2, vmul([6, 9, 20], fl), .035); L.push({ p, r: 14, c: vmul([12, 18, 42], fl), pri: 10 }) } else if (s.charge && R() < .3) this.jag(p, vadd(p, vmul(rdir(), rr(.5, 1.1))), 1, vmul([2, 3, 7], fl), .014) });

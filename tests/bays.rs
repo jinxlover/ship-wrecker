@@ -4,7 +4,7 @@ use common::*;
 use ship_wrecker::{bays::*, math::*, ships::*, sim::*};
 
 fn park(g: &mut Game) { (g.core, g.eye, g.vel) = (0.0, v(0.0, 80.0, 0.0), ZERO); }
-fn dead(g: &mut Game) { for r in &mut g.rooms { r.p = 0.0; } for p in &mut g.parts { p.on = p.role == Role::Door; if !matches!(p.role, Role::Tank | Role::ColdTank) { p.content = 0.0; } } g.nets(); }
+fn dead(g: &mut Game) { for m in &mut g.melts { if m.amount > 0.0 { m.set = 1.0; } } for r in &mut g.rooms { r.p = 0.0; } for p in &mut g.parts { p.on = p.role == Role::Door; if !matches!(p.role, Role::Tank | Role::ColdTank) { p.content = 0.0; } } g.nets(); }
 /// Cut one part free of everything and put it somewhere, at rest.
 fn free(g: &mut Game, i: usize, at: V3) -> usize {
     for k in 0..g.joints.len() { if g.joints[k].alive && (g.joints[k].a == i || g.joints[k].b == i) { g.joints[k].alive = false; } }

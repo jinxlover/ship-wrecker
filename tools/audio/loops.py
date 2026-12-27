@@ -194,7 +194,48 @@ def simmer(r):
     return sat(unit(unit(y) + .35 * unit(bp(tilt(n, r, 4), 60, 380, 1, True)) + .12 * unit(k)), 1.3)
 
 # name -> (function, target loudness in LUFS, bus)
+def cage(r):
+    """Fourteen tonnes turning on two bearings: the once-a-turn heave, six cradles passing, gear teeth and dry rollers."""
+    n = N(12)
+    turn = cyc(n, .5)
+    beat = .62 + .38 * np.clip(lfo(n, turn * 6), -1, 1) * (.75 + .25 * lfo(n, turn))
+    low = spectral(n, r, 41, [(1, 1), (2, .8), (3, .45), (4.02, .4), (6.1, .2)], 16) * beat
+    gear = spectral(n, r, 214, [(1, 1), (2, .45), (3, .25), (4, .12)], 10) * (.7 + .3 * lfo(n, turn * 2, 1))
+    roll = resonate(tilt(n, r, 3), [330, 610, 1180, 2300], [1, .7, .4, .2], .03, True, True) * wander(n, r, 9, .5, 1)
+    f, a = plate(r, 1.6, .5, .01, 50, 3000)
+    k = ring_hits(n, r, (np.arange(36) + r.normal(0, .012, 36)) / 3, f, a, damp(f, .25, 700), .002, r.uniform(.25, 1, 36))
+    return sat(unit(unit(low) + .55 * unit(gear) + .45 * unit(roll) + .4 * unit(k)), 1.7)
+def retarder(r):
+    """Magnets dragging on a disc: a hard hum with a singing edge."""
+    n = N(6)
+    y = hum(n, r, 128, [(1, 1), (2, .8), (3, .5), (4, .5), (6, .35), (8, .3), (12, .2)], 5, 2.6) * (.85 + .15 * lfo(n, 11))
+    s = spectral(n, r, 1490, [(1, 1), (1.503, .5), (2.01, .3)], 12) * wander(n, r, 6, .5, 1)
+    return unit(y + .28 * unit(s) + .12 * unit(bp(noise(n, r), 1800, 7000, 1, True)))
+def shake(r):
+    """A cage at the speed where its cradles rattle: loose steel hammering in its brackets, getting no rest."""
+    n = N(6)
+    k = 84
+    f, a = plate(r, .9, .4, .012, 60, 7000)
+    y = unit(ring_hits(n, r, np.arange(k) * 6 / k + r.normal(0, .008, k), f, a, damp(f, .16, 1500), .0011, r.uniform(.3, 1, k)))
+    f, a = plate(r, 2.2, 1.0, .014, 40, 1500)
+    b = unit(ring_hits(n, r, np.arange(42) / 7 + r.normal(0, .006, 42), f, a, damp(f, .3, 400), .004, r.uniform(.5, 1, 42)))
+    return sat(unit(y + .9 * b + .25 * hum(n, r, 63, harm(9), 20)), 2)
+
+
+def pour(r):
+    """A rope of metal running: a thick roar, slow bubbles, drops ticking off the plate."""
+    n = N(8)
+    roar = bp(tilt(n, r, 4), 90, 1500, 1, True) * wander(n, r, 8, .6, 1.1)
+    g = np.zeros(n)
+    for q in np.sort(r.uniform(0, 8, 150)):
+        m = N(r.uniform(.05, .15))
+        f = r.uniform(65, 240) * (1 + .5 * np.linspace(0, 1, m) ** 2)
+        add(g, np.sin(2 * np.pi * np.cumsum(f) / SR) * decay(m, .07, .004), q, r.uniform(.3, 1), True)
+    fz = bp(noise(n, r), 2500, 7500, 1, True) * wander(n, r, 22, .1, 1) ** 2
+    return sat(unit(unit(roar) + .8 * unit(g) + .2 * unit(fz) + .25 * unit(crackle(n, r, 40, .05, 1, .001, True))), 1.5)
+
+
 LOOPS = {f.__name__: (f, l, b) for f, l, b in [
     (thruster, -26, 'fx'), (reel, -28, 'fx'),
     (strain, -23, 'fx'), (suit, -39, 'ambience'), (room, -31, 'ambience'), (yard, -33, 'ambience'), (press_idle, -25, 'fx'), (press_run, -17, 'fx'), (shop_idle, -27, 'fx'),
-    (shop_run, -20, 'fx'), (vault_idle, -29, 'fx'), (vault_run, -22, 'fx'), (ember, -21, 'fx'), (coil, -24, 'fx'), (engine, -24, 'fx'), (fire, -20, 'fx'), (leak, -22, 'fx'), (boiloff, -23, 'fx'), (simmer, -24, 'fx'), (field, -20, 'fx'), (magnet, -29, 'fx')]}
+    (shop_run, -20, 'fx'), (vault_idle, -29, 'fx'), (vault_run, -22, 'fx'), (ember, -21, 'fx'), (coil, -24, 'fx'), (engine, -24, 'fx'), (cage, -21, 'fx'), (retarder, -23, 'fx'), (shake, -18, 'fx'), (pour, -20, 'fx'), (fire, -20, 'fx'), (leak, -22, 'fx'), (boiloff, -23, 'fx'), (simmer, -24, 'fx'), (field, -20, 'fx'), (magnet, -29, 'fx')]}
