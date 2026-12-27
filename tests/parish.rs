@@ -6,8 +6,9 @@ use ship_wrecker::{charges::*, math::*, ships::*, sim::*};
 fn ship() -> Game { fresh(6, 0) }
 fn kind(g: &Game, shot: bool) -> Vec<usize> { g.charge_ids().into_iter().filter(|&i| g.is_shot(i) == shot).collect() }
 /// The box on the beam and the one in the hall.
-fn boxes(g: &Game) -> [usize; 2] { let b = roles(g, Role::Firing); [b[0], b[1]] }
-fn says(g: &Game) -> [String; 2] { boxes(g).map(|b| g.box_use(b).unwrap()) }
+/// On the beam, in the hall, and behind the seed bank.
+fn boxes(g: &Game) -> [usize; 3] { let b = roles(g, Role::Firing); [b[0], b[1], b[2]] }
+fn says(g: &Game) -> [String; 3] { boxes(g).map(|b| g.box_use(b).unwrap()) }
 fn named(g: &Game, n: &str) -> Vec<usize> { (0..g.parts.len()).filter(|&i| g.parts[i].alive && g.parts[i].name == n).collect() }
 fn cost(g: &Game, name: &str) -> u32 { g.slips.iter().filter(|s| s.name == name).map(|s| s.count * s.cost).sum() }
 fn slips(g: &Game) -> Vec<(&'static str, u32)> { g.slips.iter().map(|s| (s.name, s.count)).collect() }
@@ -23,21 +24,21 @@ fn fire_from(g: &mut Game, e: V3) { for b in boxes(g) { if !g.on_box(b).is_empty
 
 #[test] fn the_box_counts_the_whole_ship() {
     let g = ship();
-    assert_eq!(says(&g), ["Fire the line: 7 bolts, 2 shots", "Fire the line: 9 bolts, 1 shot"]);
+    assert_eq!(says(&g), ["Fire the line: 7 bolts, 2 shots", "Fire the line: 4 bolts, 1 shot", "Fire the line: 5 bolts"]);
     assert!(g.bodies[0].fixed && (0..g.parts.len()).all(|i| !g.loose(i)));
 }
 #[test] fn a_careful_firing_costs_nothing() {
     let mut g = ship();
     vent(&mut g);
     for i in kind(&g, true) { lead(&mut g, i, false); }
-    assert_eq!(says(&g), ["Fire the line: 7 bolts", "Fire the line: 9 bolts"]);
+    assert_eq!(says(&g), ["Fire the line: 7 bolts", "Fire the line: 4 bolts", "Fire the line: 5 bolts"]);
     let e = covered(&g);
     fire_from(&mut g, e);
     assert!(g.slips.is_empty(), "blamed for {:?}", slips(&g));
     assert_eq!((g.suit, g.lost, kind(&g, false).len(), kind(&g, true).len()), (100.0, 0.0, 0, 3));
-    // the cradle still holds the buildings and the shield, the drop frame backs away and the empty sleeves slide free
-    for n in ["Shield hub", "Works floor", "Homes floor", "Hall floor", "Firing box"] { assert!(named(&g, n).iter().all(|&i| !g.loose(i)), "{n} came loose"); }
-    for n in ["Trunk", "Drop engine", "Frame strut", "Empty tank"] { assert!(named(&g, n).iter().all(|&i| g.loose(i)), "{n} is still held"); }
+    // the cradle still holds the buildings, the shield and the drop frame back away and the empty sleeves slide free
+    for n in ["Works floor", "Homes floor", "Hall floor", "Firing box"] { assert!(named(&g, n).iter().all(|&i| !g.loose(i)), "{n} came loose"); }
+    for n in ["Shield hub", "Trunk", "Drop engine", "Frame strut", "Empty tank"] { assert!(named(&g, n).iter().all(|&i| g.loose(i)), "{n} is still held"); }
 }
 #[test] fn a_full_sleeve_bursts_once_when_its_bolts_go() {
     let mut g = ship();
@@ -53,7 +54,7 @@ fn fire_from(g: &mut Game, e: V3) { for b in boxes(g) { if !g.on_box(b).is_empty
     for i in kind(&g, true) { lead(&mut g, i, false); }
     // the player may fire the two ends while the middle is still full of air
     for i in kind(&g, false) { let z = g.ppos(i).z; if (-7.0..2.0).contains(&z) { lead(&mut g, i, false); } }
-    assert_eq!(says(&g), ["Fire the line: 3 bolts. 4 with the lead off", "Fire the line: 5 bolts. 4 with the lead off"]);
+    assert_eq!(says(&g), ["Fire the line: 3 bolts. 4 with the lead off", "Nothing on this line", "Fire the line: 5 bolts"]);
     let e = covered(&g);
     fire_from(&mut g, e);
     assert!(g.slips.is_empty(), "blamed for {:?}", slips(&g));
@@ -61,7 +62,7 @@ fn fire_from(g: &mut Game, e: V3) { for b in boxes(g) { if !g.on_box(b).is_empty
     // and the rest can still go on the line afterwards
     vent(&mut g);
     for i in kind(&g, false) { lead(&mut g, i, true); }
-    assert_eq!(says(&g), ["Fire the line: 4 bolts", "Fire the line: 4 bolts"]);
+    assert_eq!(says(&g), ["Fire the line: 4 bolts", "Fire the line: 4 bolts", "Nothing on this line"]);
     let e = covered(&g);
     fire_from(&mut g, e);
     assert!(g.slips.is_empty() && kind(&g, false).is_empty());
@@ -119,10 +120,25 @@ fn fire_from(g: &mut Game, e: V3) { for b in boxes(g) { if !g.on_box(b).is_empty
     let mut g = ship();
     vent(&mut g);
     for i in kind(&g, true) { lead(&mut g, i, false); }
+    // the two boxes that can be reached are fired first, as in a shift
+    let e = covered(&g);
+    for b in &boxes(&g)[..2] { g.press_box(*b); g.eye = e; assert!(wait(&mut g, HORN + 0.5, |g| g.horn <= 0.0)); wait(&mut g, 1.0, |_| false); }
     let (ramp, bank) = (named(&g, "Works roof")[0], named(&g, "Seed bank")[0]);
     for w in [ramp, bank] { for k in 0..g.joints.len() { if g.joints[k].alive && (g.joints[k].a == w || g.joints[k].b == w) { g.cut_joint(k); } } }
     let b = g.parts[ramp].body; g.bodies[b].pos = v(40.0, -30.0, -30.0); g.bodies[b].vel = ZERO;
     assert!(g.loose(bank));
+    // there is a real way out: down off the shot, back over the sill, up through the gap
+    let (b, home) = (g.parts[bank].body, g.ppos(bank));
+    for (from, to) in [(ZERO, v(0.0, -0.3, 0.0)), (v(0.0, -0.3, 0.0), v(0.0, -0.3, 3.98)), (v(0.0, -0.3, 3.98), v(0.0, 3.6, 3.98))] {
+        for k in 0..=40 {
+            g.bodies[b].pos = home + from + (to - from) * (k as f32 / 40.0);
+            let mut pts = vec![];
+            for q in &g.parts[bank].prims { let mut l = vec![]; q.samples(&mut l); pts.extend(l.iter().map(|x| g.world(bank, q.pos + q.rot.rot(*x)))); }
+            let hit = g.parts.iter().enumerate().filter(|(i, o)| *i != bank && o.alive && !g.loose(*i)).find(|(i, o)| pts.iter().any(|x| { let l = g.local(*i, *x); l.len() < o.radius + 0.1 && o.prims.iter().any(|q| q.sdf(q.rot.inv(l - q.pos)).0 < -0.03) }));
+            assert!(hit.is_none(), "{} is in the way at {:?}", hit.unwrap().1.name, g.bodies[b].pos);
+        }
+    }
+    // the player guides it that far by hand, and a tether does the rest
     let (p, whole) = (g.ppos(bank), g.parts[bank].value);
     g.eye = vantage(&g, p, Hit::Part(bank), 9).unwrap();
     aim_at(&mut g, p); g.step(); g.press_tether();
@@ -303,7 +319,7 @@ fn views(g: &mut Game, k: usize, n: usize) -> (usize, usize) {
 #[test] fn the_box_knows_when_the_sleeves_are_full() {
     let mut g = ship();
     let b = boxes(&g);
-    assert!(b.iter().all(|&i| g.sleeves_full(i)), "both boxes hold a full sleeve");
+    assert!(g.sleeves_full(b[0]) && g.sleeves_full(b[1]) && !g.sleeves_full(b[2]), "two boxes hold a full sleeve and the shield has none");
     for i in kind(&g, false) { let z = g.ppos(i).z; if (-7.0..2.0).contains(&z) { lead(&mut g, i, false); } }
     assert!(b.iter().all(|&i| !g.sleeves_full(i)), "the middle bolts still hold them");
     let mut g = ship();
@@ -377,4 +393,73 @@ fn views(g: &mut Game, k: usize, n: usize) -> (usize, usize) {
     assert!(g.sleeve_air(&every) > 0.9 && g.sleeve_air(&of(&g, bolts[0])) == 0.0);
     vent(&mut g);
     assert!(g.sleeve_air(&every) < 0.05);
+}
+
+// ---- what the seventh review found ----
+/// Between two buildings the player is in no room, and a hatch must still name what is behind it and not what was left.
+#[test] fn a_hatch_names_the_room_beyond_it_from_both_sides() {
+    let mut g = ship();
+    for (hatch, z, near, far) in [("Homes hatch", -4.25f32, "works, 0 kPa", "bunk hall, 40 kPa"), ("Hall hatch", 1.55, "bunk hall, 40 kPa", "landing hall, 81 kPa")] {
+        let i = named(&g, hatch)[0];
+        for (e, want) in [(v(0.0, 0.0, z - 1.2), far), (v(0.0, 0.0, z + 1.4), near)] {
+            g.eye = e;
+            let at = g.ppos(i); aim_at(&mut g, at); g.step(); g.eye = e; g.vel = ZERO; g.step();
+            for (n, p) in [(0, 0.0), (1, 0.4), (2, 0.6), (3, 0.8)] { g.rooms[n].p = p; }
+            assert_eq!(g.usable(), Some((i, format!("Open the door to the {want}"))), "{hatch} from {e:?}");
+        }
+        assert!(g.in_sleeve(v(0.0, 0.0, z - 1.2)).is_some());
+    }
+    assert!(g.in_sleeve(v(0.0, 2.0, -5.4)).is_none());
+}
+/// The lead of a hidden shot leaves the line at the line, not in the air beside it.
+#[test] fn every_stub_starts_on_its_line() {
+    let g = ship();
+    let mut n = 0;
+    for i in named(&g, "Bolt lead") {
+        let p = &g.parts[i];
+        for (k, q) in p.prims.iter().enumerate() {
+            let ends = [q.pos + q.rot.rot(Z) * q.half.z, q.pos - q.rot.rot(Z) * q.half.z];
+            let near = p.prims.iter().enumerate().filter(|(j, _)| *j != k).map(|(_, o)| ends.iter().map(|e| o.sdf(o.rot.inv(*e - o.pos)).0).fold(9.0f32, f32::min)).fold(9.0f32, f32::min);
+            assert!(near < 0.02, "a piece of lead {:?} hangs {near:.2} m off the rest", p.pos + q.pos);
+            n += 1;
+        }
+    }
+    assert!(n > 20);
+}
+/// The third box stands behind the seed bank, so the shield can only be fired once the prize is out.
+#[test] fn the_last_box_is_behind_the_seed_bank() {
+    let mut g = ship();
+    vent(&mut g);
+    let (last, bank) = (boxes(&g)[2], named(&g, "Seed bank")[0]);
+    let at = g.ppos(last);
+    let seen = |g: &Game| { let mut r = Rng(8); (0..60000).filter(|_| { let e = at + r.dir() * r.r(0.4, 6.0); sdf(g, e) > 0.4 && { let a = g.cast(e, (at + r.dir() * 0.25 - e).norm(), 6.0, false); a.part == Some(last) && g.parts[last].prims[0].sdf(g.local(last, a.p)).0 < 0.05 } }).count() };
+    assert_eq!(seen(&g), 0, "the box can be used past the seed bank");
+    for k in 0..g.joints.len() { if g.joints[k].a == bank || g.joints[k].b == bank { g.cut_joint(k); } }
+    let b = g.parts[bank].body; g.bodies[b].pos = v(40.0, -30.0, -30.0); g.bodies[b].vel = ZERO;
+    assert!(seen(&g) > 200);
+}
+/// Five bolts are all that holds the heat shield. When they go it backs away in one piece.
+#[test] fn the_shield_backs_away_when_its_bolts_go() {
+    let mut g = ship();
+    vent(&mut g);
+    for i in kind(&g, true) { lead(&mut g, i, false); }
+    let (hub, e) = (named(&g, "Shield hub")[0], covered(&g));
+    let z = g.ppos(hub).z;
+    assert!(!g.loose(hub));
+    let b = boxes(&g)[2];
+    g.press_box(b); g.eye = e;
+    wait(&mut g, HORN + 4.0, |_| false);
+    assert!(g.loose(hub) && g.bodies[g.parts[hub].body].vel.z < -0.3 && g.ppos(hub).z < z - 0.8, "{:?} from {z}", g.ppos(hub));
+    assert!(g.slips.is_empty(), "{:?}", slips(&g));
+}
+/// A folded leg is held down against its spring: cut free, it kicks away from the hull.
+#[test] fn a_folded_leg_springs_out() {
+    let mut g = ship();
+    vent(&mut g);
+    let l = named(&g, "Works leg")[0];
+    let out = { let p = g.ppos(l); v(p.x, p.y, 0.0).norm() };
+    assert!(g.parts[l].load);
+    g.eye = v(0.0, 0.0, 40.0);
+    for k in 0..g.joints.len() { if g.joints[k].alive && (g.joints[k].a == l || g.joints[k].b == l) { g.cut_joint(k); } }
+    assert!(g.bodies[g.parts[l].body].vel.dot(out) > 0.5);
 }

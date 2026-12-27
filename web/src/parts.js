@@ -101,7 +101,7 @@ const T = {
   'Gas bottle|Leg pump': 'Cold gas for the engines, and pressure for the legs. Came in empty',
   'Keel rail|Keel tie|Cabin deck': 'Carries the hull between the legs. The tie goes last: the yard holds the ship by it',
   'Tail beam|Tail frame|Tail brace|Tail foot': 'Bare frame, so everything in it can be reached with a glove on',
-  'Bunk|Stove|Plant room door': 'Crew fittings. Four people, three weeks at a time',
+  'Bunk|Stove': 'Crew fittings. Four people, three weeks at a time',
   'Underside plate': 'Outer skin. Aluminium-lithium, 8 mm, over an insulation blanket',
   'Davit|Lifeboat': 'Lifeboat gear. Must work with no power at all',
   'Chart organ|Music box|Silver case|Painting crate|Clock crate|Wine chest': 'Goods from the hold. Handle with care: the Vault pays for whole ones',
@@ -116,16 +116,17 @@ const T = {
   'Roof hatch|Hall hatch|Homes hatch|Plant room door': 'Pressure door. Slides, so air on one side cannot slam it',
   'Shield cap|Shield tile': 'Char blocks on a metal back. They burn away on the way down, never used here',
   'Shield hub|Shield rib|Shield rim': 'Carries the shield. Five loaded bolts hold it to the works',
-  'Firing cable|Bolt lead|Shot lead': 'Runs from the box to every charge. Cut a plug and what lies beyond is off the line. E joins it again while both ends are still in place',
+  'Firing cable|Bolt lead|Shot lead': 'Runs from a firing box to the charges on its line. Yellow and black. Cut a plug and what lies beyond is off the line. E joins it again while both ends are still in place',
   'Parachute shot': 'Throws a parachute out through the wall. Not to be fired in a yard: lead off, draw it, send it to the Vault',
-  'Shield stay': 'Holds the heat shield to the cradle. Cut it last, or the whole dish floats off',
+  'Shield stay': 'The heat shield rests on this. Only its five bolts hold the dish to the ship',
   'Parachute pack': 'Packed by hand and still sealed. Sells whole',
-  'Works leg|Hall leg|Leg strut|Foot plate|Stub foot': 'Folds down for landing. Never unfolded',
-  'Cover panel': 'Gloss sheet over a plain wall, on the side buyers would photograph. Bolted on at both ends',
+  'Works leg': 'Folded flat against a spring. Under load',
+  'Hall leg|Leg strut|Foot plate|Stub foot': 'Folds down for landing. Never unfolded',
+  'Cover panel': 'Gloss sheet over a plain wall. Bolted on at both ends',
   'Frame strut': 'Joins the two rings of the drop frame',
   'Drop engine|Drop engine bell': 'Runs for four minutes, once, to leave orbit. Never lit',
   'Empty tank|Tank strap': 'Filled by the carrier just before the drop, so this one has never held anything',
-  'Drop seat|Drop desk|Grab pole': 'For the last hour only. One person at the desk, six in the seats',
+  'Drop seat|Drop desk|Grab pole': 'For the last hour only. One at the desk, six in the seats, the rest strapped in their cots',
   'Cot tower|Mess table|Galley stove|Kit locker': 'Bolted down so the building lands ready to live in',
   'Water column|Water pump|Water pipe|Air plant': 'Plant for twelve people. Dry until landing',
   'Seed bank': 'Cold store for seed. The most valuable thing on board',
@@ -136,5 +137,5 @@ const MAP = new Map(); for (const [k, v] of Object.entries(T)) for (const n of k
 export const about = n => MAP.get(n) || '';
 /** Small stencils on the skins: first the ones every yard hand knows, then the ones for this ship. */
 const ALL = ['NO STEP', 'LIFT HERE', 'INSPECT', 'JACK POINT', 'EARTH POINT', 'KEEP DRY', 'TEST FOR GAS', 'AL-LI 8 MM', 'FRAME 14'];
-const SHIP = [['CRANE SWINGS', 'MAX PUSH 90 KN', 'STAYS UNDER LOAD'], ['CABIN PRESSURE', 'CONFINED SPACE', 'VENT BEFORE CUTTING'], ['NO HOT WORK', 'PURGE WITH NITROGEN', 'MIXED FUEL'], ['LOCK OUT FIRST', 'COILS HOLD CHARGE', 'RING UNDER LOAD'], ['CONFINED SPACE', 'CORE STAYS HOT', 'STRINGER UNDER LOAD', 'NO HOT WORK'], ['CHARGES FITTED', 'COUNT THE PINS', 'NO SPARKS PAST HERE', 'KEEP CLEAR OF LEGS'], ['CHARGES FITTED', 'THIS END LANDS', 'STAND CLEAR OF GAP', 'BUILDING LIES ON ITS BACK']];
+const SHIP = [['CRANE SWINGS', 'MAX PUSH 90 KN', 'STAYS UNDER LOAD'], ['CABIN PRESSURE', 'CONFINED SPACE', 'VENT BEFORE CUTTING'], ['NO HOT WORK', 'PURGE WITH NITROGEN', 'MIXED FUEL'], ['LOCK OUT FIRST', 'COILS HOLD CHARGE', 'RING UNDER LOAD'], ['CONFINED SPACE', 'CORE STAYS HOT', 'STRINGER UNDER LOAD', 'NO HOT WORK'], ['CHARGES FITTED', 'COUNT THE PINS', 'NO SPARKS PAST HERE', 'KEEP CLEAR OF LEGS'], ['CHARGES FITTED', 'THIS END LANDS', 'STAND CLEAR OF GAP', 'LEGS UNDER LOAD']];
 export const stencils = which => [...ALL, ...(SHIP[which] || []), ...(SHIP[which] || [])];

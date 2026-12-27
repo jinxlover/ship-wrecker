@@ -8,7 +8,7 @@ A settlement company sells plots on other worlds and delivers the town in one pi
 
 This one is in the yard as built: legs folded, rooms full of air, every separation bolt loaded. The breaker takes it apart without letting it do what it was built to do.
 
-**Menu text.** Kind: Colony lander. Blurb: "Falls to a new world as one ship and lands as three buildings." Warning: "Vent four rooms. Take the leads off three parachute shots. Then fire both boxes, on the beam and in the hall, from behind steel."
+**Menu text.** Kind: Colony lander. Blurb: "Falls to a new world as one ship and lands as three buildings." Warning: "Bolts and parachute shots are live, and four rooms hold air. Vent first, pull the leads off the shots, then fire from cover."
 
 ## What drives it, and why it looks like this
 It falls. The only push it needs is a few minutes to leave orbit.
@@ -61,7 +61,7 @@ Shows only in paint, lettering and habits:
 | Works walls | 0 ramp. 45, 135, 225, 315 legs. 90 cover with the name. 180 cover, valve. 270 saddles |
 | Homes walls | 90 and 0 covers. 180 valve. Tapered sides bare |
 | Hall walls | Legs 90, 210, 330. Glass 0, 30, 60, 120, 150, 180. Bare 240, 270, 300 |
-| Parachute packs | Works 67 and 113, Homes 45 and 135, on the walls at the roof end |
+| Parachute packs | One for each building, on the wall at the roof end: 90, about 315 and 300 |
 | Engines, tanks | 45, 135, 225, 315. Tanks 0 and 180 |
 
 ### Openings
@@ -99,7 +99,7 @@ Triangles a frame at the start of the shift, average (most), from `tools/browser
 
 | Low | Medium | High | Ultra |
 |---|---|---|---|
-| 1.03 M (1.16) | 1.77 M (1.86) | 1.97 M (2.05) | 1.97 M (2.06) |
+| 1.04 M (1.16) | 1.77 M (1.86) | 1.96 M (2.05) | 1.97 M (2.05) |
 
 Medium has a limit of 1.8 M. Winter Assembly uses 1.42 M there, so this ship is the heavier one on Medium. 33 to 38 draws.
 
@@ -108,10 +108,11 @@ Medium has a limit of 1.8 M. Winter Assembly uses 1.42 M there, so this ship is 
 The rule is the lead's: everything joined to the firing line goes when the box is fired. `E` on a charge takes its lead off or puts it back. Heat within 1.0 m is a warning, the next cut sets it off. What a bolt can see, it hits. Bolts are fired; shots are drawn and carried out.
 
 What is different on this ship:
-- **Sixteen release bolts do here what they were made for.** Fire them and the stack is in pieces, held by its cradle.
+- **Sixteen release bolts do here what they were made for.** Fire them and the heat shield and the drop frame back away. The three buildings are no longer joined to each other, but they stay where they are on the cradle until their saddle clamps are cut.
 - **The gaps aim them.** A bolt sits between two broad walls, so its pieces fly out in a flat ring through the waist. Close beside a wall is safe. In line with a waist is not, at any distance. That is the skill: read the gaps, not the distance.
-- **Two boxes, two lines.** The box on the beam fires waists C and D: seven bolts and two shots. The box in the landing hall fires waists A and B: nine bolts and the works shot. The beam box stands in the open and its bolts can see it. The hall box can only be reached by going in, but the hall is steel all round.
-- **Firing does something.** The drop frame backs away with its engines and tanks, and an empty trunk slides out. The buildings stay in their saddles.
+- **Three boxes, three lines.** The box on the beam fires waists C and D: seven bolts and two shots. The box in the landing hall fires waist B: four bolts and the works shot. The third fires waist A, the five bolts of the heat shield, and it is on the works floor under the seed bank, so the prize has to go first. The beam box stands in the open and its bolts can see it. The hall box can only be reached by going in, and half that hall is glass, so standing in it is not cover by itself.
+- **Firing does something.** The drop frame backs away with its engines and tanks, the whole heat shield backs away, and an empty trunk slides out.
+- **Loaded legs.** Each folded leg on the works is held down against a spring. Cut free, it kicks out from the hull, and the crosshair warns of it.
 - **Three parachute shots** are on those lines and must not be fired. One is outside on the hall, one in the plant room behind two doors, one in the works over the seed bank. They stay dangerous until they are out: walls, pipes and the prize are clamped within a metre of them.
 
 ### Why air and bolts matter to each other
@@ -122,7 +123,7 @@ Each building carries its own air load in its walls. The trunk is different: it 
 | Trunk vented | The buildings stay in their saddles and the trunk slides free |
 | Trunk full | The sleeve comes apart and the room in front of it bursts |
 
-So a player who fires at once loses rooms. A player who vents first loses a few seconds. A player who takes the leads off B and C can fire A and D while the rooms are still venting.
+So a player who fires at once loses rooms. A player who vents first loses a few seconds. A player who takes the leads off B and C can fire D while the rooms are still venting.
 
 ### Limits I hold it to
 - One mistake never ends a shift from full suit with no upgrades. Today's rules break that: freeing a full room with ten walls hits the player ten times. One burst has to be one hit. That is a fault in the shared code and is fixed there, with a test.
@@ -131,21 +132,25 @@ So a player who fires at once loses rooms. A player who vents first loses a few 
 - The tanks are marked EMPTY, because they are.
 
 ### The prize
-The **seed bank** in the works: a cold box the size of a car, the most valuable part, Vault. It stands against the top wall of the works, bolted to the floor and strapped to the wall. The works shot hangs right over it, 0.8 m from the straps, so the shot has to be drawn before the straps are cut. If it goes off there the prize loses about a third of its value. A tether takes it out once the upper half of the roof is off.
+The **seed bank** in the works: a cold box the size of a car, the most valuable part, Vault. It stands against the top wall of the works on a hollow plinth, bolted to the floor and strapped to the wall. The third firing box is inside the plinth. The works shot hangs right over it, 0.8 m from the straps, so the shot has to be drawn before the straps are cut. If it goes off there the prize loses about a third of its value. Once the upper half of the roof is off it has to be eased down off its place and back over the sill by hand, and then a tether takes it. A tether alone can hold it against the edge of the roof for a minute.
 
 ## Order of work
 1. From the start point: bolts, valves and the beam box are in view. Vent the hall, bunk hall and works on the way round.
 2. In by the roof hatch, down through the hall and the bunk hall to the plant room: its valve and its shot lead. Down one more trunk for the works shot lead. The hall shot lead is outside.
-3. Hall box: fire A and B from inside. Beam box: fire C and D and get behind a wall. The drop frame backs off and the trunks slide free.
+3. Hall box: fire B. Beam box: fire C and D and get behind a wall. The drop frame backs off and the trunks slide free.
 4. Hall shot: carry it off sideways and send it. Then the drop frame, the hall, the shield petals.
 5. Each hidden shot once there is a clear run from it: draw it, carry it by hand into the open, then tether it. Leave the wall it hangs on until it is out.
 6. Seed bank, once its shot is gone and the upper roof is off.
-7. Walls, hub, cap, saddles, beam.
+7. Third box: fire A from behind the works. The heat shield backs away in one piece and is cut down where it floats.
+8. Walls, hub, cap, saddles, beam.
 
 Nothing but the rules forces this order. A shot may be left to the end, but not the wall it hangs on.
 
 ## Safety practice behind it
 General rules only: treat every charge as live until its circuit has been isolated and proved dead, stay out of the line it would move in, take it out before hot work near it. Air is as on Paper Heron.
+
+## Pictures
+`docs/shots/ships/folded-parish/`: menu, two outside, two inside, and a release bolt with its line in the gap between two buildings.
 
 ## Name search
 Web search, December 2026. This records what was looked for, nothing more.
@@ -176,10 +181,13 @@ Web search, December 2026. This records what was looked for, nothing more.
 | `src/systems.rs`, `src/sim.rs` | A burst room hits the player once, from the first wall to leave within 7 m. It used to hit once for each wall, so a whole room leaving at once killed |
 | `web/src/ui.js`, `main.js` | The ship list and the name band shrink together when they would overlap. The horn warning names the kind of shot |
 | `tools/browser-test.mjs` | Every ship in the list can be clicked at every UI size |
+| `src/systems.rs`, `src/sleeve.rs`, `src/lib.rs` | A door names the room beyond it, on every ship, also when the player is in a trunk between two rooms. A firing box with a pipe on it is worked from its case only |
+| `web/src/ui.js` | The name of a charge shows with its prompt, and the count of charges on a line shows when the player looks at any part of a line |
+| `web/src/models.js` | A hatch can carry a different word on each face. This ship is drawn less worn than the others |
 | `tests/score.rs`, `systems.rs` | Saves of the later ships, a second shift, a room leaving whole |
 
 ## Lead's rule
-Slate Cricket, branch `claude/friendly-thompson-c55xmb`, first taken at `df940ca`, then at `dc3c5cd` (models, sounds, words, scripted shift), then at `4f76bfe` (its review 3: one box per line, a cut line that can be joined, each charge counted), then at `7c0cf7c` (its review 4: the box says how many leads are off and how many charges a cut would strand, pieces are pushed apart when their bolts fire), before review 6, then at `9016506` (its review 5: a line cracks bolt by bolt, warm charges glow), before review 7. All 27 December 2026. Rules in `src/charges.rs`, used as they are.
+Slate Cricket, branch `claude/friendly-thompson-c55xmb`, first taken at `df940ca`, then at `dc3c5cd` (models, sounds, words, scripted shift), then at `4f76bfe` (its review 3: one box per line, a cut line that can be joined, each charge counted), then at `7c0cf7c` (its review 4: the box says how many leads are off and how many charges a cut would strand, pieces are pushed apart when their bolts fire), before review 6, then at `9016506` (its review 5: a line cracks bolt by bolt, warm charges glow), before review 7, then at `a9c46c5` (its review 6: a fired bolt no longer sets off a seated bolt whose lead is off, the horn stops when nothing is left on the line), with review 7. All 27 December 2026. Rules in `src/charges.rs`, used as they are.
 
 ## Review log
 ### 1, paper: idea, job, corporation, hazards
@@ -250,7 +258,7 @@ Rejected: 24 rim edges. The rim is 18 edges of 2.9 m, and four more plates a qua
 | The landing hall had nothing to do | The second firing box is there |
 | No strong finish | Rejected. The end is whatever the player leaves. With the prize and two shots moved late, the end is no longer only tiles |
 
-Par: fastest of the eight scripted shifts was 888 s, so 1780 s. It is measured again after the last review, because every change to the hull changes the shifts. The scripted player had to learn to carry a shot by hand into the open before tethering it, and to leave the wall a shot hangs on until last.
+Par was 1780 s after this review. It was measured again after the last one, below. The scripted player had to learn to carry a shot by hand into the open before tethering it, and to leave the wall a shot hangs on until last.
 
 ### 5, pictures and sound
 | Fault | Answer |
@@ -278,6 +286,8 @@ Par: fastest of the eight scripted shifts was 888 s, so 1780 s. It is measured a
 - [x] Review 3, first playable
 - [x] Review 4, whole shift
 - [x] Review 5, pictures and sound
+- [x] Review 6, damage elsewhere
+- [x] Review 7, cold look
 
 ### 6, damage elsewhere
 | Fault | Answer |
@@ -297,3 +307,32 @@ Par: fastest of the eight scripted shifts was 888 s, so 1780 s. It is measured a
 | A damaged save shifts the numbers after a blank | Rejected. The game did that before, and changing the reader risks good saves |
 
 Eight scripted shifts after this review: 805 to 1365 s, 97 to 100% salvaged, all pass. Four of the eight set off one charge while carrying or towing a shot. Eleven deliberate breaks in the source each turn a test red.
+
+### 7, cold look as a first-time player and as the owner
+Verdict on what the reviewer was shown: not yet.
+| Fault | Answer |
+|---|---|
+| From between two buildings, a hatch gave the name and pressure of the room just left, not the one behind it | Fault in the shared code. The door now names what is beyond it. Tested on both hatches from both sides with four different pressures |
+| The new hazard was over in the first minute | The heat shield has its own box, under the seed bank. In the eight shifts the third firing comes between 630 s and 960 s in the four that were read. The legs on the works are held against springs, so they are a small hazard of their own |
+| A ship built to split never visibly splits | Partly. The shield and the drop frame, the two biggest shapes, now back away when fired. The three buildings stay on the cradle. Letting them go would put three full-size buildings adrift between the player and the bays |
+| A piece of firing line hung in the air beside its line | All of them start on their line now. Tested |
+| The parachute shot was never named on screen | Its name shows with the prompt, and the can says PARACHUTE |
+| The count of charges did not show when looking at a shot or a lead | It does |
+| Red firing lines looked like pipes | Yellow with black bands |
+| Too worn for a ship that was never used | Worn a little over half as much. The tie plates and clamps still show rust, as on every ship |
+| Hatches did not say where they led | Each face names the room behind it, the same one the prompt names |
+| Menu warning was a paragraph | Two short sentences |
+| Words that did not match the ship: seats and cots, a stencil about lying on its back | Corrected |
+| Not very large: 28 m against Winter Assembly's 41 m | Rejected. It is the widest ship at 16.4 m, has about as many parts, and more triangles. Longer would mean a fourth building that plays like the third |
+| Par out of date | Measured again on the finished ship |
+
+Found while fixing these:
+- The seed bank could be blocked by the edge of the roof. A test now slides it along a way out and fails if anything is in it.
+- The scripted player sold the third box with its floor before using it. A player can do that too: the crosshair says how many charges the cut would strand, and the bolts are then drawn or set off one at a time.
+
+Eight scripted shifts on the finished ship: 754 to 1289 s, 96 to 100% salvaged, scores 807 to 990, all pass. **Par 1510 s**, twice the fastest. Four of the eight set off one charge by knocking it while moving a shot, which costs about 600 to 1000 marks of value.
+
+## What has not been tested
+- No person has played it. The shifts are scripted, and the scripted player flies better and thinks worse than a person.
+- Nobody has listened to it. Sounds are checked to start and stop.
+- Frame rate was measured on a software renderer only, so nothing is known about real graphics cards. Triangle counts are above.

@@ -21,6 +21,11 @@ impl Game {
         let p = self.parts[i].param;
         (p[0] as usize..(p[0] + p[1]) as usize).any(|k| self.parts[k].alive && self.joints.iter().enumerate().filter(|(n, j)| j.alive && !cut.contains(n) && j.line == Line::None && (j.a == k || j.b == k)).count() > 1)
     }
+    /// Inside a sleeve the air is that of the room it opens on.
+    pub fn in_sleeve(&self, e: V3) -> Option<usize> {
+        let i = (0..self.parts.len()).find(|&i| { let p = &self.parts[i]; p.alive && p.role == Role::Sleeve && !self.loose(i) && { let l = self.local(i, e); l.x.abs() < p.half.x && l.y.abs() < p.half.y && l.z.abs() < p.half.z } })?;
+        Some(self.parts[i].rooms[0] as usize)
+    }
     /// Bays are ten metres across inside.
     pub fn too_wide(&self, b: usize) -> bool { self.parts.iter().any(|p| p.alive && p.body == b && p.role == Role::Wide && self.bodies[b].radius > 5.5f32.max(p.radius + 0.3)) }
     pub fn sleeves(&mut self) {

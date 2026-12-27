@@ -395,11 +395,15 @@ impl Game {
         if self.aim.t > 6.0 || !p.alive { return None; }
         let name = |r: u8| if r == NOROOM { "Open the outer door".to_string() } else { let r = &self.rooms[r as usize]; format!("Open the door to the {}, {:.0} kPa", r.name, r.p * KPA) };
         let t = match p.role {
+            // a box is worked from its face, not from the pipe behind it
+            Role::Firing if p.prims.len() > 1 && p.prims[0].sdf(p.prims[0].rot.inv(self.local(i, self.aim.p) - p.prims[0].pos)).0 > 0.05 => return None,
             Role::AirValve if p.rooms[0] != NOROOM && self.rooms[p.rooms[0] as usize].p > 0.0 && !self.venting[p.rooms[0] as usize] => format!("Vent the {}", self.rooms[p.rooms[0] as usize].name),
             Role::Door if !self.loose(i) => if p.on { "Close the door".into() } else {
                 // name the side the player is not on
                 let near = self.room_at(self.eye).map_or(NOROOM, |r| r as u8);
-                let far = if p.rooms[0] == near { p.rooms[1] } else { p.rooms[0] };
+                let at = self.ppos(i);
+                let beyond = |r: u8| (self.rooms[r as usize].mid() - at).dot(at - self.eye);
+                let far = if p.rooms[0] == near { p.rooms[1] } else if p.rooms[1] == near || p.rooms.contains(&NOROOM) || beyond(p.rooms[0]) > beyond(p.rooms[1]) { p.rooms[0] } else { p.rooms[1] };
                 if p.rooms == [NOROOM; 2] { "Open the door".into() } else { name(far) }
             },
             Role::FuelValve => if p.on { "Close the fuel valve".into() } else { "Open the fuel valve".into() },

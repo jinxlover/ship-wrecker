@@ -153,22 +153,22 @@ pub fn build(mut b: Builder) -> Ship {
     for (k, y) in [(0usize, 1.0f32), (1, -1.0)] { let j = b.join(tb, wrf[k], v(0.0, y * 1.3, -6.1)); b.joints[j].seal = true; }
     let tc = trunk(&mut b, -0.67, 1.47, hrf, lfl, [bunks, NOROOM]);
     let hatch = |b: &mut Builder, name: &'static str, on: usize, rooms: [u8; 2], label: &'static str| { let h = b.door(name, on, way, 1.0, 1.0, rooms, cream); b.label(h, label); h };
-    hatch(&mut b, "Homes hatch", hfl, [works, bunks], "PLOT 1 WORKS");
-    hatch(&mut b, "Hall hatch", lfl, [bunks, hall], "PLOT 2 HOMES");
+    hatch(&mut b, "Homes hatch", hfl, [works, bunks], "BUNK HALL/WORKS");
+    hatch(&mut b, "Hall hatch", lfl, [bunks, hall], "LANDING HALL/BUNK HALL");
     // the roof hatch slides up, clear of the bolts either side
     let hz = b.parts[lrf].pos.z + 0.07 + 0.065;
     let rh = b.bx("Roof hatch", Style::Door, Bay::Workshop, Mat::Paint, cream, v(0.0, 0.0, hz), v(0.73, 0.71, 0.055));
     b.role(rh, Role::Door);
     b.parts[rh].slide = v(0.0, 1.4, 0.0);
     b.parts[rh].rooms = [hall, NOROOM];
-    b.label(rh, "PLOT 3 HALL");
+    b.label(rh, "OUTSIDE/LANDING HALL");
     b.join(rh, lrf, v(0.0, -1.0, hz + 0.6));
     // plant room door slides along the partition
-    let pd = b.part("Plant door", Style::Door, Bay::Workshop, Mat::Paint, cream, vec![Prim::new(Form::Box, v(0.73, 0.96, 0.055))], v(dx, py + 0.125, (dz0 + dz1) * 0.5), Q::axes(-X, Z, Y));
+    let pd = b.part("Plant room door", Style::Door, Bay::Workshop, Mat::Paint, cream, vec![Prim::new(Form::Box, v(0.73, 0.96, 0.055))], v(dx, py + 0.125, (dz0 + dz1) * 0.5), Q::axes(-X, Z, Y));
     b.role(pd, Role::Door);
     b.parts[pd].slide = v(-1.4, 0.0, 0.0);
     b.parts[pd].rooms = [bunks, plant];
-    b.label(pd, "PLANT");
+    b.label(pd, "PLANT ROOM");
     b.join(pd, wallp, v(dx + 0.3, py + 0.5, dz1 + 0.4));
 
     // ---- heat shield ----
@@ -214,7 +214,7 @@ pub fn build(mut b: Builder) -> Ship {
         b.join(t, rim, at(a + off, 7.4, sz(7.4) + 0.9));
     }
 
-    // the cradle holds the shield too, so it does not wander off when its bolts go
+    // the shield only rests on the cradle: its bolts are all that holds it, and when they go the whole dish backs away
     let foot = v(0.0, -5.5, -10.82);
     let (p0, p1) = (v(0.0, -5.3, -10.9), v(0.0, -3.62, -12.85));
     let d = p1 - p0;
@@ -224,7 +224,6 @@ pub fn build(mut b: Builder) -> Ship {
         Prim::new(Form::Box, v(0.42, 0.09, 0.3)).at(v(0.0, -3.5, -12.85) - foot, QI),
     ], foot, QI);
     b.join(stay, beam[0], v(0.0, -6.4, -10.75));
-    for x in [-0.8f32, 0.8] { b.join(stay, hub, v(x, -3.7, -12.85)); }
 
     // ---- drop frame ----
     let fs = [Station(6.53, 2.15, 2.15, 0.0), Station(10.2, 2.15, 2.15, 0.0)];
@@ -312,7 +311,7 @@ pub fn build(mut b: Builder) -> Ship {
     for s in [-1.0f32, 1.0] { b.join(k, hw(180), v(-3.8, 1.2, -2.5 + s * 1.85)); }
 
     // ---- release bolts: a charge between two walls in every waist, sixteen in all ----
-    let main = c(0x8a2f24);
+    let main = c(0xd8a21c);
     let bolt = |b: &mut Builder, a: f32, r: f32, z0: f32, z1: f32, fore: usize, aft: usize| {
         let h = (z1 - z0) * 0.5;
         let i = b.part("Release bolt", own, Bay::Vault, Mat::Steel, steel, vec![Prim::new(Form::Cone(0.13, 0.13), v(0.13, 0.13, h)), Prim::new(Form::Cone(0.24, 0.24), v(0.24, 0.24, 0.3))], at(a, r, (z0 + z1) * 0.5), Q::axes(-ray(a + 90.0), ray(a), Z));
@@ -329,6 +328,8 @@ pub fn build(mut b: Builder) -> Ship {
         [315.0f32, 45.0, 135.0, 225.0].iter().map(|&a| bolt(&mut b, a, 1.8, -0.68, 1.47, hrf, lfl)).collect(),
         [270.0f32, 30.0, 150.0].iter().map(|&a| bolt(&mut b, a, 1.87, 4.78, 6.4, lf[1], ff[0])).collect(),
     ];
+    // the shield is the side that leaves when its own bolts go
+    for &k in &bolts[0] { let p = b.parts[k].param; b.parts[k].param = [0.0, p[2], p[1], 0.0]; }
     // the bolts are what keep each sleeve from being pushed apart by the air in it
     for (t, w) in [(tb, 1usize), (tc, 2)] { b.role(t, Role::Sleeve); b.parts[t].param = [bolts[w][0] as f32, bolts[w].len() as f32, 0.0, 0.0]; }
     // ---- the firing line: one run along the beam, a riser into every waist, a lead to each shot ----
@@ -346,18 +347,18 @@ pub fn build(mut b: Builder) -> Ship {
     ];
     plug(&mut b, runs[0], fb, v(-0.7, -4.5, 8.0));
     plug(&mut b, runs[0], runs[1], v(-0.9, -5.6, 2.5));
-    // the second box stands in the hall: out through the wall, under the hall and down to the beam, for the shield and the works
+    // the second box stands in the hall: out through the wall, under the hall and down to the beam, for the works
     let fh = b.part("Firing box", own, Bay::Workshop, Mat::Paint, c(0xb8901f), vec![Prim::new(Form::Box, v(0.34, 0.27, 0.17))], v(0.0, -1.85, 3.45), Q::axes(X, -Z, Y));
     b.role(fh, Role::Firing);
     b.join(fh, lw(270), v(0.0, -1.7, 3.9));
     let far = [
         line(&mut b, "Firing cable", &[v(-0.41, -1.75, 3.6), v(-0.42, -2.55, 3.6), v(-0.62, -2.47, 3.4), v(-0.72, -2.72, 0.95), v(-0.9, -4.9, 0.1), v(lx, -5.6, -0.3), v(lx, -5.6, -1.72)]),
-        line(&mut b, "Firing cable", &[v(lx, -5.6, -1.88), v(lx, -5.6, -10.5)]),
+        line(&mut b, "Firing cable", &[v(lx, -5.6, -1.88), v(lx, -5.6, -5.7)]),
     ];
     plug(&mut b, far[0], fh, v(-0.8, -1.2, 3.5));
     plug(&mut b, far[0], far[1], v(-0.9, -5.6, -1.8));
     b.join(far[0], lw(270), v(-0.6, -2.9, 2.6));
-    for (i, k, z) in [(runs[0], 2usize, 6.4f32), (runs[1], 1, 1.2), (far[1], 0, -8.2)] { b.join(i, beam[k], v(-0.7, -6.1, z)); }
+    for (i, k, z) in [(runs[0], 2usize, 6.4f32), (runs[1], 1, 1.2), (far[1], 0, -4.4)] { b.join(i, beam[k], v(-0.7, -6.1, z)); }
     let riser = |b: &mut Builder, w: usize, on: usize, z: f32, pts: &[(f32, f32)], first: V3| {
         let mut p = vec![v(lx, -5.52, first.z), first];
         p.extend(pts.iter().map(|&(a, r)| at(a, r, z)));
@@ -366,11 +367,18 @@ pub fn build(mut b: Builder) -> Ship {
         for &k in &bolts[w] { let q = b.parts[k].pos; let k2 = plug(b, i, k, v(q.x, q.y, 0.0) * 1.3 + Z * z); let _ = k2; }
         i
     };
-    let la = riser(&mut b, 0, far[1], -11.25, &[(234.0, 3.5), (162.0, 3.5), (90.0, 3.5), (18.0, 3.5), (306.0, 3.5)], v(-0.9, -4.7, -10.45));
+    // the third is on the works floor under the seed bank, with a conduit out through the floor to the shield
+    let bs = b.part("Firing box", own, Bay::Workshop, Mat::Paint, c(0xb8901f), vec![Prim::new(Form::Box, v(0.34, 0.27, 0.115)), Prim::new(Form::Cone(0.065, 0.065), v(0.065, 0.065, 0.22)).at(v(-0.25, 0.0, -0.3), QI)], v(0.0, 3.06, -10.06), QI);
+    b.role(bs, Role::Firing);
+    b.join(bs, wfl[0], v(0.8, 3.06, -9.9));
+    let mut p = vec![v(-0.25, 3.06, -10.62), v(-0.32, 3.3, -11.0)];
+    p.extend([90.0f32, 162.0, 234.0, 306.0, 18.0].iter().map(|&a| at(a, 3.5, -11.25)));
+    let la = line(&mut b, "Bolt lead", &p);
+    plug(&mut b, la, bs, v(-1.2, 3.6, -10.62));
+    for &k in &bolts[0] { let q = b.parts[k].pos; plug(&mut b, la, k, v(q.x, q.y, 0.0) * 1.3 - Z * 11.25); }
     let lb = riser(&mut b, 1, far[1], -5.4, &[(270.0, 2.7), (0.0, 2.7), (90.0, 2.7), (180.0, 2.7)], v(lx, -4.6, -5.4));
     let lc = riser(&mut b, 2, runs[1], 0.4, &[(315.0, 2.1), (45.0, 2.1), (135.0, 2.1), (225.0, 2.1)], v(lx, -4.6, 0.4));
     let ld = riser(&mut b, 3, runs[0], 5.6, &[(270.0, 2.17), (330.0, 2.4), (30.0, 2.17), (90.0, 2.4), (150.0, 2.17)], v(lx, -4.6, 5.6));
-    let _ = la;
 
     // ---- parachute packs, and the shot that throws each one ----
     let tn = v(0.838, -0.546, 0.0); // out of the tapered side of the homes
@@ -384,7 +392,7 @@ pub fn build(mut b: Builder) -> Ship {
         b.role(i, Role::Charge);
         b.parts[i].param = [1.0, on as f32, i as f32, 0.0];
         b.parts[i].on = true;
-        b.parts[i].value *= 9.0;
+        b.parts[i].value *= 9.8;
         b.join_as(i, on, hint, Kind::Collar, Line::None);
         i
     };
@@ -394,8 +402,8 @@ pub fn build(mut b: Builder) -> Ship {
     let s3 = shot(&mut b, lw(300), at(300.0, 2.42, 3.55), wall(300.0), at(290.0, 2.8, 3.5));
     // each line comes through the wall as a stub, so the plug can only be reached from the room the shot is in
     for (s, on, out, p) in [
-        (s1, lb, vec![v(0.35, 2.7, -5.52), v(0.35, 3.1, -6.3), v(0.3, 3.25, -6.75)], vec![v(0.3, 3.3, -6.9), v(0.05, 3.62, -7.48)]),
-        (s2, lc, vec![v(1.52, -1.54, 0.28), v(1.85, -2.05, -0.4), sp + Z * 1.02], vec![sp + Z * 0.88, sp + Z * 0.42]),
+        (s1, lb, vec![v(0.35, 2.35, -5.4), v(0.35, 3.1, -6.3), v(0.3, 3.25, -6.75)], vec![v(0.3, 3.3, -6.9), v(0.05, 3.62, -7.48)]),
+        (s2, lc, vec![v(1.485, -1.485, 0.4), v(1.85, -2.05, -0.4), sp + Z * 1.02], vec![sp + Z * 0.88, sp + Z * 0.42]),
     ] {
         let c = b.parts[on].pos;
         for w in out.windows(2) { let d = w[1] - w[0]; b.parts[on].prims.push(Prim::new(Form::Cone(0.065, 0.065), v(0.065, 0.065, d.len() * 0.5 + 0.039)).at((w[0] + w[1]) * 0.5 - c, Q::frame(d, Y))); }
@@ -466,9 +474,13 @@ pub fn build(mut b: Builder) -> Ship {
 
     // ---- works ----
     let fz = -10.18f32;
-    let sb = b.part("Seed bank", own, Bay::Vault, Mat::Paint, cream, vec![Prim::new(Form::Box, v(1.05, 0.95, 0.72))], v(0.0, 3.06, fz + 0.95), stand(0.0));
+    let sb = b.part("Seed bank", own, Bay::Vault, Mat::Paint, cream, vec![Prim::new(Form::Box, v(1.05, 0.68, 0.72)).at(v(0.0, 0.12, 0.0), QI),
+        // it stands on a hollow plinth, closed all round
+        Prim::new(Form::Box, v(0.04, 0.12, 0.72)).at(v(-1.01, -0.68, 0.0), QI), Prim::new(Form::Box, v(0.04, 0.12, 0.72)).at(v(1.01, -0.68, 0.0), QI),
+        Prim::new(Form::Box, v(0.97, 0.12, 0.04)).at(v(0.0, -0.68, -0.68), QI), Prim::new(Form::Box, v(0.97, 0.12, 0.04)).at(v(0.0, -0.68, 0.68), QI),
+    ], v(0.0, 3.06, fz + 0.8), stand(0.0));
     b.label(sb, "SEED BANK");
-    b.parts[sb].value *= 4.0;
+    b.parts[sb].value *= 5.0;
     // bolted to the floor and strapped to the wall, right under the shot
     for x in [-1.0f32, 1.0] { b.join(sb, wfl[0], v(x * 0.6, 1.8, fz + 0.3)); b.join(sb, ww(90), v(x * 0.75, 3.8, -8.2)); }
     let pl = b.part("Plough", own, Bay::Workshop, Mat::Paint, pink, vec![

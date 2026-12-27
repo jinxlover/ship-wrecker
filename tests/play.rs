@@ -12,9 +12,9 @@ fn spot(c: Cell) -> V3 { v(c.0 as f32 * CELL, c.1 as f32 * CELL, c.2 as f32 * CE
 
 /// Parts and seams share one list of things to leave for later; parts start here.
 const WAIT: usize = 1 << 20;
-struct Bot { keep: Vec<usize>, hold: bool, tenth: f32, g: Game, secs: f32, skip: HashMap<usize, u32>, rng: Rng, why: Vec<String>, /** Boxed in: cut what can be seen from here. */ jam: bool, /** A shot may be tethered now. */ tow: bool, /** When to look at the shots again. */ later: f32, /** Nothing else is left to do: cut what a shot hangs on after all. */ last: bool }
+struct Bot { keep: Vec<usize>, hold: bool, tenth: f32, g: Game, secs: f32, skip: HashMap<usize, u32>, rng: Rng, why: Vec<String>, /** Boxed in: cut what can be seen from here. */ jam: bool, /** A shot may be tethered now. */ tow: bool, /** When to look at the shots again. */ later: f32, /** When to try the last box again. */ again: f32, /** Nothing else is left to do: cut what a shot hangs on after all. */ last: bool }
 impl Bot {
-    fn new(s: usize) -> Bot { let mut g = Game::new(); g.save.ext.open = !0; g.save.up = [s.min(4) as u8; 6]; g.start(s); Bot { keep: vec![], hold: false, tenth: 0.0, g, secs: 0.0, skip: HashMap::new(), rng: Rng(std::env::var("SEED").ok().and_then(|s| s.parse().ok()).unwrap_or(99)), why: vec![], jam: false, tow: false, later: 0.0, last: false } }
+    fn new(s: usize) -> Bot { let mut g = Game::new(); g.save.ext.open = !0; g.save.up = [s.min(4) as u8; 6]; g.start(s); Bot { keep: vec![], hold: false, tenth: 0.0, g, secs: 0.0, skip: HashMap::new(), rng: Rng(std::env::var("SEED").ok().and_then(|s| s.parse().ok()).unwrap_or(99)), why: vec![], jam: false, tow: false, later: 0.0, again: 0.0, last: false } }
     fn over(&self) -> bool { self.g.phase != Phase::Play }
     fn step(&mut self) { self.g.step(); self.secs += DT; if self.tenth == 0.0 && self.g.pct() >= 10 { self.tenth = self.secs; } self.g.ev.clear(); for (m, k) in std::mem::take(&mut self.g.msgs) { if k == 2 { self.why.push(format!("{:.0}s {m}", self.secs)); } } }
     fn tap(&mut self, k: u32) { self.g.key(k, true); self.step(); self.g.key(k, false); }
@@ -175,6 +175,8 @@ impl Bot {
         for b in boxes { for _ in 0..4 {
             let on = self.g.on_box(b);
             if on.is_empty() || self.over() { break; }
+            // one box stands behind the seed bank
+            if self.g.which == 6 && self.g.ppos(b).z < -5.0 && self.g.parts.iter().any(|p| p.alive && p.name == "Seed bank") { break; }
             if on.iter().any(|&i| self.g.is_shot(i)) || !self.switch(b) { continue; }
             let from = self.g.eye;
             let mut spots: Vec<V3> = (0..4000).map(|_| from + self.rng.dir() * self.rng.r(0.5, 14.0)).filter(|&e| sdf_fixed(&self.g, e) > 0.6 && on.iter().all(|&i| !self.g.exposed(i, e))).collect();
@@ -282,7 +284,10 @@ impl Bot {
         let g = &self.g;
         let mounts: Vec<usize> = g.charge_ids().into_iter().filter(|&i| g.is_shot(i) && g.seated(i)).map(|i| g.parts[i].param[1] as usize).collect();
         let keep = |k: usize| g.which == 6 && !mounts.is_empty() && [g.joints[k].a, g.joints[k].b].iter().any(|&i| mounts.contains(&i) || g.parts[i].name == "Saddle");
-        let mut list: Vec<(f32, usize)> = if g.which == 6 { (0..self.g.joints.len()).filter(|&k| self.g.joints[k].alive && !near(&self.g, k) && (self.last || !keep(k))).map(|k| ((self.g.jpos(k) - e).len() + 40.0 * *self.skip.get(&k).unwrap_or(&0) as f32 + if ember(&self.g, k) { 500.0 } else if pump(&self.g, k) || holds(&self.g, k) { 900.0 } else { 0.0 }, k)).collect() } else { (0..self.g.joints.len()).filter(|&k| { let j = &self.g.joints[k]; j.alive && !self.keep.contains(&k) && (!self.hold || *self.skip.get(&k).unwrap_or(&0) < 3) }).map(|k| ((self.g.jpos(k) - e).len() + 40.0 * *self.skip.get(&k).unwrap_or(&0) as f32 + if ember(&self.g, k) { 500.0 } else if pump(&self.g, k) || holds(&self.g, k) { 900.0 } else { 0.0 }, k)).collect() };
+        // and nothing that would leave a charge without its box
+        let live = g.which == 6 && !g.on_line().is_empty();
+        let boxed = |k: usize| live && g.orphans(&[k]) > 0;
+        let mut list: Vec<(f32, usize)> = if g.which == 6 { (0..self.g.joints.len()).filter(|&k| self.g.joints[k].alive && !near(&self.g, k) && (self.last || !keep(k) && !boxed(k))).map(|k| ((self.g.jpos(k) - e).len() + 40.0 * *self.skip.get(&k).unwrap_or(&0) as f32 + if ember(&self.g, k) { 500.0 } else if pump(&self.g, k) || holds(&self.g, k) { 900.0 } else { 0.0 }, k)).collect() } else { (0..self.g.joints.len()).filter(|&k| { let j = &self.g.joints[k]; j.alive && !self.keep.contains(&k) && (!self.hold || *self.skip.get(&k).unwrap_or(&0) < 3) }).map(|k| ((self.g.jpos(k) - e).len() + 40.0 * *self.skip.get(&k).unwrap_or(&0) as f32 + if ember(&self.g, k) { 500.0 } else if pump(&self.g, k) || holds(&self.g, k) { 900.0 } else { 0.0 }, k)).collect() };
         if self.jam { for x in &mut list { let t = self.g.jpos(x.1); if self.g.cast(e, (t - e).norm(), LASER_RANGE - 1.0, false).hit == Hit::Joint(x.1) { x.0 -= 2000.0; } } self.jam = false; }
         list.sort_by(|a, b| a.0.total_cmp(&b.0));
         for (_, k) in list.into_iter().take(6) {
@@ -295,7 +300,7 @@ impl Bot {
             if !here && !self.go(to) { *self.skip.entry(k).or_default() += 1; continue; }
             self.look_at(to, |g| g.jpos(k));
             if !self.cool(to, k) { *self.skip.entry(k).or_default() += 1; continue; }
-            for _ in 0..90 { if !self.g.joints[k].alive || self.over() { break; } let t = self.g.jpos(k); self.hold(to); self.turn(t); if self.risky(k) { break; } self.g.key(7, true); self.step(); self.g.key(7, false); }
+            for _ in 0..90 { if !self.g.joints[k].alive || self.over() { break; } let t = self.g.jpos(k); self.hold(to); self.turn(t); if self.risky(k) || self.g.which == 6 && !self.last && self.g.orphans(&self.g.fan().1) > 0 { break; } self.g.key(7, true); self.step(); self.g.key(7, false); }
             if !self.g.joints[k].alive { return true; }
             *self.skip.entry(k).or_default() += 1;
         }
@@ -462,6 +467,7 @@ impl Bot {
             if self.hold { for i in 0..self.g.parts.len() { if self.g.parts[i].alive && self.g.parts[i].name == "Firing line" && self.g.splice(i).is_some_and(|k| self.g.mends(k)) { self.must(i); } } }
             else if let Some(i) = self.all(Role::Plain).into_iter().find(|&i| self.g.parts[i].style == Style::Wire && self.g.splice(i).is_some()) { self.switch(i); }
             self.last = idle > 12;
+            if self.g.which == 6 && self.secs > self.again && !self.g.parts.iter().any(|p| p.alive && p.name == "Seed bank") && !self.g.on_line().is_empty() { self.fire_line(); self.again = self.secs + 60.0; }
             if !self.hold && self.clear_shots(idle > 4) || self.send() || self.cut() { idle = 0; continue; }
             idle += 1;
             if self.hold && idle > 3 { self.keel(); idle = 0; continue; }
