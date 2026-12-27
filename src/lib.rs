@@ -140,7 +140,7 @@ fn list(s: &mut String, name: &str, it: impl Iterator<Item = math::V3>) {
 }
 /// Loose acid, the joints that weep, and what is still full.
 fn acid_state(g: &Game, s: &mut String) {
-    let _ = write!(s, ",\"acid\":{{\"pipes\":[{},{}],\"legs\":{},\"burn\":{:.1},\"beads\":[", g.wet_pipes(0), g.wet_pipes(1), g.dead_legs(), g.acid.burn);
+    let _ = write!(s, ",\"acid\":{{\"runs\":{:?},\"pipes\":[{},{}],\"legs\":{},\"burn\":{:.1},\"beads\":[", acid::runs(g.which), g.wet_pipes(0), g.wet_pipes(1), g.dead_legs(), g.acid.burn);
     for (i, b) in g.acid.beads.iter().enumerate() { let p = g.bead_pos(b); let _ = write!(s, "{}[{:.3},{:.3},{:.3},{:.3},{:.2}]", if i > 0 { "," } else { "" }, p.x, p.y, p.z, b.r, if b.on.is_some() { b.t / acid::EATS } else { -1.0 }); }
     s.push_str("],\"weep\":[");
     let mut n = 0;

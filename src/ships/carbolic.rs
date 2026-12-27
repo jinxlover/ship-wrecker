@@ -166,7 +166,7 @@ pub fn build(mut b: Builder) -> Ship {
             let sk = match (s, k) {
                 (1, 9) => Skin { label: "TARROWBY", ..skin("Hood plate", aqua).unwrap() },
                 (1, 0) => Skin { label: "HULL CARE", ..skin("Hood plate", aqua).unwrap() },
-                (1, 7) => glazed("Splash window").unwrap(),
+                (1, 7) => glazed("Hood window").unwrap(),
                 (1, 2) => skin("Hood end", white).unwrap(),
                 (0, 2) | (0, 7) => skin("Hood end", aqua).unwrap(),
                 (_, 4) | (_, 5) => skin("Hood belly", if s == 0 { primer } else { rust }).unwrap(),
@@ -254,7 +254,8 @@ pub fn build(mut b: Builder) -> Ship {
     }
     // the feed: tanks, lever, pump, over the pump room ceiling, out across the hood to the spray bars, and back to the spent tank
     let (mut n, zc) = ([0.0f32; 2], 2.75f32);
-    let l0 = b.bx("Blow lever", Style::Valve, Bay::Workshop, Mat::Paint, sour, v(3.05, 0.0, zc), v(0.28, 0.31, 0.23));
+    // the handle faces out to starboard, where the player floats
+    let l0 = b.part("Blow lever", Style::Lever, Bay::Workshop, Mat::Paint, sour, vec![Prim::new(Form::Box, v(0.24, 0.31, 0.27))], v(3.05, 0.0, zc), Q::axes(Z, Y, -X));
     b.role(l0, Role::Lever);
     b.parts[l0].on = true;
     b.label(l0, "FEED");
@@ -340,7 +341,7 @@ pub fn build(mut b: Builder) -> Ship {
     (b.parts[sump].role, b.parts[sump].content, b.parts[sump].param) = (Role::Acid, 1.0, [1.0, n[1], 0.0, 0.0]);
     n[1] += 1.0;
     b.join(sump, sk[4][5].unwrap(), v(-2.2, -0.5, 2.1));
-    let l1 = b.bx("Blow lever", Style::Valve, Bay::Workshop, Mat::Paint, rust, v(-2.29, 0.14, 1.45), v(0.28, 0.28, 0.23));
+    let l1 = b.part("Blow lever", Style::Lever, Bay::Workshop, Mat::Paint, rust, vec![Prim::new(Form::Box, v(0.24, 0.28, 0.27))], v(-2.29, 0.14, 1.45), Q::axes(-Z, Y, X));
     b.role(l1, Role::Lever);
     (b.parts[l1].on, b.parts[l1].param) = (true, [1.0, 0.0, 0.0, 0.0]);
     b.label(l1, "SPENT");
@@ -430,7 +431,7 @@ pub fn build(mut b: Builder) -> Ship {
     b.join(wc, deck[0], v(-0.4, fl + 0.3, -8.9));
     let s = b.part("Seat", Style::Seat, Bay::Workshop, Mat::Rubber, aqua, vec![Prim::new(Form::Box, v(0.3, 0.46, 0.3))], v(-0.2, fl + 0.46, -8.95), Q::axes(-Z, Y, X));
     b.join(s, deck[0], v(0.4, fl + 0.3, -8.95));
-    let k = b.crate_("Sample case", white, v(1.0, fl + 0.36, -9.3), v(0.3, 0.36, 0.45));
+    let k = b.crate_("Test plate case", white, v(1.0, fl + 0.36, -9.3), v(0.3, 0.36, 0.45));
     put(&mut b, k, 0, -0.7);
     // ---- wash lock ----
     let k = b.bx("Suit locker", Style::Locker, Bay::Vault, Mat::Paint, green, v(0.95, fl + 0.85, -4.75), v(0.38, 0.85, 0.3));

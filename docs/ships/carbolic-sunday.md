@@ -43,7 +43,7 @@ No story text and no jokes.
 ## Rooms
 | Room | z | Air | Lining | In it |
 |---|---|---|---|---|
-| Control cab | -12.5 to -7.6 | 101 kPa | White enamel panels, the only clean room: customers sign for the work here | Flight desk facing forward, wash console with a window that looks along the hull into the hood, two seats, sample case |
+| Control cab | -12.5 to -7.6 | 101 kPa | White enamel panels, the only clean room: customers sign for the work here | Flight desk facing forward, wash console with a window that looks along the hull into the hood, two seats, test plate case |
 | Wash lock | -7.4 to -4.4 | 101 kPa | Green painted sheet | Outer door to starboard, suit locker, hose reel, nozzle case |
 | Pump room | -4.2 to 4.2 | 101 kPa | Black rubber sheet, because acid eats the rest | Acid pump, strainer, soda drum, paste crates, acid pipe overhead |
 | Hood | | open | Etched bare steel | Grille, sump, two gantries, spray pipe |
@@ -61,11 +61,11 @@ The acid rule belongs to the lead agent and is used as it comes: acid leaves by 
 
 The original hazard it is paired with is **air pressure**. The pump room holds 101 kPa and each blow takes 35. That is two blows, one for each run, and nothing over. Vent the room first, or let acid through its wall, and the levers have nothing to blow with. One spare flask on the starboard belly fills the room once.
 
-Thirteen dead ends keep their acid after both blows: four spray heads and nine blank stubs. `cargo run --release --example washer` lists where each one points. What this ship adds is the choice: some face scrap plate and can be opened at once, others face the splash window, the paste crates, the strainer, a pressing engine or the grille. Take the good part away first, or lose it.
+Thirteen dead ends keep their acid after both blows: four spray heads and nine blank stubs. `cargo run --release --example washer` lists where each one points. What this ship adds is the choice: some face scrap plate and can be opened at once, others face the hood window, the paste crates, the strainer, a pressing engine or the grille. Take the good part away first, or lose it.
 
 ## Order of work
 1. Starboard outside: pull the feed lever by the tanks. Into the hood: pull the spent lever on the sump. Then vent the three rooms.
-2. In the hood: open the dead ends that face scrap. Take the splash window and the grille out of the way of the rest.
+2. In the hood: open the dead ends that face scrap. Take the hood window and the grille out of the way of the rest.
 3. Gantries, hood plates, stays, hoops. Spent tank from under the root.
 4. Pump room: paste crates and strainer out through the lock or the opened port wall, then the overhead stubs.
 5. Lock, cab, engines, tanks, frames. Keel last.
@@ -100,7 +100,7 @@ On top of the lead's branch:
 - `tests/play.rs`: the scripted player does not cut corners through hanging acid; `careless` takes a ship. Tests, examples and tools that counted ships ask `SHIPS.len()`.
 
 ## Lead commit used
-`8504c11` on `claude/fervent-gauss-sy493v`. Iron Laundry is ship 6, this one is ship 7.
+`daa754e` on `claude/fervent-gauss-sy493v`. Iron Laundry is ship 6, this one is ship 7.
 
 ## Review log
 
@@ -110,5 +110,5 @@ On top of the lead's branch:
 - Rejected: "the name undersells acid". Carbolic is itself an acid, and the blurb says acid.
 
 **Review 2, engineering.** Fourteen faults.
-- Fixed: the hatch between the engines had no safe side, so the outer door moved to the wash lock and the stern is solid. The whole ship was mirrored: hood to the Press side, tanks to the Workshop side. Hood ends closed with cheeks cut to a curve. Player now starts off the open mouth. Hood root spans three frames and is welded beside each. Stays rebuilt as triangles. Pressing engines sit on frames and clear of the tanks. Hood is eight-sided on outside hoops, in liftable quarters, from its own sideways loft. Grille in three parts, no show panels behind it. Cab window looks into the hood through a splash window. Keel exposed for the yard clamps. Claims that the gantries block the mouth and that the tanks balance the hood were dropped.
+- Fixed: the hatch between the engines had no safe side, so the outer door moved to the wash lock and the stern is solid. The whole ship was mirrored: hood to the Press side, tanks to the Workshop side. Hood ends closed with cheeks cut to a curve. Player now starts off the open mouth. Hood root spans three frames and is welded beside each. Stays rebuilt as triangles. Pressing engines sit on frames and clear of the tanks. Hood is eight-sided on outside hoops, in liftable quarters, from its own sideways loft. Grille in three parts, no show panels behind it. Cab window looks into the hood through a hood window. Keel exposed for the yard clamps. Claims that the gantries block the mouth and that the tanks balance the hood were dropped.
 - Rejected: run the acid pipe under the deck. There is 0.25 m under it, and overhead leaves the way clear and puts the pipe where it can be seen.

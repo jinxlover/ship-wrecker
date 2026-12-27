@@ -50,7 +50,7 @@ fn traps(g: &Game) -> Vec<usize> { (0..g.joints.len()).filter(|&k| { let j = &g.
         let mut g = washer();
         blow(&mut g);
         for r in &mut g.rooms { r.p = 0.0; }
-        let k = traps(&g).into_iter().find(|&k| g.lands(k).is_some_and(|(i, _)| g.parts[i].name == "Splash window")).expect("nothing points at the window");
+        let k = traps(&g).into_iter().find(|&k| g.lands(k).is_some_and(|(i, _)| g.parts[i].name == "Hood window")).expect("nothing points at the window");
         let w = g.lands(k).unwrap().0;
         if clear { for j in 0..g.joints.len() { if g.joints[j].alive && (g.joints[j].a == w || g.joints[j].b == w) { g.cut_joint(j); } } let b = g.parts[w].body; g.bodies[b].pos = v(0.0, 60.0, 0.0); }
         let was = g.parts[w].value;

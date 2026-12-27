@@ -28,7 +28,7 @@ fn left_hanging(ship: usize) -> &'static [(f32, f32, f32, f32)] {
     match ship { 6 => &[(-4.9, 1.0, 1.3, 0.18), (-4.2, -0.5, 0.5, 0.14), (-6.0, -1.7, 1.9, 0.2), (-7.9, 0.4, -0.6, 0.16)], _ => &[(-0.6, 1.3, -11.2, 0.2), (0.9, 1.6, -9.9, 0.13), (0.3, -1.4, -8.0, 0.17), (-1.6, 1.2, -4.4, 0.14), (1.4, -1.5, -3.2, 0.2), (0.1, 1.35, -0.6, 0.15)] }
 }
 /// What the two runs are called aboard, by the levers that blow them.
-fn runs(ship: usize) -> [&'static str; 2] { if ship == 6 { ["feed", "spent"] } else { ["top", "bottom"] } }
+pub fn runs(ship: usize) -> [&'static str; 2] { if ship == 6 { ["feed", "spent"] } else { ["top", "bottom"] } }
 impl Acid { pub fn spilling(&self) -> bool { !self.spills.is_empty() } }
 pub const RADIUS: f32 = 0.13;
 /// Beads in a dead leg, and in each full pipe.
@@ -122,7 +122,7 @@ impl Game {
             let run = [a, b].into_iter().find(|&i| self.parts[i].role == Role::Acid).map_or(0, |i| self.parts[i].param[0] as usize);
             if self.lever(run).is_some_and(|l| self.parts[l].on) && { let p = self.piped(run); p.contains(&a) || p.contains(&b) } { left += 6; }
             if !self.acid.eating { self.slip("Cut a full acid pipe", 20); }
-            self.say("Acid is loose. That pipe was still full. Blow it clear first.", 2);
+            if !self.msgs.iter().any(|m| m.0.starts_with("Acid is loose")) { self.say("Acid is loose. That pipe was still full. Blow it clear first.", 2); }
         }
         let from = if self.parts[a].role == Role::Trap { b } else { a };
         self.spill(from, if from == a { b } else { a }, at, dir, left, if pipe { 2.5 } else { 1.2 });
