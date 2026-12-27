@@ -39,6 +39,8 @@ pub fn use_part(g: &mut Game, i: usize) {
     let mut t = g.ppos(i);
     let c = g.world(i, g.parts[i].prims[0].pos);
     if g.parts[i].prims.len() > 1 { t = c; }
+    // a bottle is worked at its valve, which may be all of it that shows
+    if g.parts[i].role == Role::Bottle { let q = g.parts[i].prims[0]; t = g.world(i, q.pos + q.rot.rot(Z) * (q.half.z - 0.06)); }
     g.eye = vantage(g, t, Hit::Part(i), 77).unwrap_or_else(|| panic!("{}: cannot reach {}", SHIPS[g.which].name, g.parts[i].name));
     g.vel = ZERO;
     aim_at(g, t);
@@ -57,6 +59,7 @@ pub fn make_safe(g: &mut Game) {
     for i in roles(g, Role::Purge) { use_part(g, i); assert!(wait(g, 5.0, |g| g.purge <= 0.0), "purge never ended"); }
     for i in roles(g, Role::Breaker) { use_part(g, i); }
     for m in 0..g.machines.len() { pin_machine(g, m); }
+    open_pit(g);
     for i in roles(g, Role::Bottle) { use_part(g, i); assert!(wait(g, 8.0, |g| g.parts[i].content <= 0.0), "a bottle never emptied"); }
     for i in roles(g, Role::AirValve) { use_part(g, i); }
     assert!(wait(g, 12.0, |g| g.rooms.iter().all(|r| r.p < 0.02)), "rooms still hold air: {:?}", g.rooms);
@@ -64,6 +67,15 @@ pub fn make_safe(g: &mut Game) {
     for i in roles(g, Role::Coolant) { use_part(g, i); assert!(wait(g, 14.0, |g| g.coolant <= 0.0)); }
     assert!(!g.parts.iter().any(|p| p.role == Role::FuelLine && p.content > 0.05), "fuel left in a line");
     assert!(!roles(g, Role::Coil).iter().any(|&i| g.powered(i)), "a coil still has power");
+}
+/// Lift the floor over the hammer's bottle and lay it out of the way, as a player has to. Nothing is lost.
+pub fn open_pit(g: &mut Game) {
+    let Some(i) = g.parts.iter().position(|p| p.name == "Pit cover" && p.alive) else { return };
+    for k in 0..g.joints.len() { if g.joints[k].alive && (g.joints[k].a == i || g.joints[k].b == i) { assert!(g.machine_risk(&[k]).is_none(), "the way to the bottle is not safe"); g.cut_joint(k); } }
+    let b = g.parts[i].body;
+    assert!(!g.bodies[b].fixed, "the pit cover is still held");
+    g.bodies[b].pos = v(0.0, 0.0, -24.0);
+    calm(g);
 }
 /// Stop, pin and bleed one machine the slow, certain way: pull the handle early enough and drive the pin while the mark lines up.
 pub fn pin_machine(g: &mut Game, m: usize) {

@@ -29,6 +29,7 @@ pub fn build(mut b: Builder) -> Ship {
             (2, 1) | (1, 5) => p("Side plate", clay, "PATIENT"),
             (5, 1) => p("Side plate", dust, "KEEP OUT"),
             (3, 7) => p("Roof plate", dust, "NO STEP"),
+            (2, 2) | (2, 4) => p("Bilge plate", slate, "BOTTLE 4"),
             (_, 3) => skin("Belly plate", ink),
             (_, 2) | (_, 4) => skin("Bilge plate", slate),
             (_, 7) => skin("Roof plate", dust),
@@ -47,7 +48,7 @@ pub fn build(mut b: Builder) -> Ship {
     // ---- keel, anvil and decks ----
     let kb = |b: &mut Builder, z0: f32, z1: f32| b.bx("Keel beam", Style::Beam, Bay::Press, Mat::Paint, ink, v(0.0, -1.65, (z0 + z1) * 0.5), v(0.3, 0.16, (z1 - z0) * 0.5));
     let (k0, keel, k2) = (kb(&mut b, -7.8, -3.6), kb(&mut b, -3.4, 3.9), kb(&mut b, 4.1, 12.3));
-    b.parts[keel].anchor = true;
+    for k in [k0, keel, k2] { b.parts[k].anchor = true; }
     for (k, f, z, s) in [(k0, 0usize, -7.5f32, 1.0f32), (k0, 1, -5.1, -1.0), (keel, 2, -1.9, 1.0), (keel, 3, 1.9, -1.0), (keel, 4, 3.6, 1.0), (k2, 5, 6.6, -1.0), (k2, 6, 9.7, 1.0)] { b.join(k, fr[f], v(1.0 * s, -1.7, z)); }
     let mut deck = vec![];
     for (z0, z1, fa, fb) in [(-7.8f32, -4.98f32, 0usize, 1usize), (-4.62, -1.8, 1, 2), (1.8, 3.88, 3, 4), (4.12, 6.12, 4, 5), (6.48, 9.22, 5, 6), (9.58, 12.36, 6, 7)] {
@@ -60,6 +61,11 @@ pub fn build(mut b: Builder) -> Ship {
     let anvil = b.bx("Anvil", Style::Anvil, Bay::Press, Mat::Steel, ink, v(0.0, -1.185, 0.0), v(1.12, 0.285, 1.2));
     b.join(anvil, keel, v(0.4, -1.4, -1.6));
     b.join(anvil, keel, v(-0.4, -1.4, 1.6));
+
+    // the pit under the anvil is closed from above by this and from below by the belly
+    let lid = b.bx("Pit cover", Style::Deck, Bay::Press, Mat::Steel, slate, v(0.0, -1.43, 1.5), v(1.1, 0.05, 0.27));
+    b.join(lid, deck[2], v(0.95, -1.1, 1.8));
+    b.join(lid, deck[2], v(-0.95, -1.1, 1.8));
 
     // ---- the hammer tower ----
     let mut bed = vec![];
@@ -287,7 +293,7 @@ pub fn build(mut b: Builder) -> Ship {
     for j in &mut b.joints[j0..] { j.pos.x -= 1.0; }
     for (z, s) in [(5.0f32, 4usize), (8.2, 5)] {
         let i = b.bx("Cab mount", Style::Pylon, Bay::Press, Mat::Paint, slate, v(-1.0, 2.31, z), v(0.75, 0.1, 0.28));
-        b.join(i, cr[if z < 6.0 { 0 } else { 2 }][2].unwrap(), v(0.0, 2.35, z + 0.5));
+        b.join(i, cr[if z < 6.0 { 0 } else { 2 }][2].unwrap(), v(-2.0, 2.35, z + if z < 6.0 { -0.3 } else { 0.3 }));
         b.join(i, sk(s, 7), v(0.0, 2.25, z - 0.5));
     }
 
@@ -400,12 +406,22 @@ pub fn build(mut b: Builder) -> Ship {
     link(&mut b, r0, bottle[0], v(-2.2, 0.6, 4.6)); link(&mut b, r1, r0, v(-2.2, 0.3, 3.9)); link(&mut b, r2, r1, v(-2.2, 0.4, -1.98)); link(&mut b, r3, r2, v(-2.1, 0.4, -8.0)); link(&mut b, r3, slide[0], v(-3.0, 0.3, -12.3));
     b.join(r1, sk(3, 5), v(-2.5, 0.8, 2.2));
     b.join(r2, sk(0, 5), v(-2.5, 0.8, -6.2));
-    // bottle 2: under the gate and along the floor to the drawer and up the tower
+    // bottle 2: under the gate and along the floor to the drawer
     let h0 = gas(&mut b, &[v(-1.96, -1.18, 7.05), v(-1.8, -1.18, 6.7), v(-1.8, -1.18, 4.12)], steel);
-    let h1 = gas(&mut b, &[v(-1.8, -1.18, 3.88), v(-1.8, -1.18, -0.84)], steel);
-    let h2 = gas(&mut b, &[v(-1.7, -1.1, -1.0), v(-1.7, 5.75, -1.0), v(-0.55, 5.75, -0.25)], steel);
-    let h3 = gas(&mut b, &[v(-1.75, -1.25, -1.05), v(-1.35, -1.2, -2.0), v(-1.0, -1.18, -3.45)], steel);
-    link(&mut b, h0, bottle[1], v(-1.7, -0.9, 7.2)); link(&mut b, h1, h0, v(-1.5, -1.0, 4.3)); link(&mut b, h2, h1, v(-2.1, -0.9, -0.8)); link(&mut b, h3, h1, v(-2.1, -1.3, -1.0)); link(&mut b, h2, cyl, v(-0.8, 6.0, -0.6)); link(&mut b, h3, dram, v(-1.2, -0.9, -3.5));
+    let h1 = gas(&mut b, &[v(-1.8, -1.18, 3.88), v(-1.8, -1.18, -0.14)], steel);
+    let h3 = gas(&mut b, &[v(-1.8, -1.18, -0.3), v(-1.8, -1.18, -1.6), v(-1.0, -1.18, -3.45)], steel);
+    link(&mut b, h0, bottle[1], v(-1.7, -0.9, 7.2)); link(&mut b, h1, h0, v(-1.5, -1.0, 4.3)); link(&mut b, h3, h1, v(-2.1, -1.0, -0.22)); link(&mut b, h3, dram, v(-1.2, -0.9, -3.5));
+    // bottle 4: in the pit under the anvil, filled through a check valve, straight up the tower to the cylinder
+    let bp = b.rod("Bottle 4", Style::Bottle, Bay::Workshop, Mat::Paint, blue, v(-0.73, -1.77, -0.75), v(-0.73, -1.77, 1.15), 0.24, 0.24);
+    b.role(bp, Role::Bottle);
+    b.parts[bp].param = [1.0, 0.0, 0.0, 4.0];
+    b.label(bp, "4");
+    b.join(bp, keel, v(-0.42, -1.6, 1.4));
+    bottle.push(bp);
+    let cv = b.bx("Check valve", Style::Pump, Bay::Workshop, Mat::Paint, blue, v(-1.86, -1.5, -0.75), v(0.13, 0.13, 0.17));
+    b.role(cv, Role::Pump);
+    let h2 = gas(&mut b, &[v(-0.73, -1.86, -0.86), v(-0.9, -1.93, -1.05), v(-1.72, -1.93, -1.05), v(-1.72, 5.75, -1.05), v(-0.55, 5.75, -0.25)], steel);
+    link(&mut b, cv, h3, v(-2.0, -1.2, -0.75)); link(&mut b, h2, cv, v(-1.8, -1.5, -1.2)); link(&mut b, h2, bp, v(-0.7, -2.0, -0.8)); link(&mut b, h2, cyl, v(-0.8, 6.0, -0.6));
     b.join(h2, col[0], v(-2.0, 2.4, -1.3));
     // bottle 3: across the floor to the gate and out to the mast
     let a0 = gas(&mut b, &[v(-1.96, -1.18, 8.15), v(1.9, -1.18, 8.15), v(2.79, -0.85, 8.13)], steel);
@@ -414,7 +430,7 @@ pub fn build(mut b: Builder) -> Ship {
     link(&mut b, a0, bottle[2], v(-1.7, -0.9, 8.3)); link(&mut b, a1, a0, v(2.95, -0.5, 7.9)); link(&mut b, a2, a0, v(2.2, -0.7, 7.9)); link(&mut b, a1, mast, v(4.4, -0.2, 8.2)); link(&mut b, a2, gram, v(2.1, 1.2, 4.5));
     b.join(a2, sk(5, 1), v(2.4, 1.2, 7.2));
     // rings painted on each pipe count its bottle
-    for (i, k) in [1.0, 1.0, 1.0, 1.0, 2.0, 2.0, 2.0, 2.0, 3.0, 3.0, 3.0].into_iter().enumerate() { b.parts[first + i].param[3] = k; }
+    for (i, k) in [1.0, 1.0, 1.0, 1.0, 2.0, 2.0, 2.0, 0.0, 0.0, 4.0, 3.0, 3.0, 3.0].into_iter().enumerate() { if k > 0.0 { b.parts[first + i].param[3] = k; } }
 
     // ---- controls ----
     let stop = |b: &mut Builder, name, p: V3, out: V3, on: usize, hint: V3| {
@@ -479,18 +495,23 @@ pub fn build(mut b: Builder) -> Ship {
     socket(&mut b, head, v(-1.0, 1.7, 0.72), X, ham_at, 0.0);
     socket(&mut b, gate, v(-1.55, 0.705, 4.145), -Y, gate_at, 1.0);
     socket(&mut b, arm, v(3.73, 0.5, 8.97), -Y, arm_at, 0.5);
-    for (k, i) in [(1.0, rs), (1.0, rp), (2.0, ds), (2.0, dp), (2.0, hs), (2.0, hp), (3.0, gs), (3.0, gp), (3.0, as_), (3.0, ap)] { b.parts[i].param[3] = k; }
+    for (k, i) in [(1.0, rs), (1.0, rp), (2.0, ds), (2.0, dp), (4.0, hs), (4.0, hp), (3.0, gs), (3.0, gp), (3.0, as_), (3.0, ap)] { b.parts[i].param[3] = k; }
     b.machines = vec![
         Plan { name: "rake", broke: "Cut the rake while it was live", struck: "Hit by the rake", why: "The rake hit you and the suit failed. Stop it and pin it before you go into its reach.",
             movers: rake.clone(), holds: vec![slide[0], slide[1]], path: rake_at, keys: &[(0.0, 0.0), (4.0, 0.0), (5.5, 1.0), (7.0, 1.0), (12.0, 0.0)], mark: 0.0, notch: 0.28, slow: 0.6, creep: 0.05, stop: rs, pin: rp, bottle: bottle[0] },
         Plan { name: "feed drawer", broke: "Cut the feed drawer while it was live", struck: "Hit by the feed drawer", why: "The feed drawer hit you and the suit failed. Stop it and pin it before you go into its reach.",
             movers: vec![drawer, blade], holds: vec![rail[0], rail[1], dram], path: draw_at, keys: &[(0.0, 0.0), (2.0, 0.0), (3.4, 1.0), (4.0, 1.0), (10.8, 0.0), (12.0, 0.0)], mark: 0.0, notch: 0.28, slow: 0.6, creep: 0.045, stop: ds, pin: dp, bottle: bottle[1] },
         Plan { name: "hammer", broke: "Cut the hammer while it was live", struck: "Hit by the hammer", why: "The hammer hit you and the suit failed. Stop it and pin it before you go into its reach.",
-            movers: vec![head, rod], holds: vec![col[0], col[1], col[2], col[3], crown, cyl], path: ham_at, keys: &[(0.0, 0.0), (4.0, 0.0), (4.4, 1.0), (7.0, 1.0), (12.0, 0.0)], mark: 0.0, notch: 0.3, slow: 1.0, creep: 0.08, stop: hs, pin: hp, bottle: bottle[1] },
+            movers: vec![head, rod], holds: vec![col[0], col[1], col[2], col[3], crown, cyl, anvil, bed[0], bed[1]], path: ham_at, keys: &[(0.0, 0.0), (4.0, 0.0), (4.4, 1.0), (7.0, 1.0), (12.0, 0.0)], mark: 0.0, notch: 0.3, slow: 1.0, creep: 0.08, stop: hs, pin: hp, bottle: bottle[3] },
         Plan { name: "gate", broke: "Cut the gate while it was live", struck: "Hit by the gate", why: "The gate shut on you and the suit failed. Pin it open before you use the doorway.",
             movers: vec![gate], holds: vec![track, gram], path: gate_at, keys: &[(0.0, 0.0), (1.6, 0.0), (2.0, 1.0), (4.4, 1.0), (4.8, 0.0), (12.0, 0.0)], mark: 1.0, notch: 0.25, slow: 0.4, creep: 0.05, stop: gs, pin: gp, bottle: bottle[2] },
         Plan { name: "stacker arm", broke: "Cut the stacker arm while it was live", struck: "Hit by the stacker arm", why: "The stacker arm hit you and the suit failed. Stop it and pin it before you go into its reach.",
             movers: vec![arm], holds: vec![mast, foot], path: arm_at, keys: &[(0.0, 0.0), (1.0, 0.0), (4.0, 1.0), (5.5, 1.0), (9.0, 0.0), (12.0, 0.0)], mark: 0.5, notch: 0.4, slow: 0.7, creep: 0.09, stop: as_, pin: ap, bottle: bottle[2] },
     ];
+    // the money sits where the danger is, and blocks weigh like blocks
+    for p in &mut b.parts {
+        p.value *= match p.name { "Power hammer" | "Hammer rod" => 2.4, "Hammer cylinder" | "Stacker arm" | "Feed drawer" | "Anvil" => 2.0, "Rake bar" | "Block gate" | "Shield block" | "Pusher blade" => 1.8, "Tower crown" | "Tower column" | "Rake ram" | "Arm mast" => 1.6, "Fuel tank" | "Crew bunk" => 0.55, "Dust bin" => 0.35, _ => 1.0 };
+        if p.name == "Shield block" { p.mass = 160.0; }
+    }
     b.finish(5, v(12.0, 6.5, -21.0))
 }

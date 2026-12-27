@@ -39,11 +39,12 @@ at any two positions. A test walks every pair through every position.
 | Handle | starboard cheek, z -11 | port wall, z -0.2 | port wall, z 2.9 | block room side of the bulkhead | hull shoulder, z 10.5 |
 | Pin and mark | top of the starboard rail | deck beside the drawer, z -5 | aft port column, y 1.7 | top of the gate track | beside the mast |
 
-Bottles: bow bottle (rake), hammer bottle (drawer and hammer), rack bottle (gate and arm), all on the port wall of the block room.
+Bottles 1 (rake), 2 (feed drawer) and 3 (gate and arm) stand on the port wall of the block room. Bottle 4 is the hammer's own. It lies in the pit under the anvil,
+fed through a check valve, and nothing reaches it until the pit cover, the belly plate or a bilge plate is off.
 
 ## The rule: stop, pin, bleed
 
-Three pressure bottles feed the five machines: one for the rake, one for the feed drawer and hammer, one for the gate and arm. Banded pipes show which.
+Four pressure bottles feed the five machines. White rings on each pipe count its bottle; handles and pins carry the number.
 
 1. **Stop.** Pull the red stop handle. The machine runs on a little, then halts. A pointer on the machine and a notch on its frame show its mark.
 2. **Pin.** A stop is not a lock. Pressure leaks past the shut valve and the machine creeps on, slowly and in plain sight. Drive the lock pin
@@ -98,14 +99,16 @@ are tied into two ring frames. The hull still shakes; it was built heavy for tha
 | Crew cab | on the roof, 4.2 to 7.2 | 101 kPa | pale paint; console facing the hammer, seat, bunk |
 | Cab lock | 7.2 to 8.6 | none | suit locker, outer door |
 
-The anchor keel lies under the anvil from z -3.4 to 3.9 and goes last.
+The yard clamps all three keel beams, so the hull stays put while it is stripped.
 
 ## Order of work
 
 1. Go in: jaw, over the drawer, under the hammer, through the gate on the beat. Or round to the stern door.
-2. Open the breaker. Stop and pin the gate, back through it for the hammer and the drawer, out by the jaw for the rake, down the starboard side for the arm, in at the stern. Bleed the three bottles.
+2. Rake, drawer and hammer on the way in, then the gate, the breaker, and the arm outside. Bleed bottles 1, 2 and 3.
 3. Vent the cab. Shut both fuel valves and purge.
-4. Strip: blocks and small gear, the arm and rack, the tower from the crown down standing clear of the columns, cab, tanks, engines, skins, frames, keel.
+4. The hammer is pinned but still charged, right above the pit where its bottle lies. Strip what is not its: rack, cab, jaw, skins. Nothing that carries the tower, the anvil or the beds may go yet.
+5. Open the pit from above or below, bleed bottle 4. The scripted player gets here after 40 to 60% of the ship.
+6. Take the tower from the crown down, standing clear of the columns, then anvil, frames and keel.
 
 ## Sources for the hazard
 
@@ -209,3 +212,23 @@ No blocker. Fifteen faults.
 
 Rejected: spreading the pump collars apart. The shot is a mistake worth making once, and it now costs more than it saves. Also rejected: a floor under safety below zero;
 that rule is the same on every ship. No pointer was added on the machines: the pin's own tip and the white target do that job.
+
+### Review 4: the whole shift
+
+| Fault | Answer |
+|---|---|
+| The hazard was over after 13% of the shift | The hammer has its own bottle in a pit under the anvil. Eight scripted shifts bleed it between 300 and 605 s of 706 to 913 s, and the whole middle of the ship stays live until then. Anvil and bed beams now belong to the hammer too |
+| 70% of the money came off with every machine running | Value moved to the machines: they and their frames are 25% of the ship, from 13.5%. The rest can still be cut first. That is a choice, not a cheat: it is how the pit gets opened |
+| Tanks paid as much as the hammer, dust bins more than the rake | Hammer 1,377, tanks 313 each, bins cut to a third, blocks up by 1.8 |
+| The hammer order paid for a wrecked hammer | "Deliver the hammer undamaged", and a torn one does not count. Test added |
+| Par broke its own rule | Measured again after the changes: fastest 706 s, par 1410 |
+| "Keel goes last" was not true | All three keel beams are clamped, so the hull no longer leaves in one lump when the middle one is cut. The page now says what really happens |
+| Two seams hidden, small parts | The two cab mount clamps moved to where they show. Small parts stay: the handles and pins are the job |
+| Blocks weighed 9 kg against a label of 410 | 160 kg, and no figure in the text. The hammer face reads 800 TONNE, its force, not its weight |
+| DESIGN.md had no row for the ship | Added |
+
+Found while fixing it, by the scripted player: the blade's warning is up to four frames old, so a seam that drifted into line as the trigger was pulled could tear a machine loose
+with no warning shown. Now only marked seams of a live machine are cut. Splitting a plate that carries a live handle warns too.
+
+Rejected: a pull back towards the hull for pieces that drift behind a bay, a safety floor for opening ships, and a ban on delivering big lumps. All three are rules shared by every ship
+and belong to the owner. Fuel and air do not touch the machines: no real block plant runs fuel past its press, and the breaker, the pump and the loaded columns already tie in.
