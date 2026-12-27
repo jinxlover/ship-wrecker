@@ -166,7 +166,7 @@ impl Bot {
                 for _ in 0..8 { let t = self.g.jpos(k); self.hold(to); self.turn(t); self.step(); }
                 // heed the words under the crosshair: move if they say the part would hit
                 if self.g.springing() < 2 && self.g.marked.contains(&k) && !self.g.marked.iter().any(|&m| self.g.joints[m].line == Line::Fuel) {
-                    for _ in 0..90 { if !self.g.joints[k].alive || self.over() { break; } let t = self.g.jpos(k); self.hold(to); self.turn(t); self.g.key(7, true); self.step(); self.g.key(7, false); }
+                    for _ in 0..240 { if !self.g.joints[k].alive || self.over() { break; } let t = self.g.jpos(k); self.hold(to); self.turn(t); if self.g.marked.contains(&k) { self.g.key(7, true); } self.step(); self.g.key(7, false); }
                     if !self.g.joints[k].alive { return true; }
                 }
                 self.tap(14);
@@ -267,14 +267,15 @@ impl Bot {
             let Some(to) = to else { *self.skip.entry(k).or_default() += 1; continue };
             if !here && !self.go(to) { *self.skip.entry(k).or_default() += 1; continue; }
             self.look_at(to, |g| g.jpos(k));
-            if self.g.which == LINNET && self.g.springing() == 2 { *self.skip.entry(k).or_default() += 1; if self.cut_clean(k, |_| true) { return true; } continue; }
-            for _ in 0..90 { if !self.g.joints[k].alive || self.over() { break; } let t = self.g.jpos(k); self.hold(to); self.turn(t);
+            if self.g.springing() == 2 && !self.g.icy { *self.skip.entry(k).or_default() += 1; if self.cut_clean(k, |_| true) { return true; } continue; }
+            for _ in 0..240 { if !self.g.joints[k].alive || self.over() { break; } let t = self.g.jpos(k); self.hold(to); self.turn(t);
                 // never let the blade cross a wet pipe: turn it, and if that does not help, wait for the pipe to dry
                 let bad = |g: &Game| g.marked.iter().any(|&m| { let j = &g.joints[m]; j.alive && j.line == Line::Cold && (g.wet(j.a) || g.wet(j.b)) });
                 // the marks are read again every few steps, so let them settle on this aim first
                 if self.g.icy { for _ in 0..4 { self.hold(to); self.turn(t); self.step(); } if !self.g.joints[k].alive { break; } }
                 if bad(&self.g) { self.tap(14); for _ in 0..5 { self.step(); } if bad(&self.g) { break; } }
-                self.g.key(7, true); self.step(); self.g.key(7, false); }
+                // fire once the blade has closed on this seam
+                if self.g.marked.contains(&k) { self.g.key(7, true); } self.step(); self.g.key(7, false); }
             if !self.g.joints[k].alive { return true; }
             *self.skip.entry(k).or_default() += 1;
         }
@@ -304,7 +305,7 @@ fn finish(s: usize) {
     b.play();
     let g = &b.g;
     let left: Vec<_> = g.parts.iter().filter(|p| p.alive).map(|p| p.name).collect();
-    println!("{}: {}% in {:.0} s of play, {} shots, suit {:.0}, lost {:.0}, {:?}, left {left:?}\n  {:?} {}", SHIPS[s].name, g.pct(), b.secs, g.shot.n, g.suit, g.lost, g.phase, b.why, g.towed);
+    println!("{}: {}% in {:.0} s of play, {} shots, suit {:.0}, lost {:.0} and burned {:.0}, {:?}, left {left:?}\n  {:?} {}", SHIPS[s].name, g.pct(), b.secs, g.shot.n, g.suit, g.lost - g.burned, g.burned, g.phase, b.why, g.towed);
     let (sc, slips) = (g.score(), g.slips.iter().map(|x| (x.name, x.count)).collect::<Vec<_>>());
     println!("  score {sc:?} = {}, clock {:.0} s of a {:.0} s target, mishaps {slips:?}", sc.iter().sum::<u32>(), g.clock, SHIPS[s].par);
     // par is double the fastest of eight, so it can never be more than double this one. The first five pars were timed with a slower scripted player and stand as they are

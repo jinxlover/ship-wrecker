@@ -45,12 +45,13 @@ export const envF = HEAD + SKY + `in vec2 q;uniform vec4 X,Y,Z;out vec4 o;void m
  c+=vec3(.017,.019,.024)*(.6+.4*d.y);c+=vec3(.05,.045,.04)*pow(sat(dot(d,SUN)*.5+.5),4.);o=vec4(c,1.);}`;
 
 // ---- models ----
+// a weld is one unit half tube, drawn as long as its joint and never thinner than a line on the screen; it casts no shadow
 const VIN = `layout(location=0)in vec3 aP;layout(location=1)in vec4 aN;layout(location=2)in vec2 aU;layout(location=3)in vec4 aE;layout(location=4)in vec4 aI;layout(location=5)in vec4 aT;layout(location=6)in uint aId;\n`;
 export const modelV = HEAD + ENT + VIN + `uniform mat4 vp;out vec3 vW,vN,vL,vT;out vec2 vU;out vec4 vE;flat out vec4 vI;flat out int vId;
-void main(){int e=int(aId)+gl_InstanceID;vec4 q=T(e,0),p=T(e,1);vId=e;vL=aP;vW=p.xyz+rot(q,aP);vN=rot(q,aN.xyz);vU=aU;vE=aE;vI=aI;vT=aT.rgb*aT.rgb;gl_Position=p.w>.5?vp*vec4(vW,1.):vec4(2.,2.,2.,1.);}`;
-export const depthV = HEAD + ENT + VIN + `uniform mat4 vp;void main(){int e=int(aId)+gl_InstanceID;vec4 q=T(e,0),p=T(e,1);gl_Position=p.w>.5?vp*vec4(p.xyz+rot(q,aP),1.):vec4(2.,2.,2.,1.);}`;
+void main(){int e=int(aId)+gl_InstanceID;vec4 q=T(e,0),p=T(e,1);vId=e;vL=aP;vec3 a=aP;if(T(e,9).w>.5){vec3 h=T(e,3).xyz;float r=clamp((vp*vec4(p.xyz,1.)).w*.0016,.007,.03);if(T(e,6).y<.5)r=.012;a=vec3(aP.x*h.x,h.y+aP.y*r,aP.z*r);}vW=p.xyz+rot(q,a);vN=rot(q,aN.xyz);vU=aU;vE=aE;vI=aI;vT=aT.rgb*aT.rgb;gl_Position=p.w>.5?vp*vec4(vW,1.):vec4(2.,2.,2.,1.);}`;
+export const depthV = HEAD + ENT + VIN + `uniform mat4 vp;void main(){int e=int(aId)+gl_InstanceID;vec4 q=T(e,0),p=T(e,1);gl_Position=p.w>.5&&T(e,9).w<.5?vp*vec4(p.xyz+rot(q,aP),1.):vec4(2.,2.,2.,1.);}`;
 export const depthF = `precision highp float;void main(){}`;
-export const preV = HEAD + ENT + VIN + `uniform mat4 vp;uniform mat4 view;out vec3 vN;out float vZ;void main(){int e=int(aId)+gl_InstanceID;vec4 q=T(e,0),p=T(e,1);vec3 w=p.xyz+rot(q,aP);vN=mat3(view)*rot(q,aN.xyz);vZ=-(view*vec4(w,1.)).z;gl_Position=p.w>.5?vp*vec4(w,1.):vec4(2.,2.,2.,1.);}`;
+export const preV = HEAD + ENT + VIN + `uniform mat4 vp;uniform mat4 view;out vec3 vN;out float vZ;void main(){int e=int(aId)+gl_InstanceID;vec4 q=T(e,0),p=T(e,1);vec3 w=p.xyz+rot(q,aP);vN=mat3(view)*rot(q,aN.xyz);vZ=-(view*vec4(w,1.)).z;gl_Position=p.w>.5&&T(e,9).w<.5?vp*vec4(w,1.):vec4(2.,2.,2.,1.);}`;
 export const preF = `precision highp float;in vec3 vN;in float vZ;out vec4 o;void main(){vec3 n=normalize(gl_FrontFacing?vN:-vN);o=vec4(n,vZ);}`;
 
 const LIGHT = `
@@ -129,6 +130,10 @@ void main(){
  else if(m==${M.SEAM}){ // the weld itself. The bead opens from one side to the other as it is cut
   vec4 w=T(vId,7);float x=vL.x/max(hb.x,.01)*.5+.5;vec4 s=S(6.,vU,3.,1.5);float ripple=.5+.5*sin(vL.x*190.+sin(vL.y*40.));al=mix(vec3(.33,.30,.28),vec3(.52,.49,.45),s.r)*(.55+.45*ripple);me=.9;ro=mix(.34,.6,s.g);bump.x+=cos(vL.x*190.)*.35;
   float f=w.y-x;float cutd=w.w>.5?smoothstep(-.01,.015,f)*step(.004,w.y):1.;al=mix(al,vec3(.05,.045,.045)*(.5+s.r),cutd);ro=mix(ro,.85,cutd);float hot=w.w>.5?cutd*exp(-max(f,0.)*3.4)+exp(-abs(f)*22.)*step(.004,w.y):T(vId,4).x;em+=heat(hot*(.55+.5*s.r));
+ }else if(m==${M.WELD}){ // the line where two parts are grown together: fine lit dashes, unseen from far off; burned cells are a dark hot scar
+  vec4 c=T(vId,8);float u=clamp(vL.x*.5+.5,0.,.9999)*c.z;int k=int(u);bool whole=k<24?((int(c.x)>>k)&1)==1:((int(c.y)>>(k-24))&1)==1;float d=gl_FragCoord.w>0.?1./gl_FragCoord.w:0.;
+  if(whole&&st.y>.5){float near=1.-smoothstep(6.5,11.,d);if(st.w>-.5)near=max(near,.8);near=max(near,step(.2,st.z));if(near<.04)discard;vec4 b=T(vId,10);bool take=st.z>.5&&abs(vL.x*.5+.5-b.x)<=b.y+.004;float dash=take?1.:step(fract(u*.5),.72);if(dash<.5)discard;em=vT*(take?7.:st.z>.1?3.2:1.7)*near;al=vT*.1;ro=.4;}
+  else{al=vec3(.03,.026,.024)*(.6+nz);ro=.8;me=.4;em=heat(T(vId,4).x*(.7+.3*nz));}
  }else if(m==${M.CELL}){ // cells of blue-black silicon under glass, with thin silver lines across them
   vec2 c=vU/.156,f=abs(fract(c)-.5),w=max(fwidth(c),vec2(.001));float gap=max(smoothstep(.478-w.x,.478+w.x,f.x),smoothstep(.478-w.y,.478+w.y,f.y));float cr=smoothstep(.90-w.x,.90+w.x,f.x+f.y);gap=max(gap,cr);float bus=max(band(abs(f.x-.17)*.156,.0011),band(abs(f.x-.42)*.156,.0007));float id=h2(floor(c)+seed);vec4 g=texture(texA,vec3(vU*.31+seed,3.));al=vT*(.55+.9*id)*(.7+.6*nz);al=mix(al,vec3(.16,.165,.17),bus*.6*(1.-gap));al=mix(al,vec3(.055,.058,.062),gap*.85);float dust=smoothstep(.3,.95,g.r+.2*nz)*.38;al=mix(al,vec3(.06,.055,.046),dust);float run=g.b*g.b;al*=1.-.5*run;ro=mix(.13,.5,max(dust,gap*.7));me=.0;bump.xy+=(vec2(id,h2(floor(c)+seed+7.))-.5)*.03;float dead=step(.985,id);al=mix(al,vec3(.02),dead);ro=mix(ro,.7,dead);
  }else if(m==${M.HOLE}){al=vec3(.012);ro=.95;cav=bao;}
