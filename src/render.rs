@@ -39,9 +39,11 @@ impl Look<'_> {
         let beat = g.strain.iter().find(|t| t.0 == j.a || t.0 == j.b).map(|t| 0.35 + 0.35 * (g.time * (6.0 + 12.0 * (1.0 - t.1 / crate::pairs::HOLD))).sin());
         let (pp, pq) = g.pose(o.0);
         let (w, q) = (pp + pq.rot(o.1), pq.mul(o.2));
+        // a mould shows its clamps before there is a casting for them to hold
+        let wait = g.unborn(j.a) || g.unborn(j.b);
         [[q.x, q.y, q.z, q.w], [w.x, w.y, w.z, seen as i32 as f32], [0.0, 0.0, 0.0, (i as f32 * 3.7 + s as f32) % 10.0], [j.half.x, j.half.y, j.half.z, f.unwrap_or(-1.0)],
-            [j.hot, 0.0, 0.0, 0.0], [0.0, 0.0, p.glow, 0.0], [0.0, j.alive as i32 as f32, if on { 1.0 } else if let Some(b) = beat { b } else if of { 0.3 } else { 0.0 }, if g.scan { p.bay as i32 as f32 } else { -1.0 }],
-            [-1.0, -1.0, if j.alive { j.heat.min(1.0) } else { 1.0 }, j.alive as i32 as f32], [(j.left & 0xff_ffff) as f32, (j.left >> 24 & 0xff_ffff) as f32, j.n as f32, 0.0], [0.0, j.kind as i32 as f32, j.line as i32 as f32, (j.kind == Kind::Weld) as i32 as f32], bite, [0.0; 4], [0.0; 4], [0.0; 4]]
+            [j.hot, 0.0, 0.0, 0.0], [0.0, 0.0, p.glow, 0.0], [0.0, (j.alive && !wait) as i32 as f32, if on { 1.0 } else if let Some(b) = beat { b } else if of { 0.3 } else { 0.0 }, if g.scan { p.bay as i32 as f32 } else { -1.0 }],
+            [-1.0, -1.0, if j.alive || wait { j.heat.min(1.0) } else { 1.0 }, (j.alive || wait) as i32 as f32], [(j.left & 0xff_ffff) as f32, (j.left >> 24 & 0xff_ffff) as f32, j.n as f32, 0.0], [0.0, j.kind as i32 as f32, j.line as i32 as f32, (j.kind == Kind::Weld) as i32 as f32], bite, [0.0; 4], [0.0; 4], [0.0; 4]]
     }
     fn part(&self, i: usize) -> [[f32; 4]; TEXELS] {
         let g = self.g;
@@ -50,6 +52,13 @@ impl Look<'_> {
         // a part that blew up is gone; one being fed to a bay is still on show
         let seen = p.alive || f.is_some();
         let (mut w, q) = g.pose(i);
+        // glass that hangs by one clip bends away from its plate about that clip
+        let mut q = q;
+        if let (Some(t), Some(k)) = (g.strain.iter().find(|t| t.0 == i), g.hangs_by(i)) {
+            let (at, l) = (g.seam_at(k, 0.0), g.local(i, g.seam_at(k, 0.0)));
+            q = q.mul(Q::axis(X, -0.1 * (1.0 - t.1 / crate::mirrors::HANG).max(0.0).sqrt()));
+            w = at - q.rot(l);
+        }
         // an overloaded stay shivers
         if let Some(t) = g.strain.iter().find(|t| t.0 == i) { w = w + q.rot(v((g.time * 97.0).sin(), (g.time * 83.0).cos(), 0.0)) * (0.004 + 0.012 * (1.0 - t.1 / crate::pairs::HOLD)); }
         let burnt = p.burnt.iter().enumerate().fold(0, |a, (k, &b)| a | ((b as u32) << k)) as f32;
@@ -64,6 +73,18 @@ impl Look<'_> {
             Role::ColdLine => (p.kpa / crate::cold::BURST).min(1.0),
             Role::Purge => (g.purge > 0.0) as i32 as f32,
             Role::Magnet => g.pulls(i) as i32 as f32,
+            // disc heat, with 2 added while the magnets are on
+            Role::Brake => g.rotors.get(p.param[3] as usize).map_or(0.0, |r| r.heat.min(1.0) + if r.on { 2.0 } else { 0.0 }),
+            // green once it is in, and blinking while the cage waits for it
+            Role::Lock => if p.on { 1.0 } else if g.rotors.get(p.param[3] as usize).is_some_and(|r| !r.pinned && !r.lost && r.w <= crate::spin::CRAWL) { (g.time * 5.0).sin().max(0.0) } else { 0.0 },
+            _ if p.style == Style::Drum && p.name == "Brake disc" => g.rotor_of(i).map_or(0.0, |k| (g.rotors[k].heat - 0.15).max(0.0) * 14.0),
+            Role::Pin => g.machines.iter().any(|m| m.plan.pin == i && m.run == crate::machines::Run::Creeping && m.lined_up()) as i32 as f32,
+            Role::Stop => g.machines.iter().position(|m| m.plan.stop == i).is_some_and(|m| !g.dead(m)) as i32 as f32,
+            Role::Bottle => (p.content > crate::machines::EMPTY) as i32 as f32,
+            Role::Pump => g.powered(i) as i32 as f32,
+            // a drained vessel is black inside, a frozen one is plain copper, and one nearly empty glows low
+            Role::Vessel => g.melt_in(i).map_or(-1.0, |k| (1.0 - g.melts[k].set) * (0.4 + 0.6 * g.melts[k].amount / g.melts[k].cap)),
+            Role::Casting => g.melt_in(i).map_or(0.0, |k| 1.0 - g.melts[k].set),
             _ => 0.0,
         };
         let e = match p.prims[0].form { Form::Plate(e) if p.prims.len() == 1 => e, _ => [-p.half.x, p.half.x, -p.half.x, p.half.x] };

@@ -147,6 +147,16 @@ impl Game {
         self.grid.seams.put(k, at);
         if self.big { self.grid.moved_seams.push(k); }
     }
+    /// Moving machinery has carried these parts along, with the seams on them.
+    pub(crate) fn shifted(&mut self, parts: &[usize]) {
+        // while a ship is being loaded nothing is filed yet
+        if self.grid.links.is_empty() { return; }
+        for &i in parts { self.place(i); for n in 0..self.grid.links[i].len() { let k = self.grid.links[i][n]; self.place_seam(k); } }
+    }
+    /// Seams torn rather than cut: they glow, and nothing hangs on them any more.
+    pub(crate) fn torn(&mut self, seams: impl IntoIterator<Item = usize>, hot: f32) {
+        for k in seams { self.joints[k].alive = false; self.joints[k].hot = hot; self.warm_seam(k); self.place_seam(k); }
+    }
     /// Seams have been handed from one part to others: sort out which now belongs to which.
     pub(crate) fn relink(&mut self, from: usize, to: &[usize]) {
         let all = std::mem::take(&mut self.grid.links[from]);

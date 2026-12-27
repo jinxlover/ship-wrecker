@@ -1,6 +1,6 @@
 // Mesh building kit. Everything in the world is written through this, so every surface carries
 // real-size texture coordinates, distances to its panel edges, a material and an owner.
-export const M = { PAINT: 0, STEEL: 1, DARK: 2, RUST: 3, COPPER: 4, RUBBER: 5, FOIL: 6, GLASS: 7, LEAF: 8, WOOD: 9, GLOW: 10, TREAD: 11, CUT: 12, LAMP: 13, DECAL: 14, HAZARD: 15, SCREEN: 16, SEAM: 17, SOIL: 18, ROCK: 19, HOLE: 20, EMBER: 21, TELL: 22, SKINDECAL: 23, CLOTH: 24, CELL: 25, WELD: 26 };
+export const M = { PAINT: 0, STEEL: 1, DARK: 2, RUST: 3, COPPER: 4, RUBBER: 5, FOIL: 6, GLASS: 7, LEAF: 8, WOOD: 9, GLOW: 10, TREAD: 11, CUT: 12, LAMP: 13, DECAL: 14, HAZARD: 15, SCREEN: 16, SEAM: 17, SOIL: 18, ROCK: 19, HOLE: 20, EMBER: 21, TELL: 22, SKINDECAL: 23, CLOTH: 24, CELL: 25, WELD: 26, MELT: 27, MIRROR: 28 };
 // flags: rivets along the edges, panel lines, streaks run along v, faces its owner's lit state
 export const F = { RIVET: 1, LINES: 2, TURN: 4, LIT: 8, CLEAN: 16, QUILT: 32 };
 export const vadd = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]], vsub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], vmul = (a, k) => [a[0] * k, a[1] * k, a[2] * k];

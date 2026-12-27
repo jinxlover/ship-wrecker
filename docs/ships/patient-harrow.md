@@ -282,7 +282,7 @@ Verdict: better than Quiet Thunder, not yet as good as Winter Assembly. Nine fau
 
 Found while fixing: a scripted player cut the whole stern loose with the live engine magnet on it, and the wreck drifted back into its own line of fire. It now leaves the stern bolted on until that magnet is closed.
 
-Eight scripted shifts with the seamless welds and the pulling bays: seven clean ones, 98 to 100%, scores 931 to 964, and one that sent a joined piece to the wrong bay for 877. The fastest clean one is 15:36, so par is 31:10.
+Eight scripted shifts with the seamless welds and the pulling bays: seven clean ones, 98 to 100%, scores 931 to 964, and one that sent a joined piece to the wrong bay for 877. The fastest clean one is 15:36, so par was 31:10. Now that pieces find their own bay the shifts take 631 to 747 s, and par is 21:00.
 
 Measured on this ship: 1.09 million triangles at High, 38 draws. Nothing was cut to save triangles.
 

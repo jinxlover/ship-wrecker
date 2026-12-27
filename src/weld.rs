@@ -35,7 +35,8 @@ impl Joint {
         let gap = |r: &(f32, f32)| (r.0 - u).max(u - r.1).max(0.0);
         let Some(r) = self.runs().into_iter().min_by(|a, b| gap(a).total_cmp(&gap(b))) else { return (0.0, self.half.x) };
         let w = ((r.1 - r.0) * 0.5).min(blade);
-        (u.clamp(r.0 + w, r.1 - w), w)
+        // a stretch no longer than the blade is cut from its middle: rounding can put its two limits the wrong way round, which `clamp` does not forgive
+        (u.min(r.1 - w).max(r.0 + w), w)
     }
     /// Shots it still takes with this blade.
     pub fn shots(&self, blade: f32) -> usize { self.runs().iter().map(|r| ((r.1 - r.0 - 0.17) / (blade * 2.0)).ceil().max(1.0) as usize).sum() }

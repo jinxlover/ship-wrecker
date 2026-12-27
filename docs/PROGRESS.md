@@ -18,6 +18,26 @@
 - [x] Seven reviews
 - [ ] A person plays it: are the under-deck charges findable, how does it sound
 
+## Slow Avalanche
+- [x] Ship, running machines, sounds, native and browser tests. Design, sources and review log: [ships/slow-avalanche.md](ships/slow-avalanche.md)
+- [x] Seven reviews
+- [ ] A person plays it: is stopping a machine on its mark fun the fifth time, how does it sound
+
+## Evening Ropewalk
+- [x] Ship, turning cages, sounds, native and browser tests. Design, sources and review log: [ships/evening-ropewalk.md](ships/evening-ropewalk.md)
+- [x] Seven reviews
+- [ ] A person plays it: is braking in pulls clear and fun, how does it sound
+
+## Unrung Bell
+- [x] Ship, molten metal, sounds, native and browser tests. Design, sources and review log: [ships/unrung-bell.md](ships/unrung-bell.md)
+- [x] Seven reviews
+- [ ] A person plays it: is it clear where metal will run, how does it sound
+
+## Careful Noon
+- [x] Ship, mirrors, sounds, native and browser tests. Design, sources and review log: [ships/careful-noon.md](ships/careful-noon.md)
+- [x] Seven reviews
+- [ ] A person plays it: is the dashed line clear, are the mirrors worth using, how does it sound
+
 ## Tests
 - `npm test`, or `cargo test --release` and `node tools/browser-test.mjs`
 - `cargo run --release --example look -- 0 out.ppm` draws a ship's shapes without a browser. `--example names` lists every part.

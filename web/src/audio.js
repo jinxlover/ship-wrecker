@@ -57,6 +57,28 @@ export const EVENTS = {
   dose: () => ['alarm_dose', { suit: 1, duck: .3 }],
   door: () => ['door', { touch: .6, size: 1.5 }],
   latch: () => ['latch', { touch: .8 }],
+  // machines that still run; felt through the hull, so they carry even in rooms with no air
+  hiss: (e) => ['mach_hiss', { size: 2.2, touch: .55, gain: Math.min(1.1, .6 + .5 * e.m) }], ram: (e) => ['mach_ram', { size: 3, touch: .45, rate: Math.min(1.25, Math.max(.7, 2.4 / Math.max(1, e.m))), gain: .8 }],
+  snap: () => ['cut_plug', { touch: .8, rate: .8 }],  // a tether torn off by a turning cage
+  brake_on: () => ['brake_on', { touch: .4, size: 1.5 }], brake_off: (e) => ['brake_off', { touch: .4, size: 1.5, gain: .5 + .5 * e.m }],
+  burnout: () => ['burnout', { size: 2.5, touch: .8, duck: .5 }], lock_pin: () => ['pin', { size: 2.5, touch: .7, duck: .3 }],
+  throw: (e) => ['throw', { size: 4, touch: .45, gain: .5 + .6 * Math.min(1, e.m), duck: .5 * Math.min(1, e.m) }],
+  pierce: (e) => ['pierce', { touch: .9, size: 2, duck: .25, gain: Math.min(1.25, .8 + .2 * e.m) }],
+  spatter: () => ['spatter', { size: 1.5, touch: .25 }],
+  sizzle: () => ['sizzle', { suit: 1, duck: .35 }],
+  plug: () => ['plug', { size: 1.2, touch: .5 }],
+  set: () => ['set', { size: 2.2, touch: .5 }],
+  glass: (e) => [['hit_glass_h', { touch: .7, gain: 1.1, size: 1, duck: .25 }], ['tink', { touch: .7, gain: .8, at: .05 }]],
+  // a cut going off polish rings
+  ring: () => ['hit_glass_l', { touch: 1, gain: .6, rate: 1.5, at: .015 }],
+  door: () => ['door', { touch: .6, size: 1.5 }],
+  // the shell on its springs: a crack as the holds let go, a long groan for the travel, and a heavy stop
+  swing: (e, S) => !S.once('swing') ? [] : [['breaker', { touch: .7, gain: .8 }], ['groan', { touch: .7, size: 4, gain: 1.1, rate: 1.15 }], ['reel', { touch: .5, size: 3, gain: .8, at: .1, rate: .7 }], ['reel', { touch: .5, size: 3, gain: .7, at: .1 + num(e.m, 3) * .5, rate: .62 }]],
+  stop: (e, S) => !S.once('stop') ? [] : [['hit_steel_h', { touch: .8, size: 3, gain: .9, rate: .75 }], ['latch', { touch: .8, at: .06 }]],
+  wait: () => ['click', { ui: 1, gain: .6, rate: .7 }],
+  mach_slam: (e) => ['mach_slam', { size: 5, touch: .7, gain: Math.min(1.25, .45 + .4 * e.m), rate: e.m > 1.8 ? .9 : 1.2, duck: .25 }], mach_seat: () => ['mach_seat', { size: 2.5, touch: .5 }],
+  knock: () => ['mach_knock', { size: 3, touch: .8, duck: .2 }], lever: () => ['mach_lever', { touch: 1 }], pin: () => ['mach_pin', { touch: 1, duck: .2 }],
+  struck: () => ['mach_struck', { touch: 1, duck: .5 }], tear: () => ['mach_tear', { size: 5, touch: .8, duck: .6 }],
   slam: (e) => ['mag_slam', { size: 4, duck: .5, touch: .6, gain: Math.min(1.25, .6 + e.m / 12) }],
   grip: (e) => ['mag_grip', { size: 2, touch: .25, gain: Math.min(1.2, .3 + e.m / 45) }],
   seat: () => ['mag_seat', { size: 2.5, touch: .7, duck: .2 }],
@@ -298,6 +320,8 @@ export class Sound {
   }
   /** A held trigger settles down over its first few shots, so a long run does not wear on the ear. */
   rapid() { const t = this.ctx.currentTime; this.run = t - (this.shotAt ?? -9) < .42 ? Math.min(4, this.run + 1) : 0; this.shotAt = t; return 1 - .08 * this.run; }
+  /** True for the first of several events of one kind that come together. */
+  once(k) { const t = this.ctx.currentTime, o = this.onces ||= {}, first = !(t - o[k] < .4); if (first) o[k] = t; return first; }
   /** How many seams have already parted in this same blow. */
   nth() { const t = this.ctx.currentTime, b = this.blow; if (b && t - b.t < .09) return ++b.n; this.blow = { t, n: 0 }; return 0; }
   ui(name) { const b = UI[name]; if (b) this.play(b, { ui: 1 }); }
@@ -357,6 +381,13 @@ export class Sound {
 
     // places
     this.hold('suit', 'suit', 1, { bus: this.amb, tau: .5 });
+    (Array.isArray(s.cages) ? s.cages : []).forEach((c, i) => { // the pitch is the speed: a player can hear a cage come down
+      const w = clamp(num(c[1])), at = [c[10], c[11], c[12]], up = clamp(w * 6); this.hold('cage' + i, 'cage', up * (.35 + .65 * w), { pos: at, size: 5, touch: .2, tau: .12, rate: (.42 + .7 * w) * (c[0] === 'Cage B' ? .89 : 1) });
+      this.hold('whine' + i, 'retarder', c[7] ? .8 + .2 * clamp(num(c[5])) : 0, { pos: at, size: 2, touch: .6, tau: .08, rate: .55 + .75 * w }); this.hold('shake' + i, 'shake', clamp(num(c[6]) * 1.3), { pos: at, size: 4, touch: .45, tau: .1, rate: .9 + .3 * w }) });
+    // named by the stream, so a loop never jumps to another hole; the second one is where the metal lands
+    this.nearest(s.pours || [], 3).forEach(({ p: q }) => { const f = q[7], id = q[8];
+      this.hold('pour' + id + f, 'pour', f ? 1.15 : .85, { pos: q, size: 2.5, touch: .3, tau: .08, rate: f ? .82 : .97 + .03 * (id % 4) });
+      if (q[6] < 13.5) this.hold('land' + id + f, 'pour', .6, { pos: [q[0] + q[3] * q[6], q[1] + q[4] * q[6], q[2] + q[5] * q[6]], size: 1.5, touch: .2, tau: .12, rate: .68 }); });
     this.hold('room', 'room', Math.max(wet * .9, num(s.shell)), { bus: this.amb, tau: .5, rate: 1 + .12 * (1 - big), tone: 700 + 12000 * wet });
     this.hold('yard', 'yard', 1 - .8 * wet, { bus: this.amb, tau: .8 });
     this.hold('engine', 'engine', num(s.engine, room > 250 ? .6 * wet : 0), { bus: this.amb, tau: .5 });
@@ -391,6 +422,7 @@ export class Sound {
     if (vec(s.emberPos)) this.hold('ember', 'ember', .45 + .7 * core, { pos: s.emberPos, size: 3, touch: .25, rate: .86 + .5 * core, tau: .2 });
     this.nearest(s.coils, 2).forEach(q => this.hold('coil' + q.i, 'coil', .6 + (s.charging ? .5 : 0) + (s.arcing ? .3 : 0), { pos: q.p, size: 2.5, touch: .15, rate: s.charging ? 1.12 : 1, tau: .3 }));
     this.nearest(s.drains, 2).forEach(q => this.hold('drain' + q.i, 'coil', .6 * clamp(num(s.drain)), { pos: q.p, size: 2.5, touch: .15, rate: .6 + .4 * clamp(num(s.drain)), tau: .3 }));
+    this.nearest(s.gears, 2).forEach(q => this.hold('mach' + q.i, q.i % 2 ? 'press_run' : 'shop_run', q.p[3] > .001 ? .75 * clamp(1.15 - q.d / 28) : 0, { pos: q.p, size: 4, touch: .4, rate: .62 + .07 * q.i, tau: .12 }));
     this.nearest(s.mags, 2).forEach(q => this.hold('mag' + q.p[9], 'magnet', .8, { pos: q.p, size: 3, touch: .1 + .5 * clamp(num(s.field)), rate: .94 + .05 * (q.p[9] % 5), tau: .3 }));
     // the suit's field meter clicks faster the closer the poles are
     if (num(s.field) > .04 && t > (this.tickAt || 0)) { const f = clamp(s.field); this.play('mag_tick', { suit: 1, gain: .4 + .5 * f }); this.tickAt = t + lerp(1.4, .28, Math.sqrt(f)) * (.8 + .4 * this.random()); }

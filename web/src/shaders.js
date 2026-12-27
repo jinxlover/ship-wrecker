@@ -83,9 +83,9 @@ float lampsh(vec3 p,vec3 n){vec4 c=lampM*vec4(p+n*.02,1.);if(c.w<=0.)return 0.;v
 float cone(vec3 p,out vec3 l){l=lampP-p;float d2=dot(l,l);l/=sqrt(d2);float c=dot(-l,lampD);float s=smoothstep(.80,.97,c);return s*(.75+.25*smoothstep(.955,.985,c))*(1.+.08*sin(acos(min(c,1.))*70.))/(d2+.6);}
 `;
 export const modelF = HEAD + ENT + LIGHT + `
-uniform sampler2DArray texA,texN;uniform sampler2D cutsT,ink,aoT;uniform vec2 aoS;uniform float time,near;uniform int baseJ;uniform vec4 bayP[3],bayD[3];uniform mat4 view;uniform float scanT,viewmodel;
+uniform sampler2DArray texA,texN;uniform sampler2D cutsT,ink,aoT;uniform vec2 aoS;uniform float time,near;uniform int baseJ;uniform vec4 bayP[3],bayD[3];uniform mat4 view;uniform float scanT,viewmodel,refl;uniform vec4 clipP;uniform sampler2DArray mirT;uniform int mirE[5];uniform mat4 mirM[5];
 in vec3 vW,vN,vL,vT;in vec2 vU;in vec4 vE;flat in vec4 vI;flat in int vId;out vec4 o;
-vec3 bump;float seed;vec2 dUx,dUy;
+vec3 bump;float seed,crk=0.;vec2 shard=vec2(0);vec2 dUx,dUy;
 vec4 A(float l,vec2 u){return textureGrad(texA,vec3(u,l),dUx,dUy);}
 // two looks at the same map at unlike scale and turn, so no repeat can be seen
 vec4 S(float l,vec2 u,float s,float b){u=u*s+seed*vec2(3.17,1.73);vec2 dx=dFdx(vU)*s,dy=dFdy(vU)*s;vec4 a=textureGrad(texA,vec3(u,l),dx,dy);vec2 n=textureGrad(texN,vec3(u,l),dx,dy).xy-.502;
@@ -99,6 +99,7 @@ vec3 envb(vec3 f0,float r,float nv){vec4 c=r*vec4(-1.,-.0275,-.572,.022)+vec4(1.
 float band(float x,float w){float f=fwidth(x)+1e-5;return sat((w-abs(x))/f+.5);}
 void main(){
  int m=int(vI.x+.5),fl=int(vI.w+.5);float wear=vI.y/255.,bao=vI.z/255.;vec4 st=T(vId,6),t1=T(vId,2);seed=t1.w;vec4 hb=T(vId,3);dUx=dFdx(vU);dUy=dFdy(vU);
+ if(dot(clipP.xyz,vW)+clipP.w<0.)discard;
  vec3 N=normalize(vN);if(!gl_FrontFacing)N=-N;vec3 V=normalize(eye-vW);float dist=length(eye-vW);
  // pieces being fed to a bay vanish behind its rollers
  float clipd=9.;if(hb.w>-.5){int k=int(hb.w+.5);clipd=dot(vW-bayP[k].xyz,bayD[k].xyz)+bayP[k].w;if(clipd<0.)discard;}
@@ -130,6 +131,10 @@ void main(){
   al=mix(al,rc,rust);me*=1.-rust*.95;ro=mix(ro,.88,rust);float d=smoothstep(.4,.95,g.r+.4*(1.-bao))*.55;al=mix(al,vec3(.04,.035,.03),d*.7);me*=1.-d*.7;ro=mix(ro,.85,d*.7);al*=1.-.4*g.b*g.b;
  }else if(m==${M.RUBBER}||m==${M.CLOTH}){vec4 s=S(5.,u,m==${M.CLOTH}?2.4:1.3,.8);al=vT*mix(.6,1.5,s.r);ro=mix(.6,.95,s.g);if((fl&${F.QUILT})!=0){vec2 q=vec2(vU.x+vU.y,vU.x-vU.y)/.2,f=fract(q)-.5;float ln=smoothstep(.40,.49,max(abs(f.x),abs(f.y)));al*=1.12-.62*ln-.5*dot(f,f);bump.xy+=vec2(f.x+f.y,f.x-f.y)*.75*(1.-ln);}if(m==${M.CLOTH}){float w=.5+.25*sin(vU.x*900.)*sin(vU.y*900.);al*=.8+.3*w;ro=.95;}al=mix(al,vec3(.09,.085,.075),smoothstep(.5,1.,nz)*.4);}
  else if(m==${M.FOIL}){vec4 s=S(4.,u,.8,1.5);me=.95;al=vT*mix(.55,1.25,s.r);ro=mix(.16,.42,s.g);cav=mix(1.,.55,s.b*s.b);}
+ else if(m==${M.MIRROR}){me=1.;al=vec3(.93,.95,.96);ro=mix(.28,.05,smoothstep(0.,.04,e));
+  // broken glass: each shard leans its own way, with a pale edge where it has come apart
+  if(wear>.1){float z=clamp(max(hb.x,hb.z)*.5,.16,.5);vec2 q=vL.xz/z+seed*7.;q+=.22*vec2(sin(q.y*2.3),sin(q.x*2.9));vec2 g=floor(q),f=q-g,id=g;float a=9.,b=9.;for(int y=-1;y<2;y++)for(int x=-1;x<2;x++){vec2 o=vec2(x,y),c=o+vec2(h2(g+o),h2(g.yx+o.yx+31.))-f;float d=dot(c,c);if(d<a){b=a;a=d;id=g+o;}else if(d<b)b=d;}
+   float d=(sqrt(b)-sqrt(a))*z,fw=fwidth(vL.x)+fwidth(vL.z);crk=smoothstep(.007+fw,.002,d);shard=(vec2(h2(id+3.),h2(id.yx+17.))-.5)*.16;ro=mix(ro,.7,crk);}}
  else if(m==${M.LEAF}){vec2 q=vU*2.-1.;float sh=q.x*q.x*(1.6+q.y)+q.y*q.y;if(sh>1.)discard;al=vT*(.75+.5*nz);al=mix(al,vec3(.28,.17,.05),smoothstep(.55,.8,nz)*.6);al*=1.-.3*band(q.x,.06);ro=.55;}
  else if(m==${M.WOOD}){vec4 s=S(1.,u,.8,.6);al=vT*mix(.5,1.4,s.r);ro=mix(.4,.7,s.g);float k=smoothstep(.03,0.,e);al=mix(al,vT*1.7,k*.5);}
  else if(m==${M.SOIL}||m==${M.ROCK}){vec4 s=S(2.,u,m==${M.ROCK}?.16:.9,1.8),s2=S(2.,u,1.3,1.);al=vT*mix(.35,1.5,s.r)*mix(.6,1.3,s2.r);ro=.93;}
@@ -151,6 +156,8 @@ void main(){
   vec2 c=vU/.156,f=abs(fract(c)-.5),w=max(fwidth(c),vec2(.001));float gap=max(smoothstep(.478-w.x,.478+w.x,f.x),smoothstep(.478-w.y,.478+w.y,f.y));float cr=smoothstep(.90-w.x,.90+w.x,f.x+f.y);gap=max(gap,cr);float bus=max(band(abs(f.x-.17)*.156,.0011),band(abs(f.x-.42)*.156,.0007));float id=h2(floor(c)+seed);vec4 g=texture(texA,vec3(vU*.31+seed,3.));al=vT*(.55+.9*id)*(.7+.6*nz);al=mix(al,vec3(.16,.165,.17),bus*.6*(1.-gap));al=mix(al,vec3(.055,.058,.062),gap*.85);float dust=smoothstep(.3,.95,g.r+.2*nz)*.38;al=mix(al,vec3(.06,.055,.046),dust);float run=g.b*g.b;al*=1.-.5*run;ro=mix(.13,.5,max(dust,gap*.7));me=.0;bump.xy+=(vec2(id,h2(floor(c)+seed+7.))-.5)*.03;float dead=step(.985,id);al=mix(al,vec3(.02),dead);ro=mix(ro,.7,dead);
  }else if(m==${M.HOLE}){al=vec3(.012);ro=.95;cav=bao;}
  else if(m==${M.LAMP}){em=vT*(viewmodel>.5?3.:7.)*(.35+.65*step(.5,1.));al=vec3(.1);ro=.3;}
+ // copper from liquid (st.y = 1) to solid (0): the crust closes over, and the last light is in the cracks
+ else if(m==${M.MELT}){float k=st.y;vec3 q=vL*3.1;float a=fbm(q+vec3(0,0,time*.02*k),4),b=fbm(q*1.7+a*2.2,4),r=abs(b-.47),c=smoothstep(.055*(.35+.65*k),.0,r),e=smoothstep(.2,.0,r)*k,pool=smoothstep(.93,1.,k)*smoothstep(.44,.6,a);float t=k>.012?sat(max(c*(.4+.42*k),max(e*.36,pool*.62))):0.;em+=heat(t)*.55;al=mix(vT*.55,vT*.12+.012,smoothstep(.32,.6,a+.25*k));me=.7*(1.-.8*k);ro=.45+.4*a;if(k<=.012){float sc=smoothstep(.40,.60,b),br=smoothstep(.52,.68,a);al=mix(vT*vec3(1.25,1.05,.95),vec3(.085,.035,.03),sc*.85);al=mix(al,vec3(.16,.05,.07),br*.35);ro=mix(.30,.8,sc);me=.9-.6*sc;}if(k<-.5){al=vec3(.006);me=0.;ro=.95;}}
  else if(m==${M.TELL}){float k=joint?st.y:st.y;int role=int(T(vId,9).y+.5);if(role==2||role==3)k=step(.05,T(vId,9).x);if(role==1)k=.6;bool cold=role==14||role==15;if(cold&&!joint){float c=T(vId,9).x;k=vU.x>29.5?step(vU.x-30.,c)*step(.001,c):vU.x>19.5?step(vU.x-20.,c):step(vU.x-10.,st.y)*step(.001,c);}if(joint){float p=T(vId,7).y;k*=1.+st.z*1.6+.0*p;}else k=max(k,.02);float bl=joint?.80+.20*sin(time*2.6+vW.x+vW.z):1.;em=vT*(joint?3.4:3.)*k*bl;al=cold&&!joint&&k<.5?vT*.02+.004:vT*.12+.01;ro=.25;}
  else if(m==${M.SCREEN}){vec2 q=fract(vU)-.5;float id=floor(vU.x+.001);float on=.9;vec2 g=fract(vU*vec2(1.,1.));float row=floor(g.y*11.);float w=h2(vec2(row,id+floor(time*.23+id*.3)));float tx=step(.12,fract(g.y*11.))*step(fract(g.y*11.),.62)*step(.08,g.x)*step(g.x,.12+.75*w)*step(h2(floor(vec2(g.x*34.,row))+id),.8);float gr=band(g.y-.35-.12*sin(g.x*14.+time*1.3+id)*sin(g.x*5.),.012)*step(1.,mod(id,3.));tx=mod(id,3.)>1.5?tx:mix(tx*step(.62,g.y),1.,gr);float ed=smoothstep(0.,.05,.5-abs(q.x))*smoothstep(0.,.05,.5-abs(q.y));em=vT*(.05+1.5*tx)*ed*(.85+.15*sin(gl_FragCoord.y*2.))*on;al=vec3(.015);ro=.12;}
  else if(m==${M.EMBER}){vec3 d=normalize(vL);float a=fbm(d*3.+vec3(0,time*.05,0),4),b=fbm(d*8.+a*3.-time*.09,4);float c=pow(sat(1.-abs(b-.5)*4.5),2.);float g=st.y;em=mix(vec3(.5,.035,.004),vec3(1.,.42,.08),c)*(.5+c*3.+a)*(.25+g*g*2.6);em=mix(em,vec3(1.,.8,.5)*10.*g,smoothstep(.75,1.9,g)*c);al=vec3(.05);ro=.8;}
@@ -165,11 +172,14 @@ void main(){
  vec4 h0=T(vId,4),h5=T(vId,5);if(!joint){int bits=int(st.x+.5);int nc=int(T(vId,7).z+.5);if(nc>0||bits!=0||h0.x+h0.y+h0.z+h0.w+h5.x+h5.y>.001){vec4 pe=T(vId,8);float z=vL.z/max(hb.z,.01)*.5+.5;float x0=mix(pe.x,pe.z,z),x1=mix(pe.y,pe.w,z);float dd[6]=float[6](vL.x-x0,x1-vL.x,vL.y+hb.y,hb.y-vL.y,vL.z+hb.z,hb.z-vL.z);float hh[6]=float[6](h0.x,h0.y,h0.z,h0.w,h5.x,h5.y);float j=(nz-.5)*.05+(texture(texA,vec3(vU*2.,6.)).r-.5)*.03;for(int i=0;i<6+nc;i++){vec4 pl=i<6?vec4(0):T(vId,4+i);float hi=i<6?hh[i]:pl.w,d=max(0.,(i<6?dd[i]:pl.z-pl.x*vL.x-pl.y*vL.z)+j);if(hi>0.)em+=heat(hi*exp(-d*(30.-10.*hi))*.95);if((i>5||(bits>>i&1)==1)&&m!=${M.CUT}){float s=exp(-d*9.);al=mix(al,vec3(.02,.017,.016),s*.85);float tint=exp(-pow((d-.10)*16.,2.));al=mix(al,vec3(.16,.09,.20)+vec3(.25,.12,0.)*step(.1,d),tint*.35);ro=mix(ro,.8,s);}}}
   // scorched lines left on plates beside a cut
   vec4 cr=T(vId,7);for(int k=0;k<2;k++){float r=k==0?cr.x:cr.y;if(r<-.5)continue;int y=int(r+.5);vec2 a=texelFetch(cutsT,ivec2(0,y),0).rg,b=texelFetch(cutsT,ivec2(1,y),0).rg,e=texelFetch(cutsT,ivec2(2,y),0).rg;float u=vL.z*a.x-vL.x*a.y,end=smoothstep(0.,.12,min(u-e.x,e.y-u));if(end<=0.)continue;float d=abs(vL.x*a.x+vL.z*a.y-b.x)+(texture(texA,vec3(vU*3.,6.)).r-.5)*.012,wd=.009*end,sl=smoothstep(wd+.004,wd,d)*end;al=mix(al,vec3(.015),max(sl,exp(-d*26.)*.5*end));ro=mix(ro,.9,sl);me*=1.-sl;em+=heat(b.y*end*exp(-max(d-wd,0.)*42.)*1.05);}
-  em+=heat(h5.w*.75)*.5+vec3(1.,.35,.1)*h5.z*.25;}
+  em+=heat(h5.w*.75)*.5+vec3(1.,.35,.1)*h5.z*.25;
+  // a full vessel soaks heat into its shell; it fades as the metal drains or sets
+  if(int(T(vId,9).y+.5)==29&&st.y>.012&&m!=${M.MELT}){float q=S(3.,vU,.55,.4).r;em+=heat(st.y*(.07+.30*smoothstep(.25,.75,q)*nz+.30*exp(-min(min(vE.x,vE.y),min(vE.z,vE.w))*13.)));}}
  else{float hj=T(vId,7).w>.5?T(vId,7).y*.75:h0.x;em+=heat(hj*exp(-abs(vL.z)*26.)*.95)*(m==${M.SEAM}?0.:1.);}
  if(hb.w>-.5)em+=vec3(1.,.55,.2)*exp(-clipd*9.)*1.5;
  // surface frame from how the pattern lies on screen
  vec3 dx=dFdx(vW),dy=dFdy(vW);vec3 G=N;vec2 ux=dUx,uy=dUy;if((fl&${F.TURN})!=0){ux=ux.yx;uy=uy.yx;}vec3 r1=cross(dy,N),r2=cross(N,dx);float dt=dot(dx,r1);vec3 tu=(r1*ux.x+r2*uy.x)*sign(dt),tv=(r1*ux.y+r2*uy.y)*sign(dt);float im=max(dot(tu,tu),dot(tv,tv));if(im>1e-12){im=inversesqrt(im);float far=1./(1.+dist*.03);N=normalize(N+(tu*im*bump.x+tv*im*bump.y)*far*(gl_FrontFacing?1.:-1.));}
+ if(crk>0.||shard.x!=0.){vec4 q=T(vId,0);N=normalize(N+rot(q,vec3(shard.x,0.,shard.y)));}
  // widen highlights where the surface turns within a pixel
  vec3 nd=fwidth(N);ro=sqrt(sat(ro*ro+min(dot(nd,nd)*.35,.2)));ro=max(ro,.06);
  al=max(al,vec3(.004));vec3 f0=mix(vec3(.04),al,me);al*=1.-me;float nv=abs(dot(N,V));cav*=mix(.55,1.,bao);
@@ -183,10 +193,16 @@ void main(){
  if(viewmodel>.5){vec3 c=(eye-volLo)*volInv;if(all(greaterThan(c,vec3(0)))&&all(lessThan(c,vec3(1)))){vec4 a=texture(volA,c),b=texture(volB,c);if(a.a>.04){vis=sat(b.a/a.a);vec3 q=a.rgb/a.a;bou=q*q*2.;}}}
  float ao=1.;
 #if QUAL>0
- if(viewmodel<.5){vec2 g=gl_FragCoord.xy*aoS;float vz=-(view*vec4(vW,1.)).z;vec2 ts=vec2(textureSize(aoT,0));vec2 q=g*ts-.5,f=fract(q);ivec2 i=ivec2(floor(q));float s=0.,w=1e-4;for(int k=0;k<4;k++){ivec2 d=ivec2(k&1,k>>1);vec2 t=texelFetch(aoT,clamp(i+d,ivec2(0),ivec2(ts)-1),0).rg;float b=(d.x==1?f.x:1.-f.x)*(d.y==1?f.y:1.-f.y)+.001;b*=1./(1.+60.*abs(t.g-vz)/vz);s+=t.r*b;w+=b;}ao=s/w;}
+ if(viewmodel<.5&&refl<.5){vec2 g=gl_FragCoord.xy*aoS;float vz=-(view*vec4(vW,1.)).z;vec2 ts=vec2(textureSize(aoT,0));vec2 q=g*ts-.5,f=fract(q);ivec2 i=ivec2(floor(q));float s=0.,w=1e-4;for(int k=0;k<4;k++){ivec2 d=ivec2(k&1,k>>1);vec2 t=texelFetch(aoT,clamp(i+d,ivec2(0),ivec2(ts)-1),0).rg;float b=(d.x==1?f.x:1.-f.x)*(d.y==1?f.y:1.-f.y)+.001;b*=1./(1.+60.*abs(t.g-vz)/vz);s+=t.r*b;w+=b;}ao=s/w;}
 #endif
  float occ=ao*cav;vec3 amb=textureLod(env,bent,5.5).rgb*1.5;vec3 col=al*(amb*vis*mix(.45,1.,sat(dot(bent,N)*.5+.5))*2.+bou*1.6)*occ;
- vec3 R=reflect(-V,N);float so=sat(pow(nv+occ,exp2(-16.*ro-1.))-1.+occ)*sat(vis*1.25+.0);vec3 er=textureLod(env,R,ro*(1.9-.7*ro)*5.2).rgb*1.35;col+=envb(f0,ro,nv)*(er*so+bou*(1.-vis)*.9*occ);
+ vec3 R=reflect(-V,N);float so=sat(pow(nv+occ,exp2(-16.*ro-1.))-1.+occ)*sat(vis*1.25+.0);vec3 er=textureLod(env,R,ro*(1.9-.7*ro)*5.2).rgb*1.35;
+ // polish shows the ship. The largest few mirrors have a true picture; the rest walk the light volume until something solid
+ if(m==${M.MIRROR}){int k=-1;if(refl<.5)for(int i=0;i<5;i++)if(mirE[i]==vId)k=i;vec4 c4=k<0?vec4(0.):mirM[k]*vec4(vW+R*3.,1.);so=1.;vis=1.;
+  if(c4.w>0.)er=texture(mirT,vec3(clamp(c4.xy/c4.w*.5+.5,.003,.997),float(k))).rgb;
+  else{float s=volCell.x*(1.25+.3*ign(gl_FragCoord.xy)),st=volCell.x*.5,hit=0.;vec3 c=vec3(0);for(int i=0;i<44;i++){vec3 q=(vW+R*s-volLo)*volInv;if(any(lessThan(q,vec3(0)))||any(greaterThan(q,vec3(1))))break;float a=textureLod(volA,q,0.).a;if(a<.45){vec3 w=vW+R*(s-st*1.7);vec4 b=textureLod(volA,(w-volLo)*volInv,0.);vec3 k=b.a>.04?b.rgb/b.a:vec3(.1);c=k*k*(1.+.7*sunlit(w,vec3(0)));hit=1.;break;}s+=st;st*=1.05;}er=mix(er,c,hit);}
+  er=mix(er,vec3(.5,.55,.56)*(amb*2.+bou*4.),crk);}
+ col+=envb(f0,ro,nv)*(er*so+bou*(1.-vis)*.9*occ);
  // sun, helmet lamp, work lamps, torch and fires
  float nls=dot(G,SUN);if(nls>-.05||m==${M.LEAF}){float s=viewmodel>.5?sunlit(eye,vec3(0)):sunlit(vW,G);if(s>0.){col+=brdf(N,V,SUN,al,f0,ro)*SUNCOL*s;if(m==${M.LEAF})col+=al*sat(-dot(N,SUN))*.25*SUNCOL*s;}}
  vec3 l;float k=viewmodel>.5?.10*sat(dot(N,normalize(lampP-vW))+.3):cone(vW,l);if(lampC.w>0.&&k>0.){if(viewmodel>.5)l=normalize(lampP-vW);float s=viewmodel>.5?1.:lampsh(vW,G);if(s>0.)col+=brdf(N,V,l,al,f0,ro)*lampC.rgb*lampC.w*k*s;}
@@ -238,6 +254,7 @@ void main(){int t=int(k.x+.5);vec2 p=q;p.x=max(0.,abs(q.x)-len);float r=length(p
  else if(t==5){float a=exp(-r*r*16.)+exp(-r*3.)*.25*(1.-r);o=vec4(c*max(a,0.),0.);} // arc
  else if(t==6){if(r>1.)discard;float a=smoothstep(1.,.86,r)*smoothstep(.72,.86,r);o=vec4(c*a*soft,0.);} // ring
  else if(t==8){float x=q.x/max(len,.01)*.5+.5,y=1.-abs(q.y);if(y<0.)discard;o=vec4(c*y*y*pow(sat(1.-x),1.6)*smoothstep(0.,.02,x),0.);} // shaft of light
+ else if(t==9){if(k.z<.5)r*=1.05+.07*sin(atan(p.y,p.x*sign(q.x)+1e-4)*3.+k.y*9.+time*7.);if(r>1.)discard;float n=sqrt(1.-r*r),x=q.x*.55+k.y*7.;vec3 u=vec3(x,q.y*.8,n*.8+k.y);float s=fbm(u*1.5,3),sk=smoothstep(.40,.62,s)*(k.z>.5?0.:1.);vec3 h=c*mix(1.,.16,sk)*(.42+.58*n);h+=vec3(1.,.9,.75)*c.r*.10*pow(sat(dot(normalize(vec3(p.x*sign(q.x),q.y,n)),normalize(vec3(.35,.6,.7)))),24.);o=vec4(h,1.);} // a lump of liquid metal, with skin on it as it cools
  else{if(r>1.)discard;float n=fbm(vec3(q*1.4+vec2(0.,-time*2.5),k.y+time),4);float a=sat((1.-r)*2.2*(n*1.6-.25))*soft;o=vec4(mix(c*vec3(1.,.25,.05),c*vec3(1.,.75,.4)*2.,a)*a,a*.25);} // fire
 }`;
 // motes of dust that hang round the player and only show where light falls on them

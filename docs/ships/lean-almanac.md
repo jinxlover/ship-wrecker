@@ -168,7 +168,7 @@ Not taken: pylons to two store frames were tried as struts to the store plates b
 8. Every scripted shift took the quarter-dose mishap. The hot source is a third weaker now. The scripted player still never uses the shield. (Since the lead's d84b805 there is no quarter mark: every twentieth costs 5 points.)
 9. The paper's 14 s wait is 5 s with the best kit. Corrected.
 10. The post leg stood between the two doors. It leans to starboard now. The lamps also stopped short of the side walls, so those were black; they are lit now.
-11. Par is 26:50, double the fastest of eight scripted shifts (804 s) with the seamless welds and the pulling bays. It was 930 s before them. A time from a person is still missing.
+11. Par is 16:40 now that pieces find their own bay (fastest of eight 501 s). Before that it was 26:50, double the fastest of eight scripted shifts (804 s) with the seamless welds and the pulling bays. It was 930 s before them. A time from a person is still missing.
 12. `docs/DESIGN.md` has this ship's rows now. Honest Shadow's are its own agent's to write.
 
 **Review 5, pictures and sound.** Thirteen faults and one in the picture tool. All taken.

@@ -4,7 +4,7 @@ use common::*;
 use ship_wrecker::{bays::*, math::*, ships::*, sim::*};
 
 fn park(g: &mut Game) { (g.core, g.eye, g.vel) = (0.0, v(0.0, 80.0, 0.0), ZERO); }
-fn dead(g: &mut Game) { for r in &mut g.rooms { r.p = 0.0; } for p in &mut g.parts { p.on = p.role == Role::Door; if !matches!(p.role, Role::Tank | Role::ColdTank) { p.content = 0.0; } } g.nets(); }
+fn dead(g: &mut Game) { for m in &mut g.melts { if m.amount > 0.0 { m.set = 1.0; } } for r in &mut g.rooms { r.p = 0.0; } for p in &mut g.parts { p.on = p.role == Role::Door; if !matches!(p.role, Role::Tank | Role::ColdTank) { p.content = 0.0; } } g.nets(); }
 /// Cut one part free of everything and put it somewhere, at rest.
 fn free(g: &mut Game, i: usize, at: V3) -> usize {
     for k in 0..g.joints.len() { if g.joints[k].alive && (g.joints[k].a == i || g.joints[k].b == i) { g.joints[k].alive = false; } }
@@ -230,5 +230,58 @@ fn grown(size: f32, lv: u8) -> Game { let mut g = fresh(0, lv); dead(&mut g); le
             while t < 60.0 && !(told.is_some() && g.vel.dot(d) > 3.0) { if g.pull.warn > 0.0 && told.is_none() { told = Some(t); } let act = told.is_some_and(|w| t > w + 0.7); g.key(1, act); g.step(); t += DT; }
             assert!(told.is_some() && g.suit == 100.0 && g.vel.dot(d) > 3.0, "{speed} m/s at a big {}", BAY_NAMES[k]);
         }
+    }
+}
+/// When a ship is down to its last loose pieces the bays reel them in. While anything is still joined to the yard, or much is left, they wait.
+#[test] fn the_bays_reel_in_the_last_few_pieces() {
+    let mut g = fresh(0, 0);
+    g.eye = v(0.0, 60.0, 0.0);
+    while let Some(k) = (0..g.joints.len()).find(|&k| g.joints[k].alive) { g.cut_joint(k); }
+    let many = g.parts.len() / 12;
+    for _ in 0..10 { g.eye = v(0.0, 60.0, 0.0); g.step(); }
+    assert!(g.tethers.is_empty(), "a whole ship in pieces is still the player's to send");
+    for i in 0..g.parts.len() - many { g.parts[i].alive = false; }
+    assert!(wait(&mut g, 60.0, |g| g.phase == Phase::Done), "{} pieces never came in", g.parts.iter().filter(|p| p.alive).count());
+    assert!(g.lost < 0.5 && g.slips.is_empty());
+}
+
+/// Of the last pieces, one that could still do harm waits for the player: nothing sends it in. Made safe, it comes by itself.
+#[test] fn the_bays_leave_the_last_dangerous_pieces_alone() {
+    // one part of this ship, floating alone
+    let alone = |s: usize, pick: &dyn Fn(&Game, usize) -> bool| {
+        let mut g = fresh(s, 0);
+        let i = (0..g.parts.len()).find(|&i| g.parts[i].alive && pick(&g, i)).expect("no such part");
+        for k in 0..g.joints.len() { g.joints[k].alive = false; }
+        for n in 0..g.parts.len() { if n != i { g.parts[n].alive = false; } }
+        g.mag.holds.clear();
+        let at = g.ppos(i);
+        g.rebuild(g.parts[i].body, at);
+        assert!(g.loose(i));
+        (g, i)
+    };
+    let sent = |g: &mut Game| { let mut any = false; for _ in 0..30 { g.eye = v(0.0, 60.0, 0.0); g.vel = ZERO; g.step(); any |= !g.tethers.is_empty(); } any };
+    type Fix = fn(&mut Game, usize);
+    let cases: [(&str, usize, fn(&Game, usize) -> bool, Fix, Fix); 5] = [
+        ("wet pipe", SHADE, |g, i| g.parts[i].role == Role::ColdLine, |g, i| g.parts[i].content = 1.0, |g, i| g.parts[i].content = 0.0),
+        ("charge", COURTESY, |g, i| g.parts[i].role == Role::Charge, |_, _| {}, |g, i| { g.parts[i].role = Role::Plain; }),
+        ("full crucible", UNRUNG, |g, i| g.melt_in(i).is_some(), |_, _| {}, |g, i| { let k = g.melt_in(i).unwrap(); g.melts[k].set = 1.0; }),
+        ("open magnet", HARROW, |g, i| g.parts[i].role == Role::Magnet && g.parts[i].content > 0.0, |_, _| {}, |g, i| g.parts[i].content = 0.0),
+        ("bare hot source", ALMANAC, |g, i| ship_wrecker::hot::heat(&g.parts[i]) > 0.0, |_, _| {}, |g, i| g.parts[i].param[3] = 0.0),
+    ];
+    // a full bottle and a running machine never get that far: they are wrecked as they come loose
+    for pick in [|g: &Game, i: usize| g.parts[i].role == Role::Bottle, |g: &Game, i: usize| g.machines[0].plan.movers.contains(&i)] {
+        let (mut g, _) = alone(AVALANCHE, &pick);
+        assert_eq!(g.lost, 0.0);
+        g.step();
+        assert!(g.lost > 0.0 && g.pressure(0) == 0.0);
+    }
+    for (what, s, pick, arm, calm) in cases {
+        let (mut g, i) = alone(s, &pick);
+        arm(&mut g, i);
+        let took = sent(&mut g);
+        assert!(!took, "the bays took a {what} (contents {}, lost {})", g.parts[i].content, g.lost);
+        assert!(g.parts[i].alive, "the {what} did not last");
+        calm(&mut g, i);
+        assert!(sent(&mut g), "a safe {what} is not reeled in");
     }
 }
