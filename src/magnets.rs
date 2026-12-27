@@ -24,7 +24,7 @@ const LETGO: f32 = 0.18;
 
 /// A piece held on a magnet. `seat` marks a keeper across the poles.
 #[derive(Clone, Debug)]
-pub struct Hold { pub body: usize, pub magnet: usize, pub seat: bool, at: V3, rot: Q, from: V3, was: Q, t: f32, slid: f32, face: Option<V3> }
+pub struct Hold { pub body: usize, pub magnet: usize, pub seat: bool, at: V3, rot: Q, from: V3, was: Q, t: f32, slid: f32, face: Option<V3>, hit: f32 }
 #[derive(Default)]
 pub struct Magnets {
     pub holds: Vec<Hold>,
@@ -114,7 +114,7 @@ impl Game {
         b
     }
     /// What comes away with part `i` when its own seams go: the part, and whatever hangs on the hull only through it.
-    fn cluster(&self, i: usize) -> Vec<usize> {
+    pub fn cluster(&self, i: usize) -> Vec<usize> {
         let b = self.parts[i].body;
         let mine = |k: usize| self.parts[k].alive && self.parts[k].body == b;
         if !self.bodies[b].fixed { return (0..self.parts.len()).filter(|&k| mine(k)).collect(); }
@@ -127,6 +127,13 @@ impl Game {
         let mut n = 0;
         while n < set.len() { let k = set[n]; for j in self.joints.iter().filter(|j| j.alive && (j.a == k || j.b == k)) { let o = if j.a == k { j.b } else { j.a }; if !stays[o] && !set.contains(&o) { set.push(o); } } n += 1; }
         set
+    }
+    /// Which side of a seam comes away. If one hangs on the ship only through the other, that one. If neither does, the lighter.
+    pub fn leaves(&self, k: usize) -> usize {
+        let (a, b) = (self.joints[k].a, self.joints[k].b);
+        let light = if self.parts[a].anchor || !self.parts[b].anchor && self.parts[b].mass < self.parts[a].mass { b } else { a };
+        if self.magnets().is_empty() { return light; }
+        match (self.cluster(a).contains(&b), self.cluster(b).contains(&a)) { (true, false) => b, (false, true) => a, _ => light }
     }
     /// Where part `i` would go if it came loose now. A piece already on a magnet is flown as if that magnet had just been closed.
     /// The answer is kept for half a second, since the display asks every frame.
@@ -364,6 +371,7 @@ impl Game {
         self.mag.holds.retain(|h| !free.iter().any(|f| f.0 == h.body));
         for x in 0..self.mag.holds.len() {
             let h = &mut self.mag.holds[x];
+            let landed = h.seat && h.t < 1.0 && h.t + DT * 2.5 >= 1.0;
             h.t = (h.t + DT * 2.5).min(1.0);
             let h = self.mag.holds[x].clone();
             let (p, q) = self.pose(h.magnet);
@@ -372,8 +380,17 @@ impl Game {
             let mv = self.bodies[self.parts[h.magnet].body].vel_at(p);
             let b = &mut self.bodies[h.body];
             (b.pos, b.rot, b.vel, b.w) = (p + q.rot(at), q.mul(r).norm(), mv, ZERO);
+            if landed { self.seated(h.magnet, h.hit); }
         }
         self.strike();
+    }
+    /// The bar has come down on the poles: say so then, not while it is still on its way.
+    fn seated(&mut self, m: usize, v: f32) {
+        let all = self.magnets();
+        let at = self.poles(m).0;
+        if v < SOFT { self.emit("seat", at, v); }
+        let what = if all.iter().any(|&m| self.pulls(m)) { format!("The {} is closed.", self.magnet_name(m)) } else if let Some(&m) = all.iter().find(|&&m| self.shielded(m)) { format!("Only the {} is left, shut in by its shield.", self.magnet_name(m)) } else { "Every magnet is closed.".to_string() };
+        self.say(format!("Keeper on. {what}"), 3);
     }
     /// The speed two bodies go on at once they stick.
     fn shared(&self, a: usize, b: usize) -> V3 { let (a, b) = (&self.bodies[a], &self.bodies[b]); (a.vel * a.mass + b.vel * b.mass) * (1.0 / (a.mass + b.mass)) }
@@ -384,7 +401,7 @@ impl Game {
         let (p, q) = self.pose(m);
         let bd = &self.bodies[b];
         let (at, rot) = (q.inv(bd.pos - p), q.conj().mul(bd.rot).norm());
-        self.mag.holds.push(Hold { body: b, magnet: m, seat: false, at, rot, from: at, was: rot, t: 1.0, slid: 0.0, face: None });
+        self.mag.holds.push(Hold { body: b, magnet: m, seat: false, at, rot, from: at, was: rot, t: 1.0, slid: 0.0, face: None, hit: 0.0 });
     }
     fn slam(&mut self, m: usize, i: usize, v: f32, at: V3) {
         let b = self.parts[i].body;
@@ -437,17 +454,15 @@ impl Game {
                 }
                 let speed = (self.bodies[b].vel - self.bodies[self.parts[m].body].vel_at(p)).len();
                 let at = self.poles(m).0;
-                if speed >= SOFT { self.slam(m, i, speed, at); } else { self.emit("seat", at, speed); }
+                if speed >= SOFT { self.slam(m, i, speed, at); }
                 // the bar lies along the magnet, whichever way round is nearer
                 let pr = self.parts[i].rot;
                 let now = q.conj().mul(self.bodies[b].rot).norm();
                 let want = [1.0f32, -1.0].into_iter().flat_map(|a| [1.0f32, -1.0].map(|c| { let z = X * a; let y = Z * c; Q::axes(y.cross(z), y, z) })).map(|w| w.mul(pr.conj()).norm()).max_by(|a, b| dotq(*a, now).abs().total_cmp(&dotq(*b, now).abs())).unwrap();
                 let off = want.rot(self.parts[i].pos);
-                self.mag.holds.push(Hold { body: b, magnet: m, seat: true, at: seat - off, rot: want, from: q.inv(self.bodies[b].pos - p), was: now, t: 0.0, slid: 0.0, face: None });
+                self.mag.holds.push(Hold { body: b, magnet: m, seat: true, at: seat - off, rot: want, from: q.inv(self.bodies[b].pos - p), was: now, t: 0.0, slid: 0.0, face: None, hit: speed.min(SOFT) });
                 if matches!(self.grab, Some((g, _, _)) if self.parts[g].body == b) { self.grab = None; self.input.grab = false; }
                 self.changed += 1;
-                let left = self.magnets().into_iter().filter(|&m| self.pulls(m)).count();
-                self.say(if left == 0 { "Keeper on. Every magnet is closed.".to_string() } else { format!("Keeper on. The {} is closed.", self.magnet_name(m)) }, 3);
                 break;
             }
         }

@@ -340,13 +340,32 @@ impl Bot {
             let c = self.g.ppos(i);
             let side = if c.x >= 0.0 { 1.0 } else { -1.0 };
             let Some(e) = self.stand(c, |g, a| matches!(a.hit, Hit::Part(k) if g.parts[k].body == g.parts[i].body), 2.6, 4.0) else { continue };
-            if self.go(e) && self.take(i, e) { self.haul(i, &[v(side * 9.0, 4.0, c.z), at + v(side * 7.0, 9.0, 0.0)], |e| e + v(side, 0.3, 0.0) * 5.0, 3.0); let stay = self.g.eye; for _ in 0..90 { self.hold(stay); self.step(); } }
+            if self.go(e) && self.take(i, e) { self.haul(i, &[v(c.x * 0.5, 7.0, c.z - 1.0), v(side * 9.0, 7.0, c.z), at + v(side * 7.0, 9.0, 0.0)], |e| e + v(side, 0.3, 0.0) * 5.0, 3.0); let stay = self.g.eye; for _ in 0..90 { self.hold(stay); self.step(); } }
             self.g.key(8, false);
         }
+    }
+    /// Its keeper hangs inside the machine room. Take off whatever is over it, one panel at a time, and send that away. True once there is sky above.
+    fn uncover(&mut self) -> bool {
+        for _ in 0..8 {
+            let Some(i) = self.all(Role::Keeper).into_iter().find(|&i| self.g.held(self.g.parts[i].body).is_none_or(|h| !h.seat)) else { return true };
+            let c = self.g.ppos(i);
+            let over = [ZERO, v(-1.1, 0.0, 0.0), v(1.1, 0.0, 0.0), v(0.0, 0.0, -0.3)].into_iter().find_map(|o| { let a = self.g.cast(c + o + v(0.0, 0.5, 0.0), v(0.0, 1.0, 0.0), 12.0, false); a.part.filter(|&p| p != i) });
+            let Some(p) = over else { return true };
+            for k in (0..self.g.joints.len()).filter(|&k| { let j = &self.g.joints[k]; j.alive && (j.a == p || j.b == p) }).collect::<Vec<_>>() {
+                let t = self.g.jpos(k);
+                let Some(e) = self.stand(t, |_, a| a.hit == Hit::Joint(k), 1.5, 6.0) else { continue };
+                if !self.go(e) { continue; }
+                self.look_at(e, |g| g.jpos(k));
+                for _ in 0..160 { if !self.g.joints[k].alive || self.over() { break; } let t = self.g.jpos(k); self.hold(e); self.turn(t); self.g.key(7, true); self.step(); self.g.key(7, false); }
+            }
+            if self.g.loose(p) { let d = (self.g.ppos(p) - self.g.eye).len(); self.tie(d, p); self.rest(2.0); }
+        }
+        false
     }
     /// The engine magnet, once most of the ship is gone: cut its shield, tether that, slide it off and lay the last keeper.
     fn engine(&mut self) {
         let Some(m) = self.g.magnets().into_iter().find(|&m| self.g.shielded(m)) else { return };
+        if !self.uncover() { return; }
         self.ready(m);
         for k in (0..self.g.joints.len()).filter(|&k| { let j = &self.g.joints[k]; j.alive && [j.a, j.b].iter().any(|&i| self.g.parts[i].role == Role::Shield) }).collect::<Vec<_>>() {
             let t = self.g.jpos(k);
@@ -358,6 +377,7 @@ impl Bot {
         if self.g.shielded(m) { return; }
         self.rest(0.5);
         self.close_magnets();
+        println!("  last magnet closed at {:.0} s, {}% salvaged", self.secs, self.g.pct());
     }
     fn burn(&mut self, m: usize) {
         let t = self.g.poles(m).0;
@@ -370,14 +390,15 @@ impl Bot {
     fn waits(&self, k: usize) -> bool {
         let j = &self.g.joints[k];
         let Some(m) = self.g.magnets().into_iter().find(|&m| self.g.parts[m].label == "ENGINE" && self.g.parts[m].content > 0.0 && !self.g.mag.holds.iter().any(|h| h.seat && h.magnet == m)) else { return false };
-        [j.a, j.b].iter().any(|&i| i == m || self.g.parts[i].role == Role::Keeper)
+        // and the stern stays bolted to the ship: a live magnet adrift is nobody's friend
+        [j.a, j.b].iter().any(|&i| i == m || self.g.parts[i].role == Role::Keeper) || !self.g.loose(m) && self.g.cluster(self.g.leaves(k)).contains(&m)
     }
     fn play(&mut self) {
         self.make_safe();
         let (mut idle, mut tries) = (0, 0);
         while !self.over() && self.secs < 3600.0 && idle < 60 {
            
-            if self.g.which == 5 && self.g.joints.iter().filter(|j| j.alive).count() < 190 { self.engine(); }
+            if self.g.which == 5 && self.g.joints.iter().filter(|j| j.alive).count() < 100 { self.engine(); }
             // an open magnet comes first; when nothing else works, heat does
             if let Some(m) = self.g.magnets().into_iter().find(|&m| self.g.pulls(m)) {
                 tries += 1;
@@ -385,6 +406,7 @@ impl Bot {
             }
             if self.send() || self.cut() { idle = 0; continue; }
             idle += 1;
+            if idle == 3 { self.engine(); }
             // tethers in flight: wait a little, then free any that never arrive
             self.rest(1.5);
             if idle % 12 == 11 { self.tap(11); }
