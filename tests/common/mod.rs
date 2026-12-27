@@ -63,6 +63,8 @@ pub fn wait(g: &mut Game, secs: f32, done: impl Fn(&Game) -> bool) -> bool {
 /// Follow the safe procedure for everything the ship carries.
 pub fn make_safe(g: &mut Game) {
     for i in roles(g, Role::Lever) { if g.rooms[0].p < ship_wrecker::acid::BLOW { for f in roles(g, Role::Flask) { use_part(g, f); } } use_part(g, i); assert!(wait(g, 12.0, |g| g.acid.blow == [None; 2]), "the blow never ended"); }
+    // the tests keep their own time; seals that let go by themselves have a test of their own
+    for i in roles(g, Role::Trap) { g.parts[i].param[2] = 1e9; }
     for i in roles(g, Role::FuelValve) { use_part(g, i); }
     for i in roles(g, Role::Purge) { use_part(g, i); assert!(wait(g, 5.0, |g| g.purge <= 0.0), "purge never ended"); }
     for i in roles(g, Role::Breaker) { use_part(g, i); }

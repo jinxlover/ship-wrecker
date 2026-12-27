@@ -1,6 +1,6 @@
 //! Carbolic Sunday, a hull washer: three rooms in line with an eight-sided hood gaping out of the port side.
 //! The hood is lofted sideways, away from the hull, so its stations are measured in `u`, metres to port.
-use super::laundry::{acid, dead_leg, flange};
+use super::laundry::{acid, dead_leg, flange, spout};
 use super::*;
 
 /// One opening of the hood: distance to port, half length along the ship, half height, and how much the corners are cut.
@@ -265,8 +265,11 @@ pub fn build(mut b: Builder) -> Ship {
         b.join_as(k, t, v(3.8, y * 1.6, 2.3), Kind::Collar, Line::None);
         b.join_as(k, l0, v(3.8, y * 0.4, zc), Kind::Collar, Line::None);
     }
-    let air = b.run("Air pipe", Role::Plain, &[v(2.08, 0.62, 3.2), v(3.05, 0.62, 3.2), v(3.05, 0.1, 3.1)], 0.06, c(0x2f6fb0));
-    b.join(air, sk[4][1].unwrap(), v(2.3, 1.0, 3.2));
+    let blue = c(0x2f6fb0);
+    let cock = b.bx("Air main cock", Style::Pump, Bay::Workshop, Mat::Paint, blue, v(2.24, 0.62, 3.2), v(0.2, 0.2, 0.2));
+    b.join(cock, sk[4][1].unwrap(), v(2.1, 0.9, 3.2));
+    let air = b.run("Air main", Role::Plain, &[v(2.46, 0.62, 3.2), v(3.05, 0.62, 3.2), v(3.05, 0.1, 3.1)], 0.06, blue);
+    b.join_as(air, cock, v(2.45, 0.9, 3.2), Kind::Collar, Line::None);
     b.join(air, l0, v(2.9, 0.1, 3.7));
     let feed = acid(&mut b, 0, &mut n, &[v(2.66, 0.0, zc), v(1.72, 0.0, zc)], sour);
     flange(&mut b, feed, l0, v(2.72, 0.0, zc), X, Z);
@@ -293,11 +296,14 @@ pub fn build(mut b: Builder) -> Ship {
         flange(&mut b, bar, s2, v(-6.55, y * 0.1, zp + 0.08), Y, v(0.6, 0.0, 0.8));
         b.join(bar, gantry[0], v(-6.3, y * 1.1, -3.2));
         // each head keeps the acid behind its nozzle
-        for (a, slot) in [(0.75f32, Z), (2.3, if y > 0.0 { Y } else { Z })] {
+        for (a, slot) in [(0.75f32, Z), (2.3, if y > 0.0 { v(0.0, 0.5, 0.87) } else { Z })] {
             let u = path(a, 0.0);
             let h = b.rod("Spray head", Style::Gauge, Bay::Vault, Mat::Steel, steel, v(u - 0.22, y * a, zp), v(u - 0.75, y * a, zp), 0.13, 0.2);
             (b.parts[h].role, b.parts[h].content) = (Role::Trap, 1.0);
-            flange(&mut b, h, bar, v(u - 0.17, y * a, zp), X, slot);
+            b.parts[h].param[2] = match (y > 0.0, a < 1.0) { (true, false) => 210.0, (true, true) => 300.0, (false, true) => 350.0, _ => 440.0 };
+            let at = v(u - 0.17, y * a, zp);
+            spout(&mut b, h, at, -X, slot.norm());
+            flange(&mut b, h, bar, at, X, slot);
         }
         bars.push(bar);
     }
@@ -308,15 +314,15 @@ pub fn build(mut b: Builder) -> Ship {
     let r3 = acid(&mut b, 0, &mut n, &[v(-2.85, -1.63, -1.2), v(-2.68, -1.78, -1.2)], sour);
     flange(&mut b, r3, r2, v(-2.85, -1.43, -1.2), Y, -X);
     // blank stubs, where the last overhaul moved a pipe and left the end of the old one
-    for (pipe, p, at, hang) in [
-        (over, v(-1.1, 1.1, 0.9), v(-1.86, 0.1, 1.05), -Y),
-        (over, v(-1.1, 1.1, 0.0), v(1.0, -0.7, -1.6), -Y),
-        (over, v(-1.1, 1.1, -0.9), v(1.0, -0.8, -2.5), -Y),
-        (riser, v(0.1, 1.1, 2.12), v(1.05, -0.2, 1.25), -Y),
-        (feed, v(2.4, 0.0, zc), v(3.2, 0.3, 4.3), Y),
-        (s1, v(-3.35, 0.5, -1.45), v(-5.3, 0.9, -5.3), Y),
-        (s2, v(-5.5, 0.23, -2.35), v(-5.7, 0.2, -5.4), Y),
-        (r1, v(-5.5, -2.58, -1.92), v(-2.5, 0.0, -2.6), Y)] { dead_leg(&mut b, pipe, p, at, hang, sour); }
+    for (pipe, p, at, hang, secs) in [
+        (over, v(-1.1, 1.1, 0.9), v(-1.86, 0.1, 1.05), -Y, 560.0),
+        (over, v(-1.1, 1.1, 0.0), v(1.0, -0.7, -1.6), -Y, 610.0),
+        (over, v(-1.1, 1.1, -0.9), v(1.0, -0.8, -2.5), -Y, 660.0),
+        (riser, v(0.1, 1.1, 2.12), v(1.05, -0.2, 1.25), -Y, 700.0),
+        (feed, v(2.4, 0.0, zc), v(3.2, 0.3, 4.3), Y, 400.0),
+        (s1, v(-4.0, 0.5, -1.45), v(-5.3, 0.9, -5.3), Y, 260.0),
+        (s2, v(-5.5, 0.23, -2.35), v(-5.7, 0.2, -5.4), Y, 480.0),
+        (r1, v(-5.5, -2.58, -1.92), v(-2.5, 0.0, -2.6), Y, 520.0)] { dead_leg(&mut b, pipe, p, at, hang, sour, secs); }
     // rinse: a flat duct with square clips, so it cannot be taken for acid
     let tank = b.rod("Rinse tank", Style::Tank, Bay::Workshop, Mat::Paint, rinse, v(2.95, -0.2, -11.2), v(2.95, -0.2, -8.35), 0.72, 0.72);
     b.label(tank, "RINSE");
@@ -336,7 +342,7 @@ pub fn build(mut b: Builder) -> Ship {
     let wp = b.run("Rinse pipe", Role::Plain, &[v(2.95, -0.2, -8.28), v(2.95, -0.2, -7.95), v(2.08, -0.2, -7.95)], 0.08, rinse);
     b.join_as(wp, tank, v(3.2, 0.1, -8.3), Kind::Collar, Line::None);
     b.join(wp, sk[1][1].unwrap(), v(2.1, 0.0, -7.9));
-    let main = b.beam("Rinse main", Style::Locker, Bay::Workshop, Mat::Paint, rinse, v(-2.06, 0.72, 1.42), v(-6.47, 0.72, 1.12), 0.12, 0.07);
+    let main = b.beam("Rinse main", Style::Locker, Bay::Workshop, Mat::Paint, rinse, v(-2.06, 0.82, 1.42), v(-6.47, 0.82, 1.12), 0.12, 0.07);
     b.join(main, sk[4][5].unwrap(), v(-2.1, 0.95, 1.42));
     b.join(main, b.near(v(-6.6, 0.76, 1.08), "Rinse duct"), v(-6.5, 0.9, 1.12));
 
@@ -349,13 +355,17 @@ pub fn build(mut b: Builder) -> Ship {
     b.role(l1, Role::Lever);
     (b.parts[l1].on, b.parts[l1].param) = (true, [1.0, 0.0, 0.0, 0.0]);
     b.label(l1, "SPENT");
-    b.join(l1, sk[4][5].unwrap(), v(-2.2, 0.9, 1.45));
+    b.join(l1, sk[4][5].unwrap(), v(-2.2, 0.1, 1.95));
+    let k = b.bx("Air main cock", Style::Pump, Bay::Workshop, Mat::Paint, blue, v(-2.17, 0.55, 1.45), v(0.13, 0.12, 0.13));
+    b.join(k, sk[4][5].unwrap(), v(-2.1, 0.55, 1.75));
+    // a small clamp close to the wall, clear of the handle
+    b.seam(k, l1, v(-2.1, 0.43, 1.45), Z, Y, X, v(0.12, 0.06, 0.06), Kind::Collar, Line::None, false);
     flange(&mut b, sump, l1, v(-2.3, -0.24, 1.45), Y, -X);
     let q1 = acid(&mut b, 1, &mut n, &[v(-2.63, -1.56, 1.45), v(-2.95, -1.68, 1.6), v(-2.95, -1.68, 2.5)], rust);
     flange(&mut b, q1, sump, v(-2.63, -1.3, 1.45), Y, -X);
     let q2 = acid(&mut b, 1, &mut n, &[v(-2.95, -1.68, 2.72), v(-2.95, -1.68, 2.95), v(-2.15, -2.18, 2.95), v(-2.15, -2.18, 2.5)], rust);
     flange(&mut b, q2, q1, v(-2.95, -1.68, 2.61), Z, -X);
-    dead_leg(&mut b, q1, v(-2.95, -1.68, 2.1), v(-2.15, -1.2, 3.6), -Y, rust);
+    dead_leg(&mut b, q1, v(-2.95, -1.68, 2.1), v(-2.15, -1.2, 3.6), -Y, rust, 740.0);
     let t = b.rod("Spent tank", Style::Tank, Bay::Workshop, Mat::Paint, rust, v(-2.15, -2.18, -2.4), v(-2.15, -2.18, 2.3), 0.6, 0.6);
     b.label(t, "SPENT");
     (b.parts[t].role, b.parts[t].content) = (Role::Vat, 1.0);
@@ -468,6 +478,9 @@ pub fn build(mut b: Builder) -> Ship {
     b.parts[i].content = 1.0;
     b.label(i, "AIR");
     b.join(i, sk[4][2].unwrap(), p + v(-0.2, -0.6, 0.48));
+    let down = b.run("Air main", Role::Plain, &[v(2.24, 0.41, 3.2), v(2.24, -1.35, 3.2), v(2.12, -1.45, 3.2)], 0.06, blue);
+    b.join_as(down, cock, v(2.3, 0.3, 3.4), Kind::Collar, Line::None);
+    b.join_as(down, i, v(2.4, -1.4, 3.2), Kind::Collar, Line::None);
 
     // ---- lights ----
     let (cold, warm, sick) = (v(0.8, 0.92, 1.0) * 5.0, v(1.0, 0.78, 0.5) * 4.0, v(0.95, 0.95, 0.6) * 4.5);

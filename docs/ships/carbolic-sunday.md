@@ -11,7 +11,7 @@ The acid is a thick paste that hardly boils in a vacuum. The front gantry throws
 Menu text
 - Kind: Hull washer
 - Blurb: Strips old paint and scale off other ships with acid, one strip at a time.
-- Warning: The pump room has air to blow one acid line, and there are two. Get more from the flask or the wash lock. Dead ends stay full: look where the slot points.
+- Warning: The pump room has air to blow one acid line, and there are two. Get more from the flask or the wash lock. Dead legs stay full until the seal goes: look where the spout points.
 
 ## Shape, from job and drive
 A cross seen from above. x is starboard, y is up, z is aft, metres. Three rooms in line with a hood gaping out of the **port** side, so the heavy hood plates have a short trip to the Press and the tanks a short trip to the Workshop.
@@ -57,11 +57,11 @@ The outer door is in the wash lock, so the lock is a real lock. The pump room is
 Each lever clears its own run and no other. The rinse duct is flat with square clips, not a round pipe with collars, so its shape as well as its label says it is not acid.
 
 ## The two hazards together: acid and air
-The acid rule belongs to the lead agent and is used as it comes: acid leaves by the slot in the collar and goes the way the slot faces, a lever blows a run clear with pump room air, dead ends keep theirs, scrap plate stops acid and good parts are spoiled by it.
+The acid rule belongs to the lead agent and is used as it comes: acid leaves by the slot in the collar and goes the way the slot faces, a lever blows a run clear with pump room air, dead legs keep theirs until their seal goes and then empty by their spout, scrap plate stops acid and good parts are spoiled by it.
 
 The original hazard it is paired with is **air pressure**. The pump room has leaked down to 61 kPa and each blow takes 35. That is one blow, and there are two lines. The rest has to come from somewhere: a spare flask on the starboard belly fills the room once, or the pump room door lets the wash lock's air in, enough for the second blow if the lock has not been vented. Vent too early, or let acid through the wall, and that way is gone. All of it is the game's own air rule: rooms, doors, valves.
 
-Thirteen dead ends keep their acid after both blows: four spray heads and nine blank stubs. `cargo run --release --example washer` lists where each one points. What this ship adds is the choice: some face scrap plate and can be opened at once, others face the hood window, the paste crates, the strainer, a pressing engine or the grille. Take the good part away first, or lose it.
+Thirteen dead legs keep their acid after both blows: four spray heads and nine blank stubs. Each seal has its own fixed time, from 3:30 for a spray head to 12:20 for the last stub under the hood. `cargo run --release --example washer` lists where each one points. What this ship adds is the choice: some face scrap plate and can be opened at once, others face the hood window, the paste crates, the strainer, a pressing engine or the grille. Take the good part away first, or lose it.
 
 ## Order of work
 1. Starboard outside: pull the feed lever by the tanks. Get air for the second blow, from the flask under the hull or by opening the pump room door to the lock. Then the spent lever inside the hood, then vent.
@@ -70,13 +70,13 @@ Thirteen dead ends keep their acid after both blows: four spray heads and nine b
 4. Pump room: paste crates and strainer out through the lock or the opened port wall, then the overhead stubs.
 5. Lock, cab, engines, tanks, frames. Keel last.
 
-Any order works. Opening every dead end first is the slow way and costs the most: open one once its target is gone. Emptying a pipe out in open space also works, takes longer, and is a fair trade. Eight careful scripted shifts: 98 to 100% salvage, three of them with no mishap at all, the others one to four.
+Any order works. Opening every dead end first is the slow way and costs the most: open one once its target is gone. Emptying a pipe out in open space also works, takes longer, and is a fair trade. Eight careful scripted shifts: 99 to 100% salvage, two of them with no mishap at all, the others one to four.
 
 ## Build
-211 parts and 336 seams, more than the 135 planned: the hood needed quarters and strips to be liftable.
+217 parts and 347 seams, more than the 135 planned: the hood needed quarters and strips to be liftable.
 
 ## Par
-Eight scripted shifts, seeds 1, 2, 3, 5, 8, 13, 21, 99: 650, 804, 735, 624, 686, 524, 690, 672 s. Double the fastest is **1050 s**.
+Eight scripted shifts, seeds 1, 2, 3, 5, 8, 13, 21, 99: 1002, 888, 1088, 646, 902, 1118, 769, 632 s. Double the fastest is **1265 s**. At 1375 s, before the last change of par, they scored 848 to 1000. The same player by the book averaged 935; not looking at the spouts, cutting wet, leaving dead legs until last and never opening them all averaged 721 to 735.
 
 ## Names searched
 All searches on 27 December 2026. "Nothing found" means these searches found nothing. It does not mean a name is free.
@@ -95,12 +95,12 @@ All searches on 27 December 2026. "Nothing found" means these searches found not
 ## Shared lines touched
 On top of the lead's branch:
 - `src/ships/mod.rs`: `mod`, one line in `PAR`, `SHIPS`, `JOBS` and `build`.
-- `src/ships/laundry.rs`: `acid`, `flange` and `dead_leg` made `pub(super)` so this ship builds pipe the same way.
-- `src/acid.rs`: which drops hang loose at the start, and what the two runs are called, now depend on the ship (`left_hanging`, `runs`). The rule itself is untouched. Three read-only helpers were added for the words on screen (`acid_note`, `acid_hint`, `dead_end`).
+- `src/ships/laundry.rs`: `acid`, `flange` and `dead_leg` made `pub(super)`, and the spout split out as `spout`, so this ship builds pipe the same way.
+- `src/acid.rs`: which drops hang loose at the start, and what the two runs are called, now depend on the ship (`left_hanging`, `runs`). The rule itself is untouched. One read-only helper, `acid_hint`, says where the lever is.
 - `src/sim.rs` (deliveries): a work order whose text ends in "clean" is not paid for a part acid has marked. Only this ship has one.
 - `src/sim.rs`: one more score in `OPENS`; save arrays sized for seven ships; two limits read `SHIPS.len()`.
 - `src/lib.rs`: `lw-ext` has three numbers at its end for each ship after the fifth, in the lead's order. `lw-save` still has 12 numbers.
-- `src/lib.rs`, `web/src/ui.js`: the warnings at a seam say where the lever is or what the slot faces, and a part says if it holds acid.
+- `src/lib.rs`, `web/src/ui.js`: the warning at a full pipe says where its lever is.
 - `web/src/models.js`: a cylinder tank shows its label; nozzle, rinse duct and rinse bar shapes; a pale name plate on blow levers (Iron Laundry's change too).
 - `web/src/audio.js`, `main.js`: this ship's three room tones; hanging acid fizzes close by, and acid near the player or on the suit counts as danger to the music (Iron Laundry gets both).
 - `src/acid.rs`: the flask plays the filling sound, not the venting one. `src/lib.rs`: this ship's menu view starts on the hood.
@@ -109,9 +109,15 @@ On top of the lead's branch:
 - `tests/play.rs`: the scripted player does not cut corners through hanging acid; `careless` takes a ship. Tests, examples and tools that counted ships ask `SHIPS.len()`.
 
 ## Lead commit used
-`4c9dbc4` on `claude/fervent-gauss-sy493v`. Iron Laundry is ship 6, this one is ship 7.
+`24dc44d` on `claude/fervent-gauss-sy493v`. Iron Laundry is ship 6, this one is ship 7.
 
 ## Review log
+
+**Second merge, before Review 6.** The lead's seals, spouts and air main changed this ship:
+- The four spray heads now wear a spout too, and every dead leg has its own time.
+- The levers and the flask only work if air really reaches them. The feed lever and the flask now hang on a blue air main from a cock on the pump room wall. The spent lever has its own cock behind it.
+- A longer spout made one stub block the way out of the hood: 5 of 23 far-side pieces stuck on their tethers and `tests/deliver.rs` failed. The stub moved 0.65 m outboard. Now 2 stick.
+- `tests/systems.rs` ended its shifts with dead legs full, which now costs safety, so it empties them first.
 
 **Review 1, idea.** Eleven faults.
 - Fixed: a vent makes no draught in this game, so the plan now rests on the hatch, which does. Three tanks in a row was Tin Orchard again: now two, plus a second circuit with its own valve in the hood. Routes through the shift now have costs. The dirty acid has a valve, a label and a count. Rinse duct has its own shape. The paste explains acid in a vacuum, and the hood catches instead of sucking. Show panels make the corporation something you cut through. Slogan changed, warning cut to one idea.
@@ -124,7 +130,7 @@ On top of the lead's branch:
 
 **Review 3, first playable.** Thirteen faults.
 - Fixed: the best score came from cutting the whole acid network loose and sending it full. The wet pieces now hold a tenth of the ship's worth (tantalum nozzles, solid lead stubs, nozzles go to the Vault), and a test holds it there. The two careless tests depended on the seed and proved little: one test now plays three seeds three ways and compares them, and another checks the price of a full pipe. Targets of the dead ends and the places of hanging drops are pinned by tests. Two collars were buried in the pump room wall with their slots hidden, and moved inside. Warnings say where the lever is, or what the slot faces. A part that holds acid says so when aimed at, as does a lever whose pipes are clear or cut off. Spray heads carry the same stripes as the stubs. FEED can be read.
-- Not fixed, belongs to the lead: a bundle of wet pieces counts as one mishap however many it holds; a lever that is cut off still offers to blow and wastes the air; the flask says the room is full when its wall is leaking. Listed here for them.
+- Not fixed here, belonged to the lead, and since fixed by them: a bundle of wet pieces counted as one mishap; a cut-off lever still offered to blow; the flask filled a leaking room.
 - Rejected: "emptying pipes in open space sidesteps the puzzle". It costs time and is something a player can be proud of finding.
 
 **Review 4, the whole shift.** Eleven faults.

@@ -1,20 +1,25 @@
-//! Where every dead leg's slot points on Iron Laundry: the first thing its acid would land on, and the next once that is gone.
-//! `cargo run --release --example acid`
+//! What every dead leg's spout points at on Iron Laundry, first and once that is gone, with the time its seal lasts.
+//! All three beads count: they fan out a little. `cargo run --release --example acid`
 use ship_wrecker::{ships::*, sim::*};
 
 fn main() {
     let mut g = Game::new();
     g.load_ship(5);
-    println!("| Slot at | Faces | Lands on | After | Then |\n|---|---|---|---|---|");
+    let mut rows = vec![];
     for k in 0..g.joints.len() {
-        let j = &g.joints[k];
-        if ![j.a, j.b].iter().any(|&i| g.parts[i].role == Role::Trap) { continue; }
-        let (p, d) = g.slot(k);
-        let a = g.lands(k);
-        if let Some((i, _)) = a { g.parts[i].alive = false; }
-        let b = g.lands(k);
-        if let Some((i, _)) = a { g.parts[i].alive = true; }
-        let name = |x: Option<(usize, f32)>| x.map_or("space".into(), |(i, _)| g.parts[i].name.to_string());
-        println!("| {:.1}, {:.1}, {:.1} | {:.2}, {:.2}, {:.2} | {} | {} | {} |", p.x, p.y, p.z, d.x, d.y, d.z, name(a), a.map_or("-".into(), |a| format!("{:.1} m", a.1)), name(b));
+        let Some(secs) = g.seal(k) else { continue };
+        let mut names = vec![];
+        for _ in 0..3 {
+            let hit = g.lands_all(k);
+            let mut n: Vec<String> = vec![];
+            for &i in &hit { let s = format!("{}{}", g.parts[i].name, if g.spoils(i) { " *" } else { "" }); if !n.contains(&s) { n.push(s); } }
+            names.push(if n.is_empty() { "open space".into() } else { n.join(", ") });
+            for i in hit { g.parts[i].alive = false; }
+        }
+        for p in &mut g.parts { p.alive = true; }
+        rows.push((secs as u32, names));
     }
+    rows.sort();
+    println!("| Seal goes at | Spout points at | Then | Then |\n|---|---|---|---|");
+    for (t, n) in rows { println!("| {}:{:02} | {} | {} | {} |", t / 60, t % 60, n[0], n[1], n[2]); }
 }

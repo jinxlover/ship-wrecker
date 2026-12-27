@@ -89,18 +89,19 @@ const T = {
   'Acid drum': 'Fresh acid in a rubber bag, so it feeds without weight. Shuts itself off when unclamped',
   'Slop drum': 'Used acid, full of iron. Shuts itself off when unclamped',
   'Drum saddle|Soda rack|Radiator stay': 'Steel seat, bolted through to a frame',
-  'Blow lever': 'Shuts the acid off, then pushes the acid out of the pipes with air from the pump room',
+  'Blow lever': 'Shuts the acid off, then blows the pipes clear with the pump room\'s air',
   'Drum outlet|Vent pipe': 'Self-closing coupling. Dry on both sides when it parts',
   'Air main|Air main cock': 'Takes air from the pump room to the blow levers',
   'Spare air flask': 'Refills the pump room once',
   'Air blower|Air flask': 'Keeps the pump room full. Its air also blows the acid pipes',
   'Acid pipe|Spray pump': 'Lined with rubber, so acid does not harm it. The bay will not take it full',
-  'Dead leg': 'A branch that goes nowhere. Air blows past it, so it stays full. Acid leaves by the slot',
+  'Dead leg': 'A branch that goes nowhere. Air blows past it, so it stays full. Acid is eating its seal',
   'Air manifold': 'Ties the flasks together so they empty as one',
   'Air dryer': 'Takes the damp out of the air. Damp and acid together eat pipe',
   'Air trunk': 'Carries air from the blowers to the cab',
   'Spare pipe': 'Lined with rubber, never fitted, never wet',
-  'Soda drum': 'Washing soda. Shoot it and the dust kills all loose acid within 2.5 metres',
+  'Soda drum': 'Washing soda. Shoot it and the dust hangs for half a minute. No acid gets through it',
+  'Empty soda drum': 'The soda is out. Still good steel for the Vault',
   'Soda bin': 'Soda for the rinse water',
   'Dosing meter': 'Reads how strong the acid is, without touching it',
   'Pickler engine': 'Two, set wide, so the exhaust stays off the work',
@@ -145,5 +146,5 @@ const MAP = new Map(); for (const [k, v] of Object.entries(T)) for (const n of k
 export const about = n => MAP.get(n) || '';
 /** Small stencils on the skins: first the ones every yard hand knows, then the ones for this ship. */
 const ALL = ['NO STEP', 'LIFT HERE', 'INSPECT', 'JACK POINT', 'EARTH POINT', 'KEEP DRY', 'TEST FOR GAS', 'AL-LI 8 MM', 'FRAME 14'];
-const SHIP = [['CRANE SWINGS', 'MAX PUSH 90 KN', 'STAYS UNDER LOAD'], ['CABIN PRESSURE', 'CONFINED SPACE', 'VENT BEFORE CUTTING'], ['NO HOT WORK', 'PURGE WITH NITROGEN', 'MIXED FUEL'], ['LOCK OUT FIRST', 'COILS HOLD CHARGE', 'RING UNDER LOAD'], ['CONFINED SPACE', 'CORE STAYS HOT', 'STRINGER UNDER LOAD', 'NO HOT WORK'], ['ACID', 'BLOW LINES FIRST', 'STAND CLEAR OF SLOT', 'RINSE GLOVES', 'TIE UNDER LOAD'], ['ACID', 'GLOVES AND FACE SHIELD', 'BLOW BEFORE OPENING']];
+const SHIP = [['CRANE SWINGS', 'MAX PUSH 90 KN', 'STAYS UNDER LOAD'], ['CABIN PRESSURE', 'CONFINED SPACE', 'VENT BEFORE CUTTING'], ['NO HOT WORK', 'PURGE WITH NITROGEN', 'MIXED FUEL'], ['LOCK OUT FIRST', 'COILS HOLD CHARGE', 'RING UNDER LOAD'], ['CONFINED SPACE', 'CORE STAYS HOT', 'STRINGER UNDER LOAD', 'NO HOT WORK'], ['ACID', 'BLOW LINES FIRST', 'STAND CLEAR OF SPOUT', 'RINSE GLOVES', 'TIE UNDER LOAD'], ['ACID', 'GLOVES AND FACE SHIELD', 'BLOW BEFORE OPENING']];
 export const stencils = which => [...ALL, ...(SHIP[which] || []), ...(SHIP[which] || [])];

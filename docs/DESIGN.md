@@ -24,7 +24,7 @@ Goal: the same game, rebuilt to look, sound and work like a real breaking yard. 
 | Tin Orchard | Fuel: tanks, valves, purge, line fires |
 | Quiet Thunder | Power: breaker, live runs, coils |
 | Winter Assembly | Ember: feed, coolant, latches, extraction |
-| Iron Laundry | Acid: blow the pipes clear, read the slot on each dead leg |
+| Iron Laundry | Acid: blow the pipes clear, read the spout on each dead leg before its seal goes |
 
 - Air leaves through real holes: a cut seam leaks slowly, a missing panel empties a room at once. Doors equalise. The prompt on a door or valve gives the pressure on the other side.
 - Fuel burns along the line at 1.6 m/s towards the tank. A closed valve or a cut ahead of the fire stops it. Full lines stay dangerous until purged.
@@ -66,7 +66,7 @@ Salvage 500, speed 250, safety 250. The clock only counts toward the score. It n
 | Tin Orchard | 6:08 | 12:15 | 600 |
 | Quiet Thunder | 7:06 | 14:10 | 650 |
 | Winter Assembly | 19:34 | 39:10 | 700 |
-| Iron Laundry | 14:47 | 29:35 | |
+| Iron Laundry | 15:59 | 32:00 | |
 
 - **Par** is double the fastest of eight scripted shifts, rounded to 5 seconds. The scripted player carries one more upgrade level on each later ship. All six pars are in one line, `PAR` in `src/ships/mod.rs`, ready for the owner's own times.
 - **Speed** is full at half of par, two thirds at par and gone at twice par.

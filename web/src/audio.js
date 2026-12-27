@@ -33,6 +33,7 @@ export const EVENTS = {
   vent: (e, S) => [S.near(e.pos, S.s.emberPos, 6) ? 'coolant' : 'vent', { size: 1.8, touch: .3 }],
   coolant: () => ['coolant', { size: 1.8, touch: .3 }],
   spray: (e) => ['acid_spray', { gain: .6 + .5 * Math.min(1, e.m), size: 1.6, touch: .3 }],
+  spit: (e) => ['acid_eat', { gain: .35 + .4 * e.m, size: 1.2, touch: .3 }],
   acid: () => ['acid_eat', { size: 1.4, touch: .35 }],
   splash: () => ['acid_suit', { suit: 1, duck: .4 }],
   soda: () => ['soda', { size: 4, touch: .5, duck: .35 }],
