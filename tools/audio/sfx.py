@@ -278,6 +278,10 @@ def breaker(r, v):
     f, a = plate(r, .9, .6, .003, 60)
     x = sum(pulse(n, .0008, at + q, .5) for q in r.uniform(.02, .2, 5))
     return sat(unit(y + .3 * unit(resonate(x, f, a, damp(f, .3, 900)))), 1.8)
+def geiger(r, v):
+    """One count on a dose meter: a dry tick from a paper cone the size of a coin."""
+    n = N(.05)
+    return unit(resonate(pulse(n, .00022, .002), [r.uniform(1750, 1950), r.uniform(3100, 3500), 5200], [1, .7, .35], [.006, .004, .002]))
 def door(r, v):
     """Pressure door: latch, laboured servo with rolling track, end stop."""
     n = N(1.9)
@@ -532,6 +536,14 @@ def notes(r, n, seq, f=None):
 def alarm_low(r, v): return notes(r, N(1.0), [(.003, .22, 622), (.3, .34, 466)])             # air running low
 def alarm_air(r, v): return notes(r, N(.8), [(.003, .09, 540), (.13, .09, 540), (.26, .2, 720)])
 def alarm_heat(r, v): return notes(r, N(.45), [(.003, .07, 587), (.11, .07, 587), (.22, .1, 587)])
+def alarm_dose(r, v):
+    """The dose meter's own warning: two falling notes, a burst of its ticks between them."""
+    n = N(.62)
+    y = notes(r, n, [(.003, .12, 784), (.34, .2, 523)])
+    for k in range(7):
+        t, g = geiger(r, v), N(.15 + k * .024)
+        y[g:g + len(t)] += .5 * t
+    return unit(y)
 def alarm_fire(r, v): return notes(r, N(.5), [(.003, .17, 494), (.19, .2, 659)])
 def alarm_pull(r, v): return notes(r, N(.7), [(.003, .15, 440), (.17, .15, 392), (.34, .22, 330)])             # a bay has hold of you: three notes falling
 def alarm_ember(r, v):
@@ -627,14 +639,53 @@ BANK = {}
 for mat, fn in dict(paint=hit_paint, steel=hit_steel, tank=hit_tank, glass=hit_glass, rubber=hit_rubber, wood=hit_wood).items():
     for lv, i in LV.items():
         BANK[f'hit_{mat}_{lv}'] = ((lambda fn, i: lambda r, v: fn(r, v, i))(fn, i), 4, [-25, -20, -15][i], 'impact')
+# ---------------------------------------------------------------- magnets
+def mag_slam(r, v):
+    """Tonnes of pull stop dead: a huge flat clap of plate on plate, a crack, then the block rings."""
+    n = N(2.6)
+    y = metal_hit(r, 2, 2.2, 1500, .04, 1.9, 1.6, .2, 2.2)
+    y = np.r_[y, np.zeros(max(0, n - len(y)))][:n]
+    # the magnet is brittle: a hard bright snap on top of the blow, then chips let go for half a second
+    crack = unit(hp(crackle(n, r, 900, t=.0004), 1800) * decay(n, .16))
+    chips = unit(hp(crackle(n, r, 60, t=.0006), 2200) * env(n, (0, 0), (.06, 0), (.09, 1), (.35, .4), (.8, 0)))
+    low = unit(resonate(pulse(n, .009, .003), [38, 61, 97], [1, .8, .4], [.4, .3, .2]))
+    return unit(sat(unit(unit(y) + 1.1 * low), 2) * .32 + 1.5 * crack + .8 * chips)
+def mag_grip(r, v):
+    """Loose steel snaps on and shuffles flat."""
+    n = N(1.1)
+    y = clunk(r, n, .004, .5, .0012, 66, .35)
+    for k in range(3): y += .5 ** (k + 1) * clunk(r, n, .05 + .045 * k + r.uniform(0, .02), .3, .0008, 90, .2)
+    return sat(unit(y), 1.7)
+def mag_seat(r, v):
+    """The keeper drops on to both poles at once, and the pull goes quiet."""
+    n = N(1.8)
+    y = 1.1 * clunk(r, n, .004, .7, .0018, 52, .8) + .8 * clunk(r, n, .034, .7, .0018, 58, .7)
+    fall = spectral(n, r, 100, [(k, 1 / k) for k in range(1, 9)], 10) * decay(n, .22)
+    return sat(unit(unit(y) + .35 * unit(fall)), 1.6)
+def mag_slide(r, v):
+    """Steel creeping along a pole face, held down hard."""
+    n = N(.42)
+    lo, a, b = r.uniform(320, 900), r.uniform(38, 75), r.uniform(80, 150)
+    return sat(unit(bp(noise(n, r), lo, lo * r.uniform(4, 7)) * env(n, (0, 0), (.06, .8), (r.uniform(.14, .22), 1), (.38, 0)) * (1 + .6 * np.sign(np.sin(2 * np.pi * np.cumsum(np.linspace(a, b, n)) / SR)))), 1.5)
+def mag_free(r, v):
+    """The edge lets go: one short scrape and a clunk, and the plate rings free."""
+    n = N(.8)
+    scrape = bp(noise(n, r), 600, 4200) * env(n, (0, 0), (.02, 1), (.1, .6), (.14, 0))
+    return sat(unit(.7 * unit(scrape) + clunk(r, n, .1, .3, .0009, 100, .25)), 1.5)
+def mag_tick(r, v):
+    """Field meter in the suit: one dry click of a small relay."""
+    n = N(.05)
+    f = r.uniform(1500, 1700)
+    return unit(resonate(pulse(n, .0004, .001), [f, f * 1.9, f * 3.1], [1, .5, .25], [.005, .004, .003]))
 def _b(fn, k, lufs, cat, name=None): BANK[name or fn.__name__.rstrip('_')] = (fn, k, lufs, cat)
 for a in [(bump_soft, 4, -23, 'suit'), (bump_hard, 4, -18, 'suit'), (hurt, 4, -16, 'suit'), (shot, 6, -19, 'cutter'), (reload, 4, -34, 'cutter'), (tink, 6, -34, 'tool'), (cut_weld, 6, -16, 'tool'), (cut_plug, 4, -17, 'tool'),
           (slice_l, 4, -17, 'tool'), (slice_h, 4, -14, 'tool'), (creak, 6, -24, 'ship'), (groan, 5, -19, 'ship'), (grab, 4, -21, 'tool'), (grab_off, 4, -25, 'tool'),
           (tether, 4, -20, 'tool'), (tether_off, 4, -24, 'tool'), (shove, 4, -20, 'suit'), (puff_on, 4, -28, 'suit'), (puff_off, 4, -31, 'suit'),
-          (valve, 4, -21, 'machine'), (breaker, 4, -17, 'machine'), (door, 4, -20, 'machine'), (latch, 4, -22, 'machine'), (vent, 4, -20, 'hazard'), (leak_burst, 4, -21, 'hazard'), (flash, 4, -14, 'hazard'), (pipe_burst, 4, -11, 'hazard'), (pipe_tick, 6, -22, 'hazard'),
+          (valve, 4, -21, 'machine'), (breaker, 4, -17, 'machine'), (door, 4, -20, 'machine'), (geiger, 6, -36, 'suit'), (latch, 4, -22, 'machine'), (vent, 4, -20, 'hazard'), (leak_burst, 4, -21, 'hazard'), (flash, 4, -14, 'hazard'), (pipe_burst, 4, -11, 'hazard'), (pipe_tick, 6, -22, 'hazard'),
           (burst, 4, -12, 'hazard'), (ignite, 4, -17, 'hazard'), (boom_near, 4, -9, 'hazard'), (boom_far, 4, -14, 'hazard'), (spark, 6, -23, 'hazard'), (zap, 4, -17, 'hazard'),
           (charge, 4, -21, 'hazard'), (arc, 4, -15, 'hazard'), (surge, 4, -15, 'hazard'), (coolant, 4, -20, 'machine'), (intake_press, 4, -15, 'machine'),
-          (intake_shop, 4, -18, 'machine'), (intake_vault, 4, -19, 'machine'), (intake_big, 4, -13, 'machine'), (swallow, 3, -13, 'hazard'), (alarm_pull, 2, -20, 'alarm'), (alarm_low, 2, -21, 'alarm'), (alarm_air, 2, -20, 'alarm'), (alarm_heat, 2, -20, 'alarm'),
+          (intake_shop, 4, -18, 'machine'), (intake_vault, 4, -19, 'machine'), (intake_big, 4, -13, 'machine'), (swallow, 3, -13, 'hazard'), (alarm_pull, 2, -20, 'alarm'), (alarm_low, 2, -21, 'alarm'), (alarm_air, 2, -20, 'alarm'), (alarm_heat, 2, -20, 'alarm'), (alarm_dose, 2, -20, 'alarm'),
           (alarm_fire, 2, -20, 'alarm'), (alarm_ember, 2, -19, 'alarm'), (refill, 4, -25, 'suit'), (breath_in, 5, -28, 'breath'), (breath_out, 5, -29.5, 'breath'),
           (gasp_in, 5, -24, 'breath'), (gasp_out, 5, -25, 'breath'), (heart, 4, -25, 'breath'), (click, 4, -27, 'ui'), (hover, 4, -36, 'ui'), (ui_open, 3, -27, 'ui'),
-          (ui_close, 3, -27, 'ui'), (deny, 4, -22, 'ui'), (buy, 3, -21, 'ui'), (pay, 4, -21, 'ui'), (order, 3, -19, 'ui'), (done, 3, -24, 'ui')]: _b(*a)
+          (ui_close, 3, -27, 'ui'), (deny, 4, -22, 'ui'), (buy, 3, -21, 'ui'), (pay, 4, -21, 'ui'), (order, 3, -19, 'ui'), (done, 3, -24, 'ui'),
+          (mag_slam, 3, -12, 'hazard'), (mag_grip, 4, -19, 'hazard'), (mag_seat, 3, -16, 'machine'), (mag_slide, 5, -23, 'tool'), (mag_free, 3, -20, 'tool'), (mag_tick, 4, -46, 'suit')]: _b(*a)

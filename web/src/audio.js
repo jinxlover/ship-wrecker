@@ -49,8 +49,13 @@ export const EVENTS = {
   surge: () => ['surge', { size: 3, touch: .7, duck: .45 }],
   valve: () => ['valve', { touch: .8 }],
   breaker: () => ['breaker', { touch: .8 }],
+  dose: () => ['alarm_dose', { suit: 1, duck: .3 }],
   door: () => ['door', { touch: .6, size: 1.5 }],
   latch: () => ['latch', { touch: .8 }],
+  slam: (e) => ['mag_slam', { size: 4, duck: .5, touch: .6, gain: Math.min(1.25, .6 + e.m / 12) }],
+  grip: (e) => ['mag_grip', { size: 2, touch: .25, gain: Math.min(1.2, .3 + e.m / 45) }],
+  seat: () => ['mag_seat', { size: 2.5, touch: .7, duck: .2 }],
+  slide: (e) => e.m > 6.5 ? ['mag_free', { size: 2, touch: .7 }] : ['mag_slide', { size: 1.5, touch: .8 }],
   alarm: (e, S) => [S.near(e.pos, S.s.emberPos, 6) ? 'alarm_ember' : S.s.fires && S.s.fires.length ? 'alarm_fire' : 'alarm_heat', { suit: 1, gain: .4 + .6 * Math.min(1, e.m), duck: .35 }],
   low: () => ['alarm_low', { suit: 1, duck: .4 }],
   air: () => ['refill', { suit: 1 }],                      // the sim sends "air" while a buoy is filling the suit
@@ -380,10 +385,16 @@ export class Sound {
     const core = clamp(num(s.core));
     if (vec(s.emberPos)) this.hold('ember', 'ember', .45 + .7 * core, { pos: s.emberPos, size: 3, touch: .25, rate: .86 + .5 * core, tau: .2 });
     this.nearest(s.coils, 2).forEach(q => this.hold('coil' + q.i, 'coil', .6 + (s.charging ? .5 : 0) + (s.arcing ? .3 : 0), { pos: q.p, size: 2.5, touch: .15, rate: s.charging ? 1.12 : 1, tau: .3 }));
+    this.nearest(s.drains, 2).forEach(q => this.hold('drain' + q.i, 'coil', .6 * clamp(num(s.drain)), { pos: q.p, size: 2.5, touch: .15, rate: .6 + .4 * clamp(num(s.drain)), tau: .3 }));
+    this.nearest(s.mags, 2).forEach(q => this.hold('mag' + q.p[9], 'magnet', .8, { pos: q.p, size: 3, touch: .1 + .5 * clamp(num(s.field)), rate: .94 + .05 * (q.p[9] % 5), tau: .3 }));
+    // the suit's field meter clicks faster the closer the poles are
+    if (num(s.field) > .04 && t > (this.tickAt || 0)) { const f = clamp(s.field); this.play('mag_tick', { suit: 1, gain: .4 + .5 * f }); this.tickAt = t + lerp(1.4, .28, Math.sqrt(f)) * (.8 + .4 * this.random()); }
     this.nearest(s.fires, 3).forEach((q, i) => this.hold('fire' + i, 'fire', 1, { pos: q.p, size: 2, touch: .12, tau: .15, rate: 1 - .06 * i }));
     this.nearest(s.leaks, 3).forEach((q, i) => this.hold('leak' + i, 'leak', clamp(num(q.p[3], .5) * 1.2, .1, 1), { pos: q.p, size: 1, touch: .15, tau: .1, rate: .85 + .3 * clamp(num(q.p[3], .5)) }));
     this.nearest(s.gas, 2).forEach((q, i) => this.hold('gas' + i, 'boiloff', clamp(num(q.p[3], .5) * 1.1, .15, 1), { pos: q.p, size: 2.5, touch: .2, tau: .25, rate: .9 + .2 * clamp(num(q.p[3], .5)) }));
     if (vec(s.simmer)) { const k = clamp(num(s.simmer[3])); this.hold('simmer', 'simmer', .25 + .85 * k, { pos: s.simmer, size: 1.5, touch: .4, tau: .2, rate: .85 + .5 * k }); }
+    // the dose meter: one tick for each count, so its pace is the strength of the light you stand in
+    const dose = num(s.dose); if (dose > .0004 && this.random() < Math.min(.6, 1 - Math.exp(-dt * 3 * (dose / .002) ** .6))) this.play('geiger', { suit: 1, gain: (.24 + .76 * clamp(Math.log10(dose / .0006) / 1.52)) * (.8 + .2 * this.random()) });
     this.tidyLoops(t);
   }
   listen() {
