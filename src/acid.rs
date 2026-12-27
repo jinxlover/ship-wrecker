@@ -27,12 +27,12 @@ pub struct Acid {
 
 /// Beads the last crew left adrift, clear of any seam, for each ship that carries acid.
 fn left_hanging(ship: usize) -> &'static [(f32, f32, f32, f32)] {
-    match ship { 6 => &[(-4.9, 1.65, 0.6, 0.18), (-4.2, -0.5, 0.5, 0.14), (-6.0, -1.7, 1.9, 0.2), (-7.9, 0.4, -0.6, 0.16)], _ => &[(-0.6, 1.3, -11.2, 0.2), (0.9, 1.6, -9.9, 0.13), (0.3, -1.4, -8.0, 0.17), (-1.6, 1.2, -4.4, 0.14), (1.4, -1.5, -3.2, 0.2), (0.1, 1.35, -0.6, 0.15)] }
+    if is_washer(ship) { &[(-4.9, 1.65, 0.6, 0.18), (-4.2, -0.5, 0.5, 0.14), (-6.0, -1.7, 1.9, 0.2), (-7.9, 0.4, -0.6, 0.16)] } else { &[(-0.6, 1.3, -11.2, 0.2), (0.9, 1.6, -9.9, 0.13), (0.3, -1.4, -8.0, 0.17), (-1.6, 1.2, -4.4, 0.14), (1.4, -1.5, -3.2, 0.2), (0.1, 1.35, -0.6, 0.15)] }
 }
 /// What the two runs are called aboard, by the levers that blow them.
-pub fn runs(ship: usize) -> [&'static str; 2] { if ship == 6 { ["feed", "spent"] } else { ["top", "bottom"] } }
+pub fn runs(ship: usize) -> [&'static str; 2] { if is_washer(ship) { ["feed", "spent"] } else { ["top", "bottom"] } }
 /// Where to look for the lever of each run.
-pub fn lever_at(ship: usize) -> [&'static str; 2] { if ship == 6 { ["by the acid tanks", "inside the hood"] } else { ["above the cab"; 2] } }
+pub fn lever_at(ship: usize) -> [&'static str; 2] { if is_washer(ship) { ["by the acid tanks", "inside the hood"] } else { ["above the cab"; 2] } }
 /// The last bead goes dead straight and the ones before it a little wide, the same every time, so it can be learned.
 fn fan(dir: V3, n: u32) -> V3 {
     let side = dir.cross(v(0.31, 0.77, 0.55)).norm();

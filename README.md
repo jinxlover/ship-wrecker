@@ -4,7 +4,7 @@ A zero-g ship salvage game that runs in your browser. **[Play it](https://jinxlo
 
 Work a breaking yard. Cut derelict ships apart with a laser, tether each piece to the right bay, and deal with the air, fuel, power and heat still inside them. Every shift is scored on salvage, speed and safety.
 
-- Five ships. Each one brings in a new system to learn.
+- Seven ships. Each one brings in a new system to learn.
 - One shot cuts along the whole line of the blade, at any angle
 - Drifting flight with full roll
 - Work orders, six upgrades and a best score for each ship
@@ -43,6 +43,7 @@ You need a mouse, a keyboard and a current version of Chrome, Edge or Firefox.
 | Quiet Thunder | Storm surveyor | Live power, and coils that stay charged after it is off |
 | Winter Assembly | Star liner | All of these, and a reactor core that stays hot |
 | Iron Laundry | Pickling ship | Acid that drifts, lands and eats |
+| Carbolic Sunday | Hull washer | Two acid lines, and air to blow one of them |
 
 ## Scoring
 

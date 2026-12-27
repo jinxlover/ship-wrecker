@@ -25,6 +25,7 @@ Goal: the same game, rebuilt to look, sound and work like a real breaking yard. 
 | Quiet Thunder | Power: breaker, live runs, coils |
 | Winter Assembly | Ember: feed, coolant, latches, extraction |
 | Iron Laundry | Acid: blow the pipes clear, read the spout on each dead leg before its seal goes |
+| Carbolic Sunday | Acid and air: two acid lines, and air in the pump room to blow one |
 
 - Air leaves through real holes: a cut seam leaks slowly, a missing panel empties a room at once. Doors equalise. The prompt on a door or valve gives the pressure on the other side.
 - Fuel burns along the line at 1.6 m/s towards the tank. A closed valve or a cut ahead of the fire stops it. Full lines stay dangerous until purged.
@@ -43,6 +44,7 @@ People live around many stars. Nothing carries a message faster than a ship, and
 | Quiet Thunder | Reads storms on gas giants for fuel skimmers | Superconducting coils bend charged dust away | Lock out the supply, then wait for stored charge to drain | Electricians |
 | Winter Assembly | Carried passengers between stars for forty years | One reactor core, the ember, cooled by the spires | Shut the feed, run the coolant, move the core cold | Nuclear decommissioning |
 | Iron Laundry | Strips rust off old steel plate so it can be welded again | Two engines, one straight behind each arm. The arms hold the plate | Drain and blow a pipe before opening it. Dead legs stay full | Chemical plant pipe fitters |
+| Carbolic Sunday | Washes old paint and scale off other hulls with acid | A cross: rooms in line, a hood open to port, two engines that press it on and two small ones astern | Find air for the second line. Move what a spout faces before its seal goes | Hull washing crawlers and acid cleaning |
 
 ### Real practice behind each hazard
 - **Stored charge.** Lockout rules treat residual energy as live until it is released and checked. Opening the breaker stops the supply; the coils take 14 seconds to drain, and the display counts it down.
@@ -66,9 +68,10 @@ Salvage 500, speed 250, safety 250. The clock only counts toward the score. It n
 | Tin Orchard | 6:08 | 12:15 | 600 |
 | Quiet Thunder | 7:06 | 14:10 | 650 |
 | Winter Assembly | 19:34 | 39:10 | 700 |
-| Iron Laundry | 15:59 | 32:00 | |
+| Iron Laundry | 15:59 | 32:00 | 700 |
+| Carbolic Sunday | 10:32 | 21:05 | |
 
-- **Par** is double the fastest of eight scripted shifts, rounded to 5 seconds. The scripted player carries one more upgrade level on each later ship. All six pars are in one line, `PAR` in `src/ships/mod.rs`, ready for the owner's own times.
+- **Par** is double the fastest of eight scripted shifts, rounded to 5 seconds. The scripted player carries one more upgrade level on each later ship. All seven pars are in one line, `PAR` in `src/ships/mod.rs`, ready for the owner's own times.
 - **Speed** is full at half of par, two thirds at par and gone at twice par.
 - **Unlocking** is by score (`OPENS` in `src/sim.rs`). A whole ship with no speed and no safety is 500, so each later ship asks for cleaner, quicker work. The ships are the tutorial: each one proves the skill the next one needs. Ships already open in an old save stay open.
 - **Suit** damage lasts for the whole shift. At zero the shift is lost: it scores nothing and costs 15% of what was earned. There is no air meter.

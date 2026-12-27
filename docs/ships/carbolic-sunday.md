@@ -11,7 +11,7 @@ The acid is a thick paste that hardly boils in a vacuum. The front gantry throws
 Menu text
 - Kind: Hull washer
 - Blurb: Strips old paint and scale off other ships with acid, one strip at a time.
-- Warning: The pump room has air to blow one acid line, and there are two. Get more from the flask or the wash lock. Dead legs stay full until the seal goes: look where the spout points.
+- Warning: The pump room can blow one acid line of two. Find more air, and look where each spout points.
 
 ## Shape, from job and drive
 A cross seen from above. x is starboard, y is up, z is aft, metres. Three rooms in line with a hood gaping out of the **port** side, so the heavy hood plates have a short trip to the Press and the tanks a short trip to the Workshop.
@@ -76,7 +76,7 @@ Any order works. Opening every dead end first is the slow way and costs the most
 217 parts and 347 seams, more than the 135 planned: the hood needed quarters and strips to be liftable.
 
 ## Par
-Eight scripted shifts, seeds 1, 2, 3, 5, 8, 13, 21, 99: 1002, 888, 1088, 646, 902, 1118, 769, 632 s. Double the fastest is **1265 s**. At 1375 s, before the last change of par, they scored 848 to 1000. The same player by the book averaged 935; not looking at the spouts, cutting wet, leaving dead legs until last and never opening them all averaged 721 to 735.
+Eight scripted shifts, seeds 1, 2, 3, 5, 8, 13, 21, 99: 1002, 888, 1088, 646, 902, 1118, 769, 632 s. Double the fastest is **1265 s**. At 1375 s, before the last change of par, they scored 848 to 1000. The spread is the scripted player's: on the slow ones it drifts up to 40 m off to fetch loose pieces and loses four minutes flying back. Seeds 3 and 13 are too slow for the speed line in `tests/play.rs` (190 and 186 of the 200 it asks for), so the test only passes on the other six. The same player by the book averaged 935; not looking at the spouts, cutting wet, leaving dead legs until last and never opening them all averaged 721 to 735.
 
 ## Names searched
 All searches on 27 December 2026. "Nothing found" means these searches found nothing. It does not mean a name is free.
@@ -101,7 +101,9 @@ On top of the lead's branch:
 - `src/sim.rs`: one more score in `OPENS`; save arrays sized for seven ships; two limits read `SHIPS.len()`.
 - `src/lib.rs`: `lw-ext` has three numbers at its end for each ship after the fifth, in the lead's order. `lw-save` still has 12 numbers.
 - `src/lib.rs`, `web/src/ui.js`: the warning at a full pipe says where its lever is.
-- `web/src/models.js`: a cylinder tank shows its label; nozzle, rinse duct and rinse bar shapes; a pale name plate on blow levers (Iron Laundry's change too).
+- `web/style.css`, `ui.js`: rows in the ship list shrink as ships are added, so the last ones do not slide under the title.
+- `web/src/fx.js`: air from the flask is drawn like vented air.
+- `web/src/models.js`: on this ship a cylinder tank shows its label and the small parts of a clamp are drawn only close by; nozzle, rinse duct and rinse bar shapes; a pale name plate on blow levers (Iron Laundry's change too).
 - `web/src/audio.js`, `main.js`: this ship's three room tones; hanging acid fizzes close by, and acid near the player or on the suit counts as danger to the music (Iron Laundry gets both).
 - `src/acid.rs`: the flask plays the filling sound, not the venting one. `src/lib.rs`: this ship's menu view starts on the hood.
 - `web/src/parts.js`, `models.js` (`lining`, big lettering), `main.js` (which berth opens first).
@@ -145,3 +147,15 @@ On top of the lead's branch:
 - Also found while fixing: a warning at a pipe's bracket said "lever" and not where. It says where now.
 - Rejected: a stay crosses TARROWBY from one bow view. It is a stay, and it moves clear as you do.
 - Tool fault noted for the lead: `T.pos` in `tools/scenes.js` reads the wrong fields.
+
+**Review 6, damage elsewhere.** Twelve faults, and fifteen changes to the ship or the rule that no test noticed.
+- Fixed: at the Big size the last ships in the list lay under the title and could not be clicked. Rows now shrink with the list, and every ship's browser test clicks through the list at all four sizes. It fails on the old layout.
+- Fixed: Medium drew 1.92 million triangles against 1.8. Bolts and lips on clamps are now drawn only close by (7 m on Medium, 11 m on High). A `presets6` job measures this ship. Average on the menu at 720p: Low 1.12, Medium 1.46, High 1.46, Ultra 1.60 million. Outside at 1080p on High: 1.94 million, 39 draws.
+- Fixed: tests now pin all thirteen seal times and play the first one through, the price of acid on a good part, what the ship and its orders pay, where the big parts go, par, the signs on tanks and levers, and that an old save with a good score opens the ship.
+- Fixed: Tin Orchard's roof tanks had gained the word FUEL. Tank labels are this ship's only. The flask's puff of gas is back. The ship is known by name and not by its place in the list. The README and `DESIGN.md` have a row for it.
+- Fixed: leaving the dead legs until last and never opening them were the same shift here, so the care test plays only one of them.
+- Known: a save that goes through an older build loses this ship's score and orders. The older build drops numbers it does not know. The ship opens again from the Iron Laundry's score.
+- Known: the list of open ships is eight bits, so it holds eight ships. More than that needs a wider number in `src/sim.rs`, whoever merges.
+- Not changed: seeds 3 and 13 are too slow for the play test's speed line, see Par. The line stays.
+- Not changed: older commits here use a no-reply address that is not GitHub's. It names nobody. Later ones use GitHub's.
+- For the lead: one bad number in `lw-ext` shifts all the later ones.

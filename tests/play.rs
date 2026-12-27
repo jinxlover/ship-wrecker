@@ -296,12 +296,12 @@ fn careless(ship: usize, care: Care) -> u32 {
 #[test] fn never_opening_a_dead_leg_costs() { let s = careless(5, Care::Never); assert!(s < 760, "{s}"); }
 #[test] fn cutting_the_iron_laundry_wet_costs_more() { let s = careless(5, Care::Wet); assert!(s < 700, "{s}"); }
 #[test] fn plays_the_carbolic_sunday() { finish(6) }
-/// The same players, each three ways: by the book, not looking where the spouts point, cutting everything wet, leaving the dead legs until last, and never opening them.
+/// The same players, each three ways: by the book, not looking where the spouts point, cutting everything wet, and never opening a dead leg. (Leaving them until last is the same shift here: the last seal goes at 12:20.)
 #[test] fn care_pays_on_the_washer() {
     let one = |seed: u32, care: Care| { let mut b = Bot::new(6); (b.rng, b.care) = (Rng(seed), care); b.play(); if !b.over() { b.g.finish(""); } let (s, wet) = (b.g.score(), b.g.slips.iter().filter(|x| x.name == "Cut a full acid pipe").map(|x| x.count).sum::<u32>()); println!("{seed} {care:?}: {}% {s:?} = {} in {:.0} s, suit {:.0}, {:?}", b.g.pct(), s.iter().sum::<u32>(), b.secs, b.g.suit, b.g.slips.iter().map(|x| (x.name, x.count)).collect::<Vec<_>>()); (s.iter().sum::<u32>(), wet) };
-    let kinds = [Care::Book, Care::NoLook, Care::Wet, Care::Last, Care::Never];
+    let kinds = [Care::Book, Care::NoLook, Care::Wet, Care::Never];
     let all: Vec<Vec<(u32, u32)>> = std::thread::scope(|sc| { let h: Vec<_> = kinds.into_iter().map(|c| sc.spawn(move || [1, 2, 99].map(|s| one(s, c)).to_vec())).collect(); h.into_iter().map(|h| h.join().unwrap()).collect() });
     let mean = |i: usize| all[i].iter().map(|x| x.0).sum::<u32>() / 3;
-    for i in 1..5 { assert!(mean(0) >= mean(i) + 75, "{:?} costs too little: {} against {}", kinds[i], mean(i), mean(0)); }
+    for i in 1..4 { assert!(mean(0) >= mean(i) + 75, "{:?} costs too little: {} against {}", kinds[i], mean(i), mean(0)); }
     assert!(all[0].iter().all(|x| x.1 == 0) && all[2].iter().all(|x| x.1 >= 5), "{all:?}");
 }

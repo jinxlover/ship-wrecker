@@ -71,6 +71,58 @@ fn traps(g: &Game) -> Vec<usize> { (0..g.joints.len()).filter(|&k| { let j = &g.
     hit.sort();
     assert_eq!(hit, [(false, "Eave plate"), (false, "Hood root"), (false, "Rinse gantry"), (false, "Side plate"), (true, "Catch grille"), (true, "Hood window"), (true, "Hood window"), (true, "Paste crate"), (true, "Paste crate"), (true, "Pressing engine"), (true, "Rinse duct"), (true, "Rinse duct"), (true, "Strainer")]);
 }
+/// Every dead leg's seal lasts the time the paper gives it, and lets go by itself.
+#[test] fn every_seal_lets_go_on_time() {
+    let mut g = washer();
+    g.eye = v(0.0, 90.0, 0.0);
+    let mut t: Vec<_> = traps(&g).into_iter().map(|k| (g.seal(k).unwrap() as u32, k)).collect();
+    t.sort();
+    assert_eq!(t.iter().map(|x| x.0).collect::<Vec<_>>(), [210, 260, 300, 350, 400, 440, 480, 520, 560, 610, 660, 700, 740]);
+    // the first one, right through: it spits, it goes, it costs, and what it faces is marked
+    let k = t[0].1;
+    let hit = g.lands(k).unwrap().0;
+    for _ in 0..(209.0 / DT) as usize { g.eye = v(0.0, 90.0, 0.0); g.vel = ZERO; g.step(); }
+    assert!(g.seal(k).is_some() && g.slips.is_empty() && g.parts[hit].eaten == 0.0, "{:?}", g.slips.iter().map(|s| s.name).collect::<Vec<_>>());
+    for _ in 0..(12.0 / DT) as usize { g.eye = v(0.0, 90.0, 0.0); g.vel = ZERO; g.step(); }
+    assert!(g.seal(k).is_none() && g.dead_legs() == 12 && g.parts[hit].eaten > 0.0 && g.safety() < 100);
+}
+/// What a spill on a good part costs in safety, on this ship.
+#[test] fn acid_on_the_window_costs_safety_too() {
+    let mut g = washer();
+    blow(&mut g);
+    let k = traps(&g).into_iter().find(|&k| g.lands(k).is_some_and(|(i, _)| g.parts[i].name == "Hood window")).unwrap();
+    g.eye = v(0.0, 40.0, 0.0);
+    g.cut_joint(k);
+    settle(&mut g);
+    assert!(g.slips.iter().any(|s| s.name == "Let acid onto a good part") && g.safety() <= 80, "{}", g.safety());
+}
+/// The words aboard and on screen name the right things: tanks, levers, and where each lever stands.
+#[test] fn the_signs_tell_the_truth() {
+    let mut g = washer();
+    let label = |g: &Game, name: &str| g.parts.iter().filter(|p| p.name == name).map(|p| p.label).collect::<Vec<_>>();
+    assert_eq!((label(&g, "Acid tank"), label(&g, "Spent tank"), label(&g, "Rinse tank")), (vec!["ACID"; 2], vec!["SPENT"], vec!["RINSE"]));
+    for i in roles(&g, Role::Lever) {
+        let run = g.parts[i].param[0] as usize;
+        assert_eq!(g.parts[i].label.to_lowercase(), runs(S)[run]);
+        let near = |g: &Game, name: &str| g.parts.iter().filter(|p| p.name == name).map(|p| (p.pos - g.parts[i].pos).len()).fold(99.0, f32::min);
+        assert!(lever_at(S)[run] == if near(&g, "Acid tank") < near(&g, "Catch grille") { "by the acid tanks" } else { "inside the hood" });
+        for k in 0..g.joints.len() { let j = &g.joints[k]; if j.line == Line::Acid && [j.a, j.b].iter().all(|&x| g.parts[x].role == Role::Acid && g.parts[x].param[0] as usize == run) { assert_eq!(g.acid_hint(k), lever_at(S)[run]); } }
+    }
+    blow(&mut g);
+    assert!((0..g.joints.len()).all(|k| g.acid_hint(k).is_empty()), "a clear pipe still asks for its lever");
+    assert!(SHIPS[S].warn.contains("more air") && SHIPS[S].warn.contains("spout"));
+}
+/// What the ship and its orders pay. A window or a nozzle has to be worth the care.
+#[test] fn it_pays_what_it_should() {
+    let g = washer();
+    let worth = |name: &str| g.parts.iter().filter(|p| p.name == name).map(|p| p.value).sum::<f32>() / g.total;
+    assert!((g.total - 24000.0).abs() < 50.0, "{}", g.total);
+    assert!(worth("Hood window") > 0.012 && worth("Spray head") > 0.05 && worth("Pressing engine") > 0.02, "{} {} {}", worth("Hood window"), worth("Spray head"), worth("Pressing engine"));
+    assert!(JOBS[S].iter().all(|j| j.pay >= 1000));
+    for (name, bay) in [("Hood plate", Bay::Press), ("Spray head", Bay::Vault), ("Acid tank", Bay::Workshop), ("Drive engine", Bay::Workshop), ("Flight desk", Bay::Workshop)] { assert!(g.parts.iter().filter(|p| p.name == name).all(|p| p.bay == bay), "{name}"); }
+    // par came from shifts of 632 s and longer
+    assert_eq!(SHIPS[S].par, 2.0 * 632.5);
+}
 /// Nobody starts the shift inside acid, and no drop hangs in steel or in front of a lever.
 #[test] fn hanging_drops_are_fair() {
     let g = washer();

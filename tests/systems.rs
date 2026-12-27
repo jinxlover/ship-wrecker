@@ -234,6 +234,20 @@ fn latches(g: &Game) -> Vec<usize> { (0..g.joints.len()).filter(|&k| g.joints[k]
     apply_ext(&mut g, six);
     assert_eq!(save_ext(&g), six);
 }
+/// Whoever scored well on a ship before the next one was built finds the next one open.
+#[test] fn a_save_from_before_a_ship_opens_it() {
+    for i in 5..SHIPS.len() {
+        for (score, opens) in [(OPENS[i - 1], true), (OPENS[i - 1] - 1, false)] {
+            // written by a build that ended at ship i - 1, with nothing about ship i in it
+            let mut e = "1,7,12000,1,3,7,0,2,5,900,800,1000,700".to_string();
+            e += &format!(",{},{}", if i == 5 { score } else { 800 }, (1u32 << i) - 1 & 62);
+            for j in 5..i { e += &format!(",1,{},90", if j == i - 1 { score } else { 800 }); }
+            let mut g = Game::new();
+            apply_save(&mut g, "500,0,0,0,0,0,0,95,95,95,95,80"); apply_ext(&mut g, &e);
+            assert_eq!(g.unlocked(i), opens, "ship {i} with {score}: {e}");
+        }
+    }
+}
 /// Ships after the fifth keep their marks at the end of the newer save; the older one never grows.
 #[test] fn later_ships_are_saved_without_touching_the_old_numbers() {
     let mut g = Game::new();

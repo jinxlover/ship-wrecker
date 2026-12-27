@@ -71,7 +71,7 @@ fn every_seam_can_be_cut(s: usize) {
         // this player stands anywhere with a view, so a loaded beam may catch them; on a safe ship nothing else may
         // (on the two acid ships they open dead legs without reading the slot, which costs the parts and not the player)
         let sprung: u32 = g.slips.iter().filter(|x| x.name == "Stood in front of a loaded beam").map(|x| x.count).sum();
-        assert!(g.slips.iter().all(|x| x.name == "Stood in front of a loaded beam" || s >= 5 && x.name == "Let acid onto a good part") && 100.0 - g.suit <= sprung as f32 * 10.0 * g.armour() + 0.1, "{} hurt a careful player: {} {}", SHIPS[s].name, g.suit, g.why);
+        assert!(g.slips.iter().all(|x| x.name == "Stood in front of a loaded beam" || g.joints.iter().any(|j| j.line == Line::Acid) && x.name == "Let acid onto a good part") && 100.0 - g.suit <= sprung as f32 * 10.0 * g.armour() + 0.1, "{} hurt a careful player: {} {}", SHIPS[s].name, g.suit, g.why);
         println!("{}: {} parts, {n} seams, {secs:.0}s of burning, {:.0} t", SHIPS[s].name, g.parts.len(), g.parts.iter().map(|p| p.mass).sum::<f32>() / 1000.0);
     }
 }

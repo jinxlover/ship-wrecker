@@ -23,6 +23,7 @@ export function buildSets(cfg, set, presets) {
   $('sets').oninput = e => { const k = e.target.dataset.s; if (k) set(k, e.target.type === 'checkbox' ? +e.target.checked : +e.target.value) } }
 export function hangar(S, info, sel) {
   const open = i => S.open[i], s = info.ships[sel];
+  $('berths').style.setProperty('--n', info.ships.length); // a longer list gets smaller rows
   $('berths').innerHTML = info.ships.map((s, i) => `<button class="berth" data-i="${i}" aria-pressed="${i === sel}" ${open(i) ? '' : `disabled title="Score ${info.ships[i - 1].opens} on ${info.ships[i - 1].name} to unlock"`}><span>${s.name}</span>${open(i) ? (S.scores[i] ? `<b class="num">${S.scores[i]}</b>` : '') : `<small>${i && open(i - 1) ? `${info.ships[i - 1].opens} to open` : 'Locked'}</small>`}</button>`).join('');
   $('detail').innerHTML = `<h2>${s.name}</h2><p class="num">${s.kind}, worth ${fmt(s.worth)}</p><p class="job">${s.blurb}</p><p class="warnt">${s.warn}</p><button class="go" id="go">Start shift</button>`;
   $('shopb').innerHTML = `Upgrades <b class="num k1">${fmt(S.money)}</b>`; $('money').textContent = fmt(S.money);

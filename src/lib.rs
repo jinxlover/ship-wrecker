@@ -84,7 +84,7 @@ pub fn apply_save(g: &mut Game, s: &str) {
         let g = &mut a.g;
         a.cam = if g.phase == Phase::Menu {
             // the washer shows its hood first
-            let t = g.time * 0.05 + if g.which == 6 { 4.15 } else { 0.85 };
+            let t = g.time * 0.05 + if ships::is_washer(g.which) { 4.15 } else { 0.85 };
             let d = 7.0 + (g.bays[2].pos.z - 23.0) * 1.5;
             let e = math::v(t.sin() * d, d * (0.2 + 0.06 * (g.time * 0.07).sin()), t.cos() * d);
             let f = (math::v(0.0, 0.8, 0.0) - e).norm();
