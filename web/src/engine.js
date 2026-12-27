@@ -1,6 +1,7 @@
 // Draws a frame: shadows, depth, main pass, dust, bloom, exposure and the finished picture.
 import { GL, Batch, mat, planes } from './gl.js';
 import * as S from './shaders.js';
+import { Portals } from './portal.js';
 const SUN = [.6963, .5312, .4826], SETS = ['paint', 'steel', 'rust', 'grime', 'foil', 'rubber', 'slag', 'tread'];
 export const PRESETS = [
   { name: 'Low', msaa: 0, ao: 0, fog: 0, sms: .5, lights: 5, tex: 512, lod: [4, 16], dpr: .8, motes: 150 },
@@ -16,7 +17,7 @@ export class Engine {
     this.ship = new Batch(g, 'ship', 1200, 700000, 1600000); this.glass = new Batch(g, 'glass', 1200, 30000, 60000); g.gl.deleteTexture(this.glass.tex.t); delete g.bytes['glass poses']; this.glass.tex = this.ship.tex; this.glass.data = this.ship.data; this.yard = new Batch(g, 'yard', 600, 200000, 400000); this.hand = new Batch(g, 'hand', 40, 30000, 60000);
     this.cuts = g.tex('cuts', { w: 4, h: 24, fmt: 'RG32F', filter: 'near' }); this.ink = g.tex('ink', { w: 2048, h: 2048, fmt: 'R8', mips: true }); this.vol = null;
     this.fx = new Float32Array(FXN * 16); this.fxn = 0; this.fxb = gl.createBuffer(); this.fxa = gl.createVertexArray(); gl.bindVertexArray(this.fxa); gl.bindBuffer(gl.ARRAY_BUFFER, this.fxb); gl.bufferData(gl.ARRAY_BUFFER, this.fx.byteLength, gl.DYNAMIC_DRAW); for (let i = 0; i < 4; i++) { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, 4, gl.FLOAT, false, 64, i * 16); gl.vertexAttribDivisor(i, 1) } gl.bindVertexArray(null);
-    this.lost = false; canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); this.lost = true; this.onlost?.() });
+    this.portals = new Portals(g); this.lost = false; canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); this.lost = true; this.onlost?.() });
     this.exp = [0, 1].map(i => g.tex('exposure' + i, { w: 1, h: 1, fmt: 'R16F', filter: 'near' })); this.expF = this.exp.map(t => g.fbo(t)); for (const f of this.expF) { g.into(f, 1, 1); gl.clearColor(.12, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT) }
   }
   async init(image, tell) {
@@ -33,7 +34,7 @@ export class Engine {
   setQuality(i) { if (this.q === i) return; this.q = i; this.P = PRESETS[i]; this.dyn = 1; if (this.copy) { this.build(i); this.pack(this.P.tex) } this.size = null }
   build(i) {
     const g = this.g, P = this.P, c = this.copy, d = `#define QUAL ${i}\n#define SMS ${P.sms.toFixed(2)}\n#define NL ${P.lights}\n#define SL ${P.ao ? P.ao[0] : 1}\n#define ST ${P.ao ? P.ao[1] : 1}\n#define FS ${P.fog || 1}\n`; for (const k of ['model', 'clear', 'fogp', 'mote', 'ao']) if (c[k]) g.gl.deleteProgram(c[k].p);
-    c.model = g.program('model', S.modelV, S.modelF, d); c.clear = g.program('glass', S.modelV, S.modelF, d + '#define CLEAR\n'); c.fogp = g.program('dust', S.fullV, S.fogF, d); c.mote = g.program('motes', S.moteV, S.moteF, d); c.ao = g.program('ao', S.fullV, S.aoF, d);
+    this.portals.build(i, d); c.model = g.program('model', S.modelV, S.modelF, d); c.clear = g.program('glass', S.modelV, S.modelF, d + '#define CLEAR\n'); c.fogp = g.program('dust', S.fullV, S.fogF, d); c.mote = g.program('motes', S.moteV, S.moteF, d); c.ao = g.program('ao', S.fullV, S.aoF, d);
     const gl = g.gl, n = Math.round(2048 * P.sms); g.drop(this.sun); g.drop(this.lamp); (this.sunF || []).forEach(f => gl.deleteFramebuffer(f)); this.sun = g.tex('sun shadows', { target: 'TEXTURE_2D_ARRAY', w: n, h: n, d: 3, fmt: 'DEPTH_COMPONENT24', cmp: 1 }); this.sunF = [0, 1, 2].map(k => g.fbo(null, this.sun, k)); this.lamp = g.tex('lamp shadow', { w: 1024, h: 1024, fmt: 'DEPTH_COMPONENT24', cmp: 1 }); this.lampF = g.fbo(null, this.lamp); this.sn = n; this.sm = [null, null, null] }
   resize() {
     const cw = Math.max(1, this.cv.clientWidth), ch = Math.max(1, this.cv.clientHeight), dpr = Math.min(devicePixelRatio || 1, 1.5) * this.scale; const W = Math.round(cw * Math.min(devicePixelRatio || 1, 2)), H = Math.round(ch * Math.min(devicePixelRatio || 1, 2)), k = Math.min(dpr * (this.P.dpr < 1 ? this.P.dpr : 1), 2) * this.dyn, w = Math.max(16, Math.round(cw * k / 2) * 2), h = Math.max(16, Math.round(ch * k / 2) * 2), key = [W, H, w, h, this.q].join();
@@ -67,10 +68,11 @@ export class Engine {
     const sm = new Float32Array(48); this.sm.forEach((m, i) => sm.set(m, i * 16)); const v = this.vol, U = { eye: s.eye, sm, smt: this.smt, sunMap: this.sun, lampM: this.lampM, lampMap: this.lamp, lampP: s.lampP, lampD: s.lampD, lampC: [1, .93, .82, s.lampOn ? s.lampK ?? 46 : 0], volA: v.a, volB: v.b, volLo: v.lo, volInv: v.inv, volCell: [v.cell, v.cell, v.cell], env: this.env, lp, lc, ld, lo, hi, ln: L.length, vp, view, time: s.time % 1000, texA: this.texA, texN: this.texN, cutsT: this.cuts, ink: this.ink, aoT: this.ao[0], aoS: [1 / w, 1 / h], baseJ: s.baseJ, bayP: s.bayP, bayD: s.bayD, scanT: s.scanT, px, ivp, fwd: s.fwd, haze: [s.haze ?? .032, 0, 0, 0], pre: this.pre };
     g.into(this.mainF, w, h); gl.enable(gl.DEPTH_TEST); gl.clear(gl.DEPTH_BUFFER_BIT); gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE); g.use(c.model, { ...U, viewmodel: 0, ents: this.ship.tex }); this.ship.draw(keep); g.set({ ents: this.yard.tex, baseJ: 0, scanT: 0 }); this.yard.draw(keep, 0, s.yardSolid); for (const [e, n] of s.many || []) this.yard.many(e, n, 1);
     if (s.handOn) { gl.depthRange(0, .06); g.set({ ents: this.hand.tex, viewmodel: 1, vp: mat.mul(mat.persp(1.0, asp, .03, 50), view) }); this.hand.draw(() => 2); gl.depthRange(0, 1) } gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE);
+    this.portals.step(s.dt); this.portals.fields(s, vp);
     gl.depthMask(false); g.use(c.sky, { ivp, eye: s.eye, px }); g.full();
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); this.glass.live = this.ship.live; if (this.glass.used[1]) { g.use(c.clear, { ...U, viewmodel: 0, ents: this.ship.tex }); this.glass.draw(keep) }
     if (this.fxn) { gl.bindBuffer(gl.ARRAY_BUFFER, this.fxb); gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.fx, 0, this.fxn * 16); g.use(c.fx, { vp, eye: s.eye, pre: this.pre, res: [1 / w, 1 / h], view, time: s.time % 1000, env: this.env }); gl.bindVertexArray(this.fxa); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, this.fxn); g.draws++; g.tris += this.fxn * 2 }
-    if (s.motes !== 0 && !s.menu) { g.use(c.mote, { ...U, rs: h / th }); gl.bindVertexArray(g.empty); gl.drawArrays(gl.POINTS, 0, P.motes); g.draws++ } this.fxCount = this.fxn; this.fxn = 0;
+    this.portals.dust(s, vp, h / 2 / th); if (s.motes !== 0 && !s.menu) { g.use(c.mote, { ...U, rs: h / th }); gl.bindVertexArray(g.empty); gl.drawArrays(gl.POINTS, 0, P.motes); g.draws++ } this.fxCount = this.fxn; this.fxn = 0;
     gl.disable(gl.BLEND); if (P.msaa) { gl.bindFramebuffer(gl.READ_FRAMEBUFFER, this.mainF); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, this.hdrF); gl.blitFramebuffer(0, 0, w, h, 0, 0, w, h, gl.COLOR_BUFFER_BIT, gl.NEAREST); gl.bindFramebuffer(gl.READ_FRAMEBUFFER, this.mainF); gl.invalidateFramebuffer(gl.READ_FRAMEBUFFER, [gl.COLOR_ATTACHMENT0, gl.DEPTH_ATTACHMENT]) }
     gl.disable(gl.DEPTH_TEST); if (P.fog) { g.into(this.fogF[0], hw, hh); g.use(c.fogp, U); g.full(); g.into(this.fogF[1], hw, hh); g.use(c.fogUp, { src: this.fog[0], pre: this.pre }); g.full() }
     // glow
