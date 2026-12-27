@@ -21,12 +21,12 @@ Builds safety gear down to a price. It shows only in what the player can see and
 - A tug engine and a smaller engine from another maker, on one mount. One boat is an older kind in other paint.
 - The place where a fourth boat stood is closed with a blank plate. Its spring was never let down.
 - Thin plate with patches. The hall lining stops at shoulder height, with bare primer above.
-- Labels in place of guards. Each one is flat and true: VENT HALL FIRST, NO VALVE IN CAB, CAB VENTS THROUGH HALL, BLEED 20 S AT ONE WELD, SPRING IS COCKED, SPRING FOOT IS A SEAL, STAND CLEAR OF BOATS, BOAT 1, BOAT 2, BOAT 3, PLACE 4 CLOSED, 12 PERSONS, LID BOLTED, PLATE 3 MM, NO STEP, CORROW SAFETY SUPPLY. The yellow and black band stays on loaded steel only, as on every other ship.
+- Labels in place of guards. Each one is flat and true: VENT HALL FIRST, NO VALVE IN CAB, CAB VENTS THROUGH HALL, BLEED CAB AT ONE WELD, 30 S, SPRING IS COCKED, SPRING FOOT IS A SEAL, STAND CLEAR OF BOATS, BOAT 1, BOAT 2, BOAT 3, PLACE 4 CLOSED, 12 PERSONS, LID BOLTED, PLATE 3 MM, NO STEP, CORROW SAFETY SUPPLY. The yellow and black band stays on loaded steel only, as on every other ship.
 
 ## Launch gear
 Each spring stands in a port through the wall. Its **foot** is inside, hooked to a **spring post** that stands on the keel. Its **head** is pinned to an arm on the boat. The foot hook is what holds it cocked: trip the foot and the spring throws whatever is on its head. That is how the ship launches a boat.
 
-The foot hook sits 0.2 m or more inside every outer face, so no shot from outside the room reaches it. A post carries one spring and nothing else, and it stands on the keel, so nothing else on the ship can come away with a spring and take the load off it.
+No shot from outside reaches a foot hook or the weld under its post; a test fires at each from everywhere round the ship. A post carries one spring and nothing else. A spring stays cocked for as long as its foot holds, even on a big piece that has already come away.
 
 A boat is one piece: shell, flange, arm. It has two hatch collars and one cradle latch, all outside, plus the spring. Boat and spring both belong to the Workshop, so the two go home as one.
 
@@ -41,13 +41,13 @@ A boat is one piece: shell, flange, arm. It has two hatch collars and one cradle
 **Air** is in the hall and the cab. **Loaded steel** is the four springs.
 1. The feet can only be seen from inside. So the springs decide which rooms you must empty and enter, and the air decides when.
 2. A foot is a pressure seal. Let a spring go while its room is full and the push of the spring and the air come together, and the room bursts.
-3. The blue valve empties the hall only. The two front springs stand in the cab, which has no valve. The cab empties through the hall door once you are in, or in about 20 seconds through one cut weld if you thought of it early. The cab roof says so.
+3. The blue valve empties the hall only. The two front springs stand in the cab, which has no valve. The cab empties through the hall door once you are in, or in about 30 seconds through one cut weld if you thought of it early. A game line says when it is empty. A shot that would take a whole panel off a full cab says so before you fire, because a blade can cut two welds at once.
 4. A way in is a hole in the hall: a boat's hatchway, or the blank plate.
 5. Opening the cab door sends its air past you and out of the hole you made. It shoves you and drags loose pieces. It does not hurt by itself.
 
 ## Order of work
 1. Blue valve on the roof. While it vents, cut one cab weld and let the cab bleed (quick players).
-2. Cut the collars and latch of a boat from outside, but leave its spring. It cannot move yet.
+2. Cut the collars and latch of a boat from outside. Its spring still holds it.
 3. Tether the boat to the Workshop. Take the blank plate off and go in.
 4. Trip the spring foot from behind. The boat is thrown clear and the tether takes it home, spring and all.
 5. Cab: open the door, or walk in if it has bled. Trip the front two.
@@ -55,10 +55,12 @@ A boat is one piece: shell, flange, arm. It has two hatch collars and one cradle
 
 The slow way: cut the head pin outside, take the boat off by hand, then deal with a cocked spring on its own. The wrong way: trip the foot first, then cut the last collar from in front of the boat. It jumps at you.
 
+So the danger of a spring is the order of the cuts. Someone cutting a foot stands inside, behind the spring, and is safe from it.
+
 Nothing can lock: every sealed room can be bled through a weld, and every seam shows from somewhere a person can be.
 
 ## Pay
-Worth 6,500 for a short shift, the best rate of any ship. It is small and quick, and opens last. Jobs: three boats; the four launch springs; lose nothing.
+Worth 3,400. It is small and quick and opens last, so it pays a little more for each minute than Winter Assembly, not many times more. Par is 290 seconds: double the fastest of eight scripted shifts (144). Jobs: the three boats (400), the four launch springs (250), lose nothing (350).
 
 ## Name search
 Searched the web on 2026-12-27 (general search, plus Steam, itch.io, BoardGameGeek and DriveThruRPG for the ship name). No result used the name for a ship, game or company. That is not proof that nobody uses it.
@@ -70,9 +72,30 @@ Searched the web on 2026-12-27 (general search, plus Steam, itch.io, BoardGameGe
 | Not used | Spare Mercy, Varnum Safety, Tarn & Oddy, Ostrel | Varnum, Tarn, Oddy and Optrel are close to real firms |
 
 ## Shared lines touched
-(filled in as built)
+- `src/ships/mod.rs`: `mod cork`, styles `Spring` and `Boat`, "Launch spring" in the loaded list, sixth row in `PAR`, `SHIPS`, `JOBS`, one arm in `build`, `Part::sdf_through`.
+- `src/sim.rs`: `OPENS` has a fifth score (700 on Winter Assembly), save arrays hold six, `fan_of`, one call to `let_go`.
+- `src/systems.rs`: launch springs answer to their foot (`let_go`), the words at the crosshair (`note`, `bursts`), and a line when a room without a valve is empty. All of it applies only to parts called "Launch spring" and to rooms without a valve; no other ship has either.
+- `src/lib.rs`: `lw-save` keeps its 12 numbers. Three numbers are added to the end of `lw-ext`, only once there is something to store. `note` in the state.
+- `web/src/models.js`, `parts.js`, `main.js`, `ui.js`: models, words, accent, one line for `note`.
+- `tests/`: loops over all ships, `bleed_seams`, a scripted player that bleeds rooms without a valve. `tests/cork.rs` is new. `tools/shot.mjs` and `tools/browser-test.mjs` know ship 5.
 
 ## Review log
+### Review 3 (first playable: clear, fair, no cheating, no dead ends)
+Fixed:
+- Two boats could be launched from outside by shooting the weld under the spring post through the keel slot. The slots fit the keel now and the weld moved. A test fires at it from everywhere.
+- The cab door's bracket burst the cab with no warning. Any shot that would free a panel of a full cab now says so first, in words. A test takes every seam of the cab, two blade sizes, both blade angles.
+- Nothing told the player about the springs. The crosshair now says what holds a boat, how many clamps are left, and when a shot will throw it.
+- The cab's red text said "Vent it first" though it has no valve. It now says that one cut lets the air out slowly.
+- A bled cab never said it was empty, and the label had the wrong time.
+- A freed wall with a spring through it gave false advice. It now says to free the spring first.
+- "That beam was under load" for a boat. It has its own words and its own line on the pay slip.
+- Springs went slack without a word when a whole side came away. They stay cocked.
+- The scripted player burst the cab in some shifts. It now reads the same warning as a player. Eight shifts, no mishaps.
+- One wall ran past two hatchways on each side and could not leave until both boats had. It is two walls now.
+
+Rejected:
+- Make the springs dangerous from inside too. The foot is behind the spring because that is how such a launcher would be let go. The danger is the order of cuts, and the paper says so now.
+
 ### Review 2 (paper: engineering, silhouette, rooms, order of work)
 Fixed:
 - The foot hooks could be shot through the bulkheads and walls. They now sit on posts well inside the room, and a test will shoot at each from outside.

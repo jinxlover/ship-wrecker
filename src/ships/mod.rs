@@ -80,6 +80,10 @@ impl Part {
         }
         (best.0, self.rot.rot(best.1))
     }
+    /// True if a line through `at` along `d` passes close by this part, given where the part is now.
+    pub fn sdf_through(&self, at: V3, d: V3, pose: (V3, Q)) -> bool {
+        (-8..=2).any(|k| { let l = pose.1.inv(at + d * (k as f32 * 0.2) - pose.0); self.prims.iter().any(|q| q.sdf(q.rot.inv(l - q.pos)).0 < 0.35) })
+    }
 }
 /// A cut point. `rot` puts x along the seam, y out of the surface and z across the gap, towards `a`.
 #[derive(Clone, Debug)]

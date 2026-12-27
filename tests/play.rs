@@ -223,6 +223,9 @@ impl Bot {
         let Some(to) = to else { return false };
         if !here && !self.go(to) { return false; }
         self.look_at(to, |g| g.jpos(k));
+        // a shot that would burst a room is turned, or not taken
+        for _ in 0..2 { if self.g.bursts().is_some() { self.tap(14); self.look_at(to, |g| g.jpos(k)); } }
+        if self.g.bursts().is_some() { return false; }
         for _ in 0..90 { if !self.g.joints[k].alive || self.over() { break; } let t = self.g.jpos(k); self.hold(to); self.turn(t); self.g.key(7, true); self.step(); self.g.key(7, false); }
         !self.g.joints[k].alive
     }

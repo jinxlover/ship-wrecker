@@ -95,7 +95,7 @@ function sheet(g, p, ctx) {
     g.detail(() => { if (big) { tag(g, ctx, 'STAND CLEAR OF BOATS', [m, H, up], X, Y, .1); g.mark(ctx.st.text('MIND THE SILL'), [m, -H + .03, up - .02], X, NY, .09, C.black) } else { tag(g, ctx, 'SPRING IS COCKED', [m, H, up + .06], X, Y, .055); tag(g, ctx, 'SPRING FOOT IS A SEAL', [m - (m > 0 ? .04 : -.04), -H + .03, up + .1], X, NY, .05) } }) }
   g.detail(() => { for (let i = 0; i < 5; i++) { const w = r.r(.12, .24), l = r.r(.08, .16), x = r.r(x0, x1), z = r.r(z0, z1); if (free(x, z, w + .02, l + .02)) g.set(r() < .5 ? M.STEEL : M.PAINT, r() < .5 ? C.silver : shade(p.tint, r.r(.6, 1.1)), .8, F.RIVET).with([x, H + .004, z], null, () => g.box([w, .006, l], .003)) } });
   if (roof) { g.detail(() => { const k = ctx.st.text('LID BOLTED'); g.mark(k, [0, H, (z0 + holes[0]?.[2]) / 2 || z0 + .4], X, Y, .16, ctx.light(p.tint)) }); return }
-  if (p.param[1] === 0) g.detail(() => { const k = ctx.st.text('BLEED CAB AT ONE WELD, 20 S', 36); g.mark(k, [0, H, z0 + .17], X, Y, .085, C.black); tag(g, ctx, 'CAB VENTS THROUGH HALL', [0, H, z1 - .13], X, Y, .07) });
+  if (p.param[1] === 0) g.detail(() => { const k = ctx.st.text('BLEED CAB AT ONE WELD, 30 S', 36); g.mark(k, [0, H, z0 + .17], X, Y, .085, C.black); tag(g, ctx, 'CAB VENTS THROUGH HALL', [0, H, z1 - .13], X, Y, .07) });
 }
 function glass(g, p, ctx) {
   const q = P(p.prims[0]), h = q.h, e = q.form === 1 ? q.e : [-h[0], h[0], -h[0], h[0]], w = .055, z0 = -h[2], z1 = h[2]; if (q.form > 1) return dome(g, p, ctx); g.set(M.PAINT, C.dark, .7);

@@ -48,7 +48,7 @@ pub fn build(mut b: Builder) -> Ship {
         b.part(name, Style::Bulkhead, Bay::Press, Mat::Paint, tint, prims, v(0.0, 0.0, s.0), QI)
     };
     let way = (-0.5f32, 0.55f32, -0.95f32, 0.9f32);
-    let slot = (-0.27, 0.27, -1.5, -1.1); // the keel runs through both walls
+    let slot = (-0.235, 0.235, -1.5, -1.145); // the keel runs through both walls
     let nose = wall(&mut b, "Nose plate", st[0], 0.0, &[(-0.72, 0.72, -0.02, 0.52)], cream);
     let r1 = b.ring(st[1], &o, 0.15, primer);
     let w1 = wall(&mut b, "Cab bulkhead", st[2], 0.15, &[(way.0 - way.1, way.0 + way.1, way.2, way.3), slot], primer);
@@ -130,7 +130,8 @@ pub fn build(mut b: Builder) -> Ship {
         // the post stands on the keel and carries one spring, nothing else
         let m = v(s * 1.13, 0.0, zs);
         let post = b.part("Spring post", Style::Pylon, Bay::Press, Mat::Paint, grey, vec![bx(s * 1.06, s * 1.2, -1.36, 0.36, zs - 0.09, zs + 0.09, m), bx(s * 0.25, s * 1.07, -1.36, -1.18, zs - 0.09, zs + 0.09, m)], m, QI);
-        b.join(post, keel, v(s * 0.3, -0.7, zs));
+        // the weld keeps to the front of the post, out of line with the keel slots in both walls
+        b.seam(post, keel, v(s * 0.24, -1.12, zs - 0.12), X, Y, Z, v(0.3, 0.15, 0.12), Kind::Bracket, Line::None, false);
         // the spring's own frame has z outward and sits at its head, where it pushes
         let r = Q::frame(X * s, Y);
         let cone = |x0: f32, x1: f32, a: f32| Prim::new(Form::Cone(a, a), v(a, a, (x1 - x0) * 0.5)).at(v(0.0, 0.0, (x0 + x1) * 0.5 - 2.7), QI);
@@ -202,7 +203,7 @@ pub fn build(mut b: Builder) -> Ship {
         b.joints[k].seal = true;
         tr.push(i);
     }
-    for (i, k, d) in [(0, 1, v(1.0, 0.0, -1.0)), (2, 3, v(-1.0, 0.0, 1.0))] { b.join(tr[i], tr[k], v(0.0, 2.4, zt) + d * 1.1); }
+    for (i, k, d) in [(0, 1, v(1.0, 0.0, -1.0)), (2, 3, v(-1.0, 0.0, 1.0))] { let n = d.norm(); b.seam(tr[i], tr[k], v(0.0, 2.4, zt) + d * 0.68, Y, n, Y.cross(n), v(0.3, 0.15, 0.17), Kind::Bracket, Line::None, false); }
     let lid = b.bx("Trunk lid", Style::Skin, Bay::Press, Mat::Paint, faded, v(0.0, 3.13, zt), v(0.74, 0.06, 0.74));
     b.label(lid, "LID BOLTED");
     b.parts[lid].rooms = [hall, NOROOM];
@@ -248,9 +249,9 @@ pub fn build(mut b: Builder) -> Ship {
     let seat = b.bx("Helm seat", Style::Seat, Bay::Workshop, Mat::Rubber, ink, v(0.0, -0.45, -3.62), v(0.3, 0.5, 0.32));
     b.join(seat, cf, v(0.6, -0.7, -3.6));
     let set = b.bx("Radio set", Style::Console, Bay::Workshop, Mat::Dark, teal, v(1.28, 0.45, -3.9), v(0.24, 0.3, 0.3));
-    b.join(set, r1, v(1.45, -0.3, -3.5));
+    b.join(set, r1, v(1.0, 0.0, -3.9));
     let lk = b.bx("Suit locker", Style::Locker, Bay::Vault, Mat::Paint, grey, v(-1.0, -0.3, -3.98), v(0.24, 0.64, 0.3));
-    b.join(lk, cf, v(-1.0, -0.6, -3.2));
+    b.join(lk, cf, v(-0.5, -0.7, -3.95));
 
     // ---- engines, one above the other so the boats have the sides ----
     let mount = b.bx("Engine mount", Style::Pylon, Bay::Press, Mat::Paint, grey, v(0.0, 0.05, 3.04), v(0.42, 1.12, 0.15));

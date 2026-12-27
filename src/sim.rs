@@ -430,6 +430,7 @@ impl Game {
             for j in &mut self.joints { if j.alive && set.contains(&j.a) { j.pos -= com; } }
             for &i in &set { self.parts[i].pos -= com; self.parts[i].body = n; }
             if old.fixed { self.detached(&set, n); }
+            self.let_go(&set, n);
         }
         if !kept { self.bodies[b].alive = false; }
     }
@@ -767,8 +768,9 @@ impl Game {
         self.grapple();
     }
     /// Follow the blade out from the eye: every place it lands, and the seams it would sever.
-    fn fan(&self) -> (Vec<(Aim, f32)>, Vec<usize>) {
-        let (half, edge, f) = (self.blade(), self.edge(), self.fwd());
+    fn fan(&self) -> (Vec<(Aim, f32)>, Vec<usize>) { self.fan_of(self.blade()) }
+    pub fn fan_of(&self, half: f32) -> (Vec<(Aim, f32)>, Vec<usize>) {
+        let (edge, f) = (self.edge(), self.fwd());
         let far = if self.aim.t < LASER_RANGE { self.aim.t.max(0.6) } else { 7.0 };
         let n = (half / 0.055).ceil() as i32;
         let (mut hits, mut seams) = (vec![], vec![]);

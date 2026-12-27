@@ -68,8 +68,8 @@ fn every_seam_can_be_cut(s: usize) {
             calm(&mut g);
         }
         // this player stands anywhere with a view, so a loaded beam may catch them; on a safe ship nothing else may
-        let sprung: u32 = g.slips.iter().filter(|x| x.name == "Stood in front of a loaded beam").map(|x| x.count).sum();
-        assert!(g.slips.iter().all(|x| x.name == "Stood in front of a loaded beam") && 100.0 - g.suit <= sprung as f32 * 10.0 * g.armour() + 0.1, "{} hurt a careful player: {} {}", SHIPS[s].name, g.suit, g.why);
+        let sprung: u32 = g.slips.iter().filter(|x| x.name.starts_with("Stood in front of a")).map(|x| x.count).sum();
+        assert!(g.slips.iter().all(|x| x.name.starts_with("Stood in front of a")) && 100.0 - g.suit <= sprung as f32 * 10.0 * g.armour() + 0.1, "{} hurt a careful player: {} {}", SHIPS[s].name, g.suit, g.why);
         println!("{}: {} parts, {n} seams, {secs:.0}s of burning, {:.0} t", SHIPS[s].name, g.parts.len(), g.parts.iter().map(|p| p.mass).sum::<f32>() / 1000.0);
     }
 }

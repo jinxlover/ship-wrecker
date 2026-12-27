@@ -3,7 +3,7 @@ mod common;
 use common::*;
 use ship_wrecker::{math::*, ships::*, sim::*, *};
 
-const BEAM: &str = "Stood in front of a loaded beam";
+const BEAM: &str = "Stood in front of a launch spring";
 fn springs(g: &Game) -> Vec<usize> { (0..g.parts.len()).filter(|&i| g.parts[i].name == "Launch spring").collect() }
 fn seams(g: &Game, i: usize) -> Vec<usize> { (0..g.joints.len()).filter(|&k| g.joints[k].alive && (g.joints[k].a == i || g.joints[k].b == i)).collect() }
 fn other(g: &Game, k: usize, i: usize) -> usize { if g.joints[k].a == i { g.joints[k].b } else { g.joints[k].a } }
@@ -142,4 +142,75 @@ fn park(g: &mut Game) { g.eye = v(0.0, 70.0, 0.0); g.vel = ZERO; }
     apply_save(&mut h, &a);
     apply_ext(&mut h, &b);
     assert_eq!((h.save.ext, h.save.best, h.unlocked(5)), (g.save.ext, g.save.best, true));
+}
+
+// ---- faults found by the third review ----
+/// The post's own seam would free a spring just as well as its foot.
+#[test] fn the_posts_cannot_be_shot_from_outside_the_ship() {
+    let g = fresh(5, 0);
+    let mut r = Rng(5);
+    for i in springs(&g) {
+        let post = other(&g, foot_and_head(&g, i).0, i);
+        for k in seams(&g, post) {
+            let (j, mut tried) = (&g.joints[k], 0);
+            for _ in 0..120000 {
+                let h = j.half + v(0.05, 0.05, 0.05);
+                let t = g.jpos(k) + j.rot.rot(v(r.r(-h.x, h.x), r.r(-h.y, h.y), r.r(-h.z, h.z)));
+                let d = r.dir();
+                let e = t + d * r.r(0.6, 7.0);
+                // the boarding trunk on the roof is inside too, but it is no room
+                let trunk = e.x.abs() < 0.8 && e.y > 1.2 && e.y < 3.2 && e.z > -2.4 && e.z < 0.0;
+                if trunk || g.rooms.iter().any(|q| q.has(e)) || sdf(&g, e) < 0.3 { continue; }
+                tried += 1;
+                assert!(g.cast(e, -d, 20.0, false).hit != Hit::Joint(k), "{} to {} can be shot from outside at {e:?}", g.parts[j.a].name, g.parts[j.b].name);
+            }
+            assert!(tried > 5000);
+        }
+    }
+}
+/// Every single shot at a seam of the full cab, from outside and inside, wide blade or narrow: if it bursts, it said so first.
+#[test] fn no_shot_bursts_the_cab_without_saying_so() {
+    let (mut burst, mut calm) = (0, 0);
+    for lv in [0, 4] { for turn in [false, true] {
+        let mut g0 = fresh(5, lv);
+        for r in &mut g0.rooms { if r.name == "boarding hall" { r.p = 0.0; } }
+        let cab = g0.rooms.iter().position(|r| r.name == "cab").unwrap();
+        for k in 0..g0.joints.len() {
+            if ![g0.joints[k].a, g0.joints[k].b].iter().any(|&i| g0.parts[i].rooms.contains(&(cab as u8))) { continue; }
+            for seed in 0..3 {
+                let Some(e) = vantage(&g0, g0.jpos(k), Hit::Joint(k), 40 + seed) else { continue };
+                let mut g = fresh(5, lv);
+                for r in &mut g.rooms { if r.name == "boarding hall" { r.p = 0.0; } }
+                g.eye = e;
+                aim_at(&mut g, g0.jpos(k));
+                if turn { g.key(14, true); g.key(14, false); }
+                for _ in 0..4 { g.step(); } // the blade's list is renewed every fourth step
+                let said = g.bursts().is_some();
+                g.key(7, true); g.step(); g.key(7, false);
+                let did = slips(&g, "Burst a pressurised room") > 0;
+                if did && !said { println!("aim {:?}, eye {e:?}, turn {turn}, cut {:?}, freed {:?}", g0.jpos(k), (0..g0.joints.len()).filter(|&q| g0.joints[q].alive && !g.joints[q].alive).map(|q| (g0.parts[g0.joints[q].a].name, g0.parts[g0.joints[q].b].name)).collect::<Vec<_>>(), (0..g.parts.len()).filter(|&q| g.loose(q)).map(|q| g.parts[q].name).collect::<Vec<_>>()); }
+                assert!(said || !did, "level {lv}: {} / {} burst the cab without a word", g0.parts[g0.joints[k].a].name, g0.parts[g0.joints[k].b].name);
+                if did { burst += 1; } else { calm += 1; }
+            }
+        }
+    } }
+    println!("{burst} shots burst the cab, {calm} did not");
+    assert!(burst > 5 && calm > 50);
+}
+/// A side can leave in one big piece. Its springs stay cocked and still jump when they are cut out later.
+#[test] fn springs_on_a_big_loose_piece_stay_cocked() {
+    let mut g = fresh(5, 0);
+    empty(&mut g);
+    park(&mut g);
+    let i = springs(&g)[0];
+    let post = other(&g, foot_and_head(&g, i).0, i);
+    let k = *seams(&g, post).iter().find(|&&k| other(&g, k, post) != i).unwrap();
+    // cut everything that touches the keel: the hull leaves with every spring still on its post
+    let keel = other(&g, k, post);
+    for k in seams(&g, keel) { g.cut_joint(k); }
+    assert!(g.parts[i].load, "the spring went slack with nothing let go");
+    let (foot, _) = foot_and_head(&g, i);
+    g.cut_joint(foot);
+    for k in seams(&g, i) { g.cut_joint(k); }
+    assert!(!g.parts[i].load);
 }
