@@ -132,4 +132,5 @@ fn every_seam_at(s: usize, lv: u8) {
 #[test] fn seams_of_the_patient_harrow() { every_seam_can_be_cut(HARROW) }
 #[test] fn seams_of_the_grave_courtesy() { every_seam_can_be_cut(COURTESY) }
 #[test] fn seams_of_the_slow_avalanche() { every_seam_can_be_cut(AVALANCHE) }
+#[test] fn seams_of_the_unrung_bell() { every_seam_can_be_cut(UNRUNG) }
 #[test] fn seams_of_the_evening_ropewalk() { every_seam_can_be_cut(ROPEWALK) }

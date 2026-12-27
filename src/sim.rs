@@ -2,6 +2,7 @@
 use crate::{bays::{self, *}, charges::*, magnets::*, math::*};
 use crate::rays::*;
 use crate::shape::*;
+use crate::melt::{Melt, Stream};
 use crate::ships::*;
 use crate::systems::*;
 
@@ -14,7 +15,7 @@ pub const COSTS: [[u32; 4]; 6] = [
     [180, 500, 1250, 2700], // suit
 ];
 /// The score that opens the next ship, by place in `ORDER`. Everything delivered with no speed or safety is 500, so later ships ask for clean, quick work.
-pub const OPENS: [u32; SHIPS.len() - 1] = [500, 500, 550, 550, 600, 600, 650, 650, 700, 700, 700, 700];
+pub const OPENS: [u32; SHIPS.len() - 1] = [500, 500, 550, 550, 600, 600, 650, 650, 700, 700, 700, 700, 700];
 /// The score on this ship that opens the next one, or nothing for the last ship.
 pub fn opens(ship: usize) -> Option<u32> { OPENS.get(place(ship)).copied() }
 /// What a perfect shift is worth: salvage, speed, safety.
@@ -99,6 +100,9 @@ pub struct Game {
     /// Stays that carry their arm alone, and the seconds they still hold.
     pub strain: Vec<(usize, f32)>, pub fee: u32, pub old_open: u32, pub old_score: u16, pub clock: f32, pub slips: Vec<Slip>, pub towed: &'static str,
     pub ev: Vec<Ev>, pub msgs: Vec<(String, u8)>, pub rng: Rng, pub jobs: [u32; 3], pub tut: u8, pub has: [bool; 4], pub dirty: Vec<usize>, pub changed: u32, pub rad: Rad, frame: u32, scratch: Vec<V3>, pub mag: Magnets,
+    pub melts: Vec<Melt>, pub streams: Vec<Stream>, pub upright: bool,
+    /// Metal wasted so far, by mishap; and whether this press of the trigger has already tapped something.
+    pub wasted: Vec<(&'static str, f32)>, pub tapped: bool,
     pub rotors: Vec<crate::spin::Rotor>, /** Said once a shift: how to let a brake off, and what the striped band is. */ pub spin_said: [bool; 2],
     pub machines: Vec<crate::machines::Machine>, /** Being thrown clear of a machine: where to, and steps left. */ pub fling: Option<(V3, u32)>, /** Seconds the blade has rested on the same seam. */ pub steady: f32,
 }
@@ -118,7 +122,7 @@ impl Game {
             eye: ZERO, vel: ZERO, view: QI, roll: 0.0, thrust: 0.0, pushing: ZERO, input: Input::default(), suit: 100.0, hurt: 0.0, shake: 0.0, why: "",
             aim: NOAIM, cuts: vec![], shot: Shot::default(), reload: 0.0, turned: false, marked: vec![], scan: false, tool: 0.0,
             grab: None, tethers: vec![], pending: None, intake: vec![],
-            total: 1.0, paid: 0.0, lost: 0.0, burned: 0.0, focus: None, strain: vec![], fee: 0, old_open: 0, old_score: 0, clock: 0.0, slips: vec![], towed: "", ev: vec![], msgs: vec![], rng: Rng(0x1234567), jobs: [0; 3], tut: 0, has: [false; 4], dirty: vec![], changed: 0, rad: Rad::default(), frame: 0, scratch: vec![], mag: Magnets::default(), rotors: vec![], spin_said: [false; 2], machines: vec![], fling: None, steady: 0.0,
+            total: 1.0, paid: 0.0, lost: 0.0, burned: 0.0, focus: None, strain: vec![], fee: 0, old_open: 0, old_score: 0, clock: 0.0, slips: vec![], towed: "", ev: vec![], msgs: vec![], rng: Rng(0x1234567), jobs: [0; 3], tut: 0, has: [false; 4], dirty: vec![], changed: 0, rad: Rad::default(), frame: 0, scratch: vec![], mag: Magnets::default(), melts: vec![], streams: vec![], upright: false, wasted: vec![], tapped: false, rotors: vec![], spin_said: [false; 2], machines: vec![], fling: None, steady: 0.0,
         };
         g.load_ship(0);
         g
@@ -207,6 +211,7 @@ impl Game {
         self.input = Input::default(); self.hurt = 0.0; self.shake = 0.0; self.suit = 100.0;
         self.load_machines(s.machines);
         self.rotors = s.rotors; self.spin_said = [false; 2];
+        self.melts = s.melts; self.streams.clear(); self.wasted.clear(); self.tapped = false; self.upright = s.upright;
         self.build_yard();
         self.magnet_catch();
         self.nets();
@@ -829,12 +834,16 @@ impl Game {
         // what a shot would sever, refreshed often enough to feel live
         self.frame = self.frame.wrapping_add(1);
         let was = self.focus.map(|f| f.0);
-        self.focus = self.find_focus();
+        // on a full vessel the shot goes into the vessel, so it cuts nothing
+        let full = matches!(self.aim.hit, Hit::Part(i) if self.parts[i].role == Role::Vessel && self.liquid(i) > 0.0);
+        self.focus = if full { None } else { self.find_focus() };
         self.marked = self.focus.iter().map(|f| f.0).collect();
         if self.frame % 4 == 0 { self.hot_charge = self.near_charge(); }
         if let Some(f) = self.focus { if was != Some(f.0) && self.grab.is_none() { let at = self.seam_at(f.0, f.1); self.emit("focus", at, f.2); } }
         self.steady = if self.focus.is_some() && self.focus.map(|f| f.0) == was { self.steady + DT } else { 0.0 };
-        if self.input.laser && self.grab.is_none() && self.reload <= 0.0 && self.warned() { self.fire(); }
+        if !self.input.laser { self.tapped = false; }
+        // one press lets out one tap, however fast the cutter reloads
+        if self.input.laser && !(full && self.tapped) && self.grab.is_none() && self.reload <= 0.0 && self.warned() { self.fire(); }
         self.grapple();
     }
     /// The seams of a running machine or a turning cage slide past the blade. A cut that would tear one loose waits until its warning has stood for a quarter of a second.
@@ -869,6 +878,7 @@ impl Game {
         let hits = self.fan();
         self.shot = Shot { n: self.shot.n + 1, age: 0.0, line: hits.iter().filter(|(a, _)| !matches!(a.hit, Hit::None | Hit::Bay(_))).map(|(a, _)| a.p).collect(), on: false };
         let centre = self.aim;
+        if let Hit::Part(i) = centre.hit { if centre.t < LASER_RANGE && self.tap(i, centre.p, centre.n) { self.tapped = true; return; } }
         let mut split = None;
         let mut seen: Vec<usize> = vec![];
         let was = self.burned;
@@ -943,7 +953,7 @@ impl Game {
     }
     fn physics(&mut self) {
         self.magnet_pull();
-        let tug = self.tug();
+        let (tug, up) = (self.tug(), self.upright);
         let mut stuck = false;
         for t in 0..self.tethers.len() {
             let (a, b) = (self.tethers[t].a, self.tethers[t].b);
@@ -974,8 +984,12 @@ impl Game {
                     if tw.detour > 0.0 {
                         tw.detour -= DT;
                         // first straight off the hull, then around it
-                        let off = v(bd.pos.x, bd.pos.y, 0.0).norm();
-                        let round = [v(0.0, 1.0, 0.0), v(0.0, 0.0, 1.0), v(0.0, -1.0, 0.0), v(0.0, 0.0, -1.0)][(tw.tries as usize + 3) % 4];
+                        let off = if up { v(bd.pos.x, 0.0, bd.pos.z) } else { v(bd.pos.x, bd.pos.y, 0.0) }.norm();
+                        let round = [v(0.0, 1.0, 0.0), v(0.0, 0.0, 1.0), v(0.0, -1.0, 0.0), v(0.0, 0.0, -1.0)];
+                        // a ship standing on its engines is passed sideways, on the side nearer the bay
+                        let side = Y.cross(if off == ZERO { n } else { off });
+                        let side = if side.dot(n) < 0.0 { -side } else { side };
+                        let round = if up { [-side, Y, -Y, side] } else { round }[(tw.tries as usize + 3) % 4];
                         let way = if tw.detour > 1.6 + 0.45 * tw.tries.min(8) as f32 { off } else { round };
                         if bd.vel.dot(way) < 6.5 { bd.vel += way * ((tug / bd.mass).min(12.0) * DT); }
                         bd.vel -= n * (bd.vel.dot(n) * 1.5 * DT);
@@ -1116,6 +1130,7 @@ impl Game {
             let foul = self.hot_load(b);
             let hot = self.hot().count();
             let riders = self.riders(b);
+            for &q in riders.iter().chain([&b]) { self.sell_liquid(q); }
             for i in 0..self.parts.len() {
                 if !self.parts[i].alive || self.parts[i].body != b && !riders.contains(&self.parts[i].body) { continue; }
                 self.mag.bare = false;
