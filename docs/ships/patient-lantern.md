@@ -257,8 +257,11 @@ The reviewer drove the real page and moved between spots by a test command. They
 | The flash coil's line hinted that draining it does harm | Fixed: it says to let it run flat first |
 | The stern light burns through a shut door and nothing says so there | Fixed: STERN LIGHT LIVE on the engine room door |
 | The bar's danger was named too late. The UNDER LOAD sign on the hatch was hidden behind the bar | Fixed: the sign stands below the bar |
-| One breaker had two names | Fixed: it is the workshop breaker everywhere, and its door says BREAKER INSIDE |
+| One breaker had two names | Fixed: it is the workshop breaker everywhere, and its door says WORKSHOP BREAKER |
 | The bow was a blank white box | Fixed: red, with the trust's name and two rubber fenders |
 | Vague part lines, sailor's words, one name used by two ships | Fixed |
 | "Under load" shows on the bar but not on its latches | **Not changed:** it is the same on every ship, so it is the owner's choice |
 | The middle and the end are partly plain plate work | **Not changed:** true. A person should play it before anything is taken out |
+
+## Pictures
+`docs/shots/ships/patient-lantern/`: two outside, two inside, the lamps in flash, and the menu. Taken from the built page after Review 7.

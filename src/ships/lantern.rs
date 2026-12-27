@@ -41,7 +41,7 @@ pub fn build(mut b: Builder) -> Ship {
         _ => skin("Shoulder plate", buff),
     });
     let dr = b.door("Workshop door", w0, d_front, 1.0, -1.0, [shop, NOROOM], ox);
-    b.label(dr, "BREAKER INSIDE");
+    b.label(dr, "WORKSHOP BREAKER");
     b.door("Cabin door", w2, d_in, 1.0, 1.0, [shop, cabin], ox);
     let ed = b.door("Engine room door", w3, d_in, 1.0, 1.0, [cabin, eng], ox);
     b.label(ed, "STERN LIGHT LIVE");
