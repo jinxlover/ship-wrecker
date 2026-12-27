@@ -5,12 +5,12 @@ Read this first if you pick the work up. It is kept current at every checkpoint.
 ## State
 | Stage | State |
 |---|---|
-| Ships in the game | Mudlark, Paper Heron, Tin Orchard, Quiet Thunder, Winter Assembly, Quick Linnet, Slow Burdock, Borrowed Shade |
-| Being merged | Lean Almanac, Patient Harrow, Grave Courtesy, Slow Avalanche |
+| Ships in the game | Mudlark, Paper Heron, Tin Orchard, Quiet Thunder, Winter Assembly, Quick Linnet, Slow Burdock, Borrowed Shade, Lean Almanac, Patient Harrow |
+| Being merged | Grave Courtesy, Slow Avalanche |
 | Then | Evening Ropewalk, Unrung Bell, Careful Noon |
 | Play notes: seamless welds, the cutter that closes on a seam, the cost of bad cuts | Done. See [PLAYTEST.md](PLAYTEST.md) |
-| Huge pulling bays | In, with their look. Final tuning and notes to come |
-| Pars | Measured again for the eight ships, from eight scripted shifts each |
+| Huge pulling bays | Done |
+| Pars | Measured again for all ten ships, from eight scripted shifts each |
 | Owners' names on the menu and hulls | Done. The habits of each faction in signs and paint are still to come |
 | Giant ships | Next. Winter Assembly first |
 
