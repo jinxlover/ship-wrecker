@@ -167,6 +167,8 @@ impl Bot {
         let Some(to) = (if here { Some(e) } else { (0..5).find_map(|_| self.stand(p, |g, a| good(g, a), 1.4, 9.0).filter(|&e| side(&self.g, e))) }) else { return false };
         if !here && !self.go(to) { return false; }
         self.look_at(to, |_| p);
+        // a part just cut free may still swing through the line: wait for it to go by
+        if oil { for _ in 0..24 { let a = self.g.cast(to, (p - to).norm(), 12.0, false); if !matches!(self.g.lands(i, a.p, a.n).0, Lands::Mould(m) if common::drift(&self.g, a.p, a.n, m)) || self.over() { break; } self.rest(0.5); } self.look_at(to, |_| p); }
         for _ in 0..90 { if self.g.streams.len() > n || self.over() { break; } self.hold(to); let on = self.turn(p); let ok = on && good(&self.g, &self.g.aim); self.g.key(7, ok); self.step(); self.g.key(7, false); }
         let done = self.g.streams.len() > n;
         if done { self.taps.push(self.secs); }
@@ -201,9 +203,10 @@ impl Bot {
     fn empty(&mut self, i: usize) -> bool {
         for k in common::valves(&self.g, common::supply(&self.g, i)) { for _ in 0..4 { if !self.g.parts[k].on || self.switch(k) { break; } } }
         for _ in 0..12 { if !self.g.volatile(i) || self.over() { break; } self.rest(0.5); }
-        if self.g.volatile(i) { for k in self.all(Role::Purge) { if self.switch(k) { self.rest(4.0); } } }
+        if self.g.volatile(i) { for k in self.all(Role::Purge) { if self.g.net(k).contains(&i) && self.switch(k) { self.rest(4.0); } } }
         !self.g.volatile(i)
     }
+    fn late(&self, k: usize) -> Option<usize> { let j = &self.g.joints[k]; if j.line != Line::Fuel || !common::full_fuel(&self.g, k) { return None; } [j.a, j.b].into_iter().find(|&i| common::cold_line(&self.g.parts[i]) && self.g.parts[i].role == Role::FuelLine && self.g.volatile(i)) }
     /// Shut every fuel valve.
     fn all_out(&mut self) { for l in ["", "1", "2", "3", "4", "5"] { for k in common::valves(&self.g, l) { for _ in 0..4 { if !self.g.parts[k].on || self.switch(k) { break; } } } } }
     fn open(&mut self, name: &str) { for b in self.all(Role::Breaker) { if self.g.parts[b].on && self.g.parts[b].name == name { for _ in 0..4 { if self.switch(b) { break; } } } } }
@@ -224,7 +227,7 @@ impl Bot {
         if self.cold || self.lazy && common::burners(&self.g) { self.all_out(); }
         if !self.lazy { self.pour(); }
         for (r, wait) in [(Role::FuelValve, 0.2), (Role::Purge, 4.0), (Role::Breaker, DRAIN + 1.0), (Role::Feed, 0.2), (Role::AirValve, 0.2), (Role::Coolant, 13.0)] {
-            for i in self.all(r) { if common::burners(&self.g) && (r == Role::FuelValve && !self.g.parts[i].on || r == Role::Purge && !self.g.parts.iter().any(|p| p.alive && p.role == Role::FuelLine && p.content > 0.05)) { continue; } if r == Role::AirValve && self.g.rooms[self.g.parts[i].rooms[0] as usize].p <= 0.0 { continue; } if r == Role::Breaker && (!self.g.parts[i].on || !self.lazy && self.full("Hot top") && self.g.parts[i].name == "Hot top breaker") { continue; } let mut ok = false; for _ in 0..4 { if self.switch(i) { ok = true; break; } } if !ok { self.why.push(format!("could not reach {}", self.g.parts[i].name)); } self.rest(wait); if self.over() { return; } }
+            for i in self.all(r) { if common::burners(&self.g) && (r == Role::FuelValve && (!self.g.parts[i].on || common::cold_line(&self.g.parts[i])) || r == Role::Purge && !self.g.net(i).iter().any(|&k| self.g.volatile(k) && !common::cold_line(&self.g.parts[k])) || r == Role::Purge && !self.g.parts.iter().any(|p| p.alive && p.role == Role::FuelLine && p.content > 0.05)) { continue; } if r == Role::AirValve && self.g.rooms[self.g.parts[i].rooms[0] as usize].p <= 0.0 { continue; } if r == Role::Breaker && (!self.g.parts[i].on || !self.lazy && self.full("Hot top") && self.g.parts[i].name == "Hot top breaker") { continue; } let mut ok = false; for _ in 0..4 { if self.switch(i) { ok = true; break; } } if !ok { self.why.push(format!("could not reach {}", self.g.parts[i].name)); } self.rest(wait); if self.over() { return; } }
         }
         for _ in 0..40 { if self.g.rooms.iter().all(|r| r.p < 0.03) { break; } self.rest(0.5); }
     }
@@ -277,10 +280,12 @@ impl Bot {
         let ember = |g: &Game, k: usize| [g.joints[k].a, g.joints[k].b].iter().any(|&i| g.parts[i].role == Role::Ember);
         let holds = |g: &Game, k: usize| { let cradle = |i: usize| g.joints.iter().any(|j| j.alive && (j.a == i && g.parts[j.b].role == Role::Ember || j.b == i && g.parts[j.a].role == Role::Ember)); cradle(g.joints[k].a) || cradle(g.joints[k].b) };
         let pump = |g: &Game, k: usize| [g.joints[k].a, g.joints[k].b].iter().any(|&i| g.parts[i].role == Role::Coolant) && g.parts.iter().any(|p| p.alive && p.role == Role::Ember);
-        let mut list: Vec<(f32, usize)> = (0..self.g.joints.len()).filter(|&k| self.g.joints[k].alive && want(k) && !self.g.wet_seam(k) && !(common::burners(&self.g) && common::full_fuel(&self.g, k)) && !(self.g.powered(self.g.joints[k].a) && self.g.powered(self.g.joints[k].b) && self.g.joints[k].line == Line::Power && self.full("Hot top") && !self.lazy)).map(|k| ((self.g.jpos(k) - e).len() + 40.0 * *self.skip.get(&k).unwrap_or(&0) as f32 + if ember(&self.g, k) { 500.0 } else if pump(&self.g, k) || holds(&self.g, k) { 900.0 } else { 0.0 }, k)).collect();
+        let mut list: Vec<(f32, usize)> = (0..self.g.joints.len()).filter(|&k| self.g.joints[k].alive && want(k) && !self.g.wet_seam(k) && !(common::burners(&self.g) && common::full_fuel(&self.g, k) && self.late(k).is_none()) && !(self.g.powered(self.g.joints[k].a) && self.g.powered(self.g.joints[k].b) && self.g.joints[k].line == Line::Power && self.full("Hot top") && !self.lazy)).map(|k| ((self.g.jpos(k) - e).len() + 40.0 * *self.skip.get(&k).unwrap_or(&0) as f32 + if ember(&self.g, k) { 500.0 } else if pump(&self.g, k) || holds(&self.g, k) { 900.0 } else { 0.0 }, k)).collect();
         list.sort_by(|a, b| a.0.total_cmp(&b.0));
         for (_, k) in list.into_iter().take(12) {
             if self.needed(&[k]) { continue; }
+            // the engines' and the satellite's own pipes are dealt with when their turn comes
+            if let Some(i) = self.late(k) { if self.empty(i) { return true; } *self.skip.entry(k).or_default() += 1; continue; }
             // cool it again right before letting it go
             if ember(&self.g, k) && self.g.soak < 15.0 { for i in self.all(Role::Coolant) { if self.switch(i) { self.rest(12.0); } } }
             let t = self.g.jpos(k);
@@ -302,7 +307,9 @@ impl Bot {
                 if !self.g.joints[k].alive || self.over() { break; }
                 let t = self.g.jpos(k);
                 self.hold(to); self.turn(t);
-                let ok = self.g.melts.is_empty() || {
+                // a full tank under the crosshair: the display says so, and a second shot would set it off
+                let tank = common::burners(&self.g) && matches!(self.g.aim.hit, Hit::Part(i) if self.g.volatile(i));
+                let ok = !tank && self.g.melts.is_empty() || !tank && {
                     seen.push(self.g.fan().1);
                     if seen.len() > 8 { seen.remove(0); }
                     let all: Vec<usize> = seen.concat();

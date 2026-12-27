@@ -47,7 +47,7 @@ fn refit(b: &mut Builder, i: usize) {
     p.radius = p.prims.iter().map(|q| q.pos.len() + q.radius()).fold(0.0, f32::max);
 }
 /// How much dearer an ingot is than a crate of its size: puts the metal at a quarter of the ship.
-const INGOT: f32 = 7.0;
+const INGOT: f32 = 13.5;
 
 /// Move everything made since `from` (parts, joints, lamps), so a room can be built round x = 0 and then put in its place.
 fn shift(b: &mut Builder, from: [usize; 3], d: V3) {
@@ -100,20 +100,20 @@ pub fn build(mut b: Builder) -> Ship {
     for (n, z) in GAP.into_iter().enumerate() {
         let tall = n % 2 == 0;
         let top = if tall { 3.58 } else { 3.3 };
-        let p = beam(&mut b, "Gallery post", iron, v(-4.75, (top - 1.9) * 0.5, z), v(0.12, (top + 1.9) * 0.5, 0.12));
+        // the bracket under the belt is part of the post
+        let py = (top - 1.9) * 0.5;
+        let p = b.part("Gallery post", Style::Frame, Bay::Press, Mat::Paint, iron, vec![block(v(0.12, (top + 1.9) * 0.5, 0.12), ZERO), block(v(0.92, 0.09, 0.09), v(1.05, 2.85 - py, 0.0))], v(-4.75, py, z), QI);
         b.join(p, port[half(z)], v(-5.2, -1.9, z));
         let rt = if tall { 3.58 } else { 1.6 };
         let r = beam(&mut b, "Rack post", iron, v(3.1, (rt - 1.9) * 0.5, z), v(0.12, (rt + 1.9) * 0.5, 0.12));
         b.join(r, star[half(z)], v(3.6, -1.9, z));
-        let k = b.bx("Gallery bracket", Style::Beam, Bay::Press, Mat::Paint, dull, v(-3.7, 2.85, z), v(0.92, 0.09, 0.09));
-        b.join(k, p, v(-4.6, 2.5, z));
         if tall {
             let t = beam(&mut b, "Portal beam", orange, v(-0.82, 3.75, z), v(4.1, 0.16, 0.15));
             b.join(t, p, v(-5.0, 3.5, z + 0.3));
             b.join(t, r, v(3.4, 3.5, z + 0.3));
             portal.push(t);
         }
-        posts.push(p); racks.push(r); brackets.push(k);
+        posts.push(p); racks.push(r); brackets.push(p);
     }
     let mut belts = vec![];
     for (n, z) in ROW.into_iter().enumerate() {
@@ -121,8 +121,8 @@ pub fn build(mut b: Builder) -> Ship {
         for e in [n, n + 1] { b.join(t, brackets[e], v(FX - 0.6, 2.7, GAP[e] + 0.15 * (z - GAP[e]).signum())); }
         let u = b.bx("Cover belt", Style::Belt, Bay::Workshop, Mat::Rubber, soot, v(FX, 3.49, z), v(0.44, 0.07, 1.36));
         let s = b.bx("Gallery side", Style::Wing, Bay::Press, Mat::Paint, if n % 2 == 0 { orange } else { white }, v(-2.77, 3.28, z), v(0.045, 0.32, 1.36));
-        for e in [-0.8f32, 0.8] { b.join(s, t, v(-2.6, 2.9, z + e)); }
-        for e in [-0.6f32, 0.6] { b.join(s, u, v(-2.6, 3.8, z + e)); }
+        b.join(s, t, v(-2.6, 2.9, z - 0.6));
+        b.join(s, u, v(-2.6, 3.8, z + 0.6));
         belts.push(t);
     }
 
@@ -165,7 +165,7 @@ pub fn build(mut b: Builder) -> Ship {
             for (f, w, m) in [(s, g, -1.0f32), (s + 1, h, 1.0)] {
                 let e = if ax == 0.0 { w.1 } else { w.2 };
                 let mp = v(w.4 + ax * w.1, w.3 + ay * w.2, w.0) + out * 0.08 - z * (z.z * m * 0.2);
-                for d in [-0.5f32, 0.5] { b.seam(i, frames[f], mp + x * (d * e), x, y, z, v((e * 0.3).clamp(0.12, 0.36), 0.15, 0.13), Kind::Weld, Line::None, false); }
+                b.seam(i, frames[f], mp, x, y, z, v((e * 0.35).clamp(0.12, 0.42), 0.15, 0.13), Kind::Weld, Line::None, false);
             }
             plates.push(i);
         }
@@ -202,11 +202,12 @@ pub fn build(mut b: Builder) -> Ship {
     b.join(ramp, brackets[0], v(FX - 0.3, 2.7, -5.95));
     for s in [-1.0f32, 1.0] {
         let r = b.part("Ramp side", Style::Wing, Bay::Press, Mat::Paint, orange, vec![Prim::new(Form::Box, v(0.045, 0.34, rl - 0.25))], (ra + rb) * 0.5 + up * 0.22 + X * (s * 0.53), rq);
-        for e in [-1.6f32, 1.6] { b.join(r, ramp, (ra + rb) * 0.5 + rq.rot(v(s * 0.8, -0.3, e))); b.join(r, lid, (ra + rb) * 0.5 + rq.rot(v(s * 0.7, 0.8, e))); }
+        b.join(r, ramp, (ra + rb) * 0.5 + rq.rot(v(s * 0.8, -0.3, -1.4))); b.join(r, lid, (ra + rb) * 0.5 + rq.rot(v(s * 0.7, 0.8, 1.4)));
     }
 
     // ---- cab, beside the mouth ----
-    let o = chamfered(0.93, 0.92);
+    // boxes off a road: four flat sides and square corners
+    let o: Outline = vec![(1.0, 1.0), (1.0, -1.0), (-1.0, -1.0), (-1.0, 1.0)];
     {
         let m = mark(&b);
         let at = v(2.7, 0.0, 0.0);
@@ -217,12 +218,11 @@ pub fn build(mut b: Builder) -> Ship {
         let way = (0.1f32, 0.55f32, -1.65f32, 0.55f32);
         let f2 = b.bulkhead("Cab back wall", st[2], &o, 0.15, 0.16, grey, Some(way));
         b.loft(&st, &o, &[f0, f1, f2], &[NOROOM, NOROOM], |s, i| match (s, i) {
-            (0, 1) | (0, 5) => glazed("Side window"),
-            (1, 1) => Some(Skin { label: "VC 31", ..skin("Cab side", white).unwrap() }),
-            (1, 5) => skin("Cab side", white),
-            (_, 7) => skin("Cab roof", orange),
-            (_, 3) => skin("Cab belly", grey),
-            _ => skin("Cab corner", orange),
+            (0, 0) | (0, 2) => glazed("Side window"),
+            (1, 0) => Some(Skin { label: "VC 31", ..skin("Cab side", white).unwrap() }),
+            (1, 2) => skin("Cab side", white),
+            (_, 3) => skin("Cab roof", orange),
+            _ => skin("Cab belly", grey),
         });
         for (name, y0, y1) in [("Windscreen", -0.55f32, 1.22f32), ("Cab nose", -1.82, -0.59)] {
             let s = if name == "Windscreen" { glazed(name).unwrap() } else { skin(name, orange).unwrap() };
@@ -264,14 +264,13 @@ pub fn build(mut b: Builder) -> Ship {
         let f0 = b.bulkhead("Picking room wall", st[0], &o, 0.15, 0.16, white, Some(way));
         let f1 = b.ring(st[1], &o, 0.15, soot);
         let f2 = b.bulkhead("Picking room wall", st[2], &o, 0.15, 0.16, white, Some(way));
-        // facet 5 is the side to the belt: open
+        // facet 2 is the side to the belt: open
         b.loft(&st, &o, &[f0, f1, f2], &[NOROOM, NOROOM], |s, i| match (s, i) {
-            (_, 5) => None,
-            (0, 1) => Some(Skin { label: "CLEANSING", ..skin("Room side", orange).unwrap() }),
-            (1, 1) => glazed("Room window"),
-            (_, 7) => skin("Room roof", if s == 0 { orange } else { white }),
-            (_, 3) => skin("Room belly", grey),
-            _ => skin("Room corner", dull),
+            (_, 2) => None,
+            (0, 0) => Some(Skin { label: "CLEANSING", ..skin("Room side", orange).unwrap() }),
+            (1, 0) => glazed("Room window"),
+            (_, 3) => skin("Room roof", if s == 0 { orange } else { white }),
+            _ => skin("Room belly", grey),
         });
         let floor = b.bx("Rubber floor", Style::Deck, Bay::Press, Mat::Rubber, ink, v(0.0, -0.18, -7.9), v(1.85, 0.05, 1.72));
         b.join(floor, f1, v(1.5, 0.2, -7.9)); b.join(floor, f1, v(-1.5, 0.2, -7.9));
@@ -312,12 +311,11 @@ pub fn build(mut b: Builder) -> Ship {
         let f1 = b.ring(st[1], &o, 0.15, soot);
         let f2 = b.bulkhead("Burner room wall", st[2], &o, 0.15, 0.16, grey, None);
         let sk = b.loft(&st, &o, &[f0, f1, f2], &[NOROOM, NOROOM], |s, i| match (s, i) {
-            (0, 1) => Some(Skin { label: "NO FLAME", ..skin("Room side", white).unwrap() }),
-            (0, 5) => Some(Skin { label: "VC 31", ..skin("Room side", white).unwrap() }),
-            (_, 1) | (_, 5) => skin("Room side", orange),
-            (_, 7) => skin("Room roof", dull),
-            (_, 3) => skin("Room belly", grey),
-            _ => skin("Room corner", orange),
+            (0, 0) => Some(Skin { label: "NO FLAME", ..skin("Room side", white).unwrap() }),
+            (0, 2) => Some(Skin { label: "VC 31", ..skin("Room side", white).unwrap() }),
+            (_, 0) | (_, 2) => skin("Room side", orange),
+            (_, 3) => skin("Room roof", dull),
+            _ => skin("Room belly", grey),
         });
         let floor = b.bx("Steel floor", Style::Deck, Bay::Press, Mat::Steel, iron, v(0.0, -1.78, 11.3), v(2.45, 0.05, 1.5));
         b.join(floor, f1, v(2.2, -1.4, 11.3)); b.join(floor, f1, v(-2.2, -1.4, 11.3));
@@ -332,12 +330,12 @@ pub fn build(mut b: Builder) -> Ship {
         for z in [10.12f32, 10.76] { let k = b.crate_("Lining bricks", c(0xa9774f), v(-2.05, -1.42, z), v(0.36, 0.3, 0.3)); b.join(k, floor, v(-1.5, -1.6, z)); }
         b.lamp(f1, v(0.0, 1.35, 11.3), v(0.0, -1.0, 0.0), v(1.0, 0.72, 0.42) * 5.0, v(-2.65, -1.95, 9.7), v(2.65, 1.55, 12.9));
         shift(&mut b, m, v(-1.65, 0.0, 0.0));
-        for (k, z) in [(0usize, 10.2f32), (1, 12.3)] { for x in [-3.4f32, 0.3] { b.join(bear[k], sk[k][3].unwrap(), v(x, -1.9, z + 0.5 * (z - 11.3).signum())); } }
+        for (k, z) in [(0usize, 10.2f32), (1, 12.3)] { for x in [-3.4f32, 0.3] { b.join(bear[k], sk[k][1].unwrap(), v(x, -1.9, z + 0.5 * (z - 11.3).signum())); } }
         front = f0; back = f2;
         // tank cradle on the roof
         for (k, z) in [(0usize, 11.0f32), (1, 12.2)] {
-            let s = b.bx("Tank saddle", Style::Cradle, Bay::Press, Mat::Paint, iron, v(-1.65, 1.75, z), v(2.4, 0.13, 0.12));
-            for x in [-3.6f32, 0.3] { b.join(s, sk[k][7].unwrap(), v(x, 1.7, z + 0.4)); }
+            let s = b.bx("Tank saddle", Style::Frame, Bay::Press, Mat::Paint, iron, v(-1.65, 1.75, z), v(2.4, 0.13, 0.12));
+            for x in [-3.6f32, 0.3] { b.join(s, sk[k][3].unwrap(), v(x, 1.7, z + 0.4)); }
             let hoop = b.part("Tank hoop", Style::Frame, Bay::Press, Mat::Paint, orange, vec![block(v(0.08, 1.0, 0.08), v(-2.42, 0.0, 0.0)), block(v(0.08, 1.0, 0.08), v(2.42, 0.0, 0.0)), block(v(2.5, 0.08, 0.08), v(0.0, 1.08, 0.0))], v(-1.65, 2.62, z), QI);
             for x in [-1.0f32, 1.0] { b.join(hoop, s, v(-1.65 + x * 2.6, 1.8, z + 0.3)); }
         }
@@ -347,7 +345,7 @@ pub fn build(mut b: Builder) -> Ship {
     for (name, x, y, r, z0, z1, tint) in [("Fuel tank", -3.1f32, 2.68f32, 0.8f32, 10.4f32, 12.85f32, orange), ("Fuel tank", -1.25, 2.5, 0.62, 10.55, 12.75, white), ("Engine tank", 0.1, 2.38, 0.5, 10.6, 12.6, dull)] {
         let t = b.rod(name, Style::Tank, Bay::Workshop, Mat::Paint, tint, v(x, y, z0), v(x, y, z1), r, r);
         for (k, z) in [(0usize, 11.0f32), (1, 12.2)] { b.join(t, saddles[k], v(x + 0.3, 1.9, z + 0.4)); }
-        b.label(t, if name == "Fuel tank" { "FUEL" } else { "EMPTY" });
+        b.label(t, "FUEL");
         tanks.push(t);
     }
 
@@ -358,7 +356,8 @@ pub fn build(mut b: Builder) -> Ship {
     let pl = b.bx("Thrust plate", Style::Wing, Bay::Press, Mat::Paint, dull, v(-2.6, -0.62, 13.62), v(1.15, 1.75, 0.08));
     b.label(pl, "31");
     for x in [-3.3f32, -1.9] { b.join_as(pl, tb, v(x, -1.6, 13.4), Kind::Weld, Line::None); }
-    for x in [-3.5f32, -1.7] { let s = beam(&mut b, "Thrust strut", iron, v(x, 0.6, 13.3), v(0.12, 0.12, 0.22)); b.join(s, back, v(x + 0.5, 0.8, 13.1)); b.join(s, pl, v(x + 0.5, 0.8, 13.5)); }
+    let s = b.part("Thrust strut", Style::Frame, Bay::Press, Mat::Paint, iron, vec![block(v(0.12, 0.12, 0.22), v(-0.9, 0.0, 0.0)), block(v(0.12, 0.12, 0.22), v(0.9, 0.0, 0.0)), block(v(0.8, 0.1, 0.1), ZERO)], v(-2.6, 0.6, 13.3), QI);
+    b.join(s, back, v(-3.0, 0.8, 13.1)); b.join(s, pl, v(-2.2, 0.8, 13.5));
     let big = b.rod("Main engine", Style::Engine, Bay::Workshop, Mat::Steel, steel, v(-2.6, -0.2, 13.74), v(-2.6, -0.2, 16.6), 1.1, 1.1);
     for x in [-1.0f32, 1.0] { b.join(big, pl, v(-2.6 + x * 0.95, -0.2, 13.9)); }
     let bell = b.bell("Engine bell", v(-2.6, -0.2, 16.62), v(-2.6, -0.2, 18.5), 0.66, 1.3);
@@ -423,7 +422,7 @@ pub fn build(mut b: Builder) -> Ship {
     let astern = mould(&mut b, v(FX, 0.3, 9.155), -Z, metal[4], glow[4], sand);
     for y in [-0.5f32, 1.1] { b.join(astern, front, v(FX, y, 9.4)); }
     // the belt motor hangs under the ramp, in line with furnace 1
-    let mt = b.part("Belt motor", Style::Motor, Bay::Workshop, Mat::Paint, dull, vec![block(v(0.46, 0.42, 0.3), ZERO), block(v(0.05, 1.0, 0.09), v(0.41, 1.35, 0.0)), block(v(0.05, 1.0, 0.09), v(-0.41, 1.35, 0.0))], v(FX, 0.3, -6.35), QI);
+    let mt = b.part("Belt motor", Style::Motor, Bay::Press, Mat::Paint, dull, vec![block(v(0.46, 0.42, 0.3), ZERO), block(v(0.05, 1.0, 0.09), v(0.41, 1.35, 0.0)), block(v(0.05, 1.0, 0.09), v(-0.41, 1.35, 0.0))], v(FX, 0.3, -6.35), QI);
     for x in [-1.0f32, 1.0] { b.join(mt, ramp, v(FX + x * 0.9, 2.5, -6.5)); }
     // the reject bin hangs from the hoist on a yoke wide enough to pour through
     let tr = b.bx("Hoist trolley", Style::Winch, Bay::Workshop, Mat::Paint, orange, v(0.6, 3.18, ROW[0]), v(0.22, 0.11, 0.24));
@@ -493,6 +492,44 @@ pub fn build(mut b: Builder) -> Ship {
         b.join_as(arm, burner[n], v(FX + 0.75, -0.8, ROW[n]), Kind::Collar, Line::Fuel);
         b.join(arm, kerb[half(gz)], v(-1.85, -1.5, gz));
     }
+    // ---- two more lines with no burner on them, so they have to be pumped out ----
+    // the engines' own tank, over the stern
+    let (ex, ez) = (0.1f32, 14.1f32);
+    b.role(tanks[2], Role::Tank);
+    let i = wheel(&mut b, "Engine valve", red, v(ex, 2.38, 12.95), v(0.16, 0.18, 0.16));
+    b.role(i, Role::FuelValve); b.label(i, "E");
+    b.join_as(i, tanks[2], v(ex, 2.8, 12.6), Kind::Collar, Line::Fuel);
+    let pipe = fuel(&mut b, "Engine pipe", &[v(ex, 2.38, 13.26), v(ex, 2.38, ez), v(ex, -0.5, ez), v(-1.4, -0.5, ez)], 0.09);
+    b.label(pipe, "E");
+    let m = b.parts[pipe].pos;
+    b.parts[pipe].prims.push(bar(v(ex, 1.0, 13.12), v(ex, 1.0, ez), 0.05, 0.05, m));
+    refit(&mut b, pipe);
+    b.join_as(pipe, i, v(ex, 2.8, 13.2), Kind::Collar, Line::Fuel);
+    b.join(pipe, back, v(ex + 0.4, 1.2, 13.1));
+    b.join_as(pipe, big, v(-1.4, -0.2, ez), Kind::Collar, Line::Fuel);
+    let trim = fuel(&mut b, "Trim pipe", &[v(ex + 0.22, -0.5, ez), v(2.88, -0.5, ez)], 0.07);
+    b.label(trim, "E");
+    b.join_as(trim, pipe, v(ex + 0.15, -0.2, ez), Kind::Collar, Line::Fuel);
+    b.join_as(trim, small, v(2.9, -0.2, ez), Kind::Collar, Line::Fuel);
+    let i = b.bx("Engine purge port", Style::Pump, Bay::Workshop, Mat::Paint, brass, v(ex, -0.86, ez), v(0.2, 0.2, 0.18));
+    b.role(i, Role::Purge);
+    b.join_as(i, pipe, v(ex + 0.2, -0.6, ez), Kind::Collar, Line::Fuel);
+    // the crew were still draining the satellite when they stopped
+    b.role(sat, Role::Tank);
+    let at = b.parts[sat].pos;
+    let down = q.mul(Q::axis(Z, std::f32::consts::PI));
+    let vp = at + q.rot(v(0.0, -0.92, 0.2));
+    let i = b.part("Satellite valve", Style::Wheel, Bay::Workshop, Mat::Paint, red, vec![block(v(0.19, 0.05, 0.19), v(0.0, 0.46, 0.0)), block(v(0.045, 0.2, 0.045), v(0.0, 0.26, 0.0)), block(v(0.15, 0.17, 0.15), ZERO)], vp, down);
+    b.role(i, Role::FuelValve); b.label(i, "S");
+    b.join_as(i, sat, at + q.rot(v(0.0, -0.7, 0.5)), Kind::Collar, Line::Fuel);
+    let (p0, end) = (vp + q.rot(v(0.0, 0.0, 0.18)), v(FX + 0.3, -1.12, -13.5));
+    let hose = fuel(&mut b, "Drain pipe", &[p0, p0 + q.rot(v(0.0, 0.0, 0.2)), end + v(0.0, 0.0, -0.05), end + v(0.0, 0.0, 0.25)], 0.07);
+    b.label(hose, "S");
+    b.join_as(hose, i, p0 + Y * 0.2, Kind::Collar, Line::Fuel);
+    b.join(hose, frames[1], v(FX + 0.6, -1.2, -13.4));
+    let i = b.bx("Drain purge port", Style::Pump, Bay::Workshop, Mat::Paint, brass, v(FX + 0.3, -0.8, -13.36), v(0.18, 0.18, 0.18));
+    b.role(i, Role::Purge);
+    b.join_as(i, hose, v(FX + 0.4, -1.05, -13.3), Kind::Collar, Line::Fuel);
     let _ = (posts, cradle, fur);
     for p in &mut b.parts { match p.name { "Strip curtain" => p.style = Style::Curtain, "Firebrick wall" => p.style = Style::Brick, _ => {} } }
     b.finish(6, v(12.5, 4.5, -23.0))

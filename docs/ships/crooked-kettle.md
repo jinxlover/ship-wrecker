@@ -15,7 +15,7 @@ Dead satellites clog the busy orbits over a city world. The city sends a truck. 
 
 ## What drives it, and the shape that follows
 - **Two engines that do not match.** The furnaces are brick and iron and stand to port. The racks to starboard are light until they fill up. So the push has to sit to port, and move a little as ingots pile up: one big engine well out to port, one small one to starboard, throttled against each other. The small one came off something else.
-- **They burn the same drained fuel**, from a cage of odd tanks on the stern. All came out of satellites.
+- **They burn the same drained fuel**, from a cage of odd tanks on the stern. Two tanks feed the burners. The third feeds the engines, so a burner fault can never starve them. All came out of satellites.
 - **Flues with T-shaped heads.** Five fat exhaust pipes come out of the furnaces' backs and stand up like a row of chimneys, no two the same height. A plain pipe would push the ship. A T lets the gas out equally left and right, above everything, so the pushes cancel and nobody's furnace gets the blast.
 - **The belt climbs.** Scrap goes into a furnace from the top, because the front is for pouring, the back is for the flue and the sides are for the neighbours. So the belt rises from the hopper to a gallery over the furnace row. A cover belt holds the scrap down, since nothing weighs anything.
 - **The cab sits beside the mouth**, low and to starboard, level with the lip, with a side window that looks straight into it.
@@ -42,7 +42,7 @@ Metres. Bow is -z, starboard +x, y up. About 34 long, 13 wide, 9 high.
 
 | Where | What |
 |---|---|
-| z -16 to -10.6 | **Hopper**: a funnel of flared plates on two square frames, 6 m across at the lip and 2.2 m at the throat, a breaker roller in the throat, a half-eaten satellite in the mouth |
+| z -16 to -10.6 | **Hopper**: a funnel of flared plates on two square frames, 6 m across at the lip and 2.2 m at the throat, a breaker roller in the throat, a satellite half drained of its fuel in the mouth, with its own valve, pipe and purge port |
 | z -15.8 to -12.4, x 1.2 to 4.2 | **Cab**: flat front, big window, side window on the mouth, two seats, helm |
 | z -10.4 to -5.9, x -3.3 | **Ramp belt**, y 0.2 up to 3.1 |
 | z -9.8 to -6, x -2.4 to 1.8, y -0.4 to 2.4 | **Picking room**, one side open on the ramp |
@@ -53,7 +53,8 @@ Metres. Bow is -z, starboard +x, y up. About 34 long, 13 wide, 9 high.
 | z -5.8, -0.2, 5.4 | **Portal frames** over the alley. They carry the hoist rail (x 0.6, y 3.5) and the gallery. Plain gallery posts stand in the other gaps |
 | z 9.6 to 13, x -4.4 to 1.1, y -2 to 1.6 | **Burner room**. Its starboard side stops short, so ingots from the racks fly past it to the Vault |
 | z 8.9 to 9.4, y -1.75 | **Header** on the front wall, with five numbered burner valves, low down and clear of the door |
-| z 9.8 to 12.8, on its roof | **Tank cage**: two full tanks of two sizes, a valve each, and an empty third |
+| z 9.8 to 12.8, on its roof | **Tank cage**: two full tanks of two sizes, a valve each, and a third that feeds only the engines |
+| z 13 to 14.1, x 0.1, over the stern | **Engine valve and pipe**, down the outside of the burner room to both engines, purge port at the bottom |
 | z 13.2 | **Thrust frame** across the stern, and the engines on it: big at x -2.6, small at x 3.4 |
 | y -2.75, x 0 | **Keel**, three lengths: z -13.4 to -1.2, -1.2 to 8.8 (the yard clamps hold it at 0 and about 8) and 8.8 to 13 |
 
@@ -91,6 +92,8 @@ One thing is new, and it takes the place of the purge pump here: **a lit burner 
 > **Flame lit: the furnace is hot, and the pipe is full. Flame out: the pipe is safe, and the metal is setting.**
 
 A purge port on the header is kept as a way out, for a player who has put every burner out while the header is still full.
+
+**Two pipes have no flame at all:** the satellite's drain pipe and the engines' pipe. They need Tin Orchard's order in full: shut the valve, purge at that pipe's own port, then cut. They are met long after the last pour, when fuel has stopped being on the player's mind.
 
 ### Where they meet
 1. **You cannot have a safe pipe and a hot furnace.** It is one or the other, furnace by furnace.
@@ -134,7 +137,7 @@ The first baths were wider and set in 113 to 161 s. The scripted player then did
 
 ### It cannot be skipped, and it cannot trap you
 - Any order can be finished. Metal that sets in a furnace is safe to send off but has lost most of its worth.
-- Every tap skipped costs 10 safety and four fifths of that metal's worth. The metal is to be about a quarter of the ship's worth, so a tap is worth about 40 points and all twelve about 350.
+- Every tap skipped costs 10 safety and four fifths of that metal's worth. The metal is about a quarter of the ship's worth, so a tap is worth about 40 points and all twelve about 350.
 - Re-opening a valve heats a furnace again if its arm is still in place.
 
 ## Order of work
@@ -143,12 +146,12 @@ The first baths were wider and set in 113 to 161 s. The scripted player then did
 3. Valve 1, wait for the flame. Arm 1 out, pour 2 high. Valve 2, arm 2 out, pour 3 twice. Valve 3, arm 3 out, pour 4 low.
 4. Valve 4, arm 4 out, pour 5 low. **Shut both tanks while burner 5 is still lit**, so it burns the riser, header and its own pipe dry. Riser out, pour 5 astern. Arm 5 out, pour 4 high.
 5. Pull ingots as they go dark, and strip empty furnaces in between: chute, flue, burner, lid, clamps.
-6. Ramp, gallery belt, picking room, cab, hopper and the satellite.
-7. Racks, hoist rail, portals and posts, tanks, burner room, engines, thrust frame, cross beams, keel.
+6. Ramp, gallery belt, picking room, cab. Satellite valve, purge the drain pipe, then the hopper and the satellite.
+7. Racks, hoist rail, portals and posts. Engine valve, purge the engine pipe, then tanks, burner room, engines, thrust frame, cross beams, keel.
 
 Bays: skins and beams to the Press (port), machinery to the Workshop (starboard), ingots and crates to the Vault (stern).
 
-276 parts, 498 seams, 22 t.
+252 parts, 423 seams, 22 t.
 
 ## Real practice behind it
 Read as search extracts; most page fetches are blocked from this session.
@@ -176,6 +179,8 @@ That is what was found, not a promise that nothing exists. No word is shared wit
 - With no open supply behind it, a lit burner empties the pipes it is joined to in about 4 s and goes out. The game says so once.
 - Metal that lands on a full pipe sets it alight: slip "Poured metal on a full fuel pipe", 20. The aim line warns first.
 - Valves name their number: "Close fuel valve 3".
+- A purge port blows out only the pipes it is joined to, starting at the port that was pressed. Ships with one port play as before.
+- A freed part that drifts through a pour catches drops. Up to 15% of one tap is free. Past that it is a spill, as on every ship.
 
 ## Shared lines touched
 | File | What |
@@ -183,7 +188,8 @@ That is what was found, not a promise that nothing exists. No word is shared wit
 | `src/ships/mod.rs` | Ship list, par, jobs, new styles at the end of the list |
 | `src/sim.rs`, `src/lib.rs` | One more ship in the arrays and the save; opened by 750 on Unrung Bell; flames and furnace numbers in the page data |
 | `src/melt.rs` | A burner counts as heat; the aim line and a landing stream ask the burner rule about fuel |
-| `src/systems.rs` | Burner step, valve text |
+| `src/systems.rs` | Burner step, valve text, purge starts at the port that was pressed |
+| `docs/DESIGN.md` | "All five pars" is now "All the pars" |
 | `web/src/kettle.js` (new), `models.js`, `parts.js`, `fx.js`, `audio.js`, `ui.js`, `main.js` | Models, part lines, stencils, flames, sound, two warnings, accent colour |
 | `web/src/engine.js` | Room for 1800 parts and seams, up from 1200. This ship has the most seams and overran it |
 | `tests/`, `tools/`, `examples/` | One more ship; the scripted player can wait for a flame, and pours the cheapest line first |
@@ -194,9 +200,11 @@ That is what was found, not a promise that nothing exists. No word is shared wit
 ## Numbers
 | | |
 |---|---|
-| Scripted shifts, seeds 1, 2, 3, 5, 8, 13, 21, 99 | 897, 877, 1115, 880, **873**, 922, 991, 937 s. 99% each. Scores 910 to 962 |
-| Par | 1746 s, double the fastest |
-| With 1.5 s of thought before each act: proper order, all flames out first, never pouring | 869, 681, 599 points |
+| Scripted shifts, seeds 1, 2, 3, 5, 8, 13, 21, 99 | 1092, 938, 990, 1164, 998, 1020, 1064, **937** s. 98 to 100% each. Scores 883 to 976 |
+| Par | 1875 s, double the fastest |
+| Last fuel pipe made safe | 71 to 81% of the way through the shift |
+| "Lose nothing" order earned | 4 of 8. Two let a furnace freeze, two let a loose part hang in a pour |
+| With 1.5 s of thought before each act: proper order, all flames out first, never pouring | 846, 620, 545 points |
 | Ingots saved by the first two | 12 of 12, and 6 to 9 of 12 |
 | Triangles a frame, High, 720p | 2.0 to 3.1 M by view. The 3 M figure in `docs/DESIGN.md` is a guide, so detail was kept |
 
@@ -263,3 +271,20 @@ No dead end was found: a scripted shift ends at 99% with nothing left.
 | Numbers on the wheels were hard to read | Cleaner plates |
 
 Rejected: nothing. Not fixed: a player with no thinking time at all still saves most metal after putting every flame out.
+
+### Review 4, the whole shift: flow, dull or unreachable parts, value, par
+
+| Fault found | What was done |
+|---|---|
+| All danger was over 12 to 18% into the shift, then 15 minutes of clamps | Fixed. The satellite still holds fuel and the engine tank is full. Each has a valve, a pipe with no flame and its own purge port. In all eight shifts one of them is still live past 70% |
+| The engines had no fuel supply | Fixed by the same change |
+| "Lose nothing" was earned in 0 of 8 shifts, for a few drops on a passing bin | Fixed. Drops up to 15% of a tap are free. Now 4 of 8; the other four are real mistakes |
+| Metal was 15% of the ship's worth, not the quarter promised | Fixed. An ingot is worth nearly twice as much |
+| The belt motor jammed on its way to the Workshop, up to 327 s | Fixed. It goes to the Press |
+| 24 corner strips, 40 hopper clamps, doubled clamps on struts, brackets and gallery sides | Fixed. 41 parts folded into their neighbours and 17 added for the new fuel lines: 498 seams down to 423 |
+| The satellite order was free money | Fixed. It has to be shut and purged first |
+| `docs/DESIGN.md` said there were five pars | Fixed |
+
+Found while fixing: longer hopper clamps left no room to split a hopper plate, and a cutting test failed for it. The clamps were made shorter.
+
+Rejected: "the reject bin is slow to the Press". It leaves once, early, and the player can work meanwhile. Rejected: 5 of 8 for "lose nothing". It takes a free fifth of a tap to get there, and that is no longer a few drops. Not fixed: a slow player can lose a furnace. That is the hazard.

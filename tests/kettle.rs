@@ -5,6 +5,7 @@ use ship_wrecker::{math::*, melt::*, sim::*};
 
 const K: usize = 6;
 const X: V3 = V3 { x: 1.0, y: 0.0, z: 0.0 };
+const Y: V3 = V3 { x: 0.0, y: 1.0, z: 0.0 };
 const Z: V3 = V3 { x: 0.0, y: 0.0, z: 1.0 };
 fn kettle() -> Game { let mut g = fresh(K, 0); away(&mut g); g }
 fn away(g: &mut Game) { g.eye = v(12.0, 14.0, -12.0); g.vel = ZERO; }
@@ -211,4 +212,47 @@ fn press(g: &mut Game, n: &str) -> String { let k = valves(g, n)[0]; said(g); us
     }
     println!("worst: {worst:?}");
     assert!(worst.0 > 0.4, "{worst:?}");
+}
+
+/// The engines' and the satellite's pipes have no flame. Each has its own valve and its own port, and one port never empties the other's pipe.
+#[test] fn a_pipe_with_no_flame_is_shut_and_purged_at_its_own_port() {
+    for (l, valve, pipe, port, tank) in [("E", "Engine valve", "Engine pipe", "Engine purge port", "Engine tank"), ("S", "Satellite valve", "Drain pipe", "Drain purge port", "Dead satellite")] {
+        let mut g = kettle();
+        let (riser, i, p, t) = (named(&g, "Fuel riser"), named(&g, pipe), named(&g, port), named(&g, tank));
+        assert!(g.volatile(i) && g.volatile(t));
+        assert!(g.advice(i).unwrap().contains("Shut its valve, then purge it"), "{:?}", g.advice(i));
+        use_part(&mut g, p); away(&mut g);
+        let said1 = said(&mut g).join(" ");
+        assert!(g.purge <= 0.0 && said1.contains("Shut its valve first"), "{said1}");
+        let said2 = press(&mut g, l);
+        assert!(said2.contains(valve) && said2.contains("No flame"), "{said2}");
+        wait(&mut g, 10.0, |_| false);
+        assert!(g.volatile(i), "nothing burns this pipe dry");
+        use_part(&mut g, p); away(&mut g); said(&mut g); wait(&mut g, 4.0, |_| false);
+        let said3 = said(&mut g).join(" ");
+        assert!(!g.volatile(i) && g.volatile(named(&g, "Trim pipe")) == (l == "S") && g.volatile(riser), "the wrong pipe was emptied");
+        assert!(said3.contains("Safe to cut"), "{said3}");
+        let k = seam(&g, i, named(&g, valve));
+        g.cut_joint(k); wait(&mut g, 1.0, |_| false);
+        assert!(g.fires.is_empty() && slips(&g).is_empty(), "{:?}", slips(&g));
+        // the lazy way
+        let mut g = kettle();
+        let k = seam(&g, i, named(&g, valve));
+        g.cut_joint(k); wait(&mut g, 1.0, |_| false);
+        assert!(!g.fires.is_empty() && slips(&g).iter().any(|s| s.0 == "Cut a full fuel line"), "{:?}", slips(&g));
+    }
+}
+/// A bin that drifts through a pour for a moment costs nothing. One that stays there does.
+#[test] fn a_few_drops_are_free_and_a_spill_is_not() {
+    for (secs, free) in [(0.7, true), (2.0, false)] {
+        let mut g = kettle();
+        let (i, bin) = (furnace(&g, "1"), named(&g, "Reject bin"));
+        let p = (-18..18).map(|h| g.ppos(i) + v(g.parts[i].prims[0].half.z, h as f32 * 0.05, 0.0)).find(|&p| { let mut h = kettle(); h.parts[bin].alive = false; g.lands(i, p, X).0 == Lands::Part(bin) && matches!(h.lands(i, p + Y * 0.1, X).0, Lands::Mould(_)) && matches!(h.lands(i, p - Y * 0.1, X).0, Lands::Mould(_)) }).unwrap();
+        g.tap(i, p, X);
+        assert!(wait(&mut g, 3.0, |g| g.streams.iter().any(|s| s.drip > 0.0)), "it never reached the bin");
+        wait(&mut g, secs, |_| false);
+        g.parts[bin].alive = false;
+        wait(&mut g, 12.0, |g| g.streams.is_empty());
+        assert_eq!((g.lost < 0.5, slips(&g).is_empty()), (free, free), "{secs} s: lost {}, {:?}", g.lost, slips(&g));
+    }
 }
