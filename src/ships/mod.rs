@@ -91,6 +91,12 @@ pub struct Part {
 }
 impl Part {
     /// Distance and outward direction from a point in body space.
+    /// Is any of it closer than `d` to a point? Cheaper than the full distance.
+    pub fn within(&self, p: V3, d: f32) -> bool {
+        if (p - self.pos).len() > self.radius + d { return false; }
+        let l = self.rot.inv(p - self.pos);
+        self.prims.iter().any(|q| { let r = q.half.len() + d; let o = l - q.pos; o.dot(o) < r * r && q.sdf(q.rot.inv(o)).0 < d })
+    }
     pub fn sdf(&self, p: V3) -> (f32, V3) {
         let l = self.rot.inv(p - self.pos);
         let mut best = (1e9, ZERO);
@@ -169,6 +175,7 @@ pub const JOBS: [[Job; 3]; SHIPS.len()] = [
     [job("Deliver the sweep magnets closed", "Sweep magnet", 3, 1800), job("Deliver the engine magnet closed", "Engine magnet", 1, 1200), job("Lose nothing, salvage 75%", "", 1, 2400)],
 ];
 
+#[derive(Clone)]
 pub struct Ship {
     pub parts: Vec<Part>, pub joints: Vec<Joint>, pub rooms: Vec<Room>, pub lamps: Vec<Lamp>,
     pub rear: f32, pub wide: f32, pub start: V3,
@@ -452,7 +459,12 @@ impl Builder {
     }
 }
 
+thread_local! { static YARD: std::cell::RefCell<Vec<Option<Ship>>> = const { std::cell::RefCell::new(vec![]) }; }
+/// A whole ship. Laying its seams takes a moment, so each is worked out once and copied from then on.
 pub fn build(which: usize) -> Ship {
+    YARD.with_borrow_mut(|y| { if y.len() <= which { y.resize_with(which + 1, || None); } y[which].get_or_insert_with(|| make(which)).clone() })
+}
+fn make(which: usize) -> Ship {
     let b = Builder::new(which);
     let mut s = match which { 0 => mudlark::build(b), 1 => heron::build(b), 2 => orchard::build(b), 3 => thunder::build(b), LINNET => linnet::build(b), BURDOCK => burdock::build(b), SHADE => shade::build(b), ALMANAC => almanac::build(b), HARROW => harrow::build(b), _ => winter::build(b) };
     crate::weld::fit(&mut s);

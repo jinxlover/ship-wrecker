@@ -92,7 +92,9 @@ pub struct Game {
     pub suit: f32, pub hurt: f32, pub shake: f32, pub why: &'static str,
     pub aim: Aim, pub cuts: Vec<Slice>, pub shot: Shot, pub reload: f32, pub turned: bool, pub marked: Vec<usize>, pub scan: bool, pub tool: f32,
     pub grab: Option<(usize, V3, f32)>, pub tethers: Vec<Tether>, pub pending: Option<End>, pub intake: Vec<Intake>,
-    pub total: f32, pub paid: f32, pub lost: f32, pub burned: f32, pub focus: Option<(usize, f32, f32)>, pub fee: u32, pub old_open: u32, pub old_score: u16, pub clock: f32, pub slips: Vec<Slip>, pub towed: &'static str,
+    pub total: f32, pub paid: f32, pub lost: f32, pub burned: f32, pub focus: Option<(usize, f32, f32)>,
+    /// Stays that carry their arm alone, and the seconds they still hold.
+    pub strain: Vec<(usize, f32)>, pub fee: u32, pub old_open: u32, pub old_score: u16, pub clock: f32, pub slips: Vec<Slip>, pub towed: &'static str,
     pub ev: Vec<Ev>, pub msgs: Vec<(String, u8)>, pub rng: Rng, pub jobs: [u32; 3], pub tut: u8, pub has: [bool; 4], pub dirty: Vec<usize>, pub changed: u32, pub rad: Rad, frame: u32, scratch: Vec<V3>, pub mag: Magnets,
 }
 
@@ -110,7 +112,7 @@ impl Game {
             eye: ZERO, vel: ZERO, view: QI, roll: 0.0, thrust: 0.0, pushing: ZERO, input: Input::default(), suit: 100.0, hurt: 0.0, shake: 0.0, why: "",
             aim: NOAIM, cuts: vec![], shot: Shot::default(), reload: 0.0, turned: false, marked: vec![], scan: false, tool: 0.0,
             grab: None, tethers: vec![], pending: None, intake: vec![],
-            total: 1.0, paid: 0.0, lost: 0.0, burned: 0.0, focus: None, fee: 0, old_open: 0, old_score: 0, clock: 0.0, slips: vec![], towed: "", ev: vec![], msgs: vec![], rng: Rng(0x1234567), jobs: [0; 3], tut: 0, has: [false; 4], dirty: vec![], changed: 0, rad: Rad::default(), frame: 0, scratch: vec![], mag: Magnets::default(),
+            total: 1.0, paid: 0.0, lost: 0.0, burned: 0.0, focus: None, strain: vec![], fee: 0, old_open: 0, old_score: 0, clock: 0.0, slips: vec![], towed: "", ev: vec![], msgs: vec![], rng: Rng(0x1234567), jobs: [0; 3], tut: 0, has: [false; 4], dirty: vec![], changed: 0, rad: Rad::default(), frame: 0, scratch: vec![], mag: Magnets::default(),
         };
         g.load_ship(0);
         g
@@ -191,7 +193,7 @@ impl Game {
         let d = (v(0.0, 0.5, 0.0) - self.eye).norm();
         self.look(d.x.atan2(-d.z), -d.y.asin());
         self.core = 0.45; self.core_loose = false; self.quench = 0.0; self.coolant = 0.0; self.soak = 0.0;
-        self.paid = 0.0; self.lost = 0.0; self.burned = 0.0; self.focus = None; self.fee = 0; self.clock = 0.0; self.slips.clear(); self.jobs = [0; 3]; self.towed = ""; self.why = "";
+        self.paid = 0.0; self.lost = 0.0; self.burned = 0.0; self.focus = None; self.strain.clear(); self.fee = 0; self.clock = 0.0; self.slips.clear(); self.jobs = [0; 3]; self.towed = ""; self.why = "";
         self.grab = None; self.tethers.clear(); self.pending = None; self.intake.clear(); self.cuts.clear(); self.marked.clear(); self.drip.clear(); self.dry.clear(); self.reload = 0.0; self.shot.age = 99.0; self.scan = false; self.tool = 0.0;
         self.aim = NOAIM; self.dirty.clear(); self.changed += 1;
         self.input = Input::default(); self.hurt = 0.0; self.shake = 0.0; self.suit = 100.0;
@@ -443,7 +445,9 @@ impl Game {
                 radius = radius.max(d.len() + p.radius);
             }
             let pos = old.at(com);
-            let (vel, w) = if old.fixed { ((pos - from).norm() * 0.14, self.rng.dir() * 0.015) } else { (old.vel_at(pos), old.w) };
+            // a cut pushes a piece off a little, unless an open magnet has it already
+            let push = if set.iter().any(|&i| self.taker(i).is_some()) { 0.0 } else { 0.14 };
+            let (vel, w) = if old.fixed { ((pos - from).norm() * push, self.rng.dir() * 0.015) } else { (old.vel_at(pos), old.w) };
             let n = self.bodies.len();
             self.bodies.push(Body { pos, rot: old.rot, vel, w, mass, inertia: inertia.max(1.0), radius, fixed: false, alive: true, sent: old.sent });
             for j in &mut self.joints { if j.alive && set.contains(&j.a) { j.pos -= com; } }

@@ -95,7 +95,7 @@ const T = {
   'Race engine': 'Rebuilt after every race. This is what the team sells',
   'Jet arm': 'Long, so a small jet turns the ship fast',
   'Turn jet': 'Cold gas from a bottle in its own case. No flame, no fuel. One nozzle each way',
-  'Stay': 'Steel rod wound tight so the arms cannot whip. It springs when its last end is freed',
+  'Stay': 'Steel rod wound tight so the arm cannot whip. Stays pull in pairs: free one and the other has the whole load, so cut both close together',
   'Grab leg': 'Grips the rock. A spring in the hip throws it open, so it is under load while shut',
   'Leg ram': 'Pulls a leg shut against its spring. Runs on a small fuel turbine, so it holds fuel',
   'Hip block': 'Carries the pull of one leg into the bulkhead and the skin',

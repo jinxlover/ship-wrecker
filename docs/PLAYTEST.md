@@ -7,7 +7,7 @@ Newest last. Each entry: what was found, what changed, whether it was kept.
 ### 1. The cutter should close on the seam
 Before: a fixed bar that had to be turned by hand and cut whatever clamps lay across it. Now the blade swings, moves and narrows onto the seam under the crosshair, and the shot burns only that seam. A seam longer than the blade takes several shots along its length. **Kept.**
 
-Consequence: at Quick Linnet's side latches the blade no longer catches the fuel collar beside them, so that ship's "turn the blade" puzzle is gone. Its hidden valve, its trapped fuel and its sprung covers are not affected.
+Consequence: at Quick Linnet's side latches the blade no longer catches the fuel collar beside them, so that ship's "turn the blade" puzzle was gone. It has a new one: its stays pull in pairs, so freeing one starts a ten second count on the other. Eight scripted shifts: seven had no trouble with it, one let a stay tear and lost 26 points for it. Par is unchanged at 5:30.
 
 ### 2 and 3. Seamless welds, and clamps only between huge sections
 Every joint used to be drawn as a clamp or bracket. Now nearly all are welds that lie on the real line of contact.

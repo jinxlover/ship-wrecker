@@ -40,6 +40,8 @@ impl Frame {
             let on = play && g.marked.contains(&i);
             let of = play && g.aim.t < 30.0 && g.aim.part.is_some_and(|p| j.a == p || j.b == p);
             let bite = g.focus.filter(|f| on && f.0 == i).map_or([0.0; 4], |f| [f.1 / j.half.x * 0.5 + 0.5, f.2 / j.half.x * 0.5, 0.0, 0.0]);
+            // the seams of a stay that is about to tear beat faster and faster
+            let beat = g.strain.iter().find(|t| t.0 == j.a || t.0 == j.b).map(|t| 0.35 + 0.35 * (g.time * (6.0 + 12.0 * (1.0 - t.1 / crate::pairs::HOLD))).sin());
             for (s, o) in j.on.iter().enumerate() {
                 let p = &g.parts[o.0];
                 let f = feeding(p.body);
@@ -47,7 +49,7 @@ impl Frame {
                 let (pp, pq) = g.pose(o.0);
                 let (w, q) = (pp + pq.rot(o.1), pq.mul(o.2));
                 put([[q.x, q.y, q.z, q.w], [w.x, w.y, w.z, seen as i32 as f32], [0.0, 0.0, 0.0, (i as f32 * 3.7 + s as f32) % 10.0], [j.half.x, j.half.y, j.half.z, f.unwrap_or(-1.0)],
-                    [j.hot, 0.0, 0.0, 0.0], [0.0, 0.0, p.glow, 0.0], [0.0, j.alive as i32 as f32, if on { 1.0 } else if of { 0.3 } else { 0.0 }, if g.scan { p.bay as i32 as f32 } else { -1.0 }],
+                    [j.hot, 0.0, 0.0, 0.0], [0.0, 0.0, p.glow, 0.0], [0.0, j.alive as i32 as f32, if on { 1.0 } else if let Some(b) = beat { b } else if of { 0.3 } else { 0.0 }, if g.scan { p.bay as i32 as f32 } else { -1.0 }],
                     [-1.0, -1.0, if j.alive { j.heat.min(1.0) } else { 1.0 }, j.alive as i32 as f32], [(j.left & 0xff_ffff) as f32, (j.left >> 24 & 0xff_ffff) as f32, j.n as f32, 0.0], [0.0, j.kind as i32 as f32, j.line as i32 as f32, (j.kind == Kind::Weld) as i32 as f32], bite, [0.0; 4], [0.0; 4], [0.0; 4]]);
             }
         }
@@ -56,7 +58,9 @@ impl Frame {
             let f = feeding(p.body);
             // a part that blew up is gone; one being fed to a bay is still on show
             let seen = p.alive || f.is_some();
-            let (w, q) = g.pose(i);
+            let (mut w, q) = g.pose(i);
+            // an overloaded stay shivers
+            if let Some(t) = g.strain.iter().find(|t| t.0 == i) { w = w + q.rot(v((g.time * 97.0).sin(), (g.time * 83.0).cos(), 0.0)) * (0.004 + 0.012 * (1.0 - t.1 / crate::pairs::HOLD)); }
             let burnt = p.burnt.iter().enumerate().fold(0, |a, (k, &b)| a | ((b as u32) << k)) as f32;
             let lit = match p.role {
                 Role::AirValve => (p.rooms[0] != NOROOM && g.rooms[p.rooms[0] as usize].p > 0.0) as i32 as f32,

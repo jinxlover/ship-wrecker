@@ -134,10 +134,13 @@ fn lay(parts: &[Part], j: &mut Joint) {
         let open = |t: f32| {
             let p = line + x * t;
             let g = gap(p - y * 0.02);
-            g.0 < ta + 0.01 && g.1 < tb.max(if j.kind == Kind::Weld { 0.22 } else { 0.0 }) + 0.01 && !near.iter().any(|q| q.sdf(p + y * 0.05).0 < 0.03)
+            g.0 < ta + 0.01 && g.1 < tb.max(if j.kind == Kind::Weld { 0.22 } else { 0.0 }) + 0.01 && !near.iter().any(|q| q.within(p + y * 0.05, 0.03))
         };
         let n = (LONGEST / 0.05) as i32;
-        let ok: Vec<bool> = (-n..=n).map(|i| open(i as f32 * 0.05)).collect();
+        // only a stretch that comes near the middle can be the seam, so look there first and follow it outwards
+        let mut ok = vec![false; (2 * n + 1) as usize];
+        for i in -14..=14 { ok[(i + n) as usize] = open(i as f32 * 0.05); }
+        for s in [1, -1] { let mut i = 14; while i < n && ok[(s * i + n) as usize] { i += 1; ok[(s * i + n) as usize] = open((s * i) as f32 * 0.05); } }
         // contact has to be one piece from the middle outwards; the longest clear stretch of it is the seam
         let (mut runs, mut from) = (vec![], None);
         for i in 0..=ok.len() { match (i < ok.len() && ok[i], from) { (true, None) => from = Some(i), (false, Some(f)) => { runs.push((f as i32 - n, i as i32 - 1 - n)); from = None; } _ => {} } }

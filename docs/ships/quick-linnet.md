@@ -54,15 +54,14 @@ Only rules already in `src/systems.rs`. What each line of this section rests on 
 
 How they lock together:
 1. The fuel cannot be made safe until the bottle's valve is reached, and it is behind a sprung cover. So the first cuts on this ship are made beside full lines.
-2. Each cover has two fixings: a **latch** low on its side, to the rail, and the **top latch** it shares with the other cover. In line with each side latch, about 0.5 m further forward, is a fuel **collar**: the joint in the feed line on the right, the purge port's collar on the left. The blade starts level, along the ship. Level, every blade from the first to the last takes latch and collar together and lights the line. Turned upright it takes the latch alone. The collar is in plain sight and lights up under the blade before the shot, and the words under the crosshair say that R turns the blade. [`fan`, `marked`]
+2. Each cover has two fixings: a **latch** low on its side, to the rail, and the **top latch** it shares with the other cover. The cutter closes on the one seam it is aimed at, so the fuel collar beside each side latch is safe as long as the latch is what lights up.
 3. A cover leaves up and to its own side. Anyone within 4 m and within about 53 degrees of that way is hit. So the top latch is cut from straight above or from the far side, not from the side of the cover being freed. Before the shot the words under the crosshair say whether the player is in the way. If both side latches go first, the top latch tears and both covers spring at once: a quicker way in, with two parts to stand clear of.
 4. The stays put the same question six more times. Three of them end on the engine: cut its mounts first and all three spring at once.
-5. The cutter at full upgrade is 3.4 m wide. It cannot be made narrower, only turned, so the better the cutter the more this matters.
+5. **The stays pull in pairs**, one forward and one aft on each jet arm: 1 and 2, 3 and 4, 5 and 6. Free one and its partner has the whole load. It shivers, creaks faster and faster and its seams beat, the display counts down, and after 10 seconds it tears loose and bends the arm and its turn jet: half their worth and 10 safety. So plan before the first cut: free the far end of both stays, then stand beside the arm's tip, out of the way of both, and cut the two near ends one after the other. This is the ship's own idea, in `src/pairs.rs`. It replaced a puzzle about turning a wide blade, which ended when the cutter began to close on one seam by itself. [`unpaired`, `pairs`]
 
 No way round it:
 - Sixty random orders of cutting, half of them starting by setting the whole ship adrift: all eight sprung parts spring in every one. Tested.
 - Shutting only the outside valve and taking what is left scored 290 to 584 over eight scripted shifts, against 940 to 996 for the whole job.
-- The top latch is nearly 1 m further forward than the side latches, so one upright shot from beside the ship does not take both.
 - The covers are built of several plates, so one shot cannot split them [`spans`]. Nothing in the bay can be seen from outside with the covers on. Both tested.
 - Blowing the bottle on purpose from out of range opens the bay but costs 80 safety and the valuable parts. Tested: it scores under 700, against 940 to 1000 for doing the job.
 
@@ -75,9 +74,9 @@ What a mistake costs:
 What the ship asks for. After step 5 the order is the player's.
 1. Shut the tank valve on the right side, then the jet valve in the cockpit.
 2. The display still says one valve is open. The covers say FUEL VALVE INSIDE.
-3. Turn the blade upright and cut a side latch. Cut the top latch from the far side. The cover springs away.
+3. Cut a side latch. Cut the top latch from the far side. The cover springs away.
 4. Shut the bottle's valve through the opening. Purge at the yellow port on the left.
-5. Now the lines, the engine and the tanks can come off. The stays spring, so each one needs a safe side to stand on.
+5. Now the lines, the engine and the tanks can come off. The stays spring, and they go two at a time.
 6. Cockpit fittings, shell, rails, backbone.
 
 ## Numbers

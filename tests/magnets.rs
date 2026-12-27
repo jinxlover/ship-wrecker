@@ -1,7 +1,7 @@
 //! Magnets that never switch off: what they pull, what they hold, and how a player beats them.
 mod common;
 use common::*;
-use ship_wrecker::{magnets::*, math::*, ships::*, sim::*, *};
+use ship_wrecker::{magnets::*, math::*, ships::*, sim::*};
 
 const SHIP: usize = HARROW;
 fn named(g: &Game, n: &str) -> usize { g.parts.iter().position(|p| p.name == n && p.alive).unwrap_or_else(|| panic!("no {n}")) }
@@ -389,17 +389,31 @@ fn count(g: &Game, n: &str) -> u32 { g.slips.iter().filter(|s| s.name == n).map(
 /// A whole pile coming in one after another is one crash, and a piece dragged off and let fly again does not count a second time on the same magnet.
 #[test] fn a_pile_of_steel_is_one_mishap() {
     let (mut g, m) = bare("STARBOARD");
-    let list: Vec<usize> = (0..g.parts.len()).filter(|&i| g.parts[i].alive && steel(&g.parts[i]) && !matches!(g.parts[i].role, Role::Keeper | Role::Shield | Role::Magnet)).take(24).collect();
-    assert_eq!(list.len(), 24);
-    let hit = |g: &mut Game, i: usize, secs: f32| { let b = if g.bodies[g.parts[i].body].fixed { free(g, i, v(30.0, 30.0, 30.0)) } else { g.parts[i].body }; g.bodies[b].inertia *= 200.0 / g.bodies[b].mass; g.bodies[b].mass = 200.0; let at = g.poles(m).0; g.mag.holds.retain(|h| h.body != b); g.mag.hits.push((i, m, 6.0, at)); run(g, secs, |_| false); };
-    for &i in &list { hit(&mut g, i, 1.5); }
-    assert_eq!(count(&g, "Slammed steel into a magnet"), 1, "a pile");
+    for o in g.magnets() { if o != m { g.parts[o].content = 0.0; } }
+    for p in &mut g.parts { if p.role == Role::Keeper { p.alive = false; } }
+    let list: Vec<usize> = (0..g.parts.len()).filter(|&i| g.parts[i].alive && steel(&g.parts[i]) && g.bodies[g.parts[i].body].fixed && !g.parts[i].anchor && g.parts[i].radius < 2.5 && !matches!(g.parts[i].role, Role::Keeper | Role::Shield | Role::Magnet)).collect();
+    // thrown at the poles, one after another
+    let hit = |g: &mut Game, i: usize, secs: f32| {
+        let b = if g.bodies[g.parts[i].body].fixed { free(g, i, ZERO) } else { g.parts[i].body };
+        g.bodies[b].inertia *= 200.0 / g.bodies[b].mass; g.bodies[b].mass = 200.0;
+        let (o, f) = g.poles(m);
+        g.mag.holds.retain(|h| h.body != b);
+        let far = g.bodies[b].radius + 1.5;
+        (g.bodies[b].pos, g.bodies[b].vel, g.bodies[b].w) = (o + (f + v(0.0, 1.0, 0.0)).norm() * far, (f + v(0.0, 1.0, 0.0)).norm() * -7.0, ZERO);
+        run(g, secs, |_| false);
+        let on = g.held(b).is_some();
+        if !on { g.bodies[b].alive = false; g.parts[i].alive = false; }
+        on
+    };
+    let mut landed = vec![];
+    for &i in &list { if landed.len() < 9 && hit(&mut g, i, 1.5) { landed.push(i); } }
+    assert!(landed.len() > 8, "only {} landed", landed.len());
+    assert_eq!(count(&g, "Slammed steel into a magnet"), 1, "a pile of {}", landed.len());
     run(&mut g, 6.0, |_| false);
-    for _ in 0..5 { hit(&mut g, list[0], 5.0); }
+    for _ in 0..5 { assert!(hit(&mut g, landed[0], 5.0)); }
     assert_eq!(count(&g, "Slammed steel into a magnet"), 1, "the same piece again");
     // another piece, once the first crash is over, is a new mistake
-    let i = (0..g.parts.len()).find(|&i| g.parts[i].alive && steel(&g.parts[i]) && !list.contains(&i) && !matches!(g.parts[i].role, Role::Keeper | Role::Shield | Role::Magnet)).unwrap();
-    hit(&mut g, i, 1.0);
+    assert!(list.iter().any(|&i| !landed.contains(&i) && hit(&mut g, i, 1.0)), "nothing left to throw");
     assert_eq!(count(&g, "Slammed steel into a magnet"), 2);
 }
 /// What the display says to whoever floats between loose steel and the poles, and that it says nothing to whoever does not.
