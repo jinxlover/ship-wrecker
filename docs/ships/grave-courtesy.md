@@ -1,14 +1,14 @@
 # Grave Courtesy
 
-Status: on paper, review 1 done. This file is kept current so another worker can pick it up. Branch `claude/upbeat-hypatia-7yskhp`, cut from `claude/beautiful-rubin-hh42kg` at `4a85e67`.
+Status: on paper, reviews 1 and 2 done. This file is kept current so another worker can pick it up. Branch `claude/upbeat-hypatia-7yskhp`, cut from `claude/beautiful-rubin-hh42kg` at `4a85e67`.
 
 ## The ship in one paragraph
-A patrol frigate, sixty years old, sold for scrap with its guns taken out. Two narrow armoured hulls lie one above the other with an open slot between them. The guns stood in the slot on two drums, so each could turn to either side with a hull over it and under it. The drums are still there, empty, and daylight shows through them. Each hull has its own engine, its own control room and its own firing circuit, so one could be lost and the other would come home.
+A patrol frigate, sixty years old, sold for scrap with its guns taken out. Two narrow armoured hulls lie one above the other with an open slot between them. The guns stood in the slot on two drums, so each could turn to either side with a hull over it and under it. The drums are still there, empty, and daylight shows through them. Each hull has its own engine and its own control room, so one could be lost and the other would come home.
 
 The player never fights or fires anything.
 
 **Menu line:** "Stopped smugglers and lay alongside while they were searched. Two hulls, so one could be lost."
-**Warning:** "Its guns are gone but six charges are not. Pull a key, check the pin, draw the charge, then free the tie."
+**Warning:** "Its guns are gone but six charges are not. Draw each one and carry it gently, then free the sprung steel."
 
 ## Why it is that shape
 - **Job.** It stopped other ships, lay beside them, and sent a search party across. The party left through the slot, with a hull above and below for cover. A short gangway, a search lamp and rubber fenders on the right-hand edges are still there.
@@ -25,71 +25,67 @@ An arms maker. It shows in how things are built and marked.
 - **Machined, not pressed.** The main signature: armour slabs with milled steps along every edge, bright bevels, and four big studs where two would do.
 - **Armour is not cut.** The laser does not go through a slab. It comes off whole, by its studs. No other ship has a skin like that.
 - **Serial plates.** Large brass plates on the main parts, big enough to read at 5 m, with a number and a stamp. Small parts carry a small one.
-- **Everything doubled.** Two hulls, engines, hatches, sight bars, key boxes, seats at each desk, pumps in each engine room.
+- **Everything doubled.** Two hulls, engines, hatches, sight bars, seats at each desk, pumps in each engine room.
 - **Paint.** Pale sage armour over a red-lead hull. The red shows in the gaps, and more of it with every slab that comes off.
-- **Lettering.** Plain: `OLLERBY ORDNANCE`, `F-62`, `SLAB 07`, `PROVED`. White bands are kept for the two circuits and nothing else.
+- **Lettering.** Plain: `OLLERBY ORDNANCE`, `F-62`, `SLAB 07`, `PROVED`. White bands are kept for charge cables and nothing else.
 
 ## Layout (metres, bow at -z, x to the right looking aft)
-Each hull is a six-sided loft: half width 2.1, half height 1.65, flat top and floor 2.1 wide. Upper hull centre y = +2.75, lower y = -2.75. The slot is 2.2 m high.
+Each hull is a six-sided loft: half width 2.4, half height 1.65, flat top and floor 2.4 wide. Upper hull centre y = +3.05, lower y = -3.05. The slot is 2.8 m high.
 
-| Station z | -9.6 | -7.0 | -2.4 | 2.4 | 6.2 |
-|---|---|---|---|---|---|
-| Half width, half height | 0.55, 0.8 | full | full | full | full |
-| What stands there | stem plate | ring frame | bulkhead, door | bulkhead, door | stern plate |
+| Station z | -10.4 | -7.2 | -4.8 | -2.4 | 2.4 | 4.8 | 7.2 |
+|---|---|---|---|---|---|---|---|
+| What stands there | stem plate, 0.7 x 0.9 | ring | **drum frame** | bulkhead, door | bulkhead, door | **drum frame** | stern plate |
 
-| Hull | Fore, -9.5 to -2.5 | Middle, -2.3 to 2.3 | Aft, 2.5 to 6.1 |
+| Hull | Fore | Middle | Aft |
 |---|---|---|---|
-| Upper | **Control room.** Duck-egg enamel, shuttered windows, two desks, two seats, key box A | **Crew cabin.** Brown quilted cloth. Two bunk stacks, lockers, table | **Upper engine room.** Bare foil, two pumps. A hole in the right side where the gun motors came out |
-| Lower | **Chart room.** Dark green enamel. Chart table, racks, key box B. Its door is barred from the store side | **Shell store.** Wood from floor to roof, because wood does not spark. Empty racks both sides, an alley 1.3 m wide | **Lower engine room.** Bare foil, two pumps, tank. A hole in the left side |
+| Upper | **Control room.** Duck-egg enamel, shuttered windows, two desks, two seats, the board that lists the charges | **Crew cabin.** Brown quilted cloth. Bunk stacks on one side only, lockers, table | **Upper engine room.** Bare foil, two pumps. A hole in the right side where the gun motors came out |
+| Lower | **Chart room.** Dark green enamel. Chart table and racks on one side | **Shell store.** Wood from floor to roof, because wood does not spark. Shallow empty racks, an alley 1.9 m wide | **Lower engine room.** Bare foil, two pumps, tank. A hole in the left side |
 
-No room holds air: the ship was opened up to get the guns out.
+No room holds air: the ship was opened up to get the guns out. Decks sit 0.9 m below each centre line, on twin keel rails at x = ±0.95, so a hatch 1.44 m wide fits between them.
 
 | Outside | Where |
 |---|---|
-| Gun drums | z = -4.7 and +4.3, radius 1.25. Two curved walls fore and aft, open to both sides, a gun ring at the top and the bottom |
-| Ties | two beside each drum, one ahead and one behind, 0.75 m off the centre line on opposite sides, 2.0 m long |
-| Hatches | in the slot at z = 0: floor of the crew cabin, roof of the shell store. They slide |
-| Armour slabs | 0.24 thick, stood 0.16 off the hull. Each wraps over the sharp edge as one folded piece: three a side on each hull, less one, and four on the bow |
-| The missing slab | left side of the shell store. The bare panel there is a **blow-off panel**, so a fire inside went out and not up |
-| Roof slab | a flat, sprung slab 0.4 m above the crew cabin roof, over an **escape panel** |
-| Sight bars | a 5 m bar with a glass eye at each end, over the upper hull and under the lower one |
-| Engines | z = 6.4 to 10.2, radius 0.9, bells to 12.2 |
+| Gun drums | z = ±4.8, radius 1.1, between the drum frames of the two hulls. Two curved walls fore and aft, open to both sides, a gun ring at the top and the bottom |
+| Ties | one on each side of each drum at x = ±1.45, frame to frame, 2.9 m long. They pull the hulls together on the drum and bar its way out |
+| Hatches | in the slot at z = 0: floor of the crew cabin, roof of the shell store. Each is a heavy machined frame with a plate that slides aft |
+| Armour slabs | 0.24 thick, 0.16 off the hull, folded over the sharp edge, held by a stud at each end on the sharp edge. Nine on the sides, four on the bow. Studs are 3 m from any charge |
+| No slab | over the two engine room holes, and over the **blow-off panel** on the left of the shell store |
+| Roof slab | sprung, in two leaves, 0.5 m above the crew cabin roof, held at its two ends. Under it an **escape panel** |
+| Sight bars | a 5 m bar with a glass eye at each end, on a post on the fore drum frame, over the upper hull and under the lower one |
+| Engines | z = 7.3 to 10.8, radius 0.95, bells to 12.8 |
 | Gangway, lamp, fenders | right side, in and beside the slot |
-| Bow jets, radiators | cheeks of the bow; roof and belly over the engine rooms |
+| Bow jets, radiators | cheeks of the bow; pairs of fins on the roof and the belly aft, clear of the clamps |
 
-The yard holds the lower keel from below. A second yard arm comes up beside the hull and into the slot to hold the upper keel, so neither hull drifts when the drums are cut.
+The yard holds the lower hull from below, like the other ships. A second arm stands on the yard's cross beam, left of the ship, and holds a lug on the sharp edge of the upper hull's frame. It stays out of the slot. Neither hull drifts when the drums go.
 
 ## Hazards
 ### 1. Charges still fitted (new; the rule belongs to Slate Cricket, branch `claude/friendly-thompson-c55xmb`)
-The firing switches were on the gun desks and left with them. The keys are still in their boxes. Six charges are left, and each site asks something else:
+The lead changed the rule on paper after this ship's review 1: no keys. A charge has a lead that comes off with `E`, then it can be drawn with `E` again. Heat within 1.3 m warns once, then sets it off. A loose charge that touches anything at 3 m/s goes off, and sets off others within 3 m. This ship follows that.
 
-| Charge | Circuit | What makes it different |
-|---|---|---|
-| Two ties at the fore drum | A | In the open. The first lesson: key, pin, draw, tie |
-| Escape panel in the cabin roof | A | Under the sprung roof slab. The slab has to go first, by the studs at its ends, which are clear of the charge |
-| Two ties at the aft drum | B | Charge at the low end, facing the other way, close to the lower hull |
-| Blow-off panel | B | Fitted inside the shell store. The bare panel outside looks like the easy way in through the armour. A shot there cooks it. It has to be drawn in the alley and carried out past the racks |
+The firing box was on the gun desks and left with them, so nothing here can be fired. Six charges are left. A board in the control room says `6 FITTED`, and cables with white bands run to them.
 
-- **Circuit A** has one white band, its key box in the control room, an easy walk. It makes the fore drum and the roof safe.
-- **Circuit B** has two bands, its key box in the chart room, behind a bar with two latches. The way there is the alley, past a live charge, so watch where the beam lands.
-- The circuits are apart, so work on A's side can start while B is still live. The pin on each charge shows which is which.
+| Charge | What makes it different |
+|---|---|
+| Four on the drum ties | In the open, but on sprung steel. Draw the charge, then free the tie. The straight line from the fore ties to the Vault runs into the aft drum, so carry them out sideways first |
+| Escape panel in the cabin roof | Under the sprung roof slab. The slab has to go first, by its ends, 2.4 m from the charge |
+| Blow-off panel | Inside the shell store. The bare panel outside looks like the easy way in through the armour. A shot there cooks the charge. It has to be drawn in the alley and brought out through a hatch or a door |
 
 ### 2. Loaded steel (original: Mudlark's)
 The four ties and the roof slab are sprung. They jump outwards when the last seam goes.
 
-**Where the two meet.** A tie carries its charge. Free the tie with the charge still on it and the tie takes the charge with it, sideways at speed, until it hits something. Cut the tie's near end and the shot lands beside the charge. The far end is clear of it, so a careful cutter can start there while the circuit is live.
+**Where the two meet.** A tie carries its charge. Free the tie with the charge still on it and the two leave together at 5 m/s, until they hit something. Cut the end beside the charge and the shot cooks it. The far end is 2.4 m clear.
 
 No air, fuel, live power or ember.
 
 ## Order of work
-1. Bow slabs, engines, sight bars and side slabs are nowhere near a charge. A crew can cut from the first second.
-2. Hatch or engine room hole, cabin, control room: key A out.
-3. Draw the fore ties' charges, free the ties from the end. Roof slab off, escape charge out.
-4. Shell store, bar off, chart room: key B out. Draw the store charge and bring it out by the hatch.
-5. Aft ties.
-6. Drums out through the sides. Then hulls, rooms, keels.
+1. Bow slabs, engines, sight bars and side slabs are 3 m from any charge. A crew can cut from the first second.
+2. Draw the four tie charges in the slot and carry them out sideways. Free the ties from the end.
+3. Roof slab off. Escape charge out.
+4. In by a hatch or an engine room hole. Read the board, find the sixth in the shell store, bring it out.
+5. Drums out through the sides, now that the ties no longer bar them.
+6. Hulls, rooms, keels.
 
-Choices: upper hull first or lower; tow each charge at once or park it more than 3 m from the next; strip a slab in the way or reach round it.
+Choices: tow each charge at once or park it more than 3 m from the next; which hole to carry the sixth out of; strip a slab in the way or reach round it.
 
 ## Names searched
 Web search, 27 December 2026. No result is a promise that a name is unused.
@@ -107,6 +103,7 @@ None yet.
 | Round | Found | Done | Rejected |
 |---|---|---|---|
 | 1, idea | The A and B pairs changed nothing. Eight identical draws. Air was over in four presses. The hatches could set each other off. Nothing on the ship served boarding. Charges on everyday doors. Same pair of hazards as Folded Parish. 24 dull slabs. Drums with no job in the shift. Plates as clutter. Hard words | Circuits now cover different places. Six charges, four kinds of site. Air swapped for loaded steel. Charges moved to ties, an escape panel and a blow-off panel. Gangway, lamp, fenders, bow armour. 16 big slabs that come off whole. Ties make the drums the main job. Plain room names, menu line and warning written | Rename the ship: "grave" is meant as "serious", ships of this kind are named for manners, and nothing in the game plays on it. A way to fire charges on purpose: the player fires nothing on this ship |
+| 2, engineering | A sprung tie was too slow to set its charge off. Both engine room holes lay behind slabs. No room for hatches between keel, deck and skin. Slab studs 0.6 m from charges. Drums and ties hung on thin skin. Alley too tight. Circuit B could be skipped. Fore charges tow straight into the aft drum. Slot barely visible. Bunks shut the cabin. Yard arm in the slot held only skin | Ties kick at 5 m/s. Holes left bare. Twin keel rails, split decks, machined hatch frames. Studs moved to slab ends on the sharp edge, 3 m clear. Drums and ties now stand on their own frames, and the ties bar the drums. Hull 0.6 m wider, slot 0.6 m higher, alley 1.9 m, furniture on one side. Circuits and keys dropped, because the lead's rule dropped them. Yard arm outside the slot on a lug. Shift starts lower and further to the side | Shorter grapple hold: a rule for all ships, the player can back off down the alley. Detour for tethers: carrying it out sideways is the job |
 
 ## Sources
 - [Queensland regulator](https://www.rshq.qld.gov.au/safety-notices/explosives/decommissioning-disposal-explosives-equipment) and [HSE](https://www.hse.gov.uk/explosives/disposal.htm): things left fitted do turn up at scrap yards.
