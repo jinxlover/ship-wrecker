@@ -78,10 +78,43 @@ const T = {
   'Coolant pump|Coolant line': 'Carries heat from the ember to the spires. Run it before you cut a latch',
   'Davit|Lifeboat': 'Lifeboat gear. Must work with no power at all',
   'Chart organ|Music box|Silver case|Painting crate|Clock crate|Wine chest': 'Goods from the hold. Handle with care: the Vault pays for whole ones',
+  // Careful Noon
+  'Shell mirror': 'One fifth of the shell. Glass on a black cell, ground to a curve so all five share one focus',
+  'Mouth mirror': 'Funnels stray light into the furnace. Polished on the inside',
+  'Sighting mirror': 'Shows the helm its own window cover. Your cut follows the same path as your eye',
+  'Spare mirror': 'Flat glass, never used. Cased, because one fingerprint costs a day of polishing',
+  'Cover': 'Enamel sheet lined with felt. Slides or swings aside. Every one has a number',
+  'Mirror case|Lens rack|Mould rack': 'Racking lined with felt or fireclay',
+  'Lens case': 'Spare lenses, packed in felt',
+  'Mirror stand': 'Frame and post. The frame keeps knocks off the edge of the glass',
+  'Sighting lens': 'Bare glass. Tells the shell where the sun is. A cut cracks it',
+  'Furnace eye': 'Bare lens for reading the heat of the melt. A cut cracks it',
+  'Spare lens': 'Bare glass. A cut cracks it',
+  'Sight mast': 'Keeps the shell pointed at the sun. Has to come down before the shell is folded',
+  'Shell motor': 'Holds one petal open against its spring. No power, no hold',
+  'Shell rib|Back plate': 'Carries a mirror from behind. The glass is clipped on through the front',
+  'Shell hub|Shell post': 'Carries all five petals. Bolted through the deck strip',
+  'Drive ring': 'Feeds the five shell motors from the shell breaker',
+  'Shell breaker': 'Cuts the supply to the shell motors. The springs then fold the shell shut',
+  'Furnace breaker': 'Cuts the supply to the furnace. The shell has its own',
+  'Furnace': 'Firebrick in a steel drum. Sunlight goes in at one end and ore at the other',
+  'Furnace tower|Ram leg': 'Holds the furnace at the focus of the shell',
+  'Ore ram|Ram pump': 'Pushes crushed ore into the furnace. Nothing falls out here',
+  'Ore bin': 'Crushed copper ore. The neck feeds the ram',
+  'Copper ingot': 'Refined copper, about 40 kg. The reason the ship exists',
+  'Heat pipe': 'Carries spare heat from the furnace to the heat store',
+  'Heat store': 'Drum of hot brick. Boils water for the bells when the sun is behind the ship',
+  'Steam pipe|Steam bell': 'Steam drive. Gentle push, no fuel',
+  'Water pump': 'Sends water to the heat store',
+  'House side|House back|House roof': 'Thin steel house over the helm',
+  'Helm window': 'Fused silica in three layers. Covered when nobody is looking out',
+  'Helm floor|Floor plate': 'Ribbed steel floor',
+  'Helm desk|Shell desk|Sun gauges': 'Instruments. The makers kept them better than most ships keep engines',
+  'Rail': 'Brass handrail. Polished by gloves',
 };
 const MAP = new Map(); for (const [k, v] of Object.entries(T)) for (const n of k.split('|')) MAP.set(n, v);
 export const about = n => MAP.get(n) || '';
 /** Small stencils on the skins: first the ones every yard hand knows, then the ones for this ship. */
 const ALL = ['NO STEP', 'LIFT HERE', 'INSPECT', 'JACK POINT', 'EARTH POINT', 'KEEP DRY', 'TEST FOR GAS', 'AL-LI 8 MM', 'FRAME 14'];
-const SHIP = [['CRANE SWINGS', 'MAX PUSH 90 KN', 'STAYS UNDER LOAD'], ['CABIN PRESSURE', 'CONFINED SPACE', 'VENT BEFORE CUTTING'], ['NO HOT WORK', 'PURGE WITH NITROGEN', 'MIXED FUEL'], ['LOCK OUT FIRST', 'COILS HOLD CHARGE', 'RING UNDER LOAD'], ['CONFINED SPACE', 'CORE STAYS HOT', 'STRINGER UNDER LOAD', 'NO HOT WORK']];
+const SHIP = [['CRANE SWINGS', 'MAX PUSH 90 KN', 'STAYS UNDER LOAD'], ['CABIN PRESSURE', 'CONFINED SPACE', 'VENT BEFORE CUTTING'], ['NO HOT WORK', 'PURGE WITH NITROGEN', 'MIXED FUEL'], ['LOCK OUT FIRST', 'COILS HOLD CHARGE', 'RING UNDER LOAD'], ['CONFINED SPACE', 'CORE STAYS HOT', 'STRINGER UNDER LOAD', 'NO HOT WORK'], ['DO NOT TOUCH FACE', 'FELT GLOVES ONLY', 'COVER WHEN IDLE']];
 export const stencils = which => [...ALL, ...(SHIP[which] || []), ...(SHIP[which] || [])];

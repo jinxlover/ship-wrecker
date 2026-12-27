@@ -243,7 +243,7 @@ pub fn build(mut b: Builder) -> Ship {
         let pin = hub_at + d * 1.5;
         let at = |u: f32, up: f32| pin + along * u + y * up;
         let rib = b.part("Shell rib", Style::Beam, Bay::Press, Mat::Paint, black, vec![Prim::new(Form::Box, v(0.13, 0.09, 2.3))], at(2.3, 0.0), q);
-        let back = b.part("Back plate", Style::Skin, Bay::Press, Mat::Paint, enamel, vec![Prim::new(Form::Plate([-0.22, 0.22, -0.9, 0.9]), v(0.9, 0.035, 2.35))], at(2.75, 0.13), q);
+        let back = b.part("Back plate", Style::Skin, Bay::Press, Mat::Paint, enamel, vec![Prim::new(Form::Plate([-0.22, 0.22, -0.9, 0.9]), v(0.9, 0.035, 2.35))], at(2.75, 0.13), Q::axes(-x, -y, along));
         let glass = b.part("Shell mirror", Style::Mirror, Bay::Vault, Mat::Glass, pale, vec![Prim::new(Form::Plate([-0.28, 0.28, -1.05, 1.05]), v(1.05, 0.03, 2.5))], at(2.75, 0.2), q);
         b.polish(glass, 12.5, 8.5);
         b.label(glass, ["M1", "M2", "M3", "M4", "M5"][k]);

@@ -804,6 +804,8 @@ impl Game {
         self.shot = Shot { n: self.shot.n + 1, age: 0.0, line: hits.iter().filter(|r| !matches!(r.aim.hit, Hit::None | Hit::Bay(_))).map(|r| r.aim.p).collect() };
         let from = self.eye + self.fwd() * 0.6;
         self.emit("shot", from, seams.len() as f32);
+        let mut rung = vec![];
+        for (i, p) in hits.iter().flat_map(|r| r.via.iter().copied()) { if !rung.contains(&i) { rung.push(i); self.emit("ring", p, 1.0); } }
         // aiming close to a seam means the seam, so a careful cut never takes the plate with it
         let near = hits.iter().any(|r| r.x.abs() < 0.22 && matches!(r.aim.hit, Hit::Joint(_)));
         let (mut centre, mut flat) = (self.aim, self.fwd().cross(self.edge()));

@@ -40,6 +40,9 @@ export const EVENTS = {
   surge: () => ['surge', { size: 3, touch: .7, duck: .45 }],
   valve: () => ['valve', { touch: .8 }],
   breaker: () => ['breaker', { touch: .8 }],
+  glass: (e) => [['hit_glass_h', { touch: .7, gain: 1.1, size: 1, duck: .25 }], ['tink', { touch: .7, gain: .8, at: .05 }]],
+  // a cut going off polish rings
+  ring: () => ['hit_glass_l', { touch: 1, gain: .6, rate: 1.5, at: .015 }],
   door: () => ['door', { touch: .6, size: 1.5 }],
   latch: () => ['latch', { touch: .8 }],
   alarm: (e, S) => [S.near(e.pos, S.s.emberPos, 6) ? 'alarm_ember' : S.s.fires && S.s.fires.length ? 'alarm_fire' : 'alarm_heat', { suit: 1, gain: .4 + .6 * Math.min(1, e.m), duck: .35 }],

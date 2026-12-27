@@ -10,7 +10,7 @@ fn live(g: &Game, line: Line) -> Option<usize> { (0..g.joints.len()).find(|&k| {
 fn sum(g: &Game) -> u32 { g.score().iter().sum() }
 
 #[test] fn a_perfect_shift_is_worth_a_thousand() {
-    for s in 0..5 { let g = shift(s, 1.0, SHIPS[s].par * 0.5); assert_eq!(g.score(), [500, 250, 250], "{}", SHIPS[s].name); }
+    for s in 0..SHIPS.len() { let g = shift(s, 1.0, SHIPS[s].par * 0.5); assert_eq!(g.score(), [500, 250, 250], "{}", SHIPS[s].name); }
 }
 #[test] fn slower_scores_less_and_time_never_takes_salvage_points() {
     let at = |k: f32| shift(1, 1.0, SHIPS[1].par * k).score();
@@ -68,5 +68,23 @@ fn sum(g: &Game) -> u32 { g.score().iter().sum() }
     assert_eq!((g.save.ext.score[0], g.old_score), (1000, 1000));
     // saves from before scoring still load
     apply_ext(&mut h, "1,7,12000,1,3,7,0,2,5");
-    assert_eq!((h.save.ext.shifts, h.save.ext.score), (7, [0; 5]));
+    assert_eq!((h.save.ext.shifts, h.save.ext.score), (7, [0; SHIPS.len()]));
+}
+/// A save written by the five-ship game loads whole, is written back unchanged, and opens the sixth ship only if it was earned.
+#[test] fn five_ship_saves_carry_over() {
+    for (score, open) in [(OPENS[4] - 1, false), (OPENS[4], true)] {
+        let (a, b) = ("900,1,0,2,0,0,3,100,60,40,20,10", format!("1,7,12000,1,3,7,0,2,255,900,800,700,600,{score},31"));
+        let mut g = Game::new();
+        apply_save(&mut g, a); apply_ext(&mut g, &b);
+        assert_eq!(save_text(&g), a);
+        assert_eq!(g.unlocked(5), open, "with {score} on the liner");
+        assert!((0..5).all(|i| g.unlocked(i)));
+        if !open { assert_eq!(save_ext(&g), b); }
+        g.save.best[5] = 88; g.save.ext.score[5] = 777; g.save.ext.orders[5] = 5;
+        let (a2, b2) = (save_text(&g), save_ext(&g));
+        assert_eq!(a2.split(',').count(), 12, "the old game must still be able to read it");
+        let mut h = Game::new();
+        apply_save(&mut h, &a2); apply_ext(&mut h, &b2);
+        assert_eq!((h.save.best, h.save.ext), (g.save.best, g.save.ext));
+    }
 }
