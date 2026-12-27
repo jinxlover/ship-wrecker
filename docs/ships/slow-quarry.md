@@ -121,6 +121,17 @@ Second: Borrowed Mountain. Dropped: a small 2026 game-jam project on GitHub uses
 
 Settled on: **Slow Quarry**. Searched 2026-12-27: "Slow Quarry" with game, studio, ship, novel, Steam, itch.io, tabletop; GitHub repositories (none). Nothing of that exact name came up. Near names: The Quarry (horror game, 2022), Quarry (small itch.io game). This is what a few searches showed, not a clearance.
 
+## Triangles
+Millions a frame, averaged over a few frames at 1280 by 720, all passes counted. The limits in `DESIGN.md` (1.2, 1.8, 2.5, 3) are measured from the menu view. Winter Assembly is in brackets, from the same places.
+
+| View | Low | Medium | High | Ultra |
+|---|---|---|---|---|
+| Menu | 1.00 (1.09) | 1.32 (1.22) | 2.08 (1.83) | 2.04 |
+| Start of the shift | 1.41 (1.18) | 2.00 (1.39) | 2.37 (2.04) | 2.38 |
+| Whole ship from the side | 1.18 (1.32) | 1.64 (1.73) | 2.11 (2.12) | 2.11 |
+| Close to the load | 1.39 (1.34) | 1.97 (1.96) | 1.97 (1.97) | 2.08 |
+| Along the load from astern | 1.61 (1.71) | 2.40 (2.39) | 2.46 (2.58) | 2.49 |
+
 ## Shared lines touched
 (kept current as it is built)
 
