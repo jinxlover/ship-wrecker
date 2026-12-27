@@ -78,10 +78,39 @@ const T = {
   'Coolant pump|Coolant line': 'Carries heat from the ember to the spires. Run it before you cut a latch',
   'Davit|Lifeboat': 'Lifeboat gear. Must work with no power at all',
   'Chart organ|Music box|Silver case|Painting crate|Clock crate|Wine chest': 'Goods from the hold. Handle with care: the Vault pays for whole ones',
+  'Hood root|Hood hoop|Hood lip': 'Steel hoop, outside the hood so the spray never reaches it. The root is welded to the hull',
+  'Hood plate|Hood end|Hood corner|Hood belly|Hood cheek|Eave plate': 'Stops the acid that bounces off the work. Painted outside, eaten bare inside',
+  'Splash window': 'Lets the cab watch the spray. Etched cloudy near the edges',
+  'Eave beam|Brush seal': 'Edge of the hood. The brush drags along the hull being washed',
+  'Hood stay|Stay frame': 'Carries the weight of the hood lip back to the hull',
+  'Catch grille|Spent sump': 'Used acid collects on the grille and is pumped away from here',
+  'Acid gantry|Rinse gantry': 'Bent to follow a round hull. The front one sprays acid, the back one rinses',
+  'Acid pipe|Spray pipe': 'Lead-lined pipe from the acid tanks to the spray heads. Round pipe is acid, flat duct is rinse',
+  'Spent pipe': 'Takes used acid from the sump to the spent tank',
+  'Spray head': 'Tantalum nozzle. One of the few metals the acid leaves alone',
+  'Acid tank': 'Rubber-lined steel. Fresh acid, thick as syrup',
+  'Acid tank valve': 'Shuts one acid tank off from the pipe',
+  'Spent tank': 'Used acid with the paint and rust still in it',
+  'Spent valve': 'Shuts the spent tank. It is not on the same pipe as the acid tanks',
+  'Acid pump': 'Pushes acid from the tanks to the spray heads. Rubber inside',
+  'Rinse tank|Rinse duct|Rinse bar': 'Water with a thickener in it. Harmless',
+  'Pressing engine': 'Pushes the hood against the work, because the spray pushes it away',
+  'Drive engine': 'Moves the ship between jobs. Small, because the ship is never in a hurry',
+  'Show panel|Panel clip': 'Thin cover over the real skin, on the side customers see. Pulls off its clips',
+  'Outer door|Pump room door': 'Pressure door. Slides, so air on one side cannot slam it',
+  'Door frame': 'Stiffens the hull where the side plate is cut for a door',
+  'Work light': 'Lights the hull being washed',
+  'Radiator foot': 'Holds the radiator clear of the roof',
+  'Wash console': 'Controls. Gold contacts and rare earths, worth the Workshop',
+  'Sample case': 'Bare metal test plates, kept to show the next customer',
+  'Nozzle case|Hose reel': 'Spares for the hand lance',
+  'Strainer': 'Keeps paint flakes out of the pump',
+  'Paste drum': 'Thickener. Mixed with the acid so it sticks to the hull',
+  'Soda bin': 'Washing soda. Turns acid into salt',
 };
 const MAP = new Map(); for (const [k, v] of Object.entries(T)) for (const n of k.split('|')) MAP.set(n, v);
 export const about = n => MAP.get(n) || '';
 /** Small stencils on the skins: first the ones every yard hand knows, then the ones for this ship. */
 const ALL = ['NO STEP', 'LIFT HERE', 'INSPECT', 'JACK POINT', 'EARTH POINT', 'KEEP DRY', 'TEST FOR GAS', 'AL-LI 8 MM', 'FRAME 14'];
-const SHIP = [['CRANE SWINGS', 'MAX PUSH 90 KN', 'STAYS UNDER LOAD'], ['CABIN PRESSURE', 'CONFINED SPACE', 'VENT BEFORE CUTTING'], ['NO HOT WORK', 'PURGE WITH NITROGEN', 'MIXED FUEL'], ['LOCK OUT FIRST', 'COILS HOLD CHARGE', 'RING UNDER LOAD'], ['CONFINED SPACE', 'CORE STAYS HOT', 'STRINGER UNDER LOAD', 'NO HOT WORK']];
+const SHIP = [['CRANE SWINGS', 'MAX PUSH 90 KN', 'STAYS UNDER LOAD'], ['CABIN PRESSURE', 'CONFINED SPACE', 'VENT BEFORE CUTTING'], ['NO HOT WORK', 'PURGE WITH NITROGEN', 'MIXED FUEL'], ['LOCK OUT FIRST', 'COILS HOLD CHARGE', 'RING UNDER LOAD'], ['CONFINED SPACE', 'CORE STAYS HOT', 'STRINGER UNDER LOAD', 'NO HOT WORK'], ['ACID', 'GLOVES AND FACE SHIELD', 'FLUSH BEFORE OPENING']];
 export const stencils = which => [...ALL, ...(SHIP[which] || []), ...(SHIP[which] || [])];
