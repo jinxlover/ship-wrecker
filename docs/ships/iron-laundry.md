@@ -104,7 +104,6 @@ The research box this was written in could not open most of these pages. Where i
 - [WorkSafeNB, first line break](https://www.worksafenb.ca/media/1464/ha_first-line-break-1.pdf): drained, thought empty, was not. *Search extract.*
 - [HSE HSG253, safe isolation](https://www.hse.gov.uk/pubns/books/hsg253.htm): lay out pipework to minimise trapped inventory. *Search extract.*
 - [Sulphuric acid unloading guide](https://www.scribd.com/doc/111378126/Sulphuric-Acid-Unloading): tank cars are unloaded with air pressure, and air let through the line afterwards helps clear it. A weak source, used only for the practice. *Search extract.*
-- [ANSI on Z358.1 showers](https://blog.ansi.org/ansi/emergency-eyewash-safety-shower-requirements/) and OSHA 1910.151(c): a shower within ten seconds' walk of anyone handling corrosives. *Search extract.*
 - [CAMEO, sulphuric acid](https://cameochemicals.noaa.gov/chris/SAC.pdf): neutralise with lime, limestone or soda ash. *Search extract.*
 - [Pickling patent US2118802](https://patents.google.com/patent/US2118802): what pickling does and what spent liquor is. *Search extract.*
 - [Sulphuric acid](https://en.wikipedia.org/wiki/Sulfuric_acid): vapour pressure. *Search extract.*
@@ -118,6 +117,59 @@ What is not true to life, said plainly:
 - **Hydrogen is left out.** Acid eating steel gives off hydrogen, and a cutting torch near it is a known killer. In open space it is gone at once; in a room full of air it would not be. Explosions belong to other ships.
 - **Traps have drains on a real line.** The sources above say to open and flush them. This ship's have none, which is bad design, and bad design is what a yard meets.
 - **Blow-down is not this clean** without gravity.
+
+## Engineering
+
+Metres. x is across, y up, z along the ship with the bow at -z.
+
+**Structure, from the keel out**
+
+| Piece | Where | Held by |
+|---|---|---|
+| Dock keel (the anchor) | y -6.2, z -1 to 11, on the centre line | the yard clamps |
+| Keel posts, 4 | up past both sides of the slop drum | keel, and the lower corners of the yoke |
+| Yoke | eight-sided tube lying across the ship, x -6.6 to 6.6, 4.6 high, 4.4 deep, z 3.8 to 8.2. Five stations: end plate, bulkhead, ring, bulkhead, end plate | keel posts |
+| Arm roots, 2 | a thick plate on the front of the yoke behind each arm | yoke skin |
+| Knee braces, 4 | from the yoke's end plates to the outside of each arm | end plate, arm frame |
+| Arms, 2 | eight-sided, 3.1 wide, 4 high, centre x 4.7, z -13.4 to 3.5. Five stations each | root, knees |
+| Throat ties, 4 | mouth and half way, top and bottom, under tension | arm frames |
+| Thrust blocks, 2 | on the back of the yoke behind each arm | yoke skin |
+| Engines, 2, with bells | z 8.6 to 14 | thrust blocks |
+| Drum saddles, 4 | roof and belly of the yoke | yoke skin |
+| Acid drum, slop drum | crosswise, 9.2 long, 2.8 thick, y 4.2 and -4.2 | saddles |
+
+**Rooms**
+
+| Room | Air | Lining and contents | Way in |
+|---|---|---|---|
+| Pump room, port end of the yoke | 101 kPa | bare painted steel, blowers, air flasks | door from the cab |
+| Cab, middle of the yoke | 101 kPa | padded, console at the splash window, seats, bunk | door from the store |
+| Store, starboard end | none | racks: rubber coats, nozzles, soda bins | outer door in the end plate |
+| Port gallery, in the arm | none | acid-brick tint, scale hoppers, spray pumps, filters | doorway in the nose |
+| Starboard gallery | none | rinse tanks, hose reels, spare spray heads | doorway in the nose |
+
+**Acid plumbing**
+
+The acid drum has two levers on its front lip. Each feeds one run.
+
+- *Top run*, y 2.55: from the lever it snakes from side to side across the throat (five crossings, 3.2 m apart), comes back down the starboard side and drops past the window into the slop drum.
+- *Bottom run*, y -2.55: down past the port side of the window, the same snake under the plate, and back into the slop drum.
+- Nine or so lengths of pipe a run, a splash guard at every joint, hangers off the arm shoulders.
+- Seven traps a run, each a capped stub 0.7 long, each with a slot that points at something named in the table below.
+
+| Trap slot points at | Count |
+|---|---|
+| the splash window (cab air behind it) | 2 |
+| a throat tie's bracket | 2 |
+| a plate gauge (Vault, dear) | 3 |
+| a soda drum rack | 2 |
+| the drum above | 1 |
+| an arm's inner skin (cheap) | 2 |
+| open space | 2 |
+
+**In the throat:** three work plates, end to end, one rusty, one half done, one bright; six jaws holding their edges to the arms; three plate gauges that measured the finish.
+
+**Size:** about 260 parts and 420 seams.
 
 ## Order of work
 
