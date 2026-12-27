@@ -66,7 +66,7 @@ function setting(k, v) { cfg[k] = v; store.set(NAMES[k][0], v); if (k === 'gfx')
 const vols = () => snd.volumes({ master: cfg.vol, music: cfg.music, effects: cfg.effects, ambience: cfg.ambience, interface: cfg.interface });
 function sendText(k, f) { const b = new TextEncoder().encode(store.get(k, '')).slice(0, 256); new Uint8Array(X.memory.buffer, X.in_ptr(), 256).set(b); f(b.length) }
 function loadSave() { sendText('lw-save', X.load_save); sendText('lw-ext', X.load_ext) }
-const fit = () => document.documentElement.style.setProperty('--z', (Math.max(.6, Math.min(2.6, innerWidth / 1280, innerHeight / 720)) * [.55, .72, .88, 1.08][cfg.ui]).toFixed(3));
+const fit = () => { document.documentElement.dataset.ui = cfg.ui; document.documentElement.style.setProperty('--z', (Math.max(.6, Math.min(2.6, innerWidth / 1280, innerHeight / 720)) * [.55, .72, .88, 1.08][cfg.ui]).toFixed(3)) };
 function wire() {
   fit(); addEventListener('resize', fit);
   document.addEventListener('pointerlockchange', () => { if (document.pointerLockElement) { everLocked = true; noLock = false; if (paused) setPause(false) } else if (playing && S.phase === 1 && !noLock) setPause(true) }); document.addEventListener('pointerlockerror', lockFail);
@@ -87,4 +87,4 @@ const guess = gl => { const x = gl.getExtension('WEBGL_debug_renderer_info'), n 
     loadSave(); X.tick(0, 1); S = json(); while (S.open[sel + 1]) sel++; if (Q.has('ship')) sel = +Q.get('ship'); X.menu(sel); X.tick(0, 1); S = json(); await loadShip(); tell(); buildKeys(); buildSets(cfg, setting, PRESETS); wire(); toHangar(); PACK.data = 1; cover('', false); requestAnimationFrame(t => { last = t; frame(t) })
   } catch (e) { console.error(e); fail(e.message) } })();
 /** Handles for the browser tests and for taking pictures. */
-globalThis.SW = { get S() { return S }, get X() { return X }, get E() { return E }, get cam() { return cam }, get ship() { return ship }, get yard() { return yard }, get fx() { return fx }, get snd() { return snd }, cfg, setting, begin, swap, toHangar, hangar: () => hangar(S, info, sel), set hold(v) { hold = v }, get hold() { return hold }, go, fix(e, t) { fixed = e ? { eye: e, fwd: unit([t[0] - e[0], t[1] - e[1], t[2] - e[2]]) } : null }, get perf() { return { ...E.stats(), stepMs, frameMs: ms, dyn: E.dyn } }, hud(on) { show('hud', on) }, json };
+globalThis.SW = { get S() { return S }, get X() { return X }, get E() { return E }, get cam() { return cam }, get ship() { return ship }, get yard() { return yard }, get fx() { return fx }, get snd() { return snd }, get st() { return st }, cfg, setting, begin, swap, toHangar, hangar: () => hangar(S, info, sel), set hold(v) { hold = v }, get hold() { return hold }, go, fix(e, t) { fixed = e ? { eye: e, fwd: unit([t[0] - e[0], t[1] - e[1], t[2] - e[2]]) } : null }, get perf() { return { ...E.stats(), stepMs, frameMs: ms, dyn: E.dyn } }, hud(on) { show('hud', on) }, json };

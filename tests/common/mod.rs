@@ -59,7 +59,7 @@ pub fn make_safe(g: &mut Game) {
     let purge = |g: &mut Game| for i in roles(g, Role::Purge) { use_part(g, i); assert!(wait(g, 5.0, |g| g.purge <= 0.0), "purge never ended"); };
     purge(g);
     // shutting every valve can trap fuel between two of them: open the ones that are not on a tank, as the game says to, and purge again
-    if fuel_left(g) { for i in roles(g, Role::FuelValve) { if !on_a_tank(g, i) { use_part(g, i); } } purge(g); }
+    if fuel_left(g) && roles(g, Role::FuelValve).iter().any(|&i| !on_a_tank(g, i)) { for i in roles(g, Role::FuelValve) { if !on_a_tank(g, i) { use_part(g, i); } } purge(g); }
     for i in roles(g, Role::Breaker) { use_part(g, i); }
     for i in roles(g, Role::AirValve) { use_part(g, i); }
     assert!(wait(g, 12.0, |g| g.rooms.iter().all(|r| r.p < 0.02)), "rooms still hold air: {:?}", g.rooms);

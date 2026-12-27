@@ -155,7 +155,8 @@ impl Game {
                 }
                 n += 1;
             }
-            set.len() < 5 && set.iter().any(|&i| self.parts[i].load)
+            // what the yard clamps hold stays put
+            set.len() < 5 && !(set.len() > 1 && set.iter().any(|&i| self.parts[i].anchor)) && set.iter().any(|&i| self.parts[i].load)
         })
     }
     /// A valve that stands between a tank and its lines, open.
@@ -163,11 +164,19 @@ impl Game {
         let p = &self.parts[i];
         p.alive && p.role == Role::FuelValve && p.on && self.fed[i] && self.links(i, Line::Fuel).iter().any(|&(_, k)| self.parts[k].role == Role::Tank)
     }
+    /// Everything on the port's side of the tanks.
+    fn on_port(&self, port: usize) -> Vec<usize> {
+        let mut seen = vec![port];
+        let mut n = 0;
+        while n < seen.len() { for (_, k) in self.links(seen[n], Line::Fuel) { if self.parts[k].role != Role::Tank && !seen.contains(&k) { seen.push(k); } } n += 1; }
+        seen
+    }
+    /// A port that came away with full lines still on it can purge those.
+    fn port_reaches_fuel(&self, port: usize) -> bool { self.on_port(port).iter().any(|&i| { let p = &self.parts[i]; p.alive && p.role == Role::FuelLine && p.content > 0.05 }) }
     /// Fuel left after a purge: behind a shut valve, or no longer joined to the port at all.
     fn purged(&mut self, port: usize) {
         let left = |g: &Self, i: usize| { let p = &g.parts[i]; p.alive && p.role == Role::FuelLine && p.content > 0.05 && !g.loose(i) };
-        let (mut q, mut seen) = (vec![port], vec![port]);
-        while let Some(i) = q.pop() { for (_, k) in self.links(i, Line::Fuel) { if self.parts[k].role != Role::Tank && !seen.contains(&k) { seen.push(k); q.push(k); } } }
+        let seen = self.on_port(port);
         if !(0..self.parts.len()).any(|i| left(self, i)) { self.say("Lines purged. Safe to cut.", 3); }
         else if seen.iter().any(|&i| left(self, i)) { self.say("Purged as far as a shut valve. Fuel is trapped behind it. Open it, then purge again.", 2); }
         else { self.say("The fuel still left is cut off from the purge port. Cut that line from a distance and let it burn off.", 2); }
@@ -428,7 +437,7 @@ impl Game {
                 if p.rooms == [NOROOM; 2] { "Open the door".into() } else { name(far) }
             },
             Role::FuelValve => if p.on { format!("Close the {}", p.name.to_lowercase()) } else { format!("Open the {}", p.name.to_lowercase()) },
-            Role::Purge if !self.loose(i) && self.purge <= 0.0 && self.parts.iter().any(|q| q.alive && q.role == Role::FuelLine && q.content > 0.05) => "Purge the fuel lines".into(),
+            Role::Purge if (!self.loose(i) || self.port_reaches_fuel(i)) && self.purge <= 0.0 && self.parts.iter().any(|q| q.alive && q.role == Role::FuelLine && q.content > 0.05) => "Purge the fuel lines".into(),
             Role::Breaker => if p.on { "Open the breaker".into() } else { "Close the breaker".into() },
             Role::Feed => if p.on { "Shut the ember feed".into() } else { "Open the ember feed".into() },
             Role::Coolant if self.coolant <= 0.0 && !self.core_loose => "Run the coolant pump".into(),

@@ -122,7 +122,9 @@ Searched on 2026-12-27 with a general web search. A search that finds nothing do
 - `src/ships/mod.rs`: module, `PAR`, `SHIPS`, `LOADED`, `JOBS`, `build`.
 - `src/sim.rs`: `OPENS`, the sizes of `best`, `orders` and `score`, and three checks that assumed five ships.
 - `src/lib.rs`: the `lw-ext` save reads and writes three more numbers at the end (best salvage, work orders, score), only once this ship has been worked; `lw-save` is untouched. A menu view that starts at the bow for this ship.
-- `src/systems.rs`: four messages, listed under Messages. They change what other ships say only where a valve has no fuel behind it.
+- `src/systems.rs`: four messages, listed under Messages, and prompts that name the valve. Loaded parts of three or more pieces hit along their whole outer side; no other ship has one. A purge port that has come away offers a purge only for lines still on it. A freed loaded part sends the `spring` sound and sounds like its own material.
+- `web/src/ui.js`: "Tank valves open" (was "Fuel valves open"). On the last hold on a loaded part the brackets turn red and the display says so. Seen on every ship.
+- `web/style.css`, `main.js`: at interface size Big the ship list is a little tighter, so that six rows fit above the title.
 - `web/src/burdock.js`: new, this ship's own part models. `models.js` calls it for this ship only, and draws a plain ring round its core tube hole.
 - `web/src/main.js`, `models.js`, `parts.js`: accent colour, lining, stencils, part text.
 - `web/src/audio.js`: a cut latch sounds like a latch, and loaded steel that lets go has its own sound. Heard on every ship.
@@ -130,7 +132,7 @@ Searched on 2026-12-27 with a general web search. A search that finds nothing do
 - `tests/`, `examples/`, `tools/`: ship lists. The scripted routines leave a valve open if it is not on a tank. New file `tests/burdock.rs`.
 
 ## Numbers
-Scripted shifts, seeds 1 2 3 5 8 13 21 99: 177, 198, 247, 176, 201, 215, 240, 223 s. All eight delivered 100%; five were hit by loaded steel, because the script does not look where it stands. Fastest 176 s, so par is 352 s. With the first kit it takes 408 s. Worth 3,400 marks. It opens on a score of 700 on the Winter Assembly.
+Scripted shifts, seeds 1 2 3 5 8 13 21 99: 177, 198, 247, 176, 201, 215, 240, 223 s. All eight delivered 100%; five were hit by loaded steel, because the script does not look where it stands. Fastest 176 s, so par is 350 s, rounded to 5 s like the others. With the first kit it takes 408 s. Worth 3,400 marks. It opens on a score of 700 on the Winter Assembly.
 
 ## Review log
 ### Review 1: idea, job, corporation, hazards (paper)
@@ -209,3 +211,19 @@ Eighteen points. Changed:
 - The cab side windows left a slot. The rock shield and splint were bare slabs. Short numbers were cut through by stencil gaps.
 
 Checked and not a fault: the drill console faces the driller.
+
+### Review 6: damage elsewhere
+Nine points, from a reviewer who compared the game before and after this ship, and broke the code to see which tests noticed. Changed:
+- At interface size Big the title covered the sixth ship in the list, so it could not be clicked. The list is tighter there and this ship's text is shorter. The browser test now tries every row at all four sizes.
+- On Tin Orchard and Winter Assembly a purge port that came away with full lines on it could no longer purge them. It can again.
+- "Last hold on a loaded part" showed up for parts the yard still held, on Tin Orchard too. Fixed.
+- The scripted routine purged twice on every ship, which hid faults in the purge. Now only where a valve is not on a tank.
+- Fifteen ways to break the ship went unnoticed by its tests. Ten new tests. I redid fourteen of those breaks by hand and each now turns a test red; the rest (pay, worth, work order counts, struts) have a test but were not redone.
+- The browser job for a ship passed even if the shift never started, and could not see this ship's own models, warning or sounds. It checks them now.
+- The thrust struts are steel and sounded like painted sheet. Par is rounded like the others. The timing example never timed any ship but the first.
+
+Limits that stay:
+- Opening the game as it was before this ship and then coming back loses this ship's best, orders and score. Everything else survives.
+- The save keeps the sixth ship by place, not by name. If another ship is merged as number six, it takes over these numbers. Whoever merges more ships should give each its own key, and the ship list will need a new layout at size Big.
+- With every seam cut at once, a step takes over 4 ms here and on Winter Assembly. Winter Assembly was over before this ship came.
+- `T.pos` in `tools/scenes.js` reads a part's rotation, not its place. Older than this ship and left alone; this ship's check does not use it.

@@ -270,7 +270,7 @@ pub fn build(mut b: Builder) -> Ship {
     // ---- stern ----
     let ring = b.ring(Station(4.95, 0.98, 0.98, 0.0), &o, 0.0, steel);
     for a in [50.0f32, 130.0, 230.0, 310.0] {
-        let s = b.beam("Thrust strut", Style::Truss, Bay::Press, Mat::Paint, slate, at(a, 1.62, 3.2), at(a, 0.98, 4.8), 0.1, 0.1);
+        let s = b.beam("Thrust strut", Style::Truss, Bay::Press, Mat::Steel, slate, at(a, 1.62, 3.2), at(a, 0.98, 4.8), 0.1, 0.1);
         // drawn up hard so the engine cannot shake loose
         b.parts[s].load = true;
         b.join_as(s, after, at(a, 2.3, 3.5), Kind::Weld, Line::None);
