@@ -16,6 +16,13 @@ pub struct Tie {
 }
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum Pack { Tight, Off, Open }
+/// A rope that has just parted, on its way to rest: its straight line in the part's own frame and which ends still hold.
+#[derive(Clone, Copy)]
+pub struct Whip { pub part: usize, a: V3, b: V3, fa: bool, fb: bool, rad: f32, t: f32 }
+/// Eight loads for the load board's needles, four to a number.
+pub fn board(t: &[Tie]) -> [f32; 4] { let f = |k: usize| t.iter().skip(k).take(4).enumerate().fold(0.0, |s, (i, t)| s + if t.on { t.load } else { 0.0 } * 16f32.powi(i as i32)); [f(0), f(4), 0.0, 0.0] }
+/// Lengths a slack rope is made of.
+const CURL: usize = 12;
 #[derive(Clone, Debug)]
 pub struct Rig {
     pub name: &'static str, pub ties: Vec<Tie>,
@@ -215,6 +222,7 @@ impl Game {
 
     /// Runs once a step, after the tools, so a whole shot is judged at once.
     pub fn packs(&mut self) {
+        self.whip();
         for r in 0..self.rigs.len() {
             self.tilt(r);
             if self.rigs[r].state != Pack::Tight { continue; }
@@ -252,31 +260,53 @@ impl Game {
             self.vel += away * 4.0;
             self.say(if t.path.len() == 3 { "The stay swept you as it snapped straight. Stand outside the wire." } else { "The rod shot out along its line and hit you. Stand off to one side." }, 2);
         }
-        if t.path.len() == 3 { for &p in &t.parts { self.slacken(p); } }
+        if t.path.len() == 3 {
+            for &p in &t.parts { self.slacken(p); }
+            // the board in the tail house drops that needle
+            if let Some(k) = self.parts.iter().position(|p| p.name == "Load board" && p.alive) { self.parts[k].param = board(&self.rigs[r].ties); self.dirty.push(k); self.changed += 1; }
+        }
     }
-    /// Turn a taut rope into a slack one, still fast wherever a seam holds it.
+    /// Turn a taut rope into a slack one, still fast wherever a seam holds it. It whips, then settles within a second.
     fn slacken(&mut self, p: usize) {
-        if !self.parts[p].alive { return; }
-        let q = &self.parts[p];
-        let (c, z) = (q.prims[0], q.prims[0].rot.rot(Z));
-        let (len, rad) = (c.half.z * 2.0, c.half.x);
+        if !self.parts[p].alive || self.parts[p].prims.len() > 1 { return; }
+        let c = self.parts[p].prims[0];
+        let z = c.rot.rot(Z);
         let (a, b) = (c.pos - z * c.half.z, c.pos + z * c.half.z);
         let fast = |e: V3| self.joints.iter().any(|j| j.alive && j.on.iter().any(|o| o.0 == p && (o.1 - e).len() < 1.0));
-        let (fa, fb) = (fast(a), fast(b));
+        let w = Whip { part: p, a, b, fa: fast(a), fb: fast(b), rad: c.half.x, t: 0.0 };
+        let w = self.curl(w);
+        self.whips.push(w);
+    }
+    /// Carry on every rope that is still whipping.
+    fn whip(&mut self) {
+        for w in std::mem::take(&mut self.whips) {
+            if !self.parts[w.part].alive || self.parts[w.part].prims.len() != CURL { continue; }
+            let t = w.t + DT;
+            // a new shape every sixth step is enough to see it swing
+            let w = Whip { t, ..w };
+            let w = if (t / (6.0 * DT)).floor() > ((t - DT) / (6.0 * DT)).floor() { self.curl(w) } else { w };
+            if t < 1.0 { self.whips.push(w); }
+        }
+    }
+    fn curl(&mut self, w: Whip) -> Whip {
+        let (p, a, b, rad) = (w.part, w.a, w.b, w.rad);
+        let (len, z) = ((b - a).len(), (b - a).norm());
+        // springs past its rest and back
+        let k = if w.t > 0.95 { 1.0 } else { 1.0 - 0.7 * (-w.t * 3.5).exp() * (w.t * 9.0).cos() };
         let side = if z.y.abs() > 0.9 { X } else { Y }.off(z).norm();
-        let (n, turn) = (12, if p % 2 == 0 { 1.0f32 } else { -1.0 });
+        let (n, turn) = (CURL, if p % 2 == 0 { k } else { -k });
         let mut pts = vec![];
-        if fa && fb {
+        if w.fa && w.fb {
             // both ends hold: it bows out
-            for k in 0..=n { let u = k as f32 / n as f32; let w = (u * std::f32::consts::PI).sin(); pts.push(a.lerp(b, u) + side * (w * len * 0.09 * turn) + z.cross(side) * ((u * std::f32::consts::TAU).sin() * len * 0.03)); }
+            for i in 0..=n { let u = i as f32 / n as f32; let h = (u * std::f32::consts::PI).sin(); pts.push(a.lerp(b, u) + side * (h * len * 0.09 * turn) + z.cross(side) * ((u * std::f32::consts::TAU).sin() * len * 0.03 * k)); }
         } else {
             // one end holds: it trails off in a lazy curl
-            let (from, dir) = if fb { (b, -z) } else { (a, z) };
+            let (from, dir) = if w.fb { (b, -z) } else { (a, z) };
             let (mut at, mut ang) = (from, 0.0f32);
             pts.push(at);
-            for k in 0..n {
-                ang += turn * (0.06 + 0.34 * (k as f32 / n as f32).powi(2)) * 1.25;
-                at += (dir * ang.cos() + side * ang.sin() + z.cross(side) * (0.25 * (k as f32 * 0.8).sin())).norm() * (len / n as f32);
+            for i in 0..n {
+                ang += turn * (0.06 + 0.34 * (i as f32 / n as f32).powi(2)) * 1.25;
+                at += (dir * ang.cos() + side * ang.sin() + z.cross(side) * (0.25 * k * (i as f32 * 0.8).sin())).norm() * (len / n as f32);
                 pts.push(at);
             }
         }
@@ -290,10 +320,11 @@ impl Game {
         for j in &mut self.joints { for o in &mut j.on { if o.0 == p { o.1 -= mid; } } }
         for t in &mut self.tethers { for e in [&mut t.a, &mut t.b] { if let End::Part(i, l) = e { if *i == p { *l -= mid; } } } }
         if let Some((i, l, _)) = &mut self.grab { if *i == p { *l -= mid; } }
-        let b = self.parts[p].body;
-        if !self.bodies[b].fixed { self.bodies[b].radius = self.bodies[b].radius.max(self.parts[p].radius + self.parts[p].pos.len()); }
+        let bd = self.parts[p].body;
+        if !self.bodies[bd].fixed { self.bodies[bd].radius = self.bodies[bd].radius.max(self.parts[p].radius + self.parts[p].pos.len()); }
         self.dirty.push(p);
         self.changed += 1;
+        Whip { a: a - mid, b: b - mid, ..w }
     }
     /// The lean went past the limit, or a member under load came away.
     fn open_pack(&mut self, r: usize) {
@@ -312,7 +343,8 @@ impl Game {
         for (k, j) in self.joints.iter_mut().enumerate() {
             if j.alive && (g.ties.iter().any(|t| t.on && t.seams.contains(&k)) || g.stones.contains(&j.a) || g.stones.contains(&j.b)) { j.alive = false; j.hot = 1.0; hot.push(k); }
         }
-        for &i in &g.stones { if self.parts[i].alive { let l = self.parts[i].value * 0.5; self.parts[i].value -= l; self.lost += l; } }
+        for &i in &g.stones { if self.parts[i].alive { let l = self.parts[i].value * 0.5; self.parts[i].value -= l; self.lost += l; self.parts[i].param[0] = 1.0; self.dirty.push(i); } }
+        self.changed += 1;
         self.nets();
         self.rebuild(0, at);
         for (n, &i) in g.stones.iter().enumerate() {

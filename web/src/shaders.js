@@ -124,10 +124,20 @@ void main(){
  else if(m==${M.WOOD}){vec4 s=S(1.,u,.8,.6);al=vT*mix(.5,1.4,s.r);ro=mix(.4,.7,s.g);float k=smoothstep(.03,0.,e);al=mix(al,vT*1.7,k*.5);}
  else if(m==${M.SOIL}||m==${M.ROCK}){vec4 s=S(2.,u,m==${M.ROCK}?.16:.9,1.8),s2=S(2.,u,1.3,1.);al=vT*mix(.35,1.5,s.r)*mix(.6,1.3,s2.r);ro=.93;}
  else if(m==${M.STONE}){ // sawn stone: grain, faint bedding, arcs left by the saw, pale chipped edges
-  vec4 s=S(2.,u,1.1,.55);float g=fbm(vL*3.1+seed*9.,4),f=fbm(vL*26.+seed*5.,3),bed=.5+.5*sin((vL.y*.8+vL.x*.45+g*1.3)*9.+seed*20.);al=vT*mix(.72,1.18,g)*mix(.80,1.16,f)*mix(.93,1.04,bed);
+  vec4 s=S(2.,u,1.1,.55);float g=fbm(vL*3.1+seed*9.,4),f=fbm(vL*26.+seed*5.,3),bed=.5+.5*sin((vL.y*.8+vL.x*.45+g*1.3)*9.+seed*20.);al=vT*mix(.62,1.26,g)*mix(.84,1.12,f)*mix(.88,1.06,bed);
+  // big cloudy patches, a warmer rind on the quarry side, and thin veins that run right through the block
+  vec3 vp=vL+seed*13.;float cl=fbm(vp*.62,3);al*=mix(vec3(.72,.70,.70),vec3(1.22,1.18,1.10),smoothstep(.3,.7,cl));float rind=smoothstep(.50,.72,fbm(vp*.9+7.,3));al=mix(al,al*vec3(1.05,.72,.46),rind*.55);
+  float v1=abs(fbm(vp*vec3(.7,1.5,.8)+3.,5)-.5),v2=abs(fbm(vp*vec3(1.6,.9,1.3)+31.,5)-.5);al=mix(al,vec3(.60,.57,.50),smoothstep(.008,.001,v1)*.42*smoothstep(.40,.62,cl));al=mix(al,al*.34,smoothstep(.006,.001,v2)*.5);
   vec2 q=floor(vU*170.);float h=h2(q+floor(seed*90.)),near=smoothstep(9.,3.,dist);al*=1.+near*(step(.90,h)*.45-step(h,.12)*.42);
   float saw=sin(length(vU+vec2(1.7,-2.4)+seed)*150.+g*3.);al*=1.+.035*saw*near;bump.x+=saw*.05*near;
-  float chip=smoothstep(.05,.0,e+(nz-.5)*.05);al=mix(al,vT*1.35+.03,chip*.55);float dirt=smoothstep(.55,.95,nz+.2*(1.-bao))*.5;al=mix(al,vec3(.075,.06,.045),dirt*.55);ro=mix(.72,.94,s.g);cav=mix(1.,.8,chip*nz);}
+  bool cracked=wear>.88;float ch=fbm(vL*7.+seed*3.,4);
+  // drill marks: half-round grooves running in from one long edge, where the block was split off the face
+  if(wear>.53&&wear<.57&&vE.x<.5&&vE.y<40.){float k=floor(vE.z/.21),c=fract(vE.z/.21)*.21-.105+(h2(vec2(k,seed*50.))-.5)*.05,l=.13+.24*h2(vec2(k+9.,seed*50.)),r=.021,in_=smoothstep(l,l-.03,vE.x)*step(.22,h2(vec2(k+21.,seed*50.)))*smoothstep(r,r*.85,abs(c));al*=1.-in_*(.42+.25*c/r);cav*=1.-.45*in_;bump.y+=in_*c/r*.9;}
+  // knocked and broken edges, wide in places and fresh inside
+  float cw=(cracked?.16:.075)*smoothstep(.42,.72,ch)+.012,chip=smoothstep(cw,cw*.8,e);vec3 fresh=vT*mix(.95,1.55,chip>.01||cracked?fbm(vL*38.,2):.5)+.02;al=mix(al,fresh,chip*.8);al*=1.-.45*smoothstep(cw*1.25,cw,e)*(1.-chip);if(chip>.01&&dist<14.)bump.xy+=(vec2(fbm(vL*30.+5.,2),fbm(vL*30.+17.,2))-.5)*1.6*chip;
+  if(cracked){float a=abs(fbm(vL*1.25+seed*5.,5)-.5),b=abs(fbm(vL*2.3+seed*3.+9.,5)-.5);float w=max(smoothstep(.016,.005,a),.75*smoothstep(.010,.003,b));al=mix(al,fresh,.5*smoothstep(.045,.016,a)*(1.-w));al*=1.-.93*w;cav*=1.-.7*w;}
+  // strap rust and yard dirt
+  float stain=smoothstep(.62,.9,texture(texA,vec3(vU*.3+seed*1.7,3.)).r);al=mix(al,al*vec3(.60,.42,.28),stain*.6);float dirt=smoothstep(.55,.95,nz+.2*(1.-bao))*.5;al=mix(al,vec3(.075,.06,.045),dirt*.55);ro=mix(.72,.94,s.g);cav*=mix(1.,.85,chip*nz);}
  else if(m==${M.CUT}){ // a torch-cut edge: skin, foam and liner in layers, all crusted with slag
   vec4 s=S(6.,vU,2.2,1.6);float w=min(vE.x+vE.y,vE.z+vE.w);bool x=vE.x+vE.y<vE.z+vE.w;float d=x?min(vE.x,vE.y):min(vE.z,vE.w);float skin=smoothstep(.026,.02,d);vec3 core=mix(vec3(.16,.13,.09),vec3(.30,.25,.16),s.r);float comb=.5+.5*sin((x?vU.y:vU.x)*240.);core*=.55+.6*comb;bool thick=w>.07;al=thick?mix(core,vec3(.30,.27,.25)*(.5+s.r),skin):vec3(.30,.27,.25)*(.4+s.r);me=thick?skin*.8:.8;ro=mix(.75,.35,skin*s.a);cav=mix(.5,1.,s.a);}
  else if(m==${M.SEAM}){ // the weld itself. The bead opens from one side to the other as it is cut

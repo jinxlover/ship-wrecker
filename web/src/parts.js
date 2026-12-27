@@ -97,6 +97,7 @@ const T = {
   'Trim tank': 'Small tank at the tail. Shifting fuel keeps the pull through the middle of the load',
   'Trim line': 'Fuel line from tail to tug. It runs through every pack',
   'Purge pump': 'Blows the lines out with nitrogen. Nothing burns in nitrogen',
+  'Winch wire': 'Led aft from the winch to pull a pack along its rail',
   'House leg': 'Holds the hut off the tail ring. Squeezed bent when the stays were pulled tight',
   'House front|House back': 'The hut the riggers rode in, to watch the load',
   'Load window|Cabin window': 'Fused silica in three layers. The outer one takes the grit',

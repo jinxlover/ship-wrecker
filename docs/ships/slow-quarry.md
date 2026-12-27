@@ -128,7 +128,8 @@ Settled on: **Slow Quarry**. Searched 2026-12-27: "Slow Quarry" with game, studi
 |---|---|
 | `src/lib.rs` | `pub mod rig`; `apply_ext` reads three more numbers at the end (sixth ship's orders, score, best) and opens a sixth ship; a save that already has the score on Winter Assembly opens it at once; `save_ext` writes the three only when they are not zero; `state()` lists six ships and adds `"rig"` when a pack is on the blade's line. The 12-number save is unchanged |
 | `src/ships/mod.rs` | `pub mod quarry`; two names at the end of `LOADED`; styles 40 to 44; `Mat::Stone`; sixth entry in `PAR`, `SHIPS`, `JOBS`; `rigs` on `Ship` and `Builder`; `5 =>` in `build` |
-| `src/sim.rs` | How long a slow piece waits before it counts as caught; the shot uses the line last shown while a pack is loaded; `Clone` on the game's own types, for tests; fifth entry in `OPENS`; arrays of six for best, orders and score; `rigs` and `let_go`; the ship number checks; `press_tether` may join two pieces of a loaded pack; `press_release` asks twice |
+| `web/src/audio.js` | Two ropes at once are not merged; the random creak gives way to a rope or a load groan |
+| `src/sim.rs` | `whips` beside `rigs`; how long a slow piece waits before it counts as caught; the shot uses the line last shown while a pack is loaded; `Clone` on the game's own types, for tests; fifth entry in `OPENS`; arrays of six for best, orders and score; `rigs` and `let_go`; the ship number checks; `press_tether` may join two pieces of a loaded pack; `press_release` asks twice |
 | `src/systems.rs` | `ignite` made public; `self.packs()` at the end of the step |
 | `src/rig.rs`, `src/ships/quarry.rs`, `web/src/quarry.js`, `tests/quarry.rs` | New files |
 | `web/src/models.js` | Five style names at the end of `S`; `M.STONE` at the end of the materials; one line that adds `quarry.js`; one line in `lining` |
@@ -216,3 +217,25 @@ Held up under attack: ignoring the rule (578 points against 975 to 1000, and no 
 | 12 | Forty seams on the stays | **Not changed.** The middle socket need not be cut once a stay is slack: the two lengths go home as one |
 
 Held up: every seam can be reached, the breaker, seams for each part, skipping the safety work (590 to 677 points).
+
+### Review 5 of 7: pictures and sound
+| # | Fault found | What was done |
+|---|---|---|
+| 1 | A rope about to be cut had a line through its number on the dial: a 9 read as 0 | The number is boxed, nothing crosses it |
+| 2 | Stone looked like foam, felt and padding | Cloudy colour, a warmer rind, thin veins, broken edges with fresh stone inside, strap rust and yard dirt, all through the block so a cut face matches |
+| 3 | Drill marks looked like black stickers | Shaded half-round grooves that run in from the edge, uneven in length and spacing, some missing |
+| 4 | A parted stay turned into another object in one step | It keeps its screw, bands and tags. It whips past its rest and settles within a second |
+| 5 | "Cracked" stones looked new | Dark cracks run all through them and their edges are knocked off |
+| 6 | The ship's name sat behind the tanks | The name is on the tug's shoulders, the number on the tail house |
+| 7 | The dial came up over any part of a pack | Only when a rope is under the cross-hair or on the line, or a guy is being rigged. It is a quarter smaller until a cut is lined up |
+| 8 | Clamps covered load tags | Tags moved between the clamps |
+| 9 | The rod crack was buried by the weld cut: 6% of its energy above 1 kHz, likeness 0.73 | It rings at 1.7 to 5 kHz: 92% above 1 kHz, likeness 0.36, and it comes 55 ms in |
+| 10 | The load groan was like the creaks around it (0.77 to 0.79) | Stone dragging in jerks over a deep tone. Likeness to the creak and groan 0.73 and 0.74, still a relative. The random creak is held back when it plays |
+| 11 | Two rods cut together sounded like one, and an opening pack played its ropes twice | Every rope is counted. The pack sound holds stone only |
+| 12 | The kerb load opened as loud as the drums | Size, loudness, pitch and dip follow the pack |
+| 13 | The load board read zero and the bench was bare | Each needle stands at its stay's load and drops when that stay parts. The bench has a vice, a coil of wire and shackles |
+| 14 | Stone numbers faced every way | They stand upright on the ship |
+| 15 | The winch led nowhere | A wire runs aft from it |
+
+Held up: flicker (two pairs of views), Low quality, the limit warning without colour, the silhouette, no floating parts, stay snap apart from rod snap.
+

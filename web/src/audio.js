@@ -49,9 +49,9 @@ export const EVENTS = {
   buy: () => ['buy', { ui: 1 }], pay: () => ['pay', { ui: 1, duck: .15 }], order: () => ['order', { ui: 1, duck: .45 }], done: () => ['done', { ui: 1 }],
   click: () => ['click', { ui: 1 }], deny: () => ['deny', { ui: 1 }],
   // ropes and packs under load: m is tonnes on the rope, k is 1 for a long stay and 0 for a rod
-  twang: (e, S) => { const n = S.snap(); return n > 2 ? [] : [e.k ? 'stay_snap' : 'rod_snap', { touch: .9, size: e.k ? 6 : 2.5, gain: (.55 + e.m / 22) * [1, .7, .5][n], rate: 1.12 - e.m / 60, at: .015 + .05 * n, duck: n ? 0 : .35 }]; },
+  twang: (e, S) => { const n = S.snap(); return n > 2 ? [] : [e.k ? 'stay_snap' : 'rod_snap', { touch: .9, size: e.k ? 6 : 2.5, gain: (.55 + e.m / 22) * [1, .7, .5][n], rate: 1.12 - e.m / 60, at: .055 + .06 * n, duck: n ? 0 : .35 }]; },
   strain: (e) => ['load_groan', { touch: .7, size: 5, gain: .35 + .65 * Math.min(1, e.m), at: .25, rate: 1.1 - .2 * e.m }],
-  packopen: (e) => ['pack_open', { touch: .8, size: 7, gain: .6 + .4 * e.m, duck: .7 }],
+  packopen: (e) => ['pack_open', { touch: .8, size: 2 + 5 * e.m, gain: .3 + .7 * e.m, rate: 1.45 - .45 * e.m, duck: .3 + .4 * e.m }],
   win: () => ['win', { ui: 1, duck: .9, hold: 6 }], fail: () => ['fail', { ui: 1, duck: .9, hold: 6 }],
 };
 const UI = { click: 'click', hover: 'hover', deny: 'deny', buy: 'buy', open: 'ui_open', close: 'ui_close', pay: 'pay', order: 'order' };
@@ -269,8 +269,9 @@ export class Sound {
     const make = EVENTS[name]; if (!make) return;
     const t = this.ctx.currentTime, e = { m: num(m, 1), k: num(k) | 0, pos: vec(pos) ? pos : null }; e.d = e.pos ? dist(e.pos, this.eye) : 0;
     // the same thing twice within a few milliseconds is one thing
-    const near = this.recent[name]; if (name !== 'cut' && near && t - near.t < .035 && (!e.pos || !near.pos || dist(e.pos, near.pos) < 2.5)) return;
+    const near = this.recent[name]; if (name !== 'cut' && name !== 'twang' && near && t - near.t < .035 && (!e.pos || !near.pos || dist(e.pos, near.pos) < 2.5)) return;
     this.recent[name] = { t, pos: e.pos };
+    if (name === 'strain' || name === 'twang') this.timers = this.timers.filter(q => q.bank !== 'creak' && q.bank !== 'groan');
     let list = make(e, this); if (typeof list[0] === 'string') list = [list];
     if (e.pos && /^(shot|cut|slice|grab)$/.test(name) && name !== 'shot') this.workAt = e.pos;
     for (const [bank, o] of list) {

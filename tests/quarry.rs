@@ -525,3 +525,39 @@ fn leave(g: &mut Game, r: usize, m: u32) { for i in 0..g.rigs[r].ties.len() { if
     assert!(!hit.is_empty(), "safe inside the wire");
     println!("hit by {hit:?}");
 }
+
+// ---- review 5: what you see is what happened ----
+/// A parted stay swings, settles within a second, and its load board needle drops while the others stay.
+#[test] fn a_parted_stay_whips_then_settles() {
+    let mut g = quarry(4);
+    let (r, _) = rig(&g, "spine");
+    let t = g.rigs[r].ties[2].clone();
+    let k = g.parts.iter().position(|p| p.name == "Load board").unwrap();
+    let was = g.parts[k].param;
+    g.eye = v(0.0, 60.0, 0.0);
+    g.cut_joint(t.seams[4]); g.step();
+    let z = t.parts[2];
+    let shape = |g: &Game| g.parts[z].prims.iter().map(|q| g.world(z, q.pos)).collect::<Vec<_>>();
+    let a = shape(&g);
+    assert_eq!(a.len(), 12);
+    for _ in 0..15 { g.step(); }
+    let b = shape(&g);
+    assert!((a[0] - b[0]).len().max((a[11] - b[11]).len()) > 0.3, "it did not move");
+    for _ in 0..60 { g.step(); }
+    let c = shape(&g);
+    for _ in 0..60 { g.step(); }
+    assert!(shape(&g).iter().zip(&c).all(|(p, q)| (*p - *q).len() < 1e-3), "still moving");
+    assert!(g.whips.is_empty());
+    assert_eq!(was[0] - g.parts[k].param[0], t.load * 256.0);
+    assert_eq!(was[1], g.parts[k].param[1]);
+}
+/// A pack that opens leaves its stones marked as cracked, for the eye as well as for the pay.
+#[test] fn stones_from_an_open_pack_look_cracked() {
+    let mut g = quarry(4);
+    let r = rig(&g, "drums").0;
+    g.eye = v(0.0, 60.0, 0.0);
+    for i in 0..2 { let k = g.rigs[r].ties[i].seams[0]; g.joints[k].alive = false; }
+    g.step();
+    assert_eq!(g.rigs[r].state, Pack::Open);
+    assert!(g.parts.iter().enumerate().filter(|(_, p)| p.style == Style::Stone).all(|(i, p)| (p.param[0] > 0.0) == g.rigs[r].stones.contains(&i)));
+}

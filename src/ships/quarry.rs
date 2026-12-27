@@ -1,6 +1,6 @@
 //! Slow Quarry, a stone hauler: a tug pulling a wire kite with packs of cut stone strung down its spine.
 use super::*;
-use crate::rig::{Pack, Rig, Tie};
+use crate::rig::{board, Pack, Rig, Tie};
 
 /// Outward direction at an angle in degrees, clockwise from the top.
 fn dir(deg: f32) -> V3 { let a = deg.to_radians(); v(a.sin(), a.cos(), 0.0) }
@@ -225,9 +225,10 @@ pub fn build(mut b: Builder) -> Ship {
         let p = |name, tint, label| Some(Skin { label, ..skin(name, tint).unwrap() });
         match (s, i) {
             (0, 7) | (0, 0) | (0, 6) => glazed("Cabin window"),
-            (1, 1) | (1, 5) => p("Side plate", bottle, "SLOW QUARRY"),
-            (2, 1) | (2, 5) => p("Side plate", chalk, "SQ-12"),
-            (2, 7) => p("Roof plate", bottle, "NO STEP"),
+            (1, 1) | (1, 5) => skin("Side plate", bottle),
+            (2, 1) | (2, 5) => skin("Side plate", chalk),
+            (1, 0) | (1, 6) => p("Shoulder plate", bottle, "SLOW QUARRY"),
+            (2, 7) => skin("Roof plate", bottle),
             (_, 7) => skin("Roof plate", chalk),
             (_, 3) => skin("Belly plate", ink),
             (_, 2) | (_, 4) => skin("Bilge plate", slate),
@@ -335,7 +336,7 @@ pub fn build(mut b: Builder) -> Ship {
             3 => skin("Belly plate", ink),
             7 => skin("Roof plate", chalk),
             2 | 4 => skin("Bilge plate", slate),
-            _ => skin("Shoulder plate", chalk),
+            _ => p("Shoulder plate", chalk, "SQ-12"),
         }
     })[0].clone();
     let win = b.part("Load window", Style::Glass, Bay::Vault, Mat::Glass, c(0xbfd9e6), vec![Prim::new(Form::Plate([-0.95, 0.95, -0.95, 0.95]), v(0.95, 0.045, 0.7))], v(0.0, 0.35, 16.27), Q::axes(X, -Z, Y));
@@ -470,6 +471,11 @@ pub fn build(mut b: Builder) -> Ship {
     let bm = b.bx("Bow fender", Style::Fender, Bay::Press, Mat::Rubber, ink, v(0.0, -0.45, -18.72), v(0.95, 0.24, 0.2));
     b.join(bm, bow, v(0.6, -0.1, -18.6)); b.join(bm, bow, v(-0.6, -0.1, -18.6));
 
+    let ww = b.run("Winch wire", Role::Plain, &[v(0.3, 2.72, -14.35), v(0.25, 2.5, -13.4), v(0.05, 2.14, -11.4), v(0.0, 1.98, -10.0)], 0.055, steel);
+    b.parts[ww].bay = Bay::Workshop;
+    b.join_as(ww, wn, v(0.5, 3.0, -14.2), Kind::Plug, Line::None);
+    b.join_as(ww, sk[2][7].unwrap(), v(0.3, 2.1, -10.4), Kind::Bracket, Line::None);
+
     // ---- lights ----
     let (warm, cold) = (v(1.0, 0.74, 0.45) * 4.0, v(0.65, 0.85, 1.0) * 3.6);
     let l = |b: &Builder, r: u8| (b.rooms[r as usize].lo, b.rooms[r as usize].hi);
@@ -481,6 +487,7 @@ pub fn build(mut b: Builder) -> Ship {
     b.lamp(hb, v(0.0, 1.25, 19.6), v(0.0, -0.8, -0.6), cold, lo, hi);
     // stone sells for less than its size: the ship is worth more than the load
     for p in b.parts.iter_mut().filter(|p| p.style == Style::Stone) { p.value *= 0.6; }
+    b.parts[pl].param = board(&stays.rig.ties);
     b.rigs = vec![kerbs.rig, stays.rig, slabs.rig, drums.rig];
     b.finish(5, v(6.5, 5.0, 29.0))
 }

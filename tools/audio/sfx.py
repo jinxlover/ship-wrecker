@@ -584,15 +584,22 @@ def hit_stone(r, v, lv):
     y += [.1, .2, .4][lv] * unit(hp(crackle(n, r, [60, 140, 260][lv], t=.0005), 1500) * decay(n, [.12, .3, .7][lv], .01))
     return sat(unit(y), 1.7)
 def rod_snap(r, v):
-    """A tight steel rod lets go: a crack, a short bright shout along its length, nuts skittering."""
-    n = N(1.7)
+    """A tight steel rod lets go: a crack, a bright ringing shout along its length, nuts skittering."""
+    n = N(1.9)
+    t = tt(n)
     f = r.uniform(280, 340) * np.array([1, 2, 3.01, 4.03, 5.06, 6.1, 7.15]) * r.uniform(.995, 1.005, 7)
     y = strike(r, n, f, [1, .8, .9, .5, .5, .3, .3], damp(f, .55, 2400), .0004, 2, .05, .6, (1500, 10000))
     y += .9 * unit(resonate(pulse(n, .006, .002), [64, 118], [1, .6], [.22, .15]))
     x = np.zeros(n)
     for q in r.uniform(.12, .8, 6): x += pulse(n, .0004, q, r.uniform(.1, .5) * np.exp(-q * 2))
     ff, aa = plate(r, .1, .08, .012, 24)
-    return sat(unit(y + .3 * unit(resonate(x, ff, aa, damp(ff, .12, 4000)))), 2.1)
+    # the freed length rings on, high and a little sour, falling as the pull runs out of it
+    g = r.uniform(1650, 1950) * np.array([1, 1.51, 2.07, 2.76])
+    ring = sum(a * np.sin(2 * np.pi * np.cumsum(q * (1 + .06 * np.exp(-t * 9))) / SR) * np.exp(-t / d) for q, a, d in zip(g, [1, .8, .55, .35], [.42, .34, .26, .18]))
+    y = unit(y) + 1.15 * unit(ring * np.minimum(1, t / .0015))
+    y = sat(unit(y + .3 * unit(resonate(x, ff, aa, damp(ff, .12, 4000)))), 2.1)
+    y = y * np.minimum(1, t / .0003) * np.minimum(1, (t[-1] - t) / .08)
+    return np.concatenate([np.zeros(N(.004)), y])   # room for the encoder to blur the crack without starting off zero
 def stay_snap(r, v):
     """A long wire rope parts: the crack, strands unlaying, then a falling whip as the tension runs out of it."""
     n = N(3.2)
@@ -615,13 +622,20 @@ def load_groan(r, v):
     n = N(d + 1.2)
     amp = env(n, (0, 0), (d * .12, 1), (d * .5, .7), (d, 0)) * (.5 + .5 * wander(n, r, 5))
     y = strain(r, n, r.uniform(52, 74), r.uniform(18, 26), 2.8, .02, amp, 1.4, .25, 150)
-    grit = bp(crackle(n, r, 220, t=.001), 180, 1600) * amp
-    return sat(unit(hp(unit(y) + .55 * unit(grit), 32)), 2.1)
+    # block drags on block in short jerks, each a scrape that starts hard and dies
+    jerk = np.zeros(n)
+    at = .06
+    while at < d:
+        jerk = np.maximum(jerk, np.where(tt(n) >= at, np.exp(-(tt(n) - at) / r.uniform(.05, .12)), 0) * r.uniform(.5, 1))
+        at += r.uniform(.14, .34)
+    grit = bp(crackle(n, r, 700, t=.0012) + .5 * noise(n, r), 260, 2600) * jerk * amp ** .5
+    t = tt(n)
+    low = np.sin(2 * np.pi * np.cumsum(r.uniform(42, 52) * (1 - .18 * t / t[-1]) * (1 + .03 * wander(n, r, 6))) / SR) * amp
+    return sat(unit(hp(.3 * unit(y) + 1.25 * unit(grit) + .55 * unit(low), 30)), 1.8)
 def pack_open(r, v):
-    """A pack lets go: ropes crack one after another, then tonnes of stone knock loose."""
+    """A pack lets go: ropes crack one after another, then tonnes of stone knock loose. The ropes have their own sound."""
     n = N(4.6)
     y = np.zeros(n)
-    for k in range(4): add(y, rod_snap(r, k), .02 + k * r.uniform(.05, .1), [1, .7, .6, .45][k])
     at = .16
     for k in range(9):
         at += r.uniform(.05, .2) * (1 + k * .22)
