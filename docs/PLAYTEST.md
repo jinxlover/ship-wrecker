@@ -116,3 +116,9 @@ A fresh save, the normal page, real keys and mouse, acting only on what the scre
 - **Against it.** The V view tells what a stay is, and the creak comes from the right place. Neither helps inside ten seconds.
 - **Changed.** A red "Cut 9" points at the seam to cut, and counts down there instead of in the warning. The warning now reads "A wire stay is about to tear loose. Cut it".
 - **After.** Seen, aimed and cut in one shot, with 8 s left and no mishap. [Before and after](shots/play/first-stay.jpg).
+
+### Round 7. The cutter said "do not" while the words said "clear". **Kept.**
+- **Seen.** At the end of a loaded stay the cutter closed in red, as it does on a live power line, with "Under load. You are clear of it" in amber below. The player stopped to look twice before shooting.
+- **Against it.** Red could mean "take care". But everywhere else it means a shot will hurt you or cost you.
+- **Changed.** Red now only when the player stands in the way. Out of its path, the cutter and the line are green, as on any other seam.
+- **After.** Same seam, same place: green, one shot, nothing hit.
