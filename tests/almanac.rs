@@ -135,7 +135,7 @@ fn send(g: &mut Game, i: usize, bay: usize) {
         g.paid += left;
         g.clock = SHIPS[S].par * if cheat { 0.5 } else { 0.62 };
         // a proper job takes a quarter of the dose limit
-        if !cheat { g.slip("Took a quarter of the dose limit", 10); }
+        if !cheat { g.slip("Took a dose", 25); }
         g.finish("");
         g.score().iter().sum::<u32>()
     };
@@ -239,4 +239,14 @@ if u.len() < LASER_RANGE && g.cast(e, u.norm(), LASER_RANGE + 1.0, false).hit ==
 #[test] fn the_stays_and_the_drill_pipe_are_under_load() {
     let g = fresh(S, 0);
     for n in ["Stay cable", "Drill pipe"] { assert!(named(&g, n).iter().all(|&i| g.parts[i].load) && !named(&g, n).is_empty(), "{n}"); }
+}
+#[test] fn leaving_a_hot_source_behind_costs_safety_and_sending_them_all_does_not() {
+    let end = |left: usize| {
+        let mut g = fresh(S, 4);
+        let all: Vec<usize> = named(&g, "Heat source").into_iter().chain(named(&g, "Hot core")).collect();
+        for &i in &all[left..] { g.parts[i].alive = false; }
+        g.paid = g.total * 0.9; g.clock = 900.0; g.finish("");
+        g.safety()
+    };
+    assert_eq!((end(0), end(1), end(3)), (100, 100 - ship_wrecker::rays::BARE, 100 - ship_wrecker::rays::BARE));
 }

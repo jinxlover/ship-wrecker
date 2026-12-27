@@ -166,7 +166,7 @@ fn state(g: &mut Game, s: &mut String) {
     s.push(']');
     list(s, "bays", g.bays.iter().map(|b| b.pos + math::v(0.0, 7.4, 0.0)));
     if g.lit() && play {
-        let _ = write!(s, ",\"rad\":[{:.4},{:.5},{},{:?}],\"motes\":[", g.rad.dose, g.rad.rate, g.rad.goal.is_some(), g.brightest(g.eye).1);
+        let _ = write!(s, ",\"rad\":[{:.4},{:.5},{},{:?},{}],\"motes\":[", g.rad.dose, g.rad.rate, g.rad.goal.is_some(), g.brightest(g.eye).1, g.rad.film && g.aim.t < LASER_RANGE);
         for (i, m) in g.rad.motes.iter().enumerate() { let _ = write!(s, "{}[{:.2},{:.2},{:.2},{:.2},{:.2},{:.2},{:.4},{}]", if i > 0 { "," } else { "" }, m.p.x, m.p.y, m.p.z, m.d.x, m.d.y, m.d.z, m.rate, m.ghost as i32); }
         s.push(']');
     }

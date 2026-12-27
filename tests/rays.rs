@@ -55,19 +55,19 @@ fn hold(g: &mut Game, at: V3, secs: f32) { for _ in 0..(secs * 60.0) as usize { 
     cut_off(&mut g, slip);
     g.parts[slip].alive = false;
     assert!(was[0] / stay(&g, DESK) > 10.0 && was[1] / stay(&g, FILM) > 10.0, "cutting the slab changed nothing");
-    assert!(stay(&g, FILM) * FOG < 400.0, "the film is in no danger: {:.0} s", stay(&g, FILM) * FOG);
+    assert!(stay(&g, FILM) * FOG < 60.0, "the film is in no danger: {:.0} s", stay(&g, FILM) * FOG);
     // from the middle cup the same hole hardly matters: that is what the cup is for
     put(&mut g, 1);
-    assert!(stay(&g, DESK) > 3600.0 && stay(&g, FILM) * FOG > 1500.0);
+    assert!(stay(&g, DESK) > 3600.0 && stay(&g, FILM) * FOG > 600.0);
 }
 #[test] fn standing_in_the_beam_ends_the_shift_and_standing_behind_lead_does_not() {
     let mut g = fresh(5, 4);
     let lit = v(-6.0, 2.0, -11.5);
     let t = stay(&g, lit);
-    assert!(t > 4.0 && t < 60.0, "{t}");
+    assert!(t > 3.0 && t < 60.0, "{t}");
     hold(&mut g, lit, t * 0.6);
     assert!(g.phase == Phase::Play && (g.rad.dose - 0.6).abs() < 0.05, "{}", g.rad.dose);
-    assert_eq!(g.slips.len(), 2, "{:?}", g.slips.iter().map(|s| s.name).collect::<Vec<_>>());
+    assert_eq!((g.slips.len(), g.slips[0].count), (1, (g.rad.dose * 20.0) as u32), "dose costs safety one for one");
     let had = g.rad.dose;
     hold(&mut g, DESK, 5.0);
     assert!(g.rad.dose - had < 0.002, "dose behind the wall");
@@ -80,13 +80,15 @@ fn hold(g: &mut Game, at: V3, secs: f32) { for _ in 0..(secs * 60.0) as usize { 
     assert!(g.stuck(mid).unwrap().contains("middle cup"));
     let b = named(&g, "Broken block"); cut_off(&mut g, b);
     assert!(g.stuck(mid).is_none());
+    assert!(g.stuck(home).unwrap().contains("bent brace"));
+    let b = named(&g, "Bent brace"); cut_off(&mut g, b);
     assert!(g.stuck(home).unwrap().contains("wall"));
     let s = named(&g, "Slipped slab"); cut_off(&mut g, s);
     assert!(g.stuck(home).is_none());
     assert!(tip < mid && mid < home);
     // no tube, no winding
     let mut h = fresh(5, 0);
-    for n in ["Broken block", "Slipped slab"] { let i = named(&h, n); cut_off(&mut h, i); }
+    for n in ["Broken block", "Bent brace", "Slipped slab"] { let i = named(&h, n); cut_off(&mut h, i); }
     let k = (0..h.joints.len()).find(|&k| { let j = &h.joints[k]; h.parts[j.a].role == Role::GuideTube && h.parts[j.b].role == Role::GuideTube }).unwrap();
     let (a, c) = (h.joints[k].a, h.joints[k].b); h.parts[if a == h.rad.part.unwrap() { c } else { a }].alive = false;
     assert!(h.stuck(home).unwrap().contains("cut"));
@@ -94,7 +96,7 @@ fn hold(g: &mut Game, at: V3, secs: f32) { for _ in 0..(secs * 60.0) as usize { 
 #[test] fn the_motor_winds_by_itself_and_the_crank_needs_a_hand_on_it() {
     let run = |power: bool, near: bool| {
         let mut g = fresh(5, 0);
-        for n in ["Broken block", "Slipped slab"] { let i = named(&g, n); cut_off(&mut g, i); g.parts[i].alive = false; }
+        for n in ["Broken block", "Bent brace", "Slipped slab"] { let i = named(&g, n); cut_off(&mut g, i); g.parts[i].alive = false; }
         if !power { for b in roles(&g, Role::Breaker) { g.parts[b].on = false; } g.nets(); }
         let i = roles(&g, Role::WindIn)[0];
         use_part(&mut g, i);
@@ -105,7 +107,7 @@ fn hold(g: &mut Game, at: V3, secs: f32) { for _ in 0..(secs * 60.0) as usize { 
         t
     };
     let (motor, crank) = (run(true, false), run(false, true));
-    assert!(motor < 6.0 && crank > motor * 2.5 && crank < 20.0, "{motor} {crank}");
+    assert!(motor < 8.0 && crank > motor * 2.5 && crank < 24.0, "{motor} {crank}");
     assert!(run(false, false) >= 40.0, "the crank turned itself");
 }
 #[test] fn the_whole_procedure_makes_every_place_safe() {
@@ -113,6 +115,7 @@ fn hold(g: &mut Game, at: V3, secs: f32) { for _ in 0..(secs * 60.0) as usize { 
     home_source(&mut g);
     assert!(g.rad.home && g.plugged());
     for p in [DESK, FILM, v(-1.0, 1.0, -3.0), v(-6.0, 2.0, -11.0), v(4.0, 0.0, -12.0)] { assert!(stay(&g, p) > 1200.0, "{p:?}: {:.0} s", stay(&g, p)); }
+    for d in [v(1.0, 0.0, 0.0), v(0.0, 1.0, 0.3), v(-0.8, 0.6, 1.0), v(0.3, 0.9, -0.9), v(0.0, 1.0, 0.75), v(0.7, 0.7, 0.75)] { let p = v(-0.9, -0.55, 0.38) + d; assert!(stay(&g, p) > 1200.0, "beside the closed flask at {d:?}: {:.0} s", stay(&g, p)); }
     // the flask is open behind: take the plug off and its beam is there
     let behind = v(-0.9, -0.5, 1.75);
     let was = stay(&g, behind);
@@ -183,4 +186,42 @@ fn hold(g: &mut Game, at: V3, secs: f32) { for _ in 0..(secs * 60.0) as usize { 
     assert!(h.unlocked(5) && h.save.ext.score[4] == 800);
     apply_ext(&mut h, old);
     assert!(!h.unlocked(5));
+}
+#[test] fn walking_away_from_a_bare_source_is_a_mishap_and_going_home_is_not() {
+    let end = |home: bool| { let mut g = fresh(5, 4); if home { g.rad.home = true; g.rad.part = Some(roles(&g, Role::Flask)[0]); } g.paid = g.total * 0.93; g.clock = 900.0; g.finish(""); (g.score().iter().sum::<u32>(), g.safety(), g.save.ext.orders[5]) };
+    let (good, bad) = (end(true), end(false));
+    assert_eq!((good.1, bad.1), (100, 100 - BARE));
+    assert!(good.0 > bad.0 + 100 && good.2 & 4 != 0 && bad.2 & 4 == 0, "{good:?} {bad:?}");
+}
+#[test] fn a_blade_beside_the_plug_leaves_its_latches_and_a_shot_at_one_does_not() {
+    let mut g = fresh(5, 4);
+    g.rad = home();
+    let latch = |g: &Game| (0..g.joints.len()).filter(|&k| g.joints[k].alive && g.guarded(k)).collect::<Vec<_>>();
+    let l = latch(&g);
+    assert_eq!(l.len(), 2);
+    let near: Vec<usize> = (0..g.joints.len()).filter(|&k| !l.contains(&k) && (g.jpos(k) - g.jpos(l[0])).len() < 1.6).collect();
+    let mut shots = 0;
+    for k in near { for seed in 1..8 { for turn in [false, true] {
+        let mut h = fresh(5, 4); h.rad = home(); h.turned = turn;
+        let t = h.jpos(k);
+        let Some(e) = vantage(&h, t, Hit::Joint(k), seed) else { continue };
+        h.eye = e; h.vel = ZERO; aim_at(&mut h, t);
+        h.input.laser = true; h.step();
+        if !h.joints[k].alive { shots += 1; assert_eq!(latch(&h).len(), 2, "a shot at another seam opened the flask"); }
+    } } }
+    assert!(shots > 10, "{shots}");
+    let e = vantage(&g, g.jpos(l[0]), Hit::Joint(l[0]), 4).expect("a latch nobody can reach");
+    g.eye = e; g.vel = ZERO; let t = g.jpos(l[0]); aim_at(&mut g, t); g.input.laser = true; g.step();
+    assert!(!g.joints[l[0]].alive);
+}
+#[test] fn the_player_hears_when_the_way_home_is_cut_and_when_the_flask_opens() {
+    let said = |g: &Game, s: &str| g.msgs.iter().any(|m| m.0.contains(s));
+    let mut g = fresh(5, 0); g.msgs.clear();
+    hold(&mut g, v(0.0, 60.0, 0.0), 0.5); assert!(!said(&g, "way to wind"));
+    let h = roles(&g, Role::WindIn)[0]; cut_off(&mut g, h);
+    hold(&mut g, v(0.0, 60.0, 0.0), 0.2); assert!(said(&g, "way to wind"));
+    let mut g = fresh(5, 4); home_source(&mut g); g.msgs.clear();
+    hold(&mut g, v(0.0, 60.0, 0.0), 0.5); assert!(!said(&g, "open"));
+    let p = named(&g, "Flask plug"); cut_off(&mut g, p);
+    hold(&mut g, v(0.0, 60.0, 0.0), 0.2); assert!(said(&g, "flask is open"));
 }

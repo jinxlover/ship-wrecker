@@ -201,6 +201,12 @@ pub fn build(mut b: Builder) -> Ship {
     for y in [-1.0f32, 1.0] { b.seam(jam, t_mid, v(-6.0, y * 0.16, -10.57), X, -Z, Y, v(0.26, 0.17, 0.13), Kind::Latch, Line::None, false); }
     b.role(jam, Role::Jam);
     b.parts[jam].param[0] = 4.6;
+    // the same blow bent a brace of the jaw down over the root of the tube. It is still under load
+    let bent = b.beam("Bent brace", Style::Truss, Bay::Press, Mat::Paint, slate, v(-7.5, -0.95, -5.0), v(-5.45, 0.72, -5.0), 0.08, 0.08);
+    b.join(bent, chords[0][0][0], v(-7.0, -1.0, -5.0));
+    b.seam(bent, t_root, v(-6.03, 0.1, -5.12), X, -Z, Y, v(0.22, 0.17, 0.13), Kind::Latch, Line::None, false);
+    b.role(bent, Role::Jam);
+    b.parts[bent].param[0] = 10.0;
     b.seam(slip, t_loop, v(-0.9, -0.4, -0.78), X, -Z, Y, v(0.26, 0.16, 0.13), Kind::Latch, Line::None, false);
     b.role(slip, Role::Jam);
     b.parts[slip].param[0] = 18.0;

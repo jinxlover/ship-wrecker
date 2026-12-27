@@ -7,8 +7,8 @@ pub const WHICH: usize = 6;
 /// Height of the stem, the lead and the heat source.
 const AXIS: f32 = 0.45;
 /// How hard the heat source and a bare core shine, next to the source of the Honest Shadow.
-pub const HEAT: f32 = 1.8;
-pub const CORE: f32 = 0.135;
+pub const HEAT: f32 = 1.2;
+pub const CORE: f32 = 0.09;
 
 fn turn(deg: f32) -> V3 { let a = deg.to_radians(); v(a.sin(), a.cos(), 0.0) }
 fn off(d: V3, r: f32, z: f32) -> V3 { v(d.x * r, AXIS + d.y * r, z) }

@@ -105,7 +105,7 @@ impl Room {
 pub struct Lamp { pub pos: V3, pub dir: V3, pub col: V3, pub part: usize, pub at: V3, pub lo: V3, pub hi: V3 }
 
 /// Par for each ship, in seconds: double the fastest shift of the scripted player in `tests/play.rs`. Change these to retune the speed score.
-pub const PAR: [f32; 7] = [255.0, 605.0, 735.0, 850.0, 2350.0, 1500.0, 985.0];
+pub const PAR: [f32; 7] = [255.0, 605.0, 735.0, 850.0, 2350.0, 1750.0, 985.0];
 pub struct ShipInfo { pub name: &'static str, pub kind: &'static str, pub blurb: &'static str, pub warn: &'static str, pub worth: f32, pub tough: f32, /** Target time for a full speed score, in seconds. */ pub par: f32 }
 pub const SHIPS: [ShipInfo; 7] = [
     ShipInfo { name: "Mudlark", kind: "Harbour tug", blurb: "Pushes dead hulls into dock and lifts the heavy parts off them.", warn: "The crane legs are under load. Stand to one side when you free them.", worth: 1400.0, tough: 1.0, par: PAR[0] },
@@ -113,7 +113,7 @@ pub const SHIPS: [ShipInfo; 7] = [
     ShipInfo { name: "Tin Orchard", kind: "Greenhouse hauler", blurb: "Feeds dry stations. The trees ride along so the fruit arrives fresh.", warn: "The fuel carries its own oxygen, so it burns in a vacuum. Close the red valves, purge, then cut.", worth: 5600.0, tough: 2.1, par: PAR[2] },
     ShipInfo { name: "Quiet Thunder", kind: "Storm surveyor", blurb: "Reads the storms on gas giants, so fuel skimmers know where to fly.", warn: "Open the breaker, then wait. The coils hold their charge after the power is off.", worth: 9800.0, tough: 2.9, par: PAR[3] },
     ShipInfo { name: "Winter Assembly", kind: "Ember liner", blurb: "Carried passengers between stars for forty years on a single ember.", warn: "Air, fuel and power, plus an ember. Shut the feed, cool it, release it, then move fast.", worth: 19000.0, tough: 3.8, par: PAR[4] },
-    ShipInfo { name: "Honest Shadow", kind: "Crack finder", blurb: "Shines a sealed source through a ship's keel onto film. A crack shows as a dark line.", warn: "The source is out and cannot come home. Keep metal between you and it. Lead is best.", worth: 24000.0, tough: 4.2, par: PAR[5] },
+    ShipInfo { name: "Honest Shadow", kind: "Crack finder", blurb: "Shines a sealed source through a ship's keel onto film. A crack shows as a dark line.", warn: "Its source is out and three things jam the tube. Clear them, then wind it home from the winding room. Keep lead between you and it.", worth: 24000.0, tough: 4.2, par: PAR[5] },
     ShipInfo { name: "Lean Almanac", kind: "Science cruiser", blurb: "Drills cores out of dead moons and reads how old they are.", warn: "A hot source on the tail, two hot cores inside. Stay behind lead. Open the breaker, then send each one off alone.", worth: 14500.0, tough: 3.2, par: PAR[6] },
 ];
 
@@ -121,7 +121,7 @@ pub const SHIPS: [ShipInfo; 7] = [
 pub struct Job { pub text: &'static str, pub part: &'static str, pub need: u32, pub pay: u32 }
 const fn job(text: &'static str, part: &'static str, need: u32, pay: u32) -> Job { Job { text, part, need, pay } }
 /// Members the builders left under tension: crane stays, wing spars, truss braces, the storm ring, hull stringers.
-const LOADED: [&str; 8] = ["Crane leg", "Wing spar", "Truss brace", "Ring section", "Side stringer", "Yoke brace", "Stay cable", "Drill pipe"];
+const LOADED: [&str; 9] = ["Crane leg", "Wing spar", "Truss brace", "Ring section", "Side stringer", "Yoke brace", "Bent brace", "Stay cable", "Drill pipe"];
 pub const JOBS: [[Job; 3]; 7] = [
     [job("Deliver both tug engines", "Tug engine", 2, 120), job("Deliver the tool crate", "Tool crate", 1, 60), job("Lose nothing, salvage 75%", "", 1, 150)],
     [job("Deliver both courier engines", "Courier engine", 2, 250), job("Deliver the letter crates", "Letter crate", 3, 200), job("Lose nothing, salvage 75%", "", 1, 300)],

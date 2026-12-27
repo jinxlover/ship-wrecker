@@ -237,6 +237,7 @@ impl Game {
         if self.phase != Phase::Play { return; }
         self.phase = Phase::Done;
         self.towed = why;
+        if why.is_empty() { self.left_out(); }
         if !why.is_empty() { self.fee = ((self.paid * 0.15) as u32).min(self.save.money); self.save.money -= self.fee; }
         let pc = self.pct();
         if why.is_empty() && pc >= 75 && self.lost < 0.5 { self.credit(""); }
@@ -777,7 +778,7 @@ impl Game {
         for k in -n..=n {
             let x = half * k as f32 / n as f32;
             let a = self.cast(self.eye, (f * far + edge * x).norm(), LASER_RANGE, true);
-            if let Hit::Joint(j) = a.hit { if !seams.contains(&j) { seams.push(j); } }
+            if let Hit::Joint(j) = a.hit { if !seams.contains(&j) && (k == 0 || !self.guarded(j)) { seams.push(j); } }
             hits.push((a, x));
         }
         (hits, seams)

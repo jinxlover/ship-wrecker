@@ -65,7 +65,7 @@ The heat source is the ship's power supply, so the two hazards are one machine: 
 6. **The stays.** The arms and the stem hang on steel cable pulled tight, banded yellow and black. Freed, a cable whips outward: stand to one side. The drill pipe is still pressed into its drill and does the same. These come late, when the rest is clean-up.
 
 ### Dose, by distance
-Target: the whole limit is spent after this long in the open. Fitted to the lead agent's rule: the heat source is 1.8 times and a bare core 0.135 times the source of Honest Shadow (`HEAT` and `CORE` in `almanac.rs`).
+Target: the whole limit is spent after this long in the open. Fitted to the lead agent's rule: the heat source is 1.2 times and a bare core 0.135 times the source of Honest Shadow (`HEAT` and `CORE` in `almanac.rs`).
 
 | Distance | Heat source | Bare core |
 |---|---|---|
@@ -78,7 +78,7 @@ Target: the whole limit is spent after this long in the open. Fitted to the lead
 
 Lead lets one part in a hundred through. The big shield is two layers thick, so behind it there is nothing worth counting.
 
-An expert who flies round at 6 to 12 m and never stops spends 13 to 21 % on the three clamps and 16 to 24 % by the time the source is gone, which leaves almost nothing for the cores before the first mishap at 25 %. Slow hands spend more. The hand shield is for them: parked between, with its slot on the line to the clamp, it cuts the light a hundredfold while you aim. It does not help while you fly.
+An expert who flies round at 6 to 12 m and never stops spends 13 to 21 % on the three clamps and 16 to 24 % by the time the source is gone, and 20 to 40 % by the end of the shift. Every 5 % costs 5 safety points. Slow hands spend more. The hand shield is for them: parked between, with its slot on the line to the clamp, it cuts the light a hundredfold while you aim. It does not help while you fly.
 
 ### Short cuts, and why they do not pay
 - **Cut the whole stem off at the hull and send it.** The bay pays nothing for a source that comes in with other metal on it: a mishap, and everything on the stem is lost, about a sixth of the ship. The test suite must show it scores less than the proper way.
@@ -110,7 +110,7 @@ Searched the web 27 December 2026: "Lean Almanac" with ship, spaceship, game, St
 - Tests and tools: loops run over `SHIPS.len()`. `plate()` in `tests/cutting.rs` skips views along a plate, where the blade rightly takes the seams at its ends first.
 
 ## Lead's rule
-Lead branch: `claude/modest-mayer-a1j0zp` (Honest Shadow). Merged: 7425843 and 4d9ec31. Its rule, meter, light specks and ticking are used as they are. It has one source, this ship has three, so `src/hot.rs` adds sources that are parts, by the same sum.
+Lead branch: `claude/modest-mayer-a1j0zp` (Honest Shadow). Merged: 7425843, 4d9ec31 and d84b805. Its rule, meter, light specks and ticking are used as they are. It has one source, this ship has three, so `src/hot.rs` adds sources that are parts, by the same sum.
 
 ## Review log
 **Review 1, the idea.** Ten faults, all taken in some form.
@@ -160,7 +160,7 @@ Not taken: pylons to two store frames were tried as struts to the store plates b
 5. **Last in the list, but smaller than the two before it.** The brief says it goes after Honest Shadow, so it does. Where it belongs once all the new ships are in is the owner's choice; by size it fits after Quiet Thunder.
 6. The broken cask asked nothing. It lies tipped now, with its beam across the lane.
 7. Oven and arms are plain cargo. The drill pipe and stays got a job. The oven stays plain: a third system in that room would be clutter.
-8. Every scripted shift took the quarter-dose mishap. The heat source is a third weaker (1.8, was 2.7). One of eight shifts is clean now and scores 980; the scripted player still never uses the shield.
+8. Every scripted shift took the quarter-dose mishap. The heat source is a third weaker now. The scripted player still never uses the shield. (Since the lead's d84b805 there is no quarter mark: every twentieth costs 5 points.)
 9. The paper's 14 s wait is 5 s with the best kit. Corrected.
 10. The post leg stood between the two doors. It leans to starboard now. The lamps also stopped short of the side walls, so those were black; they are lit now.
 11. Par is tight. It is what the rule gives: 493 s doubled, 985 s. A time from a person is still missing.
