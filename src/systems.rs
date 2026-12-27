@@ -111,6 +111,7 @@ impl Game {
             }
             if !self.latched(e) { self.free_ember(); }
         }
+        self.flood(k, at);
         // a cut seal lets air out slowly at first
         if self.joints[k].seal {
             for i in [a, b] {
@@ -148,7 +149,7 @@ impl Game {
         for &i in set {
             if !std::mem::take(&mut self.parts[i].load) || set.len() > 4 { continue; }
             let at = self.ppos(i);
-            let out = v(at.x, at.y, 0.0).norm();
+            let out = if self.upright { v(at.x, 0.0, at.z) } else { v(at.x, at.y, 0.0) }.norm();
             let kick = (700.0 / self.bodies[b].mass).clamp(0.9, 3.0);
             self.bodies[b].vel += out * kick;
             self.emit("clank", at, 60.0);
@@ -466,6 +467,7 @@ impl Game {
         self.fuel();
         self.electric();
         self.ember();
+        self.metal();
     }
     /// The ember procedure, for the display: feed shut, cooled, latches left, out.
     pub fn procedure(&self) -> Option<[u32; 4]> {

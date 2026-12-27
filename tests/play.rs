@@ -1,8 +1,8 @@
 //! A scripted player that finishes every ship the way a person would: flying, looking, clicking and pressing keys.
 //! It only ever calls `key`, `look` and `step`. It reads the ship to decide what to do, but never moves anything itself.
 mod common;
-use common::sdf;
-use ship_wrecker::{systems::DRAIN, math::*, ships::*, sim::*};
+use common::{pours, sdf};
+use ship_wrecker::{melt::*, systems::DRAIN, math::*, ships::*, sim::*};
 use std::collections::{BinaryHeap, HashMap, HashSet};
 
 const CELL: f32 = 0.5;
@@ -12,7 +12,7 @@ fn spot(c: Cell) -> V3 { v(c.0 as f32 * CELL, c.1 as f32 * CELL, c.2 as f32 * CE
 
 struct Bot { g: Game, secs: f32, skip: HashMap<usize, u32>, rng: Rng, why: Vec<String> }
 impl Bot {
-    fn new(s: usize) -> Bot { let mut g = Game::new(); g.save.ext.open = 30; g.save.up = [s.min(4) as u8; 6]; g.start(s); Bot { g, secs: 0.0, skip: HashMap::new(), rng: Rng(std::env::var("SEED").ok().and_then(|s| s.parse().ok()).unwrap_or(99)), why: vec![] } }
+    fn new(s: usize) -> Bot { let mut g = Game::new(); g.save.ext.open = 62; g.save.up = [s.min(4) as u8; 6]; g.start(s); Bot { g, secs: 0.0, skip: HashMap::new(), rng: Rng(std::env::var("SEED").ok().and_then(|s| s.parse().ok()).unwrap_or(99)), why: vec![] } }
     fn over(&self) -> bool { self.g.phase != Phase::Play }
     fn step(&mut self) { self.g.step(); self.secs += DT; self.g.ev.clear(); for (m, k) in std::mem::take(&mut self.g.msgs) { if k == 2 { self.why.push(format!("{:.0}s {m}", self.secs)); } } }
     fn tap(&mut self, k: u32) { self.g.key(k, true); self.step(); self.g.key(k, false); }
@@ -148,7 +148,40 @@ impl Bot {
     }
     fn rest(&mut self, secs: f32) { let e = self.g.eye; for _ in 0..(secs * 60.0) as i32 { self.hold(e); self.step(); if self.over() { return; } } }
     fn all(&self, r: Role) -> Vec<usize> { (0..self.g.parts.len()).filter(|&i| self.g.parts[i].alive && self.g.parts[i].role == r).collect() }
+    /// Drain every full vessel into the moulds, clearing the way where something stands in the line.
+    fn pour(&mut self) {
+        let mut bad: HashMap<usize, u32> = HashMap::new();
+        for _ in 0..80 {
+            if self.over() || self.g.melts.iter().all(|m| m.kind != Hold::Vessel || m.liquid() < 0.5) { return; }
+            let list = pours(&self.g);
+            let good = |g: &Game, i: usize, a: &Aim| a.hit == Hit::Part(i) && matches!(g.lands(i, a.p, a.n).0, Lands::Mould(_));
+            // clear shots first, then whatever is in the way that carries no power, then the rest
+            let next = list.iter().filter(|x| matches!(x.3, Lands::Mould(_))).min_by(|a, b| { let k = |x: &(usize, V3, V3, Lands)| (x.1 - self.g.eye).len() + if let Lands::Mould(m) = x.3 { 30.0 * *bad.get(&m).unwrap_or(&0) as f32 } else { 0.0 }; k(a).total_cmp(&k(b)) }).copied();
+            if std::env::var("TRACE").is_ok() { println!("{:.0}s {:?} next {:?} bad {bad:?}", self.secs, list.iter().map(|x| (self.g.parts[x.0].name, x.3)).collect::<Vec<_>>(), next.map(|x| x.3)); }
+            if let Some((i, p, _, Lands::Mould(m))) = next {
+                let n = self.g.streams.len();
+                let e = self.g.eye;
+                let here = good(&self.g, i, &self.g.cast(e, (p - e).norm(), 12.0, false)) && (p - e).len() < 9.0;
+                let to = if here { Some(e) } else { self.stand(p, |g, a| good(g, i, a), 1.4, 7.0) };
+                if let Some(to) = to { if here || self.go(to) {
+                    self.look_at(to, |_| p);
+                    for _ in 0..90 { if self.g.streams.len() > n || self.over() { break; } self.hold(to); let on = self.turn(p); let ok = on && good(&self.g, i, &self.g.aim); self.g.key(7, ok); self.step(); self.g.key(7, false); }
+                } }
+                if self.g.streams.len() <= n { *bad.entry(m).or_default() += 1; }
+                continue;
+            }
+            let mut way: Vec<usize> = list.iter().filter_map(|x| if let Lands::Part(i) = x.3 { Some(i) } else { None }).collect();
+            way.sort_by_key(|&i| (self.g.powered(i), *bad.get(&i).unwrap_or(&0)));
+            let Some(&i) = way.first() else { self.rest(0.5); continue };
+            if self.g.powered(i) { for b in self.all(Role::Breaker) { if self.g.parts[b].on { self.switch(b); } } }
+            if self.g.loose(i) { if !self.send() { self.rest(0.5); } *bad.entry(i).or_default() += 1; continue; }
+            let seams: Vec<usize> = (0..self.g.joints.len()).filter(|&k| self.g.joints[k].alive && (self.g.joints[k].a == i || self.g.joints[k].b == i)).collect();
+            if !self.cut_of(|k| seams.contains(&k)) { *bad.entry(i).or_default() += 1; self.rest(0.2); }
+        }
+        self.why.push("metal left in a vessel".into());
+    }
     fn make_safe(&mut self) {
+        self.pour();
         for (r, wait) in [(Role::FuelValve, 0.2), (Role::Purge, 4.0), (Role::Breaker, DRAIN + 1.0), (Role::Feed, 0.2), (Role::AirValve, 0.2), (Role::Coolant, 13.0)] {
             for i in self.all(r) { let mut ok = false; for _ in 0..4 { if self.switch(i) { ok = true; break; } } if !ok { self.why.push(format!("could not reach {}", self.g.parts[i].name)); } self.rest(wait); if self.over() { return; } }
         }
@@ -194,13 +227,14 @@ impl Bot {
         false
     }
     /// Pick a seam in reach, fly to it and shoot until it parts.
-    fn cut(&mut self) -> bool {
+    fn cut(&mut self) -> bool { self.cut_of(|_| true) }
+    fn cut_of(&mut self, want: impl Fn(usize) -> bool) -> bool {
         let e = self.g.eye;
         // the ember's own seams wait until the rest of its hall is open
         let ember = |g: &Game, k: usize| [g.joints[k].a, g.joints[k].b].iter().any(|&i| g.parts[i].role == Role::Ember);
         let holds = |g: &Game, k: usize| { let cradle = |i: usize| g.joints.iter().any(|j| j.alive && (j.a == i && g.parts[j.b].role == Role::Ember || j.b == i && g.parts[j.a].role == Role::Ember)); cradle(g.joints[k].a) || cradle(g.joints[k].b) };
         let pump = |g: &Game, k: usize| [g.joints[k].a, g.joints[k].b].iter().any(|&i| g.parts[i].role == Role::Coolant) && g.parts.iter().any(|p| p.alive && p.role == Role::Ember);
-        let mut list: Vec<(f32, usize)> = (0..self.g.joints.len()).filter(|&k| self.g.joints[k].alive).map(|k| ((self.g.jpos(k) - e).len() + 40.0 * *self.skip.get(&k).unwrap_or(&0) as f32 + if ember(&self.g, k) { 500.0 } else if pump(&self.g, k) || holds(&self.g, k) { 900.0 } else { 0.0 }, k)).collect();
+        let mut list: Vec<(f32, usize)> = (0..self.g.joints.len()).filter(|&k| self.g.joints[k].alive && want(k) && !self.g.wet_seam(k)).map(|k| ((self.g.jpos(k) - e).len() + 40.0 * *self.skip.get(&k).unwrap_or(&0) as f32 + if ember(&self.g, k) { 500.0 } else if pump(&self.g, k) || holds(&self.g, k) { 900.0 } else { 0.0 }, k)).collect();
         list.sort_by(|a, b| a.0.total_cmp(&b.0));
         for (_, k) in list.into_iter().take(6) {
             // cool it again right before letting it go
@@ -211,6 +245,13 @@ impl Bot {
             let Some(to) = to else { *self.skip.entry(k).or_default() += 1; continue };
             if !here && !self.go(to) { *self.skip.entry(k).or_default() += 1; continue; }
             self.look_at(to, |g| g.jpos(k));
+            // something still liquid on the blade's line: turn the blade, or come back later
+            if !self.g.melts.is_empty() {
+                let wet = |g: &Game| g.marked.iter().any(|&m| g.joints[m].alive && (g.wet_seam(m) || !want(m)));
+                self.rest(0.1);
+                if wet(&self.g) { self.tap(14); self.rest(0.1); }
+                if wet(&self.g) { *self.skip.entry(k).or_default() += 1; continue; }
+            }
             for _ in 0..90 { if !self.g.joints[k].alive || self.over() { break; } let t = self.g.jpos(k); self.hold(to); self.turn(t); self.g.key(7, true); self.step(); self.g.key(7, false); }
             if !self.g.joints[k].alive { return true; }
             *self.skip.entry(k).or_default() += 1;
@@ -249,3 +290,4 @@ fn finish(s: usize) {
 #[test] fn plays_the_tin_orchard() { finish(2) }
 #[test] fn plays_the_quiet_thunder() { finish(3) }
 #[test] fn plays_the_winter_assembly() { finish(4) }
+#[test] fn plays_the_unrung_bell() { finish(5) }

@@ -39,7 +39,7 @@ impl Frame {
             for (s, o) in j.on.iter().enumerate() {
                 let p = &g.parts[o.0];
                 let f = feeding(p.body);
-                let seen = p.alive || f.is_some();
+                let seen = (p.alive || f.is_some()) && (j.alive || !(g.unborn(j.a) || g.unborn(j.b)));
                 let (pp, pq) = g.pose(o.0);
                 let (w, q) = (pp + pq.rot(o.1), pq.mul(o.2));
                 put([[q.x, q.y, q.z, q.w], [w.x, w.y, w.z, seen as i32 as f32], [0.0, 0.0, 0.0, (i as f32 * 3.7 + s as f32) % 10.0], [j.half.x, j.half.y, j.half.z, f.unwrap_or(-1.0)],
@@ -61,6 +61,7 @@ impl Frame {
                 Role::Wire | Role::Source => g.powered(i) as i32 as f32,
                 Role::Ember => 0.25 + g.core * 1.6,
                 Role::Coolant => (g.coolant > 0.0) as i32 as f32,
+                Role::Vessel | Role::Casting => g.melt_in(i).map_or(0.0, |k| 1.0 - g.melts[k].set),
                 Role::Purge => (g.purge > 0.0) as i32 as f32,
                 _ => 0.0,
             };
