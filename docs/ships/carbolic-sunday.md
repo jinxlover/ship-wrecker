@@ -1,7 +1,7 @@
 # Carbolic Sunday, a hull washer
 
 Branch `claude/gallant-pascal-3afp6c`, from `claude/beautiful-rubin-hh42kg`. Lane: corrosive chemicals (rule built by a lead agent), with air pressure.
-Status: **design on paper.**
+Status: **hull, rooms and look built. Acid is only pipes and labels so far: the rule is not in yet.**
 
 ## Job
 Old hulls carry layers of paint and a hard crust of oxide. Both hide cracks, so a hull is stripped before it is inspected. The Carbolic Sunday comes alongside a round hull, presses an open hood over one side of it and creeps along, washing one strip at a time.
@@ -14,71 +14,57 @@ Menu text
 - Warning: Acid is still in the pipes, and it eats suits and steel. Shut it off and flush it before you cut a pipe.
 
 ## Shape, from job and drive
-A cross seen from above. x is starboard, y is up, z is aft, metres. From the bow it is an open claw. None of the five ships is lopsided or has an open mouth.
+A cross seen from above. x is starboard, y is up, z is aft, metres. Three rooms in line with a hood gaping out of the **port** side, so the heavy hood plates have a short trip to the Press and the tanks a short trip to the Workshop.
 
 | Piece | Where | Why |
 |---|---|---|
-| **Hull** | z -12.6 to 4.4, 4.0 wide, 3.5 high, flat sides with cut corners. Frames at -12.6, -10.6, -7.5, -4.3, 0, 4.3 | Three rooms in line and a strong back for the hood |
-| **Hood** | starboard, centred on z 0. Throat x 2.3, 2.6 high, 7.4 long. Middle hoop x 4.4, 4.4 high, 9.2 long. Lip x 7.0, 7.8 high, 11.8 long | Covers one strip. Opens sideways because the ship travels along the customer, not at it. The middle hoop carries four struts back to the hull next to the pump room bulkheads |
-| **Eaves** | top and bottom, x 7.0 to 9.4, bent inward to y 3.3, with cheek plates at the four ends | Reach round a hull 9 to 12 m across. Brush seal along the edges |
-| **Two gantries** | inside the hood at z -4.0 and +4.0, bent to follow a round hull, hung from the lip above and below | Front one sprays acid, rear one rinses |
-| **Acid tanks** | port side, two, one above the other, z -2.7 to 2.7, on saddles | Balance the hood across the thrust line |
-| **Rinse tank** | port side, z -8.0 to -4.6 | Water based, harmless |
-| **Spent tank** | starboard, under the throat, z -2.5 to 2.5 | Next to the grille it is filled from. Out of the customer's sight |
-| **Two pressing engines** | port side at z -3.6 and +3.6, bells pointing to port, level with the middle of the hood | Push the hood against the customer while the jets push it off. Two, evenly spaced about the hood, so the ship can also turn |
-| **Two drive engines** | stern, x -1.5 and +1.5, z 5 to 9.6 | Small. Slow travel between jobs. The aft hatch opens between them |
-| **Keel beam** | centre line, under the decks, one length to each room | Last to go. The yard holds the ship by it |
+| **Hull** | z -12.6 to 4.3, 4.0 wide, 3.5 high, flat sides with cut corners. Frames at -12.6, -10.6, -7.5, -4.3, 0, 4.3 | Three rooms in line and a strong back for the hood |
+| **Keel** | outside, in a slot between the belly plates, one length to each room | The yard clamps hold it directly |
+| **Hood** | port, eight-sided, on three hoops: root (2.1 m out, against the pump room), middle (4.4), lip (7.0, 7.8 high, 11.8 long). Hoops outside, in quarters | Covers one strip. The hull wall is the back of it |
+| **Eaves and cheeks** | from the lip to 9.2 m out, bent inward, with the two ends cut to a curve | Reach round a hull 9 to 12 m across. Brush along the eaves |
+| **Stays** | four, from the lip to frames standing 2.6 m above and below the hull | Carry the lip as a real triangle |
+| **Two gantries** | inside the hood at z -3.6 and +3.6, bent to follow a round hull | Front one sprays acid, back one rinses |
+| **Acid tanks** | starboard, two, one above the other, z -2.2 to 2.2, on two saddles | Far from the work and out of the customer's sight |
+| **Rinse tank** | starboard, beside the cab | Water based, harmless |
+| **Spent tank** | tucked under the root of the hood | Next to the sump it is filled from. Valve on its aft end |
+| **Two pressing engines** | starboard, on the frames at z -4.3 and +4.3, bells to starboard | Push the hood against the customer while the jets push it off. Two, even about the hood, so the ship can also turn |
+| **Two drive engines** | stern, side by side on a thrust block | Small. Slow travel between jobs. As acid moves from tank to tank the push is trimmed between the two |
 
-About 23 m long, 15 m wide, 8 m high. Tin Orchard is longer and thinner.
+About 22 m long, 15 m wide, 9 m high.
 
 ## Corporation: Tarrowby Hull Care
 A cleaning contractor. It sells how things look from the customer's side. That is a **building habit** the player's cutter meets, not only paint:
-- **Starboard, bow, roof and hood** (the customer's side): aqua and white with a coral stripe, big lettering. Bolt-on **show panels** hide the real skin and the pipes. Many small neat clips, and good plate behind.
-- **Port and belly** (never seen): bare primer and rust, patches in the wrong colour. No covers, so pipes, valves and saddles are all in the open: ugly, but quicker to take apart. Drip marks under the flanges.
+- **Port, bow, roof and hood** (the customer's side): aqua and white with a coral stripe, big lettering. Bolt-on **show panels** hide the real skin and the pipes. Many small neat clips, and good plate behind.
+- **Starboard and belly** (never seen): bare primer and rust, patches in the wrong colour. No covers, so pipes, valves and saddles are all in the open: ugly, but quicker to take apart. Drip marks under the flanges.
 - **Inside the hood**: no paint left. Etched bare steel.
-- Lettering: "CARBOLIC SUNDAY", "TARROWBY HULL CARE", and the slogan "BARE METAL IN ONE PASS". On the port side only what the law asks for: "ACID", "RINSE", "SPENT".
+- Lettering: "CARBOLIC SUNDAY", "TARROWBY HULL CARE", and the slogan "BARE METAL IN ONE PASS". On the starboard side only what the law asks for: "ACID", "RINSE", "SPENT".
 No story text and no jokes.
 
 ## Rooms
 | Room | z | Air | Lining | In it |
 |---|---|---|---|---|
-| Control cab | -12.5 to -7.6 | 101 kPa | White enamel panels, the only clean room: customers sign for the work here | Flight console facing forward, wash console facing the hood, two seats, sample case |
-| Wash lock | -7.4 to -4.4 | 101 kPa | Green painted sheet | Suit locker, hose reel, nozzle case |
-| Pump room | -4.2 to 4.2 | 101 kPa | Black rubber sheet, because acid eats the rest | Acid pump, soda feed, strainer, spare paste drums |
-| Hood | | open | Etched bare steel | Grille, two gantries, spray pipe |
+| Control cab | -12.5 to -7.6 | 101 kPa | White enamel panels, the only clean room: customers sign for the work here | Flight desk facing forward, wash console with a window that looks along the hull into the hood, two seats, sample case |
+| Wash lock | -7.4 to -4.4 | 101 kPa | Green painted sheet | Outer door to starboard, suit locker, hose reel, nozzle case |
+| Pump room | -4.2 to 4.2 | 101 kPa | Black rubber sheet, because acid eats the rest | Acid pump, strainer, soda bin, paste drums, acid pipe overhead |
+| Hood | | open | Etched bare steel | Grille, sump, two gantries, spray pipe |
 
-Doors in line: cab, lock, pump room, then the aft hatch to space. Vent valves for all three rooms are outside on the port side.
+The outer door is in the wash lock, so the lock is a real lock. The pump room is the far end: one way in. Vent valves for all three rooms are outside on the starboard shoulder.
 
 ## Two acid circuits, not one
-1. **Feed.** Two tanks, a hand valve on each, one header through the port wall to the acid pump, across the pump room, through the starboard wall and along the hood to the front gantry and its four spray heads.
-2. **Spent.** Grille to spent tank. Its valve is **inside the hood**, beside the grille. Shutting the two feed tanks does nothing for it. It is labelled SPENT and counted on the display with the others.
+1. **Feed.** Two tanks, a valve on the aft end of each, one pipe through the starboard wall to the acid pump, up and over the pump room ceiling, through the port wall and across the hood to the front gantry and its four spray heads.
+2. **Spent.** Sump in the grille, pipe down and under the hood to the spent tank. Its valve is under the hood, out of sight of the first two. Shutting the feed does nothing for it.
 
-The **soda feed** in the pump room flushes whatever circuit is shut off. That is the real order for acid plant: drain, neutralise with soda ash, rinse until the water comes out neutral.
-
-The rinse pipe is a flat duct with square clips, not a round pipe with collars, so its shape as well as its label says it is not acid.
+The rinse duct is flat with square clips, not a round pipe with collars, so its shape as well as its label says it is not acid.
 
 ## The two hazards together: acid and air
-What the game's air rule does today: a **vent valve** lowers a room's pressure and moves nothing. An **open door or a cut hole** makes a draught that drags people and loose things to it. That gives the pump room two honest ways to empty:
+The rule for acid belongs to the lead agent and is used as it comes. What is this ship's own is where the acid sits: overhead in the smallest pressurised room, and strung across the mouth of the hood between the player and the best plates.
+A **vent valve** lowers a room's pressure and moves nothing. An **open door or a hole** makes a draught that drags people and loose things.
 
-| Way | Gain | Cost |
-|---|---|---|
-| Vent valve, port side | Still. Anything loose stays where it is | A trip round the outside, and any acid loose in the room is still there |
-| Aft hatch | One key, empty in seconds, and the draught clears loose acid out of the room | It throws you and the acid through the same door. Stand to the side of it, outside, with a hand on the hull |
+## Order of work
+Outside starboard first: valves, vents. Under the hood for the spent valve. Then the hood from the front (gantries, plates, stays), the port wall behind the grille, the pump room, the lock, the cab, and the keel last. Written again when the acid rule is in.
 
-If the lead's drops do not follow air, the hatch still pulls the player towards or away from drops that hang in the way, and a cut pipe in the pump room means drops in the smallest space on the ship. Either way it is not a fourth step in a list but a choice of where to let the acid go.
-
-## Order of work, and the choices in it
-The clean way, for any player: shut the two feed valves (port) and the spent valve (hood), flush in the pump room, vent, cut.
-What a good player gains by knowing more:
-- **Skip the flush on the feed** and cut the spray pipe at the lip, blade across, standing back. The pipe's load goes into the open. Cost: a short time when the hood mouth, the best paid work, is not a place to be. Do it, then go and work the port side while it drifts off.
-- **Take the spent tank first.** Shut one valve, cut one collar. It frees the hood without going inside at all.
-- **Flush early**, then use the wait inside the pump room, which is the room with the most small valuable things.
-Both routes are to be timed with the scripted player in review 4. If one always wins, it changes.
-
-To keep the hood from being a run of plates: the gantries block the mouth and come out first, the spray heads go to the Workshop and still hold acid if nothing was flushed, and the hood plates are few and large (22).
-
-## Build budget
-About 135 parts and 270 seams. Worth and par are set after review 4.
+## Build
+202 parts and 330 seams, more than the 135 planned: the hood needed quarters and strips to be liftable.
 
 ## Names searched
 All searches on 27 December 2026. "Nothing found" means these searches found nothing. It does not mean a name is free.
@@ -95,7 +81,11 @@ All searches on 27 December 2026. "Nothing found" means these searches found not
 - Rubber lined acid tanks fail first at their supports: [engineers' forum](https://hghouston.com/discussion-forums/forumid/6/postid/2616/scope/posts/rubber-lining-of-acid-tanks), an opinion, not a standard.
 
 ## Shared lines touched
-None yet.
+- `src/ships/mod.rs`: `mod`, one line in `PAR`, `SHIPS`, `JOBS` and `build`.
+- `src/sim.rs`: one more score in `OPENS`; `best`, `orders` and `score` sized for six ships; two limits read `SHIPS.len()`.
+- `src/lib.rs`: `lw-ext` gains three numbers at its end for each ship after the fifth. `lw-save` still has 12 numbers.
+- `web/src/parts.js`, `models.js` (`lining`), `main.js` (which berth opens first): one block or line each.
+- Tests, examples and tools that counted to five now ask `SHIPS.len()` or have a sixth line.
 
 ## Lead commit used
 None yet. No branch covered corrosive chemicals when this was written.
@@ -106,3 +96,7 @@ None yet. No branch covered corrosive chemicals when this was written.
 - Fixed: a vent makes no draught in this game, so the plan now rests on the hatch, which does. Three tanks in a row was Tin Orchard again: now two, plus a second circuit with its own valve in the hood. Routes through the shift now have costs. The dirty acid has a valve, a label and a count. Rinse duct has its own shape. The paste explains acid in a vacuum, and the hood catches instead of sucking. Show panels make the corporation something you cut through. Slogan changed, warning cut to one idea.
 - Rejected: "put loaded gantry arms in the hood". The brief is one new hazard with one original one, and that is air. The hood gets the spent valve and full spray heads instead.
 - Rejected: "the name undersells acid". Carbolic is itself an acid, and the blurb says acid.
+
+**Review 2, engineering.** Fourteen faults.
+- Fixed: the hatch between the engines had no safe side, so the outer door moved to the wash lock and the stern is solid. The whole ship was mirrored: hood to the Press side, tanks to the Workshop side. Hood ends closed with cheeks cut to a curve. Player now starts off the open mouth. Hood root spans three frames and is welded beside each. Stays rebuilt as triangles. Pressing engines sit on frames and clear of the tanks. Hood is eight-sided on outside hoops, in liftable quarters, from its own sideways loft. Grille in three parts, no show panels behind it. Cab window looks into the hood through a splash window. Keel exposed for the yard clamps. Claims that the gantries block the mouth and that the tanks balance the hood were dropped.
+- Rejected: run the acid pipe under the deck. There is 0.25 m under it, and overhead leaves the way clear and puts the pipe where it can be seen.
