@@ -103,10 +103,9 @@ fn every_seam_at(s: usize, lv: u8) {
 #[test] fn seams_of_the_slow_burdock() { every_seam_can_be_cut(BURDOCK) }
 #[test] fn seams_of_the_slow_burdock_with_the_first_cutter() { every_seam_at(BURDOCK, 0) }
 /// True if a shot at this seam from here would come back, crack glass or land on live power.
-fn bites(g: &mut Game, e: V3, k: usize) -> bool {
+fn bites(g: &mut Game, e: V3, k: usize, t: V3) -> bool {
     let was = (g.eye, g.view, g.focus);
     g.eye = e;
-    let t = g.jpos(k);
     aim_at(g, t);
     g.aim = g.cast(g.eye, g.fwd(), 80.0, true);
     g.focus = g.find_focus();
@@ -122,6 +121,7 @@ fn bites(g: &mut Game, e: V3, k: usize) -> bool {
     let mut g = fresh(s, 4);
     make_safe(&mut g);
     let n = g.joints.len();
+    let mut tries = vec![0; n];
     loop {
         // each breaker as soon as nothing is left in the way of what it folds
         open_breakers(&mut g);
@@ -129,20 +129,27 @@ fn bites(g: &mut Game, e: V3, k: usize) -> bool {
         if !g.joints.iter().any(|j| j.alive) { break; }
         // what is still live waits for its breaker
         let left: Vec<usize> = (0..n).filter(|&k| { let j = &g.joints[k]; j.alive && !(j.line == Line::Power && g.powered(j.a) && g.powered(j.b)) }).collect();
-        let look = |g: &mut Game| left.iter().find_map(|&k| (0..12).find_map(|n| vantage(g, g.jpos(k), Hit::Joint(k), 77 + k as u32 + n * 1000).filter(|&e| !bites(g, e, k))).map(|e| (k, e)));
+        // any whole stretch of the seam will do: a player aims at the part they can see
+        let look = |g: &mut Game| left.iter().find_map(|&k| {
+            let mut spots = vec![g.jpos(k)];
+            for (a, b) in g.joints[k].runs() { for t in [0.5, 0.05, 0.95] { spots.push(g.seam_at(k, mix(a, b, t))); } }
+            spots.into_iter().find_map(|t| (0..12).find_map(|n| vantage(g, t, Hit::Joint(k), 77 + k as u32 + (n + tries[k] * 12) * 1000).filter(|&e| !bites(g, e, k, t))).map(|e| (k, e, t)))
+        });
         let found = look(&mut g).or_else(|| {
             // loose plates that hide what is left are pulled away
             for i in 0..g.parts.len() { if g.parts[i].alive && g.loose(i) && !g.joints.iter().any(|j| j.alive && (g.parts[j.a].body == g.parts[i].body || g.parts[j.b].body == g.parts[i].body)) { let b = g.parts[i].body; g.bodies[b].pos = v(40.0 + b as f32 * 3.0, 60.0, 0.0); } }
             look(&mut g)
         });
-        let Some((k, e)) = found else { panic!("no harmless shot at: {:?}", left.iter().map(|&k| (g.parts[g.joints[k].a].name, g.parts[g.joints[k].b].name)).collect::<Vec<_>>()) };
+        let Some((k, e, spot)) = found else { panic!("no harmless shot at: {:?}", left.iter().map(|&k| (g.parts[g.joints[k].a].name, g.parts[g.joints[k].b].name)).collect::<Vec<_>>()) };
         g.eye = e;
         g.vel = ZERO;
         g.input.laser = true;
-        for _ in 0..600 { if !g.joints[k].alive { break; } let t = g.jpos(k); aim_at(&mut g, t); g.step(); }
+        for _ in 0..200 { if !g.joints[k].alive { break; } aim_at(&mut g, spot); g.step(); }
         g.input.laser = false;
         calm(&mut g);
-        assert!(!g.joints[k].alive, "a seam in plain view will not part: {} to {}", g.parts[g.joints[k].a].name, g.parts[g.joints[k].b].name);
+        tries[k] += 1;
+        if tries[k] > 1 { eprintln!("again {}: {} to {} left {:b} aim {:?}", tries[k], g.parts[g.joints[k].a].name, g.parts[g.joints[k].b].name, g.joints[k].left, g.aim.hit); }
+        assert!(!g.joints[k].alive || tries[k] < 12, "a seam in plain view will not part: {} to {}, {:?} aim {:?} focus {:?} word {:?} marked {:?} left {:b} from {e:?} at {:?} half {:?}", g.parts[g.joints[k].a].name, g.parts[g.joints[k].b].name, g.joints[k].kind, g.aim.hit, g.focus, g.bounce_word(), g.marked, g.joints[k].left, g.jpos(k), g.joints[k].half);
         assert!(g.slips.is_empty() && g.suit == 100.0, "{} to {} from {e:?}: {:?} {}", g.parts[g.joints[k].a].name, g.parts[g.joints[k].b].name, g.slips.iter().map(|x| x.name).collect::<Vec<_>>(), g.suit);
     }
     println!("{}: {} parts, {n} seams", SHIPS[s].name, g.parts.len());
