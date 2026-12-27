@@ -1,4 +1,5 @@
 // Menus and the display inside the visor.
+import { hornText, chargeRisk } from './charges-ui.js';
 import { BAY } from './yard.js';
 import { about } from './parts.js';
 export const $ = i => document.getElementById(i), show = (i, y) => $(i).classList.toggle('hide', !y);
@@ -40,13 +41,13 @@ export function hud(s, info, vp, now, keys, showKeys, fov) {
   $('ring').setAttribute('stroke-dasharray', `${Math.min(1, s.prog || 0) * 94.25} 200`); $('cross').classList.toggle('busy', s.prog > .01);
   let h = ''; const B = s.blade || { seams: 0 }; if (A) {
     const kpa = A.kpa > 2 ? `<div class="k2">${A.kpa} kPa inside. Vent it first</div>` : '';
-    const risk = B.risk === 3 ? s.live ? 'Charged coil. Open the breaker, then let it drain' : `Coil still holds ${Math.ceil(s.drain * 100)}%. Wait for it to drain` : B.risk === 2 ? 'Live power on this line. Open the breaker' : B.risk === 1 ? 'Fuel on this line. Shut the valves and purge' : B.kpa > 2 ? `${B.kpa} kPa behind it. Vent it first` : '';
+    const risk = chargeRisk(B) || (B.risk === 3 ? s.live ? 'Charged coil. Open the breaker, then let it drain' : `Coil still holds ${Math.ceil(s.drain * 100)}%. Wait for it to drain` : B.risk === 2 ? 'Live power on this line. Open the breaker' : B.risk === 1 ? 'Fuel on this line. Shut the valves and purge' : B.kpa > 2 ? `${B.kpa} kPa behind it. Vent it first` : '');
     if (risk && !A.far) h = `<div class="k2">${risk}</div>`; else if (A.kind === 'seam') h = A.far ? '<div>Too far to cut</div>' : '';
     else if (A.kind === 'bay') h = `<div>${icon(A.bay, 14)} ${s.pending ? 'F to tether here' : BAY[A.bay].name}</div>`;
     else h = `<div>${icon(A.bay, 12)} <b>${A.name}</b>${A.loose || s.scan ? ` <span class="num">&nbsp;${fmt(A.value)}</span>` : ''}</div>${A.fuel ? '<div class="k2">Holds fuel. Do not cut</div>' : kpa || (A.mixed ? '<div class="k1">Still joined to a part for another bay</div>' : A.load ? '<div class="k1">Under load. Stand to one side</div>' : '')}${s.scan && about(A.name) ? `<div class="info">${about(A.name)}</div>` : ''}` }
   if (s.use) h = `<div class="use"><kbd>E</kbd> ${s.use}</div>`; html('aim', h);
   html('stat', s.pending ? `<span class="k1">Aim at a bay, press F</span>` : s.tethers[0] ? `Tethers ${s.tethers[0]} of ${s.tethers[1]}` : now - began < 25 && !showKeys ? '<kbd>H</kbd> keys' : ''); show('keys', showKeys); held = held || [...document.querySelectorAll('#keys [data-k]')]; if (showKeys) for (const k of held) k.classList.toggle('on', !!k.dataset.k && k.dataset.k.split(' ').some(c => keys.has(c)));
-  let w = ''; if (s.fires.length) w = 'Fire on the fuel line. Shut a valve in its path'; else if (s.arc) w = 'Coils discharging. Stay clear'; else if (s.charge) w = 'Coils charging'; else if (s.loose && s.core > .75) w = 'Ember is overheating. Press E on it to cool it'; else if (s.sparks.length && s.live) w = 'Cut cable is arcing. Open the breaker'; else if (s.suit < 30) w = 'Suit failing. Keep clear of hazards'; text('warn', w);
+  let w = hornText(s); if (w); else if (s.fires.length) w = 'Fire on the fuel line. Shut a valve in its path'; else if (s.arc) w = 'Coils discharging. Stay clear'; else if (s.charge) w = 'Coils charging'; else if (s.loose && s.core > .75) w = 'Ember is overheating. Press E on it to cool it'; else if (s.sparks.length && s.live) w = 'Cut cable is arcing. Open the breaker'; else if (s.suit < 30) w = 'Suit failing. Keep clear of hazards'; text('warn', w);
   if (s.steps && s.ember) { const st = s.steps, L = [['Shut feed', st[0]], ['Cool', st[1]], [st[2] ? `Latches ${st[2]}` : 'Latches', !st[2]], ['To the Vault', 0]]; const cur = L.findIndex(x => !x[1]); html('steps', st[0] || st[1] || st[3] || (A && /ember|latch|cradle|feed/i.test(A.name || '')) ? '<span>Ember</span>' + L.map(([t, d], i) => `<span class="${d ? 'ok' : i === cur ? 'now' : ''}">${i + 1} ${t}</span>`).join('') : '') } else html('steps', '');
   if (s.tut !== tutN) { tutN = s.tut; tutAt = now } text('tip', s.ship === 0 && s.tut && !(s.tut === 7 && now - tutAt > 14) ? TUT[s.tut] : '');
   const pts = [...s.bays.map((p, i) => [p, icon(i, 18) + BAY[i].name])], m = $('marks'); if (m.children.length !== pts.length) m.innerHTML = pts.map(x => `<div class="mark">${x[1]}</div>`).join('');
