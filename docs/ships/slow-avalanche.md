@@ -96,12 +96,12 @@ Stop, pin, bleed, as the lead ship has it. Beat 12 seconds. Pins go in from outs
 | Drag plate | aft 0-4, waits to 5.5, back 5.5-9.5, waits at the foot | foot | mill house, at the **head** | jaw house, at the **foot** | 13 metres apart. Fly the outside |
 | Loader wheel | half turn 0-2.5, waits to 6, half turn 6-8.5, waits | pocket at the bottom | pump room | breech bay, on the **far side** | It is a door. Stopped short, it shuts you out |
 
-Bottles stand in the pump room: bow bottle (sweep and jaw), line bottle (drag plate and kicker bar), stern bottle (wheel).
+The bow bottle (sweep and jaw) stands on the jaw house wall, off the pump. The line bottle (drag plate and kicker bar) and the stern bottle (wheel) stand in the pump room, on the pump.
 
 ## Power
 - The breaker is in the breech bay, on the aft face of the wheel's wall, so you have to be in the bay to see it.
 - Two ways: through the wheel's pocket (12 second beat) or in at the stern hatch, inside the reach of the first hoop (arcs for 1.4 seconds in every 5, hum first). The arc reaches about 4 m, so it covers the hatch and the last metre of the bay. The breaker and the wheel pin are more than a metre clear of it.
-- Nothing stays bled until the breaker is open. The hoops then drain for 14 seconds.
+- The line and stern bottles do not stay bled until the breaker is open. The bow bottle does. The hoops then drain for 14 seconds.
 
 ## Rooms
 None has air. The last crew let it down before the tow.
@@ -111,7 +111,7 @@ None has air. The last crew let it down before the tow.
 | Rock hold | Bolted wear plates, scraped bright in rings by the sweep, black in the corners | Sweep, hub on a three-legged spider, last lumps of rock wedged above the throat. Stop and pin the sweep; take the biggest space on the ship apart from inside |
 | Jaw house | Bare steel, grease round the bearings | Fixed jaw, swing jaw, motor, plate pin. Pin the jaw and the plate |
 | Gallery | Ribs, thin sheet, a steel trough worn bright, dust in the corners | Drag plate, three chute mouths |
-| Pump room | Black sound matting | Two pumps, three bottles, two battery banks, wheel handle. Bleed the bottles |
+| Pump room | Black sound matting | Two pumps, two bottles, two battery banks, wheel handle. Bleed the bottles |
 | Mill house | Grey sheet, dust | Mill drum, bent chute, plate handle |
 | Breech bay | Black sound matting, scorched near the breech | Breech, breaker, wheel pin |
 | Crew cab | Cheap cream enamel | Down: two bunks, locker. Up: desk and seat at the one big window |
@@ -135,9 +135,11 @@ Broken ore would drift, so each load is sprayed with a binder and **sets hard**.
 3. Aft to the pump room and up into the mill house: stop the drag plate, race it to the foot, pin it in the jaw house.
 4. Stop the wheel on its mark, go through, pin it from the far side, open the breaker. Or come in past the hoops.
 5. Back to the pump room and bleed the three bottles.
-6. Strip, in any order. The ore can go first, as it hangs off nothing that moves. Conveyor from the head down, chutes, mill house, cab, thrower, stern house, hold from the lid aft, jaw house, keel.
+6. Strip, in any order. The ore hangs off nothing that moves, but the kicker's rail struts pass close to its latches, so pin the kicker first. Conveyor from the head down, chutes, mill house, cab, thrower, stern house, hold from the lid aft, jaw house, keel.
 
-Bottles are grouped, so a player who wants to start on the bow can pin two machines and bleed one bottle once the breaker is open.
+The bow is a job of its own: pin the sweep and the jaw, bleed the bow bottle beside the jaw's handle, and the hold and jaw house can be stripped while the line still runs behind you.
+
+The hold struts and thrust struts are still under load, so there is something to stand clear of late in the shift.
 
 ## Where the money is
 Set ore to the Vault: six heavy blocks. Coils, pumps, mill drum, motor, bottles and machines to the Workshop. The rest is Press metal.
@@ -246,4 +248,21 @@ Not taken:
 - Controls still work on a part that is adrift, and a torn-off machine can be charged for again when another one hits it: both are in the lead's rule. The first can no longer happen here without the 20 safety cut.
 
 No cheaper way than the proper one was found: a careful shift scored 906 to 960, wrecking all five machines 641 to 724.
+
+### Review 4 of 7: the whole shift
+Verdict: not yet. Five faults, measured on scripted shifts.
+
+| Fault | What was done |
+|---|---|
+| Three cuts freed the whole stern, five the whole bow; in 3 of 8 shifts 78 to 121 parts drifted off | The yard now clamps the bow, middle and stern keel. A third post and beam under the bow. New test: with every keel butt cut nothing comes adrift |
+| Danger ended at 85 seconds and nothing replaced it; the only ship with no loaded parts | Four hold struts and four thrust struts are under load. The scripted player is caught by one in about a third of shifts, at 500 to 700 seconds |
+| No plan was rewarded: no bottle could be bled before the trip to the breaker | The bow has its own bottle off the pump, on the wall by the jaw's handle. Bow first, with the line still running, is now a real choice. New test |
+| The ore was 30% of the ship for 12 latches | Its extra half again in value is gone |
+| "The ore can go first" was unsafe advice | The note now says pin the kicker first |
+
+Not taken: more drag far out for loose lumps. That is every ship's physics, not this one's.
+
+Still true: a player who makes the whole ship safe first is done with the machines in about 90 seconds of a shift three times that of a small ship. The rest is stripping, loaded struts, and keeping clear of what floats.
+
+Par: eight shifts took 845 to 1082 seconds, all 100%, so 1690.
 

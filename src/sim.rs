@@ -214,6 +214,13 @@ impl Game {
             let hit = self.cast(v(0.0, y + 0.7, z), v(0.0, 1.0, 0.0), 60.0, false);
             if let Hit::Part(_) = hit.hit { let t = y + 0.7 + hit.t - 0.06; self.yard.push((v(0.0, (t + y) * 0.5, z), v(0.3, (t - y) * 0.5, 0.3))); }
         }
+        // a ship held in several places needs one at the bow too, on a beam of its own
+        let held: Vec<V3> = self.parts.iter().filter(|p| p.anchor).map(|p| p.pos - Y * p.half.y).collect();
+        if held.len() > 1 { for p in held.iter().filter(|p| p.z < -3.0) {
+            let t = p.y - 0.06;
+            self.yard.push((v(0.0, y, p.z * 0.5), v(0.6, 0.6, p.z.abs() * 0.5 + 0.6)));
+            self.yard.push((v(0.0, (t + y) * 0.5, p.z), v(0.3, (t - y) * 0.5, 0.3)));
+        } }
     }
     pub fn start(&mut self, i: usize) {
         if i >= SHIPS.len() || !self.unlocked(i) { return; }

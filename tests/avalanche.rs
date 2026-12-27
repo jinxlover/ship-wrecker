@@ -61,20 +61,37 @@ fn poses(s: &Ship, m: &Plan) -> Vec<(V3, Q)> { let p = &s.parts[m.movers[0]]; (0
         println!("{} stays on its mark for {t:.1} s", g.machines[m].plan.name);
     }
 }
-/// The breaker stops the pump, and nothing else does: bled with the pump running, a bottle stays half full.
-#[test] fn the_pump_holds_the_bottles_until_the_breaker_is_open() {
+/// The breaker stops the pump, and nothing else does: bled with the pump running, a bottle stays half full. Only the bow stands apart.
+#[test] fn the_bow_can_be_made_dead_alone_and_the_rest_waits_for_the_breaker() {
     let mut g = quiet();
-    for m in 0..5 { pin_machine(&mut g, m); }
-    let b = roles(&g, Role::Bottle);
-    assert!(b.len() == 3 && b.iter().all(|&i| g.filling(i)));
-    for &i in &b { g.machine_press(i); }
+    let (bow, line, stern) = (g.machines[1].plan.bottle, g.machines[0].plan.bottle, g.machines[4].plan.bottle);
+    for m in [1, 2] { pin_machine(&mut g, m); }
+    use_part(&mut g, bow);
+    assert!(wait(&mut g, 10.0, |g| g.dead(1) && g.dead(2)), "the bow is still live");
+    assert!([0, 3, 4].iter().all(|&m| g.machines[m].run == Run::Running));
+    // the whole hold and jaw house can now be worked, while the line runs on behind them
+    let n = g.slips.len();
+    for name in ["Hold lid", "Sweep hub", "Jaw bearing", "Side door wall"] { let i = g.parts.iter().position(|p| p.name == name).unwrap(); let k = g.joints.iter().position(|j| j.alive && (j.a == i || j.b == i)).unwrap(); assert_eq!(g.machine_state(i), 0, "{name}"); g.cut_joint(k); }
+    assert_eq!(g.slips.len(), n);
+    for m in [0, 3, 4] { pin_machine(&mut g, m); }
+    assert!(g.filling(line) && g.filling(stern) && !g.filling(bow));
+    for i in [line, stern] { g.machine_press(i); }
     g.eye = v(0.0, 60.0, 0.0);
     wait(&mut g, 8.0, |_| false);
-    assert!(b.iter().all(|&i| g.parts[i].content > 0.3) && (0..5).all(|m| !g.dead(m)));
+    assert!([line, stern].iter().all(|&i| g.parts[i].content > 0.3) && [0, 3, 4].iter().all(|&m| !g.dead(m)));
     let k = roles(&g, Role::Breaker)[0];
     use_part(&mut g, k);
     assert!(wait(&mut g, 10.0, |g| (0..5).all(|m| g.dead(m))), "still live with the breaker open");
     assert!(g.slips.is_empty() && g.suit == 100.0, "{:?} {}", g.slips.iter().map(|x| x.name).collect::<Vec<_>>(), g.why);
+}
+/// No few cuts send a great piece of the ship adrift: with every keel butt cut, bow and stern still stand in their clamps.
+#[test] fn the_keel_can_be_parted_without_losing_an_end() {
+    let mut g = quiet();
+    for m in &mut g.machines { m.run = Run::Pinned; }
+    let keel: Vec<usize> = (0..g.parts.len()).filter(|&i| g.parts[i].name == "Keel box").collect();
+    for k in 0..g.joints.len() { let j = &g.joints[k]; if keel.contains(&j.a) && keel.contains(&j.b) { g.cut_joint(k); } }
+    let loose = (0..g.parts.len()).filter(|&i| g.loose(i)).count();
+    assert!(loose == 0, "{loose} parts adrift");
 }
 /// Fly in a straight line at a pace anyone can hold, bumping into whatever is really there. True on arrival.
 fn fly(g: &mut Game, to: V3, secs: f32) -> bool {

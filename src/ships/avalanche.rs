@@ -42,7 +42,8 @@ pub fn build(mut b: Builder) -> Ship {
         let n = keel.len();
         if n > 1 { b.join(keel[n - 2], keel[n - 1], v(1.0, -3.0, z0 - 0.05)); }
     }
-    b.parts[keel[2]].anchor = true;
+    // the yard clamps the bow, the middle and the stern, so cutting a keel butt never sends half the ship adrift
+    for k in [0, 2, 4] { b.parts[keel[k]].anchor = true; }
     let mut sad = vec![];
     for (z, w, k) in [(-10.6f32, 1.7f32, 0usize), (-7.4, 1.7, 0), (-5.35, 2.2, 1), (5.15, 2.2, 3), (7.4, 1.9, 4), (11.6, 1.9, 4)] {
         let s = b.bx("Saddle", Style::Pylon, Bay::Press, Mat::Paint, dark, v(0.0, -2.6, z), v(w, 0.185, 0.24));
@@ -181,7 +182,6 @@ pub fn build(mut b: Builder) -> Ship {
             rail = r;
             for (e, s) in [(ends[0], -1.0f32), (ends[1], 1.0)] { b.join(r, e, v(x * 2.8, -0.3, zc + s * (hz - 0.2))); }
             let k = b.bx("Set ore", Style::Crate, Bay::Vault, Mat::Rust, ore, v(x * 1.02, -1.26, zc), v(0.97, 1.0, 1.34));
-            b.parts[k].value *= 1.5;
             b.join_as(k, r, v(x * 2.4, 0.4, zc - 0.65), Kind::Latch, Line::None);
             b.join_as(k, r, v(x * 2.4, 0.4, zc + 0.65), Kind::Latch, Line::None);
         }
@@ -363,21 +363,22 @@ pub fn build(mut b: Builder) -> Ship {
     let spout = b.bx("Sand spout", Style::Pylon, Bay::Press, Mat::Steel, bare, v(0.0, 3.6, 8.4), v(0.6, 0.46, 0.18));
     b.join(spout, hatch, v(0.9, 3.7, 8.2));
 
-    // ---- pump room gear: a bottle for each end of the line and one for the wheel, a pump, and a pipe to each ----
+    // ---- pump room gear: a bottle for the line, one for the wheel, a pump, and a pipe to each. The bow has a bottle of its own,
+    // off the pump, so that end can be made dead while the rest still runs ----
     let mut bots = vec![];
-    for (k, (x, name, tag)) in [(0.55f32, "Bow bottle", "BOW"), (1.25, "Line bottle", "LINE"), (1.95, "Stern bottle", "STERN")].into_iter().enumerate() {
-        let i = b.rod(name, Style::Bottle, Bay::Workshop, Mat::Paint, chalk, v(x, -2.18, 6.95), v(x, -0.75, 6.95), 0.29, 0.29);
+    for (k, (at, name, tag, on, hint)) in [(v(-2.75, -0.45, -10.75), "Bow bottle", "BOW", side, v(-2.3, 0.4, -10.4)), (v(0.9, -1.47, 6.95), "Line bottle", "LINE", s0, v(0.9, -0.5, 7.0)), (v(1.75, -1.47, 6.95), "Stern bottle", "STERN", s0, v(1.75, -0.5, 7.0))].into_iter().enumerate() {
+        let i = b.rod(name, Style::Bottle, Bay::Workshop, Mat::Paint, chalk, at - Y * 0.71, at + Y * 0.72, 0.29, 0.29);
         b.role(i, Role::Bottle);
         b.parts[i].param = [1.0, 0.0, 0.0, k as f32 + 1.0];
         b.label(i, tag);
-        b.join(i, s0, v(x, -0.5, 7.0));
+        b.join(i, on, hint);
         bots.push(i);
     }
     let pump = b.bx("Pressure pump", Style::Pump, Bay::Workshop, Mat::Paint, green, v(1.7, -1.78, 8.35), v(0.42, 0.4, 0.45));
     b.role(pump, Role::Pump);
     b.join(pump, ss[0][3].unwrap(), v(0.9, -1.9, 8.35));
-    for (k, pts) in [vec![v(0.55, -1.6, 7.32), v(0.95, -1.6, 7.52), v(1.45, -1.6, 7.86)], vec![v(1.25, -1.98, 7.32), v(1.6, -1.98, 7.86)], vec![v(1.95, -1.6, 7.32), v(1.95, -1.6, 7.86)]].iter().enumerate() {
-        let l = b.run("Pressure pipe", Role::Plain, pts, 0.07, yellow);
+    for (k, pts) in [(1usize, [v(0.9, -1.6, 7.32), v(1.2, -1.6, 7.52), v(1.5, -1.6, 7.86)]), (2, [v(1.75, -1.98, 7.32), v(1.8, -1.98, 7.6), v(1.85, -1.98, 7.86)])] {
+        let l = b.run("Pressure pipe", Role::Plain, &pts, 0.07, yellow);
         b.join_as(l, bots[k], pts[0] + v(-0.2, 0.3, 0.1), Kind::Collar, Line::Gas);
         b.join_as(l, pump, pts[pts.len() - 1] + v(0.0, 0.3, 0.0), Kind::Collar, Line::Gas);
     }
