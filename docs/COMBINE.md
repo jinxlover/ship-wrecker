@@ -9,8 +9,8 @@ Read this first if you pick the work up. It is kept current at every checkpoint.
 | Being merged | Lean Almanac, Patient Harrow, Grave Courtesy, Slow Avalanche |
 | Then | Evening Ropewalk, Unrung Bell, Careful Noon |
 | Play notes: seamless welds, the cutter that closes on a seam, the cost of bad cuts | Done. See [PLAYTEST.md](PLAYTEST.md) |
-| Huge pulling bays | Being built |
-| Pars | To be measured again once, after the bays. Until then `tests/play.rs` fails some ships on speed only |
+| Huge pulling bays | In, with their look. Final tuning and notes to come |
+| Pars | Measured again for the eight ships, from eight scripted shifts each |
 | Owners' names on the menu and hulls | Done. The habits of each faction in signs and paint are still to come |
 | Giant ships | Next. Winter Assembly first |
 
