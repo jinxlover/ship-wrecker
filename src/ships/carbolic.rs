@@ -296,7 +296,7 @@ pub fn build(mut b: Builder) -> Ship {
         flange(&mut b, bar, s2, v(-6.55, y * 0.1, zp + 0.08), Y, v(0.6, 0.0, 0.8));
         b.join(bar, gantry[0], v(-6.3, y * 1.1, -3.2));
         // each head keeps the acid behind its nozzle
-        for (a, slot) in [(0.75f32, if y > 0.0 { Z } else { -Y }), (2.3, if y > 0.0 { Y } else { Z })] {
+        for (a, slot) in [(0.75f32, Z), (2.3, if y > 0.0 { Y } else { Z })] {
             let u = path(a, 0.0);
             let h = b.rod("Spray head", Style::Gauge, Bay::Workshop, Mat::Steel, steel, v(u - 0.22, y * a, zp), v(u - 0.75, y * a, zp), 0.13, 0.2);
             (b.parts[h].role, b.parts[h].content) = (Role::Trap, 1.0);
@@ -312,9 +312,12 @@ pub fn build(mut b: Builder) -> Ship {
     flange(&mut b, r3, r2, v(-2.85, -1.43, -1.2), Y, -X);
     // blank stubs, where the last overhaul moved a pipe and left the end of the old one
     for (pipe, p, at, hang) in [
-        (over, v(-1.1, 1.1, 0.75), v(-1.86, 0.1, 0.9), -Y),
+        (over, v(-1.1, 1.1, 0.9), v(-1.86, 0.1, 1.05), -Y),
+        (over, v(-1.1, 1.1, 0.0), v(1.0, -0.1, -1.0), -Y),
+        (over, v(-1.1, 1.1, -0.9), v(1.0, -0.8, -2.4), -Y),
         (riser, v(0.1, 1.1, 2.12), v(1.05, -0.2, 1.25), -Y),
-        (s1, v(-3.35, 0.5, -1.45), v(-2.5, 0.1, -0.3), Y),
+        (feed, v(2.4, 0.0, zc), v(3.2, 0.3, 4.3), Y),
+        (s1, v(-3.35, 0.5, -1.45), v(-5.3, 0.9, -5.3), Y),
         (s2, v(-5.5, 0.23, -2.35), v(-5.7, 0.2, -5.4), Y),
         (r1, v(-5.5, -2.58, -1.92), v(-2.5, 0.0, 2.9), Y)] { dead_leg(&mut b, pipe, p, at, hang, sour); }
     // rinse: a flat duct with square clips, so it cannot be taken for acid

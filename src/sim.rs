@@ -1000,7 +1000,7 @@ impl Game {
             // a stray that drifted into the wrong bay is bounced out; only pieces tethered or carried to it count
             let held = |e: &End| matches!(e, End::Part(i, _) if self.parts[*i].body == b);
             let sent = self.tethers.iter().any(|t| t.b == End::Bay(k) && held(&t.a)) || matches!(self.grab, Some((i, _, _)) if self.parts[i].body == b);
-            if !sent && self.parts.iter().any(|p| p.alive && p.body == b && p.bay as usize != k) {
+            if !sent && (0..self.parts.len()).any(|i| { let p = &self.parts[i]; p.alive && p.body == b && (p.bay as usize != k || self.wet(i)) }) {
                 self.bodies[b].vel = self.bays[k].dir * 6.0;
                 continue;
             }
@@ -1008,7 +1008,7 @@ impl Game {
             for i in 0..self.parts.len() {
                 let p = &self.parts[i];
                 if !p.alive || p.body != b { continue; }
-                if self.wet(i) { bad += p.value; self.drop_part(i); self.slip("Sent acid to a bay", 10); self.say("The bay will not pay for a pipe with acid in it.", 2); continue; }
+                if self.wet(i) { self.lost += p.value; self.drop_part(i); self.slip("Sent acid to a bay", 10); self.say("The bay will not pay for a pipe with acid in it.", 2); continue; }
                 if p.bay as usize == k { good += p.value; got.push(p.name); if name.is_empty() { name = p.name; } } else { bad += p.value; }
                 self.drop_part(i);
             }

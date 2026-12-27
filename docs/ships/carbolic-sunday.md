@@ -1,7 +1,7 @@
 # Carbolic Sunday, a hull washer
 
 Branch `claude/gallant-pascal-3afp6c`, from `claude/beautiful-rubin-hh42kg`. Lane: corrosive chemicals (rule built by a lead agent), with air pressure.
-Status: **hull, rooms and look built. Acid is only pipes and labels so far: the rule is not in yet.**
+Status: playable on the lead's acid rule.
 
 ## Job
 Old hulls carry layers of paint and a hard crust of oxide. Both hide cracks, so a hull is stripped before it is inspected. The Carbolic Sunday comes alongside a round hull, presses an open hood over one side of it and creeps along, washing one strip at a time.
@@ -11,7 +11,7 @@ The acid is a thick paste that hardly boils in a vacuum. The front gantry throws
 Menu text
 - Kind: Hull washer
 - Blurb: Strips old paint and scale off other ships with acid, one strip at a time.
-- Warning: Acid is still in the pipes, and it eats suits and steel. Shut it off and flush it before you cut a pipe.
+- Warning: Two levers blow the acid out with the pump room's air: one by the tanks, one inside the hood. Spray heads and dead legs keep theirs. Look where the slot points.
 
 ## Shape, from job and drive
 A cross seen from above. x is starboard, y is up, z is aft, metres. Three rooms in line with a hood gaping out of the **port** side, so the heavy hood plates have a short trip to the Press and the tanks a short trip to the Workshop.
@@ -26,7 +26,7 @@ A cross seen from above. x is starboard, y is up, z is aft, metres. Three rooms 
 | **Two gantries** | inside the hood at z -3.6 and +3.6, bent to follow a round hull | Front one sprays acid, back one rinses |
 | **Acid tanks** | starboard, two, one above the other, z -2.2 to 2.2, on two saddles | Far from the work and out of the customer's sight |
 | **Rinse tank** | starboard, beside the cab | Water based, harmless |
-| **Spent tank** | tucked under the root of the hood | Next to the sump it is filled from. Valve on its aft end |
+| **Spent tank** | tucked under the root of the hood | Next to the sump it is filled from |
 | **Two pressing engines** | starboard, on the frames at z -4.3 and +4.3, bells to starboard | Push the hood against the customer while the jets push it off. Two, even about the hood, so the ship can also turn |
 | **Two drive engines** | stern, side by side on a thrust block | Small. Slow travel between jobs. As acid moves from tank to tank the push is trimmed between the two |
 
@@ -45,26 +45,35 @@ No story text and no jokes.
 |---|---|---|---|---|
 | Control cab | -12.5 to -7.6 | 101 kPa | White enamel panels, the only clean room: customers sign for the work here | Flight desk facing forward, wash console with a window that looks along the hull into the hood, two seats, sample case |
 | Wash lock | -7.4 to -4.4 | 101 kPa | Green painted sheet | Outer door to starboard, suit locker, hose reel, nozzle case |
-| Pump room | -4.2 to 4.2 | 101 kPa | Black rubber sheet, because acid eats the rest | Acid pump, strainer, soda bin, paste drums, acid pipe overhead |
+| Pump room | -4.2 to 4.2 | 101 kPa | Black rubber sheet, because acid eats the rest | Acid pump, strainer, soda drum, paste drums, acid pipe overhead |
 | Hood | | open | Etched bare steel | Grille, sump, two gantries, spray pipe |
 
 The outer door is in the wash lock, so the lock is a real lock. The pump room is the far end: one way in. Vent valves for all three rooms are outside on the starboard shoulder.
 
 ## Two acid circuits, not one
-1. **Feed.** Two tanks, a valve on the aft end of each, one pipe through the starboard wall to the acid pump, up and over the pump room ceiling, through the port wall and across the hood to the front gantry and its four spray heads.
-2. **Spent.** Sump in the grille, pipe down and under the hood to the spent tank. Its valve is under the hood, out of sight of the first two. Shutting the feed does nothing for it.
+1. **Feed** (run 0). Two tanks, one lever between them outside on starboard, a pipe through the wall to the acid pump, up and over the pump room ceiling, out through the port wall, across the hood to the front gantry and its four spray heads, then back under the hood to the spent tank so that a blow has somewhere to go.
+2. **Spent** (run 1). Sump in the grille, pipe down and under the hood to the spent tank. Its lever stands on the sump, inside the hood, out of sight of the first one.
 
-The rinse duct is flat with square clips, not a round pipe with collars, so its shape as well as its label says it is not acid.
+Each lever clears its own run and no other. The rinse duct is flat with square clips, not a round pipe with collars, so its shape as well as its label says it is not acid.
 
 ## The two hazards together: acid and air
-The rule for acid belongs to the lead agent and is used as it comes. What is this ship's own is where the acid sits: overhead in the smallest pressurised room, and strung across the mouth of the hood between the player and the best plates.
-A **vent valve** lowers a room's pressure and moves nothing. An **open door or a hole** makes a draught that drags people and loose things.
+The acid rule belongs to the lead agent and is used as it comes: acid leaves by the slot in the collar and goes the way the slot faces, a lever blows a run clear with pump room air, dead ends keep theirs, scrap plate stops acid and good parts are spoiled by it.
+
+The original hazard it is paired with is **air pressure**. The pump room holds 101 kPa and each blow takes 35. That is two blows, one for each run, and nothing over. Vent the room first, or let acid through its wall, and the levers have nothing to blow with. One spare flask on the starboard belly fills the room once.
+
+Thirteen dead ends keep their acid after both blows: four spray heads and nine blank stubs. `cargo run --release --example washer` lists where each one points. What this ship adds is the choice: some face scrap plate and can be opened at once, others face the splash window, the paste drums, the strainer, a pressing engine or the grille. Take the good part away first, or lose it.
 
 ## Order of work
-Outside starboard first: valves, vents. Under the hood for the spent valve. Then the hood from the front (gantries, plates, stays), the port wall behind the grille, the pump room, the lock, the cab, and the keel last. Written again when the acid rule is in.
+1. Starboard outside: pull the feed lever by the tanks. Into the hood: pull the spent lever on the sump. Then vent the three rooms.
+2. In the hood: open the dead ends that face scrap. Take the splash window and the grille out of the way of the rest.
+3. Gantries, hood plates, stays, hoops. Spent tank from under the root.
+4. Pump room: paste drums and strainer out through the lock or the opened port wall, then the overhead stubs.
+5. Lock, cab, engines, tanks, frames. Keel last.
+
+Any order works. This one costs nothing.
 
 ## Build
-202 parts and 330 seams, more than the 135 planned: the hood needed quarters and strips to be liftable.
+219 parts and 350 seams, more than the 135 planned: the hood needed quarters and strips to be liftable.
 
 ## Names searched
 All searches on 27 December 2026. "Nothing found" means these searches found nothing. It does not mean a name is free.
@@ -81,14 +90,17 @@ All searches on 27 December 2026. "Nothing found" means these searches found not
 - Rubber lined acid tanks fail first at their supports: [engineers' forum](https://hghouston.com/discussion-forums/forumid/6/postid/2616/scope/posts/rubber-lining-of-acid-tanks), an opinion, not a standard.
 
 ## Shared lines touched
+On top of the lead's branch:
 - `src/ships/mod.rs`: `mod`, one line in `PAR`, `SHIPS`, `JOBS` and `build`.
-- `src/sim.rs`: one more score in `OPENS`; `best`, `orders` and `score` sized for six ships; two limits read `SHIPS.len()`.
-- `src/lib.rs`: `lw-ext` gains three numbers at its end for each ship after the fifth. `lw-save` still has 12 numbers.
-- `web/src/parts.js`, `models.js` (`lining`), `main.js` (which berth opens first): one block or line each.
-- Tests, examples and tools that counted to five now ask `SHIPS.len()` or have a sixth line.
+- `src/ships/laundry.rs`: `acid`, `flange` and `dead_leg` made `pub(super)` so this ship builds pipe the same way.
+- `src/acid.rs`: which drops hang loose at the start, and what the two runs are called, now depend on the ship (`left_hanging`, `runs`). The rule itself is untouched.
+- `src/sim.rs`: one more score in `OPENS`; save arrays sized for seven ships; two limits read `SHIPS.len()`.
+- `src/lib.rs`: `lw-ext` has three numbers at its end for each ship after the fifth, in the lead's order. `lw-save` still has 12 numbers.
+- `web/src/parts.js`, `models.js` (`lining`, big lettering), `main.js` (which berth opens first).
+- `tests/play.rs`: the scripted player does not cut corners through hanging acid; `careless` takes a ship. Tests, examples and tools that counted ships ask `SHIPS.len()`.
 
 ## Lead commit used
-None yet. No branch covered corrosive chemicals when this was written.
+`8504c11` on `claude/fervent-gauss-sy493v`. Iron Laundry is ship 6, this one is ship 7.
 
 ## Review log
 

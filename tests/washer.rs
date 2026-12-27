@@ -23,7 +23,7 @@ fn traps(g: &Game) -> Vec<usize> { (0..g.joints.len()).filter(|&k| { let j = &g.
     assert!(wait(&mut g, 14.0, |g| g.acid.blow == [None; 2]));
     assert_eq!([g.wet_pipes(0), g.wet_pipes(1)], [0, 0]);
     assert!(g.rooms[0].p < BLOW && g.rooms[0].p > 0.2, "{}", g.rooms[0].p);
-    assert_eq!(g.dead_legs(), 10, "four spray heads and six dead legs keep theirs");
+    assert_eq!(g.dead_legs(), 13, "four spray heads and nine dead legs keep theirs");
     assert!(g.slips.is_empty(), "{:?}", g.slips.iter().map(|s| s.name).collect::<Vec<_>>());
 }
 /// Venting first is a mistake a player can put right.
