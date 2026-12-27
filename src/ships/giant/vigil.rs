@@ -1,11 +1,11 @@
 //! Vigil of the Hundredth Winter: 260 metres of the Keepers' last great ship. The plan, the routes and the story
-//! are in docs/ships/pilgrimage-giant.md; the letters below are its map.
+//! are in docs/ships/hundredth-winter.md; the letters below are its map.
 use super::kit::*;
 use super::voyage;
 use super::super::*;
 
 const FLOORS: [f32; 7] = [9.0, 6.0, 3.0, 0.0, -3.0, -6.0, -9.0];
-const NAMES: [(usize, &str); 8] = [(0, "Bow watch"), (4, "Berths"), (12, "Long table"), (15, "Chapel"), (19, "Waist"), (23, "Boat hall"), (30, "Stokers' deck"), (35, "Engine house")];
+pub(super) const NAMES: [(usize, &str); 8] = [(0, "Bow watch"), (4, "Berths"), (12, "Long table"), (15, "Chapel"), (19, "Waist"), (23, "Boat hall"), (30, "Stokers' deck"), (35, "Engine house")];
 /// Where the plan begins. The bow and the stern go on past its ends.
 const Z0: f32 = -114.0;
 /// One deck to a block, from the loft under the roof down to the bilge.
@@ -71,7 +71,7 @@ fn barrels() -> Vec<Barrel> {
     ]
 }
 
-pub(super) struct Ink { pub black: V3, pub ivory: V3, pub oxide: V3, pub grey: V3, pub gold: V3, pub steel: V3, pub green: V3, pub wood: V3, pub red: V3, pub blue: V3, pub cloth: V3 }
+pub(super) struct Ink { pub black: V3, pub ivory: V3, pub oxide: V3, pub grey: V3, pub gold: V3, pub steel: V3, pub green: V3, pub wood: V3, pub red: V3, pub blue: V3, pub cloth: V3, /** The berths outside. */ pub night: V3, /** The band under their windows. */ pub bone: V3, /** The stokers' deck outside. */ pub stoke: V3, /** Copper that has weathered. */ pub patina: V3, /** Doors and what moves, and nothing else. */ pub ochre: V3 }
 
 /// The deck and the frame a place is on, as the signs count them.
 pub fn place(p: V3) -> (usize, usize) { (FLOORS.iter().position(|&f| p.y >= f - 0.2).map_or(FLOORS.len(), |d| d + 1), ((p.z - Z0) / SEG).floor().clamp(0.0, 38.0) as usize + 1) }
@@ -83,13 +83,13 @@ pub fn map(story: u8) -> std::collections::BTreeMap<(usize, usize, usize), (u8, 
     t.links().iter().filter(|(c, _)| !t.closed.contains(c)).map(|(c, n)| (key(c), (t.of(*c), n.iter().filter(|e| !t.closed.contains(e)).map(key).collect()))).collect()
 }
 fn raise(b: Builder, story: u8) -> (Kit, Ship) {
-    let k = Ink { black: c(0x23272e), ivory: c(0xc2baa6), oxide: c(0x6d2f27), grey: c(0x646b72), gold: c(0xa9843f), steel: c(0x8f959b), green: c(0x31493f), wood: c(0x6b4128), red: c(0xa33a2a), blue: c(0x2f6fb0), cloth: c(0x4a5560) };
+    let k = Ink { black: c(0x23272e), ivory: c(0xc2baa6), oxide: c(0x6d2f27), grey: c(0x646b72), gold: c(0xa9843f), steel: c(0x8f959b), green: c(0x31493f), wood: c(0x6b4128), red: c(0xa33a2a), blue: c(0x2f6fb0), cloth: c(0x4a5560), night: c(0x25344a), bone: c(0xb9b19c), stoke: c(0x55402f), patina: c(0x4c6459), ochre: c(0xb27a2b) };
     let mut t = Kit::new(b, barrels(), Z0, &FLOORS, &PLAN, &NAMES);
     let segs = t.segs;
     // the mouth of the boat hall takes the whole starboard side of it, but for a shut door at each end
     let mouth = |p: V3| p.x > 13.0 && p.y < 3.3 && p.y > -6.3 && p.z > t_z(24) - 0.5 && p.z < t_z(29) + 0.5;
-    let old = [k.black, k.ivory, k.black, k.steel, k.grey, k.oxide, c(0x4a4038)];
-    t.hull(&[(12.0, 0.6), (6.0, 0.86)], &[(4.0, 0.9)], &|b| [k.grey, k.grey, k.gold * 0.55, k.steel, k.grey, c(0x4d4745), c(0x4d4745)][b], &|p| !(mouth(p) && p.z > t_z(24) + 1.0 && p.z < t_z(29) - 1.0), &|f: Facet| {
+    let old = [k.black, k.night, k.black, k.steel, k.grey, k.stoke, c(0x4a4038)];
+    t.hull(&[(12.0, 0.6), (6.0, 0.86)], &[(4.0, 0.9)], &|b| [k.grey, k.grey, k.green, k.steel, k.grey, c(0x4d4745), c(0x4d4745)][b], &|p| !(mouth(p) && p.z > t_z(24) + 1.0 && p.z < t_z(29) - 1.0), &|f: Facet| {
         let (s, p) = (f.seg, f.mid);
         // plates in some courses are two frames long, and the joints of one course miss those of the next
         let long = if (s + f.side as i32 * 3 + f.bar as i32) % 5 < 3 { 2 } else { 1 };
@@ -108,17 +108,17 @@ fn raise(b: Builder, story: u8) -> (Kit, Ship) {
                 // homes have windows; the long table has a wall of them
                 if side && p.x > 0.0 && s >= 12 && p.y > 0.4 && p.y < 7.4 { return glazed("Table window").map(|w| (w, 1)); }
                 if side && p.y > 5.0 && s < 12 && s % 3 != 1 { return glazed("Berth window").map(|w| (w, 1)); }
-                if side && p.y > 0.4 && p.y < 3.2 { let n = [(5, "VIGIL"), (7, "OF THE HUNDREDTH"), (9, "WINTER")].iter().find(|n| s == n.0 || s == n.0 + 1); if let Some(n) = n { return set("Side plate", k.black, n.1, 2); } return set("Side plate", k.black, "", long); }
-                if up { set("Roof plate", tint, "", long) } else if side && p.y > -4.9 { set("Side plate", tint, "", long) } else if p.y > -10.5 { set("Bilge plate", k.oxide, "", long) } else { set("Belly plate", k.oxide, "", 2) }
+                if side && p.y > 0.4 && p.y < 3.2 { let n = [(5, "VIGIL"), (7, "OF THE HUNDREDTH"), (9, "WINTER")].iter().find(|n| s == n.0 || s == n.0 + 1); if let Some(n) = n { return set("Side plate", k.bone, n.1, 2); } return set("Side plate", k.bone, "", long); }
+                if up { set("Roof plate", if mended { tint } else { k.steel * 0.8 }, "", long) } else if side && p.y > -4.9 { set("Side plate", tint, "", long) } else if p.y > -10.5 { set("Bilge plate", k.black, "", long) } else { set("Belly plate", k.black, "", 2) }
             }
             2 => {
                 if f.out.x.abs() > 0.9 && p.y > -0.6 && p.y < 9.4 && (s == 16 || s == 17) { return glazed("Chapel window").map(|w| (w, 1)); }
-                if up { set("Roof plate", if mended { k.steel } else { k.gold * 0.75 }, "", 1) } else if p.y < -4.8 { set("Bilge plate", tint, "", long) } else { set("Side plate", tint, "", if p.y > 9.0 { 1 } else { long }) }
+                if up { set("Roof plate", if mended { k.steel } else { k.patina }, "", 1) } else if p.y < -4.8 { set("Bilge plate", tint, "", long) } else { set("Side plate", tint, "", if p.y > 9.0 { 1 } else { long }) }
             }
             3 => if up || f.out.y < -0.5 { set("Shoulder plate", tint, "", 2) } else if s % 2 == 0 { None } else { set("Side plate", tint, "", 1) },
             4 => {
-                if p.x > 13.0 && p.y < 3.3 && p.y > -6.3 { return set("Boat door", k.red, "KEEP CLEAR", 1); }
-                if up { set("Roof plate", if p.x.abs() > 6.0 { k.grey } else { k.steel }, "", 2) } else if f.out.y < -0.5 { set("Belly plate", k.oxide, "", 2) } else { set("Side plate", tint, if p.x < -13.0 && s == 25 && p.y > 4.0 { "BOATS" } else { "" }, 2) }
+                if p.x > 13.0 && p.y < 3.3 && p.y > -6.3 { return set("Boat door", k.ochre, "KEEP CLEAR", 1); }
+                if up { set("Roof plate", if p.x.abs() > 6.0 { k.grey } else { k.steel }, "", 2) } else if f.out.y < -0.5 { set("Belly plate", k.grey * 0.5, "", 2) } else { set("Side plate", tint, if p.x < -13.0 && s == 25 && p.y > 4.0 { "BOATS" } else { "" }, 2) }
             }
             5 => if up { set("Roof plate", if mended { k.steel } else { c(0x4a4440) }, "", long) } else if p.y < -5.4 { set("Bilge plate", tint * 0.8, "", long) } else { set("Side plate", tint, "", long) },
             _ => if s > 38 { set("Tail panel", tint, "", 1) } else { set("Shoulder plate", tint, "", 1) },
@@ -185,9 +185,9 @@ fn paint(k: &Ink, kind: u8, c: Cell) -> (V3, V3) {
         _ => (k.ivory, floor),
     }
 }
-fn c2(h: u32) -> V3 { c(h) }
+pub(super) fn c2(h: u32) -> V3 { c(h) }
 
-fn t_z(s: usize) -> f32 { Z0 + s as f32 * SEG }
+pub(super) fn t_z(s: usize) -> f32 { Z0 + s as f32 * SEG }
 
 /// Fill the rooms, each for what it is for.
 fn furnish(t: &mut Kit, k: &Ink, story: u8) {
@@ -439,68 +439,13 @@ fn stokers(t: &mut Kit, k: &Ink, story: u8) {
     }
 }
 
-/// What stands on the hull: spires, radiators, stacks, docking arms, tanks and engines.
+/// What stands on the hull: radiators, stacks, docking arms, tanks and engines here, and in outside.rs all that gives each section an outline of its own.
 fn outside(t: &mut Kit, k: &Ink, story: u8) {
-    stem(t, k);
-    spires(t, k, story);
     flanks(t, k);
     waist(t, k);
     fittings(t, k);
     engines(t, k);
-}
-/// The stem, and the lantern tower of the bow watch.
-fn stem(t: &mut Kit, k: &Ink) {
-    t.enter(0);
-    let st = t.b.beam("Stem post", Style::Beam, Bay::Press, Mat::Paint, k.black, v(0.0, -2.6, -126.78), v(0.0, 8.8, -131.5), 0.35, 0.45);
-    let p = t.plate(v(0.4, -2.4, -126.2));
-    t.b.join(st, p, v(1.0, -2.4, -126.8));
-    let z = t_z(1) + 3.0;
-    let top = t.bar(0).cy + t.bar(0).hh;
-    let mut under = t.plate(v(1.0, top, z));
-    let mut y = top;
-    for (n, (w, h)) in [(1.7f32, 1.5f32), (1.45, 1.5), (1.2, 1.4)].into_iter().enumerate() {
-        let q = t.b.bx("Lantern tower", Style::Pylon, Bay::Press, Mat::Paint, if n == 1 { k.oxide } else { k.black }, v(0.0, y + h + 0.01, z), v(w, h, w));
-        t.b.join(q, under, v(w + 0.5, y + 0.1, z));
-        if n == 0 { t.b.join(q, under, v(-w - 0.5, y + 0.1, z + 0.8)); }
-        (under, y) = (q, y + h * 2.0 + 0.01);
-    }
-    let l = t.b.bx("Bow lantern", Style::Organ, Bay::Vault, Mat::Copper, k.gold, v(0.0, y + 0.91, z), v(0.9, 0.9, 0.9));
-    t.b.join(l, under, v(1.4, y + 0.1, z));
-}
-/// Five chimneys of the ember, close together over the nave, the tallest in the middle.
-fn spires(t: &mut Kit, k: &Ink, story: u8) {
-    let zc = -12.0f32;
-    for (x, dz, h) in [(0.0f32, 0.0f32, 19.0f32), (0.0, -7.6, 12.0), (0.0, 7.6, 12.0), (-9.6, 0.0, 10.0), (9.6, 0.0, 10.0)] {
-        let z = zc + dz + if dz == 0.0 { 3.0 } else { 0.0 };
-        t.enter(((z - Z0) / SEG) as usize);
-        let w = 0.75 + h * 0.055;
-        // the shoulders of the nave slope, so the side ones stand on a stepped foot
-        let on = t.plate(v(x, 21.5 - x.abs() * 0.45, z));
-        // the foot is cut in steps to follow the roof
-        let skin = |x: f32, z: f32| { let mut y = 24.0f32; while y > 8.0 && t.b.parts[on].sdf(v(x, y, z)).0 > 0.02 { y -= 0.02; } y };
-        let n = if x == 0.0 { 1 } else { 6 };
-        let low: Vec<f32> = (0..n).map(|i| { let a = |k: usize| x - w + 2.0 * w * k as f32 / n as f32; [(a(i), z - w), (a(i + 1), z - w), (a(i), z + w), (a(i + 1), z + w), ((a(i) + a(i + 1)) * 0.5, z)].iter().map(|p| skin(p.0, p.1)).fold(0.0, f32::max) }).collect();
-        let hi = low.iter().copied().fold(0.0, f32::max);
-        let mid = skin(x, z);
-        let top = hi + if x == 0.0 { 1.0 } else { 1.7 };
-        let half = (top - low.iter().copied().fold(99.0, f32::min)) * 0.5;
-        let c = v(x, top - half, z);
-        let steps = low.iter().enumerate().map(|(i, l)| Prim::new(Form::Box, v(w / n as f32, (top - l) * 0.5, w)).at(v(-w + w / n as f32 * (2 * i + 1) as f32, (top + l) * 0.5 - c.y, 0.0), QI)).collect();
-        let q = t.b.part("Spire base", Style::Pylon, Bay::Press, Mat::Paint, k.grey, steps, c, QI);
-        for s in [-1.0f32, 1.0] { t.b.join(q, on, v(x + if x == 0.0 { s * (w + 0.5) } else { 0.0 }, mid + 0.3, z + if x == 0.0 { 0.0 } else { s * (w + 0.5) })); }
-        let y1 = top;
-        let (rad, m) = (w * 0.9, h * 0.5);
-        let ring = |r0: f32, r1: f32, a: f32, c: f32| Prim::new(Form::Cone(r0, r1), v(r0.max(r1), r0.max(r1), (c - a) * 0.5)).at(v(0.0, 0.0, (a + c) * 0.5 - m), QI);
-        let s = t.b.part("Spire", Style::Spire, Bay::Workshop, Mat::Copper, k.gold, vec![ring(rad, rad * 0.8, 0.0, h * 0.2), Prim::new(Form::Box, v(rad * 0.92, rad * 0.92, h * 0.0125)).at(v(0.0, 0.0, h * 0.2125 - m), QI), ring(rad * 0.76, rad * 0.2, h * 0.225, h * 0.9)], v(x, y1 + 0.01 + m, z), Q::frame(Y, Z));
-        t.b.join(s, q, v(x + w + 0.4, y1 + 0.2, z));
-        // the brass tips, unless they went into the hearth
-        if story != 2 {
-            let f = |a: f32, b: f32, r0: f32, r1: f32| Prim::new(Form::Cone(r0, r1), v(r0.max(r1), r0.max(r1), (b - a) * 0.5)).at(v(0.0, 0.0, (a + b) * 0.5), QI);
-            let l = h * 0.1;
-            let tip = t.b.part("Spire finial", Style::Bell, Bay::Vault, Mat::Copper, c2(0xd9a441), vec![f(0.0, l * 0.3, rad * 0.24, rad * 0.5), f(l * 0.3, l * 0.6, rad * 0.5, rad * 0.16), f(l * 0.6, l * 1.5, rad * 0.16, 0.03)], v(x, y1 + 0.02 + h * 0.9, z), Q::frame(Y, Z));
-            t.b.join(tip, s, v(x + rad * 0.6, y1 + 0.02 + h * 0.9, z));
-        }
-    }
+    super::outside::raise(t, k, story);
 }
 /// Things on the sides that a person used: locks with a door to walk through, and rails to go along the hull by.
 fn flanks(t: &mut Kit, k: &Ink) {

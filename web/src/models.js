@@ -8,6 +8,7 @@ import { own as mirrored, lining as feltlining } from './noon.js';
 import { room as hall, own_, after, moved } from './courtesy.js';
 import { painted } from './factions.js';
 import { made, plates } from './plates.js';
+import { trim } from './hull.js';
 import { deck, vigil, sign, wall } from './vigil.js';
 import { stencils } from './parts.js';
 import { own, covers, hole } from './burdock.js';
@@ -87,6 +88,7 @@ function skin(g, p, ctx) {
   const m = Math.max(1, Math.round(oh[2] * 2 / 1.25)); for (let i = 1; i < m; i++) { const z = -oh[2] + i * oh[2] * 2 / m - p.tex[2]; if (z < z0 + .08 || z > z1 - .08) continue; g.span([LEFT(e, h, z) + .03, y0 + .03, z - .009], [RIGHT(e, h, z) - .03, y1, z + .009], .003); g.detail(() => g.span([LEFT(e, h, z) + .03, y0 + .02, z - .03], [RIGHT(e, h, z) - .03, y0 + .032, z + .03], .003)) }
   g.set(...(big ? [[M.PAINT, srgb(0x5b574c), .5, F.RIVET, .85], [M.WOOD, srgb(0xb8a98a), .4, 0, .85], [M.WOOD, srgb(0xb8a27c), .4, 0, .85], [M.PAINT, srgb(0x54483f), .5, F.RIVET, .85], [M.STEEL, srgb(0x7d8287), .5, 0, .85], [M.PAINT, srgb(0x7d868c), .3, F.LINES, .85], [M.STEEL, srgb(0x5f5a56), .6, 0, .85], [M.STEEL, srgb(0x5f5a56), .6, 0, .85]][p.sec] || lining(p, ctx, r) : lining(p, ctx, r))); const yf = y1 - .035; g.quad([e[0] + .03, yf, z0 + .03], [e[1] - .03, yf, z0 + .03], [e[3] - .03, yf, z1 - .03], [e[2] + .03, yf, z1 - .03], true);
   if (big) plates(g, p.sec, p.tint, e, h, oe, oh, p.tex, rng((p.look ?? p.src) * 13 + 7), top);
+  if (big) g.detail(() => trim(g, p, ctx, { h: oh, e: oe }, false));
   // outside fittings, only where the whole of one fits on this piece
   const room = (x, z, w, l) => { for (const a of [-1, 1]) for (const b of [-1, 1]) { const X0 = x + a * w, Z0 = z + b * l; if (Z0 < z0 + .1 || Z0 > z1 - .1 || X0 < LEFT(e, h, Z0) + .1 || X0 > RIGHT(e, h, Z0) - .1) return false } return true }, used = ctx.which === BURDOCK ? covers(p, ctx) : [];
   for (const [a, b, , , patch] of used) if (patch) { const x = a - p.tex[0], z = b - p.tex[2]; if (room(x, z, .28, .24)) hole(g, x, z, h[1], p.src + a, C) }
@@ -95,7 +97,7 @@ function skin(g, p, ctx) {
   // a race number on a plate that lies lengthwise along the ship
   if (p.label && ctx.which === LINNET) { const k = ctx.st.text(p.label, 130), x = -p.tex[0], z = -p.tex[2], H = .92; if (k && room(x, z, H * k.aspect / 2, H / 2 - .06)) { g.mark(k, [x, h[1], z], qrot(p.rot, NZ)[1] > 0 ? X : NX, Y, H, [.03, .03, .035]); used.push([0, 0, H * k.aspect / 2, H / 2]) }
     const n = ctx.st.text(painted('QUICK LINNET'), 90), up = qrot(p.rot, NZ)[1] > 0 ? 1 : -1, nz = z + up * .6; if (n && p.label === '117' && room(x, nz, .075 * n.aspect, .08)) g.mark(n, [x, h[1], nz], up > 0 ? X : NX, Y, .15, [.03, .03, .035]) }
-  g.shift = [0, 0, 0]; const area = ow * oh[2] * 4, want = big ? r() * (big.most + 1) | 0 : Math.min(5, Math.floor(area / 1.8)), kinds = big ? big.has : ctx.which === LINNET ? ['vent', 'tie', 'tie'] : ['hatch', 'vent', 'patch', 'rail', 'duct', 'box', 'tie', 'patch'];
+  g.shift = [0, 0, 0]; const area = ow * oh[2] * 4, want = big ? 0 : Math.min(5, Math.floor(area / 1.8)), kinds = big ? big.has : ctx.which === LINNET ? ['vent', 'tie', 'tie'] : ['hatch', 'vent', 'patch', 'rail', 'duct', 'box', 'tie', 'patch'];
   g.detail(() => { for (let i = 0; i < want; i++) { const k = r.pick(kinds), ox = r.r(-ow, ow) * .7, oz = r.r(-oh[2], oh[2]) * .8, seed = r() * 1e6 | 0, x = ox - p.tex[0], z = oz - p.tex[2]; const probe = { hatch: [.4, .5], vent: [.33, .39], patch: [.43, .37], rail: [.08, .86], duct: [.14, .73], box: [.22, .54], tie: [.12, .1] }[k]; if (!room(x, z, ...probe) || !clear(x, z, ...probe)) continue; used.push([ox, oz, ...probe]); g.with([x, top, z], null, () => fit[k](g, rng(seed), p.tint)) } });
   g.fine(() => { const w = r.pick(stencils(ctx.which)), k = ctx.st.text(w, 36), ox = r.r(-ow, ow) * .5, oz = r.r(-.7, .7) * oh[2], x = ox - p.tex[0], z = oz - p.tex[2]; if (k && room(x, z, .05, .3) && clear(x, z, .05, .3)) g.mark(k, [x, top, z], NZ, Y, .075, ctx.light(p.tint)) });
 }

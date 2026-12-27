@@ -2,6 +2,7 @@
 // Each entry draws one part by name, inside the convex pieces the game core gives it.
 import { M, F, rng, qrot, qlook, qaxis, vmul } from './geo.js';
 import { hand } from './hand.js';
+import { standing } from './hull.js';
 const X = [1, 0, 0], Y = [0, 1, 0], Z = [0, 0, 1], TAU = Math.PI * 2, srgb = h => [16, 8, 0].map(s => ((h >> s & 255) / 255) ** 2.2), shade = (c, k) => c.map(x => Math.min(1, x * k));
 const CHALK = srgb(0xd9d5c6), INK = srgb(0x2a2320), BRASS = srgb(0xc08f3f), BONE = srgb(0xcfc4aa), GO = srgb(0xe0a63a);
 const whole = p => !p.burnt && !p.tex.some(x => Math.abs(x) > .001);
@@ -109,6 +110,7 @@ function pendant(g, p) { const h = p.half, q = p.prims, R = q[0][8], H = q[0][9]
 const dome = (g, p) => { const h = p.half; g.with([0, 0, 0], qaxis(X, -Math.PI / 2), () => { g.set(M.COPPER, BRASS, .4).lathe([[h[0], h[1]], [h[0], h[1] * .4], [h[0] * .86, h[1] * .2], [h[0] * .84, h[1] * .6]].reverse(), 22, { crease: 1 }); g.set(M.LAMP, vmul(C2.warm, .5), 0, F.CLEAN).lathe([[h[0] * .86, h[1] * .3], [h[0] * .6, -h[1] * .55], [h[0] * .3, -h[1] * .9], [0, -h[1]]].reverse(), 20) }) };
 
 export const vigil = {
+  ...standing,
   'Berth window': win, 'Table window': win, 'Chapel window': win, 'Family bunk': boxbed, 'Clothes locker': press, 'Family shelf': shelf, 'Window planter': garden, 'Window seat': bench, 'Cabin canopy': canopy, 'Long table': longtable, 'Hanging lamp': pendant, 'Ceiling lamp': dome,
   'Cabin table'(g, p) { const h = p.half; g.set(M.WOOD, shade(C2.oak, 1.2), .5, F.LINES); box(g, [-h[0], h[1] - .045, -h[2]], [h[0], h[1], h[2]], .012); g.set(M.WOOD, C2.dark, .5); for (const a of [-1, 1]) for (const b of [-1, 1]) box(g, [a * (h[0] - .07) - .03, -h[1], b * (h[2] - .07) - .03], [a * (h[0] - .07) + .03, h[1] - .045, b * (h[2] - .07) + .03]); for (const b of [-1, 1]) { g.set(M.WOOD, C2.oak, .6); const z = b * h[2] * .5; box(g, [-h[0] * .55, .02, z - .15], [h[0] * .55, .06, z + .15], .01); for (const x of [-1, 1]) for (const k of [-1, 1]) box(g, [x * h[0] * .45 - .018, -h[1], z + k * .11 - .018], [x * h[0] * .45 + .018, .02, z + k * .11 + .018], .004) } g.detail(() => { bowl(g, [.1, h[1], -.2], .08, p.src); bowl(g, [-.15, h[1], .25], .065, p.src + 1); drawing2(g, [.05, h[1] + .003, .1], p.src) }) },
   // low beds with a rail, each with something that was held at night

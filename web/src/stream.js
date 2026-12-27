@@ -3,6 +3,7 @@
 // asked about each block, and answers a frame or two later. What is far off is drawn as plain plates, a whole block of them
 // at once: the plain shapes of a block lie one after another in one mesh, smallest part first, so how much of it is used can
 // follow the distance.
+import { trim, standingFar } from './hull.js';
 import { Batch, PER_ROW, TEXELS } from './gl.js';
 import { M, F, Geo, qrot } from './geo.js';
 import { model, seam, slant } from './models.js';
@@ -94,7 +95,7 @@ export class Giant {
   part(i, p) {
     const x = this.ctx, e = this.nj + i, whole = p.src === i; x.known(p); const o = x.origin(p), side = Math.sign(x.home(p)[0]) || 1, zone = LINED[p.sec] ?? 0, q = { ...p, pos: [side, 0, 0], src: whole ? p.src % 3 : p.src, look: p.src % 3, on: false }, keep = x.home, from = x.origin;
     const key = [p.name, p.label, p.style, p.mat, p.role, p.tint, p.half, p.tex, p.param, p.burnt, p.load, q.src, q.look, p.style === 0 ? p.sec : 0, side, p.rot.map(v => v.toFixed(2)), p.style === 0 ? zone : 0, p.prims.flat(), o.h, o.e].join(); let c = null;
-    const make = () => { const g = new Geo(); c = new Geo(); x.glass = c; x.home = () => [side, 0, zone]; x.origin = () => o; model(g, q, x); slant(q, g, c); x.home = keep; x.origin = from; if (q.role !== 11 && !/banner|flag/i.test(q.name)) g.plain = match(plain(q), g, q); return g };
+    const make = () => { const g = new Geo(); c = new Geo(); x.glass = c; x.home = () => [side, 0, zone]; x.origin = () => o; model(g, q, x); slant(q, g, c); x.home = keep; x.origin = from; if (q.role !== 11 && !/banner|flag/i.test(q.name)) { g.plain = match(plain(q), g, q); if (q.style === 0) trim(g.plain, q, x, o, true); const f = whole && standingFar[q.name]; if (f) f(g.plain = new Geo(), q) } return g };
     this.S.show(e, key, make); if (c && c.count) this.clear.add(key); const has = this.clear.has(key); this.G.show(e, has ? key : null, () => c || (make(), c)); if (has && !this.S.mesh[e]) this.S.radius[e] = this.G.radius[e] }
   clear = new Set();
   /** All seams, then all parts, a slice of time at a time. */
