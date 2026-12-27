@@ -1025,7 +1025,7 @@ impl Game {
                     // a heavy load takes a while to get going, and that is no snag
                     if tw.snag > 1.3 + 1.2 * bd.mass / tug {
                         tw.snag = 0.0; tw.tries += 1; tw.detour = 2.5 + 0.45 * tw.tries.min(8) as f32;
-                        if tw.tries == 5 { stuck = true; }
+                        if tw.tries == 5 { stuck = true; if ease < f32::MAX { tw.snag = f32::MAX; } }
                     }
                 }
                 // steel is led round open magnets, not past their poles
@@ -1040,6 +1040,8 @@ impl Game {
             }
         }
         if stuck { self.say("A tether is snagged. Grab the piece and guide it out.", 1); }
+        // a charge is not dragged about inside a hull for ever: its tether lets go
+        self.tethers.retain(|t| t.snag < f32::MAX);
         let edge = 60.0f32.max(self.bodies[0].radius + 32.0);
         // thin rods vanish against the dark, so on the skiff nothing drifts more than about 14 m
         let slow = if self.tight() { 0.22 } else { 0.06 };

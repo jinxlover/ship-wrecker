@@ -236,7 +236,7 @@ impl Game {
             self.cut_part(i, cut);
         }
         let l = self.burned - was;
-        if l >= 0.5 { self.say(format!("Burned away {} marks of metal", l.round()), 1); }
+        if l >= 0.5 { self.say(format!("Burned away {} mark{} of metal", l.round(), if l.round() == 1.0 { "" } else { "s" }), 1); }
     }
     /// How much a bounced ray matters to the player, the least first: harm, then a seam it would part, then where it is on the blade.
     fn weight(&self, r: &Ray) -> (u8, f32) {

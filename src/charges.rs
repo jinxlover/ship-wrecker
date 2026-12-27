@@ -12,10 +12,8 @@ use crate::systems::Arc;
 pub const HEAT: f32 = 1.0;
 /// A loose charge that touches something at this speed goes off.
 pub const KNOCK: f32 = 3.0;
-/// The grapple never swings a charge faster than this, measured from the player.
+/// The grapple never swings a charge faster than this, measured from the player, and no tether pulls one faster.
 pub const CARRY: f32 = 2.2;
-/// A tether pulls a charge no faster than that until it is this far from everything.
-const CLEAR: f32 = 1.5;
 /// One charge sets off another this close, if nothing stands between them.
 const NEAR: f32 = 3.0;
 /// Seconds a charge stands sparks from a live cut cable.
@@ -68,13 +66,8 @@ impl Game {
         self.say("The charge is loose. Carry it slowly, then tether it to the Vault.", 1);
     }
 
-    /// How fast a tether may pull this body: a charge on its own is eased past anything it could knock against.
-    pub fn ease(&self, b: usize) -> f32 {
-        let Some(i) = self.charge_ids().into_iter().find(|&i| self.parts[i].body == b && !self.fitted(i)) else { return f32::MAX };
-        let (at, r) = (self.ppos(i), self.parts[i].radius + CLEAR);
-        let close = |q: &Part| q.alive && q.body != b && { let l = at - self.bodies[q.body].at(q.pos); l.dot(l) < (q.radius + r) * (q.radius + r) && q.sdf(self.bodies[q.body].rot.inv(at - self.bodies[q.body].pos)).0 < r };
-        if self.parts.iter().any(close) { CARRY } else { f32::MAX }
-    }
+    /// How fast a tether may pull this body: a charge on its own goes home at carrying speed, too slow to be set off on the way.
+    pub fn ease(&self, b: usize) -> f32 { if self.charge_ids().iter().any(|&i| self.parts[i].body == b && !self.fitted(i)) { CARRY } else { f32::MAX } }
 
     // ---- heat, knocks and sparks ----
     /// Live charges that a shot landing on these places heats: where it lands, and on which part.
