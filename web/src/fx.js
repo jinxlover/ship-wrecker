@@ -7,7 +7,7 @@ const bow = u => 5.8 * u * Math.pow(1 - u, 2);
 export class Fx {
   constructor(e) { this.e = e; this.p = []; this.flash = 0; this.shock = 0; this.rings = []; this.glows = []; this.shots = []; this.shotN = 0; this.lights = []; this.acc = {}; this.calm = false }
   fire(s, cam, yard, eye) {
-    this.shotN = s.shot; const edge = s.blade.turned ? cam.up : cam.right, pts = s.line, far = pts.length ? len(vsub(pts[pts.length >> 1], eye)) : 14; const on = s.shotOn && pts.length > 1, d = on ? vsub(pts[pts.length - 1], pts[0]) : null; this.shots.push({ t: 0, from: [...yard.muzzle], to: on ? [...pts[pts.length >> 1]] : vadd(eye, vmul(cam.fwd, far)), edge: on && len(d) > .02 ? unit(d) : [...edge], half: on ? Math.max(.06, len(d) / 2) : s.blade.half, pts });
+    this.shotN = s.shot; const edge = s.blade.turned ? cam.up : cam.right, pts = s.line, far = pts.length ? len(vsub(pts[pts.length >> 1], eye)) : 14; const on = s.shotOn && pts.length > 1, d = on ? vsub(pts[pts.length - 1], pts[0]) : null; this.shots.push({ t: 0, from: [...yard.muzzle], to: on ? [...pts[pts.length >> 1]] : vadd(eye, vmul(cam.fwd, far)), edge: on && len(d) > .02 ? unit(d) : [...edge], half: on ? Math.max(.06, len(d) / 2) : s.blade.half, pts, legs: s.bounce ? s.bounce.paths.map(b => b.path) : [] });
     const back = vmul(cam.fwd, -1); for (let i = 0; i < pts.length; i += 2) { this.sparks(pts[i], back, 5, 5.5, 1.1); if (i % 6 === 0) this.drops(pts[i], back, 2, 1.1); if (s.atmos > .08 && i % 8 === 0) this.smoke(pts[i], [0, 0, 0], 1, .2, .2, 1.8, .35 * s.atmos) } }
   reset() { this.p.length = 0; this.shots.length = 0; this.shotN = 0; this.rings.length = 0; this.glows.length = 0; this.flash = this.shock = 0 }
   add(k, p, v, life, size, col, drag = 0) { if (this.p.length < N) this.p.push({ k, p: [...p], v, t: 0, life, size, col, drag, seed: R() * 9 }) }
@@ -34,6 +34,8 @@ export class Fx {
     else if (name === 'sizzle') { this.sparks(p, to, 26, 5, 3); this.smoke(p, to, 7, .5, .12, 1.8, .4) }
     else if (name === 'plug') { this.drops(p, to, 6, 1); this.glow(p, .6, [6, 2, .4], .8) }
     else if (name === 'set') this.glow(p, 1.4, [1.6, .5, .1], .9)
+    else if (name === 'glass') { for (let i = 0; i < 26; i++) this.sparks(p, rdir(), 1, 3, 1.4); this.glow(p, 1, [2, 3, 3.4], .25) }
+    else if (name === 'ring') this.glow(p, .7, [7, 4, 1.8], .18);
     else if (name === 'mach_slam') { this.sparks(p, to, 10, 3, 1.4, .7); for (let i = 0; i < 9; i++) this.smoke(vadd(p, vmul(rdir(), .5)), vmul(rdir(), .8), 1, .22, .2, 1.4, .25) }
     else if (name === 'tear') { this.sparks(p, to, 30, 6, 3); this.gas(p, to, 20, 6, .3, .2) }
     else if (name === 'grip') this.sparks(p, to, Math.min(16, m / 3 | 0), 2.5, 2, .8);
@@ -72,6 +74,7 @@ export class Fx {
     this.shots = this.shots.filter(q => { q.t += dt; const u = q.t / .11; if (q.t > .5) return false;
       // the blade itself: a flat bar that crosses the gap in a blink, widening as it goes, with a fading wake
       if (u < 1) for (let i = 0; i < 4; i++) { const v = u - i * .13; if (v < 0) continue; const w = q.half * Math.min(1, .12 + v * 1.25), c = vadd(q.from, vmul(vsub(q.to, q.from), v)), k = (1 - i * .24) * fl; e.card(2, vsub(c, vmul(q.edge, w)), .075, vadd(c, vmul(q.edge, w)), .075, vmul([26, 13, 4.2], k)); e.card(2, vsub(c, vmul(q.edge, w * .96)), .022, vadd(c, vmul(q.edge, w * .96)), .022, vmul([70, 58, 40], k)) }
+      if (q.t < .16) for (const p of q.legs) for (let i = 1; i < p.length; i++) { const k = (1 - q.t / .16) * fl; e.card(2, p[i - 1], .05, p[i], .05, vmul([26, 13, 4.2], k)); e.card(3, p[i - 1], .4, p[i - 1], .4, vmul([14, 8, 3], k)) }
       const f = Math.max(0, 1 - q.t / .5), m = yard.muzzle; if (q.t < .09) { e.card(3, m, .5, m, .5, vmul([40, 20, 7], fl)); e.card(2, vsub(m, vmul(q.edge, .13)), .02, vadd(m, vmul(q.edge, .13)), .02, [60, 46, 26]); L.push({ p: vadd(m, vmul(cam.fwd, .3)), r: 9, c: vmul([20, 11, 4.5], fl), pri: 45 }) }
       // the line it leaves, white-hot and cooling
       const hot = [30 * f * f, 11 * f * f * f, 3 * f ** 5]; for (let i = 1; i < q.pts.length; i++) if (len(vsub(q.pts[i], q.pts[i - 1])) < .35) e.card(2, q.pts[i - 1], .035, q.pts[i], .035, hot); if (q.pts.length) L.push({ p: vsub(q.pts[q.pts.length >> 1], vmul(cam.fwd, .3)), r: 7, c: vmul([26, 13, 5], f * f * fl), pri: 40 }); return true });
@@ -105,6 +108,16 @@ export class Fx {
       const end = vadd(o, vmul(d, l)), back = vmul(d, -1); e.card(3, o, w * 7, o, w * 7, [5, 1.7, .25]); if (!open_) { e.card(3, end, w * 9, end, w * 9, [6, 2.1, .3]); this.sparks(end, back, this.every('pr' + i, 60, dt), 4, 2.4, 1.2); for (let k = this.every('pd' + i, 40, dt); k--;) this.add(DROP, end, vmul(unit(vadd(back, vmul(rdir(), 1.3))), rr(.5, 3)), rr(.5, 1.8), rr(.008, .03), [8, 2.6, .4], .3) }
       L.push({ p: vadd(o, vmul(d, Math.min(l, 1) * .5)), r: 12, c: vmul([30, 11, 2.4], .92 + .08 * Math.sin(t * 23)), pri: 35 }); if (!open_) L.push({ p: vadd(end, vmul(back, .3)), r: 9, c: [20, 7, 1.5], pri: 26 }) });
     for (const q of s.hot || []) { const p = q.slice(0, 3), k = q[3] * (.94 + .06 * Math.sin(t * 3 + p[0])); L.push({ p, r: q[4] ? 8 : 5, c: vmul([13, 3.6, .6], k), pri: 8 + 6 * k }); if (!q[4]) e.card(3, p, .9, p, .9, vmul([1.1, .3, .04], k)) }
+    // where a cut off a mirror would go: dashes along the way, and a solid stretch where it lands
+    if (playing && s.bounce) { const cross = (m, c) => { for (const k of [-1, 1]) e.card(2, vadd(m, vadd(vmul(cam.right, -.16), vmul(cam.up, -.16 * k))), .03, vadd(m, vadd(vmul(cam.right, .16), vmul(cam.up, .16 * k))), .03, c) };
+     // harm is drawn in short dots and a cross; of the safe ways only the first, which the words speak of, is drawn whole
+     s.bounce.paths.forEach(({ path, land, bad }, n) => { const c = bad ? [5, .7, .35] : [.7, 3, 2], gap = bad ? .2 : .5, on = bad ? .07 : .3; let run = (t * .9) % gap;
+      if (bad || !n) for (let i = 1; i < path.length; i++) { const a = path[i - 1], b = path[i], l = len(vsub(b, a)), d = unit(vsub(b, a)); for (let x = run - gap; x < l; x += gap) { const p = Math.max(0, x), q = Math.min(l, x + on); if (q > p) { const w = .008 + .0014 * len(vsub(vadd(a, vmul(d, p)), eye)); e.card(2, vadd(a, vmul(d, p)), w * 2.2, vadd(a, vmul(d, q)), w * 2.2, c) } } e.card(6, a, .11, a, .11, c) }
+      for (let i = 1; i < land.length; i++) if (len(vsub(land[i], land[i - 1])) < 1) e.card(2, land[i - 1], .045, land[i], .045, vmul(c, 1.6)); if (bad && land.length) cross(land[land.length >> 1], c); else if (land.length === 1 || !n && land.length) { const m = n ? land[0] : path[path.length - 1]; e.card(6, m, .13, m, .13, vmul(c, 1.6)) }
+      // one that comes back is seen end on, so the cross goes where it leaves the glass
+      if (bad && len(vsub(path[path.length - 1], eye)) < 1.2) cross(path[path.length - 2], c) });
+      // and a cross on every pane it would crack
+      for (const m of s.bounce.crack) cross(m, [5, .7, .35]) }
     s.fires.forEach((p, i) => { e.card(7, p, .55, p, .55, [6, 3, 1], .3, i * 3); e.card(3, p, 1.7, p, 1.7, [3.6, 1.5, .4]); L.push({ p, r: 11, c: vmul([34, 15, 4.6], .8 + .2 * Math.sin(t * 31 + i)), pri: 30 }); this.sparks(p, rdir(), this.every('fi' + i, 26, dt), 2.6, 2); this.smoke(p, rdir(), this.every('fs' + i, 9, dt), .3, .05, 2.6, .5); if (this.every('ff' + i, 16, dt)) this.add(FIRE, p, vmul(rdir(), 1.1), .5, .3, [5, 2.2, .7], 1) });
     s.sparks.forEach((p, i) => { const on = Math.sin(t * 47 + i * 5) + Math.sin(t * 31) > (this.calm ? 1.2 : -.2); if (on) { for (let k = 0; k < 3; k++) this.jag(p, vadd(p, vmul(rdir(), rr(.2, .75))), 1, vmul([5, 8, 18], fl), .016); e.card(3, p, .6, p, .6, vmul([2.4, 4, 9], fl)); L.push({ p, r: 7, c: vmul([7, 11, 24], fl), pri: 25 }) } this.sparks(p, rdir(), this.every('as' + i, 20, dt), 3, 2) });
     (s.coils || []).forEach((p, i, A) => { const g = s.arc ? 1 : s.charge ? .45 : .1; e.card(3, p, 1.5 + g, p, 1.5 + g, vmul([.5, .8, 2.1], g * fl)); if (s.arc) { const q = A[(i + 1) % A.length]; if (R() < .75) this.jag(p, len(vsub(p, q)) < 12 && R() < .6 ? q : vadd(p, vmul(rdir(), rr(1.2, 3.6))), 1.2, vmul([6, 9, 20], fl), .035); L.push({ p, r: 14, c: vmul([12, 18, 42], fl), pri: 10 }) } else if (s.charge && R() < .3) this.jag(p, vadd(p, vmul(rdir(), rr(.5, 1.1))), 1, vmul([2, 3, 7], fl), .014) });

@@ -68,6 +68,14 @@ export const EVENTS = {
   sizzle: () => ['sizzle', { suit: 1, duck: .35 }],
   plug: () => ['plug', { size: 1.2, touch: .5 }],
   set: () => ['set', { size: 2.2, touch: .5 }],
+  glass: (e) => [['hit_glass_h', { touch: .7, gain: 1.1, size: 1, duck: .25 }], ['tink', { touch: .7, gain: .8, at: .05 }]],
+  // a cut going off polish rings
+  ring: () => ['hit_glass_l', { touch: 1, gain: .6, rate: 1.5, at: .015 }],
+  door: () => ['door', { touch: .6, size: 1.5 }],
+  // the shell on its springs: a crack as the holds let go, a long groan for the travel, and a heavy stop
+  swing: (e, S) => !S.once('swing') ? [] : [['breaker', { touch: .7, gain: .8 }], ['groan', { touch: .7, size: 4, gain: 1.1, rate: 1.15 }], ['reel', { touch: .5, size: 3, gain: .8, at: .1, rate: .7 }], ['reel', { touch: .5, size: 3, gain: .7, at: .1 + num(e.m, 3) * .5, rate: .62 }]],
+  stop: (e, S) => !S.once('stop') ? [] : [['hit_steel_h', { touch: .8, size: 3, gain: .9, rate: .75 }], ['latch', { touch: .8, at: .06 }]],
+  wait: () => ['click', { ui: 1, gain: .6, rate: .7 }],
   mach_slam: (e) => ['mach_slam', { size: 5, touch: .7, gain: Math.min(1.25, .45 + .4 * e.m), rate: e.m > 1.8 ? .9 : 1.2, duck: .25 }], mach_seat: () => ['mach_seat', { size: 2.5, touch: .5 }],
   knock: () => ['mach_knock', { size: 3, touch: .8, duck: .2 }], lever: () => ['mach_lever', { touch: 1 }], pin: () => ['mach_pin', { touch: 1, duck: .2 }],
   struck: () => ['mach_struck', { touch: 1, duck: .5 }], tear: () => ['mach_tear', { size: 5, touch: .8, duck: .6 }],
@@ -312,6 +320,8 @@ export class Sound {
   }
   /** A held trigger settles down over its first few shots, so a long run does not wear on the ear. */
   rapid() { const t = this.ctx.currentTime; this.run = t - (this.shotAt ?? -9) < .42 ? Math.min(4, this.run + 1) : 0; this.shotAt = t; return 1 - .08 * this.run; }
+  /** True for the first of several events of one kind that come together. */
+  once(k) { const t = this.ctx.currentTime, o = this.onces ||= {}, first = !(t - o[k] < .4); if (first) o[k] = t; return first; }
   /** How many seams have already parted in this same blow. */
   nth() { const t = this.ctx.currentTime, b = this.blow; if (b && t - b.t < .09) return ++b.n; this.blow = { t, n: 0 }; return 0; }
   ui(name) { const b = UI[name]; if (b) this.play(b, { ui: 1 }); }

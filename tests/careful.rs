@@ -51,7 +51,7 @@ fn folding_on_to_the_mast_costs_three_mirrors_and_the_prompt_says_so() {
     let mut g = fresh(S, 0);
     let b = named(&g, "Shell breaker")[0];
     assert_eq!(g.in_the_way(b), Some(("shell", "Sight mast")));
-    assert_eq!(g.in_the_way(named(&g, "Furnace breaker")[0]), None);
+    assert_eq!(g.in_the_way(named(&g, "Sun furnace breaker")[0]), None);
     let at = g.ppos(b) + X * 1.0;
     assert_eq!(prompt(&mut g, b, at), "Open the shell breaker. The sight mast is in the shell's way");
     let before: f32 = named(&g, "Shell mirror").iter().map(|&i| g.parts[i].value).sum();
@@ -137,7 +137,7 @@ fn clip_shots_really_do_bounce() {
 #[test]
 fn the_inspection_mirrors_earn_their_place() {
     let mut g = fresh(S, 0);
-    for k in (0..g.joints.len()).filter(|&k| g.joints[k].alive && g.parts[g.joints[k].a].name == "Furnace" && g.parts[g.joints[k].b].name == "Furnace tower").collect::<Vec<_>>() {
+    for k in (0..g.joints.len()).filter(|&k| g.joints[k].alive && g.parts[g.joints[k].a].name == "Sun furnace" && g.parts[g.joints[k].b].name == "Furnace tower").collect::<Vec<_>>() {
         let t = g.jpos(k);
         let mut r = Rng(3);
         let straight = (0..20000).filter(|_| { let d = r.dir(); let e = t + d * r.r(0.8, 12.0); g.cast(e, -d, 14.0, false).hit == Hit::Joint(k) && sdf(&g, e) > 0.42 }).count();
@@ -231,8 +231,8 @@ fn a_cracked_mirror_does_not_fill_the_order() {
 #[test]
 fn two_bounced_cuts_free_the_furnace_from_its_tower() {
     let g = fresh(S, 0);
-    let (f, t) = (named(&g, "Furnace")[0], named(&g, "Furnace tower")[0]);
-    assert!(!g.joints.iter().any(|j| j.alive && [j.a, j.b].contains(&f) && [j.a, j.b].iter().any(|&i| g.parts[i].name == "Heat shield")));
+    let (f, t) = (named(&g, "Sun furnace")[0], named(&g, "Furnace tower")[0]);
+    assert!(!g.joints.iter().any(|j| j.alive && [j.a, j.b].contains(&f) && [j.a, j.b].iter().any(|&i| g.parts[i].name == "Furnace shield")));
     assert_eq!(g.joints.iter().filter(|j| j.alive && [j.a, j.b].contains(&f) && [j.a, j.b].contains(&t)).count(), 2);
 }
 

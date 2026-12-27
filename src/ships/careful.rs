@@ -148,7 +148,7 @@ pub fn build(mut b: Builder) -> Ship {
     let tower = b.bx("Furnace tower", Style::Pylon, Bay::Press, Mat::Paint, black, v(0.0, 0.73, -0.6), v(0.62, 0.72, 0.62));
     b.join(tower, mids, v(1.2, 0.4, -0.7));
     b.join(tower, mids, v(-1.2, 0.4, -0.5));
-    let furn = b.rod("Furnace", Style::Tank, Bay::Workshop, Mat::Steel, brick, v(0.0, fy, -1.9), v(0.0, fy, 0.5), fr_, fr_);
+    let furn = b.rod("Sun furnace", Style::Tank, Bay::Workshop, Mat::Steel, brick, v(0.0, fy, -1.9), v(0.0, fy, 0.5), fr_, fr_);
     b.label(furn, "HOT WORK");
     // its two hold-down clamps sit behind heat shields. The makers left a mirror on the deck under each to see them by
     for x in [-1.0f32, 1.0] {
@@ -164,7 +164,7 @@ pub fn build(mut b: Builder) -> Ship {
         ];
         // the ends step in under the curve of the drum
         for z in [-0.92f32, 0.92] { for (y0, y1, w) in [(0.73f32, 1.49f32, 0.9f32), (1.49, 1.62, 0.62), (1.6, 1.85, 0.42), (1.85, 2.24, 0.25)] { wrap.push(Prim::new(Form::Box, v(w * 0.5, (y1 - y0) * 0.5, 0.03)).at(v(-x * w * 0.5, (y0 + y1) * 0.5 - 1.55, z), QI)); } }
-        let sh = b.part("Heat shield", Style::Baffle, Bay::Press, Mat::Steel, steel, wrap, v(x * 0.98, 1.55, -0.6), QI);
+        let sh = b.part("Furnace shield", Style::Baffle, Bay::Press, Mat::Steel, steel, wrap, v(x * 0.98, 1.55, -0.6), QI);
         for z in [-1.2f32, 0.0] { b.join(sh, tower, v(x * 0.95, 0.4, z)); }
         let m = v(x * 1.12, 0.2, -0.6);
         let n = ((v(x * 4.2, 1.9, -0.6) - m).norm() + (hold - Y * 0.08 - m).norm()).norm();
@@ -234,7 +234,7 @@ pub fn build(mut b: Builder) -> Ship {
     let bank = |b: &mut Builder, p: V3| { let i = b.bx("Battery bank", Style::Battery, Bay::Workshop, Mat::Dark, enamel, p, v(0.42, 0.55, 0.6)); b.role(i, Role::Source); i };
     let fuse = |b: &mut Builder, name: &'static str, p: V3, label: &'static str| { let i = b.bx(name, Style::Breaker, Bay::Workshop, Mat::Paint, brass, p, v(0.2, 0.6, 0.38)); b.role(i, Role::Breaker); b.label(i, label); i };
     let fb = bank(&mut b, v(-1.25, fl + 0.56, -3.5));
-    let fk = fuse(&mut b, "Furnace breaker", v(-1.25, fl + 0.61, -4.52), "FURNACE");
+    let fk = fuse(&mut b, "Sun furnace breaker", v(-1.25, fl + 0.61, -4.52), "FURNACE");
     b.join(fb, floor[0], v(-0.4, fl + 0.3, -3.5));
     b.join(fk, floor[0], v(-0.4, fl + 0.3, -4.52));
     b.join_as(fb, fk, v(-1.25, -1.3, -4.1), Kind::Plug, Line::Power);

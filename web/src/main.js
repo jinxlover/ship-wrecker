@@ -3,7 +3,7 @@ import { LINNET, COURTESY } from './ships.js';
 import { Engine, PRESETS } from './engine.js';
 import { Geo, Stencils, qrot, qlook, cross, unit, vadd, vmul } from './geo.js';
 import { lore, painted } from './factions.js';
-import { slant, model, seam } from './models.js';
+import { slant, model, seam, KEEP } from './models.js';
 import { Yard } from './yard.js';
 import { Fx } from './fx.js';
 import { Sound } from './audio.js';
@@ -21,11 +21,11 @@ const held = new Set(), KEYS = { KeyW: 0, KeyS: 1, KeyA: 2, KeyD: 3, Space: 4, K
 
 // ---- the ship as models ----
 const lum = t => .2126 * t[0] + .7152 * t[1] + .0722 * t[2], origins = new Map(), homes = new Map(), ctx = { st: null, which: 0, home: p => homes.get(p.src) || p.pos, glass: null, accent: [.3, .1, .05], origin: p => origins.get(p.src) || { h: p.half, e: [-p.half[0], p.half[0], -p.half[0], p.half[0]] }, up: p => qrot(p.rot, [-1, 0, 0])[1] >= -.001 ? 1 : -1, tall: p => { const a = qrot(p.rot, [1, 0, 0])[1], b = qrot(p.rot, [0, 0, 1])[1]; return Math.abs(b) > Math.abs(a) + .15 ? Math.sign(b) : 0 }, light: t => lum(t) < .22 ? [.72, .70, .64] : [.035, .035, .04] };
-const ACCENTS = [[.42, .19, .03], [.33, .05, .035], [.30, .17, .04], [.05, .13, .26], [.35, .27, .12], [.17, .08, .30], [.17, .07, .13], [.12, .22, .30], [.16, .05, .12], [.36, .22, .03], [.36, .38, .30], [.27, .08, .04], [.36, .11, .03], [.36, .20, .03]];
-function part(i, p) { const g = new Geo(), c = new Geo(); ctx.glass = c; if (!origins.has(p.src)) { const q = p.prims[0]; homes.set(p.src, p.pos); origins.set(p.src, { h: q.slice(8, 11), e: q[0] === 1 ? q.slice(11, 15) : [-q[8], q[8], -q[8], q[8]] }) } model(g, p, ctx); slant(p, g, c); return [[i, g], [i, c]] }
+const ACCENTS = [[.42, .19, .03], [.33, .05, .035], [.30, .17, .04], [.05, .13, .26], [.35, .27, .12], [.17, .08, .30], [.17, .07, .13], [.12, .22, .30], [.16, .05, .12], [.36, .22, .03], [.36, .38, .30], [.27, .08, .04], [.36, .11, .03], [.36, .20, .03], [.20, .035, .06]];
+function part(i, p) { const g = new Geo(), c = new Geo(); ctx.glass = c; if (!origins.has(p.src)) { const q = p.prims[0]; homes.set(p.src, p.pos); origins.set(p.src, { h: q.slice(8, 11), e: q[0] === 1 ? q.slice(11, 15) : [-q[8], q[8], -q[8], q[8]] }) } model(g, p, ctx); g.mirror ? E.mirrors.set(i, g.mirror) : E.mirrors.delete(i); slant(p, g, c); return [[i, g], [i, c]] }
 async function loadShip(slow = true) {
-  X.ship_json(); ship = json(); for (const p of ship.parts) p.label = painted(p.label); origins.clear(); homes.clear(); ctx.which = S.ship; ctx.parts = ship.parts; fx.reset(); ctx.accent = ACCENTS[S.ship]; const B = E.ship, G = E.glass, nj = ship.joints.length * 2; B.clear(); G.clear(); let a = [], c = [], t = performance.now(); const push = () => { B.add(a); G.add(c.filter(x => x[1].count)); a = []; c = [] }; const kinds = new Map();
-  ship.joints.forEach((j, i) => { for (const s of [0, 1]) { const key = (j[0] ? [j[0], j[1], j[3], j[4], j[5], s] : [0, s]).join(); let g = kinds.get(key); if (!g) { g = new Geo(); g.keep = ctx.which === LINNET ? .1 : 1; seam(g, j, s ? -1 : 1); kinds.set(key, g) } a.push([i * 2 + s, g]) } }); push(); ship.joints.forEach((j, i) => { if (!j[0]) B.radius[i * 2] = B.radius[i * 2 + 1] = 3.1 });
+  X.ship_json(); ship = json(); for (const p of ship.parts) p.label = painted(p.label); origins.clear(); homes.clear(); ctx.which = S.ship; ctx.parts = ship.parts; fx.reset(); ctx.accent = ACCENTS[S.ship]; const B = E.ship, G = E.glass, nj = ship.joints.length * 2; B.clear(); G.clear(); E.mirrors.clear(); let a = [], c = [], t = performance.now(); const push = () => { B.add(a); G.add(c.filter(x => x[1].count)); a = []; c = [] }; const kinds = new Map();
+  ship.joints.forEach((j, i) => { for (const s of [0, 1]) { const key = (j[0] ? [j[0], j[1], j[3], j[4], j[5], s] : [0, s]).join(); let g = kinds.get(key); if (!g) { g = new Geo(); g.keep = KEEP[ctx.which] || 1; seam(g, j, s ? -1 : 1); kinds.set(key, g) } a.push([i * 2 + s, g]) } }); push(); ship.joints.forEach((j, i) => { if (!j[0]) B.radius[i * 2] = B.radius[i * 2 + 1] = 3.1 });
   for (let i = 0; i < ship.parts.length; i++) { const [x, y] = part(nj + i, ship.parts[i]); a.push(x); c.push(y); if (performance.now() - t > 40) { push(); if (slow) await wait(); t = performance.now() } } push(); if (st.changed) { E.setInk(st.c); st.changed = false }
   E.setVolume(ship.vol); volN = -1; yard.load(ship); if (st.changed) { E.setInk(st.c); st.changed = false } fx.bays = yard.bays; yardL = yard.lights(); yard.glows = [...yard.floods.map(p => ({ p: [p[0], p[1] + .1, p[2]], d: unit([-p[0] * .85, -p[1], -p[2] * .4]), r: 2.2, c: [2.6, 2.3, 1.9] })), ...yard.bays.flatMap(b => [-8.6, 8.6].map(x => ({ p: vadd(b.p, qrot(b.q, vmul([x, 13.4, .1], b.size))), d: qrot(b.q, unit([-x * .012, -.35, 1])), r: 3 * b.size, c: [2.6, 2, 1.2] })))]; snap = 3 }
 
