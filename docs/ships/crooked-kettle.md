@@ -5,23 +5,25 @@ Large. Owned by Varrow City Cleansing. Hazards: **molten metal** (new, rule by t
 ## The job
 Dead satellites clog the busy orbits over a city world. The city sends a truck. The Crooked Kettle comes up behind a dead satellite, takes it into a hopper, breaks it up, sorts the bits by metal on a belt and melts them into ingots. Ingots are small, dense and worth carrying home. Satellites are neither.
 
-- **Why sort first.** Mixed metals make an alloy nobody buys. So pickers sort by hand, and each metal goes to its own furnace: two for aluminium, which is most of a satellite, and one each for copper, steel and nickel. **That is why there are five small furnaces in a row and not one big one.** They were bought one at a time and no two are the same size.
+- **Why sort first.** Mixed metals make an alloy nobody buys. Pickers stand at the belt and pull out what does not belong, the belt runs one metal at a time, and a gate over each furnace drops its own metal in. Each metal has its own furnace: two for aluminium, which is most of a satellite, and one each for copper, steel and nickel. **That is why there are five small furnaces in a row and not one big one.** They were bought one at a time and step down in size from the bow, with a big one last.
 - **What heats them.** A dead satellite nearly always has some fuel left in it. The crew drain it first, because a full tank cannot go near a furnace, and then burn it under the furnaces. They keep the one kind that nearly every satellite carries and sell the rest. It carries its own oxygen, so it burns in a vacuum. A flame trap in each burner stops the fire running back up the pipe; a cut pipe has no trap.
 - **How they pour.** In free fall metal flies straight. So there are no ladles and no gutters. The furnaces stand in a row on one side, the moulds stand in racks on the other, and the metal crosses the open alley between them. A paddle in each lid, turned by the flue gas, keeps the metal thrown against the wall, and the same gas pushes it out of a hole.
-- **How the fuel gets there.** Each burner has its own pipe on a swinging **fuel arm**, with a steel plate on it to shield the pipe. The crew swung the arms aside to pour. For the tow, somebody strapped every arm flat across the alley so that none could swing, and so each one now stands in front of a neighbour's moulds.
+- **How the fuel gets there.** Each burner has its own pipe on a swinging **fuel arm**, with a steel plate on it to shield the pipe. The crew swung the plates aside to pour. For the tow they were swung back against the furnace row and strapped, so each plate now stands in front of a neighbour.
 - **Why it came in hot.** A furnace that cools cracks its lining. The burners were left on low for the tow, and all five are full.
 
 **The breaker's job:** pour the five furnaces out before taking them apart, without setting light to the pipes that keep them hot.
 
 ## What drives it, and the shape that follows
-- **Two engines that do not match.** The furnaces are brick and iron and stand to port. The racks to starboard are light until they fill up. So the push has to sit to port, and move a little as ingots pile up: one big engine to port, one small one to starboard, throttled against each other. The small one came off something else.
+- **Two engines that do not match.** The furnaces are brick and iron and stand to port. The racks to starboard are light until they fill up. So the push has to sit to port, and move a little as ingots pile up: one big engine well out to port, one small one to starboard, throttled against each other. The small one came off something else.
 - **They burn the same drained fuel**, from a cage of odd tanks on the stern. All came out of satellites.
-- **Flues with T-shaped heads.** Five fat exhaust pipes lean out to port from the furnaces' backs. A plain pipe would push the ship sideways. A T lets the gas out equally both ways, so the pushes cancel.
-- **The belt climbs.** Scrap goes into a furnace from the top, because the front is for pouring, the back is for the flue and the sides are for the neighbours. So the belt rises from the hopper to a gallery over the furnace row. A second belt on top holds the scrap down, since nothing weighs anything.
-- **The cab sits beside the hopper**, low and to starboard, like the cab of a side-loading truck. The driver has to see into the mouth.
+- **Flues with T-shaped heads.** Five fat exhaust pipes come out of the furnaces' backs and stand up like a row of chimneys, no two the same height. A plain pipe would push the ship. A T lets the gas out equally left and right, above everything, so the pushes cancel and nobody's furnace gets the blast.
+- **The belt climbs.** Scrap goes into a furnace from the top, because the front is for pouring, the back is for the flue and the sides are for the neighbours. So the belt rises from the hopper to a gallery over the furnace row. A cover belt holds the scrap down, since nothing weighs anything.
+- **The cab sits beside the mouth**, low and to starboard, level with the lip, with a side window that looks straight into it.
+- **The picking room leans on the ramp**, because the pickers work on the belt itself.
+- **The fuel stays outdoors.** Tanks, riser, header and valves are all on the outside of the burner room, so a leak is never in a room.
 
 ### Silhouette
-Lopsided from every side. From ahead: a square gaping mouth low on the left, a small flat-faced cab low on the right, a picking room perched high in the middle, a belt climbing past it, and T-headed pipes sticking out of one side only. From the side: low at the bow, a steep ramp, a long level gallery on posts, and an open lower storey you can see right through.
+Lopsided from every side. From ahead: a huge square funnel on the left, a small flat-faced cab on the right, five T-headed chimneys behind. From the side: the funnel, a belt climbing out of it, a level gallery on posts with chimneys above, and an open lower storey you can see right through. From astern: one big engine, one small one.
 
 None of the others does this: tug (one stubby hull), courier (wings), greenhouse (long level truss with pods), surveyor (tube in a ring), liner (hull with gold spires), foundry (upright tower). Unlike the Unrung Bell it lies down, is open through the middle, and has a row where that has a stack.
 
@@ -36,23 +38,37 @@ A city department, not a business. How it paints and builds:
 No jokes, no slogans, no story.
 
 ## Layout
-Metres. Bow is -z, starboard +x, y up. About 32 long, 13 wide, 9 high.
+Metres. Bow is -z, starboard +x, y up. About 34 long, 13 wide, 9 high.
 
 | Where | What |
 |---|---|
-| z -15 to -10, x -6 to -0.8, y -2.4 to 2 | **Hopper**: four flared plates on a frame, open at the bow, with a breaker roller across its throat and a half-eaten satellite in its mouth |
-| z -13.4 to -10, x 0.6 to 4, y -1.9 to 1.3 | **Cab**: flat front, one big window, two seats, helm |
-| z -10 to -5.6, x -4.1 to -2.5, y -1 to 3.6 | **Ramp belt**, lower and upper belt between two side rails |
-| z -9.8 to -5.8, x -1.6 to 4, y 1.6 to 4.6 | **Picking room**: window on the ramp, bench, five bins, lockers. Stands on four legs over the walkway from the cab |
-| z -5.6 to 8.2, x -3.3, y 3.2 | **Gallery belt** over the furnaces, on posts between them, a chute down to each lid |
-| z -4.4, -1.6, 1.2, 4, 6.8, x -3.3, y -0.65 to 1.25 | **Furnaces 1 to 5**, eight flat sides, 0.75 m from middle to side, 1.9 m tall, each on a cradle on its own cross beam |
-| x -2.4 to 2.2 | **Pour alley**, open above and below the walkway |
-| x 2.2 to 3.4, same z | **Racks**: two moulds facing each furnace, one above the other, mouths 0.76 by 0.6 m, 4.7 m from the furnace wall. Finished ingots are stacked behind |
-| y 3.6, x 0.6, z -5 to 8 | **Hoist rail** along the alley |
-| z 8.8 to 12.6, x -3 to 3, y -2 to 1.6 | **Burner room**: pump, header, gauges, door forward into the alley. Five numbered burner valves on its front wall, outside |
-| z 9 to 13, on its roof | **Tank cage**, two tanks of two sizes, a valve each, and a third left empty |
-| z 12.8 to 17 | **Engines**, big at x -1.9, small at x 1.9 |
-| y -2.75, x 0, z -12 to 12.4 | **Keel**, three lengths. The yard clamps hold the middle one |
+| z -16 to -10.6 | **Hopper**: a funnel of flared plates on two square frames, 6 m across at the lip and 2.2 m at the throat, a breaker roller in the throat, a half-eaten satellite in the mouth |
+| z -15.8 to -12.4, x 1.2 to 4.2 | **Cab**: flat front, big window, side window on the mouth, two seats, helm |
+| z -10.4 to -5.9, x -3.3 | **Ramp belt**, y 0.2 up to 3.1 |
+| z -9.8 to -6, x -2.4 to 1.8, y -0.4 to 2.4 | **Picking room**, one side open on the ramp |
+| z -5.8 to 8.2, x -3.3, y 3.1 | **Gallery belt** over the furnaces, a chute with a gate down to each lid |
+| x -3.3, z -4.4, -1.6, 1.2, 4, 6.8, y -0.65 to 1.25 | **Furnaces 1 to 5**, eight flat sides, 0.82, 0.74, 0.70, 0.66 and 0.80 m from middle to side. Each in a cradle on its own cross beam, burner underneath |
+| x -2.4 to 2.4 | **Pour alley**, fuel pipes along its floor |
+| x 2.4, same z | **Racks**: two moulds facing each furnace, centres at y -0.14 and 0.74 |
+| z -5.8, -0.2, 5.4 | **Portal frames** over the alley. They carry the hoist rail (x 0.6, y 3.5) and the gallery. Plain gallery posts stand in the other gaps |
+| z 9.6 to 13, x -4.4 to 1.1, y -2 to 1.6 | **Burner room**. Its starboard side stops short, so ingots from the racks fly past it to the Vault |
+| z 8.9 to 9.4, y -1.75 | **Header** on the front wall, with five numbered burner valves, low down and clear of the door |
+| z 9.8 to 12.8, on its roof | **Tank cage**: two full tanks of two sizes, a valve each, and an empty third |
+| z 13.2 | **Thrust frame** across the stern, and the engines on it: big at x -2.6, small at x 3.4 |
+| y -2.75, x 0 | **Keel**, three lengths: z -13.4 to -1.2, -1.2 to 8.8 (the yard clamps hold it at 0 and about 8) and 8.8 to 13 |
+
+### How the arms block
+A stream leaves a furnace straight along x. A plate only stops it if it faces the furnace, and covers the whole flat (up to 0.68 m wide) and the whole mould. So each fuel arm is a pipe standing in a gap between two furnaces, with a steel plate 0.92 m wide on its end, square to the stream, a metre in front of the neighbour. Low plates cover y -0.56 to 0.28, high ones 0.32 to 1.16, so a low plate leaves the high mould open.
+
+| Arm | Stands in the gap at z | Feeds | Its plate faces |
+|---|---|---|---|
+| 1 | -3.0 | burner 1 | furnace 2, high |
+| 2 | -0.2 | burner 2 | furnace 3, high and low |
+| 3 | 2.6 | burner 3 | furnace 4, low |
+| 4 | 5.1 | burner 4 | furnace 5, low |
+| 5 | 5.7 | burner 5 | furnace 4, high |
+
+The five pipes run along the alley floor at y -2.05, under every pour. Pipe 1 lies furthest to starboard and pipe 5 furthest to port, so none crosses another. A test shoots every flat across its full width to prove the table.
 
 ### Rooms and linings
 No room holds air. The crew let it out before the tow.
@@ -74,7 +90,7 @@ One thing is new, and it takes the place of the purge pump here: **a lit burner 
 
 > **Flame lit: the furnace is hot, and the pipe is full. Flame out: the pipe is safe, and the metal is setting.**
 
-A purge port on the header is kept as a way out, for a player who has taken every burner off while the header is still full.
+A purge port on the header is kept as a way out, for a player who has put every burner out while the header is still full.
 
 ### Where they meet
 1. **You cannot have a safe pipe and a hot furnace.** It is one or the other, furnace by furnace.
@@ -85,8 +101,8 @@ A purge port on the header is kept as a way out, for a player who has taken ever
 | Furnace | Metal | Holds | Taps | What stands in the way |
 |---|---|---|---|---|
 | 1, bow | Aluminium | 75 | High mould | Nothing |
-| | | | Low mould | The **reject bin** on the hoist rail. No fuel in it |
-| | | | Ahead, to a mould on the back of the hopper | The **ramp belt** |
+| | | | Low mould | The **reject bin**, on a split yoke from the hoist rail. No fuel in it |
+| | | | Ahead, to a mould under the ramp | The **belt motor**, slung under the ramp |
 | 2 | Copper | 50 | Low mould | Nothing |
 | | | | High mould | **Arm 1** |
 | 3 | Aluminium | 50 | Both moulds | **Arm 2** |
@@ -94,25 +110,25 @@ A purge port on the header is kept as a way out, for a player who has taken ever
 | | | | High mould | **Arm 5** |
 | 5, stern | Nickel | 75 | High mould | Nothing |
 | | | | Low mould | **Arm 4** |
-| | | | Behind, to a mould on the burner room wall | The **fuel riser** from the tanks |
+| | | | Behind, to a mould on the burner room wall | The **fuel riser** from the tanks, with its own plate |
 
 12 taps, 300 units, 12 moulds, one pour each. Three lines are clear at the start.
 
-**Reading it.** From the bow it is a chain with a perfect answer: empty 1, and its arm can come out at no cost. That opens 2. Empty 2, its arm comes out, that opens 3, and so on. **Then 4 and 5 block each other**, and there is no free answer. One of them has to go cold with metal in it. Putting out 4 first is the better one, since 5 has the riser still to come, and the riser puts out everything.
+**Reading it.** From the bow it is a chain with a perfect answer: empty 1, and its arm can come out at no cost. That opens 2. Empty 2, its arm comes out, that opens 3, and so on. **Then 4 and 5 block each other**, and there is no free answer. One of them has to go cold with metal in it, and the other has the riser to lose as well.
 
 **Shutting everything at the start** makes every pipe safe in four seconds and starts five clocks, with nine lines still blocked. A very fast player might save it. This has to lose clearly for everyone else, and the scripted player must show that in numbers before review 3.
 
 ### Set times, by the lead's formula
-The furnaces are small, so they set much sooner than the Unrung Bell's.
+Ingots here are 0.7 x 0.5 x 0.26 m, 0.091 m³, so that every bath really holds the ingots it promises.
 
-| Furnace | Bath, m | Volume / surface | Off the heat |
-|---|---|---|---|
-| 1 | 0.72 across, 1.2 deep | 0.138 | about 230 s |
-| 2 | 0.64 across, 0.9 deep | 0.118 | about 167 s |
-| 3 | 0.6 across, 0.8 deep | 0.109 | about 143 s |
-| 4 | 0.56 across, 0.9 deep | 0.107 | about 137 s |
-| 5 | 0.72 across, 1.0 deep | 0.132 | about 210 s |
-| Ingot | 0.76 x 0.6 x 0.32 | 0.082 | about 81 s |
+| Furnace | Bath, m | Holds, m³ | Ingots | Off the heat |
+|---|---|---|---|---|
+| 1 | 0.62 across, 0.92 deep | 0.278 | 3 = 0.273 | about 161 s |
+| 2 | 0.52 across, 0.88 deep | 0.187 | 2 = 0.182 | about 121 s |
+| 3 | 0.50 across, 0.94 deep | 0.185 | 2 | about 117 s |
+| 4 | 0.48 across, 1.02 deep | 0.185 | 2 | about 113 s |
+| 5 | 0.60 across, 0.98 deep | 0.277 | 3 | about 158 s |
+| Ingot | 0.7 x 0.5 x 0.26 | 0.091 | | about 57 s |
 
 These are starting points, to be tuned so that all-off loses and a slow, careful player does not.
 
@@ -123,12 +139,12 @@ These are starting points, to be tuned so that all-off loses and a slow, careful
 
 ## Order of work
 1. The clear lines: 1 high, 2 low, 5 high.
-2. Haul the reject bin out, pour 1 low. Take the ramp belt off, pour 1 ahead.
-3. Valve 1. Arm 1 out, pour 2 high. Valve 2. Arm 2 out, pour 3 twice. Valve 3. Arm 3 out, pour 4 low.
-4. Valve 4. Arm 4 out, pour 5 low. Valve 5. Arm 5 out, pour 4 high. Tanks shut, riser out, pour 5 behind.
+2. Haul the reject bin out, pour 1 low. Drop the belt motor, pour 1 ahead.
+3. Valve 1, wait for the flame. Arm 1 out, pour 2 high. Valve 2, arm 2 out, pour 3 twice. Valve 3, arm 3 out, pour 4 low.
+4. Valve 4, arm 4 out, pour 5 low. **Shut both tanks while burner 5 is still lit**, so it burns the riser, header and its own pipe dry. Riser out, pour 5 astern. Arm 5 out, pour 4 high.
 5. Pull ingots as they go dark, and strip empty furnaces in between: chute, flue, burner, lid, clamps.
-6. Gallery belt, then posts. Picking room, cab, hopper and the satellite.
-7. Racks, hoist rail, tanks, burner room, engines, cross beams, keel.
+6. Ramp, gallery belt, picking room, cab, hopper and the satellite.
+7. Racks, hoist rail, portals and posts, tanks, burner room, engines, thrust frame, cross beams, keel.
 
 Bays: skins and beams to the Press (port), machinery to the Workshop (starboard), ingots and crates to the Vault (stern).
 
@@ -182,3 +198,21 @@ The first design put the fuel in one main, in series, with a middle valve, two p
 
 Rejected: "the five metals are only paint". True in marks: the lead's rule prices every unit the same. The sizes differ, so which furnace to put out is still a real question. Also rejected: chasing a 250 point gap for skipping only the last few taps. The cost follows what was skipped.
 
+### Review 2, on paper: engineering, silhouette, rooms, order of work
+
+| Fault found | What was done |
+|---|---|
+| The arms had no workable geometry. Laid along the stream, they show only an edge | Fixed. Drawn as plates square to the stream, with a place, height and gap for each. Pipes routed along the floor |
+| Our own order of work cut a full riser | Fixed. The tanks are shut while burner 5 is still lit |
+| Furnace 5's stern mould hung off the corner of the burner room, and the riser had no reason to be there | Fixed. Room moved to port, and the fuel runs down the outside of it on purpose |
+| Furnace 1's bow mould sat inside the ramp | Fixed. The ramp starts higher and the mould stands under it. The belt motor is what blocks it |
+| The bin's hanger crossed the clear line above it | Fixed. Split yoke wider than the flat |
+| Every ingot was pulled into the burner room's front wall and its valves | Fixed. The room stops at x 1.1 and the small engine stands outside the ingots' path |
+| The clamps held one end of the middle keel only | Fixed. Middle length runs z -1.2 to 8.8 |
+| No thrust frame, no outriggers for the hopper, nothing holding the hoist rail | Fixed. Thrust frame, two fore beams, three portal frames |
+| More metal than the furnaces could hold | Fixed. Smaller ingots, baths worked out to fit |
+| Five furnaces "of different sizes" were all one size | Fixed. The shells step down |
+| Push on a knife edge | Fixed. Big engine further to port |
+| Pickers too far from the belt, one belt feeding five metals, a driver who could not see the mouth, flues blasting each other | Fixed. Room against the ramp, one metal at a time with a gate over each furnace, cab level with the lip, T-heads that vent across the ship above everything |
+| Side view too much like Tin Orchard | Fixed on paper. Big funnel, climbing ramp, chimney row. To be judged in pictures, review 5 |
+| A wide blade could cut the clamps of two full furnaces at once | Partly. Arm seams are in the gaps and cradle seams on the furnaces' z sides, at another height. To be tested |
