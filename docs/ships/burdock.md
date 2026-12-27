@@ -23,7 +23,7 @@ It shows only in paint and habits:
 ## Hazards
 Two, both already in the game: **loaded steel** and **fuel**. The rooms hold no air: the hirer left the hatches open. No live power.
 
-**Loaded steel.** A spring at each hip throws the leg open. The yard crew that brought it in latched the three claws to a **transit stand** on the end of the drill, so all three springs are still wound. The last seam that lets go of a leg sends it outward.
+**Loaded steel.** The four thrust struts at the stern are drawn up hard with turnbuckles. At the bow, a spring at each hip throws the leg open. The yard crew that brought it in latched the three claws to a **transit stand** on the end of the drill, so all three springs are still wound. The last seam that lets go of a leg sends it outward.
 
 **Fuel.** Small fuel turbines work the leg rams and the drill, as the Space Shuttle's hydrazine units worked its hydraulics. So the fuel does not stop at the engine. A **leg line** runs round the front of the drum, just inside the hips, with a branch into each ram. It has its own **drill tank**, slung under the drill mast, inside the closed legs. A **cross line** joins the leg line to the stern line, with the **cross valve** in the middle. Any tank can then feed everything.
 
@@ -89,12 +89,13 @@ The player starts off the bow. One pass from bow to stern makes the ship safe, t
 1. Reach in between the legs and shut the drill tank.
 2. Go aft past the cross valve. Leave it open.
 3. Shut the two ball tanks, then purge. "Fuel left in lines" goes out.
-4. Stern while there: engine, tanks, thrust frame. Core boxes and glass go to the Vault, which is on this side.
-5. Forward: patches, cab, skins, rooms.
-6. Legs: from the side, hip and ram in one shot, then the claw from the front. Or claw first and the hip last, from inside. Then the stand, drill, tank and mast.
-7. Front bulkhead, hip blocks, keel last.
+4. Stern while there: engine and tanks, then the four thrust struts, which are under load. Stand clear of the outside.
+5. Core boxes and glass go to the Vault, which is on this side. The boxes stand right under the core hatch.
+6. Forward: cab, skins, rooms. The patches can stay on their plates; both go to the Press.
+7. Legs: from the side, hip and ram in one shot, then the claw from the front. Or claw first and the hip last, from inside. Then the stand, drill, tank and mast.
+8. Front bulkhead, hip blocks, keel last.
 
-Going for the legs first is just as good and frees the biggest money early.
+Steps 4 to 7 can go in any order. Loaded steel is at both ends, so neither end is the safe one.
 
 ## Work orders
 Deliver the three grab legs. Deliver the core boxes. Lose nothing, salvage 75%.
@@ -126,7 +127,7 @@ Searched on 2026-12-27 with a general web search. A search that finds nothing do
 - `tests/`, `examples/`, `tools/`: ship lists. The scripted routines leave a valve open if it is not on a tank. New file `tests/burdock.rs`.
 
 ## Numbers
-Scripted shifts, seeds 1 2 3 5 8 13 21 99: 286, 203, 208, 210, 321, 166, 193, 198 s. All eight delivered 100%, two were hit by a leg. Fastest 166 s, so par is 330 s. With the first kit it takes 412 s. It opens on a score of 700 on the Winter Assembly.
+Scripted shifts, seeds 1 2 3 5 8 13 21 99: 187, 212, 319, 180, 232, 255, 217, 219 s. All eight delivered 100%; four were hit by loaded steel, because the script does not look where it stands. Fastest 180 s, so par is 360 s. With the first kit it takes 348 s. Worth 3,400 marks. It opens on a score of 700 on the Winter Assembly.
 
 ## Review log
 ### Review 1: idea, job, corporation, hazards (paper)
@@ -172,3 +173,19 @@ Not taken:
 - Springs go slack when the legs come off as one bundle on the stand. With the hips cut and the claws latched there is nothing left for the springs to push against, and it costs more cuts.
 - A leg hit costs too little. It costs the same on every ship, and there are three legs to be hit by. Raising it would change ships that are not mine.
 - A blown pipe tears many seams. It already scores worse than doing it properly.
+
+### Review 4: the whole shift
+Twelve points. Changed:
+- Two big lumps still sold most of the ship for 10 shots. The yard now holds the keel and all three bulkheads.
+- The danger was over in 20 s. The four thrust struts are now under load, so there is something to watch for at both ends, all shift.
+- The drill paid less than the furniture. Bit, head, rods, tube, barrel and screw are worth three times their weight, core boxes twice.
+- The core boxes stood away from the hatch, where a tether could not pull them out. They now stand under it; the locker and winch changed sides.
+- The cab drifted off early and took its glass with it. It is now also joined to the skins on both sides.
+- The ship paid too well for its place. Worth is down from 4,200 to 3,400 marks, and the work orders pay less.
+- The order of work above was wrong about the legs and the patches. `docs/DESIGN.md` had no rows for this ship.
+
+Not taken:
+- Hide something under a patch. The patches are there to be seen; six small plates cost nothing if left on.
+- Open the ship earlier. The place after the Winter Assembly is the owner's choice.
+- A harder work order for the boxes. On every ship here the orders are met by doing the job well.
+- Fewer small parts at the end. The cab fix takes away the worst of it.

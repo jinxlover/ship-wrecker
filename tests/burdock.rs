@@ -154,3 +154,26 @@ fn seams(g: &Game, i: usize) -> Vec<usize> { (0..g.joints.len()).filter(|&k| g.j
     let held: f32 = g.parts.iter().filter(|p| p.alive && g.bodies[p.body].fixed).map(|p| p.value).sum();
     assert!(held > g.total * 0.9, "{held} of {} still held", g.total);
 }
+#[test] fn the_thrust_struts_spring_too_and_warn_first() {
+    let mut g = fresh(S, 0);
+    let struts = named(&g, "Thrust strut");
+    assert_eq!(struts.len(), 4);
+    for i in struts {
+        let ks = seams(&g, i);
+        g.eye = g.ppos(i) + v(0.0, 0.0, 30.0);
+        g.cut_joint(ks[0]);
+        assert!(g.springs(&ks[1..]) && g.parts[i].load);
+        g.cut_joint(ks[1]);
+        let at = g.ppos(i);
+        assert!(!g.parts[i].load && g.bodies[g.parts[i].body].vel.dot(v(at.x, at.y, 0.0).norm()) > 0.5);
+    }
+}
+/// The yard holds every frame, so the ship never comes away in a few big lumps.
+#[test] fn the_frames_stay_put_when_everything_between_them_is_cut() {
+    let mut g = fresh(S, 0);
+    g.eye = v(0.0, 0.0, -30.0);
+    let mid = g.parts.iter().position(|p| p.name == "Bulkhead").unwrap();
+    for i in [named(&g, "Keel beam")[0], mid] { for k in seams(&g, i) { if g.joints[k].alive { g.cut_joint(k); } } }
+    let held: f32 = g.parts.iter().filter(|p| p.alive && g.bodies[p.body].fixed).map(|p| p.value).sum();
+    assert!(held > g.total * 0.85, "{held} of {}", g.total);
+}

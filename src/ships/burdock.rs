@@ -43,9 +43,8 @@ pub fn build(mut b: Builder) -> Ship {
         _ => skin("Drum plate", putty),
     });
     let keel = b.bx("Keel beam", Style::Beam, Bay::Press, Mat::Paint, ink, v(0.0, -1.5, 1.41), v(0.22, 0.14, 3.79));
-    // the yard's clamp takes the keel and the bulkhead over it, so cutting the keel does not set the whole ship loose
-    b.parts[keel].anchor = true;
-    b.parts[mid].anchor = true;
+    // the yard holds the keel and all three bulkheads, so a few cuts do not set the ship loose in big lumps
+    for i in [keel, front, mid, after] { b.parts[i].anchor = true; }
     b.join(keel, front, v(-0.8, -0.9, -2.0));
     b.join(keel, mid, v(0.8, -1.4, 0.6));
     b.join(keel, after, v(0.7, -1.5, 3.6));
@@ -83,6 +82,7 @@ pub fn build(mut b: Builder) -> Ship {
     let cage = b.part("Cab frame", Style::Frame, Bay::Press, Mat::Steel, yellow, bars, m, q);
     b.join_as(cage, front, place(v(0.4, -0.5, -2.0)), Kind::Weld, Line::None);
     b.join_as(cage, mid, place(v(0.4, 0.3, 2.0)), Kind::Weld, Line::None);
+    for (f, x) in [(5usize, 1.0f32), (3, -1.0)] { b.join(cage, sk[0][f].unwrap(), place(v(x * 2.2, -0.7, 0.2))); }
     let wall = |b: &mut Builder, name, glass: bool, tint, n: V3, l: V3, w: f32, t: f32, hint: V3| {
         let s = if glass { (Style::Glass, Bay::Vault, Mat::Glass) } else { (Style::Skin, Bay::Press, Mat::Paint) };
         let up = if n.y > 0.5 { Z } else { Y };
@@ -243,6 +243,8 @@ pub fn build(mut b: Builder) -> Ship {
     let ring = b.ring(Station(4.95, 0.98, 0.98, 0.0), &o, 0.0, steel);
     for a in [50.0f32, 130.0, 230.0, 310.0] {
         let s = b.beam("Thrust strut", Style::Truss, Bay::Press, Mat::Paint, slate, at(a, 1.62, 3.2), at(a, 0.98, 4.8), 0.1, 0.1);
+        // drawn up hard so the engine cannot shake loose
+        b.parts[s].load = true;
         b.join_as(s, after, at(a, 2.3, 3.5), Kind::Weld, Line::None);
         b.join_as(s, ring, at(a, 1.8, 4.6), Kind::Weld, Line::None);
     }
@@ -291,18 +293,18 @@ pub fn build(mut b: Builder) -> Ship {
     let table = b.bx("Core table", Style::Table, Bay::Workshop, Mat::Steel, steel, v(0.0, -0.78, -0.95), v(0.28, 0.46, 0.75));
     b.join(table, deck[0], v(0.0, -1.0, 0.1));
     let mut under = deck[0];
-    for (k, (x, y, z)) in [(-0.92f32, -1.03f32, -1.7f32), (-0.92, -0.59, -1.7), (-0.92, -1.03, -0.45)].into_iter().enumerate() {
+    for (k, (x, y, z)) in [(0.92f32, -1.03f32, -1.7f32), (0.92, -0.59, -1.7), (0.92, -1.03, -0.45)].into_iter().enumerate() {
         let i = b.crate_("Core box", [olive, sky, putty][k], v(x, y, z), v(0.36, 0.21, 0.52));
         b.join(i, if k == 1 { under } else { deck[0] }, v(0.0, y - 0.2, z));
         b.label(i, "CORE");
         under = i;
     }
-    let lock = b.bx("Tool locker", Style::Locker, Bay::Workshop, Mat::Paint, primer, v(0.95, -0.85, -1.85), v(0.33, 0.4, 0.42));
-    b.join(lock, deck[0], v(0.2, -1.1, -1.85));
-    let win = b.rod("Core winch", Style::Winch, Bay::Workshop, Mat::Steel, steel, v(1.06, -0.86, -0.66), v(1.06, -0.86, 0.12), 0.3, 0.3);
-    b.join(win, mid, v(1.0, -0.2, -0.3));
-    let barrel = b.rod("Core barrel", Style::Mast, Bay::Workshop, Mat::Steel, steel, v(-0.92, -0.72, -0.98), v(-0.92, -0.72, 0.1), 0.1, 0.1);
-    b.join(barrel, under, v(-0.4, -0.5, -0.45));
+    let lock = b.bx("Tool locker", Style::Locker, Bay::Workshop, Mat::Paint, primer, v(-0.95, -0.85, -1.85), v(0.33, 0.4, 0.42));
+    b.join(lock, deck[0], v(-0.2, -1.1, -1.85));
+    let win = b.rod("Core winch", Style::Winch, Bay::Workshop, Mat::Steel, steel, v(-1.06, -0.86, -0.66), v(-1.06, -0.86, 0.12), 0.3, 0.3);
+    b.join(win, mid, v(-1.0, -0.2, -0.3));
+    let barrel = b.rod("Core barrel", Style::Mast, Bay::Workshop, Mat::Steel, steel, v(0.92, -0.72, -0.98), v(0.92, -0.72, 0.1), 0.1, 0.1);
+    b.join(barrel, under, v(0.4, -0.5, -0.45));
 
     // ---- cabin ----
     let bunk = b.bx("Cabin bunk", Style::Bunk, Bay::Workshop, Mat::Dark, slate, v(-0.95, -0.95, 1.95), v(0.36, 0.3, 0.92));
@@ -320,5 +322,7 @@ pub fn build(mut b: Builder) -> Ship {
     b.lamp(mid, v(0.0, 1.35, 0.1), v(0.0, -1.0, -0.5), cold, v(-1.9, -1.7, -2.45), v(1.9, 1.75, 0.25));
     b.lamp(after, v(0.0, 1.35, 2.9), v(0.0, -1.0, -0.5), warm, v(-1.9, -1.7, 0.35), v(1.9, 1.75, 3.05));
     b.lamp(front, v(0.0, 1.62, -2.75), v(0.0, -0.4, -1.0), warm * 1.4, v(-2.6, -2.4, -7.6), v(2.6, 2.4, -2.55));
+    // tools and cores are worth more than their weight
+    for p in &mut b.parts { match p.name { "Core bit" | "Drill head" | "Drill rod" | "Spare rod" | "Core tube" | "Core barrel" | "Feed screw" => p.value *= 3.0, "Core box" => p.value *= 2.0, _ => {} } }
     b.finish(5, v(8.5, 3.6, -17.0))
 }

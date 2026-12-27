@@ -100,7 +100,7 @@ impl Room {
 pub struct Lamp { pub pos: V3, pub dir: V3, pub col: V3, pub part: usize, pub at: V3, pub lo: V3, pub hi: V3 }
 
 /// Par for each ship, in seconds: double the fastest shift of the scripted player in `tests/play.rs`. Change these to retune the speed score.
-pub const PAR: [f32; 6] = [255.0, 605.0, 735.0, 850.0, 2350.0, 330.0];
+pub const PAR: [f32; 6] = [255.0, 605.0, 735.0, 850.0, 2350.0, 360.0];
 pub struct ShipInfo { pub name: &'static str, pub kind: &'static str, pub blurb: &'static str, pub warn: &'static str, pub worth: f32, pub tough: f32, /** Target time for a full speed score, in seconds. */ pub par: f32 }
 pub const SHIPS: [ShipInfo; 6] = [
     ShipInfo { name: "Mudlark", kind: "Harbour tug", blurb: "Pushes dead hulls into dock and lifts the heavy parts off them.", warn: "The crane legs are under load. Stand to one side when you free them.", worth: 1400.0, tough: 1.0, par: PAR[0] },
@@ -108,7 +108,7 @@ pub const SHIPS: [ShipInfo; 6] = [
     ShipInfo { name: "Tin Orchard", kind: "Greenhouse hauler", blurb: "Feeds dry stations. The trees ride along so the fruit arrives fresh.", warn: "The fuel carries its own oxygen, so it burns in a vacuum. Close the red valves, purge, then cut.", worth: 5600.0, tough: 2.1, par: PAR[2] },
     ShipInfo { name: "Quiet Thunder", kind: "Storm surveyor", blurb: "Reads the storms on gas giants, so fuel skimmers know where to fly.", warn: "Open the breaker, then wait. The coils hold their charge after the power is off.", worth: 9800.0, tough: 2.9, par: PAR[3] },
     ShipInfo { name: "Winter Assembly", kind: "Ember liner", blurb: "Carried passengers between stars for forty years on a single ember.", warn: "Air, fuel and power, plus an ember. Shut the feed, cool it, release it, then move fast.", worth: 19000.0, tough: 3.8, par: PAR[4] },
-    ShipInfo { name: "Slow Burdock", kind: "Asteroid prospector", blurb: "Grips a boulder and drills a core out of it, to see if the rock is worth claiming.", warn: "The legs are sprung to fly open, and there is a fuel tank inside them. Shut all three tanks, then purge at the port over the engine.", worth: 4200.0, tough: 2.0, par: PAR[5] },
+    ShipInfo { name: "Slow Burdock", kind: "Asteroid prospector", blurb: "Grips a boulder and drills a core out of it, to see if the rock is worth claiming.", warn: "The legs are sprung to fly open, and there is a fuel tank inside them. Shut all three tanks, then purge at the port over the engine.", worth: 3400.0, tough: 2.0, par: PAR[5] },
 ];
 
 /// A bonus job: deliver `need` parts called `part` to the right bay. An empty name means lose nothing.
@@ -122,7 +122,7 @@ pub const JOBS: [[Job; 3]; 6] = [
     [job("Deliver the lemon trees", "Lemon tree", 2, 350), job("Deliver the fuel tanks", "Fuel tank", 3, 500), job("Lose nothing, salvage 75%", "", 1, 550)],
     [job("Deliver the storm coils", "Storm coil", 6, 900), job("Deliver the storm glass", "Storm glass", 3, 500), job("Lose nothing, salvage 75%", "", 1, 900)],
     [job("Deliver the ember", "Ember", 1, 2000), job("Deliver the liner engines", "Liner engine", 4, 1200), job("Lose nothing, salvage 75%", "", 1, 1800)],
-    [job("Deliver the grab legs", "Grab leg", 3, 450), job("Deliver the core boxes", "Core box", 3, 300), job("Lose nothing, salvage 75%", "", 1, 450)],
+    [job("Deliver the grab legs", "Grab leg", 3, 350), job("Deliver the core boxes", "Core box", 3, 250), job("Lose nothing, salvage 75%", "", 1, 400)],
 ];
 
 pub struct Ship {
@@ -400,7 +400,7 @@ impl Builder {
     fn finish(mut self, which: usize, start: V3) -> Ship {
         let sum: f32 = self.parts.iter().map(|p| p.value).sum();
         let k = SHIPS[which].worth / sum;
-        for p in &mut self.parts { p.value *= k; p.load = LOADED.contains(&p.name); }
+        for p in &mut self.parts { p.value *= k; p.load |= LOADED.contains(&p.name); }
         let reach = |f: fn(&Part) -> f32| self.parts.iter().map(f).fold(0.0, f32::max);
         let rear = reach(|p| p.prims.iter().map(|q| p.pos.z + p.rot.rot(q.pos).z + p.rot.rot(q.rot.rot(Z)).z.abs() * q.half.z + q.half.x.min(q.half.y)).fold(0.0, f32::max));
         let wide = reach(|p| p.prims.iter().map(|q| { let r = p.rot.mul(q.rot); (p.pos + p.rot.rot(q.pos)).x.abs() + r.rot(X).x.abs() * q.half.x + r.rot(Y).x.abs() * q.half.y + r.rot(Z).x.abs() * q.half.z }).fold(0.0, f32::max));
