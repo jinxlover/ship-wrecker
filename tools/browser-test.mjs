@@ -10,6 +10,7 @@ if (!job) {
   await Promise.all([one(), one(), one()]); console.log(bad ? `${bad} failed` : 'All browser tests passed'); process.exit(bad ? 1 : 0);
 }
 const require = createRequire(import.meta.url); let pw; try { pw = require('playwright') } catch { pw = require('/opt/node22/lib/node_modules/playwright') }
+const { about } = await import('../web/src/parts.js'), { fitted, LINTEL } = await import('../web/src/lintel.js');
 const errors = [], check = (ok, what) => { if (!ok) { console.log('FAILED: ' + what); process.exitCode = 1 } else console.log(what) };
 let dir = join(root, 'dist'), tmp = null; if (job === 'zip') { tmp = mkdtempSync(join(tmpdir(), 'sw-zip-')); execFileSync('unzip', ['-q', join(root, 'dist/ship-wrecker-itch.zip'), '-d', tmp]); dir = tmp }
 const b = await pw.chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=user-gesture-required'] });
@@ -47,6 +48,10 @@ if (job === 'flow' || job === 'zip') {
   for (const [w, h] of [[1280, 720], [1920, 1080]]) { await p.setViewportSize({ width: w, height: h }); for (const [k, v] of VIEW.entries()) { await p.evaluate(v => { SW.X.debug_view(...v); SW.go(.05, performance.now()); SW.X.debug_view(...v); SW.go(.05, performance.now()) }, v); await snap(`${k ? 'inside' : 'outside'}-${h}`) }
     const over = await p.evaluate(() => { const w = innerWidth, h = innerHeight, C = [w * .3, h * .2, w * .7, h * .8]; return ['tl', 'stat', 'top', 'keys', 'aim'].filter(i => { const r = document.getElementById(i)?.getBoundingClientRect(); return r && r.width && r.right > C[0] && r.left < C[2] && r.bottom > C[1] && r.top < C[3] }) }); check(!over.length, `nothing over the middle of the view at ${h}` + (over.length ? ': ' + over : '')) }
   const r = await p.evaluate(() => { for (let i = 0; i < 90; i++) SW.X.tick(1 / 60, 0); const t = performance.now(); for (let i = 0; i < 300; i++) SW.X.tick(1 / 60, 0); return { ...SW.perf, step: (performance.now() - t) / 300 } }); check(r.draws < 150 && r.tris < 3e6 && r.step < 4, `budget: ${JSON.stringify(r)}`);
+  // every part has its line of text, and no ship wears the Standing Lintel's own models
+  const names = await p.evaluate(() => [...new Set(SW.ship.parts.map(q => q.name))]), dumb = names.filter(k => !about(k)), worn = n === LINTEL ? [] : names.filter(k => { try { return fitted({}, { name: k }, { which: n }) } catch { return true } }); check(!dumb.length, 'every part has a line of text' + (dumb.length ? ', but not ' + dumb : '')); check(!worn.length, 'its models are its own' + (worn.length ? ', but not ' + worn : ''));
+  // frames while the coils arc, with few lights to go round, from all sides
+  if (await p.evaluate(() => (SW.S.coils || []).length)) { const r = await p.evaluate(() => { SW.setting('gfx', 0); let arcs = 0, bad = 0; for (let i = 0; i < 700 && arcs < 60; i++) { const a = i * 2.4, h = i % 7 - 3; SW.X.debug_view(Math.cos(a) * (6 + i % 9), h * 2, Math.sin(a) * (8 + i % 11), 0, 0, 0); try { SW.go(.05, performance.now()) } catch { bad++ } if (SW.S.arc) arcs++ } return [arcs, bad] }); check(r[0] > 30 && !r[1], `${r[0]} frames drawn during an arc, ${r[1]} broke`) }
   // the magnets: what the page is told, what it says and what it draws
   if (n === 5) {
     const say = (name, want, k = 0) => p.evaluate(([name, k]) => { const P = T.part(name, k), d = T.find(P, 3, s => s.aim?.name === name, .4); if (!d) return 'no view'; T.look(P, d); SW.go(.02, performance.now()); SW.go(.02, performance.now()); return document.getElementById('aim').textContent }, [name, k]).then(t => check(want.test(t), `${name} reads "${t}"`));

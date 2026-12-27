@@ -70,3 +70,7 @@ fn sum(g: &Game) -> u32 { g.score().iter().sum() }
     apply_ext(&mut h, "1,7,12000,1,3,7,0,2,5");
     assert_eq!((h.save.ext.shifts, h.save.ext.score), (7, [0; SHIPS.len()]));
 }
+/// What each ship pays in all. A merge once put an old number back and nothing noticed.
+#[test] fn every_ship_pays_what_was_decided() {
+    assert_eq!(SHIPS.iter().map(|s| s.worth).collect::<Vec<_>>(), [1400.0, 3000.0, 5600.0, 9800.0, 19000.0, 17000.0, 30000.0]);
+}

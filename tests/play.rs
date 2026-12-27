@@ -513,7 +513,7 @@ fn finish(s: usize) {
 #[test] fn plays_the_patient_harrow() { finish(5) }
 #[test] fn plays_the_standing_lintel() { finish(SHIPS.iter().position(|s| s.name == "Standing Lintel").unwrap()) }
 
-/// Only the first part of the shift, so that it can be asked often: can someone with the first tools make all four magnets safe?
+/// Only the first part of the shift, so that it can be asked often: can someone with the first tools make every open magnet safe?
 #[test] fn makes_the_standing_lintel_safe_with_the_first_tools() {
     let mut b = Bot::new(LINTEL);
     b.g.save.up = [std::env::var("TOOLS").ok().and_then(|s| s.parse().ok()).unwrap_or(0); 6];

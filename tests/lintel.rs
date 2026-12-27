@@ -1,7 +1,7 @@
-//! Standing Lintel: four magnets, two circuits, and what they do to each other.
+//! Standing Lintel: five magnets, two circuits, and what they do to each other.
 mod common;
 use common::*;
-use ship_wrecker::{math::*, ships::*, sim::*};
+use ship_wrecker::{apply_ext, math::*, save_ext, ships::*, sim::*, state};
 
 fn ship() -> usize { SHIPS.iter().position(|s| s.name == "Standing Lintel").unwrap() }
 fn named(g: &Game, n: &str) -> usize { g.parts.iter().position(|p| p.alive && p.name == n).unwrap_or_else(|| panic!("no {n}")) }
@@ -65,11 +65,10 @@ fn close(g: &mut Game, l: &str) {
     close(&mut g, "LONG ARM");
     assert_eq!(on(&g, "Station node"), None);
 }
-#[test] fn every_magnet_has_steel_that_would_go_to_it_and_the_portal_would_crack() {
+#[test] fn every_open_magnet_has_steel_that_would_go_to_it() {
     let mut g = fresh(ship(), 0);
     let fates: Vec<_> = (0..g.parts.len()).filter_map(|i| g.threat(i).map(|f| (g.parts[f.magnet].label, g.parts[i].name, f.hard))).collect();
     for l in ["STOCK", "PORTAL", "LONG ARM", "SHORT ARM"] { assert!(fates.iter().filter(|f| f.0 == l).count() >= 2, "{l}: {fates:?}"); }
-    
 }
 #[test] fn burning_out_the_magnets_scores_far_less_than_closing_them() {
     let sum = |burn: bool| {
@@ -112,9 +111,13 @@ fn close(g: &mut Game, l: &str) {
     g.msgs.clear();
     away(&mut g, 16.0);
     assert!(g.msgs.iter().any(|m| m.0.contains("Others are still live")) && !g.msgs.iter().any(|m| m.0.contains("Safe to cut")), "{:?}", g.msgs);
+    let mut s = String::new();
+    state(&mut g, &mut s);
+    assert!(s.contains("\"breakers\":[1,2]"), "the page is not told that one breaker is still closed");
     use_part(&mut g, b[1]);
     away(&mut g, 16.0);
     assert!(g.msgs.iter().any(|m| m.0 == "Coils drained. Safe to cut."), "{:?}", g.msgs);
+    assert_eq!(g.msgs.iter().filter(|m| m.0.contains("Safe to cut")).count(), 1, "said more than once: {:?}", g.msgs);
 }
 #[test] fn the_battery_house_cannot_be_lifted_off_a_live_breaker() {
     let mut g = fresh(ship(), 0);
@@ -145,7 +148,7 @@ fn close(g: &mut Game, l: &str) {
     (g.bodies[b].pos, g.bodies[b].vel) = (at + n * 2.4, ZERO);
     g.tethers.push(Tether::new(End::Part(i, ZERO), End::Bay(0)));
     g.msgs.clear();
-    for _ in 0..240 { let b = g.parts[i].body; if g.held(b).is_none() { g.bodies[b].pos = at + n * 2.4; g.bodies[b].vel = ZERO; } away(&mut g, 1.0 / 30.0); }
+    for t in 0..240 { assert!(t > 75 || g.msgs.is_empty(), "said after {t} ticks of 1/30 s, before the tether had a chance"); let b = g.parts[i].body; if g.held(b).is_none() { g.bodies[b].pos = at + n * 2.4; g.bodies[b].vel = ZERO; } away(&mut g, 1.0 / 30.0); }
     assert!(g.msgs.iter().any(|m| m.0.contains("stock magnet holds back")), "{:?}", g.msgs);
 }
 #[test] fn both_breakers_show_their_front() {
@@ -157,7 +160,44 @@ fn close(g: &mut Game, l: &str) {
         let (p, h, at) = (&g.parts[i], g.parts[i].half, g.ppos(i));
         let n = if h.x <= h.z { v(-at.x.signum(), 0.0, 0.0) } else { p.rot.rot(v(0.0, 0.0, 1.0)) };
         for dy in [-0.3f32, 0.0, 0.3] {
+            // room for the player to float there and reach the handle
+            assert!(sdf(&g, at + n * 1.1 + v(0.0, dy, 0.0)) > 0.3, "no room before the breaker at {at:?}");
             assert!(g.cast(at + n * 1.1 + v(0.0, dy, 0.0), -n, 2.0, false).hit == Hit::Part(i), "something stands before the breaker at {at:?}");
         }
     }
+}
+/// What the design file promises. A change here is a change to the ship, and to that file.
+#[test] fn the_ship_is_as_designed() {
+    let mut g = fresh(ship(), 0);
+    let count = |n: &str| g.parts.iter().filter(|p| p.name == n).count() as u32;
+    let steel = |n: &str| { let p = &g.parts[named(&g, n)]; (p.bay, p.mass) };
+    assert_eq!((count("Keeper"), g.magnets().len(), roles(&g, Role::Breaker).len(), roles(&g, Role::Coil).len()), (5, 5, 2, 4));
+    assert_eq!(steel("Station node"), (Bay::Workshop, 500.0));
+    // too heavy for the first grapple to drag off its magnet
+    assert_eq!(steel("Shutter plate").1, 900.0);
+    for j in JOBS[ship()].iter().filter(|j| !j.part.is_empty()) { assert_eq!(j.need, count(j.part), "{}", j.text); }
+    let names: Vec<_> = g.magnets().into_iter().map(|m| g.magnet_name(m)).collect();
+    for n in ["stock magnet", "portal magnet", "long arm magnet", "short arm magnet", "hall magnet"] { assert!(names.iter().any(|x| *x == n), "{n} not in {names:?}"); }
+    // each coil goes to the page with its own part number, so that its hum stays with it
+    let mut s = String::new();
+    state(&mut g, &mut s);
+    for c in roles(&g, Role::Coil) { assert!(s.split("\"coils\":").nth(1).unwrap().split("]]").next().unwrap().split(']').chain([""]).any(|q| q.ends_with(&format!(",{c}"))), "coil {c} is not told apart"); }
+}
+#[test] fn the_seventh_ship_stays_open_in_a_save() {
+    let mut g = Game::new();
+    g.save.ext.open = 127;
+    let e = save_ext(&g);
+    let mut h = Game::new();
+    apply_ext(&mut h, &e);
+    assert_eq!(h.save.ext.open, 127);
+    // a save from the game with six ships, with the score that opens the seventh, and with one point less
+    for (score, open) in [(700, true), (699, false)] {
+        let mut h = Game::new();
+        apply_ext(&mut h, &format!("1,9,0,0,0,0,0,0,0,0,0,0,0,0,63,0,{score},100"));
+        assert_eq!(h.save.ext.open & 64 != 0, open, "Patient Harrow at {score}");
+    }
+    // one damaged number does not move the others
+    let mut h = Game::new();
+    apply_ext(&mut h, "1,9,0,0,x,0,0,0,0,500,0,0,0,0,63,0,650,90");
+    assert_eq!((h.save.ext.open, h.save.ext.score[0], h.save.ext.score[5], h.save.best[5]), (63, 500, 650, 90));
 }

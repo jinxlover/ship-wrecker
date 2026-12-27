@@ -1,6 +1,6 @@
 # Standing Lintel, a station builder
 
-Status: playable. The scripted player finishes on eight of eight seeds with the best tools and seven of eight with the first ones. Reviews 6 and 7 to come. Branch `claude/eloquent-faraday-8341mn`, from `claude/beautiful-rubin-hh42kg`.
+Status: playable. The scripted player finishes on eight of eight seeds with the best tools and seven of eight with the first ones. Review 7 to come. Branch `claude/eloquent-faraday-8341mn`, from `claude/beautiful-rubin-hh42kg`.
 Hazards: **strong magnets** (rule by the lead ship, Patient Harrow, branch `claude/wonderful-tesla-4in1ux`) with **live power**. No air, no fuel, no loaded beams, no ember.
 
 ## Job
@@ -149,10 +149,11 @@ Searched 2026-12-27.
 | `web/src/models.js` | Import of `lintel.js`, three hooks, an export, `FE` stamps from the sixth ship on |
 | `web/src/parts.js` | Part texts, one stencil list |
 | `web/src/main.js` | One accent colour |
-| `src/lib.rs`, `web/src/audio.js`, `web/src/main.js` | A coil carries its part number, so its hum stays with it. Danger music only near a live coil |
+| `src/lib.rs`, `web/src/audio.js`, `web/src/main.js`, `web/src/fx.js` | A coil carries its part number, so its hum stays with it. Danger music only near a live coil |
 | `src/magnets.rs` (second line), `src/sim.rs` | Any magnet may sleep under a shield, not only one labelled ENGINE. A tether that loses to a magnet says which one |
 | `src/systems.rs` | The "drained" message goes by the coils that are off, since this ship has two circuits. Nothing changes on a ship with one |
 | `web/src/ui.js`, `src/lib.rs` | Number of closed breakers on a ship with more than one, drain shown per circuit, each magnet called by its own name |
+| `src/lib.rs` | A damaged number in the second save counts as 0. A ninth ship stops the build |
 | Tests, examples, tools | Loops over `SHIPS.len()`, one line per ship, the way of a keeper round this ship in `tests/play.rs`. New file `tests/lintel.rs` |
 
 ## Lead branch
@@ -256,3 +257,20 @@ Verdict: not good enough. The outline and the outside held up against the other 
 Rejected: nothing. Nobody has listened to it.
 
 Triangles in the heaviest view found, from the machine room through the ship: 1.96 M at Low, 2.90 M at Medium, 2.92 M at High, 2.94 M at Ultra, in 39 draws. Winter Assembly at Medium, from inside: 2.62 M.
+
+### Review 6 of 7, damage elsewhere
+Verdict: not ready. Two shared changes had hurt older ships, and no test saw either.
+
+| Fault | What was done |
+|---|---|
+| 1. Coils went to the page with a fourth number, and the arc light passed it on. Frames were lost while coils arced on Quiet Thunder, Winter Assembly and this ship | Fixed in `web/src/fx.js`. The browser job of every ship with coils now draws 60 frames during arcs. With the fault put back, 31 of 60 break |
+| 2. A merge put Patient Harrow's pay back to 26000 | Fixed: 17000, as the lead set it. A test holds what each ship pays |
+| 3. The open flags hold eight ships | Not widened here: about 20 branches share those lines. A ninth ship now stops the build with a message. **Whoever merges a ninth ship must widen `Ext::open` and `Game::old_open`, and the test helpers that write them** |
+| 4. Nothing guarded the seventh ship's unlock | Test added: a round trip, a six-ship save, one point too few |
+| 6. Text that had become false | Fixed in README, DESIGN, PROGRESS and the tests |
+| 7. One damaged number in a save moved all after it | Fixed: it counts as 0 and the rest stay put |
+| Rules that could be broken unseen: stall delay, drain, port breaker, number of keepers, node, shutter, work order, magnet names, coil numbers, breaker count, part texts, models on other ships | Tests added. Each break was put in again, one at a time, and each is caught |
+
+Rejected: 5, rule step over 4 ms. That came from cutting half of all seams at the same moment. Through whole scripted shifts the worst two seconds average 0.79 ms on this ship and 0.85 ms on Winter Assembly, native, with no single step over 4 ms.
+
+Old saves from five and six ships load with nothing lost. Nothing older than this ship changed its rules or its par.

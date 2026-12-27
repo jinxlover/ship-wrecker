@@ -28,10 +28,13 @@ fn with<R>(f: impl FnOnce(&mut App) -> R) -> R { APP.with(|a| f(a.borrow_mut().a
 #[no_mangle] pub extern "C" fn load_ext(n: usize) {
     with(|a| { let s = String::from_utf8_lossy(&a.inbuf[..n.min(256)]).to_string(); apply_ext(&mut a.g, &s); })
 }
+/// `Ext::open` has one bit a ship. For a ninth ship, widen it and `Game::old_open` first.
+const _: () = assert!(SHIPS.len() <= 8);
 /// Later additions, under their own key: version, shifts, marks earned, five work order marks, hints seen, five best scores, which ships are open.
 /// Ships added after the fifth follow at the end, three numbers each: work order marks, best score, best salvage.
 pub fn apply_ext(g: &mut Game, s: &str) {
-    let n: Vec<u32> = s.split(',').filter_map(|x| x.trim().parse().ok()).collect();
+    // an unreadable number counts as 0, so the ones after it stay in place
+    let n: Vec<u32> = s.split(',').map(|x| x.trim().parse().unwrap_or(0)).collect();
     if n.len() < 9 || n[0] < 1 { return; }
     let at = |i: usize| n.get(i).copied().unwrap_or(0);
     let mut e = Ext { shifts: n[1], earned: n[2], taught: (n[8] & 255) as u8, open: n.get(14).map_or(g.save.ext.open, |&o| (o & ((1 << SHIPS.len()) - 1)) as u8), ..Ext::default() };
@@ -159,7 +162,7 @@ fn fated(g: &Game, s: &mut String, i: usize, f: magnets::Fate) {
     let o = g.poles(m).0;
     let _ = write!(s, ",\"seats\":{},\"way\":{},\"iron\":{},\"to\":{:?},\"what\":{:?},\"hard\":{hard},\"pole\":[{:.2},{:.2},{:.2}]", f.seat, f.way, magnets::steel(&g.parts[i]), g.magnet_name(m), g.parts[i].name, o.x, o.y, o.z);
 }
-fn state(g: &mut Game, s: &mut String) {
+pub fn state(g: &mut Game, s: &mut String) {
     let sv = &g.save.clone();
     let play = g.phase == Phase::Play;
     let _ = write!(s, "{{\"phase\":{},\"ship\":{},\"time\":{:.3},\"money\":{},\"up\":{:?},\"best\":{:?},\"open\":{:?},\"suit\":{:.1},\"pct\":{}",

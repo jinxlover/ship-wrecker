@@ -12,7 +12,7 @@
 - [x] Ship, magnets, sounds, native and browser tests. Design, sources and review log: [ships/patient-harrow.md](ships/patient-harrow.md)
 - [x] Seven reviews
 - [ ] A person plays it: is the last keeper easy to find, is the carrying fun, how does it sound
-- [ ] The owner decides whether it joins the game. `dist/` on this branch is still the five-ship build and is not committed on purpose: run `node build.mjs` first to play all six
+- [ ] The owner decides whether it joins the game. `dist/` on this branch is still the five-ship build and is not committed on purpose: run `node build.mjs` first to play all seven
 
 ## Standing Lintel (seventh ship, on its own branch)
 - [x] Ship, rooms, finish, tests. Design, order of work and review log: [ships/standing-lintel.md](ships/standing-lintel.md)
