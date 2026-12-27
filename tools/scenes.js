@@ -11,3 +11,5 @@ T.state = () => { const x = SW.X; x.tick(.017, 0); return JSON.parse(new TextDec
 /** Move to a spot `r` metres from a point from which `ok(state)` holds. */
 T.find = (P, r, ok, up = 0) => { for (let i = 0; i < 260; i++) { const y = 1 - 2 * (i + .5) / 260, a = i * 2.39996, s = Math.sqrt(1 - y * y), d = [Math.cos(a) * s * r, (y + up) * r, Math.sin(a) * s * r]; T.look(P, d); if (ok(T.state())) return d } console.error('no clear view'); return null };
 T.shoot = (n = 1) => { for (let i = 0; i < n; i++) { T.key(7); T.play(1); T.key(7, 0); if (i < n - 1) T.play(24) } };
+/** Where a part really is, by name. (`T.pos` reads the first texel, which holds the rotation, so it is only good near the middle of the yard.) */
+T.at = (n, k = 0) => { const a = SW.ship.parts.map((p, i) => p.name === n ? i : -1).filter(i => i >= 0), o = (SW.ship.joints.length * 2 + a[k]) * 56 + 4; return [...new Float32Array(SW.X.memory.buffer, SW.X.ents_ptr(), SW.X.ents_len()).slice(o, o + 3)] };

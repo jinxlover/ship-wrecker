@@ -121,10 +121,10 @@ Web search with game, ship, tabletop and Steam as extra words, 27 December 2026.
 | `web/src/geo.js`, `shaders.js` | materials MARBLE and POLISH, added last |
 | `web/src/models.js` | nine new models at the end; marble decks and desks; copper bar; one lining line; no sill sign over openings under 1 m |
 | `web/src/parts.js`, `main.js` | part lines, stencils, accent; ship picker no longer stops at five |
-| `tests/`, `examples/`, `tools/` | loops follow the ship list; `shot.mjs` opens every ship; browser test has `ship5` |
+| `tests/`, `examples/`, `tools/` | loops follow the ship list; `shot.mjs` opens every ship; browser test has `ship6` and `presets6` |
 
 ## Lead's rule
-`claude/serene-lovelace-ojwjct`, `docs/ships/patient-hammer.md`. Rule merged at `0ab2d64`, models and warnings at `8c6efb0`, sounds at `5fbec22`, unchanged. Plain Walnut now comes after Patient Hammer: ship 7, opened by 700 on it.
+`claude/serene-lovelace-ojwjct`, `docs/ships/patient-hammer.md`. Rule merged at `0ab2d64`, models and warnings at `8c6efb0`, sounds at `5fbec22`, its Review 3 fixes at `29efb8d`, unchanged. Plain Walnut now comes after Patient Hammer: ship 7, opened by 700 on it.
 
 ## Review log
 
@@ -187,4 +187,4 @@ Twelve faults, found with scripted flights. Verdict: not good enough yet.
 
 Not changed here: **both arms stopped side by side block the aisle.** It clears when one handle is pushed back, and pulling at the back wall avoids it. A better message belongs in the shared rule.
 
-For the lead's rule, left alone as told: the throw can carry a player through a wall; it does not look at other machines, so one hit may bring a second; a pin that has come loose still works; the bleed prompt shows while the valve is locked; two messages are vague.
+For the lead's rule, left alone as told. The merge of `29efb8d` answered most of these: a hit no longer throws hard enough to be charged twice, a second machine's blow is glancing, a pin that comes loose tears its machine, and the bleed prompt waits for the pins. Still open: the throw can put a player on the far side of a wall.
