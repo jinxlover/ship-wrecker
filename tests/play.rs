@@ -187,7 +187,7 @@ impl Bot {
             self.open_bay();
         }
         for (r, wait) in [(Role::FuelValve, 0.2), (Role::Purge, 4.0), (Role::Breaker, DRAIN + 1.0), (Role::Feed, 0.2), (Role::AirValve, 0.2), (Role::Coolant, 13.0)] {
-            for i in self.all(r) { if r == Role::FuelValve && !self.g.parts[i].on { continue; } let mut ok = false; for _ in 0..4 { if self.switch(i) { ok = true; break; } } if !ok { self.why.push(format!("could not reach {}", self.g.parts[i].name)); } self.rest(wait); if self.over() { return; } }
+            for i in self.all(r) { if r == Role::FuelValve && !self.g.parts[i].on { continue; } let mut ok = false; for _ in 0..4 { if self.switch(i) { ok = true; break; } self.rest(1.0); } if !ok { self.why.push(format!("could not reach {}", self.g.parts[i].name)); } self.rest(wait); if self.over() { return; } }
         }
         for _ in 0..40 { if self.g.rooms.iter().all(|r| r.p < 0.03) { break; } self.rest(0.5); }
     }

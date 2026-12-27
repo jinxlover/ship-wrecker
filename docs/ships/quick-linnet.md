@@ -2,7 +2,7 @@
 
 A one-seat racing skiff from **Halvane Race Engines**, a racing team that sells engines. Hazards: **fuel** and **loaded steel**. Ship index 5, opened by a score on Winter Assembly. Smaller than Mudlark (target under 60 parts, 90 seams, and a hull half as wide).
 
-Status: built and playable. 50 parts, 81 seams. Source: `src/ships/linnet.rs`. Its own tests: `tests/linnet.rs`.
+Status: built and playable. 47 parts, 79 seams. Source: `src/ships/linnet.rs`. Its own tests: `tests/linnet.rs`.
 
 ## Job
 Races around marker buoys: hard burn, turn end for end, hard burn again. It carries one pilot, one race of fuel and nothing else. What the team really sells is the engine, so the ship is built to be taken apart round it.
@@ -48,19 +48,20 @@ The ball leaves upward at about 40 degrees: 1.36 clear of the rail and 1.42 of t
 ## The hazards together
 Only rules already in `src/systems.rs`. What each line of this section rests on is in brackets.
 
-**Fuel.** Two tanks, each with a red valve: the ball tank's **tank valve** is outside, the **start bottle's** valve is inside the pump bay. The feed line runs along the right side to the engine mount. The drain line runs along the left side from the mount to the purge port. The start line goes from the bottle to the mount inside the bay. While either valve is open every line is full and the port refuses to purge. [`nets`, `press_use`]
+**Fuel.** Three tanks on one set of lines, each with a red valve: the ball tank's **tank valve** is outside on the right, the **jet tank's** valve is in the cockpit beside the pilot's legs, the **start bottle's** valve is inside the pump bay. The feed line runs along the right side to the engine and the drain line along the left side from the engine to the purge port. The jet line runs from the cockpit wall to the same port. The start line meets the engine through its mount. While any valve is open every line is full and the port refuses to purge. So the engine, the best thing to sell, cannot leave cleanly until all three are shut. [`nets`, `press_use`]
 
-**Loaded steel.** Two pump covers and six stays spring outward when their LAST seam goes. [`detached`]
+**Loaded steel.** Two pump covers and six stays spring outward when their LAST seam goes. On this ship a big loose piece stays under load until it is taken apart, so taking it off in lumps moves the danger but does not remove it. [`detached`, `tight`]
 
 How they lock together:
 1. The fuel cannot be made safe until the bottle's valve is reached, and it is behind a sprung cover. So the first cuts on this ship are made beside full lines.
 2. Each cover has two fixings: a **latch** low on its side, to the rail, and the **top latch** it shares with the other cover. In line with each side latch, about 0.5 m further forward, is a fuel **collar**: the joint in the feed line on the right, the purge port's collar on the left. The blade starts level, along the ship. Level, every blade from the first to the last takes latch and collar together and lights the line. Turned upright it takes the latch alone. The collar is in plain sight and lights up under the blade before the shot, and the words under the crosshair say that R turns the blade. [`fan`, `marked`]
 3. A cover leaves up and to its own side. Anyone within 4 m and within about 53 degrees of that way is hit. So the top latch is cut from straight above or from the far side, not from the side of the cover being freed. Before the shot the words under the crosshair say whether the player is in the way. If both side latches go first, the top latch tears and both covers spring at once: a quicker way in, with two parts to stand clear of.
-4. The stays put the same question six more times, and three of them end on the engine.
+4. The stays put the same question six more times. Three of them end on the engine: cut its mounts first and all three spring at once.
 5. The cutter at full upgrade is 3.4 m wide. It cannot be made narrower, only turned, so the better the cutter the more this matters.
 
 No way round it:
-- The side latches hold to the rails and the floor's fixings are inside the bay, so no four cuts anywhere free a cover with more than 4 parts on it. Tested over every such set. Cutting both whole rails and everything they carry loose would still do it, at about 14 cuts beside full lines instead of 2.
+- Sixty random orders of cutting, half of them starting by setting the whole ship adrift: all eight sprung parts spring in every one. Tested.
+- Shutting only the outside valve and taking what is left scored 290 to 584 over eight scripted shifts, against 940 to 996 for the whole job.
 - The top latch is nearly 1 m further forward than the side latches, so one upright shot from beside the ship does not take both.
 - The covers are built of several plates, so one shot cannot split them [`spans`]. Nothing in the bay can be seen from outside with the covers on. Both tested.
 - Blowing the bottle on purpose from out of range opens the bay but costs 80 safety and the valuable parts. Tested: it scores under 700, against 940 to 1000 for doing the job.
@@ -71,19 +72,18 @@ What a mistake costs:
 - Cutting the drain off its port: the lines can no longer be purged from there. Once both valves are shut they empty by themselves through the cut end in 10 seconds.
 
 ## Order of work
-1. Shut the tank valve.
-2. Try the purge: it refuses, and the display still says one valve is open. The covers say FUEL VALVE INSIDE.
-3. Turn the blade upright and cut the right side latch. Cut the top latch from above. The cover springs away.
-4. Shut the bottle's valve through the opening. Purge.
-5. Left cover, bottle, pump and lines. Ball out of its cradle.
-6. The stays, one at a time and from one side. Then arms and jets.
-7. The engine, whole.
-8. Cockpit fittings, then the shell, then the backbone.
+What the ship asks for. After step 5 the order is the player's.
+1. Shut the tank valve on the right side, then the jet valve in the cockpit.
+2. The display still says one valve is open. The covers say FUEL VALVE INSIDE.
+3. Turn the blade upright and cut a side latch. Cut the top latch from the far side. The cover springs away.
+4. Shut the bottle's valve through the opening. Purge at the yellow port on the left.
+5. Now the lines, the engine and the tanks can come off. The stays spring, so each one needs a safe side to stand on.
+6. Cockpit fittings, shell, rails, backbone.
 
 ## Numbers
-Worth 2700 (Mudlark 1400, Paper Heron 3000): a two-minute shift then pays about 1350 a minute, the same as Quiet Thunder. To be set again once a real shift is timed. Opens at 700 on Winter Assembly. Work orders: deliver the race engine, deliver all six stays, lose nothing.
+Worth 2300, with the engine, the bay parts and the recorder worth more than their size. Work orders 500 in all, 22% of worth: deliver the race engine, deliver the start bottle, lose nothing. A scripted shift takes 90 to 172 s, which pays about 1300 a minute in the middle; Quiet Thunder pays about 1500. Opens at 700 on Winter Assembly.
 
-Warning on the menu: "A second fuel valve is under the pump covers. The covers are under load."
+Warning on the menu: "Three fuel valves. One is under the pump covers, and the covers are under load."
 
 ## Rooms
 - **Cockpit**: one seat, controls, lap recorder. 2.2 long and 1.6 high, open above the seat. Lined with quilted blue fire cloth.
@@ -110,7 +110,7 @@ For whoever merges. Everything is added at the end of its list unless it says ot
 |---|---|
 | `src/ships/mod.rs` | `mod linnet`, five `Style`s (Cover, Stay, Liner, Tube, Jet), one entry each in `PAR`, `SHIPS`, `JOBS`, two in `LOADED`, one arm in `build()`, array lengths |
 | `src/sim.rs` | `OPENS` gains 700; `best`, `orders`, `score` hold six; `start`, `menu` and `finish` use `SHIPS.len()` in place of 4 |
-| `src/systems.rs` | All ships: a shut-off line that is cut off from every purge port empties itself; the purge says so if it missed a line; a truer fire message; no loaded-beam mishap when a blast freed the part; `springing()` for the words under the crosshair. This ship only, because no other has two loaded parts latched together: that latch tears when nothing else holds them |
+| `src/systems.rs` | All ships: a shut-off line that is cut off from every purge port empties itself; the purge says so if it missed a line; a truer fire message; no loaded-beam mishap when a blast freed the part; several springs on one piece never throw it faster than 3 m/s; `springing()` for the words under the crosshair. This ship only (`tight`): big loose pieces stay under load. And because no other ship has two loaded parts latched together, that latch tears when nothing else holds them |
 | `web/src/ui.js` | words under the crosshair: blade also crosses fuel, under load and whether the player is in the way; risk stays up beside the E prompt; a tank cooking has its own banner |
 | `src/lib.rs` | `lw-ext` may end in three more numbers (work orders, best score, best salvage of ship six), written only once there is something to keep. The `open` number may hold bit 32. `lw-save` is still 12 numbers. A saved Winter Assembly score of 700 opens the ship |
 | `web/src/main.js` | sixth `ACCENTS` entry, menu picks up to the last ship, less wear on this ship's seams |
@@ -177,3 +177,25 @@ Eleven faults.
 | At the first two cutter levels the blade never reached the collar, so there was no puzzle | Fixed: collar and port moved aft, now 0.5 m from the latch. Tested at all five levels |
 
 Par went from 170 to 200 seconds, double the new fastest scripted shift.
+
+### Review 4 of 7: the whole shift
+Fourteen faults. The worst was real: the puzzle could be skipped for full pay.
+
+| Fault found | Answer |
+|---|---|
+| Shutting one valve and leaving the bay alone scored 706 to 807 and paid every order | Fixed: the feed, drain and start lines now end on the engine, so it needs all three valves shut. The same skip now scores 290 to 584 |
+| The engine left with three stays as one piece of 5 and none of them sprang | Fixed: engine and bell are one part, and big pieces stay under load. Tested |
+| Springs were lost whenever a lump came off. Four cuts at the backbone killed all eight | Fixed: on this ship a loose piece keeps its load until it is down to 4 parts. Tested over 60 random orders |
+| No hazard after 21 seconds | Better: a third tank with its valve inside the cockpit, a purge that everything aft depends on, and springs that last to the end. It is still front-loaded, like every ship with fuel |
+| Value lopsided: the ball worth most, the seat worth more than the pump | Fixed: set by hand |
+| Work orders came by themselves | Fixed: the stays order is now the start bottle, which is in the bay |
+| Best pay a minute in the game | Fixed: worth 2300 and orders 500 |
+| Loose arms flew off at 6 m/s | Fixed: one piece is never thrown faster than one spring could |
+| Too much small junk | Fixed: the nose went from five plates to one cowl, the clips joined the saddle, the bell joined the engine |
+| The cockpit was only passed by | Fixed: the jet tank, its valve and line are in it |
+| The written order of work was not what happens | Fixed: the document now claims only what the ship enforces |
+| Pump and bottle brackets hard to see | Pump bracket turned to face the opening. The bottle's is left: it shows once the bottle's valve and line are off |
+| Par to be set again | 180 s, double the fastest of eight |
+| Vault bay almost unused | Better: the recorder is worth three and a half times as much. It still has two parts |
+
+Also found while fixing: the tank valve could be seen from 6% of the spots around it, because its own collar hid it. Now 72%.

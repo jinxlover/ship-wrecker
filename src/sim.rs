@@ -429,7 +429,7 @@ impl Game {
             self.bodies.push(Body { pos, rot: old.rot, vel, w, mass, inertia: inertia.max(1.0), radius, fixed: false, alive: true });
             for j in &mut self.joints { if j.alive && set.contains(&j.a) { j.pos -= com; } }
             for &i in &set { self.parts[i].pos -= com; self.parts[i].body = n; }
-            if old.fixed { self.detached(&set, n); }
+            self.detached(&set, n, if old.fixed { None } else { Some(old.pos) });
         }
         if !kept { self.bodies[b].alive = false; }
     }

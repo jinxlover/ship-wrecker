@@ -77,8 +77,8 @@ pub fn cut_clean(g: &mut Game, k: usize, ok: impl Fn(V3) -> bool) {
 pub fn open_bay(g: &mut Game) {
     let side = seam_of(g, "Pump cover", "Side rail").into_iter().find(|&k| g.jpos(k).x > 0.0).expect("no side latch");
     cut_clean(g, side, |_| true);
-    let top = seam_of(g, "Pump cover", "Pump cover")[0];
-    cut_clean(g, top, |e| e.x < 0.0);
+    // an upright blade near the ship can take the top latch in the same shot
+    if let Some(&top) = seam_of(g, "Pump cover", "Pump cover").first() { cut_clean(g, top, |e| e.x < 0.0); }
     for _ in 0..240 { let e = g.eye; g.step(); g.eye = e; g.vel = ZERO; }
 }
 /// Follow the safe procedure for everything the ship carries.

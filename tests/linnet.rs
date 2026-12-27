@@ -108,7 +108,7 @@ fn on_fuel(g: &Game) -> bool { g.marked.iter().any(|&m| g.joints[m].line == Line
     // while a tank still feeds them they stay full
     let mut g = fresh(5, 4);
     g.eye = v(0.0, 40.0, 0.0);
-    let d = seam_of(&g, "Drain line", "Engine mount")[0];
+    let d = seam_of(&g, "Drain line", "Race engine")[0];
     let i = named(&g, "Tank valve");
     g.parts[i].on = false;
     g.nets();
@@ -126,27 +126,56 @@ fn on_fuel(g: &Game) -> bool { g.marked.iter().any(|&m| g.joints[m].line == Line
     assert!(g.slips.iter().any(|s| s.name == "Blew up a fuel tank"));
     assert!(!g.slips.iter().any(|s| s.name == "Stood in front of a loaded beam"));
 }
-/// A body of more than four parts comes off without a spring. No four cuts anywhere may free a cover that way.
-#[test] fn no_short_cut_frees_a_cover_without_its_spring() {
-    let ship = build(5);
-    let (n, m) = (ship.parts.len(), ship.joints.len());
-    let anchor = ship.parts.iter().position(|p| p.anchor).unwrap();
-    let covers: Vec<usize> = (0..n).filter(|&i| ship.parts[i].name == "Pump cover").collect();
-    let mut to = vec![vec![]; n];
-    for (k, j) in ship.joints.iter().enumerate() { to[j.a].push((k, j.b)); to[j.b].push((k, j.a)); }
-    let reach = |from: usize, cut: &[usize]| { let mut seen = 1u64 << from; let mut q = vec![from]; while let Some(i) = q.pop() { for &(k, o) in &to[i] { if seen >> o & 1 == 0 && !cut.contains(&k) { seen |= 1 << o; q.push(o); } } } seen };
-    assert!(n <= 64);
-    // only seams on the way from a cover to the backbone matter: drop those whose loss frees nothing a cover hangs on
-    let (mut freed, mut tried) = (0, 0);
-    let near: Vec<usize> = (0..m).filter(|&k| { let j = &ship.joints[k]; [j.a, j.b].iter().any(|&i| covers.contains(&i) || ship.parts[i].name == "Side rail" || covers.iter().any(|&c| to[c].iter().any(|&(_, o)| to[o].iter().any(|&(_, w)| w == i)))) }).collect();
-    let mut check = |cut: &[usize]| { tried += 1; for &c in &covers { let s = reach(c, cut); if s >> anchor & 1 == 0 { freed += 1; assert!(s.count_ones() <= 4, "{cut:?} frees {} parts at once", s.count_ones()); } } };
-    for (x, &a) in near.iter().enumerate() { for (y, &b) in near.iter().enumerate().skip(x + 1) { check(&[a, b]); for (z, &c) in near.iter().enumerate().skip(y + 1) { check(&[a, b, c]); for &d in &near[z + 1..] { check(&[a, b, c, d]); } } } }
-    println!("{tried} ways to make up to four cuts, {freed} freed a cover");
-    assert!(freed > 100);
+/// Take the ship apart in any order, in lumps or piece by piece: every cover and stay springs once, when it is down to a small piece.
+#[test] fn no_order_of_cuts_skips_a_spring() {
+    let mut lumps = 0;
+    for seed in 0..60u32 {
+        let mut g = fresh(5, 4);
+        for p in &mut g.parts { if p.role == Role::FuelValve { p.on = false; } if p.role == Role::FuelLine { p.content = 0.0; } }
+        g.nets();
+        g.eye = v(0.0, 60.0, 0.0);
+        let mut r = Rng(seed * 77 + 5);
+        // half the runs start by taking the backbone off, which sets the whole ship adrift
+        let spine = g.parts.iter().position(|p| p.anchor).unwrap();
+        let mut order: Vec<usize> = (0..g.joints.len()).collect();
+        for i in (1..order.len()).rev() { order.swap(i, (r.f() * (i + 1) as f32) as usize % (i + 1)); }
+        if seed % 2 == 0 { order.sort_by_key(|&k| g.joints[k].a != spine && g.joints[k].b != spine); }
+        let loaded: Vec<usize> = (0..g.parts.len()).filter(|&i| g.parts[i].load).collect();
+        assert_eq!(loaded.len(), 8);
+        for k in order {
+            if !g.joints[k].alive { continue; }
+            let (was, held) = (loaded.iter().map(|&i| g.parts[i].load).collect::<Vec<_>>(), loaded.iter().map(|&i| g.bodies[g.parts[i].body].vel).collect::<Vec<_>>());
+            g.cut_joint(k);
+            for (n, &i) in loaded.iter().enumerate() {
+                let b = g.parts[i].body;
+                let size = g.parts.iter().filter(|p| p.body == b).count();
+                if was[n] && !g.parts[i].load { assert!(size <= 4 && ((g.bodies[b].vel - held[n]).len() > 0.5 || g.parts.iter().filter(|p| p.body == b && p.name == "Stay").count() > 1), "seed {seed}: {} went slack in a piece of {size}", g.parts[i].name); }
+                if g.parts[i].load && g.loose(i) { lumps += 1; assert!(size > 4); }
+            }
+        }
+        assert!(loaded.iter().all(|&i| !g.parts[i].load), "seed {seed}");
+    }
+    assert!(lumps > 100, "never tried a loaded lump: {lumps}");
+}
+/// The engine is the prize, and it drinks from all three tanks: with the hidden valve open it cannot be taken clean.
+#[test] fn the_engine_needs_every_valve_shut() {
+    for hidden in [true, false] {
+        let mut g = fresh(5, 4);
+        for i in 0..g.parts.len() { if g.parts[i].role == Role::FuelValve && !(hidden && g.parts[i].name == "Bottle valve") { g.parts[i].on = false; } }
+        g.nets();
+        g.eye = v(0.0, 60.0, 0.0);
+        let p = named(&g, "Purge port");
+        use_part(&mut g, p);
+        for _ in 0..240 { g.eye = v(0.0, 60.0, 0.0); g.step(); }
+        let e = named(&g, "Race engine");
+        for k in 0..g.joints.len() { if g.joints[k].alive && (g.joints[k].a == e || g.joints[k].b == e) { g.cut_joint(k); } }
+        assert!(g.loose(e));
+        assert_eq!(g.slips.iter().any(|s| s.name == "Cut a full fuel line"), hidden);
+    }
 }
 /// With the tank valve shut, a slip at the latch costs safety but never reaches a tank.
 #[test] fn a_line_fire_stops_at_the_engine_mount() {
-    for (shut, tanks) in [(true, 2), (false, 0)] {
+    for (shut, tanks) in [(true, 3), (false, 0)] {
         let mut g = fresh(5, 4);
         if shut { let i = named(&g, "Tank valve"); g.parts[i].on = false; g.nets(); }
         let k = seam_of(&g, "Feed line", "Feed line")[0];

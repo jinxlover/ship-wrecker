@@ -143,60 +143,70 @@ impl Game {
     }
     fn beep_at_eye(&mut self, n: &'static str) { let p = self.eye; self.emit(n, p, 1.0); }
     /// Parts that have just left the ship as body `b`.
+    /// A racing frame is tight all through: a big piece of it stays under load until it is taken apart. On the older ships a big piece goes slack.
+    fn tight(&self) -> bool { self.which == 5 }
+    /// Which way a loaded part springs: away from the ship's middle line, or from the middle of the loose piece it leaves.
+    fn way(&self, i: usize, from: Option<V3>) -> V3 { let at = self.ppos(i); from.map_or(v(at.x, at.y, 0.0), |c| at - c).norm() }
     /// True if a loaded part would hit the player on its way out.
-    fn in_path(&self, i: usize) -> bool {
-        let at = self.ppos(i);
-        let d = self.eye - at;
-        d.len() < 4.0 && d.norm().dot(v(at.x, at.y, 0.0).norm()) > 0.6
-    }
+    fn in_path(&self, i: usize, from: Option<V3>) -> bool { let d = self.eye - self.ppos(i); d.len() < 4.0 && d.norm().dot(self.way(i, from)) > 0.6 }
     /// What the seams under the blade would let go of: 0 nothing loaded, 1 a loaded part, 2 one that would hit the player.
     pub fn springing(&self) -> u8 {
-        let near: Vec<usize> = self.marked.iter().filter(|&&k| self.joints[k].alive).flat_map(|&k| [self.joints[k].a, self.joints[k].b]).filter(|&i| self.parts[i].load && !self.loose(i)).collect();
         let mut worst = 0;
-        for &i in &near {
+        for i in self.marked.iter().filter(|&&k| self.joints[k].alive).flat_map(|&k| [self.joints[k].a, self.joints[k].b]) {
+            let b = self.parts[i].body;
+            if self.loose(i) && !self.tight() { continue; }
             let (mut q, mut set) = (vec![i], vec![i]);
             while let Some(x) = q.pop() {
+                if set.len() > 4 { break; }
                 for (k, j) in self.joints.iter().enumerate() {
                     if !j.alive || self.marked.contains(&k) { continue; }
                     let o = if j.a == x { j.b } else if j.b == x { j.a } else { continue };
                     if !set.contains(&o) { set.push(o); q.push(o); }
                 }
-                if set.len() > 4 { break; }
             }
             if set.len() > 4 || set.iter().any(|&x| self.parts[x].anchor) { continue; }
-            for x in set { if self.parts[x].load { worst = worst.max(if self.in_path(x) { 2 } else { 1 }); } }
+            let from = if self.loose(i) { Some(self.bodies[b].pos) } else { None };
+            for x in set { if self.parts[x].load { worst = worst.max(if self.in_path(x, from) { 2 } else { 1 }); } }
         }
         worst
     }
-    pub fn detached(&mut self, set: &[usize], b: usize) {
+    /// Parts that just came away as body `b`; `from` is the middle of the loose piece they left, or nothing if they left the ship itself.
+    pub fn detached(&mut self, set: &[usize], b: usize, from: Option<V3>) {
+        if from.is_some() && !self.tight() { return; }
         // two sprung parts that hold only each other tear the latch between them, and each goes its own way
         let torn: Vec<usize> = (0..self.joints.len()).filter(|&k| { let j = &self.joints[k]; j.alive && j.kind == Kind::Latch && set.contains(&j.a) && self.parts[j.a].load && self.parts[j.b].load }).collect();
         if !torn.is_empty() && set.len() <= 4 {
             let at = self.jpos(torn[0]);
             for k in torn { self.joints[k].alive = false; self.joints[k].hot = 1.0; self.emit_k("cut", at, 1.0, Kind::Latch as u8); }
+            // part them first, then let both spring the way the whole piece would have
+            let tight: Vec<usize> = set.iter().copied().filter(|&i| std::mem::take(&mut self.parts[i].load)).collect();
             self.rebuild(b, at);
+            for i in tight { self.parts[i].load = true; }
             let mut bodies: Vec<usize> = set.iter().map(|&i| self.parts[i].body).collect();
             bodies.sort_unstable();
             bodies.dedup();
-            for n in bodies { let part: Vec<usize> = set.iter().copied().filter(|&i| self.parts[i].body == n).collect(); self.detached(&part, n); }
+            for n in bodies { let part: Vec<usize> = set.iter().copied().filter(|&i| self.parts[i].body == n).collect(); self.detached(&part, n, from); }
             return;
         }
-        // a member built in under tension lets go of it all at once
+        // a member built in under tension lets go of it all at once; several on one piece never throw it faster than one could
+        let was = self.bodies[b].vel;
         for &i in set {
-            if !std::mem::take(&mut self.parts[i].load) || set.len() > 4 { continue; }
-            let at = self.ppos(i);
-            let out = v(at.x, at.y, 0.0).norm();
+            if set.len() > 4 && self.tight() || !std::mem::take(&mut self.parts[i].load) || set.len() > 4 { continue; }
+            let (at, out) = (self.ppos(i), self.way(i, from));
             let kick = (700.0 / self.bodies[b].mass).clamp(0.9, 3.0);
             self.bodies[b].vel += out * kick;
             self.emit("clank", at, 60.0);
             // a blast that frees it is its own mishap
-            if self.in_path(i) && !self.blown {
+            if self.in_path(i, from) && !self.blown {
                 self.slip("Stood in front of a loaded beam", 10);
                 self.hit(10.0, "A loaded beam sprang into you and the suit failed. Stand to one side when you free one.");
                 self.vel += out * 3.0;
                 self.say("That beam was under load. Stand to one side when you free one.", 2);
             }
         }
+        let gain = self.bodies[b].vel - was;
+        if gain.len() > 3.0 { self.bodies[b].vel = was + gain * (3.0 / gain.len()); }
+        if from.is_some() { return; }
         for &i in set {
             if self.parts[i].role == Role::Ember && !self.latched(i) { self.free_ember(); }
             if !Self::seals(&self.parts[i]) { continue; }
