@@ -65,7 +65,7 @@ fn count(g: &Game, n: &str) -> u32 { g.slips.iter().filter(|s| s.name == n).map(
         let (mut g, m) = bare("HOLD");
         let (o, f) = g.poles(m);
         let i = named(&g, "Tool chest");
-        let k = named(&g, "Keeper bridge");
+        let k = named(&g, "Hold truss");
         for i in 0..g.parts.len() { if g.parts[i].role == Role::Keeper || i == k { g.parts[i].alive = false; } }
         let h = g.parts[i].half.y;
         let b = free(&mut g, i, o + f * (d + h));
@@ -487,4 +487,30 @@ fn count(g: &Game, n: &str) -> u32 { g.slips.iter().filter(|s| s.name == n).map(
         for _ in 0..30 { g.step(); }
         assert_eq!((g.mag.field > 0.6, g.vel.dot(f) < -0.1), (near, near), "at {d} m: field {}, {:?}", g.mag.field, g.vel);
     }
+}
+/// The last clamp of every piece of steel, one at a time: the words at the clamp name the piece that goes, before it goes.
+#[test] fn the_display_tells_the_truth_at_the_clamps() {
+    let g0 = fresh(SHIP, 2);
+    let (mut flew, mut wrong) = (0, vec![]);
+    for i in 0..g0.parts.len() {
+        if !steel(&g0.parts[i]) || g0.parts[i].anchor { continue; }
+        let mine: Vec<usize> = (0..g0.joints.len()).filter(|&k| g0.joints[k].alive && (g0.joints[k].a == i || g0.joints[k].b == i)).collect();
+        for &k in &mine {
+            let mut g = fresh(SHIP, 2);
+            g.eye = v(0.0, 40.0, 0.0);
+            g.step();
+            for &q in &mine { if q != k { g.cut_joint(q); } }
+            if !g.bodies[g.parts[i].body].fixed { continue; }
+            let who = g.leaves(k);
+            let said = g.threat(who).map(|f| (who, f.hard));
+            g.cut_joint(k);
+            let before = count(&g, "Slammed steel into a magnet");
+            for _ in 0..480 { (g.eye, g.vel) = (v(0.0, 40.0, 0.0), ZERO); g.step(); if g.held(g.parts[i].body).is_some() { break; } }
+            if g.held(g.parts[i].body).is_none() { continue; }
+            flew += 1;
+            let hard = count(&g, "Slammed steel into a magnet") > before;
+            if said.is_none_or(|s| s.0 != i || hard && !s.1) { wrong.push(format!("{}: said {:?}, hard {hard}", g0.parts[i].name, said.map(|s| (g0.parts[s.0].name, s.1)))); }
+        }
+    }
+    assert!(flew > 25 && wrong.is_empty(), "{flew} flew, {wrong:?}");
 }

@@ -80,7 +80,7 @@ const T = {
   'Chart organ|Music box|Silver case|Painting crate|Clock crate|Wine chest': 'Goods from the hold. Handle with care: the Vault pays for whole ones',
   'Sweep magnet|Hold magnet': 'Permanent magnet in a steel yoke. Needs no power and never switches off. A keeper across the poles shuts the field in',
   'Keeper': 'Bar of soft steel, 600 kg. Across the poles it gives the field a short way round, so nothing outside is pulled',
-  'Keeper rack|Keeper bridge': 'Holds the keepers clear of the poles. Aluminium, so it does not pull',
+  'Keeper rack|Hold truss': 'Holds a keeper clear of the poles. Aluminium, so it does not pull',
   'Swept scrap|Scrap bale|Lost girder|Lost hatch': 'Steel swept out of a shipping lane. It was moving faster than a shell',
   'Lost anchor': 'Lost by a freighter. The best find of the last sweep, and it lies right across the poles',
   'Sweep beam|Beam post': 'Carries the magnets ahead of the ship. Titanium, so they do not pull on it',

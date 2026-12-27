@@ -216,10 +216,8 @@ fn state(g: &mut Game, s: &mut String) {
                 let _ = write!(s, ",\"aim\":{{\"kind\":\"seam\",\"name\":{:?},\"far\":{},\"line\":{},\"kpa\":{:.0}}}", format!("{} / {}", g.parts[j.a].name, g.parts[j.b].name), g.aim.t > LASER_RANGE, if coil { 4 } else { line }, kpa);
                 s.pop();
                 if let (true, Some(&m)) = ([j.a, j.b].iter().any(|&i| g.parts[i].role == ships::Role::Shield), [j.a, j.b].iter().find(|&&i| g.parts[i].role == ships::Role::Magnet)) { let _ = write!(s, ",\"opens\":{:?}", g.magnet_name(m)); }
-                // the smaller side is the one that comes away
-                let mut i = [j.a, j.b];
-                if g.parts[i[1]].anchor || g.parts[i[0]].mass <= g.parts[i[1]].mass { i.swap(0, 1); }
-                pulled(g, s, i[1]);
+                let i = g.leaves(k);
+                pulled(g, s, i);
                 s.push('}');
             }
             Hit::Part(i) if g.aim.t < 40.0 => {

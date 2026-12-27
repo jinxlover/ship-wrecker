@@ -1,6 +1,6 @@
 # Patient Harrow, a lane sweeper
 
-Status: playable, Reviews 1 to 5 done. Branch `claude/wonderful-tesla-4in1ux`, from `claude/beautiful-rubin-hh42kg`.
+Status: playable, All seven reviews done. Branch `claude/wonderful-tesla-4in1ux`, from `claude/beautiful-rubin-hh42kg`.
 
 ## Job
 Ships lose steel: bolts, hatches, anchors, whole girders. It drifts along the lanes in streams. The Patient Harrow matches speed with a stream, spreads its magnets across it and lets the steel come to them. It is the airfield magnet bar, the kind towed down a runway to pick up nails, built for space.
@@ -25,7 +25,7 @@ Menu text
 - Outline: a harrow. A wide toothed bar and a funnel in front, a low open barge, a tall cab.
 
 ## What is steel and what is not
-Skin, frames, beam and booms are aluminium or titanium and are **painted**. Tines and chute floor are bronze. Steel is used where nothing softer lasts: chute rails, wear plates, hold gate, winches, boom braces, steering jets, keel, decks, lockers, engine, keepers, and the catch. **On this ship bare metal is steel**: dark, rust-streaked, stencilled `FE`, and bearded with filings when a field reaches it. The display says `Steel` before every cut that would send a piece flying, and draws the way it would go.
+Skin, frames, beam and booms are aluminium or titanium and are **painted**. Tines and chute floor are bronze. Steel is used where nothing softer lasts: chute rails, wear plates, hold gate, winches, boom braces, steering jets, keel, decks, lockers, engine, keepers, and the catch. **On this ship bare metal is steel**: dark, rust-streaked, stencilled `FE`, and bearded with filings when a field reaches it. The display says `Steel` before the cut that would send a piece flying, at the clamp as well as on the piece, and draws the way it would go.
 
 ## New system: magnets that never switch off
 | Rule | What happens | Numbers |
@@ -58,7 +58,8 @@ And one trick: tether a magnet's catch while it is gripped, two or three pieces.
 - **Steel dust** hangs round each open magnet in the curved lines of its field. No field, no lines. The outer edge of the dust is the reach.
 - **Poles** are red for north and white for south, and an open one bristles with filings. A closed one does not.
 - **Pull line**: aim at steel that would fly, and grit streams from it to the magnet that would take it. The game flies the piece ahead of time through the real shapes, so the words are right: `Steel. The port magnet will take it`, with `hard enough to crack` only when it is. If you stand in the path it says so before you cut.
-- **Closing a magnet**: aim at it, or at what it holds, and the display says what would be thrown at which other magnet. Put a tether on that piece and the warning goes.
+- **What to do with a magnet** is the line under its name: drag the steel off, lay a keeper across it, or take its shield off.
+- **Closing a magnet**: aim at what it holds, or at the magnet with a keeper in the grapple, and the display says what would be thrown at which other magnet. Put a tether on that piece and the warning goes.
 - A field meter in the suit clicks faster as the field rises. Close to the poles the display says `Strong field`.
 - A closed magnet has a bar across it. No permanent counter on the display.
 - A tether on a piece that a magnet holds says so by name, and does not go on its usual detours.
@@ -69,14 +70,14 @@ There the danger is touching the coil, and the cure is one switch and a wait. He
 ## Five magnets, five problems
 | Magnet | What it threatens | What makes it different |
 |---|---|---|
-| Hold | Hold floor, wear plates, gate, winches, keel, and through the wall the crew's lockers | Its keeper hangs on a bridge right over it, inside the field. Cut it loose and the magnet takes it down by itself, soft, because the fall is short. The place to see what a field does |
+| Hold | Hold floor, wear plates, gate, winches, keel, and through the wall the crew's lockers | Its keeper hangs on a truss right over it, inside the field. Cut it loose and the magnet takes it down by itself, soft, because the fall is short. The place to see what a field does |
 | Starboard | Steering jet 3 m away, one brace to the tip and one overhead, both under load | Clear poles. The first keeper to carry, 17 m from the stern, past the open hold |
 | Middle | Both chute rails right under it, the gate, two braces | A live magnet on each side if you come here first |
 | Port | The same as starboard | The **lost anchor** lies across the poles. Slide it off, and it wants to fly back: tether it first |
 
 | Engine | Four argon tanks beside it, the keel, the decks, the lockers | It sleeps. A thick steel **field shield** is bolted across its poles. Cut the shield loose and the magnet wakes, holding its own shield, and that has to be slid off before a keeper goes on |
 
-Five keepers for five magnets: two on each stern flank, too far off for the hold magnet to move, and the one on the bridge. None is spare. Send one away while a magnet still needs it and the game says so. A magnet with no keeper left can still be burned out, at a loss.
+Five keepers for five magnets: one on the truss over the hold magnet, three on the stern flanks, too far off for the hold magnet to move, and the engine magnet's own **inside the machine room**, on the plate the engine is bolted to. The roof has to come off to get it out, so the last magnet waits until the hull is open. None is spare. Send one away while a magnet still needs it and the game says so. A magnet with no keeper left can still be burned out, at a loss.
 
 ## Combined with
 - **Air**: the crew cabin and the cab are under pressure. A field goes through an aluminium wall, so a steel locker freed in the cabin flies forward at the hold bulkhead.
@@ -88,21 +89,22 @@ Five keepers for five magnets: two on each stern flank, too far off for the hold
 | z -11.4 | Sweep beam in three sections, x -9.3 to 9.3, y 1. Twelve tines, a steering jet at each end, two posts down to the booms |
 | z -10.6 | Three sweep magnets, x -6.4, 0, 6.4, poles facing aft |
 | z -9.9 to -5.2 | Chute: bronze floor in three pieces, two walls, two steel rails, two booms under it. Four loaded steel braces over it |
-| z -5 to 3.2 | Low hull, 6 m wide, 3.8 m high. Hold with no roof, steel floor and wear plates, gate and winches at its mouth, hold magnet and bales, keeper bridge |
+| z -5 to 3.2 | Low hull, 6 m wide, 3.8 m high. Hold with no roof, steel floor and wear plates, gate and winches at its mouth, hold magnet and bales, hold truss |
 | z 3.2 to 7 | Crew cabin, under pressure. Hold door, bunks, suit lockers, table, finds crates |
-| z 7 to 10 | Machine room, no air. Power plant, argon pump, scrubber, tool chest |
+| z 7 to 10 | Machine room, no air. Power plant, switchboard, argon pump, scrubber, spare argon, tool chest, the last keeper |
 | on a stand, z 3.3 to 6.9, y 2.5 to 4.8 | Sweep cab, under pressure, window forward over the hold, hatch aft |
-| flanks, z 7.8 to 9.8 | Keeper racks, two each side |
+| flanks, z 7.8 to 9.8 | Keeper racks, two to starboard, one to port |
 | z 10 to 17.3 | One engine and its nozzle, four argon tanks. Radiators at z 3.8 to 6.2 |
 
-Lining: hold bare steel, crew cabin painted board, cab cloth, machine room silver foil.
+Lining: hold pale primer, crew cabin painted board, cab cloth, machine room silver foil.
 
 ## Order of work
 1. Vent the cabin and the cab.
-2. Drop the bridge keeper on the hold magnet. The hold is safe.
+2. Drop the keeper on the truss on to the hold magnet. The hold is safe.
 3. Tether the anchor, slide it off and close the port magnet. Then the middle one, then starboard. Tether each catch first. Going from one end to the other means no catch is let go between two open magnets.
-4. The engine magnet: keep a keeper back, clear the steel round it, cut the shield, slide it off, lay the keeper.
-5. The rest: chute, beam, hold, cab, cabin, stern.
+4. Chute, beam, hold, cab. Leave the stern bolted on.
+5. The engine magnet: take the machine room roof off, bring its keeper out and park it out of reach, clear the steel round the magnet, cut the shield, slide it off, lay the keeper.
+6. Cabin, stern, engine.
 
 It is not the only order. The stern plates and everything painted can go at any time. Light steel can be tethered out of an open field, and a brace cut near a wing magnet lands on it and waits there. A quick player mixes these, because each keeper is a round trip of 40 m.
 
@@ -233,7 +235,7 @@ Verdict: not good enough yet. The outline held up beside the old ships. The pict
 | 4. Open and closed looked alike from a distance | Fixed. Red and white pole faces, dust seen from 44 m, filings only on an open magnet |
 | 5. The tines were radio masts with red lamps | Fixed. Bent bronze teeth with worn points. The braces had the same fault and are tension rods now |
 | 6. Bronze looked like yellow paint, green underneath | Fixed. Brown bronze on both sides |
-| 7. Broken or missing lettering | Fixed: upside-down FE and NEVER OFF, FE hanging off the scrap, the missing chute sign. Not fixed: a clamp still covers a letter of the sign over a doorway. The old ships have the same |
+| 7. Broken or missing lettering | Fixed: upside-down FE and NEVER OFF, FE hanging off the scrap, the missing chute sign. Not fixed: a letter of the sign over a doorway is covered. The old ships have the same. Review 7 found the cause |
 | 8. Too many words | Fixed. One line under the name, the most urgent one. The field percentage is gone |
 | 9. The crack had no crack in it | Fixed. The bright band rose from 30 dB below the total to 17 |
 | 10. The slide sound said "let go" three times | Fixed. Scrape and release are two sounds, with five takes of the scrape |
@@ -262,3 +264,30 @@ Held: identical state, draw data and shapes on the old ships over 4 seeds of ran
 | 9. Old numbers in CREDITS and DESIGN | Fixed |
 
 Still not caught, and no harm found in either: taking out only the counter-push between two magnets, since each also pulls the other; and letting pieces on one magnet collide, since a held piece is put back every step.
+
+### Review 7 of 7, a cold look
+Verdict: better than Quiet Thunder, not yet as good as Winter Assembly. Nine faults, worst first.
+
+| Fault | What was done |
+|---|---|
+| 1. At the clamp, where the player cuts, the display was silent or named the wrong piece in 20 of 36 cases. Both gate winches cracked a magnet with no warning | Fixed. The side that hangs on the ship only through the other is the one that goes. New test over every last clamp of every steel piece. With the old rule put back it fails |
+| 2. The magnets never said what to do | Fixed. The line under a magnet is the next step. What closing it throws shows on the catch, or while a keeper is in the grapple |
+| 3. Keepers did not say what they are for, and a part called Keeper bridge was not one | Fixed. One line on a racked keeper. The part is now the hold truss |
+| 4. The magnets were done at 11 to 15% salvage and the rest was plain cutting | Fixed. The engine magnet's keeper hangs inside the machine room. The scripted players now close the last magnet 52 to 71% of the way through the shift. A player can still open the roof first and do it early |
+| 5. "Every magnet is closed" while a fifth still slept | Fixed. It says the engine magnet is left |
+| 6. "Keeper on" came before the bar landed | Fixed, words and sound |
+| 7. A closed magnet with the rack still on its keeper read as not closed | Fixed |
+| 8. Letters missing in the signs | Fixed on this ship with a sign plate. Wall ribs ran over them, not clamps as this log said before. The old ships have the same and were left alone |
+| 9. Two false claims in this file | Fixed |
+
+Found while fixing: a scripted player cut the whole stern loose with the live engine magnet on it, and the wreck drifted back into its own line of fire. It now leaves the stern bolted on until that magnet is closed.
+
+Eight scripted shifts: all finish, 98 to 100%, scores 856 to 1000, fastest 10:55. Par is 21:50.
+
+Measured on this ship: 1.09 million triangles at High, 38 draws. Nothing was cut to save triangles.
+
+## Not tested
+- No person has played it. Every shift was flown by a script.
+- Nobody has listened to the sounds.
+- Real frame rate, Firefox and Edge.
+- Whether a newcomer finds the last keeper without help.

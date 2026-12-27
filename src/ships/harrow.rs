@@ -95,7 +95,7 @@ pub fn build(mut b: Builder) -> Ship {
         b.join_as(k, hold, v(x, 0.3, z), Kind::Grip, Line::None);
     }
     // its keeper hangs right over it: cut loose, the field takes it down on to the poles
-    let bridge = b.bx("Keeper bridge", Style::Truss, Bay::Press, Mat::Paint, ochre, v(0.0, 1.42, 0.9), v(2.2, 0.13, 0.3));
+    let bridge = b.bx("Hold truss", Style::Truss, Bay::Press, Mat::Paint, ochre, v(0.0, 1.42, 0.9), v(2.2, 0.13, 0.3));
     for x in [-1.0f32, 1.0] { b.join(bridge, sk[1][if x > 0.0 { 0 } else { 6 }].unwrap(), v(x * 2.0, 1.75, 0.9 + x * 0.6)); }
     let k = keeper(&mut b, v(0.0, 1.15, 0.9), Q::axes(-Z, Y, X));
     for x in [-0.8f32, 0.8] { b.join_as(k, bridge, v(x, 1.3, 0.9 + x.signum() * 0.55), Kind::Latch, Line::None); }
@@ -226,13 +226,14 @@ pub fn build(mut b: Builder) -> Ship {
     let bar = b.bx("Radar bar", Style::Pod, Bay::Workshop, Mat::Paint, bone, v(0.0, 6.52, 5.9), v(1.5, 0.1, 0.16));
     b.join(bar, mast, v(0.4, 6.2, 5.9));
 
-    // ---- keepers on the stern flanks, too far from the hold magnet to feel it ----
+    // ---- keepers on the stern flanks, too far from the hold magnet to feel it. The engine's own hangs inside ----
     let lean = 0.7f32 / 3.0;
     for x in [-1.0f32, 1.0] {
         let side = sk[3][if x > 0.0 { 1 } else { 5 }].unwrap();
         // the hull tapers here, and the racks lie along it
         let (out, aft) = (v(x, 0.0, lean).norm(), v(-lean * x, 0.0, 1.0).norm());
         for y in [-0.45f32, 0.45] {
+            if x < 0.0 && y < 0.0 { continue; }
             let at = |d: f32, z: f32| v(x * (3.0 - 1.75 * lean), y, 8.75) + out * d + aft * z;
             let r = b.part("Keeper rack", Style::Frame, Bay::Press, Mat::Paint, ochre, vec![Prim::new(Form::Box, v(0.07, 0.3, 1.0))], at(0.08, 0.0), Q::axes(out, aft.cross(out), aft));
             b.join(r, side, at(0.1, -0.4) + Y * (y * 1.2));
@@ -306,6 +307,11 @@ pub fn build(mut b: Builder) -> Ship {
     let tc = b.bx("Tool chest", Style::Crate, Bay::Vault, Mat::Steel, scale, v(1.3, y0 + 0.3, 7.55), v(0.35, 0.3, 0.35));
     b.join(tc, deck[3], v(0.7, y0 + 0.3, 7.5));
 
+    // the engine magnet's own keeper hangs inside, on the plate the engine is bolted to. The hull has to come open to get it out
+    let r = b.part("Keeper rack", Style::Frame, Bay::Press, Mat::Paint, ochre, vec![Prim::new(Form::Box, v(0.07, 0.3, 1.0))], v(0.0, 0.95, 9.82), Q::axes(-Z, Y, X));
+    b.join(r, stern, v(-0.4, 1.35, 9.8));
+    let k = keeper(&mut b, v(0.0, 0.95, 9.6), Q::axes(Y, -Z, -X));
+    for x in [-0.9f32, 0.9] { b.join_as(k, r, v(x, 1.3, 9.7), Kind::Latch, Line::None); }
     let sw = b.bx("Switchboard", Style::Locker, Bay::Vault, Mat::Dark, slate, v(2.1, 0.05, 8.75), v(0.24, 0.62, 0.55));
     b.join(sw, sk[3][1].unwrap(), v(2.1, 0.8, 8.75));
     for z in [8.75f32, 9.25] {
