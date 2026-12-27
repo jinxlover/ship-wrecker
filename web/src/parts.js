@@ -33,8 +33,9 @@ const T = {
   'Tool crate': 'Cutters, clamps and test meters',
   'Rope locker': 'Aramid line. Any that has taken a shock load is scrap',
   'Gen set': 'Back-up power for the crane. Isolated and drained by the last crew',
+  'Table': 'Wood, bolted to the deck',
   'Crew bunk|Cabin bunk': 'Bunk with straps, for sleeping without weight',
-  'Cockpit door|Airlock door|Cab door|Cabin door|Machine room door|Stern door|Lounge door|Hold door|Ember hall door|Ember hatch|Loading door': 'Pressure door. Slides, so air on one side cannot slam it',
+  'Plant room door|Cockpit door|Airlock door|Cab door|Cabin door|Machine room door|Stern door|Lounge door|Hold door|Ember hall door|Ember hatch|Loading door': 'Pressure door. Slides, so air on one side cannot slam it',
   'Air valve': 'Lets a room down slowly. A room is ready to cut at zero',
   'Suit locker|Locker': 'Suits, seals and spare air fittings',
   'Mail rack': 'Racks on rubber mounts. Data cores dislike shaking',
@@ -361,10 +362,44 @@ const T = {
   'Lay gauge': 'Measures the twist. A rope with the wrong twist is scrap',
   'Splicing bench': 'Two ends of strand are joined here by hand',
   'Sample coil': 'A piece of every rope made here, kept for the inspector',
+  // Unrung Bell
+  'Furnace breaker': 'Cuts power to the furnace and holding pot. Both start to set',
+  'Hot top breaker': 'Cuts power to the hot top. It starts to set',
+  'Furnace': 'Melts dead bells down for copper. Steel shell on firebrick, held hot by the windings',
+  'Holding pot': 'Keeps one bell of metal ready over the mould. Small, so it sets fast without heat',
+  'Furnace winding|Pot winding': 'Copper coil. Heats the metal by current and stirs it against the wall',
+  'Pot feeder': 'Feeds the pot winding. Cut it and the pot starts to set for good',
+  'Bus bar': 'Bare copper between two windings. Live while the breaker is closed',
+  'Pig mould|Block mould': 'Takes spare metal, one pour each. The lining burns out',
+  'Copper pig': 'Copper alloy, cast in one block. Sets from the outside in',
+  'Hot top': 'Kept hot to feed a bell as it shrinks. Its winding hides the sides, so only the top is bare',
+  'Hot top winding': 'Copper coil. Heats the hot top. Cut it and the metal inside starts to set',
+  'Ceiling mould': 'Hangs mouth down to catch metal poured straight up from the hot top',
+  'Bell mould': 'Two halves round a new bell. Sand in a steel box',
+  'New bell': 'Engine bell, cast and finished on board. Never fired',
+  'Slag pan': 'Catches the glassy scum skimmed off the metal',
+  'Splash screen': 'Steel sheet. Kept metal off the hoist hands',
+  'Runner|Slide gate': 'Metal ran down here from furnace to pot. Shut and cold',
+  'Furnace lid|Furnace cradle|Furnace bearer|Pot hanger': 'Holds the furnace and pot. Clear of the hot shell by a brick',
+  'Tie rod': 'Squeezes the lining between lid and cradle so it cannot crack. Under load',
+  'Yoke arm|Knee brace|Mould stand|Mould hanger|Winding strap': 'Steel bracket. Holds its load still while metal runs',
+  'Charge chute|Skip head|Skip car|Skip track|Track strut': 'Skip hoist. Hauled cut-up bells from the shears to the furnace lid',
+  'Bell scrap': 'Pieces of a burnt-out bell, ready to melt',
+  'Shears': 'Cuts a dead bell into pieces that fit the furnace',
+  'Hoist rail|Hoist arm|Hoist jib|Hoist winch': 'Lifts a new bell out of the mould and over to the customer',
+  'Heat shield': 'Keeps the glare of the furnace off the crew house',
+  'Pour desk': 'Watches the metal through the cab floor and works the gate',
+  'Bell patterns': 'Wooden shapes, one for each size of bell',
+  'Lining bricks': 'Firebrick. A furnace eats its lining and is rebuilt every few months',
+  'Foundry engine': 'Throws argon with electric power. Gentle, so the metal stays put',
+  'Generator': 'Ran off a core pack, taken out at the dock',
+  'Thrust block|Thrust beam': 'Takes the push of the engines. The yard clamp holds the block, so cut it last',
+  'Ring beam|Frame post': 'Open frame round the furnace. Open, so heat and spills can get out',
+  'Plant front plate|Plant back plate': 'Closes the end of the plant room. Titanium, 12 mm',
 };
 const MAP = new Map(); for (const [k, v] of Object.entries(T)) for (const n of k.split('|')) MAP.set(n, v);
 export const about = n => MAP.get(n) || '';
 /** Small stencils on the skins: first the ones every yard hand knows, then the ones for this ship. */
 const ALL = ['NO STEP', 'LIFT HERE', 'INSPECT', 'JACK POINT', 'EARTH POINT', 'KEEP DRY', 'TEST FOR GAS', 'AL-LI 8 MM', 'FRAME 14'];
-const SHIP = [['CRANE SWINGS', 'MAX PUSH 90 KN', 'STAYS UNDER LOAD'], ['CABIN PRESSURE', 'CONFINED SPACE', 'VENT BEFORE CUTTING'], ['NO HOT WORK', 'PURGE WITH NITROGEN', 'MIXED FUEL'], ['LOCK OUT FIRST', 'COILS HOLD CHARGE', 'RING UNDER LOAD'], ['CONFINED SPACE', 'CORE STAYS HOT', 'STRINGER UNDER LOAD', 'NO HOT WORK'], ['STAYS UNDER LOAD', 'CHECK TORQUE', 'NO STEP'], ['HIRE UNIT 31', 'LEGS UNDER LOAD', 'KEEP OUT OF CLAW', 'RETURN CORE BOXES'], ['VENT BEFORE CUTTING', 'KEEP OUT OF SUN', 'LIQUID NITROGEN', 'RAIL UNDER LOAD'], ['TEST BY 09', 'STAY IN SHADOW', 'LEAD LINED', 'OUT OF USE'], ['BARE METAL IS STEEL', 'POLES NEVER OFF', 'KEEPER ON BEFORE WORK'], ['PROVED', 'TORQUE 900', 'STUDS FIRST', 'CHARGE CABLE'], ['WEAR LIMIT 20 MM', 'PLATE 14', 'TURN AND REFIT', 'LOCK OUT FIRST'], ['PIN BEFORE ENTRY', 'WHEELS TURN', 'BRAKE NEEDS POWER', 'TIES UNDER LOAD']];
+const SHIP = [['CRANE SWINGS', 'MAX PUSH 90 KN', 'STAYS UNDER LOAD'], ['CABIN PRESSURE', 'CONFINED SPACE', 'VENT BEFORE CUTTING'], ['NO HOT WORK', 'PURGE WITH NITROGEN', 'MIXED FUEL'], ['LOCK OUT FIRST', 'COILS HOLD CHARGE', 'RING UNDER LOAD'], ['CONFINED SPACE', 'CORE STAYS HOT', 'STRINGER UNDER LOAD', 'NO HOT WORK'], ['STAYS UNDER LOAD', 'CHECK TORQUE', 'NO STEP'], ['HIRE UNIT 31', 'LEGS UNDER LOAD', 'KEEP OUT OF CLAW', 'RETURN CORE BOXES'], ['VENT BEFORE CUTTING', 'KEEP OUT OF SUN', 'LIQUID NITROGEN', 'RAIL UNDER LOAD'], ['TEST BY 09', 'STAY IN SHADOW', 'LEAD LINED', 'OUT OF USE'], ['BARE METAL IS STEEL', 'POLES NEVER OFF', 'KEEPER ON BEFORE WORK'], ['PROVED', 'TORQUE 900', 'STUDS FIRST', 'CHARGE CABLE'], ['WEAR LIMIT 20 MM', 'PLATE 14', 'TURN AND REFIT', 'LOCK OUT FIRST'], ['PIN BEFORE ENTRY', 'WHEELS TURN', 'BRAKE NEEDS POWER', 'TIES UNDER LOAD'], ['HOT METAL', 'STAND CLEAR OF TAP', 'ROD UNDER LOAD', 'NO WATER HERE']];
 export const stencils = which => [...ALL, ...(SHIP[which] || []), ...(SHIP[which] || [])];

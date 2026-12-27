@@ -3,12 +3,13 @@
 import { LINNET, BURDOCK, SHADE, ALMANAC, HARROW, COURTESY, AVALANCHE, ROPEWALK } from './ships.js';
 import { own as orecarrier, lining as orelining } from './avalanche.js';
 import { own as ropelayer, lining as ropelining } from './ropewalk.js';
+import { own as bellfoundry } from './unrung.js';
 import { room as hall, own_, after, moved } from './courtesy.js';
 import { painted } from './factions.js';
 import { stencils } from './parts.js';
 import { own, covers, hole } from './burdock.js';
 import { cross, M, F, rng, mix, vadd, vsub, vmul, unit, len, qrot, qlook, qaxis } from './geo.js';
-const S = ['Skin', 'Frame', 'Deck', 'Bulkhead', 'Beam', 'Truss', 'Engine', 'Bell', 'Tank', 'Pipe', 'Wire', 'Valve', 'Breaker', 'Crate', 'Locker', 'Console', 'Seat', 'Glass', 'Dome', 'Dish', 'Mast', 'Coil', 'Battery', 'Radiator', 'Wing', 'Tree', 'Tray', 'Door', 'Cradle', 'Ember', 'Pump', 'Bunk', 'Fender', 'Winch', 'Gauge', 'Spire', 'Pylon', 'Pod', 'Organ', 'Table', 'Cover', 'Stay', 'Liner', 'Tube', 'Jet', 'Dewar', 'Skirt', 'Cells', 'Rail', 'Lead', 'Cask', 'Core', 'Isotope', 'Oven', 'Probe', 'Rig', 'Magnet', 'Keeper', 'Scrap', 'Tine', 'Brace', 'Stop', 'Pin', 'Bottle', 'Bobbin', 'Retarder', 'Drum', 'Rope', 'Lock'];
+const S = ['Skin', 'Frame', 'Deck', 'Bulkhead', 'Beam', 'Truss', 'Engine', 'Bell', 'Tank', 'Pipe', 'Wire', 'Valve', 'Breaker', 'Crate', 'Locker', 'Console', 'Seat', 'Glass', 'Dome', 'Dish', 'Mast', 'Coil', 'Battery', 'Radiator', 'Wing', 'Tree', 'Tray', 'Door', 'Cradle', 'Ember', 'Pump', 'Bunk', 'Fender', 'Winch', 'Gauge', 'Spire', 'Pylon', 'Pod', 'Organ', 'Table', 'Cover', 'Stay', 'Liner', 'Tube', 'Jet', 'Dewar', 'Skirt', 'Cells', 'Rail', 'Lead', 'Cask', 'Core', 'Isotope', 'Oven', 'Probe', 'Rig', 'Magnet', 'Keeper', 'Scrap', 'Tine', 'Brace', 'Stop', 'Pin', 'Bottle', 'Bobbin', 'Retarder', 'Drum', 'Rope', 'Lock', 'Furnace', 'Winding', 'Mould', 'Casting', 'Track', 'Ladder'];
 const srgb = h => [16, 8, 0].map(s => ((h >> s & 255) / 255) ** 2.2);
 export const C = { steel: srgb(0x9aa0a6), dark: srgb(0x3a3d42), black: srgb(0x1c1d20), bone: srgb(0xc9c1ad), yellow: srgb(0xc98f1e), red: srgb(0x9c2f20), blue: srgb(0x2b5d96), green: srgb(0x3f6b4a), copper: srgb(0xa8623c), foil: srgb(0xc9a052), silver: srgb(0xb9bdc2), orange: srgb(0xc2571e), lamp: [1, .82, .55], cold: [.75, .9, 1], mint: [.35, 1, .72], rubber: srgb(0x26272a), wood: srgb(0x7a5533), white: srgb(0xd8d6cf) };
 export const shade = (c, k) => c.map(x => Math.min(1, x * k));
@@ -371,7 +372,7 @@ function hotEnds(g, p, ctx) {
 
 /** Build one part into `g` (solid) and ctx.glass. */
 export function model(g, p, ctx) { g.keep = ctx.which === LINNET ? .1 : 1; ctx.st.plain = ctx.which === LINNET; // painted on, not stencilled
-  const f = ctx.which === BURDOCK && own[p.name] ? (g, p, ctx) => own[p.name](g, p, ctx, { P, C, truss, long, make }) : make[S[p.style]] || generic; g.upright = (p, x, n) => stands(p, qrot(p.rot, cross(n, x))) ? x : vmul(x, -1); if (ctx.which === HARROW) finish(g, p); try { if (!own_(g, p, ctx) && !orecarrier(g, p, ctx) && !ropelayer(g, p, ctx, S[p.style], f)) f(g, p, ctx); after(g, p, ctx) } catch (e) { console.error('model', p.name, e); generic(g, p) } delete g.set; if (p.load && p.name !== 'Stay cable') loaded(g, p); if (ctx.which === HARROW) iron(g, p, ctx) }
+  const f = ctx.which === BURDOCK && own[p.name] ? (g, p, ctx) => own[p.name](g, p, ctx, { P, C, truss, long, make }) : make[S[p.style]] || generic; g.upright = (p, x, n) => stands(p, qrot(p.rot, cross(n, x))) ? x : vmul(x, -1); if (ctx.which === HARROW) finish(g, p); try { if (!own_(g, p, ctx) && !orecarrier(g, p, ctx) && !ropelayer(g, p, ctx, S[p.style], f) && !bellfoundry(g, p, ctx, S[p.style], f)) f(g, p, ctx); after(g, p, ctx) } catch (e) { console.error('model', p.name, e); generic(g, p) } delete g.set; if (p.load && p.name !== 'Stay cable') loaded(g, p); if (ctx.which === HARROW) iron(g, p, ctx) }
 /** Letters stand up on a wall. On a flat top they are read from outboard, so their tops point at the middle of the ship. */
 const stands = (p, u) => Math.abs(u[1]) > .3 ? u[1] > 0 : Math.abs(p.pos[0]) > .1 && Math.abs(u[0]) > .3 ? u[0] * p.pos[0] < 0 : true;
 const isSteel = p => p.mat === 1 || p.mat === 3, IRON = srgb(0x565a60);

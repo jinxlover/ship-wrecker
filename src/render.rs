@@ -48,9 +48,11 @@ impl Frame {
                 let seen = (p.alive || f.is_some()) && j.half.x > 0.0 && j.kind != Kind::Grip;
                 let (pp, pq) = g.pose(o.0);
                 let (w, q) = (pp + pq.rot(o.1), pq.mul(o.2));
+                // a mould shows its clamps before there is a casting for them to hold
+                let wait = g.unborn(j.a) || g.unborn(j.b);
                 put([[q.x, q.y, q.z, q.w], [w.x, w.y, w.z, seen as i32 as f32], [0.0, 0.0, 0.0, (i as f32 * 3.7 + s as f32) % 10.0], [j.half.x, j.half.y, j.half.z, f.unwrap_or(-1.0)],
-                    [j.hot, 0.0, 0.0, 0.0], [0.0, 0.0, p.glow, 0.0], [0.0, j.alive as i32 as f32, if on { 1.0 } else if let Some(b) = beat { b } else if of { 0.3 } else { 0.0 }, if g.scan { p.bay as i32 as f32 } else { -1.0 }],
-                    [-1.0, -1.0, if j.alive { j.heat.min(1.0) } else { 1.0 }, j.alive as i32 as f32], [(j.left & 0xff_ffff) as f32, (j.left >> 24 & 0xff_ffff) as f32, j.n as f32, 0.0], [0.0, j.kind as i32 as f32, j.line as i32 as f32, (j.kind == Kind::Weld) as i32 as f32], bite, [0.0; 4], [0.0; 4], [0.0; 4]]);
+                    [j.hot, 0.0, 0.0, 0.0], [0.0, 0.0, p.glow, 0.0], [0.0, (j.alive && !wait) as i32 as f32, if on { 1.0 } else if let Some(b) = beat { b } else if of { 0.3 } else { 0.0 }, if g.scan { p.bay as i32 as f32 } else { -1.0 }],
+                    [-1.0, -1.0, if j.alive || wait { j.heat.min(1.0) } else { 1.0 }, (j.alive || wait) as i32 as f32], [(j.left & 0xff_ffff) as f32, (j.left >> 24 & 0xff_ffff) as f32, j.n as f32, 0.0], [0.0, j.kind as i32 as f32, j.line as i32 as f32, (j.kind == Kind::Weld) as i32 as f32], bite, [0.0; 4], [0.0; 4], [0.0; 4]]);
             }
         }
         let aimed = if play && g.aim.t < 30.0 { g.aim.part } else { None };
@@ -82,6 +84,9 @@ impl Frame {
                 Role::Stop => g.machines.iter().position(|m| m.plan.stop == i).is_some_and(|m| !g.dead(m)) as i32 as f32,
                 Role::Bottle => (p.content > crate::machines::EMPTY) as i32 as f32,
                 Role::Pump => g.powered(i) as i32 as f32,
+                // a drained vessel is black inside, a frozen one is plain copper, and one nearly empty glows low
+                Role::Vessel => g.melt_in(i).map_or(-1.0, |k| (1.0 - g.melts[k].set) * (0.4 + 0.6 * g.melts[k].amount / g.melts[k].cap)),
+                Role::Casting => g.melt_in(i).map_or(0.0, |k| 1.0 - g.melts[k].set),
                 _ => 0.0,
             };
             let e = match p.prims[0].form { Form::Plate(e) if p.prims.len() == 1 => e, _ => [-p.half.x, p.half.x, -p.half.x, p.half.x] };

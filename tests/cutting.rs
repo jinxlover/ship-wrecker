@@ -4,7 +4,7 @@ use common::*;
 use ship_wrecker::{math::*, ships::*, sim::*};
 
 fn shoot(g: &mut Game) { g.key(7, true); g.step(); g.key(7, false); for _ in 0..60 { g.step(); } }
-fn quiet(g: &mut Game) { for r in &mut g.rotors { r.w = 0.0; r.driven = false; r.pinned = true; } for m in &mut g.machines { m.run = ship_wrecker::machines::Run::Pinned; } for r in &mut g.rooms { r.p = 0.0; } for p in &mut g.parts { if matches!(p.role, Role::Breaker | Role::FuelValve | Role::Feed) { p.on = false; } if matches!(p.role, Role::FuelLine | Role::Bottle) { p.content = 0.0; } } g.nets(); }
+fn quiet(g: &mut Game) { for m in &mut g.melts { if m.amount > 0.0 { m.set = 1.0; } } for r in &mut g.rotors { r.w = 0.0; r.driven = false; r.pinned = true; } for m in &mut g.machines { m.run = ship_wrecker::machines::Run::Pinned; } for r in &mut g.rooms { r.p = 0.0; } for p in &mut g.parts { if matches!(p.role, Role::Breaker | Role::FuelValve | Role::Feed) { p.on = false; } if matches!(p.role, Role::FuelLine | Role::Bottle) { p.content = 0.0; } } g.nets(); }
 fn total(g: &Game) -> (f32, f32) { g.parts.iter().filter(|p| p.alive).fold((0.0, 0.0), |a, p| (a.0 + p.mass, a.1 + p.value)) }
 
 #[test] fn one_shot_parts_one_seam() {

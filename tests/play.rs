@@ -1,8 +1,8 @@
 //! A scripted player that finishes every ship the way a person would: flying, looking, clicking and pressing keys.
 //! It only ever calls `key`, `look` and `step`. It reads the ship to decide what to do, but never moves anything itself.
 mod common;
-use common::{brake_wants, on_a_tank, sdf};
-use ship_wrecker::{charges::HEAT, machines::Run, systems::DRAIN, math::*, ships::*, sim::*};
+use common::{brake_wants, on_a_tank, pours, sdf};
+use ship_wrecker::{charges::HEAT, machines::Run, melt::*, systems::DRAIN, math::*, ships::*, sim::*};
 use std::collections::{BinaryHeap, HashMap, HashSet};
 
 const CELL: f32 = 0.5;
@@ -10,10 +10,10 @@ type Cell = (i32, i32, i32);
 fn cell(p: V3) -> Cell { ((p.x / CELL).round() as i32, (p.y / CELL).round() as i32, (p.z / CELL).round() as i32) }
 fn spot(c: Cell) -> V3 { v(c.0 as f32 * CELL, c.1 as f32 * CELL, c.2 as f32 * CELL) }
 
-struct Bot { g: Game, secs: f32, skip: HashMap<usize, u32>, rng: Rng, why: Vec<String>, slow: bool }
+struct Bot { g: Game, secs: f32, skip: HashMap<usize, u32>, rng: Rng, why: Vec<String>, slow: bool, /** Lets the metal freeze instead of pouring it. */ lazy: bool, missed: u32, again: f32 }
 impl Bot {
     fn new(s: usize) -> Bot { Bot::at(s, s.min(4) as u8) }
-    fn at(s: usize, lv: u8) -> Bot { let mut g = Game::new(); g.save.ext.open = (1 << SHIPS.len()) - 1; g.save.up = [lv; 6]; g.start(s); Bot { g, secs: 0.0, skip: HashMap::new(), rng: Rng(std::env::var("SEED").ok().and_then(|s| s.parse().ok()).unwrap_or(99)), why: vec![], slow: false } }
+    fn at(s: usize, lv: u8) -> Bot { let mut g = Game::new(); g.save.ext.open = (1 << SHIPS.len()) - 1; g.save.up = [lv; 6]; g.start(s); Bot { g, secs: 0.0, skip: HashMap::new(), rng: Rng(std::env::var("SEED").ok().and_then(|s| s.parse().ok()).unwrap_or(99)), why: vec![], slow: false, lazy: false, missed: 0, again: 0.0 } }
     fn over(&self) -> bool { self.g.phase != Phase::Play }
     fn step(&mut self) { self.g.step(); self.secs += DT; self.g.ev.clear(); for (m, k) in std::mem::take(&mut self.g.msgs) { if k == 2 { self.why.push(format!("{:.0}s {m}", self.secs)); } } }
     fn tap(&mut self, k: u32) { self.g.key(k, true); self.step(); self.g.key(k, false); }
@@ -339,7 +339,54 @@ impl Bot {
         self.rest(1.0);
         while (self.all(Role::Coil).iter().any(|&i| self.g.charge(i) > 0.05 && !self.g.powered(i)) || self.all(Role::Bottle).iter().any(|&i| self.g.parts[i].on && self.g.parts[i].content > 0.0 && !self.g.filling(i))) && !self.over() { self.rest(0.5); }
     }
+    /// Drain every full vessel into the moulds, clearing the way where something stands in the line.
+    fn fire(&mut self, i: usize, p: V3) -> bool {
+        let good = |g: &Game, a: &Aim| a.hit == Hit::Part(i) && matches!(g.lands(i, a.p, a.n).0, Lands::Mould(_));
+        let (n, e) = (self.g.streams.len(), self.g.eye);
+        let here = good(&self.g, &self.g.cast(e, (p - e).norm(), 12.0, false)) && (p - e).len() < 9.0;
+        let Some(to) = (if here { Some(e) } else { self.stand(p, |g, a| good(g, a), 1.4, 9.0) }) else { return false };
+        if !here && !self.go(to) { return false; }
+        self.look_at(to, |_| p);
+        for _ in 0..90 { if self.g.streams.len() > n || self.over() { break; } self.hold(to); let on = self.turn(p); let ok = on && good(&self.g, &self.g.aim); self.g.key(7, ok); self.step(); self.g.key(7, false); }
+        let done = self.g.streams.len() > n;
+        done
+    }
+    fn full(&self, name: &str) -> bool { self.g.melts.iter().any(|m| m.kind == Hold::Vessel && m.liquid() > 0.5 && self.g.parts[m.part].alive && self.g.parts[m.part].name == name) }
+    /// Drain the furnace and the pot into the moulds, clearing the way where something stands in the line.
+    fn pour(&mut self) {
+        let mut bad: HashMap<usize, u32> = HashMap::new();
+        for _ in 0..80 {
+            if self.over() || !self.full("Furnace") && !self.full("Holding pot") { return; }
+            let list: Vec<_> = pours(&self.g).into_iter().filter(|x| self.g.parts[x.0].name != "Hot top").collect();
+            // clear shots first, then whatever is in the way that carries no power, then the rest
+            let next = list.iter().filter_map(|x| if let Lands::Mould(m) = x.3 { Some((x.0, x.1, m)) } else { None }).min_by(|a, b| { let k = |x: &(usize, V3, usize)| (x.1 - self.g.eye).len() + 30.0 * *bad.get(&x.2).unwrap_or(&0) as f32; k(a).total_cmp(&k(b)) });
+            if let Some((i, p, m)) = next { if !self.fire(i, p) { *bad.entry(m).or_default() += 1; } continue; }
+            let mut way: Vec<usize> = list.iter().filter_map(|x| if let Lands::Part(i) = x.3 { Some(i) } else { None }).collect();
+            way.sort_by_key(|&i| (self.g.powered(i), *bad.get(&i).unwrap_or(&0)));
+            if std::env::var("TRACE").is_ok() { println!("{:.0}s way {:?} bad {bad:?}", self.secs, way.iter().map(|&i| (self.g.parts[i].name, self.g.powered(i), self.g.loose(i))).collect::<Vec<_>>()); }
+            let Some(&i) = way.first() else { self.rest(0.5); continue };
+            if self.g.powered(i) { self.open("Furnace breaker"); }
+            if self.g.loose(i) { if !self.send() { self.rest(0.5); } *bad.entry(i).or_default() += 1; continue; }
+            let seams: Vec<usize> = (0..self.g.joints.len()).filter(|&k| self.g.joints[k].alive && (self.g.joints[k].a == i || self.g.joints[k].b == i)).collect();
+            if !self.cut_of(|k| seams.contains(&k)) { *bad.entry(i).or_default() += 1; self.rest(0.2); }
+        }
+        self.why.push("metal left in a vessel".into());
+    }
+    fn open(&mut self, name: &str) { for b in self.all(Role::Breaker) { if self.g.parts[b].on && self.g.parts[b].name == name { for _ in 0..4 { if self.switch(b) { break; } } } } }
+    /// The hot top: straight up as soon as the way is clear, then dead, bare and out of both sides.
+    fn hot(&mut self) -> bool {
+        if self.lazy || !self.full("Hot top") || !self.g.streams.is_empty() { return false; }
+        let list: Vec<_> = pours(&self.g).into_iter().filter(|x| self.g.parts[x.0].name == "Hot top").collect();
+        if let Some((i, p)) = list.iter().find_map(|x| match x.3 { Lands::Mould(m) if !common::drift(&self.g, x.1, x.2, m) => Some((x.0, x.1)), _ => None }) { if self.missed < 6 || self.g.time > self.again { if self.fire(i, p) { self.missed = 0; while !self.g.streams.is_empty() && !self.over() { self.rest(0.5); } return true; } self.missed += 1; self.again = self.g.time + 8.0; } }
+        if list.iter().any(|x| x.2.y > 0.5) { return false; }
+        if self.all(Role::Breaker).iter().any(|&b| self.g.parts[b].on && self.g.parts[b].name == "Hot top breaker") { self.open("Hot top breaker"); return true; }
+        let w: Vec<usize> = (0..self.g.parts.len()).filter(|&i| self.g.parts[i].alive && self.g.parts[i].name == "Hot top winding").collect();
+        let seams: Vec<usize> = (0..self.g.joints.len()).filter(|&k| self.g.joints[k].alive && (w.contains(&self.g.joints[k].a) || w.contains(&self.g.joints[k].b))).collect();
+        self.cut_of(|k| seams.contains(&k))
+    }
+    fn needed(&self, cut: &[usize]) -> bool { !self.lazy && common::needed(&self.g, cut) }
     fn make_safe(&mut self) {
+        if !self.lazy { self.pour(); if self.over() { return; } }
         if !self.g.machines.is_empty() { self.machines(); if self.over() { return; } }
         self.cages();
         if self.g.which == LINNET {
@@ -355,7 +402,7 @@ impl Bot {
         }
         for (r, wait) in [(Role::FuelValve, 0.2), (Role::Purge, 4.0), (Role::Breaker, DRAIN + 1.0), (Role::Feed, 0.2), (Role::AirValve, 0.2), (Role::Coolant, 13.0)] {
             // a valve between two lines stays open, so the purge gets through
-            for i in self.all(r).into_iter().filter(|&i| (r != Role::FuelValve || on_a_tank(&self.g, i)) && (r != Role::Breaker || self.g.machines.is_empty())).collect::<Vec<_>>() { if r == Role::FuelValve && !self.g.parts[i].on { continue; } let mut ok = false; for _ in 0..4 { if self.switch(i) { ok = true; break; } self.rest(1.0); } if !ok && (r != Role::AirValve || self.g.rooms[self.g.parts[i].rooms[0] as usize].p > 0.05) { self.why.push(format!("could not reach {}", self.g.parts[i].name)); } self.rest(wait); if self.over() { return; } }
+            for i in self.all(r).into_iter().filter(|&i| (r != Role::FuelValve || on_a_tank(&self.g, i)) && (r != Role::Breaker || self.g.machines.is_empty())).collect::<Vec<_>>() { if r == Role::FuelValve && !self.g.parts[i].on { continue; } if !self.g.melts.is_empty() && (r == Role::AirValve && self.g.rooms[self.g.parts[i].rooms[0] as usize].p <= 0.0 || r == Role::Breaker && (!self.g.parts[i].on || !self.lazy && self.full("Hot top") && self.g.parts[i].name == "Hot top breaker")) { continue; } let mut ok = false; for _ in 0..4 { if self.switch(i) { ok = true; break; } self.rest(1.0); } if !ok && (r != Role::AirValve || self.g.rooms[self.g.parts[i].rooms[0] as usize].p > 0.05) { self.why.push(format!("could not reach {}", self.g.parts[i].name)); } self.rest(wait); if self.over() { return; } }
         }
         for (r, want) in [(Role::TankValve, false), (Role::ColdVent, true), (Role::ColdValve, true)] {
             for i in self.all(r) { if self.g.parts[i].on == want { continue; } let mut ok = false; for _ in 0..4 { if self.switch(i) { ok = true; break; } } if !ok { self.why.push(format!("could not reach {}", self.g.parts[i].name)); } if self.over() { return; } }
@@ -509,7 +556,8 @@ impl Bot {
         }
     }
     /// Pick a seam in reach, fly to it and shoot until it parts.
-    fn cut(&mut self) -> bool {
+    fn cut(&mut self) -> bool { self.cut_of(|_| true) }
+    fn cut_of(&mut self, want: impl Fn(usize) -> bool) -> bool {
         let e = self.g.eye;
         // the ember's own seams wait until the rest of its hall is open
         let ember = |g: &Game, k: usize| [g.joints[k].a, g.joints[k].b].iter().any(|&i| g.parts[i].role == Role::Ember);
@@ -530,8 +578,10 @@ impl Bot {
         // what sits beside a charge, or would let sprung steel go with one on it, waits until that charge is out
         let live = self.g.charge_ids();
         let hot = |g: &Game, k: usize| live.iter().any(|&i| (0..=20).any(|u| (g.ppos(i) - g.seam_at(k, g.joints[k].half.x * (u as f32 / 10.0 - 1.0))).len() < if g.parts[i].body == g.parts[g.joints[k].a].body { HEAT + 0.04 } else { 0.7 }) || g.fitted(i) && g.parts[g.joints[k].a].load | g.parts[g.joints[k].b].load && g.joints.iter().any(|j| j.alive && (j.a == i || j.b == i) && [g.joints[k].a, g.joints[k].b].iter().any(|&q| q == j.a || q == j.b)));
-        list.retain(|&(_, k)| !hot(&self.g, k));
-        for (_, k) in list.into_iter().take(6) {
+        list.retain(|&(_, k)| !hot(&self.g, k) && want(k));
+        // nothing still liquid, nothing that holds up a mould or keeps the hot top warm while there is metal to pour
+        if !self.g.melts.is_empty() { let top = self.full("Hot top") && !self.lazy; list = list.into_iter().filter(|&(_, k)| { let (g, j) = (&self.g, &self.g.joints[k]); !g.wet_seam(k) && !(top && j.line == Line::Power && g.powered(j.a) && g.powered(j.b)) && !self.needed(&[k]) }).take(12).collect(); }
+        for (_, k) in list.into_iter().take(if self.g.melts.is_empty() { 6 } else { 12 }) {
             // cool it again right before letting it go
             if ember(&self.g, k) && self.g.soak < 15.0 { for i in self.all(Role::Coolant) { if self.switch(i) { self.rest(12.0); } } }
             let t = self.g.jpos(k);
@@ -719,9 +769,11 @@ impl Bot {
                 tries += 1;
                 if tries < 8 { self.close_magnets(); } else { self.burn(m); }
             }
-            if self.unload() || self.send() || self.cut() { idle = 0; continue; }
+            if self.hot() || self.unload() || self.send() || self.cut() { idle = 0; continue; }
             idle += 1;
             if idle == 3 { self.engine(); }
+            // a stream can shove the player right up to a bay, where no route starts: back off first
+            if idle == 3 && !self.g.melts.is_empty() { for _ in 0..180 { let e = self.g.eye; let b = self.g.bays.iter().map(|b| b.pos).min_by(|a, b| (*a - e).len().total_cmp(&(*b - e).len())).unwrap(); self.drive((e - b).norm() * 3.0); self.step(); } }
             // tethers in flight: wait a little, then free any that never arrive
             self.rest(1.5);
             if idle % 12 == 11 { self.tap(11); }
@@ -781,4 +833,15 @@ fn finish(s: usize) {
 #[test] fn plays_the_patient_harrow() { finish(HARROW) }
 #[test] fn plays_the_grave_courtesy() { finish(COURTESY) }
 #[test] fn plays_the_slow_avalanche() { finish(AVALANCHE) }
+#[test] fn plays_the_unrung_bell() { finish(UNRUNG) }
+/// Skipping the new job on Unrung Bell must not pay: open the breaker, let every drop freeze, cut the rest as usual.
+#[test] fn ignoring_the_metal_does_not_pay() {
+    let mut b = Bot::new(UNRUNG);
+    b.lazy = true;
+    b.play();
+    let sc = b.g.score();
+    println!("lazy: {}% {sc:?} in {:.0} s, {:?}", b.g.pct(), b.secs, b.g.slips.iter().map(|x| (x.name, x.count)).collect::<Vec<_>>());
+    // a careful shift scores 890 to 1000
+    assert!(sc.iter().sum::<u32>() < 750 && sc[2] < 100, "{sc:?}");
+}
 #[test] fn plays_the_evening_ropewalk() { finish(ROPEWALK) }

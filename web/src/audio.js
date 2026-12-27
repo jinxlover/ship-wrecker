@@ -63,6 +63,11 @@ export const EVENTS = {
   brake_on: () => ['brake_on', { touch: .4, size: 1.5 }], brake_off: (e) => ['brake_off', { touch: .4, size: 1.5, gain: .5 + .5 * e.m }],
   burnout: () => ['burnout', { size: 2.5, touch: .8, duck: .5 }], lock_pin: () => ['pin', { size: 2.5, touch: .7, duck: .3 }],
   throw: (e) => ['throw', { size: 4, touch: .45, gain: .5 + .6 * Math.min(1, e.m), duck: .5 * Math.min(1, e.m) }],
+  pierce: (e) => ['pierce', { touch: .9, size: 2, duck: .25, gain: Math.min(1.25, .8 + .2 * e.m) }],
+  spatter: () => ['spatter', { size: 1.5, touch: .25 }],
+  sizzle: () => ['sizzle', { suit: 1, duck: .35 }],
+  plug: () => ['plug', { size: 1.2, touch: .5 }],
+  set: () => ['set', { size: 2.2, touch: .5 }],
   mach_slam: (e) => ['mach_slam', { size: 5, touch: .7, gain: Math.min(1.25, .45 + .4 * e.m), rate: e.m > 1.8 ? .9 : 1.2, duck: .25 }], mach_seat: () => ['mach_seat', { size: 2.5, touch: .5 }],
   knock: () => ['mach_knock', { size: 3, touch: .8, duck: .2 }], lever: () => ['mach_lever', { touch: 1 }], pin: () => ['mach_pin', { touch: 1, duck: .2 }],
   struck: () => ['mach_struck', { touch: 1, duck: .5 }], tear: () => ['mach_tear', { size: 5, touch: .8, duck: .6 }],
@@ -369,6 +374,10 @@ export class Sound {
     (Array.isArray(s.cages) ? s.cages : []).forEach((c, i) => { // the pitch is the speed: a player can hear a cage come down
       const w = clamp(num(c[1])), at = [c[10], c[11], c[12]], up = clamp(w * 6); this.hold('cage' + i, 'cage', up * (.35 + .65 * w), { pos: at, size: 5, touch: .2, tau: .12, rate: (.42 + .7 * w) * (c[0] === 'Cage B' ? .89 : 1) });
       this.hold('whine' + i, 'retarder', c[7] ? .8 + .2 * clamp(num(c[5])) : 0, { pos: at, size: 2, touch: .6, tau: .08, rate: .55 + .75 * w }); this.hold('shake' + i, 'shake', clamp(num(c[6]) * 1.3), { pos: at, size: 4, touch: .45, tau: .1, rate: .9 + .3 * w }) });
+    // named by the stream, so a loop never jumps to another hole; the second one is where the metal lands
+    this.nearest(s.pours || [], 3).forEach(({ p: q }) => { const f = q[7], id = q[8];
+      this.hold('pour' + id + f, 'pour', f ? 1.15 : .85, { pos: q, size: 2.5, touch: .3, tau: .08, rate: f ? .82 : .97 + .03 * (id % 4) });
+      if (q[6] < 13.5) this.hold('land' + id + f, 'pour', .6, { pos: [q[0] + q[3] * q[6], q[1] + q[4] * q[6], q[2] + q[5] * q[6]], size: 1.5, touch: .2, tau: .12, rate: .68 }); });
     this.hold('room', 'room', Math.max(wet * .9, num(s.shell)), { bus: this.amb, tau: .5, rate: 1 + .12 * (1 - big), tone: 700 + 12000 * wet });
     this.hold('yard', 'yard', 1 - .8 * wet, { bus: this.amb, tau: .8 });
     this.hold('engine', 'engine', num(s.engine, room > 250 ? .6 * wet : 0), { bus: this.amb, tau: .5 });
