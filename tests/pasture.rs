@@ -4,7 +4,7 @@ use common::*;
 use ship_wrecker::{math::*, ships::*, sim::*, *};
 
 const SHIP: usize = 5;
-const BURST: f32 = 0.25;
+const BURST: f32 = systems::BURST;
 fn kit(lv: u8) -> Game { let mut g = fresh(SHIP, 0); g.save.up = [lv; 6]; g }
 fn open_gates(g: &mut Game) { for i in gates(g) { use_part(g, i); } wait(g, 2.0, |_| false); }
 
@@ -169,3 +169,89 @@ fn between_walls(g: &Game, e: V3) -> bool { [X, -X, Y, -Y].iter().all(|&d| g.cas
 }
 fn v3(x: f32, y: f32, z: f32) -> V3 { v(x, y, z) }
 fn v3far() -> V3 { v(0.0, 60.0, 0.0) }
+
+fn off(g: &mut Game, i: usize) { let ks: Vec<usize> = (0..g.joints.len()).filter(|&k| g.joints[k].a == i || g.joints[k].b == i).collect(); for k in ks { if g.joints[k].alive { g.cut_joint(k); } } }
+fn said(g: &Game, w: &str) -> usize { g.msgs.iter().filter(|m| m.0.contains(w)).count() }
+/// 30 kPa throws a gate, 20 does not, and it goes away from the fuller side.
+#[test] fn a_burst_needs_a_quarter_of_an_atmosphere() {
+    for (p, bursts) in [(0.30, true), (0.20, false)] {
+        for full in [0usize, 1] {
+            let mut g = fresh(SHIP, 0);
+            let i = gates(&g).into_iter().find(|&i| g.parts[i].label.contains("2 / 3")).unwrap();
+            for r in &mut g.rooms { r.p = 0.0; }
+            let r = g.parts[i].rooms[full] as usize;
+            g.rooms[r].p = p;
+            let side = (g.ppos(i).z - g.rooms[r].mid().z).signum();
+            off(&mut g, i);
+            assert_eq!(said(&g, "blew out") > 0, bursts, "{p}");
+            if bursts { let b = g.parts[i].body; assert!(g.bodies[b].vel.z * side > 0.3, "thrown the wrong way: {:?}", g.bodies[b].vel); }
+        }
+    }
+}
+/// Six ties and three legs stay under load, and one that is freed in the player's face hurts.
+#[test] fn the_steel_is_still_under_load() {
+    let g = fresh(SHIP, 0);
+    for (name, n) in [("Tub tie", 6), ("Thrust leg", 3)] {
+        let all: Vec<usize> = (0..g.parts.len()).filter(|&i| g.parts[i].name == name && g.parts[i].load).collect();
+        assert_eq!(all.len(), n, "{name}");
+        let mut g = fresh(SHIP, 0);
+        let i = all[0];
+        let at = g.ppos(i);
+        g.eye = at + v(at.x, at.y, 0.0).norm() * 2.0;
+        off(&mut g, i);
+        assert!(g.suit < 100.0 && g.slips.iter().any(|s| s.name == "Stood in front of a loaded beam"), "{name}");
+    }
+}
+/// Taking a whole full room off tells the player once, not once a plate.
+#[test] fn one_room_one_message() {
+    let mut g = fresh(SHIP, 0);
+    g.eye = v3far();
+    let cab: Vec<usize> = (0..g.parts.len()).filter(|&i| g.parts[i].pos.z < -10.3 || g.parts[i].name == "Cab door").collect();
+    let ks: Vec<usize> = (0..g.joints.len()).filter(|&k| cab.contains(&g.joints[k].a) != cab.contains(&g.joints[k].b)).collect();
+    for r in &mut g.rooms { if r.name != "cab" { r.p = 0.0; } }
+    g.msgs.clear();
+    for k in ks { g.cut_joint(k); }
+    assert_eq!(said(&g, "blew out"), 1, "{:?}", g.msgs.iter().map(|m| &m.0).collect::<Vec<_>>());
+}
+/// Both race doors open: the wind shows at the outer door and points out of the ship.
+#[test] fn wind_through_the_race_shows() {
+    let mut g = fresh(SHIP, 0);
+    let ds: Vec<usize> = roles(&g, Role::Door).into_iter().filter(|&i| g.parts[i].name == "Race door").collect();
+    let was = g.parts[*ds.iter().find(|&&i| g.parts[i].rooms.contains(&NOROOM)).unwrap()].pos;
+    for &i in &ds { use_part(&mut g, i); }
+    wait(&mut g, 1.0, |_| false);
+    let d = g.drafts();
+    assert!(d.iter().any(|(p, f, n)| (*p - was).len() < 0.5 && *f > 0.02 && n.x > 0.7), "{d:?}");
+}
+/// On a ship whose rooms each have a valve, one empty room is safe to cut whatever the next one holds.
+#[test] fn rooms_with_their_own_valve_speak_for_themselves() {
+    let mut g = fresh(1, 0);
+    let vs = roles(&g, Role::AirValve);
+    assert!(vs.len() > 1);
+    use_part(&mut g, vs[0]);
+    wait(&mut g, 20.0, |g| !g.venting.contains(&true));
+    assert!(g.rooms.iter().any(|r| r.p > 0.9) && said(&g, "Safe to cut") == 1 && said(&g, "still holds") == 0, "{:?}", g.msgs.iter().map(|m| &m.0).collect::<Vec<_>>());
+}
+/// With its own line dry, the port offers nothing, even if pipe elsewhere is full. A valve with no tank is not counted as open.
+#[test] fn prompts_count_only_what_is_joined() {
+    let mut g = fresh(SHIP, 0);
+    let port = roles(&g, Role::Purge)[0];
+    let at = g.ppos(port);
+    let e = vantage(&g, at, Hit::Part(port), 5).unwrap();
+    let offers = |g: &mut Game| { g.eye = e; g.vel = ZERO; aim_at(g, at); g.aim = g.cast(g.eye, g.fwd(), 80.0, true); g.usable().is_some() };
+    assert!(offers(&mut g));
+    let far = roles(&g, Role::FuelLine).into_iter().filter(|&i| g.parts[i].name == "Heater main").max_by(|&a, &b| g.ppos(a).z.total_cmp(&g.ppos(b).z)).unwrap();
+    for i in 0..g.parts.len() { if i != far { g.parts[i].content = 0.0; } }
+    for k in 0..g.joints.len() { if g.joints[k].line == Line::Fuel && (g.joints[k].a == far || g.joints[k].b == far) { g.joints[k].alive = false; } }
+    assert!(!offers(&mut g));
+
+    let mut g = fresh(SHIP, 0);
+    let day = roles(&g, Role::Tank).into_iter().find(|&i| g.parts[i].name == "Day tank").unwrap();
+    g.drop_part(day);
+    let mut vs = roles(&g, Role::FuelValve);
+    vs.retain(|&i| g.ppos(i).z > 0.0);
+    assert_eq!(vs.len(), 3);
+    g.msgs.clear();
+    for i in vs { use_part(&mut g, i); }
+    assert_eq!(said(&g, "Every tank is shut off"), 1, "{:?}", g.msgs.iter().map(|m| &m.0).collect::<Vec<_>>());
+}

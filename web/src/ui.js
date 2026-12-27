@@ -28,7 +28,7 @@ export function hangar(S, info, sel) {
   $('shopb').innerHTML = `Upgrades <b class="num k1">${fmt(S.money)}</b>`; $('money').textContent = fmt(S.money);
   $('ups').innerHTML = UPS.map(([n, d], i) => { const l = S.up[i], c = info.costs[i][l]; return `<button class="up" data-u="${i}" ${l >= 4 || S.money < c ? 'disabled' : ''}><b>${n}<span class="pips" role="img" aria-label="level ${l} of 4">${[0, 1, 2, 3].map(k => `<i class="${k < l ? 'on' : ''}"></i>`).join('')}</span></b><small>${d}</small><span class="cost num">${l >= 4 ? 'Full' : fmt(c)}</span></button>` }).join('') }
 /** Work orders live in the pause card. */
-export function jobs(s, warn) { html('jobs', `<p class="warnt">${warn}</p><h3>Work orders</h3>` + s.jobs.map(([t, a, n, p]) => `<div class="${a >= n ? 'ok' : ''}"><span>${t}</span><span class="num">${a >= n ? 'Done' : n > 1 ? `${a} of ${n}, +${fmt(p)}` : '+' + fmt(p)}</span></div>`).join('')) }
+export function jobs(s, warn) { text('brief', warn); html('jobs', `<h3>Work orders</h3>` + s.jobs.map(([t, a, n, p]) => `<div class="${a >= n ? 'ok' : ''}"><span>${t}</span><span class="num">${a >= n ? 'Done' : n > 1 ? `${a} of ${n}, +${fmt(p)}` : '+' + fmt(p)}</span></div>`).join('')) }
 let tutN = -1, tutAt = 0, held = null, began = 0;
 export const fresh = now => { began = now; tutN = -1 };
 export function hud(s, info, vp, now, keys, showKeys, fov) {
@@ -41,7 +41,7 @@ export function hud(s, info, vp, now, keys, showKeys, fov) {
   let h = '', bite = ''; const B = s.blade || { seams: 0 }; if (A) {
     const kpa = A.kpa > 2 ? `<div class="k2">${A.kpa} kPa inside. Vent it first</div>` : '';
     const risk = B.risk === 3 ? s.live ? 'Charged coil. Open the breaker, then let it drain' : `Coil still holds ${Math.ceil(s.drain * 100)}%. Wait for it to drain` : B.risk === 2 ? 'Live power on this line. Open the breaker' : B.risk === 1 ? 'Fuel on this line. Shut the valves and purge' : B.kpa > 2 ? `${B.kpa} kPa behind it. Vent it first` : '';
-    if (risk && !A.far) h = bite = `<div class="k2">${risk}</div>`; else if (A.kind === 'seam') h = A.far ? '<div>Too far to cut</div>' : '';
+    if (risk && !A.far) { h = `<div class="k2">${risk}</div>`; if (B.risk) bite = h } else if (A.kind === 'seam') h = A.far ? '<div>Too far to cut</div>' : '';
     else if (A.kind === 'bay') h = `<div>${icon(A.bay, 14)} ${s.pending ? 'F to tether here' : BAY[A.bay].name}</div>`;
     else h = `<div>${icon(A.bay, 12)} <b>${A.name}</b>${A.loose || s.scan ? ` <span class="num">&nbsp;${fmt(A.value)}</span>` : ''}</div>${A.fuel ? '<div class="k2">Holds fuel. Do not cut</div>' : kpa || (A.mixed ? '<div class="k1">Still joined to a part for another bay</div>' : A.load ? '<div class="k1">Under load. Stand to one side</div>' : '')}${s.scan && about(A.name) ? `<div class="info">${about(A.name)}</div>` : ''}` }
   if (s.use) h = `<div class="use"><kbd>E</kbd> ${s.use}</div>${bite}`; html('aim', h);

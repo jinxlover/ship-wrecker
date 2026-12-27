@@ -329,7 +329,7 @@ export class Sound {
     this.duckNow(t); this.conduct(t);
     const play = this.now === 'play' && !this.paused, atmos = clamp(num(s.atmos)), room = num(s.room);
     // echo follows the size of the space and the air in it
-    const big = room > 0 ? smooth(2.5, 6.8, Math.log(room)) : 0, wet = room > 0 ? atmos : 0;
+    const big = Math.max(smooth(60, 900, room), .15 * smooth(10, 120, room)), wet = room > 0 ? atmos : 0;
     this.to(this.small.gain, wet * (1 - big) * .55, .2); this.to(this.hall.gain, wet * big * .5, .3);
     if (this.now !== 'play') { this.hold('yard', 'yard', this.paused ? 0 : 1.5, { bus: this.amb, tau: .8 }); this.tidyLoops(t); return; }
     if (this.paused) { for (const l of this.loops.values()) l.seen = this.tick; return; }

@@ -88,14 +88,14 @@ The number of ships was written as 5 in many places. It is now `COUNT` in `src/s
 | `src/ships/mod.rs` | Two names added to `LOADED`. `COUNT`, and one line each in `PAR`, `SHIPS`, `JOBS`, `mod` and `build` |
 | `src/sim.rs` | Array sizes and limits use `COUNT`. `OPENS` has a fifth score, 650 |
 | `src/systems.rs` | From review 3, for all ships: a room bursts once however many plates leave together, and only if one side is fuller; `frees_kpa` warns on the last weld holding a full room; the valve names a full room behind a shut door; a purge speaks only for its own line; shut valves with no tank are not counted. From review 5: `drafts` lists moving air. No new hazard |
-| `web/src/audio.js` | Echo now tells a 17 m³ cab from a 100 m³ pen. Before, every room under about 200 m³ sounded alike |
-| `web/src/ui.js` | The danger line stays under an E prompt. The pause card repeats the ship's warning |
-| `src/lib.rs` | The second save key gains three numbers per later ship at its end, once there is progress on it. The first key keeps its 12 numbers. A save that already has 650 on Winter Assembly opens this ship |
+| `web/src/audio.js` | A room of 100 m³ gets about 15% hall echo, a 17 m³ cab almost none. Rooms above about 300 m³ are as they were |
+| `web/src/ui.js` | The danger line stays under an E prompt for fuel and power, not for air pressure. The pause card repeats the ship's warning, at the top of its right column |
+| `src/lib.rs` | The second save key gains three numbers per later ship at its end, once there is progress on it. The first key keeps its 12 numbers. A save that already has 650 on Winter Assembly opens this ship. The pressure warning uses the difference across a part, the same rule as the burst |
 | `web/src/stock.js` | New file: this ship's own part models, by part name |
 | `web/src/models.js` | One import, one line in `lining`, and `model` looks in `stock` first |
 | `web/src/parts.js` | Part texts and one row of stencils |
 | `web/src/main.js` | One accent colour; the menu starts on the last open ship, however many there are |
-| `tests/*`, `examples/*` | Loops use `COUNT`. The careful-player helpers open gates to rooms with no valve of their own, and press a valve again if air comes back. The scripted player can go through a lock. The other five ships never meet either case |
+| `tests/*`, `examples/*` | Loops use `COUNT`. The careful-player helpers open gates to rooms with no valve of their own, and press a valve again if air comes back. The scripted player can go through a lock. No shift on the other five ships needs either |
 | `tools/browser-test.mjs`, `tools/shot.mjs` | One more ship |
 | `docs/DESIGN.md` | One row in three tables |
 | `tests/pasture.rs` | New file: tests for this ship |
@@ -186,3 +186,22 @@ The reviewer took about 125 pictures of all six ships and traced the sound trigg
 | Three pens look like one room | Fixed. A colour and a big number each |
 | All rooms sound the same | Fixed as listed above. Nobody has listened to it |
 | Calving box had its floor mat as a lid | Fixed. Barred top, mat on the floor |
+
+### Review 6 of 7: damage elsewhere
+The reviewer compared the old and new builds: 1,540 pairs of saves both ways, all six ships at all four qualities, and 24 rules broken on purpose. Verdict: not ready.
+
+| Fault | What was done |
+|---|---|
+| The old-saves test had failed since the first playable build | Fixed in the game, not in the test. The new numbers are only written once this ship has been worked, so an old save comes back identical. This was missed because the earlier runs stopped before that suite |
+| "Vent it first" in red under a gate's prompt, the opposite of the ship's order | Fixed on every ship. Browser check added |
+| That warning also showed between two equally full rooms, where nothing bursts any more | Fixed. Warning and burst share one rule. This makes some inner doors and walls on ships 2, 4 and 5 quiet that used to burst. It is written in DESIGN.md |
+| The echo change from review 5 made small cabins on older ships ring like a hangar | Fixed. Much weaker, and big rooms are back to what they were |
+| 11 of 24 broken rules went unnoticed | Seven Rust tests and a par check added. Each of the 11 breaks was made again (one swapped for a break that really changes something) and each now fails a test |
+| No browser test covered the new page work | Five checks added to `ship5` and two to `flow`. With the work broken, five of the seven fail. Not tested: wall colours, accent colour and echo, which only a person can judge |
+| README, PROGRESS and DESIGN still said five ships | Fixed |
+| The speed benchmark timed the Mudlark six times | Fixed. Real numbers below |
+| Opening a build from before this ship wipes this ship's record | Rejected as a fix, written in DESIGN.md. It needs a third save key for something only a rolled-back site would cause. Ships 1 to 5 survive |
+| Someone who finished Winter Assembly before scores existed finds this ship shut | Kept. The owner's rule is that a ship opens on a score, and that save has none |
+| The pause card had grown | Fixed. The warning moved to the short column |
+
+Speed, natively on this machine with other work running: 0.09 ms a step untouched, 5.4 ms with every one of its seams cut at once. Winter Assembly is 7.1 ms in the same state. The 4 ms budget is only checked on untouched ships, and nobody can cut every seam at once in play.

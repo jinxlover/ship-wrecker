@@ -67,7 +67,7 @@ impl Game {
     pub fn room_at(&self, p: V3) -> Option<usize> { if !self.bodies[0].alive { return None; } self.rooms.iter().position(|r| r.has(p)) }
     pub fn seals(p: &Part) -> bool { p.rooms[0] != NOROOM && p.role != Role::AirValve }
     /// The push of air across a sealing part, in atmospheres.
-    fn across(&self, i: usize) -> f32 {
+    pub fn across(&self, i: usize) -> f32 {
         let p = |r: u8| if r == NOROOM { 0.0 } else { self.rooms[r as usize].p };
         (p(self.parts[i].rooms[0]) - p(self.parts[i].rooms[1])).abs()
     }

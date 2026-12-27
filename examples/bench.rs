@@ -4,7 +4,7 @@ use std::time::Instant;
 fn main() {
     for s in 0..COUNT {
         let mut g = Game::new();
-        g.save.best = [100; COUNT];
+        g.save.ext.open = 255;
         g.start(s);
         let mut vol = Volume::default();
         let t = Instant::now(); vol.reset(&g); let tv = t.elapsed();
