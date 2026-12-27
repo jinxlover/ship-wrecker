@@ -30,6 +30,9 @@ impl Bot {
     /// Press the movement keys that bring the velocity towards what is wanted.
     fn drive(&mut self, want: V3) {
         let g = &mut self.g;
+        // told that a bay is pulling: get out first, whatever else was going on
+        let y = &g.bays[g.pull.bay];
+        let want = if g.pull.warn > 0.0 && y.gap(g.eye) < 10.5 { y.dir * 5.0 } else { want };
         let e = want - g.vel;
         let k = 0.35;
         let (f, r, u) = (e.dot(g.fwd()), e.dot(g.right()), e.dot(g.up()));
@@ -206,7 +209,7 @@ impl Bot {
     /// Tether every loose piece in reach, nearest first.
     fn send(&mut self) -> bool {
         if self.g.tethers.len() >= self.g.tether_max() { return false; }
-        let used = |g: &Game, b: usize| g.tethers.iter().any(|t| matches!(t.a, End::Part(k, _) if g.parts[k].body == b)) || g.intake.iter().any(|n| n.body == b);
+        let used = |g: &Game, b: usize| g.tethers.iter().any(|t| matches!(t.a, End::Part(k, _) if g.parts[k].body == b)) || g.intake.iter().any(|n| n.body == b) || (0..3).any(|k| (g.bodies[b].sent == Some(k) || g.belongs(b, k)) && g.bays[k].gap(g.bodies[b].pos) < 18.0 && g.bays[k].place(g.bodies[b].pos).0 > 3.0);
         let mut list: Vec<(f32, usize)> = (0..self.g.parts.len()).filter(|&i| { let g = &self.g; g.parts[i].alive && g.loose(i) && !(0..g.parts.len()).any(|q| g.wet(q) && g.parts[q].body == g.parts[i].body) && !used(g, g.parts[i].body) && !g.parts.iter().any(|q| q.alive && q.body == g.parts[i].body && q.bay != g.parts[i].bay) })
             .map(|i| (if matches!(self.g.parts[i].role, Role::Ember | Role::ColdTank) { 0.0 } else { (self.g.ppos(i) - self.g.eye).len() }, i)).collect();
         list.sort_by(|a, b| a.0.total_cmp(&b.0));

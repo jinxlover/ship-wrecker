@@ -867,7 +867,8 @@ impl Game {
         let mut stuck = false;
         for t in 0..self.tethers.len() {
             let (a, b) = (self.tethers[t].a, self.tethers[t].b);
-            let (pa, pb) = (self.end_pos(a), self.end_pos(b));
+            let pa = self.end_pos(a);
+            let pb = if let End::Bay(k) = b { self.bays[k].lead(pa) } else { self.end_pos(b) };
             let d = pb - pa;
             let (l, n) = (d.len(), d.norm());
             for (e, s, p) in [(a, 1.0, pa), (b, -1.0, pb)] {

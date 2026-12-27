@@ -183,3 +183,26 @@ fn plain(g: &Game, k: usize) -> usize { (0..g.parts.len()).filter(|&i| g.parts[i
         assert!(sc < 500 && g.pct() <= 55, "{} to the {}: {}%, {sc}", SHIPS[s].name, BAY_NAMES[k], g.pct());
     } }
 }
+#[test] fn a_tether_brings_a_piece_round_the_steel_and_in() {
+    for from in [v(16.0, 0.0, 0.0), v(14.0, 0.0, -9.0), v(0.0, 0.0, -14.0)] {
+        let mut g = fresh(0, 0);
+        dead(&mut g);
+        let i = plain(&g, 0);
+        let at = g.bays[0].pos + v(from.z, from.y, from.x);
+        free(&mut g, i, at);
+        g.tethers.push(Tether::new(End::Part(i, ZERO), End::Bay(0)));
+        let mut t = 0.0;
+        while g.parts[i].alive && t < 40.0 { park(&mut g); g.step(); t += DT; }
+        println!("from {from:?}: {t:.1} s");
+        assert!(!g.parts[i].alive, "stuck at {:?} from {:?}", g.bodies[g.parts[i].body].pos - g.bays[0].pos, from);
+    }
+}
+#[test] fn nothing_is_left_behind_a_bay() {
+    let mut g = fresh(0, 0);
+    dead(&mut g);
+    let i = plain(&g, 1);
+    let at = g.bays[0].pos + v(-13.0, 2.0, 3.0);
+    let b = free(&mut g, i, at);
+    for _ in 0..2400 { park(&mut g); g.step(); }
+    assert!(g.parts[i].alive && g.bays[0].place(g.bodies[b].pos).0 > 1.0, "still behind it at {:?}", g.bodies[b].pos - g.bays[0].pos);
+}

@@ -53,6 +53,8 @@ impl BayBox {
         }
         best
     }
+    /// Where a tether pulls a piece to: into the mouth, or first round to the front of it.
+    pub fn lead(&self, p: V3) -> V3 { let (s, o) = self.place(p); if s < 3.0 && o.len() > MOUTH - 1.0 { self.pos + self.dir * 9.0 + o.norm() * if s < LIP + 1.0 { COLLAR + 3.0 } else { 0.0 } } else { self.pos - self.dir * 1.2 } }
     /// Where a line of sight meets the bay.
     pub fn ray(&self, o: V3, d: V3) -> Option<(f32, V3)> {
         let deep = self.dir.abs();
@@ -79,10 +81,11 @@ pub fn places(rear: f32, wide: f32, start: V3) -> [BayBox; 3] {
 impl Game {
     /// Would this bay pay for every part of the piece?
     pub fn belongs(&self, b: usize, k: usize) -> bool { !(0..self.parts.len()).any(|i| { let p = &self.parts[i]; p.alive && p.body == b && (p.bay as usize != k || self.wet(i)) }) }
-    /// The bay a freed piece has been thrown at or carried to, if any.
+    /// The bay a freed piece has been thrown at or carried to, if any. A throw counts when the player was looking at the bay and meant it:
+    /// a slow shove to clear a lump out of the way does not send it anywhere.
     fn aimed(&self, b: usize) -> Option<usize> {
-        let b = &self.bodies[b];
-        (0..3).find(|&k| { let y = &self.bays[k]; let s = y.place(b.pos).0; s > -1.0 && y.gap(b.pos) < 7.0 && b.vel.dot(y.dir) < 2.0 || b.vel.len() > 0.6 && s < 60.0 && y.ahead(b.pos, b.vel, MOUTH + 1.0) })
+        let (b, f) = (&self.bodies[b], self.fwd());
+        (0..3).find(|&k| { let y = &self.bays[k]; let s = y.place(b.pos).0; s > -1.0 && y.gap(b.pos) < 7.0 && b.vel.dot(y.dir) < 2.0 || b.vel.len() > 2.0 && y.ahead(b.pos, b.vel, MOUTH + 1.0) && y.ahead(self.eye, f, COLLAR) })
     }
     /// The player let go of a piece, shoved it or dropped its tether: note which bay it was sent to, if any.
     pub fn let_go(&mut self, b: usize) { if !self.bodies[b].fixed { self.bodies[b].sent = self.aimed(b); } }
@@ -101,8 +104,22 @@ impl Game {
         for b in 0..self.bodies.len() {
             if !self.bodies[b].alive || self.bodies[b].fixed { continue; }
             let pos = self.bodies[b].pos;
+            // nothing is left lying behind a bay where nobody would look for it: it drifts out and round to the front
+            for y in &self.bays {
+                let (s, o) = y.place(pos);
+                if s > 2.0 || s < -40.0 || o.len() > 26.0 { continue; }
+                let out = if o.len() > 0.5 { o.norm() } else { v(0.0, 1.0, 0.0) };
+                let way = (y.dir + out * if o.len() < COLLAR + 3.0 { 2.0 } else { 0.0 }).norm();
+                let bd = &mut self.bodies[b];
+                if bd.vel.dot(way) < 2.5 { bd.vel += way * (1.2 * DT); }
+            }
             let Some(k) = (0..3).find(|&k| self.bays[k].gap(pos) < REACH) else { continue };
             let (gap, w) = (self.bays[k].gap(pos), self.bays[k].front(pos));
+            // the steel round the mouth turns a piece aside
+            let (d, n) = self.bays[k].solid(pos);
+            let bd = &mut self.bodies[b];
+            let r = (bd.radius * 0.4).min(1.2);
+            if d < r { bd.pos += n * ((r - d) * 0.1); let vn = bd.vel.dot(n); if vn < 0.0 { bd.vel -= n * (vn * 1.2); } }
             if w <= 0.0 { continue; }
             let mine = Some(b) == held;
             if self.belongs(b, k) || self.bodies[b].sent == Some(k) {
