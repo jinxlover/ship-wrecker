@@ -3,10 +3,10 @@
 An asteroid prospector: three grab legs clenched shut round a core drill and its fuel tank. Ship 6 (index 5), file `src/ships/burdock.rs`. Opens with a good score on Winter Assembly.
 
 ## The job
-It noses up to a boulder, shuts three legs round it and drills a core out of it. A drill in free fall pushes itself off the rock, so something has to hold on. Here the legs hold and the engine leans on the bit. The inner barrel is winched back through the hollow rods into the core room, where the core is boxed. A rock is claimed or left on the strength of those boxes.
+It noses up to a boulder, shuts three legs round it and drills a core out of it. A drill in free fall pushes itself off the rock, so something has to hold on. The engine plants the ship against the rock, the legs shut and hold it there, and a feed screw drives the drill head down the mast. Spent turbine gas blown down the rods throws the cuttings out ahead. The inner barrel is winched back through the hollow rods and the core tube into the core room, where the core is boxed. A rock is claimed or left on the strength of those boxes.
 
-- **Shape follows from that.** One engine on the same line as the drill, so its push goes straight down the rods. Legs hinged round the front of a short six-sided drum, reaching 2.5 m past the bit: the space inside the claws is where the rock goes. The driller sits in a cab on the outside of the drum, facing the bit.
-- **Side view:** a short fat drum, a bud of three bent legs closing to a point ahead of it, one big bell behind, a cab on one shoulder and a rack of spare rods on the other.
+- **Shape follows from that.** One engine on the same line as the drill, so planting the claws does not turn the ship. Legs hinged round the front of a short six-sided drum, reaching 2.5 m past the bit: the space inside the claws is where the rock goes. The driller sits in a cab on the outside of the drum, facing the bit.
+- **Side view:** a short drum, legs that bow out to twice its width and close to a point ahead of it, one big bell behind, a cab on one shoulder. It is brought in bow towards the player: the first view and the menu show the claw, not the engine.
 - **Legs spring open, rams hold them shut.** If the pressure goes, the ship can always let go and leave. Being stuck to a tumbling rock is worse than losing a hole.
 
 ## The corporation: Tenpeg
@@ -29,7 +29,7 @@ Two, both already in the game: **loaded steel** and **fuel**. The rooms hold no 
 
 ### What the two do to each other
 1. **The tank is inside the claws.** Its valve can be reached only between the legs, or by going in with them. If fire reaches it, the blast tears seams within 4.4 m: both ends of the two lower legs. They fly.
-2. **Hip and ram sit 0.65 m apart.** A wide blade turned the right way takes both in one shot. With the line purged that is the quick, clean cut. With the line full it lights the ring, and the leg springs too.
+2. **Hip and ram collar sit about 0.7 m apart.** A wide blade turned the right way takes both in one shot. With the line purged that is the quick, clean cut. With the line full it lights the ring, and the leg springs too.
 3. **The safe places cross over.** The fire side is inside, by the leg line. The spring side is outside. Purging first makes the inside safe, and only then is there a good place to stand for the legs.
 4. **What a valve is between.** Shutting the three tank valves is enough. Shutting the cross valve as well traps fuel in the front half, where the purge cannot reach. Trapped fuel between two shut valves is an everyday cause of real accidents. The game has to say so plainly (see Messages).
 
@@ -53,37 +53,48 @@ The game's fuel messages assume every valve is on a tank. Four small changes in 
 | Purge ends with fuel left | "Lines purged. Safe to cut." | "Purged as far as a shut valve. Fuel is trapped behind it. Open it, then purge again." |
 
 ## Layout
-Drill and engine on the z axis, bow at -z. 19.7 m long, 6.9 m across the legs, about 100 parts. Angles are clockwise from the top, seen from the stern. "r" is distance from the axis.
+Drill and engine on the z axis, bow at -z. 19.5 m long, 7.3 m wide. Angles are clockwise from the top, seen from the stern. "r" is distance from the axis.
 
 | z from | z to | What |
 |---|---|---|
-| -10.4 | -2.9 | **Grab legs** at 0, 120 and 240 degrees. Each: hip r 2.45 z -2.95, knee r 3.25 z -5.6, wrist r 2.6 z -8.6, claw tip r 0.5 z -10.3. Box-section thigh 0.4 m, shin 0.34 m, tapered claw |
-| -10.3 | -7.7 | **Transit stand**: a hub on three rods, welded to the muzzle ring at three points. The three claws latch to the hub |
-| -8.3 | -2.7 | **Drill** on the axis: core bit, two rods, drill head |
-| -7.7 | -2.7 | **Drill mast** in two sections: three rails at r 0.62 with ties, a rod guide between them, muzzle ring at the end. Three feet on the front bulkhead |
-| -7.1 | -5.1 | **Drill tank**, 1 m across, under the mast at 180 degrees, held by two clamps. Valve on its near end |
-| -2.85 | | **Leg line**, r 1.75, from 120 round the bottom to 360 degrees. The gap from 0 to 120 is the way in |
-| -2.6 | 3.2 | **Drum**: six flats, 4.2 m across the flats, two bays of skin on three bulkheads |
-| 3.2 | 9.4 | **Thrust frame** of four struts to a ring round the engine; two ball tanks either side; one engine, one bell |
+| -10.6 | -2.9 | **Grab legs** at 0, 120 and 240 degrees. Hip r 2.0 z -3.1, knee r 4.0 z -5.2, wrist r 3.4 z -8.3, claw tip r 0.5 z -10.5. Box-section thigh 0.4 m, shin 0.34 m, tapered claw |
+| -10.5 | -7.5 | **Transit stand**: a hub on three rods, welded to the muzzle ring at three points. The claws latch to the hub |
+| -7.9 | -2.7 | **Drill** on the axis: core bit, two rods, drill head parked at the back, 2 m of travel ahead of it |
+| -7.5 | -2.7 | **Drill mast** in two sections: three rails at r 0.62 on end frames, muzzle ring, feed screw beside the rods. The gaps between rails are 1.0 m, so head and rods can come out sideways |
+| -7.3 | -5.3 | **Drill tank**, 0.9 m across, r 1.25 at 180 degrees, two clamps to the bottom rail, a rock shield ahead of it. Valve on its near end, pipe back to the leg line |
+| -7.0 | -4.0 | **Spare rods**: three in a cradle on the upper right rail, next to the string they feed |
+| -2.75 | | **Leg line**, r 1.55, from 90 round the bottom to 360 degrees |
+| -2.5 | 3.1 | **Drum**: six flats, 3.8 m across the flats, two bays of skin on three bulkheads |
+| -2.4 | 5.2 | **Keel beam**: inside the drum, then on aft as the bottom of the thrust frame. Both yard clamps hold it |
+| 3.2 | 5.1 | **Thrust frame**: four struts to a ring round the engine, a post up from the keel |
+| 3.85 | 5.55 | **Ball tanks**, 1.7 m across, centres 1.95 m either side, each on a cradle. Valves on top. The **stern line** joins them over the engine, with the feed and the purge port |
+| 4.6 | 8.9 | **Engine**, 1.4 m across and 2.5 m long, and one bell opening to 2.4 m |
 
-**Drum, by flat:** top, lower right and lower left carry the hips at the front. The belly is clear for the yard clamps, with the keel beam inside it. Upper left: the driller's cab, 2 m wide, 1.6 m tall, open to the core room through the missing panel. Upper right: rack of three spare rods. Lower left aft: a radiator. Lower right: the cross line, with the cross valve half way along.
+**Drum, by flat:** top, lower right and lower left carry the hip blocks, each welded to both the front bulkhead and the hull skin behind it. The belly is clear for the yard clamps. Upper left: the driller's cab, 2 m wide and 1.6 m tall. Upper right: the **core hatch**, a missing panel 2.2 by 2.7 m with its cover standing open, where core boxes went out and the player goes in. Along the right corner: the cross line, with the cross valve half way.
 
-**Core room** (z -2.5 to 0.1): lined in scuffed rubber sheet, like a drill floor. Core winch on the front wall in line with the drill, core table, three core boxes on a rack, barrel rack, tool locker. Way in: the opening at the upper right of the front bulkhead, 1.1 m by 1.8 m, between two legs. Open side to the cab.
+**Core room** (z -2.4 to 0.2): a wet-deck workroom, lined in ribbed rubber sheet, never pressurised. The driller works suited, so the cab is open to it. The core tube comes through a 0.6 m hole in the front bulkhead and ends over the core table. The core winch stands to one side of it. Core boxes in a rack, barrel rack, tool locker, steel deck.
 
-**Cabin** (z 0.3 to 3.1): lined in cheap brown cloth and bare foil where it has worn off. Bunk, galley locker, table, hour meter, water tank. Doors: one to the core room, one aft into the thrust frame.
+**Cabin** (z 0.4 to 3.0): the only room that held air, lined in cheap brown cloth, bare foil where that has gone. Bunk, galley locker, table, hour meter, water tank, steel deck. One door to the core room, one aft into the thrust frame. The yard emptied it.
 
-**Load path:** bell, engine, thrust ring, four struts, after bulkhead, keel and skins, front bulkhead, mast feet, drill. Legs pull on hip blocks welded to the rim of the front bulkhead, so grip and thrust meet in the same plate.
+**Steering and eyes:** four cold gas thrusters on the drum, a search light and a radio mast on the cab, a radiator on the lower left.
 
-**Which bay:** legs, rams, drill, engine, tanks, cab controls to the Workshop. Hull, mast, stand, hips to the Press. Core boxes, cab glass to the Vault.
+**Load path:** bell, engine, thrust ring, struts and keel, after bulkhead, keel and skins, front bulkhead (0.2 m, thicker than the others), hip blocks and mast feet. Grip and drill feed push against each other in the same plate, so little of it reaches the hull.
+
+**Which bay:** legs, rams, drill, engine, tanks, controls to the Workshop. Hull, mast, stand, hip blocks to the Press. Core boxes and cab glass to the Vault.
+
+**Parts, about 100:** drum 11 skins, 3 bulkheads, keel, 2 decks, hatch cover, 2 doors; legs 3, rams 3, hip blocks 3, splint; stand; mast 2, muzzle ring, head, screw, 2 rods, bit, core tube, 3 spare rods and cradle, shield; 3 tanks, 2 cradles, 4 valves, purge, about 8 pipes; 4 struts, ring, post, engine, bell; cab 9; thrusters 4, radiator, light, mast; about 14 room fittings; 6 patches.
 
 ## Order of work
-1. Stern: shut the two ball tank valves.
-2. Go forward past the cross valve and leave it open. Reach in between the legs and shut the drill tank.
-3. Back to the stern line and purge. Look for "Fuel left in lines" to go out.
-4. Legs: from the side, hip and ram in one shot, then the claw from the front. Or claw first and the hip last, from inside.
-5. Stand, bit, rods, drill head, drill tank, mast.
-6. Core room through the front opening: core boxes, winch, table.
-7. Cab, rod rack, patches, skins, cabin, stern, keel last.
+The player starts off the bow. One pass from bow to stern makes the ship safe, then it comes apart from either end.
+1. Reach in between the legs and shut the drill tank.
+2. Go aft past the cross valve. Leave it open.
+3. Shut the two ball tanks, then purge. "Fuel left in lines" goes out.
+4. Stern while there: engine, tanks, thrust frame. Core boxes and glass go to the Vault, which is on this side.
+5. Forward: patches, cab, skins, rooms.
+6. Legs: from the side, hip and ram in one shot, then the claw from the front. Or claw first and the hip last, from inside. Then the stand, drill, tank and mast.
+7. Front bulkhead, hip blocks, keel last.
+
+Going for the legs first is just as good and frees the biggest money early.
 
 ## Work orders
 Deliver the three grab legs. Deliver the core boxes. Lose nothing, salvage 75%.
@@ -107,7 +118,7 @@ Searched on 2026-12-27 with a general web search. A search that finds nothing do
 - Trapped pressure between closed valves: [CSB, Goodyear 2008](https://www.csb.gov/assets/1/20/Case_Study.pdf), [OSHA letter on bleeding trapped fluid](https://www.osha.gov/laws-regs/standardinterpretations/2011-08-30).
 
 ## Shared lines touched
-None yet. Expected: `LOADED`, `SHIPS`, `PAR`, `JOBS` and `build` in `src/ships/mod.rs`; ship count and saves in `src/sim.rs` and `src/lib.rs`; the four messages in `src/systems.rs`; lining, stencils and part text in `web/src`; ship lists in the tests.
+None yet. Expected: a bow-first menu view in `src/lib.rs`; the scripted safe routine in the tests, which shuts every valve and must learn to open the cross valve when fuel is trapped; `LOADED`, `SHIPS`, `PAR`, `JOBS` and `build` in `src/ships/mod.rs`; ship count and saves in `src/sim.rs` and `src/lib.rs`; the four messages in `src/systems.rs`; lining, stencils and part text in `web/src`; ship lists in the tests.
 
 ## Review log
 ### Review 1: idea, job, corporation, hazards (paper)
@@ -124,3 +135,17 @@ Fifteen points. Changed:
 - Named and placed the cross valve. Listed the shared lines expected.
 
 Not taken: "after one purge the fuel is gone and the rest is Mudlark". Partly true, and now stated under Honest limits. A purge that lasts is how every fuel ship here works, and no new system is allowed.
+
+### Review 2: engineering, silhouette, rooms, order of work (paper)
+Twenty-one points. Changed:
+- From the side the lower legs hid behind the drum. The legs now bow out to r 4.0 and the drum is slimmer.
+- The first view and the menu showed only the stern. The player starts off the bow and the menu view turns to match.
+- The front doorway did not fit between the mast and the rim. It is gone; the way in is the open core hatch on the upper right flat.
+- The winch blocked the core. The core now comes through a tube in the front bulkhead, with the winch beside it.
+- The drill had no feed. Added a feed screw and said which way each force goes.
+- The stern had no numbers. It has them now, with the stern line, purge port and struts.
+- The rear yard clamp missed the keel. The keel now runs on under the engine.
+- The scripted routine would trap fuel. Listed as a test change: it must do what a person would, not be excused.
+- Reach is now the 2.5 m claimed. The drill tank has a rock shield. Spare rods moved next to the drill. All pipes routed. Decks, lights, thrusters, aerial added. The core room is a suited workroom, so an open cab and hatch make sense. The hip blocks tie into the skins. Order of work is one pass aft, then apart.
+
+Not taken: moving the drill tank out of the claw. That is where the two hazards meet, and feeding the drill from beside it is short and plausible.
