@@ -95,7 +95,7 @@ const T = {
   'Gas tank': 'Cutting gas for the torches. Safe behind a shut valve, a bomb behind an open one',
   'Gas valve': 'Shuts one tank off from its lines. Close it before any hot work near them',
   'Cross valve': 'Joins the front lines to the hold lines. Shut, neither gas nor fire can pass',
-  'Gas line': 'Cutting gas, ready mixed. A flame runs along the inside, even in a vacuum',
+  'Gas line': 'Copper pipe, full of ready mixed cutting gas. A flame runs along the inside, even in a vacuum',
   'Valve box|Gas locker': 'Steel box round a gas valve. The open side is behind loaded steel',
   'Torch rack': 'Hand torches on a gas feed, for cutting wrecks up in the hold',
   'Hatch beam|Stack brace': 'Pins the plate stacks down. The brace is bent into place, so it is under load',

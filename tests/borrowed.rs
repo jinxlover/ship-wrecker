@@ -31,6 +31,8 @@ fn touches(g: &Game, k: usize, i: usize) -> bool { g.joints[k].a == i || g.joint
             for i in 0..g.parts.len() { if g.parts[i].body != g.parts[valve].body { g.parts[i].alive = false; } }
         }
         println!("{tank}: {cuts} cuts made round it, {} parts left", g.parts.iter().filter(|p| p.alive).count());
+        // the blade can also split any single plate or beam, so take all of those away too, except what the loaded piece hangs on
+        for i in 0..g.parts.len() { if g.parts[i].prims.len() == 1 && g.parts[i].bay == Bay::Press && !keep(&g, i) { g.parts[i].alive = false; } }
         assert!(cuts > 100 && g.parts[cover].alive, "{tank}: {cuts} cuts, cover {}", g.parts[cover].alive);
         assert_eq!(sights(&g, valve), 0, "{tank}: its valve can be reached without freeing the {}", g.parts[cover].name);
         // and it does open up once the piece is out
@@ -47,7 +49,7 @@ fn touches(g: &Game, k: usize, i: usize) -> bool { g.joints[k].a == i || g.joint
         for lv in [0u8, 4] {
             let mut g = fresh(5, lv);
             let i = named(&g, piece)[0];
-            let k = (0..g.joints.len()).find(|&k| touches(&g, k, i) && g.joints[k].line == Line::None && g.jpos(k).x * side > 0.0 && ["Mouth post", "Hatch beam"].iter().any(|n| g.parts[g.joints[k].a].name == *n || g.parts[g.joints[k].b].name == *n)).unwrap();
+            let k = (0..g.joints.len()).find(|&k| touches(&g, k, i) && g.joints[k].line == Line::None && g.jpos(k).x * side > 0.0 && g.jpos(k).x.abs() < 3.6 && ["Mouth post", "Hatch beam"].iter().any(|n| g.parts[g.joints[k].a].name == *n || g.parts[g.joints[k].b].name == *n)).unwrap();
             // straight on to the clamp, head up, from clear spots with a level view
             let t = g.jpos(k);
             let (mut r, mut n, mut hit, mut clean) = (Rng(5), 0, [0, 0], 0);
@@ -145,6 +147,27 @@ fn touches(g: &Game, k: usize, i: usize) -> bool { g.joints[k].a == i || g.joint
     for k in 0..g.joints.len() { if touches(&g, k, i) { g.cut_joint(k); } }
     for _ in 0..360 { g.eye = v(0.0, 70.0, 0.0); g.vel = ZERO; g.step(); }
     assert!(g.ppos(i).y > 3.0 && g.ppos(i).x.abs() < 1.0, "the brace is stuck at {:?}", g.ppos(i));
+}
+/// Question: can the last clamp of a loaded piece be shot from a natural spot that is in its way, and also from one that is not?
+#[test] fn loaded_steel_can_hit_and_can_be_dodged() {
+    let g = fresh(5, 0);
+    for (piece, mount) in [("Jaw arm", "Mouth post"), ("Stack brace", "Hatch beam"), ("Boom arm", "Boom foot"), ("Tow cable", "Boom arm"), ("Engine stay", "Stern wall")] {
+        for i in named(&g, piece) {
+            let (mut n, mut hit, mut r) = (0, 0, Rng(5));
+            for k in (0..g.joints.len()).filter(|&k| touches(&g, k, i) && (g.parts[g.joints[k].a].name == mount || g.parts[g.joints[k].b].name == mount)) {
+                let (t, at) = (g.jpos(k), g.ppos(i));
+                for _ in 0..4000 {
+                    let d = r.dir();
+                    let e = t + d * r.r(1.2, 4.0);
+                    if g.cast(e, -d, 20.0, false).hit != Hit::Joint(k) || sdf(&g, e) < 0.5 { continue; }
+                    n += 1;
+                    hit += ((e - at).len() < 4.0 && (e - at).norm().dot(v(at.x, at.y, 0.0).norm()) > 0.6) as u32;
+                }
+            }
+            println!("{piece}: {hit} of {n} spots are in its way");
+            assert!(hit * 20 >= n && hit * 4 <= n * 3, "{piece}: {hit} of {n} spots within 4 m are in its way");
+        }
+    }
 }
 /// Question: with one port gone, can the ship still be made safe?
 #[test] fn either_port_can_clear_both_sides() {

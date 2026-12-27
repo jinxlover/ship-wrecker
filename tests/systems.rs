@@ -86,7 +86,7 @@ fn run(g: &mut Game, secs: f32) { for _ in 0..(secs * 60.0) as usize { g.eye = v
     let mut g = fresh(2, 0);
     let p = roles(&g, Role::Purge)[0];
     use_part(&mut g, p);
-    assert!(g.purge <= 0.0 && g.msgs.iter().any(|m| m.0.contains("Close every red valve")), "{:?}", g.msgs);
+    assert!(g.purge <= 0.0 && g.msgs.iter().any(|m| m.0.contains("Close every valve between them")), "{:?}", g.msgs);
     for i in roles(&g, Role::FuelValve) { use_part(&mut g, i); }
     use_part(&mut g, p);
     run(&mut g, 4.0);

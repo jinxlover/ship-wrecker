@@ -43,7 +43,7 @@ The cross valve is on the roof, at the open back of the cockpit.
 
 ### How the two hazards affect each other
 1. **The left jaw arm is fed by the front side and hides a valve of the hold side.** Its gas swivel is a real gas joint and has to be cut to free the arm. So the front side must be purged first, and that cannot be done while the hold side feeds it, and the hold side cannot be shut off until the arm is gone. The cross valve is the only clean way through. Without it: a cut gas joint, 20 safety, and a fire that runs through the open cross valve to tanks 2 and 3.
-2. **The hold side stays live beside loaded clamps.** A collar of the hold side stands beside the left hinge clamp. Another is under the left clamp of the stack brace, and one is behind its right clamp. Beside, under and behind need different blades: upright, flat, upright. There is no single habit that works.
+2. **The hold side stays live beside loaded clamps.** A collar of the hold side stands beside the left hinge clamp. Another is under the left clamp of the stack brace, and one is behind its right clamp. Beside, under and behind need different blades: upright, flat, upright. There is no single habit that works. A careful player can also take the brace off together with its two beams, at four cuts instead of two, with no gas beside them. That is a fair way round.
 3. **Where to be.** The brace leaves straight up through the hatch, which is the way in. Its clamps are seen best from inside, so the player has to go past it and get beside or below. The jaw arms go outward, where their hinge clamps face.
 4. **What a mistake costs changes as the work goes on.** With tank 2 shut, a fire in the hold can reach only tank 3, which is under the player.
 
@@ -60,15 +60,18 @@ A piece springs when it leaves the ship in a group of four parts or fewer, strai
 
 If the wreck is cut off the ramp first, the cable goes slack and leaves with it without a kick. That is right: nothing is holding against the pull any more.
 
+### Why the gas cannot be skipped
+The lines are copper and go to the Vault. The tanks and valves go to the Workshop. Joined together they cannot all be paid for, and they are joined by gas collars, so the lines have to be cleared before they are cut. A scripted player who never touches the gas and throws the whole system into one bay is in `tests/play.rs`: 80 to 90 percent of the ship, 610 to 750 points, against 950 and up for the proper order.
+
 ### Every hold on the pieces that matter
 | Piece | Holds |
 |---|---|
-| Left and right jaw arm | Hinge clamp to the post, ram, gas swivel (front side) |
+| Left and right jaw arm | Two hinge clamps to the post, one in front with hold-side gas beside it on the left, one on the outer face where the arm springs; ram, gas swivel (front side) |
 | Stack brace | One clamp at each end of its top bar, to the hatch beams. The pad only presses |
 | Valve box, tank 2 | One clamp to the tank, inside the box |
 | Gas locker, tank 3 | Clamps to the floor and the tank, inside the locker |
 
-The boxes cannot be split and their own clamps are inside, so they do not come away before the loaded piece does. A test cuts every other clamp on the ship that is not a gas joint and still finds no line of sight to either valve.
+The boxes are closed on every other side, cannot be split, and their own clamps are inside, so they do not come away before the loaded piece does. A test cuts every other clamp on the ship that is not a gas joint, takes away every plate and beam that can be split, and still finds no line of sight to either valve.
 
 ## Order of work
 1. Right side: shut tank 1.
@@ -81,7 +84,7 @@ The boxes cannot be split and their own clamps are inside, so they do not come a
 8. Cargo, cockpit, plates. At the stern the long engine's stays are still stretched: they go to the right.
 9. Keel last.
 
-**Getting stuck:** if a port is cut off early, the other one does the job through the open cross valve. If both are gone the lines can only be burnt out, at 20 safety a time. The shift can still be finished.
+**Getting stuck:** if a port is cut off early, the other one does the job through the open cross valve. If both are gone the lines can only be burnt out. With tanks still open that also costs tanks and what stands near them, about a fifth of the ship. The shift can still be finished, but not well.
 
 ## Shape and size
 z runs from the wreck's nose (-14.6) to the engine bells (+14). About 29 m, against 36 m for Tin Orchard. From behind and from the side the boom is what is seen: it rises from the middle of the roof to 6 m, bends at a knee and comes down in front of the mouth like a scorpion's tail. The side jaws stand out past the hull at two different heights. The hull itself is lopsided.
@@ -127,6 +130,8 @@ Searched on 2026-12-27. A search shows what was found, not that a name is unused
 - `src/sim.rs`: ship count, the score on Winter Assembly that opens this ship (700).
 - `src/lib.rs`, `web/src/main.js`: sixth place in the menu, scores and saves. Three numbers are added at the end of the second save string, so old saves load as they are.
 - `web/src/models.js`: three part models (cable, jaw, ram), this ship's lining and colours. `web/src/parts.js`: part lines and stencils.
+- `web/src/ui.js`, `src/lib.rs`, `src/systems.rs`, words for every ship: a valve's prompt uses the part's own name; a clamp that holds a loaded piece says so (before, only the piece itself did); a port that is still fed asks for the valves between it and the tank. A purge now stops if a tank is let back in.
+- `web/style.css`: ship names in the menu are a little smaller, because six did not fit at the Big size.
 - Tests and tools: loops run over six ships; the scripted player has the two-sided order for this ship only.
 - `examples/bench.rs`: it did not open the ships it measured, so it timed Mudlark five times. Fixed, because the size of this ship had to be measured.
 
@@ -161,3 +166,20 @@ Searched on 2026-12-27. A search shows what was found, not that a name is unused
 | Loaded steel can be ignored from more than 4 m | Partly rejected. It is the game's rule on every ship and changing it changes four others. The brace is the exception: its clamps are inside the hold |
 | Rooms with no purpose, nothing to decide at the stern | Fixed. Each room holds one step of the job; the engine stays are loaded |
 | Positions missing | They are in the source file, checked by the overlap test |
+
+### Review 3, first playable
+The reviewer played it with its own scripts. Verdict: no.
+
+| Fault | Result |
+|---|---|
+| The gas could be skipped for 1000 points: the whole live system came away as one piece for one bay | Fixed. Lines are copper and go to the Vault. A scripted player who skips the gas is now a test and has to score under 880 |
+| Valve 3 could be reached by splitting the keel and floor under it | Fixed. The locker has a floor. The test now takes away everything that can be split |
+| The jaw arm could not hit anyone at its hinge | Fixed. A second hinge clamp on the outer face, and the arm's middle is nearer its heavy hinge. A test counts, for all seven loaded pieces, how many firing spots are in the way and how many are not |
+| The load warning was missing on the clamp itself | Fixed for every ship, on the line that is already there |
+| One careless cut costs a fifth of the ship | Kept. It is what the ship is about. The text on getting stuck was wrong and is corrected |
+| Words: tank 1 missing from the menu, "every red valve", "fuel valve" for a gas valve | Fixed |
+| The brace can be taken off with its beams, away from the gas | Accepted and written down. It costs two more cuts |
+| A purge kept going after a valve was opened again | Fixed for every ship |
+| Tests that proved less than they said | Two made stronger, two added |
+
+Not on this ship: Tin Orchard's gas system is also one piece for one bay, so it probably has the same way round. Not checked and not changed.

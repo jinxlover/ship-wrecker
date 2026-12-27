@@ -2,6 +2,8 @@
 //! wreck, and cutting gas in two halves that meet at a cross valve behind the cockpit.
 use super::*;
 
+/// What a copper pipe is worth against a steel one.
+const COPPER: f32 = 3.0;
 /// The ship's own cross-section: square on the left, rounded on the right.
 const HW: f32 = 3.0;
 const HH: f32 = 2.2;
@@ -163,17 +165,20 @@ pub fn build(mut b: Builder) -> Ship {
     let mut arms = vec![];
     for (k, s, y, tint) in [(0usize, -1.0f32, 0.25f32, yellow), (1, 1.0, -0.45, grey)] {
         let (h, e) = (v(s * 3.95, y, -7.2), v(s * 5.9, y, -9.9));
-        let m = h.lerp(e, 0.5);
+        let m = h.lerp(e, 0.32); // the hinge is the heavy end
         let dir = (e - h).norm();
         let mut pr = vec![
             stick(h + dir * 0.3, e - dir * 0.2, 0.26, 0.34, m),
             cone(h - Y * 0.55, h + Y * 0.55, 0.42, 0.42, m),
+            Prim::new(Form::Box, v(0.05, 0.3, 0.32)).at(v(s * 3.56, y, -6.83) - m, QI),
             cone(e - Y * 0.5, e + Y * 0.5, 0.36, 0.36, m),
             cone(e + v(-s * 0.3, 0.0, 0.0), e + v(-s * 0.95, 0.0, -0.2), 0.12, 0.05, m)];
         // the left arm carries a skirt that keeps scrap off the tank valve behind it while the jaw is shut
         if k == 0 { pr.extend(boxes(&[(v(-4.1, -0.45, -7.72), v(0.06, 0.42, 0.22)), (v(-4.03, -1.25, -7.7), v(0.04, 0.52, 0.52))], m)); }
         let a = b.part("Jaw arm", Style::Jaw, Bay::Workshop, Mat::Paint, tint, pr, m, QI);
+        // two hinge clamps: one in front, one on the outer face, the way the arm goes when it is let go
         b.join(a, posts[k], v(s * 3.45, y, -8.2));
+        b.seam(a, posts[k], v(s * 3.63, y, -6.68), Z, Y, X, v(0.1, 0.2, 0.05), Kind::Bracket, Line::None, false);
         let (p, q, n) = (v(s * 5.0, y, -12.3), v(s * 3.0, y + 0.1, -13.0), v(s * 1.72, y + 0.1, -12.8));
         let m = e.lerp(p, 0.6);
         let d = (p - e).norm();
@@ -196,7 +201,7 @@ pub fn build(mut b: Builder) -> Ship {
     let ped = b.part("Boom foot", Style::Beam, Bay::Press, Mat::Paint, rust, boxes(&[(v(bx, 2.31, -3.2), v(0.6, 0.09, 0.5)), (v(bx - 0.46, 2.75, -3.15), v(0.08, 0.36, 0.34)), (v(bx + 0.46, 2.75, -3.15), v(0.08, 0.36, 0.34))], m), m, QI);
     b.join_as(ped, front_roof, v(1.4, 2.5, -3.2), Kind::Weld, Line::None);
     b.join_as(ped, front_roof, v(-0.6, 2.5, -3.2), Kind::Weld, Line::None);
-    let m = foot.lerp(knee, 0.5);
+    let m = foot.lerp(knee, 0.4); // the foot is the heavy end
     let d = (knee - foot).norm();
     let boom = b.part("Boom arm", Style::Jaw, Bay::Workshop, Mat::Paint, ochre, vec![stick(foot + d * 0.25, knee - d * 0.25, 0.22, 0.36, m), cone(foot - X * 0.36, foot + X * 0.36, 0.34, 0.34, m), cone(knee - X * 0.5, knee + X * 0.5, 0.42, 0.42, m)], m, QI);
     b.join(boom, ped, v(bx, 3.3, -2.4));
@@ -288,7 +293,7 @@ pub fn build(mut b: Builder) -> Ship {
     let (y0, y1) = (-1.36f32, -0.14f32);
     let (ym, yh) = ((y0 + y1) * 0.5, (y1 - y0) * 0.5);
     let locker = b.part("Gas locker", Style::Pod, Bay::Workshop, Mat::Paint, liner, boxes(&[
-        (v(-0.58, ym, -0.78), v(w, yh, 1.23)), (v(0.58, ym, -0.78), v(w, yh, 1.23)), (v(0.0, ym, 0.42), v(0.55, yh, w)),
+        (v(-0.58, ym, -0.78), v(w, yh, 1.23)), (v(0.58, ym, -0.78), v(w, yh, 1.23)), (v(0.0, ym, 0.42), v(0.55, yh, w)), (v(0.0, y0 + 0.02, -0.78), v(0.55, 0.02, 1.17)),
         (v(0.0, -0.469, -1.98), v(0.55, 0.329, w)), (v(0.0, -1.131, -1.98), v(0.55, 0.229, w)), (v(-0.301, -0.85, -1.98), v(0.249, 0.052, w)), (v(0.301, -0.85, -1.98), v(0.249, 0.052, w))], lk), lk, QI);
     // its clamps are inside, clear of the walls, so nothing outside can reach them
     for (x, z) in [(0.36f32, -1.62f32), (-0.36, -1.62)] { b.seam(locker, deck[1], v(x, -1.26, z), Z, Y, X, v(0.15, 0.04, 0.08), Kind::Bracket, Line::None, false); }
@@ -320,7 +325,13 @@ pub fn build(mut b: Builder) -> Ship {
     b.join(brace, hb[1], v(1.3, by - 0.5, bz));
 
     // ---- gas, front side: tank 1, both jaw arms, up to the cross valve ----
-    let run = |b: &mut Builder, pts: &[V3], t: V3| b.run("Gas line", Role::FuelLine, pts, 0.075, t);
+    // copper pipe goes to the Vault, tanks and valves to the Workshop: joined, they cannot all be paid for, so the lines have to be cleared and cut
+    let run = |b: &mut Builder, pts: &[V3], t: V3| {
+        let i = b.run("Gas line", Role::FuelLine, pts, 0.075, t);
+        let p = &mut b.parts[i];
+        (p.bay, p.mat, p.value) = (Bay::Vault, Mat::Copper, p.value * COPPER);
+        i
+    };
     let (hy, hz) = (3.185f32, -6.95f32);
     let a1 = run(&mut b, &[v(3.95, -0.3, -6.1), v(3.95, hy, -6.1), v(3.95, hy, hz), v(2.6, hy, hz)], brass);
     b.join_as(a1, v1, v(4.5, -0.2, -6.1), Kind::Collar, Line::Fuel);

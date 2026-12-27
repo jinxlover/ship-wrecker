@@ -41,7 +41,7 @@ export function hud(s, info, vp, now, keys, showKeys, fov) {
   let h = ''; const B = s.blade || { seams: 0 }; if (A) {
     const kpa = A.kpa > 2 ? `<div class="k2">${A.kpa} kPa inside. Vent it first</div>` : '';
     const risk = B.risk === 3 ? s.live ? 'Charged coil. Open the breaker, then let it drain' : `Coil still holds ${Math.ceil(s.drain * 100)}%. Wait for it to drain` : B.risk === 2 ? 'Live power on this line. Open the breaker' : B.risk === 1 ? 'Fuel on this line. Shut the valves and purge' : B.kpa > 2 ? `${B.kpa} kPa behind it. Vent it first` : '';
-    if (risk && !A.far) h = `<div class="k2">${risk}</div>`; else if (A.kind === 'seam') h = A.far ? '<div>Too far to cut</div>' : '';
+    if (risk && !A.far) h = `<div class="k2">${risk}</div>`; else if (A.kind === 'seam') h = A.far ? '<div>Too far to cut</div>' : A.load ? '<div class="k1">Holds a loaded piece. Stand to one side</div>' : '';
     else if (A.kind === 'bay') h = `<div>${icon(A.bay, 14)} ${s.pending ? 'F to tether here' : BAY[A.bay].name}</div>`;
     else h = `<div>${icon(A.bay, 12)} <b>${A.name}</b>${A.loose || s.scan ? ` <span class="num">&nbsp;${fmt(A.value)}</span>` : ''}</div>${A.fuel ? '<div class="k2">Holds fuel. Do not cut</div>' : kpa || (A.mixed ? '<div class="k1">Still joined to a part for another bay</div>' : A.load ? '<div class="k1">Under load. Stand to one side</div>' : '')}${s.scan && about(A.name) ? `<div class="info">${about(A.name)}</div>` : ''}` }
   if (s.use) h = `<div class="use"><kbd>E</kbd> ${s.use}</div>`; html('aim', h);
