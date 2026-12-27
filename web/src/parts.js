@@ -85,13 +85,15 @@ const T = {
   'Hood stay|Stay frame': 'Carries the weight of the hood lip back to the hull',
   'Catch grille|Spent sump': 'Used acid collects on the grille and is pumped away from here',
   'Acid gantry|Rinse gantry': 'Bent to follow a round hull. The front one sprays acid, the back one rinses',
-  'Acid pipe|Spray pipe': 'Lead-lined pipe from the acid tanks to the spray heads. Round pipe is acid, flat duct is rinse',
-  'Spent pipe': 'Takes used acid from the sump to the spent tank',
-  'Spray head': 'Tantalum nozzle. One of the few metals the acid leaves alone',
+  'Acid pipe': 'Lead-lined pipe. Round pipe is acid, flat duct is rinse. Blow it clear before you cut it',
+  'Dead leg': 'Blank end of an old pipe. Air blows past it, so it keeps its acid. It comes out of the slot in the collar',
+  'Blow lever': 'Shuts the tank off and lets the pump room air push the acid out of the pipes',
+  'Tank outlet|Air pipe': 'Joins a tank or the pump room to the lever. The tank shuts itself off when it is cut',
+  'Soda drum|Soda rack': 'Washing soda. Burst it and the loose acid around it turns to salt',
+  'Spare air flask': 'Fills the pump room once, so the levers have air to blow with',
+  'Spray head': 'Tantalum nozzle. It keeps the acid behind it when the pipes are blown clear',
   'Acid tank': 'Rubber-lined steel. Fresh acid, thick as syrup',
-  'Acid tank valve': 'Shuts one acid tank off from the pipe',
   'Spent tank': 'Used acid with the paint and rust still in it',
-  'Spent valve': 'Shuts the spent tank. It is not on the same pipe as the acid tanks',
   'Acid pump': 'Pushes acid from the tanks to the spray heads. Rubber inside',
   'Rinse tank|Rinse duct|Rinse bar': 'Water with a thickener in it. Harmless',
   'Pressing engine': 'Pushes the hood against the work, because the spray pushes it away',
@@ -106,7 +108,6 @@ const T = {
   'Nozzle case|Hose reel': 'Spares for the hand lance',
   'Strainer': 'Keeps paint flakes out of the pump',
   'Paste drum': 'Thickener. Mixed with the acid so it sticks to the hull',
-  'Soda bin': 'Washing soda. Turns acid into salt',
 };
 const MAP = new Map(); for (const [k, v] of Object.entries(T)) for (const n of k.split('|')) MAP.set(n, v);
 export const about = n => MAP.get(n) || '';

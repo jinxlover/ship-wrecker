@@ -77,8 +77,12 @@ impl Bot {
         }
         None
     }
+    /// The next shot would open something that holds acid.
+    fn acid_ahead(&self) -> bool { let g = &self.g; matches!(g.cast(g.eye, g.fwd(), LASER_RANGE, false).hit, Hit::Part(i) if g.parts[i].content > 0.05 && matches!(g.parts[i].role, Role::Acid | Role::Vat)) }
     fn sight(&self, a: V3, b: V3) -> bool {
         let d = b - a;
+        let u = d.norm();
+        if self.g.acid.beads.iter().any(|b| b.on.is_none() && b.v == ZERO && { let q = b.p - a; (q - u * q.dot(u).clamp(0.0, d.len())).len() < 0.85 }) { return false; }
         let n = (d.len() / 0.25).ceil() as i32;
         (1..n).all(|k| sdf_fixed(&self.g, a + d * (k as f32 / n as f32)) > 0.5)
     }
@@ -159,7 +163,7 @@ impl Bot {
     fn send(&mut self) -> bool {
         if self.g.tethers.len() >= self.g.tether_max() { return false; }
         let used = |g: &Game, b: usize| g.tethers.iter().any(|t| matches!(t.a, End::Part(k, _) if g.parts[k].body == b)) || g.intake.iter().any(|n| n.body == b);
-        let mut list: Vec<(f32, usize)> = (0..self.g.parts.len()).filter(|&i| { let g = &self.g; g.parts[i].alive && g.loose(i) && !used(g, g.parts[i].body) && !g.parts.iter().any(|q| q.alive && q.body == g.parts[i].body && q.bay != g.parts[i].bay) })
+        let mut list: Vec<(f32, usize)> = (0..self.g.parts.len()).filter(|&i| { let g = &self.g; g.parts[i].alive && g.loose(i) && !used(g, g.parts[i].body) && !(0..g.parts.len()).any(|k| { let q = &g.parts[k]; q.alive && q.body == g.parts[i].body && (q.bay != g.parts[i].bay || g.wet(k)) }) })
             .map(|i| (if self.g.parts[i].role == Role::Ember { 0.0 } else { (self.g.ppos(i) - self.g.eye).len() }, i)).collect();
         list.sort_by(|a, b| a.0.total_cmp(&b.0));
         for (d, i) in list.into_iter().take(4) {
@@ -201,9 +205,10 @@ impl Bot {
         let ember = |g: &Game, k: usize| [g.joints[k].a, g.joints[k].b].iter().any(|&i| g.parts[i].role == Role::Ember);
         let holds = |g: &Game, k: usize| { let cradle = |i: usize| g.joints.iter().any(|j| j.alive && (j.a == i && g.parts[j.b].role == Role::Ember || j.b == i && g.parts[j.a].role == Role::Ember)); cradle(g.joints[k].a) || cradle(g.joints[k].b) };
         let pump = |g: &Game, k: usize| [g.joints[k].a, g.joints[k].b].iter().any(|&i| g.parts[i].role == Role::Coolant) && g.parts.iter().any(|p| p.alive && p.role == Role::Ember);
-        // a dead leg waits while its slot points at something worth more than sheet
-        let leg = |g: &Game, k: usize| [g.joints[k].a, g.joints[k].b].iter().any(|&i| g.parts[i].role == Role::Trap && g.wet(i)) && g.lands(k).is_some_and(|(i, _)| g.parts[i].bay != Bay::Press || g.parts[i].load);
-        let mut list: Vec<(f32, usize)> = (0..self.g.joints.len()).filter(|&k| self.g.joints[k].alive).map(|k| ((self.g.jpos(k) - e).len() + 40.0 * *self.skip.get(&k).unwrap_or(&0) as f32 + if ember(&self.g, k) { 500.0 } else if leg(&self.g, k) { 60.0 } else if pump(&self.g, k) || holds(&self.g, k) { 900.0 } else { 0.0 }, k)).collect();
+        // a dead leg waits while its slot points at anything still fixed, longest where the thing is worth most
+        let leg = |g: &Game, k: usize| [g.joints[k].a, g.joints[k].b].iter().any(|&i| g.parts[i].role == Role::Trap && g.wet(i));
+        let leg = |g: &Game, k: usize| if !leg(g, k) { 0.0 } else { g.lands(k).map_or(0.0, |(i, _)| if g.loose(i) { 20.0 } else if g.parts[i].bay != Bay::Press || g.parts[i].load { 200.0 } else { 100.0 }) };
+        let mut list: Vec<(f32, usize)> = (0..self.g.joints.len()).filter(|&k| self.g.joints[k].alive).map(|k| ((self.g.jpos(k) - e).len() + 40.0 * *self.skip.get(&k).unwrap_or(&0) as f32 + if ember(&self.g, k) { 500.0 } else if leg(&self.g, k) > 0.0 { leg(&self.g, k) } else if pump(&self.g, k) || holds(&self.g, k) { 900.0 } else { 0.0 }, k)).collect();
         list.sort_by(|a, b| a.0.total_cmp(&b.0));
         for (_, k) in list.into_iter().take(6) {
             // cool it again right before letting it go
@@ -214,7 +219,7 @@ impl Bot {
             let Some(to) = to else { *self.skip.entry(k).or_default() += 1; continue };
             if !here && !self.go(to) { *self.skip.entry(k).or_default() += 1; continue; }
             self.look_at(to, |g| g.jpos(k));
-            for _ in 0..90 { if !self.g.joints[k].alive || self.over() { break; } let t = self.g.jpos(k); self.hold(to); self.turn(t); self.g.key(7, true); self.step(); self.g.key(7, false); }
+            for _ in 0..90 { if !self.g.joints[k].alive || self.over() { break; } let t = self.g.jpos(k); self.hold(to); self.turn(t); if !self.acid_ahead() { self.g.key(7, true); } self.step(); self.g.key(7, false); }
             if !self.g.joints[k].alive { return true; }
             *self.skip.entry(k).or_default() += 1;
         }

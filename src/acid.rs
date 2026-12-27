@@ -65,7 +65,8 @@ impl Game {
         })
     }
     /// Where a joint's slot is, and the way it faces.
-    pub fn slot(&self, k: usize) -> (V3, V3) { let d = self.jrot(k).rot(Y); (self.jpos(k) + d * 0.2, d) }
+    /// Read off the part, not the body: once the joint is cut, its part may be in a new body.
+    pub fn slot(&self, k: usize) -> (V3, V3) { let o = self.joints[k].on[0]; let d = self.pose(o.0).1.mul(o.2).rot(Y); (self.world(o.0, o.1) + d * 0.2, d) }
     /// How close a point is to the path of any acid that could come out of a slot, or that already hangs loose.
     pub fn acid_near(&self, p: V3) -> f32 {
         let mut m = 99.0f32;
