@@ -132,7 +132,7 @@ pub fn build(mut b: Builder) -> Ship {
     let wall = |x: f32, z: f32| arm[side(x)][seg(z)][if x < 0.0 { 1 } else { 5 }].unwrap();
     for x in [-1.0f32, 1.0] {
         let (s, ys) = (side(x), if x < 0.0 { 1usize } else { 3 });
-        let root = b.bx("Arm root", Style::Pylon, Bay::Press, Mat::Steel, dark, v(x * 4.7, 0.0, 3.58), v(1.42, 1.82, 0.2));
+        let root = b.bx("Arm root", Style::Pylon, Bay::Workshop, Mat::Steel, dark, v(x * 4.7, 0.0, 3.58), v(1.42, 1.82, 0.2));
         for y in [-1.0f32, 1.0] {
             b.join(root, frames[s][4], v(x * 6.6, y * 0.7, 3.35));
             b.join(root, yoke(if x < 0.0 { 0 } else { 4 }, 1), v(x * 6.6, y * 1.2, 3.8));
@@ -184,7 +184,7 @@ pub fn build(mut b: Builder) -> Ship {
     for (t, k, x, dz) in [(0usize, 2usize, -1.2f32, 1.0f32), (1, 3, 1.2, 1.0), (0, 4, 1.2, 1.0)] {
         let y = [1.0f32, -1.0][t];
         let g = b.bx("Plate gauge", Style::Meter, Bay::Vault, Mat::Paint, pale, v(x, y * 3.3, zc[k] + dz * 0.4), v(0.26, 0.24, 0.22));
-        b.parts[g].value *= 4.0;
+        b.parts[g].value *= 7.0;
         b.join(g, arch[t][k], v(x, y * 3.9, zc[k] + dz * 0.2));
     }
 
@@ -305,13 +305,12 @@ pub fn build(mut b: Builder) -> Ship {
         b.join(r2, arch[0][2], v(2.45, 2.5, -4.9));
         let d = -Y;
         legs.push(dead_leg(&mut b, c1, q(1.0, 0.4), v(1.0, 0.7, 3.7), d, pale, 400.0));
-        legs.push(dead_leg(&mut b, c1, q(-1.2, 0.4), v(-1.2, 4.3, 4.8), d, pale, 1010.0));
-        legs.push(dead_leg(&mut b, c2, q(-1.2, -2.6), v(-1.2, 3.3, -5.0), d, pale, 290.0));
-        legs.push(dead_leg(&mut b, c3, q(-1.6, -5.6), v(-4.0, deep(-4.1) + 0.12, -4.1), d, pale, 505.0));
-        legs.push(dead_leg(&mut b, c4, q(-1.6, -8.6), v(-5.0, deep(-7.4) + 0.5, -7.4), d, pale, 650.0));
-        legs.push(dead_leg(&mut b, r3, v(2.45, 2.3, 1.4), v(-1.5, 2.74, 4.7), d, pale, 360.0));
-        legs.push(dead_leg(&mut b, r4, v(2.9, -2.1, 3.28), v(4.5, -2.75, 5.1), -Z, pale, 790.0));
-        legs.push(dead_leg(&mut b, i1, v(4.1, 0.85, -2.2), v(5.3, -0.05, -4.35), v(0.6, 0.8, 0.0), pale, 575.0));
+        legs.push(dead_leg(&mut b, c1, q(-1.2, 0.4), v(-1.2, 4.3, 4.8), d, pale, 920.0));
+        legs.push(dead_leg(&mut b, c2, q(-1.2, -2.6), v(-1.2, 3.3, -5.0), d, pale, 240.0));
+        legs.push(dead_leg(&mut b, c3, q(-1.6, -5.6), v(-4.0, deep(-4.1) + 0.12, -4.1), d, pale, 460.0));
+        legs.push(dead_leg(&mut b, r3, v(2.45, 2.3, 1.4), v(-1.5, 2.74, 4.7), d, pale, 340.0));
+        legs.push(dead_leg(&mut b, r4, v(2.9, -2.1, 3.28), v(4.4, -1.35, 3.6), -Z, pale, 740.0));
+        legs.push(dead_leg(&mut b, i1, v(4.1, 0.85, -2.2), v(5.3, -0.05, -4.35), v(0.6, 0.8, 0.0), pale, 520.0));
     }
     // ---- bottom run ----
     {
@@ -354,12 +353,16 @@ pub fn build(mut b: Builder) -> Ship {
         flange(&mut b, r3, r2, v(2.45, -2.3, -1.11), Z, -X);
         flange(&mut b, r3, used, v(1.87, -3.57, 5.08), v(0.0, -0.4, 0.92), -Y);
         b.join(r2, arch[1][2], v(2.45, -2.5, -4.9));
-        legs.push(dead_leg(&mut b, c1, q(-1.0, 0.4), v(-0.8, -0.8, 3.7), up, pale, 720.0));
-        legs.push(dead_leg(&mut b, c1, q(1.0, 0.4), v(0.6, -4.3, 5.0), up, pale, 1080.0));
-        legs.push(dead_leg(&mut b, c2, q(-0.4, -2.6), v(-0.4, -2.15, 4.0), up, pale, 865.0));
-        legs.push(dead_leg(&mut b, c3, q(1.2, -5.6), v(1.2, -3.3, -7.9), up, pale, 470.0));
-        legs.push(dead_leg(&mut b, s1, v(-2.9, -2.1, 3.28), v(-4.5, -2.75, 5.1), -Z, pale, 935.0));
-        legs.push(dead_leg(&mut b, o1, v(-4.3, 0.1, -4.0), v(-5.3, -0.1, -1.75), Y, pale, 685.0));
+        legs.push(dead_leg(&mut b, c1, q(-1.0, 0.4), v(-0.8, -0.8, 3.7), up, pale, 660.0));
+        legs.push(dead_leg(&mut b, c1, q(1.0, 0.4), v(0.6, -4.3, 5.0), up, pale, 1000.0));
+        legs.push(dead_leg(&mut b, c3, q(1.2, -5.6), v(1.2, -3.3, -7.9), up, pale, 290.0));
+        legs.push(dead_leg(&mut b, s1, v(-2.9, -2.1, 3.28), v(-4.4, -1.35, 3.6), -Z, pale, 830.0));
+        legs.push(dead_leg(&mut b, o1, v(-4.3, 0.1, -4.0), v(-5.3, -0.1, -1.75), Y, pale, 590.0));
+    }
+    // each drum has a blind drain stub on its back, and it looks straight at an engine
+    for (d, s, secs) in [(full, 1.0f32, 1080.0f32), (used, -1.0, 1160.0)] {
+        let out = v(0.0, s * 0.66, 0.75).norm();
+        legs.push(dead_leg(&mut b, d, v(s * 4.2, s * 4.5, 6.0) + out * 1.13, v(s * 4.7, s * 0.5, 10.8), out, pale, secs));
     }
     // the slop drum has to breathe while a run is blown into it
     let vent = b.run("Vent pipe", Role::Plain, &[v(-1.5, -3.55, 7.0), v(-1.5, -2.9, 8.5), v(-1.5, -0.6, 8.5)], 0.1, grey);
@@ -394,11 +397,9 @@ pub fn build(mut b: Builder) -> Ship {
         b.join(th, outer(x, -12.0), v(x * 6.4, 0.2, -11.4));
         for z in [1.1f32, -3.0] {
             let r = b.bx("Radiator", Style::Radiator, Bay::Workshop, Mat::Dark, pale, v(x * 6.52, 0.0, z), v(0.05, 0.82, 1.45));
-            for d in [-1.0f32, 1.0] {
-                let so = b.bx("Radiator stay", Style::Pylon, Bay::Press, Mat::Steel, dark, v(x * 6.335, d * 0.4, z), v(0.12, 0.09, 0.3));
-                b.join(so, outer(x, z), v(x * 6.35, d * 0.8, z));
-                b.join(r, so, v(x * 6.45, d * 0.8, z + 0.1));
-            }
+            let so = b.bx("Radiator stay", Style::Pylon, Bay::Press, Mat::Steel, dark, v(x * 6.335, 0.0, z), v(0.12, 0.3, 0.3));
+            b.join(so, outer(x, z), v(x * 6.35, 0.6, z));
+            b.join(r, so, v(x * 6.45, 0.6, z + 0.1));
         }
     }
 
@@ -435,7 +436,7 @@ pub fn build(mut b: Builder) -> Ship {
     put(&mut b, i, 0, v(-3.2, dy + 0.3, 6.5));
     // ---- cab ----
     let i = b.bx("Spray console", Style::Console, Bay::Vault, Mat::Dark, dark, v(0.0, dy + 0.5, 4.85), v(1.35, 0.48, 0.32));
-    b.parts[i].value *= 1.6;
+    b.parts[i].value *= 2.4;
     put(&mut b, i, 1, v(0.0, dy + 0.2, 5.5));
     for x in [-0.75f32, 0.75] {
         let i = b.bx("Seat", Style::Seat, Bay::Workshop, Mat::Dark, sour, v(x, dy + 0.46, 5.85), v(0.32, 0.45, 0.32));
@@ -444,6 +445,7 @@ pub fn build(mut b: Builder) -> Ship {
     let i = b.bx("Crew bunk", Style::Bunk, Bay::Workshop, Mat::Dark, hull, v(-1.25, dy + 0.4, 7.05), v(0.95, 0.38, 0.36));
     put(&mut b, i, 1, v(-1.1, dy + 0.2, 6.4));
     let i = b.bx("Sample case", Style::Locker, Bay::Vault, Mat::Paint, pale, v(1.4, dy + 0.75, 7.1), v(0.6, 0.73, 0.3));
+    b.parts[i].value *= 2.0;
     put(&mut b, i, 1, v(1.2, dy + 0.2, 6.5));
     // ---- store ----
     for x in [3.1f32, 4.05] {
@@ -467,7 +469,7 @@ pub fn build(mut b: Builder) -> Ship {
     for x in [-1.0f32, 1.0] {
         let z = if x < 0.0 { -1.65f32 } else { -4.35 };
         let i = b.bx("Dosing meter", Style::Meter, Bay::Vault, Mat::Paint, pale, v(x * 5.3, -0.52, z), v(0.24, 0.6, 0.22));
-        b.parts[i].value *= 3.0;
+        b.parts[i].value *= 5.0;
         on_deck(&mut b, i, x * 5.3, z, -x * 0.7);
         for z in [0.1f32, 1.9] {
             let i = if x < 0.0 { b.bx("Scale hopper", Style::Crate, Bay::Workshop, Mat::Rust, c(0x6b3a22), v(x * 5.1, -0.5, z), v(0.5, 0.62, 0.62)) } else { b.rod("Rinse tank", Style::Tank, Bay::Workshop, Mat::Paint, blue, v(x * 5.1, -1.12, z), v(x * 5.1, 0.5, z), 0.5, 0.5) };

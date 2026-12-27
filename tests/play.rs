@@ -10,15 +10,15 @@ type Cell = (i32, i32, i32);
 fn cell(p: V3) -> Cell { ((p.x / CELL).round() as i32, (p.y / CELL).round() as i32, (p.z / CELL).round() as i32) }
 fn spot(c: Cell) -> V3 { v(c.0 as f32 * CELL, c.1 as f32 * CELL, c.2 as f32 * CELL) }
 
-struct Bot { g: Game, secs: f32, skip: HashMap<usize, u32>, rng: Rng, why: Vec<String>, care: Care }
+struct Bot { g: Game, secs: f32, skip: HashMap<usize, u32>, rng: Rng, why: Vec<String>, care: Care, legs: Vec<u32> }
 /// How the player treats acid: by the book, blowing the pipes but opening dead legs without looking, cutting everything wet,
 /// sending wet pipes off whole, leaving every dead leg until the end, or never opening one.
 #[derive(Clone, Copy, PartialEq, Debug)]
 enum Care { Book, NoLook, Wet, Whole, Last, Never }
 impl Bot {
-    fn new(s: usize) -> Bot { let mut g = Game::new(); g.save.ext.open = ((1u32 << N) - 1) as u8; g.save.up = [s.min(4) as u8; 6]; g.start(s); Bot { g, secs: 0.0, skip: HashMap::new(), rng: Rng(std::env::var("SEED").ok().and_then(|s| s.parse().ok()).unwrap_or(99)), why: vec![], care: Care::Book } }
+    fn new(s: usize) -> Bot { let mut g = Game::new(); g.save.ext.open = ((1u32 << N) - 1) as u8; g.save.up = [s.min(4) as u8; 6]; g.start(s); Bot { g, secs: 0.0, skip: HashMap::new(), rng: Rng(std::env::var("SEED").ok().and_then(|s| s.parse().ok()).unwrap_or(99)), why: vec![], care: Care::Book, legs: vec![] } }
     fn over(&self) -> bool { self.g.phase != Phase::Play }
-    fn step(&mut self) { self.g.step(); self.secs += DT; self.g.ev.clear(); for (m, k) in std::mem::take(&mut self.g.msgs) { if k == 2 { self.why.push(format!("{:.0}s {m}", self.secs)); } } }
+    fn step(&mut self) { self.g.step(); self.secs += DT; self.g.ev.clear(); if self.g.which == 5 { for _ in self.legs.len()..14usize.saturating_sub(self.g.dead_legs()) { self.legs.push(self.secs as u32); } } for (m, k) in std::mem::take(&mut self.g.msgs) { if k == 2 { self.why.push(format!("{:.0}s {m}", self.secs)); } } }
     fn tap(&mut self, k: u32) { self.g.key(k, true); self.step(); self.g.key(k, false); }
     fn stop(&mut self) { for k in 0..9 { self.g.key(k, false); } }
     /// Turn no faster than a brisk hand on a mouse. True once on target.
@@ -212,7 +212,7 @@ impl Bot {
         let leg = |g: &Game, k: usize| [g.joints[k].a, g.joints[k].b].iter().any(|&i| g.parts[i].role == Role::Trap && g.wet(i)) && g.lands_all(k).into_iter().any(|i| g.spoils(i) || g.parts[i].load);
         // what the spouts point at goes first, soonest seal first
         let faced: Vec<(usize, f32)> = if self.g.which >= 5 { (0..self.g.joints.len()).filter(|&k| self.g.joints[k].alive).filter_map(|k| self.g.seal(k).map(|t| (k, t))).flat_map(|(k, t)| self.g.lands_all(k).into_iter().map(move |i| (i, t))).filter(|x| self.g.spoils(x.0) || self.g.parts[x.0].load).collect() } else { vec![] };
-        let now = |i: usize| faced.iter().filter(|x| x.0 == i).map(|x| -(140.0 - x.1 * 0.13).max(30.0)).fold(0.0, f32::min);
+        let now = |i: usize| faced.iter().filter(|x| x.0 == i).map(|x| if self.g.which == 6 { -(140.0 - x.1 * 0.13).max(30.0) } else if x.1 < 300.0 { x.1 * 0.3 - 140.0 } else { 0.0 }).fold(0.0, f32::min);
         let any = |g: &Game, k: usize| g.seal(k).is_some();
         let order = |g: &Game, k: usize| match self.care {
             _ if g.which < 5 => 0.0,
@@ -267,7 +267,7 @@ fn finish(s: usize) {
     let left: Vec<_> = g.parts.iter().filter(|p| p.alive).map(|p| p.name).collect();
     println!("{}: {}% in {:.0} s of play, {} shots, suit {:.0}, lost {:.0}, {:?}, left {left:?}\n  {:?} {}", SHIPS[s].name, g.pct(), b.secs, g.shot.n, g.suit, g.lost, g.phase, b.why, g.towed);
     let (sc, slips) = (g.score(), g.slips.iter().map(|x| (x.name, x.count)).collect::<Vec<_>>());
-    println!("  score {sc:?} = {}, clock {:.0} s of a {:.0} s target, mishaps {slips:?}", sc.iter().sum::<u32>(), g.clock, SHIPS[s].par);
+    println!("  score {sc:?} = {}, clock {:.0} s of a {:.0} s target, mishaps {slips:?}, dead legs emptied at {:?}", sc.iter().sum::<u32>(), g.clock, SHIPS[s].par, b.legs);
     assert!(g.pct() >= 95, "{} reached {}%", SHIPS[s].name, g.pct());
     assert!(sc[0] >= 475 && sc[1] >= 200 && g.save.ext.score[s] as u32 >= OPENS.get(s).copied().unwrap_or(0), "a good, quick shift scores well: {sc:?}");
 }
@@ -287,7 +287,7 @@ fn careless(care: Care) -> u32 {
     println!("{care:?}: {}% in {:.0} s, suit {:.0}, {:?} {sc:?} = {}, mishaps {:?}", b.g.pct(), b.secs, b.g.suit, b.g.phase, sc.iter().sum::<u32>(), b.g.slips.iter().map(|x| (x.name, x.count)).collect::<Vec<_>>());
     sc.iter().sum()
 }
-// careful shifts score 731 to 939 over eight seeds; every one of these scored 613 to 704 over three
+// careful shifts score 801 to 968 over eight seeds; every one of these scored 639 to 737 over three
 #[test] fn opening_dead_legs_without_looking_costs() { let s = careless(Care::NoLook); assert!(s < 760, "{s}"); }
 #[test] fn leaving_the_dead_legs_until_last_costs() { let s = careless(Care::Last); assert!(s < 760, "{s}"); }
 #[test] fn never_opening_a_dead_leg_costs() { let s = careless(Care::Never); assert!(s < 760, "{s}"); }

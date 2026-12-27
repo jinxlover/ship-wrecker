@@ -172,6 +172,8 @@ Branch `claude/fervent-gauss-sy493v`. Merged at `ed03b6d`, `8504c11` (acid spoil
 
 With `abb3e24` every dead leg here has a spout and a seal with its own time, 5:00 to 18:00, set in the list in `ladle.rs`. A leg over a fuel line lets go by itself, so fuel left in the lines past the sixth minute can burn. Their Iron Laundry finishes again at this commit.
 
+Merged again at `24dc44d`, their review 4, before Review 6 here: a shot dead leg now empties through its spout. Eight shifts after it: 95 to 100%, 618 to 901 s, 779 to 971 points, so par is 1235.
+
 Measured then: by the book 870 to 958 over eight shifts, all at 98 to 100%, 650 to 1143 s, so par is 1300. Means of four: by the book 930, legs never opened 695, legs last 689, no looking 670, cut wet 644, sent off wet 621.
 
 ## Review log
