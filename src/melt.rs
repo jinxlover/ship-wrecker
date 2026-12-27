@@ -53,7 +53,7 @@ impl Melt {
 }
 /// Metal running out of a hole. The hole is in the part's own frame.
 #[derive(Clone, Copy, Debug)]
-pub struct Stream { pub melt: usize, pub at: V3, pub dir: V3, pub left: f32, pub flood: bool, pub t: f32, pub len: f32, hurt: bool }
+pub struct Stream { pub melt: usize, pub at: V3, pub dir: V3, pub left: f32, pub flood: bool, pub t: f32, pub len: f32, pub id: u32, hurt: bool }
 /// Where metal leaving a hole would land.
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum Lands { Mould(usize), Filling(usize), Spent(usize), Part(usize), Player, Space }
@@ -119,7 +119,10 @@ impl Game {
         let spare = self.melts[k].amount - self.streams.iter().filter(|s| s.melt == k).map(|s| s.left).sum::<f32>();
         if spare < 0.5 { return true; }
         let (at, dir) = (self.local(i, p), self.pose(i).1.inv(n));
-        self.streams.push(Stream { melt: k, at, dir, left: spare.min(TAP), flood: false, t: 0.0, len: 0.0, hurt: false });
+        self.streams.push(Stream { melt: k, at, dir, left: spare.min(TAP), flood: false, t: 0.0, len: 0.0, id: (self.time / DT) as u32, hurt: false });
+        // the hole stays: open while it runs, a plug of dark copper after
+        self.parts[i].holes.push([at, dir]);
+        self.dirty.push(i);
         self.emit("pierce", p, 1.0);
         true
     }
@@ -131,7 +134,7 @@ impl Game {
             if self.streams.iter().any(|s| s.melt == m && s.flood) { continue; }
             let out = self.jrot(k).rot(Y);
             self.streams.retain(|s| s.melt != m);
-            let s = Stream { melt: m, at: self.local(i, at), dir: self.pose(i).1.inv(out), left: self.melts[m].liquid(), flood: true, t: 0.0, len: 0.0, hurt: false };
+            let s = Stream { melt: m, at: self.local(i, at), dir: self.pose(i).1.inv(out), left: self.melts[m].liquid(), flood: true, t: 0.0, len: 0.0, id: (self.time / DT) as u32, hurt: false };
             self.streams.push(s);
             self.emit("pierce", at, 2.0);
             // it bursts out all round the seam, not only straight ahead
@@ -216,7 +219,9 @@ impl Game {
             let l = self.parts[i].value * 0.15 * units / TAP;
             self.parts[i].value -= l; self.lost += l;
             self.parts[i].glow = 1.0;
-            if self.time % 0.4 < DT { self.emit("spatter", at, 1.0); }
+            // an uneven patter, and no two streams in step
+            let n = (s.t * 8.0) as u32;
+            if n != ((s.t - DT) * 8.0) as u32 && n.wrapping_add(s.id).wrapping_mul(0x9E37_79B1) >> 16 & 7 < 3 { self.emit("spatter", at, 1.0); }
         }
     }
     pub fn metal(&mut self) {

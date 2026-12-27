@@ -219,5 +219,28 @@ Held up: the value adds up to the mark in every odd case tried, nothing got stuc
 
 Found while fixing: the hot top's winding had a 2 cm slot facing both side moulds, so the aim line could promise a pour nobody could shoot. Covered, and a test now looks for it.
 
+### Review 5, pictures and sound
+The reviewer photographed the ship beside the other five and measured the sounds. Nobody listened to them.
+
+| Fault found | What was done |
+|---|---|
+| A flood looked like lightning, and a spill like the ship's own laser that stopped in mid-air | Fixed. The metal is now a solid body, not a beam. It necks, breaks into lumps, cools to orange and thins out before its end, and beads fly on past it. A cut seam lets go in a fan |
+| No hole where you cut | Fixed. Scorched shell, a lip of spilt copper, and a dark plug that stays |
+| Four or five status lines | Fixed. A vessel is listed only while it is setting or while you aim at it, two at most. Two lines in normal play |
+| Frozen looked the same as empty | Fixed. Drained is black, frozen is plain copper, nearly empty glows low. Aiming says "Set solid. Safe to cut" or "Empty. Safe to cut" |
+| The set pig looked like a cupboard door | Fixed. It dishes as it shrinks, with rings round the pipe, and shows bright copper under dark oxide |
+| Clamps popped onto the mould when metal landed | Fixed. They are there from the start with their lamps out |
+| Heat shield painted green over a furnace | Fixed. Fire brick. Not done: darkest above the furnace |
+| Ship's name and plant labels blocked | Fixed. The name runs over both side plates, clear of clamps and valve. Radiators moved to the outer edges. "HIGH VOLTAGE" was too long for its plate and is now "BREAKERS" |
+| Menu cut the engine off, and no molten metal could be seen | Half fixed. The whole ship is in the picture, but the furnace is small in it. Pouring metal in the menu would show something the ship is not doing |
+| Slag pan was a slab | Fixed. A pan on edge with rims, ribs and black slag |
+| Spatter ticked every 0.4 s | Fixed. Uneven, and no two streams in step. Still the same for the same shift |
+| Spatter had no bright part | Fixed in the script. In vacuum the game still muffles it, as it does every sound out there |
+| No sound where the metal lands | Fixed. The pour loop also plays, lower, at the far end |
+| Pour loops swapped holes | Fixed. Each is named by its own stream |
+| "Set" was mostly ring | Ticks raised |
+
+The hot top pouring into the ceiling moulds, which the reviewer could not reach, was photographed afterwards and works. Not photographed: a casting bleeding from an early cut.
+
 ## Status
-Built, after review 4. Next: review 5, pictures and sound.
+Built, after review 5. Next: review 6, damage to the rest of the game.

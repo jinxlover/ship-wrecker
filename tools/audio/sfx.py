@@ -596,8 +596,8 @@ def spatter(r, v):
     f, a = plate(r, .5, .4, .008, 50)
     x = np.zeros(n)
     for q in np.sort(r.exponential(.12, 22)): x += pulse(n, .0011, min(.6, q + .002), r.uniform(.15, 1) * np.exp(-q * 4))
-    y = unit(resonate(x, f, a, damp(f, .09, 1800))) + .6 * unit(bp(noise(n, r), 1400, 7000) * decay(n, .13, .003))
-    return sat(unit(y + .35 * unit(glug(n, r, 30, .6) * decay(n, .3))), 1.4)
+    y = unit(resonate(x, f, a, damp(f, .05, 2600))) + 1.1 * unit(bp(noise(n, r), 1800, 9000) * decay(n, .16, .003)) + 1.2 * unit(crackle(n, r, 260, t=.0006) * decay(n, .3, .004))
+    return sat(unit(y + .3 * unit(glug(n, r, 30, .6) * decay(n, .3))), 1.4)
 def sizzle(r, v):
     """Metal on the suit: a slap, then cloth and resin frying, close to the ear."""
     n = N(1.6)
@@ -616,7 +616,7 @@ def set_(r, v):
     f, a = plate(r, .7, .6, .05, 40, 6000)
     x = np.zeros(n)
     for q in np.cumsum(r.exponential(.11, 9)): x += pulse(n, .0004, min(1.5, q), r.uniform(.15, .5))
-    y = .7 * unit(resonate(x, r.uniform(1400, 5200, 10), 1, r.uniform(.03, .16, 10)))
+    y = 1.2 * unit(resonate(x, r.uniform(1100, 4200, 10), 1, r.uniform(.03, .16, 10)))
     y += unit(resonate(pulse(n, .0018, .35) + pulse(n, .001, .47, .3), f, a, damp(f, 1.1, 900)))
     return sat(unit(y + .5 * unit(resonate(pulse(n, .008, .35), [66, 104], [1, .5], [.3, .2]))), 1.3)
 

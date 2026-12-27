@@ -70,6 +70,8 @@ pub struct Part {
     /// The part this one was cut from, or itself.
     pub src: usize,
     pub param: [f32; 4],
+    /// Tap holes: where, and which way they face.
+    pub holes: Vec<[V3; 2]>,
 }
 impl Part {
     /// Distance and outward direction from a point in body space.
@@ -189,7 +191,7 @@ impl Builder {
         self.parts.push(Part {
             name, label: "", bay, role: Role::Plain, style, mat, tint, prims, pos, rot, half, radius, value: worth, mass: (vol * dens).max(8.0),
             rooms: [NOROOM; 2], anchor: false, alive: true, body: 0, glow: 0.0, heat: 0.0, hot: [0.0; 6], slant: [0.0; 4], burnt: [false; 6],
-            on: false, content: 0.0, load: false, slide: ZERO, open: 0.0, tex: ZERO, src: n, param: [0.0; 4],
+            on: false, content: 0.0, load: false, slide: ZERO, open: 0.0, tex: ZERO, src: n, param: [0.0; 4], holes: vec![],
         });
         n
     }

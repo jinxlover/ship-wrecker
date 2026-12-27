@@ -73,7 +73,7 @@ pub fn build(mut b: Builder) -> Ship {
     let pk = b.loft(&ps, &o, &[p0, p1, p2], &[plant, plant], |s, i| match i {
         7 => skin("Roof plate", slate),
         3 => skin("Belly plate", ink),
-        1 | 5 => Some(Skin { label: if s == 0 { "UB-6" } else { "HIGH VOLTAGE" }, ..skin("Side plate", if s == 0 { iron } else { oxide }).unwrap() }),
+        1 | 5 => Some(Skin { label: if s == 0 { "UB-6" } else { "  BREAKERS  " }, ..skin("Side plate", if s == 0 { iron } else { oxide }).unwrap() }),
         _ => skin("Shoulder plate", iron),
     });
     let pd = b.door("Plant room door", p2, d_out, 1.0, 1.0, [plant, NOROOM], ochre);
@@ -111,9 +111,9 @@ pub fn build(mut b: Builder) -> Ship {
             b.join(t, s, v(x * 0.4, y + 0.4, -2.8));
         }
         for z in [-1.35f32, 1.35] {
-            let r = b.bx("Radiator", Style::Radiator, Bay::Press, Mat::Dark, ink, v(x * 4.1, -6.95, z), v(1.55, 1.6, 0.06));
+            let r = b.bx("Radiator", Style::Radiator, Bay::Press, Mat::Dark, ink, v(x * 4.1, -6.95, z * 1.6), v(1.55, 1.6, 0.06));
             let side = pk[(z > 0.0) as usize][if x > 0.0 { 1 } else { 5 }].unwrap();
-            for y in [-6.0f32, -7.9] { b.join(r, side, v(x * 2.7, y, z + z.signum() * 0.7)); }
+            for y in [-6.0f32, -7.9] { b.join(r, side, v(x * 2.7, y, z * 1.6 - z.signum() * 0.4)); }
         }
     }
 
@@ -410,8 +410,8 @@ pub fn build(mut b: Builder) -> Ship {
     let hk = b.loft(&hs, &o, &[h0, h1, h2], &[house, house], |s, i| match (s, i) {
         (_, 7) => skin("Roof plate", slate),
         (_, 3) => skin("Belly plate", ink),
-        (0, 1) | (1, 5) => Some(Skin { label: "UNRUNG BELL", ..skin("Side plate", bone).unwrap() }),
-        (0, 5) | (1, 1) => skin("Side plate", oxide),
+        // the name runs over both plates of a side, clear of the clamps between them
+        (_, 1 | 5) => Some(Skin { label: if (s == 0) == (i == 5) { "  UNRUNG  " } else { "BELL" }, ..skin("Side plate", if (s == 0) == (i == 1) { bone } else { oxide }).unwrap() }),
         _ => skin("Shoulder plate", bone),
     });
     for (n, z) in [(0usize, -1.0f32), (1, 1.0)] { for (m, x) in [(0usize, -1.0f32), (1, 1.0)] { b.join(shield[m], hk[n][3].unwrap(), v(x * 2.6, 6.9, z * 1.3)); } }
@@ -470,7 +470,7 @@ pub fn build(mut b: Builder) -> Ship {
     }
 
     // ---- vents ----
-    for (p, s, room) in [(v(2.5, 8.6, -1.4), hk[0][1].unwrap(), house), (v(1.0, 9.62, -3.6), _ck[0][7].unwrap(), cab)] {
+    for (p, s, room) in [(v(2.5, 7.65, -1.5), hk[0][1].unwrap(), house), (v(1.0, 9.62, -3.6), _ck[0][7].unwrap(), cab)] {
         let up = room == cab;
         let d = if up { Y } else { X };
         let p = if up { v(0.6, 0.0, -3.4) + Y * { let q = b.parts[s].pos; q.y + 0.08 } } else { p };

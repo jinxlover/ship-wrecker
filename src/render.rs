@@ -39,12 +39,14 @@ impl Frame {
             for (s, o) in j.on.iter().enumerate() {
                 let p = &g.parts[o.0];
                 let f = feeding(p.body);
-                let seen = (p.alive || f.is_some()) && (j.alive || !(g.unborn(j.a) || g.unborn(j.b)));
+                // a mould shows its clamps before there is a casting for them to hold
+                let seen = p.alive || f.is_some();
+                let wait = g.unborn(j.a) || g.unborn(j.b);
                 let (pp, pq) = g.pose(o.0);
                 let (w, q) = (pp + pq.rot(o.1), pq.mul(o.2));
                 put([[q.x, q.y, q.z, q.w], [w.x, w.y, w.z, seen as i32 as f32], [0.0, 0.0, 0.0, (i as f32 * 3.7 + s as f32) % 10.0], [j.half.x, j.half.y, j.half.z, f.unwrap_or(-1.0)],
-                    [j.hot, 0.0, 0.0, 0.0], [0.0, 0.0, p.glow, 0.0], [0.0, j.alive as i32 as f32, on as i32 as f32, if g.scan { p.bay as i32 as f32 } else { -1.0 }],
-                    [-1.0, -1.0, if j.alive { j.heat.min(1.0) } else { 1.0 }, j.alive as i32 as f32], [0.0; 4], [0.0, j.kind as i32 as f32, j.line as i32 as f32, 0.0], [0.0; 4], [0.0; 4], [0.0; 4], [0.0; 4]]);
+                    [j.hot, 0.0, 0.0, 0.0], [0.0, 0.0, p.glow, 0.0], [0.0, (j.alive && !wait) as i32 as f32, on as i32 as f32, if g.scan { p.bay as i32 as f32 } else { -1.0 }],
+                    [-1.0, -1.0, if j.alive || wait { j.heat.min(1.0) } else { 1.0 }, (j.alive || wait) as i32 as f32], [0.0; 4], [0.0, j.kind as i32 as f32, j.line as i32 as f32, 0.0], [0.0; 4], [0.0; 4], [0.0; 4], [0.0; 4]]);
             }
         }
         let aimed = if play && g.aim.t < 30.0 { g.aim.part } else { None };
@@ -61,7 +63,9 @@ impl Frame {
                 Role::Wire | Role::Source => g.powered(i) as i32 as f32,
                 Role::Ember => 0.25 + g.core * 1.6,
                 Role::Coolant => (g.coolant > 0.0) as i32 as f32,
-                Role::Vessel | Role::Casting => g.melt_in(i).map_or(0.0, |k| 1.0 - g.melts[k].set),
+                // a drained vessel is black inside, a frozen one is plain copper, and one nearly empty glows low
+                Role::Vessel => g.melt_in(i).map_or(-1.0, |k| (1.0 - g.melts[k].set) * (0.4 + 0.6 * g.melts[k].amount / g.melts[k].cap)),
+                Role::Casting => g.melt_in(i).map_or(0.0, |k| 1.0 - g.melts[k].set),
                 Role::Purge => (g.purge > 0.0) as i32 as f32,
                 _ => 0.0,
             };

@@ -80,7 +80,7 @@ pub fn apply_save(g: &mut Game, s: &str) {
         a.cam = if g.phase == Phase::Menu {
             let t = g.time * 0.05 + 0.85;
             // a ship on its engines is as tall as others are long
-            let d = 7.0 + (g.bays[2].pos.z - 23.0).max(if g.upright { g.bodies[0].radius * 1.35 } else { 0.0 }) * 1.5;
+            let d = 7.0 + (g.bays[2].pos.z - 23.0).max(if g.upright { g.bodies[0].radius * 1.5 } else { 0.0 }) * 1.5;
             let e = math::v(t.sin() * d, d * (0.2 + 0.06 * (g.time * 0.07).sin()), t.cos() * d);
             let f = (math::v(0.0, 0.8, 0.0) - e).norm();
             [e.x, e.y, e.z, f.x, f.y, f.z, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
@@ -126,6 +126,8 @@ fn part(g: &Game, i: usize, s: &mut String) {
         for c in q.clips() { let _ = write!(s, ",{:.5},{:.5},{:.4}", c[0], c[1], c[2]); }
         s.push(']');
     }
+    s.push_str("],\"holes\":[");
+    for (k, h) in p.holes.iter().enumerate() { let _ = write!(s, "{}[{:.3},{:.3},{:.3},{:.3},{:.3},{:.3}]", if k > 0 { "," } else { "" }, h[0].x, h[0].y, h[0].z, h[1].x, h[1].y, h[1].z); }
     s.push_str("]}");
 }
 
@@ -183,7 +185,7 @@ fn state(g: &mut Game, s: &mut String) {
             }
             Hit::Part(i) if g.aim.t < 40.0 => {
                 let wet = g.liquid(i) > 0.3;
-                let tap = if wet && g.parts[i].role == ships::Role::Vessel { let (t, ok) = g.outlook(i, g.aim.p, g.aim.n); format!(",\"tap\":{t:?},\"tapOk\":{ok}") } else { format!(",\"soft\":{wet}") };
+                let tap = if wet && g.parts[i].role == ships::Role::Vessel { let (t, ok) = g.outlook(i, g.aim.p, g.aim.n); format!(",\"tap\":{t:?},\"tapOk\":{ok}") } else if g.parts[i].role == ships::Role::Vessel { format!(",\"dry\":{:?}", if g.melt_in(i).is_some() { "Set solid. Safe to cut" } else { "Empty. Safe to cut" }) } else { format!(",\"soft\":{wet}") };
                 let p = &g.parts[i];
                 let loose = g.loose(i);
                 let mixed = loose && g.parts.iter().any(|q| q.alive && q.body == p.body && q.bay != p.bay);
@@ -213,7 +215,7 @@ fn state(g: &mut Game, s: &mut String) {
     }
     // streams: where from, which way, how long, how wide; hot: anything that glows with liquid metal; vats: what the display warns about
     s.push_str(",\"pours\":[");
-    for (i, x) in g.streams.iter().enumerate() { let (o, d) = g.jet(x); let _ = write!(s, "{}[{:.2},{:.2},{:.2},{:.3},{:.3},{:.3},{:.2},{}]", if i > 0 { "," } else { "" }, o.x, o.y, o.z, d.x, d.y, d.z, x.len, x.flood as i32); }
+    for (i, x) in g.streams.iter().enumerate() { let (o, d) = g.jet(x); let _ = write!(s, "{}[{:.2},{:.2},{:.2},{:.3},{:.3},{:.3},{:.2},{},{}]", if i > 0 { "," } else { "" }, o.x, o.y, o.z, d.x, d.y, d.z, x.len, x.flood as i32, x.id); }
     s.push_str("],\"hot\":[");
     let mut n = 0;
     for m in &g.melts { let i = m.body(); if m.amount > 0.5 && m.set < 1.0 && g.parts[i].alive { let p = g.world(i, g.parts[i].prims[0].pos); let _ = write!(s, "{}[{:.2},{:.2},{:.2},{:.2},{}]", if n > 0 { "," } else { "" }, p.x, p.y, p.z, (1.0 - m.set) * (0.4 + 0.6 * m.amount / m.cap), (m.kind == melt::Hold::Vessel) as i32); n += 1; } }
