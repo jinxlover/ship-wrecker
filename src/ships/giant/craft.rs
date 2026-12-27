@@ -100,7 +100,7 @@ pub fn lighter(tint: V3) -> Ship {
 }
 
 /// The tile of the hall's floor under a point.
-fn tile(t: &Kit, p: V3) -> usize { *t.tiles.iter().filter(|x| x.0.0 == 5).min_by(|a, b| t.b.parts[*a.1].sdf(p).0.total_cmp(&t.b.parts[*b.1].sdf(p).0)).unwrap().1 }
+fn tile(t: &Kit, p: V3) -> usize { *t.tiles.iter().filter(|x| x.0.0 == 5).min_by(|a, b| t.b.parts[*a.1].sdf(p).0.total_cmp(&t.b.parts[*b.1].sdf(p).0).then(a.1.cmp(b.1))).unwrap().1 }
 fn near(t: &Kit, of: (usize, usize), p: V3) -> usize { (of.0..of.1).min_by(|&a, &b| t.b.parts[a].sdf(p).0.total_cmp(&t.b.parts[b].sdf(p).0)).unwrap() }
 
 /// Everything in the hall but the five cradles. The two empty ones keep clear floor on all sides, so that they are what one sees missing.
