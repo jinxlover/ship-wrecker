@@ -63,6 +63,7 @@ fn valve(b: &mut Builder, on: usize, at: V3, out: V3, room: u8, hint: V3) {
 pub fn build(mut b: Builder) -> Ship {
     let (slate, dark, pale, chalk, ink, mint, steel, ochre, blue) = (c(0x5b636b), c(0x3b4248), c(0x7f878b), c(0xb9bcb6), c(0x24272b), c(0x8fa596), c(0x8c949c), c(0xa8842f), c(0x40566b));
     let six = vec![(0.62f32, 1.0f32), (1.0, 0.55), (1.0, -1.0), (-1.0, -1.0), (-1.0, 0.55), (-0.62, 1.0)];
+    let buff = c(0xa79f86);
     let square = vec![(1.0f32, 1.0f32), (1.0, -1.0), (-1.0, -1.0), (-1.0, 1.0)];
     let named = |name, tint, label| Some(Skin { label, ..skin(name, tint).unwrap() });
 
@@ -109,7 +110,7 @@ pub fn build(mut b: Builder) -> Ship {
     let nsk = b.loft(&[Station(-7.0, HULL, HULL, -1.5), Station(-4.0, HULL, HULL, -1.5)], &square, &[gw, fw], &[neck], |_, i| skin(["Neck side", "Neck floor", "Neck side", "Neck roof"][i], if i == 1 { ink } else { dark }));
     let bs: Vec<Station> = [-4.0, -0.5, 3.0, 6.5].iter().map(|&z| Station(z, HULL, TALL, 0.0)).collect();
     let w1 = b.bulkhead("Landing wall", bs[1], &square, 0.15, 0.14, mint, Some(high(-0.5)));
-    let w2 = b.bulkhead("Landing wall", bs[2], &square, 0.15, 0.14, mint, Some(low(-0.5)));
+    let w2 = b.bulkhead("Landing wall", bs[2], &square, 0.15, 0.14, buff, Some(low(-0.5)));
     b.parts[w1].rooms = [bay[0], bay[1]];
     b.parts[w2].rooms = [bay[1], bay[2]];
     let gal = b.loft(&bs, &square, &[fw, w1, w2, pw], &bay, |s, i| match (s, i) {
@@ -126,7 +127,7 @@ pub fn build(mut b: Builder) -> Ship {
         let (z, (_, _, yc)) = (BAYS[k / 2], tier(k));
         let (a, e) = (z + if k < 2 { 0.08 } else { 0.01 }, z + BAY - if k > 3 { 0.08 } else { 0.01 });
         let m = (a + e) * 0.5;
-        let w = b.bulkhead("Cell front", if k == 4 { Station(0.0, (e - a) * 0.5, 2.95, 0.0) } else { Station(0.0, (e - a) * 0.5, 1.47, yc.signum() * 1.48) }, &square, 0.0, 0.14, mint, Some((z + 1.0 - m, DW, yc - DH, yc + DH)));
+        let w = b.bulkhead(if k == 4 { "Store front" } else { "Cell front" }, if k == 4 { Station(0.0, (e - a) * 0.5, 2.95, 0.0) } else { Station(0.0, (e - a) * 0.5, 1.47, yc.signum() * 1.48) }, &square, 0.0, 0.14, [mint, mint, buff, buff, pale][k], Some((z + 1.0 - m, DW, yc - DH, yc + DH)));
         b.parts[w].pos = v(1.53, if k == 4 { 0.0 } else { yc.signum() * 1.48 }, m);
         b.parts[w].rot = turn;
         b.parts[w].rooms = [bay[k / 2], cell[k]];
@@ -195,12 +196,12 @@ pub fn build(mut b: Builder) -> Ship {
         let zm = (z0 + z1) * 0.5;
         let mut plate = |name, label, tint, p: [V3; 4], out| { let i = b.panel(named(name, tint, label).unwrap(), p, out, 0.14, 0.004); b.parts[i].label = label; b.parts[i].rooms = [cell[k], NOROOM]; b.parts[i].param = [k as f32, 9.0, 0.0, 0.0]; i };
         let body = [slate, dark, chalk, dark, ochre][k];
-        let roof = plate("Cell roof", "", if up || k == 4 { pale } else { dark }, [v(x0, y1, z0), v(END, y1, z0), v(END, y1, z1), v(x0, y1, z1)], Y);
-        let floor = plate("Cell floor", "", ink, [v(x0, y0, z0), v(END, y0, z0), v(END, y0, z1), v(x0, y0, z1)], -Y);
+        let roof = plate(if k == 4 { "Store roof" } else { "Cell roof" }, "", if up || k == 4 { pale } else { dark }, [v(x0, y1, z0), v(END, y1, z0), v(END, y1, z1), v(x0, y1, z1)], Y);
+        let floor = plate(if k == 4 { "Store floor" } else { "Cell floor" }, "", ink, [v(x0, y0, z0), v(END, y0, z0), v(END, y0, z1), v(x0, y0, z1)], -Y);
         let (lo, hi) = (y0 + 0.14, y1 - 0.14);
-        let end = plate("Cell end", berths[k], body, [v(END, lo, z0), v(END, hi, z0), v(END, hi, z1), v(END, lo, z1)], X);
-        let fore = plate("Cell side", "", slate, [v(x0, lo, z0), v(x0, hi, z0), v(END - 0.14, hi, z0), v(END - 0.14, lo, z0)], -Z);
-        let aft = plate("Cell side", "", slate, [v(x0, lo, z1), v(x0, hi, z1), v(END - 0.14, hi, z1), v(END - 0.14, lo, z1)], Z);
+        let end = plate(if k == 4 { "Store end" } else { "Cell end" }, berths[k], body, [v(END, lo, z0), v(END, hi, z0), v(END, hi, z1), v(END, lo, z1)], X);
+        let fore = plate(if k == 4 { "Store side" } else { "Cell side" }, "", slate, [v(x0, lo, z0), v(x0, hi, z0), v(END - 0.14, hi, z0), v(END - 0.14, lo, z0)], -Z);
+        let aft = plate(if k == 4 { "Store side" } else { "Cell side" }, "", slate, [v(x0, lo, z1), v(x0, hi, z1), v(END - 0.14, hi, z1), v(END - 0.14, lo, z1)], Z);
         for (p, y, s) in [(roof, y1, 1.0f32), (floor, y0, -1.0)] {
             // the faces between the two tiers are reached from the side
             let o = if (s > 0.0) == up || k == 4 { 0.4 } else { 0.05 } * s;
@@ -226,11 +227,16 @@ pub fn build(mut b: Builder) -> Ship {
         let i = b.bx("Cell bunk", Style::Bunk, Bay::Press, Mat::Dark, dark, v(4.03, y, z0 + 1.0), v(0.42, 0.26, 0.82));
         b.join(i, boxes[k][2], v(4.1, y + 0.6 - 0.2 * k as f32, z0 + 1.0));
     }
-    // one locker of belongings in three different rooms
-    for (k, y, t) in [(0usize, tier(0).0 + 0.99, ochre), (1, tier(1).0 + 0.99, blue), (4, 1.2, ochre)] {
-        let z = span(k).0 + 2.24;
-        let l = b.bx("Property locker", Style::Locker, Bay::Vault, Mat::Paint, t, v(4.05, y, z), v(0.38, 0.85, 0.36));
-        if k == 4 { b.join(l, boxes[4][4], v(3.4, y + 0.4, z + 0.4)); } else { b.join(l, boxes[k][1], v(3.4, y - 0.55, z)); }
+    for k in [0usize, 1] {
+        let ((y0, _, _), (_, z1)) = (tier(k), span(k));
+        let i = b.bx("Cell toilet", Style::Console, Bay::Workshop, Mat::Steel, steel, v(4.0, y0 + 0.66, z1 - 0.48), v(0.3, 0.52, 0.32));
+        b.join(i, boxes[k][1], v(3.5, y0 + 0.3, z1 - 0.5));
+    }
+    // belongings, in the store
+    for (x, t) in [(4.0f32, ochre), (3.15, blue), (2.3, ochre)] {
+        let z = span(4).0 + 2.24;
+        let l = b.bx("Property locker", Style::Locker, Bay::Vault, Mat::Paint, t, v(x, 1.2, z), v(0.38, 0.85, 0.36));
+        b.join(l, boxes[4][4], v(x, 2.25, z + 0.35));
     }
     let (y3, z3) = (tier(2).0 + 0.14, span(2).0);
     let couch = b.bx("Sick couch", Style::Bunk, Bay::Workshop, Mat::Steel, chalk, v(4.0, y3 + 0.4, z3 + 1.35), v(0.42, 0.4, 0.95));
@@ -288,16 +294,17 @@ pub fn build(mut b: Builder) -> Ship {
         }
         last = w;
     }
+    // the second supply sits in the plant room, but its breaker is on the landing side, out in the open
     let deck2 = b.bx("Deck plate", Style::Deck, Bay::Press, Mat::Steel, dark, v(1.5, -1.55, 7.94), v(1.5, 0.05, 1.36));
     for x in [0.6, 2.4] { b.join(deck2, pw, v(x, -1.0, 7.0)); b.join(deck2, stern, v(x, -1.0, 8.9)); }
-    let (b2, q2) = (bank(&mut b, v(2.4, -0.92, 7.2), 0.62), brk(&mut b, v(2.4, -0.87, 8.02)));
-    b.join(b2, deck2, v(1.4, -1.2, 7.2));
-    b.join(q2, deck2, v(1.4, -1.2, 8.02));
-    b.join_as(b2, q2, v(2.4, 0.2, 7.8), Kind::Plug, Line::Power);
-    let c4 = cable(&mut b, &[&[v(0.85, 2.86, 6.6), v(0.85, 2.86, 6.72), v(2.4, 2.86, 6.72), v(2.4, 0.1, 6.72), v(2.4, 0.1, 8.02), v(2.4, -0.2, 8.02)]]);
-    b.join_as(c4, last, v(0.85, 2.4, 6.5), Kind::Plug, Line::Power);
-    b.join_as(c4, q2, v(1.8, 0.0, 8.3), Kind::Plug, Line::Power);
-    b.join(c4, pw, v(1.9, 1.5, 7.2));
+    let (b2, q2) = (bank(&mut b, v(0.9, 1.0, 7.22), 0.62), brk(&mut b, v(0.9, 1.0, 6.2)));
+    for y in [0.2, 1.75] { b.join(b2, pw, v(1.1, y, 6.8)); }
+    b.join(q2, pw, v(1.15, 0.2, 6.25));
+    b.join_as(b2, q2, v(0.6, 0.2, 6.25), Kind::Plug, Line::Power);
+    let c4 = cable(&mut b, &[&[v(0.85, 2.7, 6.3), v(0.85, 1.55, 6.3)]]);
+    b.join_as(c4, last, v(0.55, 2.55, 6.2), Kind::Plug, Line::Power);
+    b.join_as(c4, q2, v(0.6, 1.8, 6.2), Kind::Plug, Line::Power);
+    b.join(c4, pw, v(1.15, 2.2, 6.25));
 
     // a steel screen in front of each way out of a landing: the one place the coils cannot reach
     for (n, z) in BAYS.into_iter().enumerate() {
@@ -323,7 +330,7 @@ pub fn build(mut b: Builder) -> Ship {
     valve(&mut b, w1, v(-0.75, 0.1, -0.57), -Z, bay[1], v(-0.8, 0.0, 0.1));
     valve(&mut b, w2, v(-0.75, 0.1, 2.93), -Z, bay[2], v(-0.8, 0.0, 0.1));
     valve(&mut b, pw, v(-0.75, 0.1, 6.43), -Z, plant, v(-0.8, 0.0, 0.1));
-    valve(&mut b, gsk[1][3].unwrap(), v(-2.6, -1.0, -8.0), -X, guard, v(-0.1, 0.6, 0.0));
+    valve(&mut b, bow, v(1.3, -1.9, -12.08), -Z, guard, v(0.0, -0.45, 0.0));
 
     // ---- guard post ----
     let y0 = -2.51;

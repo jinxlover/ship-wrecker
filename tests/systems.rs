@@ -475,3 +475,65 @@ fn latches(g: &Game) -> Vec<usize> { (0..g.joints.len()).filter(|&k| g.joints[k]
     g.detached(&[roof], 0);
     assert!((g.bodies[0].vel - v0).len() > 0.0, "the panel was not thrown");
 }
+/// Freeing an empty cell does not drain the landing behind the wall it hangs on. Cutting the landing's own wall does.
+#[test] fn a_clamp_leaks_only_the_room_it_holds_shut() {
+    let mut g = fresh(5, 0);
+    let is = |g: &Game, k: usize, n: &str| { let j = &g.joints[k]; g.parts[j.a].name == n || g.parts[j.b].name == n };
+    let cell = g.rooms.iter().position(|r| r.name == "cell 2").unwrap() as u8;
+    g.rooms[cell as usize].p = 0.0;
+    let cuts: Vec<usize> = (0..g.joints.len()).filter(|&k| g.joints[k].seal && is(&g, k, "Cell roof") && [g.joints[k].a, g.joints[k].b].iter().any(|&i| g.parts[i].rooms == [cell, NOROOM]) && is(&g, k, "Cell front")).collect();
+    assert_eq!(cuts.len(), 2);
+    for k in cuts { g.cut_joint(k); }
+    assert!(g.leaks.is_empty(), "an empty cell's clamp drained another room");
+    let k = (0..g.joints.len()).find(|&k| g.joints[k].seal && is(&g, k, "Block wall")).unwrap();
+    g.cut_joint(k);
+    assert!(g.leaks.len() == 1 && g.rooms[g.leaks[0].room as usize].name.starts_with("landing"));
+}
+/// Through a shut door the player can read the beat behind it: in the prompt and in its window. The second breaker is within reach of the coils.
+#[test] fn a_shut_door_tells_what_the_coils_behind_it_do() {
+    let mut g = fresh(5, 0);
+    let door = *roles(&g, Role::Door).iter().find(|&&i| g.parts[i].label == "LANDING 2").unwrap();
+    let coil = *roles(&g, Role::Coil).iter().find(|&&i| g.rooms[g.room_at(g.ppos(i)).unwrap()].name == "landing 2").unwrap();
+    let mut said = vec![];
+    for _ in 0..320 {
+        g.time += DT;
+        let at = g.ppos(door);
+        g.eye = at - Z * 1.2; g.aim.t = 1.2; g.aim.part = Some(door);
+        let (_, t) = g.usable().unwrap();
+        let want = if g.beat(coil) > 3.6 { "firing" } else if g.beat(coil) > 2.4 { "charging" } else { "quiet" };
+        assert!(t.ends_with(&format!("coils {want}")), "{t} at {}", g.beat(coil));
+        if !said.contains(&want) { said.push(want); }
+        let p = g.panes().into_iter().filter(|p| (p.0 - at).len() < 1.0 && p.1.z < -0.9).collect::<Vec<_>>();
+        assert!(p.len() == 1 && g.beat(p[0].2) == g.beat(coil));
+    }
+    assert_eq!(said.len(), 3);
+    // the far breaker cannot be pulled from cover
+    let far = *roles(&g, Role::Breaker).iter().max_by(|&&a, &&b| g.ppos(a).z.total_cmp(&g.ppos(b).z)).unwrap();
+    assert_eq!(g.rooms[g.room_at(g.ppos(far)).unwrap()].name, "landing 3");
+    let last = *roles(&g, Role::Coil).iter().max_by(|&&a, &&b| g.ppos(a).z.total_cmp(&g.ppos(b).z)).unwrap();
+    let (at, c, h) = (g.ppos(far), g.ppos(last), g.parts[far].half);
+    let (mut cover, mut seen) = (0, 0);
+    for i in 0..23 * 53 * 28 {
+        g.eye = v(-1.1 + (i % 23) as f32 * 0.1, -2.6 + (i / 23 % 53) as f32 * 0.1, 3.35 + (i / 1219) as f32 * 0.1);
+        if !g.walled(c) && (g.eye - c).len() < 3.36 { continue; }
+        cover += 1;
+        if [(-0.9, -0.9), (0.0, 0.0), (0.9, 0.9), (0.9, -0.9), (-0.9, 0.9)].iter().any(|&(x, y)| { let p = at + v(x * h.x, y * h.y, -h.z); (p - g.eye).len() < 6.0 && !g.walled(p) }) {
+            seen += 1;
+            assert!(!(g.eye.x > 0.0 && g.eye.y > -0.6 && g.eye.z > 4.7), "the breaker shows from behind the screen, at {:?}", g.eye);
+        }
+    }
+    // a few far corners can see an edge of it
+    assert!(cover > 1000 && seen * 25 < cover, "the breaker shows from {seen} of {cover} safe spots");
+    // nor do the older ships' doors talk about coils
+    let g = fresh(3, 0);
+    assert!(g.panes().is_empty());
+}
+/// A lost suit names what hit it.
+#[test] fn the_slip_tells_coils_from_cables() {
+    let mut g = fresh(5, 0);
+    for r in &mut g.rooms { r.p = 0.0; }
+    for _ in 0..3000 { if g.phase != Phase::Play { break; } g.eye = v(0.3, -1.5, -3.0); g.vel = ZERO; g.step(); }
+    assert_eq!(g.phase, Phase::Done);
+    assert!(g.slips.iter().any(|s| s.name == "Struck by a coil") && !g.slips.iter().any(|s| s.name == "Flew into an arc"));
+    assert!(g.why.starts_with("The coils struck you"));
+}

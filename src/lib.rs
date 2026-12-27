@@ -176,6 +176,9 @@ fn state(g: &mut Game, s: &mut String) {
         // for each live coil: is steel in the way, where in the round it fires, and the room that holds its light
         let live: Vec<usize> = (0..g.parts.len()).filter(|&i| g.parts[i].alive && g.parts[i].role == ships::Role::Coil && g.powered(i)).collect();
         let _ = write!(s, ",\"walls\":{:?},\"tones\":{:?}", live.iter().map(|&i| g.walled(g.ppos(i)) as u8).collect::<Vec<_>>(), live.iter().map(|&i| g.parts[i].param[3]).collect::<Vec<_>>());
+        let _ = write!(s, ",\"panes\":[");
+        for (k, (p, n, c)) in g.panes().into_iter().enumerate() { let _ = write!(s, "{}[{:.2},{:.2},{:.2},{:.2},{:.2},{:.2},{}]", if k > 0 { "," } else { "" }, p.x, p.y, p.z, n.x, n.y, n.z, live.iter().position(|&i| i == c).unwrap_or(0)); }
+        s.push(']');
         list(s, "boxes", live.iter().flat_map(|&i| g.room_at(g.ppos(i)).map_or([math::v(-99.0, -99.0, -99.0), math::v(99.0, 99.0, 99.0)], |r| [g.rooms[r].lo, g.rooms[r].hi])));
         let _ = write!(s, ",\"beats\":{:?}", (0..g.parts.len()).filter(|&i| g.parts[i].alive && g.parts[i].role == ships::Role::Coil && g.powered(i)).map(|i| { let t = g.beat(i); if t > 3.6 { 2 } else { (t > 2.4) as u8 } }).collect::<Vec<_>>());
         if let Some(i) = (0..g.parts.len()).find(|&i| g.parts[i].alive && g.parts[i].role == ships::Role::Ember) { vec3(s, "ember", g.ppos(i)); }
@@ -192,13 +195,13 @@ fn state(g: &mut Game, s: &mut String) {
                                 let line = match j.line { ships::Line::None => 0, ships::Line::Fuel => if [j.a, j.b].iter().any(|&i| g.volatile(i)) { 2 } else { 1 }, ships::Line::Power => if g.powered(j.a) && g.powered(j.b) { 4 } else { 3 }, ships::Line::Coolant => 5 };
                 let coil = [j.a, j.b].iter().any(|&i| g.parts[i].role == ships::Role::Coil && g.charge(i) > 0.05);
                 let mut kpa = -1.0f32;
-                if j.seal { for i in [j.a, j.b] { let r = g.parts[i].rooms[0]; if r != ships::NOROOM { kpa = kpa.max(g.rooms[r as usize].p * systems::KPA); } } }
+                if j.seal { if let Some(r) = g.behind(j.a, j.b) { kpa = g.rooms[r as usize].p * systems::KPA; } }
                 let _ = write!(s, ",\"aim\":{{\"kind\":\"seam\",\"name\":{:?},\"far\":{},\"line\":{},\"kpa\":{:.0}}}", format!("{} / {}", g.parts[j.a].name, g.parts[j.b].name), g.aim.t > LASER_RANGE, if coil { 4 } else { line }, kpa);
             }
             Hit::Part(i) if g.aim.t < 40.0 => {
                 let p = &g.parts[i];
                 let loose = g.loose(i);
-                let mixed = loose && g.parts.iter().any(|q| q.alive && q.body == p.body && q.bay != p.bay);
+                let mixed = g.parts.iter().find(|q| loose && q.alive && q.body == p.body && q.bay != p.bay).map_or("null".into(), |q| format!("[{:?},{}]", q.name, q.bay as i32));
                 if g.volatile(i) { prog = p.heat; }
                 let mut kpa = -1.0f32;
                 if Game::seals(p) && !loose { for r in p.rooms { if r != ships::NOROOM { kpa = kpa.max(g.rooms[r as usize].p * systems::KPA); } } }
@@ -212,7 +215,7 @@ fn state(g: &mut Game, s: &mut String) {
         vec3(s, "aimN", g.aim.n);
         // anything on the blade's line that would bite back
         let risk = g.marked.iter().filter(|&&k| g.joints[k].alive).map(|&k| { let j = &g.joints[k]; let coil = g.charge(j.a).max(g.charge(j.b)) > 0.05; match j.line { ships::Line::Power if g.powered(j.a) && g.powered(j.b) => 2, _ if coil => 3, ships::Line::Fuel if g.volatile(j.a) || g.volatile(j.b) => 1, _ => 0 } }).max().unwrap_or(0);
-        let kpa = g.marked.iter().filter(|&&k| g.joints[k].alive && g.joints[k].seal).flat_map(|&k| [g.joints[k].a, g.joints[k].b]).filter_map(|i| g.rooms.get(g.parts[i].rooms[0] as usize)).map(|r| r.p * systems::KPA).fold(0.0f32, f32::max);
+        let kpa = g.marked.iter().filter(|&&k| g.joints[k].alive && g.joints[k].seal).filter_map(|&k| g.behind(g.joints[k].a, g.joints[k].b)).map(|r| g.rooms[r as usize].p * systems::KPA).fold(0.0f32, f32::max);
         let _ = write!(s, ",\"blade\":{{\"half\":{:.2},\"turned\":{},\"seams\":{},\"risk\":{risk},\"kpa\":{kpa:.0},\"load\":{:.2}}}", g.blade(), g.turned, g.marked.len(), 1.0 - g.reload / sim::RELOAD[sv.up[0] as usize]);
         let _ = write!(s, ",\"shot\":{}", g.shot.n);
         if g.shot.age < 0.1 { list(s, "line", g.shot.line.iter().copied()); }

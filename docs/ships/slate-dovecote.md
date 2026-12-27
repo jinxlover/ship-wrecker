@@ -3,7 +3,7 @@
 Ship index 5. A prison transport, long empty. Built for the yard as one more ship after Winter Assembly.
 
 ## In one paragraph
-Four cells, two high and two long, and one tall store stand against one side of a tall gallery, facing the Press. Shut doors split the gallery into three landings, each its own sealed room. The door circuit runs through all three and is **fed from both ends**: opening the first breaker changes nothing. The second is past five live coils. The landings fire one after another. Each door has a steel screen in front of it, the one place in the landing that the coils cannot reach. It says `STAND HERE` on that side and `COIL SIDE` on the other. The way in is: wait behind the screen, watch the next landing fire, open, go.
+Four cells, two high and two long, and one tall store stand against one side of a tall gallery, facing the Press. Shut doors split the gallery into three landings, each its own sealed room. The door circuit runs through all three and is **fed from both ends**: opening the first breaker changes nothing. The second is past five live coils, in the open on the last landing. The landings fire one after another. Each door has a steel screen in front of it, the surest cover from the coils (a few low corners are out of reach too). It says `STAND HERE` on that side and `COIL SIDE` on the other. The way in is: wait behind the screen. The window of the shut door flashes when the coils behind it fire, and its prompt says whether they are firing, charging or quiet. Open, go. On the last landing, leave cover to pull the breaker.
 
 ## Corporation: Ostrand Custody
 A contractor paid by the head. It shows only in how the ship is built:
@@ -12,16 +12,16 @@ A contractor paid by the head. It shows only in how the ship is built:
 - Nothing has a loose edge: bunks are bare welded steel, the cell light is in a cage, windows sit behind bars, doors slide.
 - No doorway lines up with the next one: low, low, high, low, high.
 - Cells are separate boxes. No two share a wall.
-- One valve on the outside, at the guard post. All others are inside.
+- One valve on the outside, beside the loading door. All others are inside.
 
 ## Menu text and pay
 | | |
 |---|---|
 | Kind | Prison transport |
 | Blurb | Four cells and a store, run by a contractor paid by the head. |
-| Warning | The door circuit is fed from both ends. Open both breakers, let the coils drain, and vent the rooms. |
+| Warning | Two breakers feed the door coils. Open both, let the coils drain, and vent rooms at the blue wheels. |
 | Worth | 10,500. Toughness 2.7 |
-| Work orders | Five door coils, 900. Three property lockers in three rooms, 600. Lose nothing, 900 |
+| Work orders | Five door coils, 900. Three property lockers, 600. Lose nothing, 900 |
 | Opens at | 700 on Winter Assembly |
 
 ## Shape
@@ -29,7 +29,7 @@ Bow at -z, sizes in metres. Everything is off-centre on purpose: the head and ga
 
 | Section | z | Size | Outside |
 |---|---|---|---|
-| Guard post | -12.0 to -7.0 | 5.2 wide, 4.6 tall, low | Blunt eight-sided head, low and to port. Barred windows, loading door in the bow |
+| Guard post | -12.0 to -7.0 | 5.2 wide, 4.6 tall, low | Blunt eight-sided head on the middle line, set low. Barred windows, loading door in the bow |
 | Neck | -7.0 to -4.0 | 3.2 wide, 3.2 tall | Bare square tube, four loaded braces |
 | Gallery | -4.0 to 6.5 | 3.2 wide, 6.2 tall | Tall blank starboard wall with ribs and block letters |
 | Cells | three bays of 3.5 | Each 3.0 deep, 2.8 long, 2.8 tall. Gaps 0.7 fore and aft, 0.4 between tiers | Four numbered boxes and a tall store 6.0 high, x -1.6 to -4.6 |
@@ -56,13 +56,13 @@ Bow at -z, sizes in metres. Everything is off-centre on purpose: the head and ga
 |---|---|---|---|
 | Guard post | 101 kPa | Grey-green steel, warm light | Desk and seat, crew bunk, battery bank, breaker `SUPPLY 1` |
 | Neck | 0 kPa | Bare steel, cold light | Head-count recorder. The first landing's valve |
-| Landings 1 to 3 | 101 kPa each | Pale green steel, cold light | Grating and two coils (the last landing: no grating, one coil), cable, cell valves, steel screen and the valve for the next room |
-| Cell 1, fore low | 101 kPa | Pale steel | Steel bunk, property locker (Vault) |
-| Cell 2, fore high | 101 kPa | Pale steel | Steel bunk, property locker (Vault) |
+| Landings 1 to 3 | 101 kPa each | Pale green steel, cold light | Grating and two coils (the last landing: no grating, one coil, and breaker 2), cable, cell valves, steel screen and the valve for the next room. Walls are green, buff and grey in turn |
+| Cell 1, fore low | 101 kPa | Pale steel | Steel bunk, steel toilet and basin |
+| Cell 2, fore high | 101 kPa | Pale steel | Steel bunk, steel toilet and basin |
 | Cell 3, middle low | 101 kPa | White | Sick couch and scanner, Workshop. Medicine case, Vault |
 | Cell 4, middle high | **0 kPa**, no valve | Padded | Holding chair |
-| Store, aft, both tiers | 101 kPa | Pale steel | Three ration crates and a property locker, Vault |
-| Plant room | 101 kPa | Dark insulation, red light | Standby bank, breaker `SUPPLY 2`, gyro, air scrubber, water tank |
+| Store, aft, both tiers | 101 kPa | Pale steel | Three ration crates and three property lockers, Vault |
+| Plant room | 101 kPa | Dark insulation, red light | Standby bank (its breaker is through the wall, on landing 3), gyro, air scrubber, water tank |
 
 ## Hazards, all existing ones
 **Power.** Battery and breaker at each end. One cable, five door coils, one over each cell door. A coil drives its door; the door still slides by hand with E. A live coil strikes within about 3.3 m for 1.4 s in every 5 s, after a 1.2 s warning. The three landings take turns, the far one first. Steel wall, skin or a shut door stops the strike. A grating does not. Drain is 14 s at upgrade level 0 and 5 s at level 4, after the **last** supply is off.
@@ -74,11 +74,12 @@ Bow at -z, sizes in metres. Everything is off-centre on purpose: the head and ga
 2. Opening a door on a full room pushes you back up to 1.7 m, out from behind the screen, and slows the crossing by half. A straight dash at level 0 through full rooms always costs 6 to 25 of the suit. Through vented rooms it costs 4 to 22. From level 2 a well timed dash can get through unhurt.
 3. The valve for the next room is behind the screen, so venting ahead is safe but slow.
 4. A cell opened into an empty landing fills it again. A cut then bursts the panel and costs safety above 25 kPa.
-5. With everything dead and every door open to space, the whole ship empties by itself. That is the reward for doing the electrics first.
+5. A clamp leaks only the room it holds shut. Freeing an empty cell leaves the landing behind it full.
+6. With everything dead and every door open to space, the whole ship empties by itself. That is the reward for doing the electrics first.
 
 ## Order of work
 1. Vent the guard post from outside, or take the rush at the loading door. Open breaker 1. The display says one supply is still on.
-2. Through the neck. For each landing: valve, wait for the beat, door, across to the next screen. Then the plant room. Open breaker 2.
+2. Through the neck. For each landing: valve, wait for the beat, door, across to the next screen. On the last one, come out from the screen in the quiet and open breaker 2.
 3. Wait for the drain. Open cell doors on the way back.
 4. Clear the cells and the store. Strip coils, doors, valves and cable (Workshop).
 5. Take the empty boxes whole: three clamps each, four for the store, then one tow straight across to the Press.
@@ -89,11 +90,11 @@ Bow at -z, sizes in metres. Everything is off-centre on purpose: the head and ga
 |---|---|---|---|
 | Length | 36.6 m | 24.0 m | 26.1 m |
 | Mass | 12.6 t | 19.1 t | 23.6 t |
-| Parts | 125 | 131 | 150 |
-| Seams | 224 | 207 | 251 |
-| Worth per minute of par | 457 | 692 | 565 |
+| Parts | 125 | 131 | 152 |
+| Seams | 224 | 207 | 254 |
+| Worth per minute of par | 457 | 692 | 483 |
 
-Length sits between the two. Parts, seams and mass are a little above both: eleven rooms need walls. Par is 1,185 s: the fastest of eight scripted shifts took 592 s.
+Length sits between the two. Parts, seams and mass are a little above both: eleven rooms need walls. Par is 1,305 s: the fastest of eight scripted shifts took 653 s.
 
 ## Names searched
 Web search, 27 December 2026. Not a legal check.
@@ -112,8 +113,8 @@ Chosen: ship **Slate Dovecote**, corporation **Ostrand Custody**.
 | `src/ships/mod.rs` | Module line, `PAR`, `SHIPS`, `JOBS`, `build` |
 | `src/sim.rs` | Sixth place in saves and scores, fifth entry in `OPENS`, limits read from `SHIPS` |
 | `src/lib.rs` | The menu camera starts on the cell side. The sixth ship has its own save key, `lw-six`. `lw-save` and `lw-ext` keep their form |
-| `src/systems.rs`, `src/render.rs` | A strike needs a clear line to the player. Coils may fire in turn (all others keep one beat). A room bursts once however many plates leave, each room counts, and the message names the full side of the wall. Breaker and "safe to cut" messages tell the truth |
-| `web/src` | Accent, lining, stencils, part lines, "breakers on" in the display. Models of the cells, bunk, screen and counter. Coil light stays in its own room. Coils that take turns have their own pitch and sound duller through steel. Menu rows a little closer together |
+| `src/systems.rs`, `src/render.rs` | A strike needs a clear line to the player. Coils may fire in turn (all others keep one beat). A room bursts once however many plates leave, each room counts, and the message names the full side of the wall. A clamp leaks the room its two parts share. A suit lost to coils says so, and the slip is "Struck by a coil". Breaker and "safe to cut" messages tell the truth |
+| `web/src` | Accent, lining, stencils, part lines, "breakers on" in the display. Models of the cells, bunk, screen and counter. Coil light stays in its own room. Coils that take turns have their own pitch and sound duller through steel. Bolts stop at the walls of the room. A shut door's window flashes with the coils behind it, on ships whose coils take turns. A loose piece names the part that still ties it to another bay. Menu rows a little closer together |
 | `tools/scenes.js` | `T.pos` read the turn of a part instead of its place |
 | `tests`, `tools`, `examples` | Loops run over every ship |
 | `README.md`, `docs/DESIGN.md`, `docs/PROGRESS.md` | A row or line for the sixth ship |
@@ -220,3 +221,29 @@ The reviewer also found the picture tool reading the wrong numbers for part posi
 Found clean: the five older ships' parts, seams, rooms, values, pars and orders are identical to before. Old saves load the same.
 
 Moving one thruster in Review 5 changed the scripted shifts, so par was set again from eight new ones: 592 to 999 s, all at 100%.
+
+### Review 7, cold look
+The reviewer played the opening by hand and died on the first landing after 65 seconds.
+
+| Fault | What was done |
+|---|---|
+| The lost shift blames an open breaker, not the coils | Fixed. "The coils struck you too often. Keep steel between you and them until they stop." |
+| The next landing's beat cannot be seen through its shut door | Fixed. The window flashes, and the prompt says "coils firing", "coils charging" or "coils quiet" |
+| Lightning is drawn through steel | Fixed. The light was held in its room in Review 5, the bolts were not. Now they are |
+| Freeing an empty cell drains the landing behind it | Fixed in the shared rule. The scripted shifts of the older ships take the same time to the second |
+| One landing three times, and too many valves | **Partly.** The last landing now has its own problem: the breaker is out in the open. Each landing has its own wall colour. The nine valves stay: every cell being its own sealed room is the brief. This is still the ship's weakest point |
+| Nothing says how to vent | Fixed. The outside valve is beside the loading door, facing the start. The menu names the blue wheels |
+| A freed cell does not say what still ties it | Fixed. It names the part and its bay |
+| The coils could be skipped through the plant room, two cuts | Fixed. Breaker 2 moved to landing 3. No spot behind the screen can see it. Opening the landing itself from outside still leads past a live coil |
+| Belongings locked in with the prisoner, no toilet, the store called a cell | Fixed. All lockers in the store. Steel toilet and basin in cells 1 and 2. Store plates have their own name |
+| The hole left by a cell looks like an indoor wall | Fixed. Red primer, rubber seal, bolt line |
+| "Open the breaker" when one is already open, lettering upside down, stray mark in the numbers | Fixed |
+| `MIND THE SILL` cut by clamps | Removed from cell doors. Still cut on some landing walls, as on older ships |
+| Notes wrong about the head and the cover, no pictures | Fixed |
+
+## Not tested
+- No person has played it. A scripted player finishes it on eight seeds, and a reviewer flew the opening by hand.
+- Nobody has listened to the sound.
+- Real frame rate, Firefox and Edge.
+
+Pictures: [`docs/shots/ships/slate-dovecote`](../shots/ships/slate-dovecote)
