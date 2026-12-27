@@ -34,7 +34,7 @@ void main(){float r=length(l);if(r>9.58)discard;vec3 v=irot(Q,normalize(w-eye));
  // the bay's own mark hangs a little way down, worn by the flow
  vec2 ps=p0+k*3.2;float sd=shape(ps*(1.-.02*sin(sp*.9))),wn=.55+.45*ns(vec3(ps*1.7,sp*.5));float fw=fwidth(sd)+.02;c=mix(c,c*.28,.8*smoothstep(fw+.55,.0,abs(sd)-.30));c+=hot*(smoothstep(.17+fw,.17,abs(sd))*.85+exp(-abs(sd)*3.2)*.10)*wn*live;
  // skin of the field: bright where it meets the steel, and where something has just gone through
- float fr=pow(1.-min(1.,abs(v.z)),3.);c+=col*(exp(-(9.58-r)*1.9)*1.1+fr*.5)*(.7+.6*ns(vec3(l*.9,sp*.8)))*live;c+=hot*rip*mix(3.4,.8,calm);c+=hot*hit.w*exp(-hit.z*5.)*exp(-dot(l-hit.xy,l-hit.xy)*.045)*mix(5.,.9,calm);
+ float fr=pow(1.-min(1.,abs(v.z)),3.);c+=col*(exp(-(9.58-r)*1.9)*1.1+fr*.5)*(.7+.6*ns(vec3(l*.9,sp*.8)))*live;vec3 fl=mix(col,vec3(1.,.9,.74),.22);c+=fl*rip*mix(3.2,.8,calm);c+=fl*hit.w*exp(-hit.z*6.)*exp(-dot(l-hit.xy,l-hit.xy)*.11)*mix(3.6,.7,calm);
  c+=(ign(gl_FragCoord.xy)-.5)*.012*c;o=vec4(max(c,0.),1.);}`;
 // dust and grit on their way in: each speck runs one spiral from the edge of the pull to the mouth, faster as it goes
 const dustV = HEAD + `uniform mat4 vp;uniform vec3 eye,col;uniform vec4 B,Q;uniform float time,act,pull,rs,seed;out vec4 c;out vec2 q;

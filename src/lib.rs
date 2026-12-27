@@ -264,6 +264,10 @@ pub fn state(g: &mut Game, s: &mut String) {
 #[no_mangle] pub extern "C" fn debug_view(x: f32, y: f32, z: f32, tx: f32, ty: f32, tz: f32) {
     with(|a| { let g = &mut a.g; g.eye = math::v(x, y, z); g.vel = math::ZERO; g.view = math::QI; let d = (math::v(tx, ty, tz) - g.eye).norm(); g.look(d.x.atan2(-d.z), -d.y.asin()); })
 }
+/// Put the body of the `k`th part named in the ship list somewhere, moving, as if thrown at bay `bay`.
+#[no_mangle] pub extern "C" fn debug_throw(k: usize, x: f32, y: f32, z: f32, vx: f32, vy: f32, vz: f32, bay: usize) {
+    with(|a| if let Some(b) = a.g.parts.get(k).map(|p| p.body) { let o = &mut a.g.bodies[b]; o.pos = math::v(x, y, z); o.vel = math::v(vx, vy, vz); o.sent = Some(bay); })
+}
 #[no_mangle] pub extern "C" fn debug_cut(k: usize) { with(|a| if k < a.g.joints.len() && a.g.joints[k].alive { a.g.cut_joint(k) }) }
 
 /// Static facts the menus need: ships and prices.
