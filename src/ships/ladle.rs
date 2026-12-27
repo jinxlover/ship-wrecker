@@ -327,18 +327,27 @@ pub fn build(mut b: Builder) -> Ship {
     let drain = b.run("Drain pipe", Role::Plain, &[v(1.4, 0.36, -5.6), v(1.4, 1.3, -5.6), v(1.4, 1.3, -4.4), v(1.4, 0.36, -4.4)], 0.12, pale);
     let waste = b.run("Drain pipe", Role::Plain, &[v(-1.4, 0.99, 1.5), v(-1.4, 1.5, 1.5), v(-1.4, 1.5, -1.8)], 0.12, pale);
     for (pipe, p, at, hang) in [
-        (p0, v(0.6, 2.75, -2.1), v(0.95, 2.95, -0.4), Y),
-        (p0, v(2.33, 2.35, -2.3), v(4.0, 0.72, 0.1), v(0.7, 0.7, 0.0)),
+        (p0, v(0.6, 2.75, -2.1), v(0.95, 3.1, -0.4), Y),
+        (p0, v(2.33, 2.35, -2.3), v(4.0, 0.5, 0.1), v(0.7, 0.7, 0.0)),
         (drums[0], v(3.53, -0.6, -5.5), v(4.1, -0.4, -9.5), X),
         (towers[1], v(1.36, 3.5, -3.09), v(0.95, 3.0, -0.4), v(1.0, 0.0, 1.0)),
         (towers[0], v(-1.53, 3.7, -4.9), v(-0.75, 4.6, 0.1), -X),
-        (q1, v(-2.62, 0.95, -1.7), v(-4.0, 0.72, 0.1), Y),
+        (q1, v(-2.62, 0.95, -1.7), v(-4.0, 0.9, 0.1), Y),
         (q2, v(-2.62, 0.95, 2.3), v(-3.2, 2.07, 1.42), -X),
         (drums[1], v(-3.53, -0.6, 5.6), v(-1.2, -0.1, 9.6), -X),
         (q3, v(-2.62, 0.95, 3.7), v(-2.05, 2.55, 3.0), -X),
         (drain, v(1.4, 1.3, -5.0), v(-0.7, 0.4, -6.4), -X),
         (waste, v(-1.4, 1.5, -0.9), v(1.35, 0.0, -1.0), Y),
     ] { dead_leg(&mut b, pipe, p, at, hang.norm(), pale); }
+
+    // ---- pump room bilge: the dearest vessel on the ship, under the deck, with two full legs beside its clamps ----
+    let bed = b.rod("Catalyst bed", Style::Tank, Bay::Vault, Mat::Steel, cream, v(-0.1, -1.2, -1.75), v(-0.1, -1.2, 1.95), 0.4, 0.4);
+    b.label(bed, "CATALYST");
+    for z in [-0.9f32, 1.1] { b.join(bed, k1, v(0.8, -1.55, z)); }
+    let wash_line = b.run("Drain pipe", Role::Plain, &[v(0.95, -2.02, -2.08), v(0.95, -2.02, 2.28)], 0.12, pale);
+    b.join(wash_line, w3, v(1.3, -1.8, -1.95));
+    b.join(wash_line, w4, v(1.3, -1.8, 2.15));
+    for z in [-1.55f32, 1.78] { dead_leg(&mut b, wash_line, v(0.95, -2.02, z), v(-0.1, -1.2, z), Y, pale); }
 
     // ---- soda drums, within reach of the pipes ----
     for (x, y, z, k) in [(1.0f32, 0.3f32, -5.6f32, sk[0][1]), (-1.0, 0.1, -5.6, sk[0][5]), (1.0, -0.6, 1.8, sk[1][1]), (-1.0, -0.6, 1.8, sk[1][5])] {
@@ -424,6 +433,11 @@ pub fn build(mut b: Builder) -> Ship {
         b.join(pod, mk[0][if x > 0.0 { 1 } else { 5 }], v(x * 4.8, -0.9, -11.4));
     }
 
+    // reads the catch on its way in; the leg on the acid drum points at it
+    let (a, m) = (v(-0.447, 0.0, 0.894), v(0.894, 0.0, 0.447));
+    let meter = b.part("Catch meter", Style::Meter, Bay::Vault, Mat::Paint, cream, vec![Prim::new(Form::Box, v(0.24, 0.32, 0.34))], v(3.3, -0.45, -8.6) + m * 0.27, Q::axes(m, a.cross(m), a));
+    for s in [-1.0f32, 1.0] { b.join(meter, mk[1][1], v(3.5, -0.45, -8.6) + a * s * 0.6); }
+
     // ---- wash room ----
     let sd = b.rod("Soda drum", Style::Soda, Bay::Vault, Mat::Paint, soda, v(1.5, fl + 0.02, -3.0), v(1.5, fl + 0.82, -3.0), 0.32, 0.32);
     b.role(sd, Role::Soda);
@@ -489,5 +503,6 @@ pub fn build(mut b: Builder) -> Ship {
     let (lo, hi) = (v(-5.4, -3.8, -13.2), v(5.4, 2.8, -6.6));
     b.lamp(rims[1][2], v(3.2, 1.2, -9.6), v(-0.6, -0.5, -0.5), warm * 1.6, lo, hi);
     b.lamp(rims[1][3], v(-3.2, 1.2, -9.6), v(0.6, -0.5, 0.4), warm * 1.6, lo, hi);
+    for (i, k) in [(bed, 6.0f32), (meter, 4.0)] { b.parts[i].value *= k; }
     b.finish(6, v(13.5, 5.5, -25.0))
 }

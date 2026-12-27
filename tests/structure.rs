@@ -71,7 +71,7 @@ fn every_seam_can_be_cut(s: usize) {
             } else if left.iter().any(|&q| leg(&g, q)) {
                 // the marks show what a shot will take: turn the blade, then move, until no dead leg is among them. No such view: leave it till the legs are open
                 let views: Vec<V3> = std::iter::once(e).chain((1..30).filter_map(|t| vantage(&g, at, Hit::Joint(k), 77 + (k + t * 1000) as u32))).collect();
-                let mut clean = |e: V3| { g.eye = e; g.vel = ZERO; aim_at(&mut g, at); (0..2).any(|_| { g.key(14, true); g.key(14, false); !g.marked.iter().any(|&q| g.joints[q].alive && leg(&g, q)) }) };
+                let mut clean = |e: V3| { g.eye = e; g.vel = ZERO; aim_at(&mut g, at); g.step(); aim_at(&mut g, at); (0..2).any(|_| { g.key(14, true); g.key(14, false); !g.marked.iter().any(|&q| g.joints[q].alive && leg(&g, q)) }) };
                 match views.into_iter().find(|&v| clean(v)) { Some(v) => e = v, None => { later.push(k); continue; } }
             }
             g.eye = e;
@@ -85,8 +85,7 @@ fn every_seam_can_be_cut(s: usize) {
         }
         // this player stands anywhere with a view, so a loaded beam may catch them; on a safe ship nothing else may
         let sprung: u32 = g.slips.iter().filter(|x| x.name == "Stood in front of a loaded beam").map(|x| x.count).sum();
-        // (Iron Laundry packs its pipes so tightly that its author lets this player lose parts to acid, but not be hurt)
-        assert!(g.slips.iter().all(|x| x.name == "Stood in front of a loaded beam" || s == 5 && x.name == "Let acid onto a good part") && 100.0 - g.suit <= sprung as f32 * 10.0 * g.armour() + 0.1, "{} hurt a careful player: {} {}", SHIPS[s].name, g.suit, g.why);
+        assert!(g.slips.iter().all(|x| x.name == "Stood in front of a loaded beam") && 100.0 - g.suit <= sprung as f32 * 10.0 * g.armour() + 0.1, "{} hurt a careful player: {} {}", SHIPS[s].name, g.suit, g.why);
         println!("{}: {} parts, {n} seams, {secs:.0}s of burning, {:.0} t", SHIPS[s].name, g.parts.len(), g.parts.iter().map(|p| p.mass).sum::<f32>() / 1000.0);
     }
 }

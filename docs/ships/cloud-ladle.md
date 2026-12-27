@@ -102,19 +102,24 @@ A blow takes 35 kPa of the 101 in the pump room. A spare flask on the roof fills
 
 **Dead legs** stay full after a blow. Where each slot points (`cargo run --release --example acid -- 6`):
 
-| Hangs on | First hit | Behind it | Lesson |
+| Hangs on | First hit | When that is gone | Lesson |
 |---|---|---|---|
-| Acid drum, starboard | Mouth cheek plate, 4 m off | Cheek beam | Cheap. Learn it here |
-| Roof pipe | Air flask | Compressor | Use the flask or take it off first |
-| Roof pipe, starboard end | **Fuel valve 2** | Fuel line | Acid opens fuel. Shut and purge first |
-| Wash tower 2 | Compressor | Fuel line | Take the compressor off first |
-| Wash tower 1 | Splitter | Space | The dearest tank on the ship |
-| Port flank, forward | **Fuel valve 1** | Space | As valve 2 |
+| Acid drum, starboard | Catch meter on the mouth | Mouth cheek plate | Small, dear and far off. Learn it here |
+| Roof pipe | Compressor | Space | Take the compressor off first |
+| Roof pipe, starboard end | **Fuel valve 2** | Fuel line, then fuel sphere | Acid opens fuel. Shut and purge first |
+| Wash tower 2 | Compressor | Fuel line | As above |
+| Wash tower 1 | Splitter | Space | Dear, and far enough off to miss |
+| Port flank, forward | **Fuel valve 1** | Fuel line, then space | As valve 2 |
 | Port flank, middle | **Fuel hoop** | Space | Take the hoop off first |
 | Slop drum, port | Skimmer engine | Engine bell | Take the engine off first |
 | Port flank, aft | Side plate | Plant window | Plate shields glass, until you take it |
 | Wash room pipe | Throat door | Cheek beam | Do not stand in the doorway |
 | Pump room pipe | Fuel pump | Side plate | Take the pump out first |
+| Two on the bilge pipe, under the pump room | **Catalyst bed** | Deck plate | The last job, see below |
+
+`no_slot_marker_lies` in `tests/ladle.rs` opens every leg with none, one and two of these taken away, and checks that only the marked part is spoiled.
+
+**The last job.** The catalyst bed is the dearest thing on the ship. It lies in the bilge under the pump room deck, out of reach from outside. Blow the acid, vent the room, clear the deck, then cut two clamps with a full dead leg beside each. Turn the blade so it misses them.
 
 Four legs hang on vessels worth real money, not on cheap pipe. Sending a vessel with a full leg on it is a mishap, so leaving the legs shut costs more than opening them well.
 
@@ -205,7 +210,7 @@ Kept as a risk: from the stern quarter in the menu it still shows round vessels 
 - Par was a placeholder. Now double the fastest of eight shifts.
 - Full pipes now point their slots at a chosen thing, not along an axis.
 
-Also changed: the seam test opened dead legs in list order onto parts still in place, and caught others with a wide shot. Its player now uses the marks, turns the blade, opens dead legs last and puts freed parts aside while the acid flies. It still allows no mishap at all. The lead lets their ship lose parts to acid in this test. That exception is for ship 6 of the list only.
+Also changed: the seam test opened dead legs in list order onto parts still in place, and caught others with a wide shot. Its player now uses the marks, turns the blade, opens dead legs last and puts freed parts aside while the acid flies. It still allows no mishap at all. The lead allowed their ship to lose parts to acid in this test. With the player fixed it does not need that, so neither ship is allowed any.
 
 Not changed, because the rule is the lead's:
 - The spare flask can be emptied into an open room, and still says the room is full.
@@ -214,3 +219,17 @@ Not changed, because the rule is the lead's:
 - A pipe that moves while it drips throws acid where the slot did not point.
 
 Not accepted in full: skipping the acid altogether still scores about 705, just over the 700 that opens a later ship. Safety is worth 200 and is all lost. More would need a change to the shared scoring.
+
+**Review 4 of 7, whole shift.** Nine faults. All parts could be reached with no upgrades, level 2 and level 4. Changed:
+- A dead leg said "clear" and then spoiled a fuel sphere, 531 marks. Re-aimed. A new test found three more that were a little off, also re-aimed.
+- No ending: every dear part was open to space from the start. Added the catalyst bed, sealed in and guarded by two dead legs.
+- Nothing at stake at the mouth. The leg that points there now faces a dear instrument.
+- Two of three orders came by themselves. "Deliver the wash towers" is now "Deliver the catalyst bed".
+- The dead leg table was wrong. Redone from what the rule says.
+- Par is 1080, double the fastest of eight shifts (541 to 952 s). All eight finish, 96 to 100%, scores 772 to 938, one with no mishap at all. By the book 886, legs left shut 836, no looking 690, sent off wet 620, cut wet 628.
+
+Rejected:
+- Purge port inside the pump room, so that fuel waits on the acid. A good idea, but a purge only runs through joined pipe and no pipe can pass through a hull plate. It would need a new rule.
+- Loaded steel in the mouth. It would be a third hazard; this ship has two.
+- Set par only after review 7. It is set now and checked again then.
+- Longer because it is last in the list. Length should come from the work, not the place in the list.

@@ -142,6 +142,8 @@ const T = {
   'Wash pump': 'Rubber lined. Lifts acid back to the top of a tower',
   'Fuel pump|Drive motor': 'Sends fuel to the engine. Turned by its own motor, sealed from the fuel',
   'Salt hopper': 'Acid and ammonia make salt. Farms buy it',
+  'Catalyst bed': 'Fuel gas goes in light and comes out heavy. Full of platinum',
+  'Catch meter': 'Reads what is in the gas before it reaches the towers',
   'Catalyst crate': 'Platinum on clay beads. Worth more than the pump beside it',
   'Plant desk': 'Runs the towers and the splitter. One for each side of the plant',
   'Tag locker': 'Spare tags, seals and the book that says what is in every pipe',

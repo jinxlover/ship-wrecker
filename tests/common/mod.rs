@@ -26,7 +26,7 @@ pub fn sdf(g: &Game, e: V3) -> f32 {
 /// A spot a person could float in with a clear line to the target.
 pub fn vantage(g: &Game, t: V3, want: Hit, seed: u32) -> Option<V3> {
     let mut r = Rng(seed);
-    (0..1200).find_map(|_| {
+    (0..5000).find_map(|_| {
         let d = r.dir();
         let e = t + d * r.r(1.0, 6.0);
         (g.cast(e, -d, 20.0, false).hit == want && sdf(g, e) > 0.5 && g.acid_near(e) > 0.9).then_some(e)
