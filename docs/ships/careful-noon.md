@@ -136,11 +136,37 @@ Searched 2026-12-27 with a web search engine. "Nothing came up" means only that.
 - "Vennimore" with: optics, mirrors, company, brand, surname, game, novel. Nothing of that name came up.
 - Ship names on the other branches, listed 2026-12-27, no word shared: Borrowed Iron, Borrowed Shade, Brass Tally, Slow Burdock, Carbolic Sunday, Cloud Ladle, Evening Ropewalk, Folded Parish, Grave Courtesy, Honest Shadow, Iron Laundry, Lean Almanac, Linen Hour, Ordinary Rain, Patient Hammer, Patient Harrow, Patient Lantern, Penny Cork, Plain Walnut, Quick Linnet, Slate Cricket, Slate Dovecote, Slow Abacus, Slow Avalanche, Slow Pasture, Slow Quarry, Sober Witness, Standing Lintel, Unrung Bell, and the five in the game.
 
+Checked again later the same day against all 31 remote `claude/` branches: the same names, still no word shared.
+
 ## Shared files touched
-(filled in as they are)
+New files: `src/mirrors.rs`, `src/ships/careful.rs`, `tests/mirrors.rs`, `tests/careful.rs`, `examples/hidden.rs`.
+
+| File | What changed | Mind when merging |
+|---|---|---|
+| `src/ships/mod.rs` | `Style` + Mirror, Lens, Cover, Case, Ingot. `Role` + Mirror, Lens, Cover, Drive. `Part.hinge`, `hinges` on Ship and Builder, sixth entry in `SHIPS`, `PAR`, `JOBS` and `build` | every other new ship appends here too; the enum order must match `web/src/models.js` |
+| `src/sim.rs` | save arrays sized by `SHIPS.len()`, `OPENS` + 700, `fan` follows bounces, `cast` lets no seam show through polish, `fire` waits for an unread warning, plate cuts take the plane of the blade where it lands | all of it does nothing on a ship without glass |
+| `src/systems.rs` | covers slide like doors, hinges turn, prompts for covers and petals, breaker prompt uses the part's own name | |
+| `src/lib.rs` | text buffer 256 to 1024 bytes; bounce data for the display; each ship after the fifth adds three numbers at the end of the second save string (orders, score, best) | other branches may have picked another layout for the same thing. Keep one |
+| `web/src/geo.js`, `shaders.js` | material 25, mirror; `clean`, a scale on wear | the number 25 may be taken elsewhere |
+| `web/src/models.js`, `parts.js` | drawings, lining and lines for this ship's parts | |
+| `web/src/fx.js`, `ui.js`, `audio.js`, `main.js` | dashed line and crosses, bounce words, `glass` and `ring` sounds, sixth accent colour, no fixed count of ships | |
+| `tests/`, `tools/`, `examples/` | loops run over all ships instead of five; scripted player opens covers, reads bounce words, leaves live seams for the breaker | |
 
 ## Using mirrors on another ship
-(filled in with the code)
+All in `src/mirrors.rs`; nothing else is needed.
+```rust
+let m = b.part("Sun mirror", Style::Mirror, Bay::Vault, Mat::Glass, pale, vec![Prim::new(Form::Box, half)], pos, rot);
+b.polish(m, 0.0, 0.0);              // +y face of its first piece is polished. Flat, or radii along z and x in metres
+b.role(lens, Role::Lens);           // bare glass: no bounce, but it cracks if cut
+let h = b.hinge("shell", pin, axis, 40.0, 3.0, None, Some(motor)); // held open by power; None for one moved by hand
+b.carry(h, &[rib, mirror]);         // what turns with it
+b.hinges[h].foul = Some((mast, 0.5)); // what it runs into half way round, cracking its glass
+b.parts[c].role = Role::Cover; b.parts[c].slide = v(1.5, 0.0, 0.0); // a sliding cover; or carry it on a hinge
+```
+- Keep clips flush and at least 0.3 m in from the edge of the glass, or they can be shot from the side without meeting the polish.
+- Angle the first mirror a player meets so that it cannot send a shot straight back.
+- Add the part names to `web/src/parts.js`. The preview, words, red crosses, waiting trigger and mishaps come by themselves.
+- Curved polish is drawn flat: the curve is in how it bounces and reflects, not in the shape.
 
 ## Review log
 ### 1 of 7, paper: idea
