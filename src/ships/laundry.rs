@@ -155,7 +155,7 @@ pub fn build(mut b: Builder) -> Ship {
             }
             // a drop bracket for the pipe that brings the acid back
             if k == 2 { prims.push(Prim::new(Form::Box, v(0.06, 0.44, 0.06)).at(v(2.45, y * -0.42, 0.21), QI)); }
-            let a = b.part("Spray arch", Style::Truss, Bay::Press, Mat::Paint, if k % 2 == 0 { sour } else { grey }, prims, v(0.0, y * 3.3, z), QI);
+            let a = b.part("Spray arch", Style::Arch, Bay::Press, Mat::Paint, if k % 2 == 0 { sour } else { grey }, prims, v(0.0, y * 3.3, z), QI);
             for x in [-1.0f32, 1.0] { b.join(a, if y > 0.0 { top(x, z) } else { low(x, z) }, v(x * 4.6, y * (foot + 0.5), z + 0.5)); }
             arch[t][k] = a;
         }
@@ -176,7 +176,7 @@ pub fn build(mut b: Builder) -> Ship {
     // finish gauges sit on the arches, looking at the plate
     for (t, k, x, dz) in [(0usize, 2usize, -1.2f32, 1.0f32), (1, 3, 1.2, 1.0), (0, 4, 1.2, 1.0)] {
         let y = [1.0f32, -1.0][t];
-        let g = b.bx("Plate gauge", Style::Gauge, Bay::Vault, Mat::Paint, pale, v(x, y * 3.3, zc[k] + dz * 0.4), v(0.26, 0.24, 0.22));
+        let g = b.bx("Plate gauge", Style::Meter, Bay::Vault, Mat::Paint, pale, v(x, y * 3.3, zc[k] + dz * 0.4), v(0.26, 0.24, 0.22));
         b.parts[g].value *= 4.0;
         b.join(g, arch[t][k], v(x, y * 3.9, zc[k] + dz * 0.2));
     }
@@ -185,7 +185,7 @@ pub fn build(mut b: Builder) -> Ship {
     let drum = |b: &mut Builder, name: &'static str, y: f32, tint: V3| {
         let hz = 5.35f32;
         let cap = |s: f32| Prim::new(Form::Cone(if s < 0.0 { 0.8 } else { 1.25 }, if s < 0.0 { 1.25 } else { 0.8 }), v(1.25, 1.25, 0.2)).at(v(0.0, 0.0, s * (hz + 0.2)), QI);
-        let i = b.part(name, Style::Tank, Bay::Workshop, Mat::Steel, tint, vec![Prim::new(Form::Cone(1.25, 1.25), v(1.25, 1.25, hz)), cap(-1.0), cap(1.0)], v(0.0, y, 6.0), Q::axes(-Z, Y, X));
+        let i = b.part(name, Style::Drum, Bay::Workshop, Mat::Steel, tint, vec![Prim::new(Form::Cone(1.25, 1.25), v(1.25, 1.25, hz)), cap(-1.0), cap(1.0)], v(0.0, y, 6.0), Q::axes(-Z, Y, X));
         b.parts[i].role = Role::Vat;
         b.parts[i].content = 1.0;
         i
@@ -205,7 +205,7 @@ pub fn build(mut b: Builder) -> Ship {
     // ---- blow levers, air main, spare flask ----
     let (ly, lz) = (2.74f32, 4.62f32);
     let lever = |b: &mut Builder, run: f32, x: f32, label| {
-        let i = b.bx("Blow lever", Style::Valve, Bay::Workshop, Mat::Paint, sour, v(x, ly, lz), v(0.28, 0.31, 0.23));
+        let i = b.bx("Blow lever", Style::Lever, Bay::Workshop, Mat::Paint, sour, v(x, ly, lz), v(0.28, 0.31, 0.23));
         b.role(i, Role::Lever);
         b.parts[i].on = true;
         b.parts[i].param = [run, -1.0, 0.0, 0.0];
@@ -440,7 +440,7 @@ pub fn build(mut b: Builder) -> Ship {
     // ---- galleries ----
     for x in [-1.0f32, 1.0] {
         let z = if x < 0.0 { -1.65f32 } else { -4.35 };
-        let i = b.bx("Dosing meter", Style::Gauge, Bay::Vault, Mat::Paint, pale, v(x * 5.3, -0.52, z), v(0.24, 0.6, 0.22));
+        let i = b.bx("Dosing meter", Style::Meter, Bay::Vault, Mat::Paint, pale, v(x * 5.3, -0.52, z), v(0.24, 0.6, 0.22));
         b.parts[i].value *= 3.0;
         on_deck(&mut b, i, x * 5.3, z, -x * 0.7);
         for z in [0.1f32, 1.9] {

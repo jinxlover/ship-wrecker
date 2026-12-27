@@ -134,6 +134,8 @@ void main(){
  else if(m==${M.SCREEN}){vec2 q=fract(vU)-.5;float id=floor(vU.x+.001);float on=.9;vec2 g=fract(vU*vec2(1.,1.));float row=floor(g.y*11.);float w=h2(vec2(row,id+floor(time*.23+id*.3)));float tx=step(.12,fract(g.y*11.))*step(fract(g.y*11.),.62)*step(.08,g.x)*step(g.x,.12+.75*w)*step(h2(floor(vec2(g.x*34.,row))+id),.8);float gr=band(g.y-.35-.12*sin(g.x*14.+time*1.3+id)*sin(g.x*5.),.012)*step(1.,mod(id,3.));tx=mod(id,3.)>1.5?tx:mix(tx*step(.62,g.y),1.,gr);float ed=smoothstep(0.,.05,.5-abs(q.x))*smoothstep(0.,.05,.5-abs(q.y));em=vT*(.05+1.5*tx)*ed*(.85+.15*sin(gl_FragCoord.y*2.))*on;al=vec3(.015);ro=.12;}
  else if(m==${M.EMBER}){vec3 d=normalize(vL);float a=fbm(d*3.+vec3(0,time*.05,0),4),b=fbm(d*8.+a*3.-time*.09,4);float c=pow(sat(1.-abs(b-.5)*4.5),2.);float g=st.y;em=mix(vec3(.5,.035,.004),vec3(1.,.42,.08),c)*(.5+c*3.+a)*(.25+g*g*2.6);em=mix(em,vec3(1.,.8,.5)*10.*g,smoothstep(.75,1.9,g)*c);al=vec3(.05);ro=.8;}
  else if(m==${M.DECAL}){vec4 p=S(0.,vU*0.+vL.xz+vL.y,.7,.3);float k=texture(ink,vU).r;float fw=fwidth(k)+.02;float worn=smoothstep(.93,.80,p.b*.9+.12*(nz));alpha=smoothstep(.45-fw*.5,.45+fw*.5,k)*mix(.15,1.,worn);if(alpha<.03)discard;al=vT*mix(.7,1.15,p.r);ro=.62;}
+ // eaten by acid: paint lifts, steel goes grey-green and pitted, then black where it is through
+ if(!joint&&viewmodel<.5){float ea=T(vId,9).w;if(ea>.004&&m!=${M.TELL}&&m!=${M.LAMP}&&m!=${M.HOLE}){vec4 g1=texture(texA,vec3(vU*.8+seed,2.)),g2=texture(texA,vec3(vU*2.7+seed,3.));float q=g1.r*.55+nz*.45,th=1.-ea*.85,a=smoothstep(th-.07,th,q+.18),b=smoothstep(th+.07,th+.13,q+.12*g2.g+.06);al=mix(al,vec3(.17,.19,.10)*(.5+g2.r),a);me=mix(me,.35,a);ro=mix(ro,.9,a);bump.xy+=(g2.xy-.5)*a*1.5;al=mix(al,vec3(.012,.013,.008),b);cav*=1.-.7*b;}}
  // rows of fastenings and joints between sheets
 #if QUAL>0
  if((fl&${F.RIVET})!=0&&dist<26.&&e<.2){float fade=smoothstep(26.,12.,dist);vec2 c;bool ok=false;if(min(vE.x,vE.y)<min(vE.z,vE.w)){c=vec2(min(vE.x,vE.y)-.036,vE.z);ok=vE.w>.05&&vE.z>.05&&vE.x+vE.y>.22;}else{c=vec2(min(vE.z,vE.w)-.036,vE.x);ok=vE.x>.05&&vE.y>.05&&vE.z+vE.w>.22;}
@@ -202,7 +204,7 @@ export const fogUpF = HEAD + `in vec2 uv;uniform sampler2D src,pre;out vec4 o;vo
 // ---- sparks, smoke, beams: one buffer of stretched cards. a = 0 adds light, a = 1 covers ----
 export const fxV = HEAD + `layout(location=0)in vec4 a;layout(location=1)in vec4 b;layout(location=2)in vec4 c;layout(location=3)in vec4 d;uniform mat4 vp;uniform vec3 eye;out vec2 q;out float len;flat out vec4 col;flat out vec4 k;out vec3 w;
 void main(){vec2 u=vec2(gl_VertexID&1,gl_VertexID>>1)*2.-1.;vec3 m=b.xyz-a.xyz;float l=length(m);vec3 mid=(a.xyz+b.xyz)*.5,v=normalize(eye-mid),x;if(l<1e-4){x=normalize(cross(vec3(.02,1.,.01),v));float s=sin(d.y),cc=cos(d.y);vec3 y=cross(v,x);x=x*cc+y*s;l=0.;}else x=m/l;vec3 y=normalize(cross(v,x));float r=u.x<0.?a.w:b.w;vec3 e=u.x<0.?a.xyz:b.xyz;w=e+x*u.x*(d.z>.5?0.:r)+y*u.y*r;q=vec2(u.x*(l*.5+r)/r,u.y);len=l*.5/max(r,1e-4);if(d.z>.5)q.x=u.x*len;col=c;k=d;gl_Position=vp*vec4(w,1.);}`;
-export const fxF = HEAD + `in vec2 q;in float len;in vec3 w;flat in vec4 col;flat in vec4 k;uniform sampler2D pre;uniform vec2 res;uniform mat4 view;uniform float time;uniform samplerCube env;out vec4 o;
+export const fxF = HEAD + `in vec2 q;in float len;in vec3 w;flat in vec4 col;flat in vec4 k;uniform sampler2D pre;uniform vec2 res;uniform mat4 view;uniform float time;uniform vec3 eye;uniform samplerCube env;out vec4 o;
 void main(){int t=int(k.x+.5);vec2 p=q;p.x=max(0.,abs(q.x)-len);float r=length(p);float z=texture(pre,gl_FragCoord.xy*res).w,vz=-(view*vec4(w,1.)).z;float soft=z>0.?sat((z-vz)/(t==1?.5:.12)+(t==0?1.:0.)):1.;vec3 c=col.rgb;
  if(t==0){float a=exp(-r*r*5.)*step(r,1.);o=vec4(c*a,0.)*1.;} // spark
  else if(t==1){if(r>1.)discard;float n=fbm(vec3(q*1.6+k.y*9.,k.y+time*.15),4);float a=sat((1.-r*r)*1.5*(n*1.7-.35))*col.a*soft;o=vec4(c*a,a);} // smoke
@@ -212,6 +214,10 @@ void main(){int t=int(k.x+.5);vec2 p=q;p.x=max(0.,abs(q.x)-len);float r=length(p
  else if(t==5){float a=exp(-r*r*16.)+exp(-r*3.)*.25*(1.-r);o=vec4(c*max(a,0.),0.);} // arc
  else if(t==6){if(r>1.)discard;float a=smoothstep(1.,.86,r)*smoothstep(.72,.86,r);o=vec4(c*a*soft,0.);} // ring
  else if(t==8){float x=q.x/max(len,.01)*.5+.5,y=1.-abs(q.y);if(y<0.)discard;o=vec4(c*y*y*pow(sat(1.-x),1.6)*smoothstep(0.,.02,x),0.);} // shaft of light
+ else if(t==9){ // a ball of liquid: bends the sky, bright rim, sun on it
+  vec3 v=normalize(eye-w),x=normalize(cross(vec3(.02,1.,.01),v)),y=cross(v,x);float wb=1.+.05*sin(time*2.1+k.y*7.+atan(q.y,q.x)*2.)+.03*sin(time*3.3+k.y*3.+atan(q.y,q.x)*3.);r*=wb;if(r>1.)discard;float h=sqrt(1.-r*r);vec3 n=normalize(x*q.x+y*q.y+v*h+.10*vec3(sin(q.y*5.+time*1.7+k.y),sin(q.x*6.-time*1.3),0.));
+  float fr=.03+.97*pow(1.-h,4.);vec3 R=textureLod(env,reflect(-v,n),1.2).rgb,B=textureLod(env,refract(-v,n,.72),2.).rgb;float sp=pow(sat(dot(reflect(-v,n),SUN)),160.)*30.,thru=pow(sat(dot(refract(-v,n,.72),SUN)),6.)*2.5;
+  vec3 g=c*(.10+B*1.6+thru+.35*pow(1.-h,1.5));vec3 u=g*(1.-fr)+R*fr*1.4+sp;float a=smoothstep(1.,.93,r)*col.a*(z>0.?sat((z-vz)/.02+.5):1.);o=vec4(u*a,a*(.72+.28*r));} // liquid
  else{if(r>1.)discard;float n=fbm(vec3(q*1.4+vec2(0.,-time*2.5),k.y+time),4);float a=sat((1.-r)*2.2*(n*1.6-.25))*soft;o=vec4(mix(c*vec3(1.,.25,.05),c*vec3(1.,.75,.4)*2.,a)*a,a*.25);} // fire
 }`;
 // motes of dust that hang round the player and only show where light falls on them

@@ -35,6 +35,7 @@ const T = {
   'Gen set': 'Back-up power for the crane. Isolated and drained by the last crew',
   'Crew bunk|Cabin bunk': 'Bunk with straps, for sleeping without weight',
   'Cockpit door|Airlock door|Cab door|Cabin door|Machine room door|Stern door|Lounge door|Hold door|Ember hall door|Ember hatch|Loading door': 'Pressure door. Slides, so air on one side cannot slam it',
+  'Pump room door|Store door': 'Pressure door. Slides, so air on one side cannot slam it',
   'Air valve': 'Lets a room down slowly. A room is ready to cut at zero',
   'Suit locker|Locker': 'Suits, seals and spare air fittings',
   'Mail rack': 'Racks on rubber mounts. Data cores dislike shaking',
@@ -76,6 +77,38 @@ const T = {
   'Ember': 'Reactor core. Shut down, it still makes heat by itself. Keep it cool and move fast',
   'Ember feed|Feed pipe': 'Keeps the ember burning. Shut it first',
   'Coolant pump|Coolant line': 'Carries heat from the ember to the spires. Run it before you cut a latch',
+  'Splash window|Front plate|Back plate|Arm roof|Arm shoulder|Arm side|Arm belly|End plate|Arm tip': 'Outer skin over a rubber liner. Acid gets the paint, then the clamps',
+  'Throat wall': 'Inner wall of the throat, where the spray lands. Replaced every second year',
+  'Main frame|Arm root|Root gusset': 'Ties the arms to the cross hull. Heavy plate, bolted',
+  'Keel post|Cross sill': 'Carries the hull down to the dock keel, clear of the drums',
+  'Spray arch': 'Holds the spray pipes over the work and the arms at one distance',
+  'Throat tie': 'Keeps the arms from spreading. Pulled tight at the dock, so it is under load',
+  'Work plate': 'Old ship plate in for cleaning. Rusty at the mouth, bright by the window',
+  'Plate jaw': 'Grips a plate by its edge and walks it down the throat',
+  'Plate gauge': 'Measures how much steel is left, to a hundredth of a millimetre. Acid ruins it',
+  'Acid drum': 'Fresh acid in a rubber bag, so it feeds without weight. Shuts itself off when unclamped',
+  'Slop drum': 'Used acid, full of iron. Shuts itself off when unclamped',
+  'Drum saddle|Soda rack|Radiator stay': 'Steel seat, bolted through to a frame',
+  'Blow lever': 'Shuts the drum off, then pushes the acid out of the pipes with air from the pump room',
+  'Drum outlet|Vent pipe': 'Self-closing coupling. Dry on both sides when it parts',
+  'Air main|Air main cock': 'Takes air from the pump room to the blow levers',
+  'Spare air flask': 'Refills the pump room once',
+  'Air blower|Air flask': 'Keeps the pump room full. Its air also blows the acid pipes',
+  'Acid pipe|Spray pump': 'Lined with rubber, so acid does not harm it. The bay will not take it full',
+  'Dead leg': 'A branch that goes nowhere. Air blows past it, so it stays full. Acid leaves by the slot',
+  'Soda drum': 'Washing soda. Shoot it and the dust kills all loose acid within 2.5 metres',
+  'Soda bin': 'Soda for the rinse water',
+  'Dosing meter': 'Reads how strong the acid is, without touching it',
+  'Pickler engine': 'Two, set wide, so the exhaust stays off the work',
+  'Thrust block|Gimbal ring': 'Lets the engine swing to steer, and takes its push',
+  'Switch locker': 'Pump controls. Isolated by the last crew',
+  'Spray console': 'Sets the spray, plate by plate, from behind the window',
+  'Sample case': 'Test strips from every plate cleaned here',
+  'Rubber coats': 'Aprons, gloves and hoods. Rinsed, still not to be trusted',
+  'Nozzle crate': 'Spare spray nozzles. The holes grow with use',
+  'Acid test kit': 'Paper strips. Red is acid, blue is soda',
+  'Scale hopper': 'Rust and mill scale, caught before it blocks a pump',
+  'Rinse tank|Hose reel|Filter case': 'Water side of the job. Rinse, filter, use again',
   'Davit|Lifeboat': 'Lifeboat gear. Must work with no power at all',
   'Chart organ|Music box|Silver case|Painting crate|Clock crate|Wine chest': 'Goods from the hold. Handle with care: the Vault pays for whole ones',
 };
@@ -83,5 +116,5 @@ const MAP = new Map(); for (const [k, v] of Object.entries(T)) for (const n of k
 export const about = n => MAP.get(n) || '';
 /** Small stencils on the skins: first the ones every yard hand knows, then the ones for this ship. */
 const ALL = ['NO STEP', 'LIFT HERE', 'INSPECT', 'JACK POINT', 'EARTH POINT', 'KEEP DRY', 'TEST FOR GAS', 'AL-LI 8 MM', 'FRAME 14'];
-const SHIP = [['CRANE SWINGS', 'MAX PUSH 90 KN', 'STAYS UNDER LOAD'], ['CABIN PRESSURE', 'CONFINED SPACE', 'VENT BEFORE CUTTING'], ['NO HOT WORK', 'PURGE WITH NITROGEN', 'MIXED FUEL'], ['LOCK OUT FIRST', 'COILS HOLD CHARGE', 'RING UNDER LOAD'], ['CONFINED SPACE', 'CORE STAYS HOT', 'STRINGER UNDER LOAD', 'NO HOT WORK']];
+const SHIP = [['CRANE SWINGS', 'MAX PUSH 90 KN', 'STAYS UNDER LOAD'], ['CABIN PRESSURE', 'CONFINED SPACE', 'VENT BEFORE CUTTING'], ['NO HOT WORK', 'PURGE WITH NITROGEN', 'MIXED FUEL'], ['LOCK OUT FIRST', 'COILS HOLD CHARGE', 'RING UNDER LOAD'], ['CONFINED SPACE', 'CORE STAYS HOT', 'STRINGER UNDER LOAD', 'NO HOT WORK'], ['ACID', 'BLOW LINES FIRST', 'STAND CLEAR OF SLOT', 'RINSE GLOVES', 'TIE UNDER LOAD']];
 export const stencils = which => [...ALL, ...(SHIP[which] || []), ...(SHIP[which] || [])];

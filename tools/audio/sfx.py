@@ -431,6 +431,53 @@ def coolant(r, v):
     for q in r.uniform(.4, 2.8, 9): x += pulse(n, .0002, q, r.uniform(.2, 1))
     return sat(unit(y + .22 * unit(resonate(x, f, 1, .08))), 1.3)
 
+# ---------------------------------------------------------------- acid
+def blobs(n, r, k, t0, t1, lo, hi, amp=1.):
+    """Balls of thick liquid letting go: short tones that fall, then a wet tick."""
+    y = np.zeros(n)
+    for q in np.sort(r.uniform(t0, t1, k)):
+        m = N(r.uniform(.03, .1)); t = tt(m); f0 = r.uniform(lo, hi)
+        add(y, np.sin(2 * np.pi * (f0 * t - f0 * 2.2 * t * t)) * np.exp(-t * 38) * np.clip(t / .003, 0, 1), q, amp * r.uniform(.2, 1))
+    return y
+def acid_spray(r, v):
+    """An opened joint lets go: the guard clanks, then a wet spit of heavy drops."""
+    n = N(1.7)
+    e = env(n, (0, 0), (.01, 1), (.25, .5), (.9, .12), (1.7, 0))
+    y = .7 * unit(bp(noise(n, r), 260, 2600, 1) * e * (.3 + wander(n, r, 26)))
+    y += .9 * unit(blobs(n, r, 26, .02, 1.2, 160, 620)) + .5 * unit(lp(noise(n, r), 240) * e)
+    return sat(unit(y + .5 * clunk(r, n, .004, .14, .0006, 180, .12)), 1.4)
+def acid_eat(r, v):
+    """It lands and starts to work: a wet slap, then a fizz that thickens and thins."""
+    n = N(3.4)
+    e = env(n, (0, 0), (.05, .25), (.5, 1), (2.1, .6), (3.4, 0))
+    fizz = crackle(n, r, 1500, t=.00025) * e
+    y = .8 * unit(hp(fizz, 1400, 1)) + .45 * unit(bp(noise(n, r), 2600, 9000, 1) * e * wander(n, r, 9, .3, 1))
+    y += .4 * unit(blobs(n, r, 40, .2, 3.0, 500, 1500))
+    y += .8 * unit(lp(noise(n, r), 520) * decay(n, .07))
+    return sat(unit(y), 1.2)
+def acid_suit(r, v):
+    """On the helmet and sleeves: a slap heard from inside, and a close hiss."""
+    n = N(2.2)
+    y = 1.1 * unit(lp(noise(n, r), 380) * decay(n, .09)) + .8 * unit(resonate(pulse(n, .006, .002), [92, 148, 260], [1, .7, .4], [.12, .09, .06]))
+    e = env(n, (0, 0), (.04, .4), (.3, 1), (2.2, 0))
+    return sat(unit(y + .7 * unit(bp(crackle(n, r, 1900, t=.0003), 900, 7000, 1) * e) + .3 * unit(blobs(n, r, 12, .05, .9, 220, 700))), 1.5)
+def soda(r, v):
+    """A drum of powder bursts: thin steel tears, then a deep soft whump of dust."""
+    n = N(2.6)
+    f, a = plate(r, .9, .6, .0012, 140)
+    y = .6 * unit(resonate(pulse(n, .0008, .002) + pulse(n, .0006, .022, .7), f, a, damp(f, .35, 1500)))
+    e = env(n, (0, 0), (.02, 1), (.3, .5), (2.6, 0)) ** 1.4
+    y += 1.0 * unit(lp(tilt(n, r, 4), 420, 1) * e) + .55 * unit(bp(noise(n, r), 700, 5200, 1) * e ** 1.6)
+    return sat(unit(y + .7 * unit(resonate(pulse(n, .012, .004), [44, 71], [1, .6], [.3, .2]))), 1.8)
+def blow(r, v):
+    """Air shoves a pipe full of liquid along: valve, a low gurgle that climbs as the pipe empties, then clean air."""
+    n = N(5.2)
+    e = env(n, (0, 0), (.06, 0), (.2, 1), (3.4, .9), (4.2, .5), (5.2, 0))
+    up = np.clip(tt(n) / 4.2, 0, 1)
+    y = .8 * unit(blobs(n, r, 150, .12, 3.9, 90, 420) * e) + .5 * unit(bp(noise(n, r), 180, 900, 1) * e * (1 - .6 * up) * (.3 + wander(n, r, 13)))
+    y += .7 * unit(bp(noise(n, r), 900, 6500, 1) * e * up ** 2.5)
+    return sat(unit(pipe(r, y, r.uniform(80, 110), .03, .5) + .8 * clunk(r, n, .01, .2, .0008, 95, .22)), 1.4)
+
 # ---------------------------------------------------------------- bays
 def intake_press(r, v):
     """Rollers take the piece, the ram comes down, plate folds and gives."""
@@ -584,4 +631,4 @@ for a in [(bump_soft, 4, -23, 'suit'), (bump_hard, 4, -18, 'suit'), (hurt, 4, -1
           (intake_shop, 4, -18, 'machine'), (intake_vault, 4, -19, 'machine'), (alarm_low, 2, -21, 'alarm'), (alarm_air, 2, -20, 'alarm'), (alarm_heat, 2, -20, 'alarm'),
           (alarm_fire, 2, -20, 'alarm'), (alarm_ember, 2, -19, 'alarm'), (refill, 4, -25, 'suit'), (breath_in, 5, -28, 'breath'), (breath_out, 5, -29.5, 'breath'),
           (gasp_in, 5, -24, 'breath'), (gasp_out, 5, -25, 'breath'), (heart, 4, -25, 'breath'), (click, 4, -27, 'ui'), (hover, 4, -36, 'ui'), (ui_open, 3, -27, 'ui'),
-          (ui_close, 3, -27, 'ui'), (deny, 4, -22, 'ui'), (buy, 3, -21, 'ui'), (pay, 4, -21, 'ui'), (order, 3, -19, 'ui'), (done, 3, -24, 'ui')]: _b(*a)
+          (acid_spray, 4, -20, 'hazard'), (acid_eat, 4, -23, 'hazard'), (acid_suit, 4, -18, 'hazard'), (soda, 4, -16, 'hazard'), (blow, 3, -20, 'machine'), (ui_close, 3, -27, 'ui'), (deny, 4, -22, 'ui'), (buy, 3, -21, 'ui'), (pay, 4, -21, 'ui'), (order, 3, -19, 'ui'), (done, 3, -24, 'ui')]: _b(*a)
