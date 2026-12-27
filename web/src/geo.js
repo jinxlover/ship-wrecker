@@ -111,7 +111,7 @@ export class Stencils {
     this.put('lift', 64, 64, (x) => { x.lineWidth = 6; x.strokeRect(6, 6, 52, 52); x.beginPath(); x.moveTo(32, 14); x.lineTo(48, 32); x.lineTo(37, 32); x.lineTo(37, 50); x.lineTo(27, 50); x.lineTo(27, 32); x.lineTo(16, 32); x.fill() });
     this.put('bars', 128, 32, (x) => { for (let i = 0, p = 2; p < 122; i++) { const w = 1 + (i * 7 % 5); x.fillRect(p, 0, w, 32); p += w + 1 + (i * 3 % 4) } });
     this.put('press', 64, 64, x => x.fillRect(8, 8, 48, 48)); this.put('shop', 64, 64, x => { x.beginPath(); x.arc(32, 32, 27, 0, 7); x.fill() }); this.put('vault', 64, 64, x => { x.beginPath(); x.moveTo(32, 2); x.lineTo(62, 32); x.lineTo(32, 62); x.lineTo(2, 32); x.fill() });
-    this.put('rays', 64, 64, x => { x.beginPath(); x.arc(32, 32, 6, 0, 7); x.fill(); for (let i = 0; i < 3; i++) { const a = i * 2.0944 + Math.PI / 6; x.beginPath(); x.arc(32, 32, 28, a, a + 1.0472); x.arc(32, 32, 10, a + 1.0472, a, true); x.fill() } });
+    this.put('trefoil', 96, 96, x => { x.beginPath(); x.arc(48, 48, 8, 0, 7); x.fill(); for (let i = 0; i < 3; i++) { const a = i * Math.PI * 2 / 3 - Math.PI / 2 - Math.PI / 6 + Math.PI / 3; x.beginPath(); x.arc(48, 48, 44, a, a + Math.PI / 3); x.arc(48, 48, 14, a + Math.PI / 3, a, true); x.fill() } });
     this.put('ring', 64, 64, x => { x.lineWidth = 5; x.beginPath(); x.arc(32, 32, 27, 0, 7); x.stroke() });
   }
 }

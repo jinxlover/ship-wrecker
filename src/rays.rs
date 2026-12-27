@@ -27,7 +27,7 @@ pub struct Rad {
     pub s: f32, pub goal: Option<f32>, pub home: bool,
     /// Share of the limit taken so far, and how much more each second here.
     pub dose: f32, pub rate: f32, pub motes: Vec<Mote>,
-    marks: usize, n: u32,
+    pub marks: usize, pub n: u32,
 }
 /// Length of the path from the tip to one of its points.
 pub fn mile(k: usize) -> f32 { PATH[..=k].windows(2).map(|w| (w[1] - w[0]).len()).sum() }
