@@ -30,7 +30,9 @@ export const EVENTS = {
   grab: (e) => [['grab', { touch: 1 }], [`hit_${MATS[e.k] || 'steel'}_l`, { gain: Math.min(.8, .25 + e.m / 4000) }]],
   tether: () => ['tether', { touch: 1 }],
   push: () => ['shove', { touch: 1 }],
-  intake: (e) => [['intake_press', 'intake_shop', 'intake_vault'][e.k] || 'intake_shop', { gain: Math.min(1.25, .75 + e.m / 6000), size: 3 }],
+  swallow: (e) => ['swallow', { suit: 1, duck: .5 }],
+  pull: () => ['alarm_pull', { suit: 1, duck: .3 }],
+  intake: (e) => e.m > 350 ? ['intake_big', { gain: Math.min(1.3, .7 + e.m / 2400), size: 7, duck: .3 }] : [['intake_press', 'intake_shop', 'intake_vault'][e.k] || 'intake_shop', { gain: Math.min(1.25, .75 + e.m / 6000), size: 3 }],
   boom: (e, S) => e.d > 45 ? ['boom_far', { gain: Math.min(1.3, .6 + e.m * .5), size: 12, duck: .5 }]
     : [['boom_near', { gain: Math.min(1.25, .6 + e.m * .5), size: 9, duck: .85, touch: e.d < 12 ? .8 : 0 }], ['boom_far', { gain: .5, size: 12, touch: .5 }]],
   burst: () => ['burst', { size: 6, duck: .7, touch: .5 }],
@@ -373,6 +375,7 @@ export class Sound {
     bays.slice(0, 3).forEach((b, i) => {
       if (!b || !vec(b.pos)) return; const n = ['press', 'shop', 'vault'][i], w = clamp(num(b.busy)), d = dist(b.pos, this.eye);
       this.hold(n + 'i', n + '_idle', d < 70 ? 1 - .4 * w : 0, { pos: b.pos, size: 4, touch: .12, tau: .3 });
+      const pull = clamp(num(b.pull)); this.hold(n + 'f', 'field', d < 60 ? .16 * clamp(1 - d / 60) + 1.05 * pull : 0, { pos: b.pos, size: 9, touch: .15 + .6 * pull, rate: [.94, 1.06, 1][i] * (1 + .25 * pull), tau: .2 });
       this.hold(n + 'r', n + '_run', d < 110 ? w : 0, { pos: b.pos, size: 5, touch: .2, tau: .25 });
     });
     const core = clamp(num(s.core));

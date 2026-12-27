@@ -30,6 +30,9 @@ impl Bot {
     /// Press the movement keys that bring the velocity towards what is wanted.
     fn drive(&mut self, want: V3) {
         let g = &mut self.g;
+        // told that a bay is pulling: get out first, whatever else was going on
+        let y = &g.bays[g.pull.bay];
+        let want = if g.pull.warn > 0.0 && y.gap(g.eye) < 10.5 { y.dir * 5.0 } else { want };
         let e = want - g.vel;
         let k = 0.35;
         let (f, r, u) = (e.dot(g.fwd()), e.dot(g.right()), e.dot(g.up()));
@@ -41,7 +44,7 @@ impl Bot {
         *seen.entry(cell(p)).or_insert_with(|| {
             let g = &self.g;
             for (c, h) in &g.yard { let d = p - *c; if d.x.abs() < h.x + 0.7 && d.y.abs() < h.y + 0.7 && d.z.abs() < h.z + 0.7 { return -1.0; } }
-            for b in &g.bays { let d = p - b.pos; if d.x.abs() < 5.6 && d.y.abs() < 5.6 && d.z.abs() < 5.6 { return -1.0; } }
+            for b in &g.bays { if b.gap(p) < 8.0 || b.solid(p).0 < 0.7 { return -1.0; } }
             let mut m = 9.0f32;
             for q in g.parts.iter().filter(|q| q.alive && !(q.role == Role::Door && !q.on)) { let b = &g.bodies[q.body]; if !b.fixed { continue; } let l = b.rot.inv(p - b.pos); if (l - q.pos).len() - q.radius < m { m = m.min(q.sdf(l).0); } }
             m
@@ -133,7 +136,7 @@ impl Bot {
             let d = self.rng.dir();
             let e = t + d * self.rng.r(near, far);
             let a = self.g.cast(e, -d, 20.0, false);
-            if want(&self.g, &a) && sdf_fixed(&self.g, e) > 0.6 && !self.g.bays.iter().any(|b| (e - b.pos).len() < 9.0) { found.push(e); if found.len() > 7 { break; } }
+            if want(&self.g, &a) && sdf_fixed(&self.g, e) > 0.6 && !self.g.bays.iter().any(|b| b.gap(e) < 12.0) { found.push(e); if found.len() > 7 { break; } }
         }
         // with bare sources about, a dark spot is worth a longer flight
         let bare = self.g.hot().next().is_some();
@@ -261,7 +264,7 @@ impl Bot {
     /// Tether every loose piece in reach, nearest first.
     fn send(&mut self) -> bool {
         if self.g.tethers.len() >= self.g.tether_max() { return false; }
-        let used = |g: &Game, b: usize| g.tethers.iter().any(|t| matches!(t.a, End::Part(k, _) if g.parts[k].body == b)) || g.intake.iter().any(|n| n.body == b);
+        let used = |g: &Game, b: usize| g.tethers.iter().any(|t| matches!(t.a, End::Part(k, _) if g.parts[k].body == b)) || g.intake.iter().any(|n| n.body == b) || (0..3).any(|k| (g.bodies[b].sent == Some(k) || g.belongs(b, k)) && g.bays[k].gap(g.bodies[b].pos) < 18.0 && g.bays[k].place(g.bodies[b].pos).0 > 3.0);
         let mut list: Vec<(f32, usize)> = (0..self.g.parts.len()).filter(|&i| { let g = &self.g; g.parts[i].alive && g.loose(i) && !(0..g.parts.len()).any(|q| g.wet(q) && g.parts[q].body == g.parts[i].body) && !used(g, g.parts[i].body) && !g.parts.iter().any(|q| q.alive && q.body == g.parts[i].body && q.bay != g.parts[i].bay) && !g.hot_load(g.parts[i].body) })
             .map(|i| (if matches!(self.g.parts[i].role, Role::Ember | Role::ColdTank) || ship_wrecker::hot::heat(&self.g.parts[i]) > 0.0 { 0.0 } else { (self.g.ppos(i) - self.g.eye).len() }, i)).collect();
         list.sort_by(|a, b| a.0.total_cmp(&b.0));
@@ -285,7 +288,8 @@ impl Bot {
             let mut aim = open(&self.g, self.g.eye);
             for _ in 0..12 {
                 if aim.is_some() || self.over() { break; }
-                let to = self.g.eye.norm() * (self.g.bodies[0].radius + 3.0) + self.rng.dir() * 5.0;
+                let mut to = self.g.eye;
+                for _ in 0..9 { to = self.g.eye.norm() * (self.g.bodies[0].radius + 3.0) + self.rng.dir() * 5.0; if self.g.bays.iter().all(|b| b.gap(to) > 15.0) { break; } }
                 self.go(to);
                 aim = open(&self.g, self.g.eye);
             }

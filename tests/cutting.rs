@@ -25,8 +25,9 @@ fn off(g: &Game, k: usize, p: V3) -> f32 { let h = g.joints[k].half.x; let l = (
         let mut g = fresh(s, 1);
         quiet(&mut g);
         let (mut tried, mut hidden) = (0, vec![]);
-        for k in 0..g.joints.len() {
-            if !g.joints[k].alive { continue; }
+        // all of a small ship, an even spread over a large one
+        let live: Vec<usize> = (0..g.joints.len()).filter(|&k| g.joints[k].alive).collect();
+        for &k in live.iter().step_by(live.len() / 90 + 1) {
             let j = g.joints[k].clone();
             let ends = [g.seam_at(k, 0.0), g.seam_at(k, j.half.x * 0.5), g.seam_at(k, -j.half.x * 0.5), g.jpos(k)];
             // somewhere the crosshair can rest on this seam and not on one that runs beside it

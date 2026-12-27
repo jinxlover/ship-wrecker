@@ -496,6 +496,28 @@ def intake_vault(r, v):
     for k in range(3): y += .4 * clunk(r, n, 2.2 + .17 * k, .18, .0009, 105, .12)
     y += .2 * unit(bp(noise(n, r), 900, 5000, 1) * env(n, (0, 0), (1.86, 0), (1.9, 1), (2.7, 0)))
     return sat(unit(lp(y, 6500, 1)), 1.5)
+def intake_big(r, v):
+    """A great piece going through: the field sags under it, tears, then the whole ring takes the load."""
+    n = N(4.6)
+    k = env(n, (0, 0), (.5, 1), (.95, .5), (4.6, 0))
+    rush = bp(noise(n, r), 60, 900, 1) * env(n, (0, 0), (.1, .15), (.7, 1), (.9, .25), (2.2, .1), (4, 0)) * (.6 + .4 * wander(n, r, 14))
+    f = r.uniform(58, 70) * (1 - .45 * np.clip(tt(n) / 1.1, 0, 1))
+    sag = np.sin(2 * np.pi * np.cumsum(f) / SR) * k
+    y = .7 * unit(rush) + .8 * unit(sag)
+    q = r.uniform(.78, .92)
+    ram = resonate(pulse(n, .02, q) + .5 * pulse(n, .012, q + r.uniform(.09, .16)), [31, 47, 74, 118], [1, .9, .6, .3], [1.3, .9, .6, .35])
+    y += 1.1 * unit(ram) + .35 * unit(strain(r, n, r.uniform(20, 28), r.uniform(40, 60), 2.6, .012, env(n, (0, 0), (q, .2), (q + .3, 1), (3.4, .3), (4.4, 0)), .7, .5))
+    for a in np.sort(r.uniform(q + .1, 3.0, 8)):
+        m = N(1.4); g, h = plate(r, r.uniform(1.4, 2.6), 1.1, .012, 60)
+        add(y, unit(resonate(pulse(m, .0022), g, h, damp(g, .6, 700))), a, r.uniform(.1, .32))
+    return sat(unit(y), 2.0)
+def swallow(r, v):
+    """The player through the field: a hard inward rush, a blow on the suit, then ringing."""
+    n = N(2.4)
+    y = .8 * unit(bp(noise(n, r), 120, 2600, 1) * env(n, (0, 0), (.16, 1), (.22, .2), (1.4, .05), (2.2, 0)))
+    y += 1.2 * unit(resonate(pulse(n, .012, .17), [42, 68, 117, 190], [1, .8, .5, .3], [.7, .5, .3, .2]))
+    y += .22 * unit(resonate(pulse(n, .0008, .18), [742, 1190, 1930, 2710], [1, .7, .5, .3], [1.5, 1.1, .8, .5]))
+    return sat(unit(y), 2.2)
 
 # ---------------------------------------------------------------- suit
 def horn(y, r): return resonate(y, [480, 790, 1250, 1900, 2700], [.8, 1, .8, .5, .25], [.012, .012, .01, .008, .006], drive=True)
@@ -523,6 +545,7 @@ def alarm_dose(r, v):
         y[g:g + len(t)] += .5 * t
     return unit(y)
 def alarm_fire(r, v): return notes(r, N(.5), [(.003, .17, 494), (.19, .2, 659)])
+def alarm_pull(r, v): return notes(r, N(.7), [(.003, .15, 440), (.17, .15, 392), (.34, .22, 330)])             # a bay has hold of you: three notes falling
 def alarm_ember(r, v):
     n = N(.8)
     f = 150 + 95 * np.sin(np.pi * np.clip(tt(n) / .55, 0, 1))
@@ -623,7 +646,7 @@ for a in [(bump_soft, 4, -23, 'suit'), (bump_hard, 4, -18, 'suit'), (hurt, 4, -1
           (valve, 4, -21, 'machine'), (breaker, 4, -17, 'machine'), (door, 4, -20, 'machine'), (geiger, 6, -36, 'suit'), (latch, 4, -22, 'machine'), (vent, 4, -20, 'hazard'), (leak_burst, 4, -21, 'hazard'), (flash, 4, -14, 'hazard'), (pipe_burst, 4, -11, 'hazard'), (pipe_tick, 6, -22, 'hazard'),
           (burst, 4, -12, 'hazard'), (ignite, 4, -17, 'hazard'), (boom_near, 4, -9, 'hazard'), (boom_far, 4, -14, 'hazard'), (spark, 6, -23, 'hazard'), (zap, 4, -17, 'hazard'),
           (charge, 4, -21, 'hazard'), (arc, 4, -15, 'hazard'), (surge, 4, -15, 'hazard'), (coolant, 4, -20, 'machine'), (intake_press, 4, -15, 'machine'),
-          (intake_shop, 4, -18, 'machine'), (intake_vault, 4, -19, 'machine'), (alarm_low, 2, -21, 'alarm'), (alarm_air, 2, -20, 'alarm'), (alarm_heat, 2, -20, 'alarm'), (alarm_dose, 2, -20, 'alarm'),
+          (intake_shop, 4, -18, 'machine'), (intake_vault, 4, -19, 'machine'), (intake_big, 4, -13, 'machine'), (swallow, 3, -13, 'hazard'), (alarm_pull, 2, -20, 'alarm'), (alarm_low, 2, -21, 'alarm'), (alarm_air, 2, -20, 'alarm'), (alarm_heat, 2, -20, 'alarm'), (alarm_dose, 2, -20, 'alarm'),
           (alarm_fire, 2, -20, 'alarm'), (alarm_ember, 2, -19, 'alarm'), (refill, 4, -25, 'suit'), (breath_in, 5, -28, 'breath'), (breath_out, 5, -29.5, 'breath'),
           (gasp_in, 5, -24, 'breath'), (gasp_out, 5, -25, 'breath'), (heart, 4, -25, 'breath'), (click, 4, -27, 'ui'), (hover, 4, -36, 'ui'), (ui_open, 3, -27, 'ui'),
           (ui_close, 3, -27, 'ui'), (deny, 4, -22, 'ui'), (buy, 3, -21, 'ui'), (pay, 4, -21, 'ui'), (order, 3, -19, 'ui'), (done, 3, -24, 'ui')]: _b(*a)

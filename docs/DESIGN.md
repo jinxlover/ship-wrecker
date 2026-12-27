@@ -75,22 +75,25 @@ Every part has one line saying what it does or is made of, in `web/src/parts.js`
 
 Sources: [OSHA 1910.147, hazardous energy](https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.147), [OSHA shipbreaking, hot work](https://www.osha.gov/etools/shipyard/shipbreaking/hot-work), [CSB hot work bulletin](https://www.csb.gov/assets/1/20/csb_hot_work_safety_bulletin_embargoed_until_10_a_m__3_4_10.pdf?13921), [HSE inerting](https://www.hse.gov.uk/Comah/sragtech/techmeasinerting.htm), [decay heat](https://en.wikipedia.org/wiki/Decay_heat).
 
+## Names
+Code, saves and tests use the yard's names in this file. Players see the names their operators gave them: the table is in [COMBINE.md](COMBINE.md) and the rules for naming in [WORLD.md](WORLD.md).
+
 ## Scoring
 Salvage 500, speed 250, safety 250. The clock only counts toward the score. It never ends a shift.
 
-| Ship | Fastest scripted shift | Par | Score that opens the next ship |
+| Ship, in opening order | Fastest scripted shift | Par | Score that opens the next ship |
 |---|---|---|---|
-| Mudlark | 2:07 | 4:15 | 500 |
-| Paper Heron | 5:03 | 10:05 | 550 |
-| Tin Orchard | 6:08 | 12:15 | 600 |
-| Quiet Thunder | 7:06 | 14:10 | 650 |
-| Winter Assembly | 19:34 | 39:10 | 700 |
-| Quick Linnet | 1:30 | 3:00 | |
-| Slow Burdock | 3:08 | 6:15 | |
-| Borrowed Shade | 9:44 | 19:30 | |
+| Mudlark | 3:25 | 6:50 | 500 |
+| Quick Linnet | 2:44 | 5:30 | 500 |
+| Paper Heron | 6:10 | 12:20 | 550 |
+| Tin Orchard | 8:38 | 17:15 | 550 |
+| Slow Burdock | 5:19 | 10:40 | 600 |
+| Quiet Thunder | 10:27 | 20:55 | 600 |
+| Borrowed Shade | 18:43 | 37:25 | 650 |
+| Winter Assembly | 24:18 | 48:35 |  |
 | Lean Almanac | 7:45 | 15:30 | |
 
-- **Par** is double the fastest of eight scripted shifts, rounded to 5 seconds. The scripted player carries one more upgrade level on each later ship, up to four. All the pars are in one line, `PAR` in `src/ships/mod.rs`, ready for the owner's own times. The first five were timed with an earlier, slower scripted player and are kept so that earned scores stay fair.
+- **Par** is double the fastest of eight scripted shifts, rounded to 5 seconds, all measured with the seamless welds and the pulling bays in place. The scripted player carries one more upgrade level on each later ship, up to four. All the pars are in one line, `PAR` in `src/ships/mod.rs`, ready for the owner's own times. Scores already earned are kept as they are.
 - **Speed** is full at half of par, two thirds at par and gone at twice par.
 - **Unlocking** is by score (`OPENS` in `src/sim.rs`). A whole ship with no speed and no safety is 500, so each later ship asks for cleaner, quicker work. The ships are the tutorial: each one proves the skill the next one needs. Ships already open in an old save stay open.
 - **Suit** damage lasts for the whole shift. At zero the shift is lost: it scores nothing and costs 15% of what was earned. There is no air meter.
