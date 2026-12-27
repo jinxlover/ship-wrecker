@@ -19,7 +19,7 @@ const held = new Set(), KEYS = { KeyW: 0, KeyS: 1, KeyA: 2, KeyD: 3, Space: 4, K
 
 // ---- the ship as models ----
 const lum = t => .2126 * t[0] + .7152 * t[1] + .0722 * t[2], origins = new Map(), homes = new Map(), ctx = { st: null, which: 0, home: p => homes.get(p.src) || p.pos, glass: null, accent: [.3, .1, .05], origin: p => origins.get(p.src) || { h: p.half, e: [-p.half[0], p.half[0], -p.half[0], p.half[0]] }, up: p => qrot(p.rot, [-1, 0, 0])[1] >= -.001 ? 1 : -1, tall: p => { const a = qrot(p.rot, [1, 0, 0])[1], b = qrot(p.rot, [0, 0, 1])[1]; return Math.abs(b) > Math.abs(a) + .15 ? Math.sign(b) : 0 }, light: t => lum(t) < .22 ? [.72, .70, .64] : [.035, .035, .04] };
-const ACCENTS = [[.42, .19, .03], [.33, .05, .035], [.30, .17, .04], [.05, .13, .26], [.35, .27, .12]];
+const ACCENTS = [[.42, .19, .03], [.33, .05, .035], [.30, .17, .04], [.05, .13, .26], [.35, .27, .12], [.42, .25, .04]];
 function part(i, p) { const g = new Geo(), c = new Geo(); ctx.glass = c; if (!origins.has(p.src)) { const q = p.prims[0]; homes.set(p.src, p.pos); origins.set(p.src, { h: q.slice(8, 11), e: q[0] === 1 ? q.slice(11, 15) : [-q[8], q[8], -q[8], q[8]] }) } model(g, p, ctx); slant(p, g, c); return [[i, g], [i, c]] }
 async function loadShip(slow = true) {
   X.ship_json(); ship = json(); origins.clear(); homes.clear(); ctx.which = S.ship; fx.reset(); ctx.accent = ACCENTS[S.ship]; const B = E.ship, G = E.glass, nj = ship.joints.length * 2; B.clear(); G.clear(); let a = [], c = [], t = performance.now(); const push = () => { B.add(a); G.add(c.filter(x => x[1].count)); a = []; c = [] }; const kinds = new Map();
