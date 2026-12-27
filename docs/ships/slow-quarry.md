@@ -40,7 +40,7 @@ Each aft stay is two lengths joined by a socket, so no piece is much over 9 m. S
 2. The **lean** is the sum of every load still on, each in its own direction. Balanced, it is zero. Cut a rope and the pack (or, for the stays, the spine) bends toward the ropes still tight.
 3. The **limit** is what the frames hold by themselves plus a share of the squeeze still on, so **the limit shrinks as ropes come off**.
 4. Past the limit it lets go: the ropes still on tear free, the stones jump out on the side you let go, they crack, and a full fuel line run through them catches fire. For the stays, the spine bows and throws the blocks of course A.
-5. Members in the path of the load cannot come out while it is on. Freeing one lets the lot go. For slabs and drums: the stones and the two end frames. For the stays: the spine, the spars, the tow ring and the tail ring. None of these can be cut in half.
+5. Members in the path of the load cannot come out while it is on. Freeing one lets the lot go. For slabs and drums: the stones. For the stays: the spine, the spars, the tow ring and the tail ring. An end frame cut off the spine stays put while its own rods still clamp it, so that alone is safe; a whole pack coming away from the spine with its ropes tight is not. None of these can be cut in half.
 6. **A shot is judged as a whole**, after everything on the blade's line has parted. Two ropes that cancel, cut in one shot, leave the balance as it was.
 7. A **rod or lashing** that parts under load shoots out along its own line, up to 6 m past each end, until something solid stops it. Behind cover is safe. So stand off to the side.
 8. A **stay** is bent over a spar head. When it parts it snaps straight and sweeps the inside of the bend. So stand **outside** the wire, not between the wire and the stones.
@@ -122,6 +122,22 @@ Settled on: **Slow Quarry**. Searched 2026-12-27: "Slow Quarry" with game, studi
 
 ## Shared lines touched
 (kept current as it is built)
+
+| File | Lines |
+|---|---|
+| `src/lib.rs` | `pub mod rig`; `apply_ext` reads three more numbers at the end (sixth ship's orders, score, best) and opens a sixth ship; a save that already has the score on Winter Assembly opens it at once; `save_ext` writes the three only when they are not zero; `state()` lists six ships and adds `"rig"` when a pack is on the blade's line. The 12-number save is unchanged |
+| `src/ships/mod.rs` | `pub mod quarry`; styles 40 to 44; `Mat::Stone`; sixth entry in `PAR`, `SHIPS`, `JOBS`; `rigs` on `Ship` and `Builder`; `5 =>` in `build` |
+| `src/sim.rs` | Fifth entry in `OPENS`; arrays of six for best, orders and score; `rigs` and `let_go`; the ship number checks; `press_tether` may join two pieces of a loaded pack; `press_release` asks twice |
+| `src/systems.rs` | `ignite` made public; `self.packs()` at the end of the step |
+| `src/rig.rs`, `src/ships/quarry.rs`, `web/src/quarry.js`, `tests/quarry.rs` | New files |
+| `web/src/models.js` | Five style names at the end of `S`; `M.STONE` at the end of the materials; one line that adds `quarry.js`; one line in `lining` |
+| `web/src/geo.js`, `web/src/shaders.js` | `STONE: 25` and its branch |
+| `web/src/parts.js` | Part lines at the end; sixth list of stencils |
+| `web/src/main.js` | Sixth accent; rope creak |
+| `web/src/ui.js`, `web/style.css`, `web/index.html` | `dial()`, its style, one `<svg>`; rope words before the other cutting warnings |
+| `web/src/fx.js`, `web/src/audio.js`, `tools/audio/sfx.py` | `twang`, `strain`, `packopen`; stone knocks; 28 new sound files |
+| `tests/common/mod.rs`, `tests/play.rs` | Test saves open six ships, not five; rope handling in the scripted player and one new test |
+| `tools/browser-test.mjs`, `tools/shot.mjs` | Job `ship5`; the test save opens the sixth ship. The unlock check gained a sixth `false`: there is one more locked ship, so the old line could not hold |
 
 ## Review log
 
