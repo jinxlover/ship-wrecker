@@ -5,7 +5,7 @@ Status: design on paper. Branch `claude/wonderful-tesla-4in1ux`, from `claude/be
 ## Job
 Ships lose steel: bolts, hatches, anchors, whole girders. It drifts along the lanes in streams. The Patient Harrow matches speed with a stream, spreads its magnets across it and lets the steel come to them. It is the airfield magnet bar, the kind towed down a runway to pick up nails, built for space.
 
-How it empties itself: the crew lays a **keeper**, a thick steel bar, across a magnet's poles. The field closes, the catch lets go, and a gentle push from the engine drops it back down the chute into the hold. There a floor magnet keeps it. Keepers come off again to sweep. This ship was laid up after its last sweep with every keeper on its rack and the catch still on the poles.
+How it empties itself: the poles face **aft**, over a wide chute. The crew lays a **keeper**, a thick steel bar, across a magnet's poles. The field closes and the catch lets go. Then a gentle push from the engine moves the ship ahead, and the catch is left behind: down the chute and into the hold. There a floor magnet keeps it. Keepers come off again to sweep. This ship was laid up after its last sweep with every keeper on its rack and the catch still on the poles.
 
 Menu text
 - Kind: Lane sweeper
@@ -13,32 +13,37 @@ Menu text
 - Warning: The magnets need no power and never switch off. Loose steel flies to them. Cover the poles with a keeper first.
 
 ## Why it is this shape
-- A **sweep beam** 19 m wide goes first, held ahead of the hull on two booms. The width is the job: one pass, one wide strip.
-- Three **sweep magnets** face forward on the beam. Bronze **tines** between them turn steel towards the poles. Bronze, because steel tines would stick.
-- A **steering jet** on each end of the beam swings the long bar round. Steel, and close to the wing magnets.
-- A **chute** leads from behind the beam to the **open catch hold** in a wide, low hull, like a hopper barge.
-- The **cab** stands aft and high, so the operator sees over the hold to the beam, as in a bulk carrier.
-- **One big slow engine** on the centre line at the very stern: a steady push for weeks, and no exhaust near the catch. The other five ships have two or more.
-- Outline: a harrow. A wide toothed bar in front, a low open barge, a tall cab at the back.
+- A **sweep beam** 19 m wide goes first, held ahead of the hull on two booms. The width is the job: one pass, one wide strip. It sits level with the top of the hull, so its ends stand out on both sides from any angle.
+- Three **sweep magnets** hang on its aft face. Bronze **tines** hang from its front edge like the teeth of a harrow and turn big pieces aside, poles down. Bronze, because steel tines would stick.
+- A **bronze chute** 16 m wide at the beam narrows to 6 m at the hold. It catches what all three magnets drop. The booms carry it from below.
+- **Braces** under tension tie the ends of the beam back to the hull, because the beam hangs 5 m past its booms.
+- A **steering jet** on each end of the beam swings the long bar round, and brakes and pitches the ship. Steel, and close to the wing magnets.
+- A low, wide **hold with no roof**, like a hopper barge. The yard lifts the catch straight out. A **gate** at its mouth, worked by two winches, lies flat while the ship sweeps.
+- The **cab** stands high on a stand at the back of the hold. The operator looks over the hold straight at the poles.
+- **One big slow engine** on the centre line at the very stern: a steady push for weeks, and no exhaust near the catch. It heats argon, which does not burn, from four tanks round it. A sealed power plant, run down by the last crew, and two radiators serve it. The other five ships have two or more engines.
+- The crew goes in through the hold door, into the cabin. The cab has its own hatch in its back wall.
+- Outline: a harrow. A wide toothed bar and a funnel in front, a low open barge, a tall cab.
 
 ## What is steel and what is not
-Skin, frames, beam and booms are aluminium or titanium and are **painted**. Tines and chute floor are bronze. Steel is used where nothing softer lasts: chute rails, wear plates, boom braces, steering jets, winches, keel, decks, lockers, keepers, and the catch. **On this ship bare metal is steel**: dark, rust-streaked, stencilled `FE`, and bearded with filings when a field reaches it. The display says `Steel` before every cut that would send a piece flying, and draws the way it would go.
+Skin, frames, beam and booms are aluminium or titanium and are **painted**. Tines and chute floor are bronze. Steel is used where nothing softer lasts: chute rails, wear plates, hold gate, winches, boom braces, steering jets, keel, decks, lockers, engine, keepers, and the catch. **On this ship bare metal is steel**: dark, rust-streaked, stencilled `FE`, and bearded with filings when a field reaches it. The display says `Steel` before every cut that would send a piece flying, and draws the way it would go.
 
 ## New system: magnets that never switch off
 | Rule | What happens | Numbers |
 |---|---|---|
-| **Pull** | Loose steel speeds up towards the nearest open poles | Reach 8 m. Push at distance d: 9 x (1 - d/8)^2 m/s2. A piece gets the same push whatever it weighs |
-| **Tether against pull** | A tether pulls light steel at up to 12 m/s2 and always wins. On heavy steel its strength runs out: at 5200 N, about 900 kg next to the poles | Existing tether numbers |
-| **Grip** | Steel that touches an open magnet stays. A tether cannot take it off | |
+| **Pull** | Loose steel speeds up towards open poles, from any side | Reach 8 m. Push at distance d: 7 x (1 - d/8)^2 m/s2, the same for any weight |
+| **Tether against pull** | A tether pulls light steel at up to 12 m/s2 and wins. On heavy steel its strength runs out | At the poles, tether levels hold 143, 214, 329, 500 and 743 kg. Further out, more |
+| **Grip** | Steel that touches an open magnet, or steel already on one, stays. A tether cannot take it off | Any face of the magnet |
 | **Slide** | The grapple can: drag it **sideways** along the face, never straight off. Then keep hold, or it flies back | 1.2 m sideways |
-| **Slam** | Steel over 30 kg that lands at 4 m/s or more cracks the magnet. From closer than about 3 m it cannot reach that speed | Mishap 15. Magnet loses 35% of its pay, the piece half |
-| **Struck** | Pulled steel that hits the player at 3.5 m/s or more | Mishap 15, up to 25 suit |
-| **Keeper** | Carry it to the front of the poles with the grapple. Below 4 m/s it seats and latches. Faster is a slam. The field closes and the whole catch lets go at once | Keeper 300 kg, so the pull on it stays near 2700 N at most, and 1400 N where you must start to brake |
-| **Blocked** | Steel across the poles keeps a keeper out. Slide it off first | |
+| **Slam** | Steel over 30 kg that lands too fast cracks the magnet | 4.8 m/s, which needs a clear fall of about 2.5 m. Mishap 15. Magnet loses 35% of its pay, the piece half |
+| **Struck** | Pulled steel that hits the player | From 3.5 m/s. Mishap 15, up to 25 suit |
+| **Keeper** | Bring it to the front of the poles with the grapple. Slow, it seats and latches; its faces are ground flat, so it allows less than other steel. The field closes and the catch lets go | 600 kg, so the pull on it reaches 4200 N. The starting grapple (1700 N) loses it about 3 m out, the best one never does. It must seat below 3 m/s |
+| **Blocked** | Steel lying across the poles keeps a keeper out. Slide it off first. Steel on the sides of a magnet does not matter | |
 | **Loose magnet** | An open magnet cut free is pulled to the nearest steel itself, and to other magnets. It drags its beam along | Same numbers |
 | **Sent open** | It snaps on to the Vault gate | Mishap 15, half its pay |
-| **Heat** | The way out. Shots heat a magnet; past the limit the field is gone for good. The display says what it costs before the shot that does it | Mishap 20, 60% of its pay |
+| **Heat** | The way out. Shots heat a magnet; past the limit the field is gone for good. The display warns after the first | Three to five quick shots. Mishap 20, 60% of its pay |
 | **Not steel** | Not pulled. Moving through a field stirs currents in it that brake it, so aluminium and bronze freed near a magnet drift to a stop there. That helps: they wait for a tether. Titanium, glass and wood hardly notice | Up to 1.5 per second at the poles |
+
+Weights are set for each piece of steel in `src/ships/harrow.rs`: scrap 90, hatch 150, chute rail 160, brace 210, winch 240, girder 260, wear plate 300, bale 340, steering jet 380, gate 420, anchor and keel 520, keeper 600, deck 650, hold floor 900 kg. A magnet is 780. Magnets and keepers both go to the Vault, and a seated keeper is paid with its magnet.
 
 ### The skill
 Every cut near a magnet asks one question: *where will this go when it is free?* Four good answers, and choosing is the game:
@@ -47,7 +52,7 @@ Every cut near a magnet asks one question: *where will this go when it is free?*
 3. Close the magnet first.
 4. Cut the big piece smaller until 1 or 2 works.
 
-And one trick: tether the whole catch while it is gripped. Seat the keeper, and it all leaves for the bays together.
+And one trick: tether a magnet's catch while it is gripped, two or three pieces. Seat the keeper, and they all leave for the bays together.
 
 ### How the player sees it
 - **Steel dust** hangs round each open magnet in the curved lines of its field. No field, no lines. The outer edge of the dust is the reach.
@@ -63,12 +68,12 @@ There the danger is touching the coil, and the cure is one switch and a wait. He
 ## Four magnets, four problems
 | Magnet | What it threatens | What makes it different |
 |---|---|---|
-| Starboard | Steering jet 2.6 m away, two boom braces under load | Clear face. The place to learn |
-| Port | The same, mirrored | The **lost anchor** lies across the poles. Slide it off, and it wants to fly back: tether it first |
-| Middle | Both chute rails, the bow winch, front wear plates | A live magnet on each side if you come here first. A keeper that strays goes to the wrong one |
-| Hold | Wear plates, deck, keel, and through the wall the crew's lockers | Down through the open roof, past bales gripped round the poles |
+| Hold | Hold floor, wear plates, gate, winches, keel, and through the wall the crew's lockers | Its keeper hangs on a bridge right over it, inside the field. Cut it loose and the magnet takes it down by itself, soft, because the fall is short. The place to see what a field does |
+| Starboard | Steering jet 3 m away, one brace to the tip and one overhead, both under load | Clear poles. The first keeper to carry, 17 m from the stern, past the open hold |
+| Middle | Both chute rails right under it, the gate, two braces | A live magnet on each side if you come here first |
+| Port | The same as starboard | The **lost anchor** lies across the poles. Slide it off, and it wants to fly back: tether it first |
 
-Five keepers for four magnets, so one mistake is not the end. Two racks on each stern flank, out of every reach, and a spare on the cab's back wall.
+Five keepers for four magnets, so one mistake is not the end. Two on each stern flank, out of every reach, and the one on the bridge.
 
 ## Combined with
 - **Air**: the crew cabin and the cab are under pressure. A field goes through an aluminium wall, so a steel locker freed in the cabin flies forward at the hold bulkhead.
@@ -77,26 +82,25 @@ Five keepers for four magnets, so one mistake is not the end. Two racks on each 
 ## Layout (metres; bow is -z)
 | Where | What |
 |---|---|
-| z -10.6 | Three sweep magnets, x -6.4, 0, 6.4, poles forward, each with its catch |
-| z -9.5 | Sweep beam in three sections, x -9.4 to 9.4, tines between the magnets, a steering jet at each end |
-| z -9 to -5.5 | Two booms, four loaded steel braces, the chute between them |
-| z -5.6 to 3.4 | Low hull, 6 m wide, 3.4 m high. Catch hold from z -4.2 to 3.4, no roof. Steel wear plates on floor and walls. Hold magnet in the floor, scrap bales gripped to it |
-| z 3.4 to 7 | Crew cabin, under pressure |
-| z 7 to 9.4 | Machine room, no air |
-| on the roof, z 3.4 to 7 | Cab, under pressure, windows forward over the hold |
-| stern flanks, z 5 to 9 | Keeper racks, two each side |
-| z 9.4 to 16 | One engine and its nozzle |
+| z -11.4 | Sweep beam in three sections, x -9.3 to 9.3, y 1. Twelve tines, a steering jet at each end, two posts down to the booms |
+| z -10.6 | Three sweep magnets, x -6.4, 0, 6.4, poles facing aft |
+| z -9.9 to -5.2 | Chute: bronze floor in three pieces, two walls, two steel rails, two booms under it. Four loaded steel braces over it |
+| z -5 to 3.2 | Low hull, 6 m wide, 3.8 m high. Hold with no roof, steel floor and wear plates, gate and winches at its mouth, hold magnet and bales, keeper bridge |
+| z 3.2 to 7 | Crew cabin, under pressure. Hold door, bunks, suit lockers, table, finds crates |
+| z 7 to 10 | Machine room, no air. Power plant, argon pump, scrubber, tool chest |
+| on a stand, z 3.3 to 6.9, y 2.5 to 4.8 | Sweep cab, under pressure, window forward over the hold, hatch aft |
+| flanks, z 4.3 to 6.5 | Keeper racks, two each side |
+| z 10 to 17.3 | One engine and its nozzle, four argon tanks. Radiators at z 7.3 to 9.8 |
 
-Lining: hold bare steel and rubber matting, crew cabin painted board, cab cloth, machine room silver foil.
+Lining: hold bare steel, crew cabin painted board, cab cloth, machine room silver foil.
 
 ## Order of work
-1. Vent the cabin and cab.
-2. A keeper to the starboard magnet. Tether its catch first, so it leaves when the field closes.
-3. Middle, then the anchor and the port magnet.
-4. The hold magnet through the open roof.
-5. The rest is quiet.
+1. Vent the cabin and the cab.
+2. Drop the bridge keeper on the hold magnet. The hold is safe.
+3. Carry a keeper to the starboard magnet, then the middle, then slide the anchor off and close the port one. Tether each catch first.
+4. The rest: chute, beam, hold, cab, cabin, stern.
 
-It is not the only order. The stern, the engine and everything painted can go at any time, and a careful player can tether most light steel out of an open field.
+It is not the only order. The stern, the engine and everything painted can go at any time. Light steel can be tethered out of an open field, and a brace cut near a wing magnet lands on it and waits there. A quick player mixes these, because each keeper is a round trip of 40 m.
 
 ## Work orders
 - Deliver the three sweep magnets
@@ -145,3 +149,22 @@ Verdict: not ready to build. Ten faults, worst first.
 | 10. No numbers | Added |
 
 Rejected: nothing outright. The reviewer noted that carrying a big keeper by hand is weakly supported by real practice. True: real keepers of this size go on with a jig or a crane. The grapple is the crane here.
+
+### Review 2 of 7, engineering on paper
+Verdict: not ready to build. Thirteen faults, worst first. The reviewer checked the numbers against the code.
+
+| Fault | What was done |
+|---|---|
+| 1. The catch could not reach the hold: thrust pushed it into the magnet, and the wing magnets missed the hull | Fixed. Poles face aft, and a 16 m chute narrows to the hold |
+| 2. Most steel was behind the poles | Fixed by the same change. Any face of a magnet grips |
+| 3. The slam distance was wrong, 1 m and not 3 m | Fixed. New pull and slam numbers, and a table from the game's own step |
+| 4. The tether figures were wrong, and the bay set the weight | Fixed. Every piece of steel has its own weight, listed above |
+| 5. The keeper took no skill and only the first grapple level mattered | Fixed. Twice as heavy, seats below 3 m/s, and each grapple level holds it closer in |
+| 6. "Blocked" and "every magnet starts with a catch" clashed | Fixed. Only steel across the poles blocks. Two or three pieces a magnet. Keeper and magnet share the Vault |
+| 7. Close all four, then the hazard is over | Partly. The hold keeper is now a different action, and the racks sit nearer. Fewer keepers than magnets was rejected: a magnet leaves with its keeper, so one would always have to be burned out |
+| 8. The engine had no supply | Fixed. Argon tanks, pump, power plant, radiators. All run down, because other ships teach fuel and power |
+| 9. No way in for the crew, no way out for the catch | Fixed. Hold door, machine room door, cab hatch, two vent valves. The yard lifts through the open roof |
+| 10. The operator could not see the poles | Fixed: they face the cab |
+| 11. No load path for the beam | Fixed. Booms under the chute, posts, braces to the tips |
+| 12. Weak outline from the stern | Changed: beam level with the hull top, a cab on a stand, a radar bar. To be judged on pictures in Review 5 |
+| 13. "Bare metal is steel" will not read beside rusty paint | Kept, with stencils, filings, the pull line and the words. To be judged on pictures |
