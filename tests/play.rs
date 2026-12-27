@@ -46,10 +46,18 @@ impl Bot {
             m
         })
     }
-    /// Shortest way through open space and doorways, as a list of points.
+    /// Shortest way through open space and doorways, as a list of points. Tried from both ends, because a room with one door is quick to leave and slow to find.
     fn path(&self, to: V3) -> Option<Vec<V3>> {
         let mut seen = HashMap::new();
-        let (a, z) = (cell(self.g.eye), cell(to));
+        for most in [3000, 12000, 60000] {
+            for back in [false, true] { match self.search(to, back, most, &mut seen) { Ok(way) => return Some(way), Err(true) => return None, _ => {} } }
+        }
+        None
+    }
+    /// `Err(true)` means there is no way at all, `Err(false)` that it gave up looking.
+    fn search(&self, to: V3, back: bool, most: usize, seen: &mut HashMap<Cell, f32>) -> Result<Vec<V3>, bool> {
+        let (eye, end) = (cell(self.g.eye), cell(to));
+        let (a, z) = if back { (end, eye) } else { (eye, end) };
         let est = |c: Cell| (spot(c) - spot(z)).len();
         let mut heap = BinaryHeap::new();
         let mut cost: HashMap<Cell, (f32, Cell)> = HashMap::from([(a, (0.0, a))]);
@@ -57,24 +65,24 @@ impl Bot {
         let mut done = HashSet::new();
         while let Some((_, c)) = heap.pop() {
             if !done.insert(c) { continue; }
-            if done.len() > 60000 { return None; }
+            if done.len() > most { return Err(false); }
             if c == z {
-                let (mut way, mut c) = (vec![to], c);
+                let (mut way, mut c) = (vec![], c);
                 while c != a { way.push(spot(c)); c = cost[&c].1; }
-                way.reverse();
-                return Some(way);
+                if back { if !way.is_empty() { way.remove(0); } way.push(to); } else { way.insert(0, to); way.reverse(); }
+                return Ok(way);
             }
             let base = cost[&c].0;
             for x in -1..=1 { for y in -1..=1 { for w in -1..=1 {
                 let n = (c.0 + x, c.1 + y, c.2 + w);
                 if n == c || done.contains(&n) { continue; }
-                let room = self.clear(spot(n), &mut seen);
+                let room = self.clear(spot(n), seen);
                 if room < 0.47 && n != z && (spot(n) - self.g.eye).len() > 0.9 { continue; }
                 let step = (spot(n) - spot(c)).len() * if room < 0.8 { 2.2 } else { 1.0 };
                 if cost.get(&n).is_none_or(|o| base + step < o.0 - 1e-4) { cost.insert(n, (base + step, c)); heap.push((std::cmp::Reverse(((base + step + est(n) * 1.3) * 1000.0) as i64), n)); }
             } } }
         }
-        None
+        Err(true)
     }
     fn sight(&self, a: V3, b: V3) -> bool {
         let d = b - a;
@@ -169,15 +177,22 @@ impl Bot {
             while self.g.horn > 0.0 && !self.over() { self.rest(0.2); }
         }
     }
-    /// Draw a shot once there is a clear way from it to the Vault.
-    fn draw(&mut self) -> bool {
+    /// Draw a shot once there is a clear way from it to the Vault and nothing else is on the move, then see it all the way there.
+    fn draw(&mut self, anyway: bool) -> bool {
         for i in self.g.charge_ids() {
             if !self.g.is_shot(i) || !self.g.seated(i) || self.g.parts[i].on { continue; }
             let (at, bay) = (self.g.ppos(i), self.g.bays[2].pos);
             let d = (bay - at).norm();
             let side = d.cross(Y).norm() * 0.35;
             let up = side.cross(d).norm() * 0.35;
-            if [ZERO, side, -side, up, -up].iter().all(|&o| self.g.cast(at + d * 0.7 + o, d, 90.0, true).hit == Hit::Bay(2)) && self.switch(i) { return true; }
+            if (anyway || [ZERO, side, -side, up, -up].iter().all(|&o| self.g.cast(at + d * 0.7 + o, d, 90.0, true).hit == Hit::Bay(2))) && {
+                for _ in 0..40 { if self.g.tethers.is_empty() { break; } self.rest(0.5); }
+                self.switch(i)
+            } {
+                for _ in 0..5 { if self.g.parts[i].alive && self.send() { break; } }
+                for _ in 0..60 { if !self.g.parts[i].alive || self.g.tethers.is_empty() { break; } self.rest(0.5); }
+                return true;
+            }
         }
         false
     }
@@ -242,7 +257,7 @@ impl Bot {
             self.look_at(to, |g| g.jpos(k));
             for _ in 0..5 { self.hold(to); self.step(); }
             if self.g.hot_charge.is_some() { *self.skip.entry(k).or_default() += 1; continue; }
-            for _ in 0..90 { if !self.g.joints[k].alive || self.over() { break; } let t = self.g.jpos(k); self.hold(to); self.turn(t); self.g.key(7, true); self.step(); self.g.key(7, false); }
+            for _ in 0..90 { if !self.g.joints[k].alive || self.over() || self.g.hot_charge.is_some() { break; } let t = self.g.jpos(k); self.hold(to); self.turn(t); self.g.key(7, true); self.step(); self.g.key(7, false); }
             if !self.g.joints[k].alive { return true; }
             *self.skip.entry(k).or_default() += 1;
         }
@@ -254,7 +269,7 @@ impl Bot {
         let (mut idle, mut said) = (0, 0.0);
         while !self.over() && self.secs < 3600.0 && idle < 60 {
             if std::env::var("TRACE").is_ok() && self.secs - said > 60.0 { said = self.secs; let g = &self.g; println!("{:.0} s: {}% idle {idle}, {} parts, {} charges, suit {:.0}, {} tethers, {:?}", self.secs, g.pct(), g.parts.iter().filter(|p| p.alive).count(), g.charge_ids().len(), g.suit, g.tethers.len(), self.why.last()); }
-            if self.draw() || self.send() || self.cut() { idle = 0; continue; }
+            if self.draw(idle > 6) || self.send() || self.cut() { idle = 0; continue; }
             idle += 1;
             // tethers in flight: wait a little, then free any that never arrive
             self.rest(1.5);
