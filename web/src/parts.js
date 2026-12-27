@@ -78,10 +78,33 @@ const T = {
   'Coolant pump|Coolant line': 'Carries heat from the ember to the spires. Run it before you cut a latch',
   'Davit|Lifeboat': 'Lifeboat gear. Must work with no power at all',
   'Chart organ|Music box|Silver case|Painting crate|Clock crate|Wine chest': 'Goods from the hold. Handle with care: the Vault pays for whole ones',
+  'Top beam': 'One of the two beams the ship hangs on. Every clamp frame is bolted to both',
+  'Bow frame|Tail frame': 'Upright frame. Holds the two beams apart and carries what is bolted to the end',
+  'Thrust arm|Arm stay': 'Carries the pull of one engine into the beams',
+  'Towing engine': 'Pulls from the front, so the frame stays straight and can be light',
+  'Bow cover': 'Closes the front of the walk. Its two brackets are behind the tank saddle',
+  'Drive tank|Box tank': 'Drained and purged by the last crew. Safe to cut',
+  'Clamp frame': 'Stands between the beams and holds four clamp magnets and their arms',
+  'Box arm': 'Holds one end of two boxes. The number is the place, not the box',
+  'Clamp magnet': 'Holds a box by its steel wall. On until its breaker is open and it has drained',
+  'Guide post|Guide magnet': 'Pulls a floating box into line. A permanent magnet: it has no cable and no switch',
+  'Clamp battery': 'Supply for the four clamps of one station',
+  'Steel box': 'Freight box, folded steel, empty. The only size this owner uses',
+  'Cold box|Cooling unit': 'Aluminium over foam. The steel plates on its faces are there for the clamps',
+  'Roll rack|Tank frame': 'The same box with the walls left off',
+  'Steel roll': 'Sheet steel, rolled and strapped. The densest thing on board',
+  'Box frame|Box plate|Bunk room wall': 'Side of a standard freight box. The crew live in the same boxes as the load',
+  'Small freight': 'Mixed goods for stations too small to order a full box',
+  'Bridge window': 'Cut into a freight box wall, so the pilot can see over the load',
+  'Bunk room door': 'Opens on the walk between the beams',
+  'Pilot desk|Radio rack': 'Flight controls and radio. Worth pulling whole',
+  'Galley': 'Stores and a heater for food',
+  'Ladder': 'Runs through the hatch between two boxes',
+  'Cable drum|Spare clamp': 'Spares for the stations. Every station takes the same ones',
 };
 const MAP = new Map(); for (const [k, v] of Object.entries(T)) for (const n of k.split('|')) MAP.set(n, v);
 export const about = n => MAP.get(n) || '';
 /** Small stencils on the skins: first the ones every yard hand knows, then the ones for this ship. */
 const ALL = ['NO STEP', 'LIFT HERE', 'INSPECT', 'JACK POINT', 'EARTH POINT', 'KEEP DRY', 'TEST FOR GAS', 'AL-LI 8 MM', 'FRAME 14'];
-const SHIP = [['CRANE SWINGS', 'MAX PUSH 90 KN', 'STAYS UNDER LOAD'], ['CABIN PRESSURE', 'CONFINED SPACE', 'VENT BEFORE CUTTING'], ['NO HOT WORK', 'PURGE WITH NITROGEN', 'MIXED FUEL'], ['LOCK OUT FIRST', 'COILS HOLD CHARGE', 'RING UNDER LOAD'], ['CONFINED SPACE', 'CORE STAYS HOT', 'STRINGER UNDER LOAD', 'NO HOT WORK']];
+const SHIP = [['CRANE SWINGS', 'MAX PUSH 90 KN', 'STAYS UNDER LOAD'], ['CABIN PRESSURE', 'CONFINED SPACE', 'VENT BEFORE CUTTING'], ['NO HOT WORK', 'PURGE WITH NITROGEN', 'MIXED FUEL'], ['LOCK OUT FIRST', 'COILS HOLD CHARGE', 'RING UNDER LOAD'], ['CONFINED SPACE', 'CORE STAYS HOT', 'STRINGER UNDER LOAD', 'NO HOT WORK'], ['MAX 24 T', 'MAGNETS BOTH SIDES', 'LOOSE STEEL FLIES']];
 export const stencils = which => [...ALL, ...(SHIP[which] || []), ...(SHIP[which] || [])];

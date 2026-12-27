@@ -79,3 +79,26 @@ fn every_seam_can_be_cut(s: usize) {
 #[test] fn seams_of_the_quiet_thunder() { every_seam_can_be_cut(3) }
 #[test] fn seams_of_the_winter_assembly() { every_seam_can_be_cut(4) }
 #[test] fn seams_of_the_slow_abacus() { every_seam_can_be_cut(5) }
+
+/// The V view explains every part, so each name needs its line in `web/src/parts.js`.
+#[test] fn every_part_has_a_line() {
+    let js = include_str!("../web/src/parts.js");
+    let named: std::collections::HashSet<&str> = js.lines().filter_map(|l| l.trim().strip_prefix('\'')?.split_once("': '")).flat_map(|(k, _)| k.split('|')).collect();
+    let mut bad: Vec<_> = (0..SHIPS.len()).flat_map(|s| build(s).parts).map(|p| p.name).filter(|n| !named.contains(n)).collect();
+    bad.sort(); bad.dedup();
+    assert!(bad.is_empty(), "no line for {bad:?}");
+}
+/// Slow Abacus: at the start nobody outside can see or work the breaker of station 1, and the other two are in plain reach.
+#[test] fn the_first_breaker_of_the_slow_abacus_is_shut_in() {
+    let g = fresh(5, 0);
+    let mut r = Rng(5);
+    let mut b = roles(&g, Role::Breaker);
+    b.sort_by(|a, c| g.ppos(*a).z.total_cmp(&g.ppos(*c).z));
+    let seen = b.iter().map(|&i| {
+        let c = g.ppos(i);
+        // the closed space: between the beams, from the bow cover to the battery
+        let inside = |e: V3| e.x.abs() < 2.05 && e.y.abs() < 2.0 && e.z > c.z - 3.1 && e.z < c.z;
+        (0..200_000).filter(|_| { let t = c + v(r.r(-0.34, 0.34), r.r(-0.4, 0.4), -0.14); let e = t + r.dir() * r.r(0.5, 8.0); sdf(&g, e) > 0.42 && !inside(e) && g.cast(e, (t - e).norm(), 9.0, false).hit == Hit::Part(i) }).count()
+    }).collect::<Vec<_>>();
+    assert!(seen[0] == 0 && seen[1] > 100 && seen[2] > 100, "ways to see each breaker: {seen:?}");
+}

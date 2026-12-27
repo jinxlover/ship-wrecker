@@ -226,9 +226,9 @@ fn latches(g: &Game) -> Vec<usize> { (0..g.joints.len()).filter(|&k| g.joints[k]
     assert_eq!(save_text(&g), "9999999,4,4,4,4,4,4,100,100,0,0,0");
     let e = "1,7,12000,1,3,7,0,2,5,900,0,1000,0,12,3";
     apply_ext(&mut g, e);
-    assert_eq!(save_ext(&g), e);
+    assert_eq!(save_ext(&g), format!("{e}{}", ",0,0,0".repeat(SHIPS.len() - 5)));
     apply_ext(&mut g, "nonsense");
-    assert_eq!(save_ext(&g), e);
+    assert_eq!(save_ext(&g), format!("{e}{}", ",0,0,0".repeat(SHIPS.len() - 5)));
 }
 #[test] fn ships_unlock_upgrades_cost_and_failure_costs() {
     let mut g = Game::new();
@@ -243,7 +243,7 @@ fn latches(g: &Game) -> Vec<usize> { (0..g.joints.len()).filter(|&k| g.joints[k]
             g.paid = g.total * need / 0.75;
             g.finish("");
             assert_eq!(g.unlocked(s + 1), opens, "ship {s}, {:?}", g.score());
-            assert!(!(s + 2..5).any(|i| g.unlocked(i)));
+            assert!(!(s + 2..SHIPS.len()).any(|i| g.unlocked(i)));
             g.start(s); g.finish("");
             assert_eq!(g.unlocked(s + 1), opens, "a bad shift closed a ship");
         }

@@ -70,3 +70,20 @@ fn sum(g: &Game) -> u32 { g.score().iter().sum() }
     apply_ext(&mut h, "1,7,12000,1,3,7,0,2,5");
     assert_eq!((h.save.ext.shifts, h.save.ext.score), (7, [0; SHIPS.len()]));
 }
+#[test] fn later_ships_are_saved_after_the_old_numbers() {
+    let last = SHIPS.len() - 1;
+    let mut g = shift(last, 1.0, 20.0);
+    g.phase = Phase::Play; g.finish("");
+    g.save.ext.orders[last] = 5;
+    let (a, e) = (save_text(&g), save_ext(&g));
+    assert_eq!(a.split(',').count(), 12, "the first save key must keep its twelve numbers");
+    assert_eq!(e.split(',').count(), 15 + 3 * (SHIPS.len() - 5));
+    let mut h = Game::new();
+    apply_save(&mut h, &a);
+    apply_ext(&mut h, &e);
+    assert_eq!((h.save.best[last], h.save.ext), (100, g.save.ext));
+    // a save written by the five-ship build: everything it held, and nothing for the new ship
+    apply_save(&mut h, "900,1,2,3,4,0,1,95,90,85,80,75");
+    apply_ext(&mut h, "1,7,12000,1,3,7,0,2,5,900,800,700,650,640,31");
+    assert_eq!((&h.save.best[..6], h.save.ext.score[4], h.save.ext.score[5], h.save.ext.open), (&[95, 90, 85, 80, 75, 0][..], 640, 0, 31));
+}
