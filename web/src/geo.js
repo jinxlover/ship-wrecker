@@ -58,7 +58,7 @@ export class Geo {
     const E0 = [0, 0, 0, 0];
     for (let a = 0; a < 3; a++) { const b = (a + 1) % 3, t = (a + 2) % 3; // edges that run along t
       for (const s of S) for (const u of S) { if (skip.includes((s > 0 ? '+' : '-') + name[a]) || skip.includes((u > 0 ? '+' : '-') + name[b])) continue; const k = (v) => { const r = [0, 0, 0]; r[a] = s; r[b] = u; r[t] = v; return key(...r) }; const na = N[a + ',' + s], nb = N[b + ',' + u];
-        const p = [I[a][k(-1)], I[a][k(1)], I[b][k(1)], I[b][k(-1)]], uv = q => [q[t] + this.shift[t], q[a] + q[b]]; const i = [this.vert(p[0], na, uv(p[0]), E0), this.vert(p[1], na, uv(p[1]), E0), this.vert(p[2], nb, uv(p[2]), E0), this.vert(p[3], nb, uv(p[3]), E0)];
+        const p = [I[a][k(-1)], I[a][k(1)], I[b][k(1)], I[b][k(-1)]], uv = q => [q[t] + this.shift[t], q[a] * s - q[b] * u]; const i = [this.vert(p[0], na, uv(p[0]), E0), this.vert(p[1], na, uv(p[1]), E0), this.vert(p[2], nb, uv(p[2]), E0), this.vert(p[3], nb, uv(p[3]), E0)];
         if (dot(cross(vsub(p[1], p[0]), vsub(p[2], p[0])), vadd(na, nb)) > 0) { this.tri(i[0], i[1], i[2]); this.tri(i[0], i[2], i[3]) } else { this.tri(i[0], i[2], i[1]); this.tri(i[0], i[3], i[2]) } } }
     for (const x of S) for (const y of S) for (const z of S) { if (skip) break; const k = key(x, y, z), p = [I[0][k], I[1][k], I[2][k]], n = [N['0,' + x], N['1,' + y], N['2,' + z]], i = p.map((q, j) => this.vert(q, n[j], [q[0], q[1]], E0)); x * y * z > 0 ? this.tri(...i) : this.tri(i[0], i[2], i[1]) }
     [this.mat, this.col, this.wear, this.flags, this.ao] = save; return this

@@ -111,7 +111,7 @@ void main(){
   // rust bleeding out of the chips, and dirt that ran before the yard stripped the ship of air
   float near=smoothstep(-.16,0.,c)*(1.-chip);al=mix(al,rc,near*.45*rust);
   float run=g.b*g.b;al=mix(al,al*vec3(.36,.32,.28),run*(.35+.5*wear));ro=mix(ro,.85,run*.6);float dirt=smoothstep(.35,.95,g.r+.35*(1.-bao))*(.22+.35*wear);al=mix(al,vec3(.055,.048,.04),dirt*.75);ro=mix(ro,.9,dirt*.6);
-  float spot=smoothstep(.5,.9,g.g);al*=1.-.55*spot;
+  float spot=smoothstep(.5,.9,g.g),gloss=smoothstep(.07,.04,wear);al*=1.-.55*spot*(1.-.85*gloss);ro=mix(ro,.13+.1*p.g,gloss*(1.-chip)); // fresh gloss sheds dirt and holds a sharp shine
  }else if(m==${M.STEEL}||m==${M.DARK}||m==${M.RUST}||m==${M.COPPER}){
   vec4 s=S(1.,u,.7,.5),r=texture(texA,vec3(vU*.55+seed,2.)),g=texture(texA,vec3(vU*.5+seed,3.));me=1.;ro=mix(.24,.62,s.g);al=vT*mix(.6,1.3,s.r);
   if(m==${M.DARK}){me=.75;ro=mix(.42,.78,s.g);al=vT*mix(.55,1.35,s.r);float k=smoothstep(.03,0.,e)*wear;al=mix(al,vec3(.42),k*smoothstep(.35,.6,s.b)*.8);me=mix(me,1.,k);}

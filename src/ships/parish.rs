@@ -264,10 +264,11 @@ pub fn build(mut b: Builder) -> Ship {
         ], at(af, 4.53, -8.35), q);
         b.join(l, ww(a), at(af + 6.0, 4.7, -9.9));
         b.join(l, ww(a), at(af - 6.0, 4.7, -9.8));
-        let f = b.part("Foot plate", own, Bay::Press, Mat::Steel, zinc, vec![Prim::new(Form::Cone(0.62, 0.62), v(0.62, 0.62, 0.06))], at(af, 5.02, -9.5), Q::frame(ray(af), Z));
+        let f = b.part("Foot plate", own, Bay::Press, Mat::Steel, zinc, vec![Prim::new(Form::Cone(0.62, 0.62), v(0.62, 0.62, 0.06))], at(af, 4.985, -9.5), Q::frame(ray(af), Z));
         b.join(f, l, at(af + 5.0, 5.0, -8.6));
-        let r = b.rod("Leg strut", own, Bay::Press, Mat::Steel, steel, at(af + 9.5, 4.42, -7.0), at(af + 9.5, 4.42, -9.2), 0.08, 0.08);
-        b.join(r, ww(a), at(af + 12.0, 4.9, -8.1));
+        let r = b.rod("Leg strut", own, Bay::Press, Mat::Steel, steel, at(af + 2.6, 4.5, -7.1), at(af + 10.0, 4.33, -9.2), 0.08, 0.08);
+        b.join(r, ww(a), at(af + 11.5, 4.6, -9.1));
+        b.join(r, l, at(af + 4.0, 4.7, -7.2));
     }
     for (a, on) in [(45.0f32, hf[0]), (135.0, hf[0]), (225.0, hf[0]), (315.0, hf[0])] {
         let p = if a < 180.0 { v(a.to_radians().cos().signum() * 2.28, 2.28, 0.0) } else { v(a.to_radians().cos().signum() * 2.38, -1.98, 0.0) };
@@ -284,7 +285,7 @@ pub fn build(mut b: Builder) -> Ship {
         ], tilt(0.27, 3.0), { let z = (tilt(0.27, 4.0) - tilt(0.27, 2.0)).norm(); let y = ray(af).off(z).norm(); Q::axes(y.cross(z), y, z) });
         b.join(l, lw(a), tilt(0.4, 1.9) + ray(af + 90.0) * 0.6);
         b.join(l, lw(a), tilt(0.4, 1.9) - ray(af + 90.0) * 0.6);
-        let f = b.part("Foot plate", own, Bay::Press, Mat::Steel, zinc, vec![Prim::new(Form::Cone(0.4, 0.4), v(0.4, 0.4, 0.05))], tilt(0.63, 2.0), Q::frame(ray(af), Z));
+        let f = b.part("Foot plate", own, Bay::Press, Mat::Steel, zinc, vec![Prim::new(Form::Cone(0.4, 0.4), v(0.4, 0.4, 0.05))], tilt(0.605, 2.0), Q::frame(ray(af), Z));
         b.join(f, l, tilt(0.7, 2.7) + ray(af + 90.0) * 0.3);
     }
 
@@ -305,6 +306,10 @@ pub fn build(mut b: Builder) -> Ship {
     let k = b.part("Cover panel", own, Bay::Press, Mat::Paint, pink, vec![Prim::new(Form::Box, h)], p, wall(0.0));
     b.label(k, "PLOT 2");
     for s in [-1.0f32, 1.0] { b.join(k, hw(0), v(3.8, 0.4, -2.5 + s * 1.85)); }
+
+    let k = b.part("Cover panel", own, Bay::Press, Mat::Paint, pink, vec![Prim::new(Form::Box, v(0.38, 0.035, 1.55))], v(-3.415, 1.2, -2.5), wall(180.0));
+    b.label(k, "KINDACRE");
+    for s in [-1.0f32, 1.0] { b.join(k, hw(180), v(-3.8, 1.2, -2.5 + s * 1.85)); }
 
     // ---- release bolts: a charge between two walls in every waist, sixteen in all ----
     let main = c(0x8a2f24);
@@ -420,7 +425,7 @@ pub fn build(mut b: Builder) -> Ship {
     let fz = 1.62f32;
     for a in [58.0f32, 90.0, 122.0, 238.0, 270.0, 302.0] {
         let s = b.part("Drop seat", Style::Seat, Bay::Workshop, Mat::Dark, petrol, vec![Prim::new(Form::Box, v(0.3, 0.5, 0.32))], at(a, 1.62, fz + 0.5), stand(a + 90.0).mul(Q::axis(Y, std::f32::consts::PI)));
-        b.join(s, lfl, at(a, 1.0, fz + 0.3));
+        b.join(s, lfl, at(a, 2.03, fz + 0.2));
     }
     let k = b.part("Drop desk", Style::Console, Bay::Vault, Mat::Dark, petrol, vec![Prim::new(Form::Box, v(0.62, 0.5, 0.3))], v(-1.62, 0.0, fz + 0.5), stand(90.0));
     b.join(k, lfl, v(-1.0, 0.3, fz + 0.3));
@@ -489,11 +494,11 @@ pub fn build(mut b: Builder) -> Ship {
     // ---- lights ----
     let (cool, warm) = (v(0.86, 0.94, 1.0) * 8.0, v(1.0, 0.82, 0.6) * 5.0);
     let mut l = |p: usize, at: V3, d: V3, col: V3, r: u8, g: f32| { let (lo, hi) = (b.rooms[r as usize].lo - v(g, g, 0.05), b.rooms[r as usize].hi + v(g, g, 0.05)); b.lamp(p, at, d, col, lo, hi); };
-    l(wrf[0], v(-1.8, 1.9, -6.68), v(0.2, -0.1, -1.0), cool, works, 0.35);
-    l(wrf[1], v(1.8, -1.9, -6.68), v(-0.1, 0.2, -1.0), cool, works, 0.35);
-    l(hrf, v(1.7, 1.7, -0.88), v(-0.2, 0.0, -1.0), warm, bunks, 0.0);
-    l(hrf, v(-1.9, 0.6, -0.88), v(0.2, 0.1, -1.0), warm, bunks, 0.0);
-    l(hrf, v(0.0, -2.0, -0.88), v(0.0, 0.0, -1.0), cool, plant, 0.0);
+    l(wrf[0], v(-1.8, 1.9, -7.05), v(0.2, -0.1, -1.0), cool, works, 0.35);
+    l(wrf[1], v(1.8, -1.9, -7.05), v(-0.1, 0.2, -1.0), cool, works, 0.35);
+    l(hrf, v(1.7, 1.7, -1.2), v(-0.2, 0.0, -1.0), warm, bunks, 0.0);
+    l(hrf, v(-1.9, 0.6, -1.2), v(0.2, 0.1, -1.0), warm, bunks, 0.0);
+    l(hrf, v(0.0, -2.0, -1.2), v(0.0, 0.0, -1.0), cool, plant, 0.0);
     l(lrf, v(1.25, 0.9, 4.32), v(-0.3, -0.2, -1.0), warm, hall, 0.1);
     let _ = (dark, ribs);
     b.finish(6, v(-13.0, -7.0, 19.0))

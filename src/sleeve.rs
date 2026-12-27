@@ -1,6 +1,7 @@
 //! Sliding sleeves between two rooms that are meant to part. A sleeve cannot pull, so the air in it pushes the two rooms
 //! away from each other, and the release bolts beside it are all that holds it shut. With the air out it only slides free.
 use crate::ships::*;
+use crate::math::V3;
 use crate::sim::*;
 
 impl Game {
@@ -30,6 +31,15 @@ impl Game {
             for j in &mut self.joints { if j.a == i || j.b == i { j.alive = false; j.hot = 1.0; } }
             self.nets();
             self.rebuild(b, at);
+            self.emit("slide", at, 1.0);
         }
+    }
+    /// Machines that still hum: a pump, a fan and a cooler, each only while it stands in air, and only as loud as that air.
+    pub fn hums(&self) -> impl Iterator<Item = (V3, f32)> + '_ {
+        (0..self.parts.len()).filter(|&i| self.which == 6 && self.parts[i].alive && !self.loose(i)).filter_map(|i| {
+            let k = ["Water pump", "Air plant", "Seed bank"].iter().position(|n| *n == self.parts[i].name)?;
+            let p = self.ppos(i);
+            Some((p, k as f32 + self.room_at(p).map_or(0.0, |r| self.rooms[r].p) * 0.9))
+        })
     }
 }

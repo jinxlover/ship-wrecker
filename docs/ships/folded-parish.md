@@ -8,7 +8,7 @@ A settlement company sells plots on other worlds and delivers the town in one pi
 
 This one is in the yard as built: legs folded, rooms full of air, every separation bolt loaded. The breaker takes it apart without letting it do what it was built to do.
 
-**Menu text.** Kind: Colony lander. Blurb: "Falls to a new world as one ship and lands as three buildings." Warning: "Vent all four rooms and pull the leads off the three parachute shots. Then fire the bolts from behind steel. There are two boxes, one on the beam and one in the landing hall."
+**Menu text.** Kind: Colony lander. Blurb: "Falls to a new world as one ship and lands as three buildings." Warning: "Vent four rooms. Take the leads off three parachute shots. Then fire both boxes, on the beam and in the hall, from behind steel."
 
 ## What drives it, and why it looks like this
 It falls. The only push it needs is a few minutes to leave orbit.
@@ -162,6 +162,11 @@ Web search, December 2026. This records what was looked for, nothing more.
 | `web/src/models.js` | One import, one style, one lining, one line in `Wire` |
 | `web/src/parts.js`, `main.js` | Part lines, stencils, accent colour |
 | `tools/shot.mjs` | Opens every ship |
+| `web/src/geo.js` | Texture on bevelled edges ran in stripes on every ship: one sign was wrong |
+| `web/src/models.js` | `Tank` and hatch lettering for this ship. Words on a small hatch sit below its window on every ship |
+| `web/src/shaders.js` | Paint with almost no wear is glossy and clean. Only this ship's cover panels use it |
+| `web/src/audio.js`, `main.js`, `src/lib.rs` | A `slide` sound and `hums`, small motors heard through air |
+| `tools/scenes.js` | `T.pos` gave a part's turn and not its place |
 
 ## Lead's rule
 Slate Cricket, branch `claude/friendly-thompson-c55xmb`, first taken at `df940ca`, then at `dc3c5cd` (models, sounds, words, scripted shift), then at `4f76bfe` (its review 3: one box per line, a cut line that can be joined, each charge counted), 27 December 2026. Rules in `src/charges.rs`, used as they are. To be fetched again before review 6.
@@ -237,6 +242,24 @@ Rejected: 24 rim edges. The rim is 18 edges of 2.9 m, and four more plates a qua
 
 Par: fastest of the eight scripted shifts was 888 s, so 1780 s. It is measured again after the last review, because every change to the hull changes the shifts. The scripted player had to learn to carry a shot by hand into the open before tethering it, and to leave the wall a shot hangs on until last.
 
+### 5, pictures and sound
+| Fault | Answer |
+|---|---|
+| The shield cap looked like silver fur | It is now laid in rings of the same char blocks as the tiles. The silver itself is the game's own shine on whatever is aimed at, on every ship |
+| The tanks never said EMPTY | The shared tank drawing was used instead of this ship's. Fixed |
+| Hatches did not carry the building names | PLOT 1 WORKS, PLOT 2 HOMES, PLOT 3 HALL, clear of the window |
+| Foot plates floated 4 to 5 cm off the legs | Lowered onto the shin, with an ankle drawn between |
+| Leg struts joined nothing | Each now runs from wall to leg with a clamp at both ends |
+| A sleeve sliding free was silent | It groans and pops. Tested |
+| Black and white stripes on thick edges | A sign fault in the shared shape code, fixed for every ship |
+| WATER struck through by the sight glass | On a cream band, turned away from the glass |
+| Warning words covered by plugs, bands and straps | Moved or made smaller on both boxes, the shots and the legs |
+| Clamps piled up in the landing hall | The six seat clamps are behind the seats |
+| RAMP turned against the other words | Turned to match |
+| Gloss over plain metal did not read | Panels are clean and shiny and show their brackets. One more panel on the port side of the homes. The belly stays plain: nobody photographs it |
+| Roofs beside the lamps looked like black plastic | Lamps moved 0.35 m further off |
+| All rooms sounded the same | A pump and a fan in the plant room and a cooler in the works, which die as the air goes. Checked running in the browser, not judged by ear |
+
 ## Status
 - [x] Review 1, paper
 - [x] Review 2, paper
@@ -244,3 +267,4 @@ Par: fastest of the eight scripted shifts was 888 s, so 1780 s. It is measured a
 - [x] Lead's rule merged, then the lead's playable build `dc3c5cd` with its models, sounds and words
 - [x] Review 3, first playable
 - [x] Review 4, whole shift
+- [x] Review 5, pictures and sound

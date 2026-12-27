@@ -32,6 +32,7 @@ export const EVENTS = {
   horn: (e) => ['horn', { size: 3, touch: .5, gain: .7 + .5 * e.m, duck: .15, suit: e.d > 12 ? 1 : 0 }],
   lead: (e) => ['lead', { touch: .9, rate: e.m > 0 ? 1.06 : .92 }],
   draw: () => ['draw', { touch: .9 }],
+  slide: () => [['groan', { size: 3, touch: .7, rate: 1.45, gain: .9, duck: .2 }], ['cut_plug', { size: 2, touch: .7, rate: .7, at: .5 }]],
   tick: (e) => ['tick', { suit: 1, gain: .5 + Math.min(.6, e.m / 10) }],
   cook: (e) => e.m > .5 ? ['cook', { touch: .6, size: 1.2 }] : [],
   burst: () => ['burst', { size: 6, duck: .7, touch: .5 }],
@@ -376,6 +377,8 @@ export class Sound {
     const core = clamp(num(s.core));
     if (vec(s.emberPos)) this.hold('ember', 'ember', .45 + .7 * core, { pos: s.emberPos, size: 3, touch: .25, rate: .86 + .5 * core, tau: .2 });
     this.nearest(s.coils, 2).forEach(q => this.hold('coil' + q.i, 'coil', .6 + (s.charging ? .5 : 0) + (s.arcing ? .3 : 0), { pos: q.p, size: 2.5, touch: .15, rate: s.charging ? 1.12 : 1, tau: .3 }));
+    // a pump, a fan and a cooler: the same small motor at three speeds, heard only through air
+    for (const [x, y, z, k] of s.hums || []) this.hold('hum' + (k | 0), 'shop_idle', atmos * (k % 1) * .45, { pos: [x, y, z], size: .8, touch: 0, tau: .4, rate: [1.5, 1.15, .8][k | 0], tone: 3500 });
     this.nearest(s.fires, 3).forEach((q, i) => this.hold('fire' + i, 'fire', 1, { pos: q.p, size: 2, touch: .12, tau: .15, rate: 1 - .06 * i }));
     this.nearest(s.leaks, 3).forEach((q, i) => this.hold('leak' + i, 'leak', clamp(num(q.p[3], .5) * 1.2, .1, 1), { pos: q.p, size: 1, touch: .15, tau: .1, rate: .85 + .3 * clamp(num(q.p[3], .5)) }));
     this.tidyLoops(t);

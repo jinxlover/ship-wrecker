@@ -281,3 +281,19 @@ fn views(g: &mut Game, k: usize, n: usize) -> (usize, usize) {
         assert!(g.loose(f) && g.too_wide(g.parts[f].body), "{n}: {:.1} m", g.bodies[g.parts[f].body].radius);
     }
 }
+
+// ---- what the fifth review found ----
+/// A sleeve that slides free is heard, once each, and a pump is heard only while its room holds air.
+#[test] fn the_sleeve_and_the_machines_make_a_sound() {
+    let mut g = ship();
+    let loud = |g: &Game| g.hums().map(|(_, k)| k.fract()).collect::<Vec<_>>();
+    assert!(loud(&g).len() == 3 && loud(&g).iter().all(|&k| k > 0.5), "{:?}", loud(&g));
+    vent(&mut g);
+    assert!(loud(&g).iter().all(|&k| k < 0.1), "{:?}", loud(&g));
+    let trunk = (0..g.parts.len()).find(|&i| g.parts[i].role == Role::Sleeve).unwrap();
+    let p = g.parts[trunk].param;
+    g.ev.clear();
+    for k in p[0] as usize..(p[0] + p[1]) as usize { for j in 0..g.joints.len() { if g.joints[j].alive && (g.joints[j].a == k || g.joints[j].b == k) { g.cut_joint(j); } } }
+    g.sleeves();
+    assert_eq!(g.ev.iter().filter(|e| e.name == "slide").count(), 1);
+}

@@ -119,7 +119,7 @@ pub const SHIPS: [ShipInfo; 7] = [
     ShipInfo { name: "Quiet Thunder", kind: "Storm surveyor", blurb: "Reads the storms on gas giants, so fuel skimmers know where to fly.", warn: "Open the breaker, then wait. The coils hold their charge after the power is off.", worth: 9800.0, tough: 2.9, par: PAR[3] },
     ShipInfo { name: "Winter Assembly", kind: "Ember liner", blurb: "Carried passengers between stars for forty years on a single ember.", warn: "Air, fuel and power, plus an ember. Shut the feed, cool it, release it, then move fast.", worth: 19000.0, tough: 3.8, par: PAR[4] },
     ShipInfo { name: "Slate Cricket", kind: "Ground sounder", blurb: "Lands on bare rock, sets off a small shot and listens with its feet.", warn: "The leg bolts are live. Take the survey shots off the line, fire the rest, and get behind something first.", worth: 26000.0, tough: 4.4, par: PAR[5] },
-    ShipInfo { name: "Folded Parish", kind: "Colony lander", blurb: "Falls to a new world as one ship and lands as three buildings.", warn: "Vent all four rooms and pull the leads off the three parachute shots. Then fire the bolts from behind steel. There are two boxes, one on the beam and one in the landing hall.", worth: 30000.0, tough: 4.4, par: PAR[6] },
+    ShipInfo { name: "Folded Parish", kind: "Colony lander", blurb: "Falls to a new world as one ship and lands as three buildings.", warn: "Vent four rooms. Take the leads off three parachute shots. Then fire both boxes, on the beam and in the hall, from behind steel.", worth: 30000.0, tough: 4.4, par: PAR[6] },
 ];
 
 /// A bonus job: deliver `need` parts called `part` to the right bay. An empty name means lose nothing.

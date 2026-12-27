@@ -175,7 +175,7 @@ fn state(g: &mut Game, s: &mut String) {
     if play {
         list(s, "coils", g.parts.iter().enumerate().filter(|(i, p)| p.alive && p.role == ships::Role::Coil && g.powered(*i)).map(|(i, _)| g.ppos(i)));
         if let Some(i) = (0..g.parts.len()).find(|&i| g.parts[i].alive && g.parts[i].role == ships::Role::Ember) { vec3(s, "ember", g.ppos(i)); }
-        s.push_str(",\"leaks\":[");
+        s.push_str(",\"hums\":["); for (n, (p, k)) in g.hums().enumerate() { let _ = write!(s, "{}[{:.2},{:.2},{:.2},{k:.2}]", if n > 0 { "," } else { "" }, p.x, p.y, p.z); } s.push(']'); s.push_str(",\"leaks\":[");
         let mut n = 0;
         for l in &g.leaks { let r = &g.rooms[l.room as usize]; let o = if l.to == ships::NOROOM { 0.0 } else { g.rooms[l.to as usize].p }; let f = (r.p - o).abs() * l.area.min(2.0); if f > 0.002 { let d = (l.pos - r.mid()).norm(); let _ = write!(s, "{}[{:.2},{:.2},{:.2},{:.3},{:.2},{:.2},{:.2}]", if n > 0 { "," } else { "" }, l.pos.x, l.pos.y, l.pos.z, f, d.x, d.y, d.z); n += 1; } }
         s.push(']');
