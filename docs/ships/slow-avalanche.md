@@ -90,9 +90,9 @@ Stop, pin, bleed, as the lead ship has it. Beat 12 seconds. Pins go in from outs
 
 | Machine | Over the beat | Mark | Handle | Pin | What it asks |
 |---|---|---|---|---|---|
-| Kicker bar | rests out 0-7, strikes 7-7.45, rests in to 8.4, back out by 10, rests out | out | port side, foot of the gallery | rail above the handle | The plain one, out in the open. A good first |
+| Kicker bar | rests out 0-7, strikes 7-7.45, rests in to 8.4, back out by 10, rests out | out | forward face of the port gallery leg | rail above the handle | The plain one, out in the open. A good first |
 | Sweep | one full turn in 12 seconds, never rests | arm straight up | bow lid, beside the hatch | on the hub, from in front | It passes its mark once a beat. Pull early |
-| Swing jaw | snaps shut 0-0.45, shut to 2, opens 2-7, open to 12 | open | jaw house port wall | outside the jaw house, port side, near the front | Heavy. Handle and pin are on two faces of the same wall |
+| Swing jaw | snaps shut 0-0.45, shut to 2, opens 2-7, open to 12 | open | outside the jaw house, aft of the side door | same wall, forward of the door | Heavy. Handle and pin are on two faces of the same wall |
 | Drag plate | aft 0-4, waits to 5.5, back 5.5-9.5, waits at the foot | foot | mill house, at the **head** | jaw house, at the **foot** | 13 metres apart. Fly the outside |
 | Loader wheel | half turn 0-2.5, waits to 6, half turn 6-8.5, waits | pocket at the bottom | pump room | breech bay, on the **far side** | It is a door. Stopped short, it shuts you out |
 
@@ -100,7 +100,7 @@ Bottles stand in the pump room: bow bottle (sweep and jaw), line bottle (drag pl
 
 ## Power
 - The breaker is in the breech bay, on the aft face of the wheel's wall, so you have to be in the bay to see it.
-- Two ways: through the wheel's pocket (12 second beat) or in at the stern hatch, inside the reach of the first hoop (arcs for 1.4 seconds in every 5, hum first). The arc reaches about 4 m, so it covers the hatch and the aft half of the bay but stops about a metre short of the breaker.
+- Two ways: through the wheel's pocket (12 second beat) or in at the stern hatch, inside the reach of the first hoop (arcs for 1.4 seconds in every 5, hum first). The arc reaches about 4 m, so it covers the hatch and the last metre of the bay. The breaker and the wheel pin are more than a metre clear of it.
 - Nothing stays bled until the breaker is open. The hoops then drain for 14 seconds.
 
 ## Rooms
@@ -225,3 +225,25 @@ Fixed:
 14. Supports and part count. Table above.
 
 Rejected: nothing. A plan drawing to scale was asked for; the numbers above stand in for it until the hull can be drawn by the game itself.
+
+### Review 3 of 7: first playable (built)
+Verdict: no. Eleven faults.
+
+| Fault | What was done |
+|---|---|
+| The coil banner hid the reach warning 2.6 seconds in every 5, all over the ship | Being in a machine's reach is now said first (`ui.js`, one condition moved) |
+| Two green cuts could send a live machine's handle and pin to a bay, and lock a second machine for good | Whatever carries a handle or pin now counts as holding its machine: marked live, and 20 safety to cut. New test |
+| The first hoop's arc came through the stern wall to where the breaker and wheel pin are worked | First two hoops moved aft (15.9 and 17.7). Every control is now at least 1.6 m plus a margin clear. New test |
+| Every scripted shift took one arc | The script now waits for the quiet part, as a person can. No arc in any of eight shifts |
+| No test covered the wheel as a door | New test flies it: stop, through the pocket, pin, breaker, from handle to pin in 4 seconds, no damage. The scripted player goes that way too |
+| The tests excused the arc and ignored arcs at controls | The excuse is gone; new test above |
+| Machines struck at 0.42 m, warned at 0.3 m | Warns at 0.6 m (`lib.rs`, one number). New test: no unannounced blow |
+| Handles and pins all looked and read the same, red on red | Yellow plates with the machine's name on the plate and in the aim label: Kicker, Sweep, Jaw, Plate, Wheel |
+| The jaw's handle was inside the jaw's room, partly in its reach | Moved outside, on the same wall as its pin, the door between them |
+
+Not taken:
+- "Nothing is in clear view from the start." No ship shows its valves from the start point, and finding them is part of the job. The plates can now be read from about 10 m.
+- Controls still work on a part that is adrift, and a torn-off machine can be charged for again when another one hits it: both are in the lead's rule. The first can no longer happen here without the 20 safety cut.
+
+No cheaper way than the proper one was found: a careful shift scored 906 to 960, wrecking all five machines 641 to 724.
+

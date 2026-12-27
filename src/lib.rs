@@ -161,7 +161,7 @@ fn state(g: &mut Game, s: &mut String) {
     s.push(']');
     if !g.machines.is_empty() {
         // a running machine keeps its shadow moving; the reach is the one the player is floating in
-        let near = if play { g.reached(g.eye, 0.3).map_or("", |m| g.machines[m].plan.name) } else { "" };
+        let near = if play { g.reached(g.eye, 0.6).map_or("", |m| g.machines[m].plan.name) } else { "" };
         let _ = write!(s, ",\"mach\":{:?},\"moving\":{},\"near\":{near:?}", g.machine_count(), g.machines.iter().any(|m| m.moving()));
     }
     if let Some(p) = g.procedure() { let _ = write!(s, ",\"steps\":{p:?}"); }
@@ -170,7 +170,7 @@ fn state(g: &mut Game, s: &mut String) {
         for (i, m) in g.machines.iter().enumerate() { let p = g.ppos(m.plan.movers[0]); let _ = write!(s, "{}[{:.2},{:.2},{:.2},{:.3}]", if i > 0 { "," } else { "" }, p.x, p.y, p.z, if m.run == machines::Run::Wrecked { 0.0 } else { m.plan.speed(m.t) * m.rate }); }
         s.push_str("],\"dials\":[");
         let mut n = 0;
-        for m in &g.machines { for (i, c, r) in [(m.plan.stop, math::v(0.0, 0.1, 0.03), 0.02), (m.plan.pin, math::v(0.0, 0.0, 0.03), 0.085)] {
+        for m in &g.machines { for (i, c, r) in [(m.plan.stop, math::v(0.0, 0.12, 0.03), 0.02), (m.plan.pin, math::v(0.0, 0.0, 0.03), 0.085)] {
             if g.which != 6 || !g.parts[i].alive || m.run == machines::Run::Wrecked { continue; }
             let a = ((m.place() - m.plan.mark) * m.plan.path.len() / m.plan.notch * 0.8).clamp(-2.9, 2.9);
             let d = math::v(a.sin(), a.cos(), 0.0);

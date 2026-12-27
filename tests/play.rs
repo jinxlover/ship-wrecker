@@ -41,8 +41,8 @@ impl Bot {
             let g = &self.g;
             for (c, h) in &g.yard { let d = p - *c; if d.x.abs() < h.x + 0.7 && d.y.abs() < h.y + 0.7 && d.z.abs() < h.z + 0.7 { return -1.0; } }
             for b in &g.bays { let d = p - b.pos; if d.x.abs() < 5.6 && d.y.abs() < 5.6 && d.z.abs() < 5.6 { return -1.0; } }
-            // nobody flies through a machine that can still move
-            if g.reached(p, 0.5).is_some() { return -1.0; }
+            // nobody flies through a machine that can still strike; one that is stopped and only creeping is just steel in the way
+            if g.machines.iter().any(|m| !matches!(m.run, Run::Pinned | Run::Wrecked | Run::Creeping) && m.in_reach(p, 0.5)) { return -1.0; }
             let mut m = 9.0f32;
             for q in g.parts.iter().filter(|q| q.alive && !(q.role == Role::Door && !q.on)) { let b = &g.bodies[q.body]; if !b.fixed { continue; } let l = b.rot.inv(p - b.pos); if (l - q.pos).len() - q.radius < m { m = m.min(q.sdf(l).0); } }
             m
@@ -94,6 +94,8 @@ impl Bot {
         let n = (d.len() / 0.25).ceil() as i32;
         (1..n).all(|k| sdf_fixed(&self.g, a + d * (k as f32 / n as f32)) > 0.5)
     }
+    /// Would a live coil's arc reach here? With a little to spare.
+    fn arc_reach(&self, e: V3) -> bool { (0..self.g.parts.len()).any(|i| self.g.parts[i].alive && self.g.parts[i].role == Role::Coil && self.g.powered(i) && (self.g.ppos(i) - e).len() < 3.4 + self.g.parts[i].radius * 0.6) }
     /// Fly there, opening doors on the way.
     fn go(&mut self, to: V3) -> bool {
         let Some(mut way) = self.path(to) else { return false };
@@ -128,6 +130,13 @@ impl Bot {
                 stuck += 1; if stuck > 6 { return false; }
                 continue;
             } }
+            // the coils arc for a moment in every five seconds: wait outside, and go in on the quiet part
+            if !self.g.machines.is_empty() && self.g.time % 5.0 > 0.6 && !self.arc_reach(self.g.eye) && self.arc_reach(self.g.eye + d.limit(1.0)) {
+                let e = self.g.eye;
+                self.hold(e); self.step();
+                mark = (self.secs, e); limit += 1.0 / 60.0;
+                continue;
+            }
             let top = if way.len() == 1 || sdf_fixed(&self.g, self.g.eye) < 1.0 { (d.len() * 9.0).sqrt().min(3.2) } else { (d.len() * 9.0).sqrt().min(6.0) };
             self.drive(d.norm() * top);
             let p = self.g.eye + d;
@@ -145,7 +154,7 @@ impl Bot {
             let d = self.rng.dir();
             let e = t + d * self.rng.r(near, far);
             let a = self.g.cast(e, -d, 20.0, false);
-            if want(&self.g, &a) && sdf_fixed(&self.g, e) > 0.6 && self.g.reached(e, 0.5).is_none() && !self.g.bays.iter().any(|b| (e - b.pos).len() < 9.0) { found.push(e); if found.len() > 7 { break; } }
+            if want(&self.g, &a) && sdf_fixed(&self.g, e) > 0.6 && self.g.reached(e, 0.5).is_none() && !(!self.g.machines.is_empty() && self.arc_reach(e)) && !self.g.bays.iter().any(|b| (e - b.pos).len() < 9.0) { found.push(e); if found.len() > 7 { break; } }
         }
         found.sort_by(|a, b| (*a - from).len().total_cmp(&(*b - from).len()));
         found.into_iter().take(3).find(|e| self.path(*e).is_some())
@@ -188,6 +197,12 @@ impl Bot {
                 if on && q.run == Run::Running && near(q.t + slow * 0.5) < 0.12 { self.tap(13); break; }
             }
         }
+        // the ore carrier's wheel is a doorway: once it has stopped, straight through its pocket is the short way to the pin
+        if self.g.which == 6 && m == 4 && self.g.eye.z < 8.6 && self.go(v(0.0, 0.4, 7.9)) {
+            for _ in 0..120 { if self.g.machines[m].run == Run::Creeping { break; } self.hold(v(0.0, 0.4, 7.9)); self.step(); }
+            let (out, until) = (v(0.0, 0.4, 9.95), self.secs + 5.0);
+            while (out - self.g.eye).len() > 0.2 && self.secs < until && !self.over() { let d = out - self.g.eye; self.drive(d.norm() * (d.len() * 2.0).min(2.0)); self.turn(out); self.step(); }
+        }
         if !self.go(by) { return; }
         self.look_at(by, |_| tp);
         for _ in 0..300 { if self.g.machines[m].run == Run::Creeping { break; } self.hold(by); self.turn(tp); self.step(); }
@@ -211,7 +226,7 @@ impl Bot {
             if self.g.which == 6 { for i in self.all(Role::Breaker) { for _ in 0..4 { if self.switch(i) { break; } } } }
             for i in self.all(Role::Bottle) { let mut n = 0; while !self.g.parts[i].on && n < 5 && !self.over() { self.switch(i); n += 1; } if !self.g.parts[i].on { self.why.push(format!("never bled the {}: {:?}", self.g.parts[i].name, self.g.msgs.last())); } }
             self.rest(1.0);
-            while self.all(Role::Coil).iter().any(|&i| self.g.charge(i) > 0.05 && !self.g.powered(i)) && !self.over() { self.rest(0.5); }
+            while (self.all(Role::Coil).iter().any(|&i| self.g.charge(i) > 0.05 && !self.g.powered(i)) || self.all(Role::Bottle).iter().any(|&i| self.g.parts[i].on && self.g.parts[i].content > 0.0 && !self.g.filling(i))) && !self.over() { self.rest(0.5); }
         }
         for (r, wait) in [(Role::FuelValve, 0.2), (Role::Purge, 4.0), (Role::Breaker, DRAIN + 1.0), (Role::Feed, 0.2), (Role::AirValve, 0.2), (Role::Coolant, 13.0)] {
             if r == Role::Breaker && !self.g.machines.is_empty() { continue; }

@@ -268,7 +268,7 @@ pub fn build(mut b: Builder) -> Ship {
     b.join(post, keel[4], v(0.9, -2.6, 12.85));
     b.join(post, s2, v(0.9, -1.4, 12.8));
     let mut coils = vec![];
-    for z in [14.9f32, 17.2, 19.5] {
+    for z in [15.9f32, 17.7, 19.5] {
         let k = b.part("Thrower hoop", Style::Coil, Bay::Workshop, Mat::Copper, copper, hoop(8, 1.42, 0.24, 0.3), v(0.0, cy, z), QI);
         b.role(k, Role::Coil);
         b.join(k, rails[0], v(0.4, cy + 0.4, z - 0.5));
@@ -291,8 +291,8 @@ pub fn build(mut b: Builder) -> Ship {
     b.join(w1, s2, v(1.2, 2.2, 12.2));
     let mut last = w1;
     for (i, k) in coils.iter().enumerate() {
-        let z = [14.9f32, 17.2, 19.5][i];
-        let z0 = if i == 0 { 13.0 } else { z - 2.15 };
+        let z = [15.9f32, 17.7, 19.5][i];
+        let z0 = if i == 0 { 13.0 } else { z - 1.65 };
         let w = b.run("Power run", Role::Wire, &[v(1.6 - 0.25 * (i > 0) as u8 as f32, 1.7 + 0.05 * (i > 0) as u8 as f32, z0), v(1.35, 1.75, z - 0.35)], 0.08, black);
         if i == 0 { b.join_as(w, last, v(1.9, 2.2, 12.95), Kind::Plug, Line::Power); } else { b.join_as(w, coils[i - 1], v(1.9, 2.2, z0 - 0.1), Kind::Plug, Line::Power); }
         b.join_as(w, *k, v(1.9, 2.2, z - 0.5), Kind::Plug, Line::Power);
@@ -387,47 +387,49 @@ pub fn build(mut b: Builder) -> Ship {
     b.join_as(lead_in, pump, v(1.75, -1.3, 8.5), Kind::Plug, Line::Power);
 
     // ---- handles and pins. z of each points out at the player ----
-    let mut ctl = |name: &'static str, tint: V3, on: usize, at: V3, out: V3, hint: V3| {
+    let mut ctl = |name: &'static str, tag: &'static str, on: usize, at: V3, out: V3, hint: V3| {
         let up = if out.y.abs() > 0.9 { Z } else { Y };
-        let k = if name == "Stop handle" { b.part(name, Style::Stop, Bay::Workshop, Mat::Paint, tint, vec![slab(v(0.0, 0.0, -0.08), v(0.16, 0.26, 0.09)), slab(v(0.0, -0.08, 0.09), v(0.2, 0.06, 0.09))], at, Q::frame(out, up)) }
-            else { b.part(name, Style::Pin, Bay::Workshop, Mat::Steel, tint, vec![slab(v(0.0, 0.0, -0.08), v(0.15, 0.15, 0.09)), slab(v(0.0, 0.0, 0.13), v(0.07, 0.07, 0.14))], at, Q::frame(out, up)) };
-        b.role(k, if name == "Stop handle" { Role::Stop } else { Role::Pin });
-        if name == "Stop handle" { b.label(k, "STOP"); }
+        let stop = name.ends_with("stop");
+        let k = if stop { b.part(name, Style::Stop, Bay::Workshop, Mat::Paint, red, vec![slab(v(0.0, 0.0, -0.08), v(0.22, 0.32, 0.09)), slab(v(0.0, -0.08, 0.09), v(0.2, 0.06, 0.09))], at, Q::frame(out, up)) }
+            else { b.part(name, Style::Pin, Bay::Workshop, Mat::Steel, chalk, vec![slab(v(0.0, -0.05, -0.08), v(0.2, 0.22, 0.09)), slab(v(0.0, 0.0, 0.13), v(0.07, 0.07, 0.14))], at, Q::frame(out, up)) };
+        b.role(k, if stop { Role::Stop } else { Role::Pin });
+        b.label(k, tag);
         b.join(k, on, hint);
         k
     };
     let port = -X;
     let h = [
-        ctl("Stop handle", red, legs[0], v(-1.72, 0.2, -2.0), port, v(-2.0, 0.9, -2.0)),
-        ctl("Stop handle", red, lid, v(1.75, cy, -21.59), -Z, v(1.75, cy + 0.7, -21.8)),
-        ctl("Stop handle", red, side, v(-2.07, 0.9, -8.1), X, v(-1.8, 1.6, -8.1)),
-        ctl("Stop handle", red, m0, v(1.62, 5.2, 6.67), Z, v(1.6, 5.9, 6.9)),
-        ctl("Stop handle", red, s0, v(-1.6, 0.4, 6.67), Z, v(-1.6, 1.1, 6.9)),
+        ctl("Kicker stop", "KICKER", legs[0], v(-1.42, 0.2, -2.3), -Z, v(-1.42, 0.9, -2.5)),
+        ctl("Sweep stop", "SWEEP", lid, v(1.75, cy, -21.59), -Z, v(1.75, cy + 0.7, -21.8)),
+        ctl("Jaw stop", "JAW", side, v(-2.57, 0.9, -7.3), port, v(-2.3, 1.7, -7.3)),
+        ctl("Plate stop", "PLATE", m0, v(1.62, 5.2, 6.67), Z, v(1.6, 5.9, 6.9)),
+        ctl("Wheel stop", "WHEEL", s0, v(-1.6, 0.4, 6.67), Z, v(-1.6, 1.1, 6.9)),
     ];
     let krail = on(-5.35, 0.22, 4.6);
     let p = [
-        ctl("Lock pin", chalk, krails[0], krail - X * 0.18, port, krail + v(-0.2, 0.8, 0.0)),
-        ctl("Lock pin", chalk, boss, v(0.0, cy + 0.6, -18.9), Y, v(0.7, cy + 0.6, -19.0)),
-        ctl("Lock pin", chalk, side, v(-2.57, 2.1, -10.7), port, v(-2.3, 1.2, -10.7)),
-        ctl("Lock pin", chalk, ja, v(-1.75, 0.6, -6.67), -Z, v(-1.75, 1.2, -6.9)),
-        ctl("Lock pin", chalk, s1, v(-1.2, 0.9, 9.45), Z, v(-1.2, 1.5, 9.7)),
+        ctl("Kicker pin", "KICKER", krails[0], krail - X * 0.18, port, krail + v(-0.2, 0.8, 0.0)),
+        ctl("Sweep pin", "SWEEP", boss, v(0.0, cy + 0.6, -18.9), Y, v(0.7, cy + 0.6, -19.0)),
+        ctl("Jaw pin", "JAW", side, v(-2.57, 2.1, -10.7), port, v(-2.3, 1.2, -10.7)),
+        ctl("Plate pin", "PLATE", ja, v(-1.75, 0.6, -6.67), -Z, v(-1.75, 1.2, -6.9)),
+        ctl("Wheel pin", "WHEEL", s1, v(-1.2, 0.9, 9.45), Z, v(-1.2, 1.5, 9.7)),
     ];
     use crate::machines::{Path, Plan};
     use std::f32::consts::TAU;
     // The plate climbs a slope. A straight slide is guarded by one upright box, which here would take in half the ship, so it is
     // followed as a very wide arc instead: 16 mm off straight at the middle, and its reach is a row of small boxes.
     let climb = Path::Swing { pivot: b.parts[drag].pos + q.rot(Y) * 800.0, axis: -X, angle: 10.1 / 800.0, arm: 800.0 };
+    // What holds a machine includes whatever carries its handle and its pin, so neither can be cut away unwarned while it is live.
     b.machines = vec![
         Plan { name: "kicker bar", broke: "Cut the kicker bar while it was live", struck: "Hit by the kicker bar", why: "The kicker bar hit you and the suit failed. Stop it and pin it before you go into its reach.",
-            movers: vec![kick], holds: vec![krails[0], krails[1], ram], path: Path::Slide(X * 2.75), keys: &[(0.0, 0.0), (7.0, 0.0), (7.45, 1.0), (8.4, 1.0), (10.0, 0.0), (12.0, 0.0)], mark: 0.0, notch: 0.3, slow: 0.5, creep: 0.05, stop: h[0], pin: p[0], bottle: bots[1] },
+            movers: vec![kick], holds: vec![krails[0], krails[1], ram, legs[0]], path: Path::Slide(X * 2.75), keys: &[(0.0, 0.0), (7.0, 0.0), (7.45, 1.0), (8.4, 1.0), (10.0, 0.0), (12.0, 0.0)], mark: 0.0, notch: 0.3, slow: 0.5, creep: 0.05, stop: h[0], pin: p[0], bottle: bots[1] },
         Plan { name: "sweep", broke: "Cut the sweep while it was live", struck: "Hit by the sweep", why: "The sweep hit you and the suit failed. Stop it and pin it before you go into its reach.",
-            movers: vec![sweep], holds: vec![boss], path: Path::Swing { pivot: v(0.0, cy, -18.08), axis: Z, angle: TAU, arm: 3.85 }, keys: &[(0.0, 0.0), (12.0, 1.0)], mark: 0.5, notch: 0.6, slow: 1.5, creep: 0.09, stop: h[1], pin: p[1], bottle: bots[0] },
+            movers: vec![sweep], holds: vec![boss, lid], path: Path::Swing { pivot: v(0.0, cy, -18.08), axis: Z, angle: TAU, arm: 3.85 }, keys: &[(0.0, 0.0), (12.0, 1.0)], mark: 0.5, notch: 0.6, slow: 1.5, creep: 0.09, stop: h[1], pin: p[1], bottle: bots[0] },
         Plan { name: "swing jaw", broke: "Cut the swing jaw while it was live", struck: "Hit by the swing jaw", why: "The swing jaw hit you and the suit failed. Stop it and pin it before you go into its reach.",
-            movers: vec![jaw], holds: vec![bearings[0], bearings[1]], path: Path::Swing { pivot: piv, axis: X, angle: 0.44, arm: 3.2 }, keys: &[(0.0, 0.0), (0.45, 1.0), (2.0, 1.0), (7.0, 0.0), (12.0, 0.0)], mark: 0.0, notch: 0.25, slow: 1.4, creep: 0.05, stop: h[2], pin: p[2], bottle: bots[0] },
+            movers: vec![jaw], holds: vec![bearings[0], bearings[1], side], path: Path::Swing { pivot: piv, axis: X, angle: 0.44, arm: 3.2 }, keys: &[(0.0, 0.0), (0.45, 1.0), (2.0, 1.0), (7.0, 0.0), (12.0, 0.0)], mark: 0.0, notch: 0.25, slow: 1.4, creep: 0.05, stop: h[2], pin: p[2], bottle: bots[0] },
         Plan { name: "drag plate", broke: "Cut the drag plate while it was live", struck: "Hit by the drag plate", why: "The drag plate hit you and the suit failed. Stop it and pin it before you go into its reach.",
-            movers: vec![drag], holds: vec![trough[0][0], trough[1][0], trough[2][0]], path: climb, keys: &[(0.0, 0.0), (4.0, 1.0), (5.5, 1.0), (9.5, 0.0), (12.0, 0.0)], mark: 0.0, notch: 0.5, slow: 0.8, creep: 0.05, stop: h[3], pin: p[3], bottle: bots[1] },
+            movers: vec![drag], holds: vec![trough[0][0], trough[1][0], trough[2][0], m0, ja], path: climb, keys: &[(0.0, 0.0), (4.0, 1.0), (5.5, 1.0), (9.5, 0.0), (12.0, 0.0)], mark: 0.0, notch: 0.5, slow: 0.8, creep: 0.05, stop: h[3], pin: p[3], bottle: bots[1] },
         Plan { name: "loader wheel", broke: "Cut the loader wheel while it was live", struck: "Hit by the loader wheel", why: "The loader wheel hit you and the suit failed. Stop it and pin it before you go into its reach.",
-            movers: vec![wheel], holds: vec![yoke], path: Path::Swing { pivot: v(0.0, 1.7, 8.8), axis: Z, angle: TAU, arm: 1.3 }, keys: &[(0.0, 0.0), (2.5, 0.5), (6.0, 0.5), (8.5, 1.0), (12.0, 1.0)], mark: 0.5, notch: 0.25, slow: 0.5, creep: 0.05, stop: h[4], pin: p[4], bottle: bots[2] },
+            movers: vec![wheel], holds: vec![yoke, s0, s1], path: Path::Swing { pivot: v(0.0, 1.7, 8.8), axis: Z, angle: TAU, arm: 1.3 }, keys: &[(0.0, 0.0), (2.5, 0.5), (6.0, 0.5), (8.5, 1.0), (12.0, 1.0)], mark: 0.5, notch: 0.25, slow: 0.5, creep: 0.05, stop: h[4], pin: p[4], bottle: bots[2] },
     ];
 
     // ---- lights ----

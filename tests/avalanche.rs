@@ -74,8 +74,89 @@ fn poses(s: &Ship, m: &Plan) -> Vec<(V3, Q)> { let p = &s.parts[m.movers[0]]; (0
     let k = roles(&g, Role::Breaker)[0];
     use_part(&mut g, k);
     assert!(wait(&mut g, 10.0, |g| (0..5).all(|m| g.dead(m))), "still live with the breaker open");
-    // the breaker stands near the first hoop, whose arcs are a danger of their own
-    assert!(g.slips.iter().all(|x| x.name == "Flew into an arc"), "{:?} {}", g.slips.iter().map(|x| x.name).collect::<Vec<_>>(), g.why);
+    assert!(g.slips.is_empty() && g.suit == 100.0, "{:?} {}", g.slips.iter().map(|x| x.name).collect::<Vec<_>>(), g.why);
+}
+/// Fly in a straight line at a pace anyone can hold, bumping into whatever is really there. True on arrival.
+fn fly(g: &mut Game, to: V3, secs: f32) -> bool {
+    for _ in 0..(secs * 60.0) as usize {
+        let d = to - g.eye;
+        if d.len() < 0.15 { return true; }
+        let want = d.norm() * (d.len() * 2.0).min(2.0);
+        g.vel += (want - g.vel).limit(4.0 / 60.0);
+        g.step();
+    }
+    false
+}
+/// The wheel is a door: stop it on its mark, go through its pocket, pin it from the far side, open the breaker. No other way in is used.
+#[test] fn the_wheel_can_be_stopped_flown_through_and_pinned() {
+    let mut g = fresh(S, 0);
+    let (stop, pin) = (g.machines[4].plan.stop, g.machines[4].plan.pin);
+    let here = v(-0.7, 0.35, 8.05);
+    // three seconds into its beat the pocket has come to rest at the bottom
+    g.eye = here;
+    assert!(wait(&mut g, 26.0, |g| (g.machines[4].t % 12.0 - 3.0).abs() < 0.05));
+    let at = g.world(stop, g.parts[stop].prims[0].pos);
+    aim_at(&mut g, at);
+    g.step();
+    assert!(g.usable().is_some_and(|u| u.0 == stop), "the handle is out of reach from beside the pocket");
+    g.press_use();
+    assert!(wait(&mut g, 4.0, |g| g.machines[4].run == Run::Creeping));
+    let from = g.time;
+    assert!(fly(&mut g, v(0.0, 0.4, 8.1), 3.0) && fly(&mut g, v(0.0, 0.4, 9.9), 3.0), "stuck in the pocket at {:?}", g.eye);
+    assert!(fly(&mut g, v(-1.6, 0.6, 10.5), 3.0));
+    let at = g.world(pin, g.parts[pin].prims[0].pos);
+    aim_at(&mut g, at);
+    g.step();
+    g.press_use();
+    assert_eq!(g.machines[4].run, Run::Pinned, "{:?}", g.msgs.last());
+    println!("through the pocket and pinned in {:.1} s", g.time - from);
+    let k = roles(&g, Role::Breaker)[0];
+    assert!(fly(&mut g, v(0.0, 0.4, 9.9), 3.0) && fly(&mut g, v(0.4, 0.4, 10.05), 3.0));
+    let at = g.world(k, g.parts[k].prims[0].pos);
+    aim_at(&mut g, at);
+    g.step();
+    g.press_use();
+    g.step();
+    assert!(!roles(&g, Role::Coil).iter().any(|&i| g.powered(i)), "the breaker is still shut");
+    assert!(g.slips.is_empty() && g.suit == 100.0, "{:?} {}", g.slips.iter().map(|x| x.name).collect::<Vec<_>>(), g.why);
+}
+/// Nobody loses a handle or a pin without being told: every seam that sets one adrift is marked live, and costs safety to cut.
+#[test] fn what_carries_a_live_control_is_marked_and_costs_you() {
+    let g = quiet();
+    for m in &g.machines { for i in [m.plan.stop, m.plan.pin] {
+        let on: Vec<usize> = g.joints.iter().filter(|j| j.a == i || j.b == i).map(|j| if j.a == i { j.b } else { j.a }).collect();
+        assert_eq!(on.len(), 1);
+        for (k, j) in g.joints.iter().enumerate().filter(|(_, j)| j.a == on[0] || j.b == on[0]) {
+            assert!(g.machine_state(j.a).max(g.machine_state(j.b)) > 0, "{} comes away unmarked at seam {k}", g.parts[on[0]].name);
+        }
+        let mut h = quiet();
+        let k = h.joints.iter().position(|j| j.a == on[0] || j.b == on[0]).unwrap();
+        h.cut_joint(k);
+        assert!(h.slips.iter().any(|x| x.cost == 20), "{} was cut for free", g.parts[on[0]].name);
+    } }
+}
+/// The coils reach no control: nobody is arced while working a pin, a handle or the breaker from in front.
+#[test] fn arcs_stay_clear_of_every_control() {
+    let g = quiet();
+    let hoops = roles(&g, Role::Coil);
+    let front = |i: usize, d: f32| { let p = &g.parts[i]; g.ppos(i) + p.rot.rot(Z) * d };
+    let mut all: Vec<V3> = g.machines.iter().flat_map(|m| [(m.plan.stop, 1.6), (m.plan.pin, 1.6)]).map(|(i, d)| front(i, d)).collect();
+    let k = roles(&g, Role::Breaker)[0];
+    all.push(g.ppos(k) + Z * 1.6);
+    for e in all { for &c in &hoops { let (d, r) = ((g.ppos(c) - e).len(), 3.0 + g.parts[c].radius * 0.6); assert!(d > r + 0.2, "an arc reaches {e:?}: {d:.2} m from a hoop that reaches {r:.2} m"); } }
+}
+/// A crush is always shown before it lands: anywhere a machine can strike, the display has already named it.
+#[test] fn every_blow_is_announced() {
+    let g = quiet();
+    let ship = build(S);
+    let mut r = Rng(31);
+    let (mut n, mut quiet_hits) = (0, vec![]);
+    for m in &ship.machines { let p = &ship.parts[m.movers[0]]; for at in poses(&ship, m) { let pts = skin(p, at); for _ in 0..12 {
+        let e = pts[(r.f() * pts.len() as f32) as usize % pts.len()] + r.dir() * 0.41;
+        n += 1;
+        if g.reached(e, 0.6).is_none() { quiet_hits.push((m.name, e)); }
+    } } }
+    assert!(n > 1000 && quiet_hits.is_empty(), "{} of {n} unannounced, such as {:.1?}", quiet_hits.len(), quiet_hits.first());
 }
 #[test] fn cutting_what_holds_a_live_machine_costs_you() {
     for m in 0..5 {
