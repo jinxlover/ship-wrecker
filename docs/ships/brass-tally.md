@@ -113,7 +113,7 @@ Hull half widths and heights at each frame. The section is the same shape everyw
 - **Roof:** a board on two posts over the bay with the owner's name on both sides. Stop lamps, hailer and mast on the arch. Radiators on the cabin shoulders. Two sealed, empty propellant bottles in the hollow under the cabin.
 
 ## Parts and value
-About 100 parts, worth 11,000 marks. Quiet Thunder is 9,800 and Winter Assembly 19,000. It pays the most per minute of any ship, which is the reason to come back to it: a short job for a player whose tools are already good.
+About 120 parts, worth 11,000 marks. Quiet Thunder is 9,800 and Winter Assembly 19,000. It pays the most per minute of any ship, but by the time it opens a player has little left to buy. The reason to come back is the score.
 Work orders: deliver the scanner coils, deliver the held crates, lose nothing.
 
 ## Name search
@@ -135,7 +135,7 @@ All small, all for a sixth ship. Nothing changes what the first five ships do.
 
 | File | What |
 |---|---|
-| `src/ships/mod.rs` | Module line, one row each in `PAR`, `SHIPS` and `JOBS`, one arm in `build` |
+| `src/ships/mod.rs` | Two names in `LOADED` (docking arm, scanner rack), module line, one row each in `PAR`, `SHIPS` and `JOBS`, one arm in `build` |
 | `src/sim.rs` | Fifth value in `OPENS` (700 on Winter Assembly), save arrays from five to six, limits taken from the ship list |
 | `src/lib.rs` | Three numbers added at the end of `lw-ext`: work orders, best score and best salvage of ship six. The 12 numbers of `lw-save` are untouched. A save from before with 700 or more on Winter Assembly opens ship six |
 | `src/systems.rs` | One message the first time an arc hits |
@@ -198,5 +198,22 @@ No blockers. Nothing wedged, no dead end, no repeatable payout, and a cross-and-
 
 **Rejected:** moving the breaker so that cutting in from outside is slower. Same reason as in review 2, and those shifts scored lower (927 and 950 against 987 and 995). Changing the general "Coils discharging" line by distance: the sign, the plate and the new hit line answer the same need without touching the display.
 
+### Review 4, whole shift
+No blockers. Every order of work tried reached 100% with nothing lost: front door first, racks before coils, breaker cut out live, middle keel first.
+
+| Fault found | What was done |
+|---|---|
+| Danger ends after 26 s, 6% of the shift, and nothing follows. Every other ship has loaded steel | The docking arms (sprung to grip) and scanner racks (preloaded so the coils stay true) are now under load, with the yard's usual band. The last one goes at a median 53% of the shift |
+| Par was out of date | Set again from all eight seeds after the changes: 441, 313, 257, 397, 361, 348, 345, 320 s. Par 515 |
+| One lucky seed set the par, with a spread of 2.1 times | Spread is 1.7 times. Par is 1.5 times the median shift, inside the range of the other ships (1.4 to 1.9) |
+| Cabin and bay goods snag inside the hull, 42 times over eight shifts | 28, against 28 to 33 on Quiet Thunder. Ledger case folded into the desk, desk moved into the open, cage open on its inner side |
+| Money is no reason to come back | Claim removed |
+| Seams nearly hidden at the start | Sealed case clamps face the open side, wait plate and aft keel clamps moved |
+| Fiddly pieces | Four fenders are now two long ones. Part count corrected |
+
+**Rejected:** harder work orders. They are met by any clean full shift on all six ships, and changing that rule is the owner's call.
+
+Known and left: at par 515 the slowest seed (1) would miss the 200 speed points `tests/play.rs` asks of its default seed. The rule sets par from the fastest run, so slow runs score lower.
+
 ## Status
-First playable build. Reviews 1 to 3 done.
+Whole shift works. Reviews 1 to 4 done.

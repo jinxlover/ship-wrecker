@@ -65,7 +65,7 @@ pub fn build(mut b: Builder) -> Ship {
     b.parts[wait].mat = Mat::Paint;
     b.label(wait, "WAIT HERE");
     b.join(wait, w3, v(0.6, -0.3, 0.6));
-    b.join(wait, keel, v(0.7, -0.5, -0.5));
+    b.join(wait, keel, v(-0.8, -0.7, 0.2));
     let cf = fl(&mut b, "Cabin floor", slate, 1.4, 1.3, 5.2, 0.05);
     b.join(cf, w3, v(-0.6, -0.4, 1.9));
     b.join(cf, stern, v(0.0, -0.3, 4.6));
@@ -146,16 +146,14 @@ pub fn build(mut b: Builder) -> Ship {
     let collar = b.part("Dock collar", Style::Pylon, Bay::Press, Mat::Paint, maroon, l, c0, QI);
     for p in [v(1.0, 2.4, -6.55), v(-1.0, 2.4, -6.55), v(2.1, 0.9, -6.3), v(-2.1, 0.9, -6.3)] { b.join_as(collar, lip, p, Kind::Weld, Line::None); }
     for x in [-1.0f32, 1.0] {
-        for y in [-1.0f32, 1.0] {
-            let f = b.rod("Bow fender", Style::Fender, Bay::Press, Mat::Rubber, ink, v(x * (cw + 0.02), c0.y + y * 1.05 - 0.42, -6.95), v(x * (cw + 0.02), c0.y + y * 1.05 + 0.42, -6.95), 0.13, 0.13);
-            b.join(f, collar, v(x * 3.1, c0.y + y * 1.05, -6.85));
-        }
+        let f = b.rod("Bow fender", Style::Fender, Bay::Press, Mat::Rubber, ink, v(x * (cw + 0.02), c0.y - 1.35, -6.97), v(x * (cw + 0.02), c0.y + 1.35, -6.97), 0.15, 0.15);
+        for y in [-0.9f32, 0.9] { b.join(f, collar, v(x * 3.1, c0.y + y, -6.85)); }
         let arm = b.beam("Docking arm", Style::Truss, Bay::Workshop, Mat::Paint, slate, v(x * 1.75, 2.06, -6.1), v(x * 1.55, 1.6, -8.3), 0.12, 0.14);
         b.join(arm, collar, v(x * 1.7, 2.6, -6.9));
         let jaw = b.bx("Arm pad", Style::Fender, Bay::Press, Mat::Rubber, ink, v(x * 1.53, 1.4, -8.46), v(0.24, 0.34, 0.14));
         b.join(jaw, arm, v(x * 2.3, 1.8, -8.3));
-        let t = b.bx("Bow thruster", Style::Pod, Bay::Workshop, Mat::Dark, ink, v(x * (side(-5.4, -0.45) + 0.18), -0.45, -5.4), v(0.18, 0.2, 0.34));
-        b.join(t, sk[0][if x > 0.0 { 1 } else { 5 }].unwrap(), v(x * 2.3, 0.1, -5.4));
+        let t = b.bx("Bow thruster", Style::Pod, Bay::Workshop, Mat::Dark, ink, v(x * (side(-5.4, -1.0) + 0.2), -1.0, -5.4), v(0.18, 0.17, 0.34));
+        b.join(t, sk[0][if x > 0.0 { 2 } else { 4 }].unwrap(), v(x * 2.2, -1.5, -5.4));
     }
     // the collar is where the coils' reach begins, so the warning hangs there
     let warn = b.part("Scanner sign", Style::Wing, Bay::Press, Mat::Paint, stone, vec![Prim::new(Form::Box, v(1.0, 0.03, 0.2))], v(0.0, 1.85, -6.86), Q::axes(X, -Z, Y));
@@ -249,13 +247,14 @@ pub fn build(mut b: Builder) -> Ship {
     let (cx, cz) = (-1.02f32, -3.4f32);
     let m = v(cx, 0.1, cz);
     let mut bars = vec![(v(cx, -0.665, cz), v(0.28, 0.03, 0.5)), (v(cx, 1.05, cz), v(0.28, 0.03, 0.5)), (v(cx, 0.1, cz), v(0.28, 0.025, 0.5))];
-    for x in [cx - 0.255, cx + 0.255] { for k in 0..5 { bars.push((v(x, 0.19, cz - 0.47 + 0.235 * k as f32), v(0.022, 0.84, 0.022))); } }
+    // the gate on the open side is gone, so a case comes straight out
+    for k in 0..5 { bars.push((v(cx - 0.255, 0.19, cz - 0.47 + 0.235 * k as f32), v(0.022, 0.84, 0.022))); }
     for z in [cz - 0.47, cz + 0.47] { for x in [cx - 0.085, cx + 0.085] { bars.push((v(x, 0.19, z), v(0.022, 0.84, 0.022))); } }
     let cage = b.part("Evidence cage", Style::Pod, Bay::Press, Mat::Steel, steel, boxes(&bars, m), m, QI);
     b.join(cage, floor, v(-0.2, -0.5, cz));
     for (y, tint) in [(-0.4f32, brass), (0.36, wood)] {
         let case = b.crate_("Sealed case", tint, v(cx, y, cz), v(0.2, 0.22, 0.33));
-        b.join(case, cage, v(-0.1, y - 0.1, cz + 0.12));
+        b.join(case, cage, v(-0.3, y - 0.14, cz));
     }
     let suit = b.bx("Suit locker", Style::Locker, Bay::Vault, Mat::Paint, slate, v(-1.02, -0.1, -4.98), v(0.32, 0.6, 0.22));
     b.join(suit, dock, v(-0.9, -0.3, -5.6));
@@ -269,10 +268,8 @@ pub fn build(mut b: Builder) -> Ship {
     b.join(helm, cf, v(0.0, -0.4, 1.85));
     let seat = b.bx("Seat", Style::Seat, Bay::Workshop, Mat::Dark, ink, v(0.8, y0 + 0.45, 2.45), v(0.28, 0.45, 0.3));
     b.join(seat, cf, v(0.2, -0.4, 2.45));
-    let desk = b.bx("Fee desk", Style::Table, Bay::Workshop, Mat::Wood, wood, v(-1.1, y0 + 0.36, 3.3), v(0.32, 0.36, 0.5));
-    b.join(desk, cf, v(-0.4, -0.4, 3.3));
-    let book = b.crate_("Ledger case", wood, v(-1.1, y0 + 0.88, 3.3), v(0.2, 0.15, 0.27));
-    b.join(book, desk, v(-0.5, y0 + 0.75, 3.3));
+    let desk = b.bx("Fee desk", Style::Table, Bay::Workshop, Mat::Wood, wood, v(-0.95, y0 + 0.36, 3.1), v(0.32, 0.36, 0.5));
+    b.join(desk, cf, v(-0.2, -0.4, 3.1));
     let safe = b.bx("Fee safe", Style::Locker, Bay::Vault, Mat::Steel, ink, v(-1.05, y0 + 0.46, 4.62), v(0.36, 0.46, 0.4));
     b.join(safe, cf, v(-0.3, -0.4, 4.62));
     let bunk = b.bx("Crew bunk", Style::Bunk, Bay::Workshop, Mat::Dark, slate, v(-(side(3.9, 1.0) - 0.62), 1.0, 3.9), v(0.36, 0.15, 0.92));

@@ -91,7 +91,7 @@ const T = {
   'Held crate|Sealed case': 'Goods kept because the dues were not paid. Never opened',
   'Inspection table|Weigh scale': 'Dues go by weight, so the scale is the one new thing on board',
   'Evidence cage': 'Bars from floor to roof. Whatever is inside stays in sight',
-  'Fee desk|Ledger case': 'Every ship stopped, and what it paid. Written by hand, so it cannot be changed quietly',
+  'Fee desk': 'Every ship stopped, and what it paid. Written by hand, so it cannot be changed quietly',
   'Fee safe': 'Fees taken on board. Locked and heavy. The Vault opens it',
   'Cutter engine': 'Three small ones, not one large one. Quick to start, and two can bring it home',
   'Propellant bottle': 'Fuel for the engines. Drained and sealed by the last crew',
