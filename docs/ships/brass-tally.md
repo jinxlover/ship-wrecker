@@ -5,7 +5,7 @@ Working record for one ship. Status is at the bottom, kept current after each st
 ## The ship on one page
 - **Name:** Brass Tally. A brass tally was the token a dock office gave as proof that the dues were paid.
 - **Job:** customs cutter. It holds on to a ship outside a harbour, takes its goods in through the bow, scans them, and keeps what the dues are not paid on.
-- **Size:** small. 13.9 m from bow lip to engine bells. Mudlark is 11.9 m.
+- **Size:** small. hull 11.7 m, 16.3 m from arm pads to engine bells. Mudlark is 10 m of hull and 12 m over all.
 - **Owner:** Tolmere Port Dues, a fee collector the harbours hire to police their docks.
 - **Hazards:** power (six scanner coils) and air (the inspection bay, which is also the boarding lock, and the duty cabin). Nothing new in `src/systems.rs`.
 - **Place in the game:** ship index 5, opened by a score on Winter Assembly.
@@ -21,18 +21,19 @@ Working record for one ship. Status is at the bottom, kept current after each st
 Side view, bow to the left. z in metres.
 
 ```
-                       ____sign____     __________
- arms ==.________.====.___________.\__/          |
-        | open   |COILS  inspection | windscreen  |==|>  three engines
- ramp   | dock   |COILS  bay (lock) | duty cabin  |==|>  in a row on
-      \_|________|====|_____________|_____________|==|>  the transom
-      -6.4     -4.6  -1.9          1.2    2.5    5.2  7.5
+                                          ___
+  arms ==\\                    __board__   /  | signal arch
+         [ ]___________________________ _/____|___
+         [ ] open  |COILS  inspection  /  duty    |==>  three engines
+         [ ] dock  |COILS  bay (lock) | cabin     |==>  in a row on
+  ramp __[ ]_______|COILS______|shield|___________|==>  the transom
+ -8.6   -6.7     -4.6             1.2  2.6       5.3  7.9
 ```
 
-- **Open bow dock** with a flared, square-shouldered collar, a rubber bumper, two arms that hold the other ship, and a drop ramp. It holds no air and makes no seal. Goods cross the gap in crates.
-- **Scanner cheeks:** three coils one above the other on each side of the bay, in open racks. The bay side between them is a thin grey scan panel, not steel, because steel would blind the scanner. Goods only: `CLEAR THE BAY BEFORE SCANNING`.
-- **Raised cabin aft** with a sloped windscreen that looks over the low bow, like a harbour launch.
-- **Three slim engines in a row** across the transom, like outboard motors on a patrol boat. High push for a short chase, and one can fail without losing steerage.
+- **Open bow dock** behind a square brass collar, clearly wider and taller than the hull, with rubber fenders, two arms that hold the other ship, and a ramp. It holds no air and makes no seal. Goods cross the gap in crates.
+- **Scanner cheeks:** three coils one above the other on each side of the bay, in open racks. The bay side between them is a thin grey scan panel, not steel, because steel would blind the scanner. Goods only.
+- **Raised cabin aft**, 1.1 m above the bay roof and wider, with a sloped windscreen that looks over the low bow. A signal arch over it, as on a harbour patrol launch, brings the ship's highest point to 5.6 m with the mast.
+- **Three slim engines in a row** across the transom, like outboard motors. High push for a short chase, and one can fail without losing steerage.
 - Hull section is a launch's: flat roof, flared shoulders, sides that fall in to a narrow belly.
 
 | Existing ship | Seen from far off | How this one differs |
@@ -47,35 +48,35 @@ Side view, bow to the left. z in metres.
 | Room | Air | Inside | Lining |
 |---|---|---|---|
 | Bow dock | None, open ahead | Ramp, winch, bumper, front door, blue bay valve | Painted steel, scraped by crates |
-| Inspection bay | 101 kPa, about 54 m3 | Roller bed, held crates, inspection table, weigh scale, evidence cage. A yellow plate marked `WAIT HERE` in front of the cabin door | Bare worn steel and grey scan panels |
-| Duty cabin | 101 kPa, about 55 m3 | Helm, seat, fee desk, safe, bunk, batteries, **breaker**, blue **cabin valve** | Patched grey cloth and bare foil |
+| Inspection bay | 101 kPa, about 53 m3 | Roller bed in line with the front door, held crates, scale and table on the left, a barred evidence cage floor to roof, and a **shield wall** the inspector stood behind. Behind it a brass plate marked `WAIT HERE`, the suit locker and the cabin door | Bare worn steel and grey scan panels |
+| Duty cabin | 101 kPa, about 64 m3 | Helm, seat, fee desk, safe, bunk, batteries, **breaker**, blue **cabin valve** | Patched grey cloth and bare foil |
 
 ## The two hazards work on each other
-Numbers are from `src/systems.rs`. A coil reaches 3.0 m plus 0.6 of its own radius from its centre, so 3.5 m. In the bay that runs from the dock lip to 0.3 m short of the `WAIT HERE` plate.
+Numbers are from `src/systems.rs`. A coil reaches 3.0 m plus 0.6 of its bounding radius from its centre. These are 1.6 m long and 0.56 m thick, so 3.5 m. Their centres are at x 2.45 either side and z -3.5. The reach runs from z -6.5 to -0.5 in the middle lanes and from -6.9 to -0.2 beside the walls. So the wait plate (z -0.4 to 1.1) is clear, and so is anywhere ahead of the fenders (z -7.1).
 
 1. The coils run a 5 second cycle: 2.4 quiet, 1.2 hum, 1.4 arc. An arc costs 20 suit a second and 10 safety.
 2. The front door, the bay valve and most of the bay are **inside** the reach. The breaker is in the cabin, **outside** it.
-3. The front door is on the right and the cabin door on the left, with the roller bed and the evidence cage between them, so there is no straight dash and no line of sight from one to the other.
-4. The cabin holds air. Opening its door with the front door still open makes a jet that pushes the player back, about 12 m/s2 at 2 m and more nearer, against 10 of thrust. The wait plate is 1.3 m deep. So the jet holds the player inside the coils' reach until the cabin has emptied, about 2 seconds.
-5. With the front door shut the bay fills in a fraction of a second, the jet stops, and the wait plate is safe for as long as you like.
+3. The front door is on the right, the cabin door on the left, and the shield wall stands to the roof between them. The way in bends once.
+4. The cabin holds air. With the front door open, opening the cabin door throws anyone who is **not already pushing forward** back up the bay, by 1 to 2.5 m, into the reach. Pushing before the door moves beats it. That is the skill.
+5. With the front door shut the two rooms level out at about 50 kPa each and the push is short. The plate is long enough to stay clear of the coils.
 
 ### Order of work
-1. Hold outside the lip and watch one pulse. From there, within the 6 m reach of E, press the blue bay valve and open the front door.
-2. As an arc ends, go in, round the roller bed, to the plate marked `WAIT HERE`.
-3. From the plate, turn and shut the front door. It is in view from there.
+1. Hold ahead of the fenders and watch one pulse. From there, within the 6 m reach of E, press the blue bay valve and open the front door.
+2. As an arc ends, go in over the crates and left of the shield wall, to the plate marked `WAIT HERE`.
+3. From the plate, look back down the left lane and shut the front door. It slides on the bay side of the wall, so it is in view and within the 6 m reach of E.
 4. Open the cabin door. Air fills the bay.
 5. Open the breaker. The coils take 14 s to drain.
 6. Use that time: press E on the cabin valve. With the cabin door open, both rooms empty through it one after the other.
-7. Free the coils, then the skin, the engines, the frames. Keel last.
+7. Free the coils, then their racks, because the racks hang on the shoulder and bilge plates. Then skin, engines, frames. Keel last.
 
 ### Other ways in, and what they cost
 All of these work. None is blocked. The aim is that each is a real choice, and the scripted player measures them.
 
 | Way | Cost |
 |---|---|
-| Leave the front door open and use the jet to empty the cabin | Free if you start right after an arc and are quick. Late, 20 to 30 suit and 10 safety |
+| Leave the front door open and use the jet to empty the cabin | Free if you start right after an arc and push before the door moves. Otherwise 20 to 30 suit and 10 safety |
 | Open the front door without the valve | Saves 3.5 s. The air shoves you away from the door |
-| Bleed the cabin by cutting seams from outside, then go in through the hole | About 30 s with one seam, 8 s with four, then the breaker is a short flight away. Never enters the coils. Slower, but calm |
+| Bleed the cabin by cutting seams from outside, then go in through the hole | About 7 s with four seams, then the breaker is a short flight away. Never enters the coils. As quick as the doors. Every ship in the game allows this, and it stays |
 | Shoot a cabin window | 20 safety, up to 40 suit within 7 m |
 | Shoot the power run on the roof | 20 safety, a shock within 7 m, and the coils still have to drain |
 
@@ -87,29 +88,29 @@ The valve and the shut door are the calm way, not a rule. What the player learns
 - The safe spot is marked with a word, a raised plate and a colour.
 
 ## How it is built
-Hull half widths and heights at each frame. The section is the same shape everywhere, only scaled, so every panel is flat. The belly is level at y -1.49.
+Hull half widths and heights at each frame. The section is the same shape everywhere, only scaled, so every panel is flat. The belly is level at y -1.49. Section, as parts of half width and half height, right side from the top: (0.62, 1.0), (1.0, 0.25), (0.72, -0.6), (0.22, -1.0).
 
 | Frame | z | Half width | Half height | Centre y | What it is |
 |---|---|---|---|---|---|
-| S0 | -6.4 | 2.10 | 1.65 | 0.16 | Dock collar, open ring |
-| S1 | -4.6 | 1.90 | 1.49 | 0 | Front wall, door right |
+| S0 | -6.4 | 2.10 | 1.65 | 0.16 | Open ring, with the square collar (2.4 by 1.75) in front of it |
+| S1 | -4.6 | 1.90 | 1.49 | 0 | Front wall. Door centre x 0.60, half width 0.56, sill -0.64, head 1.0. Slides left on the bay side |
 | S2 | -1.9 | 1.90 | 1.49 | 0 | Ring |
-| S3 | 1.2 | 1.90 | 1.49 | 0 | Cabin wall, door left |
-| S4 | 2.5 | 2.40 | 1.88 | 0.39 | Ring under the windscreen head |
-| S5 | 5.2 | 2.20 | 1.73 | 0.24 | Transom plate, closed |
+| S3 | 1.2 | 1.90 | 1.49 | 0 | Cabin wall. Door centre x -0.60, same size. Slides right on the cabin side |
+| S4 | 2.6 | 2.60 | 2.04 | 0.55 | Ring under the windscreen head |
+| S5 | 5.3 | 2.35 | 1.84 | 0.35 | Transom plate, closed |
 
-- **Keel** in three lengths, joined through S1 and S3, so no part passes through a wall. The yard holds the middle one.
-- **Floors** at y -0.70: dock, bay, wait plate, cabin. Each is bolted to the frames at its ends. Headroom 2.0 m in the bay, 2.8 m in the cabin.
+- **Keel** at y -0.96, 0.28 m deep, in three lengths, joined through S1 and S3, so no part passes through a wall. The yard holds the middle one.
+- **Floors** at y -0.70: dock, bay, wait plate, cabin. Each is bolted to the frames at its ends. Headroom 2.0 m in the bay, up to 3.1 m in the cabin.
 - **Coil racks:** a post at each end of the coils, with an arm up to the shoulder plate and an arm down to the bilge plate, both steel. The scan panel between carries nothing. Coils are clamped to both posts.
-- **Power:** two battery boxes and the breaker on the cabin floor. A run goes up through the cabin shoulder by a gland, forward along the roof edge outside, then splits across the roof to one feeder down the back post of each rack. Each coil plugs into its feeder.
+- **Power:** two battery boxes and the breaker on the cabin floor. A run goes out through the right side of the cabin by a gland and forward along the outside to the right rack, then across the roof to the left one. Each coil plugs into its feeder.
 - **Air:** bay valve on the dock face of S1. Cabin valve on the cabin wall beside the breaker, venting through the wall skin.
 - **Engines:** each on its own bracket bolted to the transom. Bells clamp to the engines.
-- **Bow gear:** arms pinned to the collar at shoulder height, with padded jaws. Ramp hinged to the collar's lower edge, down and forward. Winch on the dock floor.
-- **Roof:** a board on two posts over the bay with the owner's name on both sides. Stop lamps, mast and radiator on the cabin.
+- **Bow gear:** arms pinned to the top of the collar, with padded jaws. Ramp hinged to its lower edge. Winch on the dock floor. Side thrusters to hold station against a customer.
+- **Roof:** a board on two posts over the bay with the owner's name on both sides. Stop lamps, hailer and mast on the arch. Radiators on the cabin shoulders. Two sealed, empty propellant bottles in the hollow under the cabin.
 
 ## Parts and value
-About 100 parts, worth 11,000 marks at seam strength 3.2. Quiet Thunder is 9,800 at 2.9 and Winter Assembly 19,000 at 3.8. It pays the most per minute of any ship, which is the reason to come back to it: a short job for a player whose tools are already good.
-Work orders: deliver the scanner coils, deliver the fee safe, lose nothing.
+About 100 parts, worth 11,000 marks. Quiet Thunder is 9,800 and Winter Assembly 19,000. It pays the most per minute of any ship, which is the reason to come back to it: a short job for a player whose tools are already good.
+Work orders: deliver the scanner coils, deliver the held crates, lose nothing.
 
 ## Name search
 Searched on 27 December 2026. A search that finds nothing is not proof that nobody uses a name.
@@ -145,9 +146,27 @@ None yet.
 | Crew walk through a scanner that kills, a rubber lip seals nothing, lock faces the wrong way | Scanner is for goods. Lip is a bumper. The lock is the bay itself, so it opens at the dock |
 | Reads as Paper Heron plus Quiet Thunder | The scanner on the lock is the new idea. Coils are flat banks, not a ring |
 | Lettering is a threat, and T.P.D. is close to real police short forms | Now `CUSTOMS` and `DUES 6` |
-| Value unexplained | 11,000 at strength 3.2, with the reason |
+| Value unexplained | 11,000, with the reason. Seam strength is set but nothing in the game reads it any more |
 
 **Rejected:** giving the lock a second docking face. It would add a third way round the coils, and the ship is small.
 
+### Review 2
+| Fault found | What was done |
+|---|---|
+| The jet cannot hold a player who pushes forward (push is capped at 9 m/s2, thrust is 10.5 or more) | True. The claim is rewritten: it throws a player who is not braced. To be tested in the real game |
+| The shut-door way still drifts you into the reach | Coils moved forward, plate made longer and wholly clear, shield wall on its coil side |
+| Coil reach wrong at both ends | Coil size and place now stated, reach worked out per lane, hold mark moved ahead of the fenders |
+| The door has to be seen from the plate, but the paper said both yes and no | Door slides on the bay side. Left lane kept clear |
+| Outline and doors not given | Given |
+| Nothing makes the path bend | Shield wall to the roof |
+| Cutting in from outside is as quick as going in | True and now said. See below |
+| Cabin step is 7 pixels at 60 m, and the collar was not really square | Cabin 1.1 m above the bay and wider, signal arch above it, separate square collar |
+| Cabin overfilled | Cabin wider and longer, bunk hung on the wall, desk and safe on one side |
+| Goods land beside the bed, not on it | Bed in line with the front door |
+| No tank, side thrusters, hailer or suit locker | All added |
+| Small errors: fill time, length, keel height, when the racks come off | Corrected |
+
+**Rejected:** making the outside route pay less. Bleeding a room through a cut seam and going in through the skin works on all the ships that hold air, and cutting your own way is what this game is. Blocking it here would teach a false rule. The cabin step stays at 1.1 m, not 1.5, because the arch does that work and a taller cabin would make the ship top-heavy.
+
 ## Status
-Designed on paper. Review 1 done. Nothing built.
+Designed on paper. Reviews 1 and 2 done. First build under way.
