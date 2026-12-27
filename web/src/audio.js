@@ -17,12 +17,12 @@ const hitLevel = m => m > 55 ? 'h' : m > 16 ? 'm' : 'l';
 export const EVENTS = {
   clank: (e) => [`hit_${MATS[e.k] || 'steel'}_${hitLevel(e.m)}`, { rate: (MATRATE[e.k] || 1) * Math.min(1.15, Math.max(.8, 1.18 - .1 * Math.log10(1 + e.m))), gain: Math.min(1.3, .55 + e.m / 90), size: .5 + e.m / 60 }],
   // a tight part letting go: a stay is a struck wire, a cover a sheet that whips. The player is on the same frame, so it carries
-  spring: (e) => e.k === 1 ? [['tether_off', { touch: .9, rate: .7, gain: 1.15, size: 1.5 }], ['hit_steel_h', { touch: .7, rate: 1.3, gain: .9, creak: 1 }]] : [['hit_paint_h', { touch: .8, rate: .8, gain: 1.2, size: 2 }], ['groan', { touch: .6, rate: 1.5, gain: .7 }]],
+  spring: (e) => e.k === 1 ? [['tether_off', { touch: .9, rate: .7, gain: 1.15, size: 1.5 }], ['hit_steel_h', { touch: .7, rate: 1.3, gain: .9, creak: 1 }]] : e.k === 2 ? [['groan', { size: 3, touch: .8, gain: 1, rate: .8 }], ['latch', { touch: .8, gain: 1.1, rate: .6 }]] : [['hit_paint_h', { touch: .8, rate: .8, gain: 1.2, size: 2 }], ['groan', { touch: .6, rate: 1.5, gain: .7 }]],
   bump: (e) => [[e.m > 3 ? 'bump_hard' : 'bump_soft', { touch: 1, gain: Math.min(1.3, .45 + e.m / 6) }],
     [`hit_${MATS[e.k] || 'steel'}_l`, { touch: 1, gain: Math.min(.9, e.m / 9), rate: .85 * (MATRATE[e.k] || 1) }]],
   shot: (e, S) => ['shot', { touch: 1, tone: 6500, gain: S.rapid() * (e.m > 0 ? Math.min(1.25, 1.1 + .03 * e.m) : .92), rate: e.m > 0 ? .95 : 1.03 }],
   // one blade can part many seams at once: three are heard, a few hundredths apart and each quieter; the rest are the same crash
-  cut: (e, S) => { const n = S.nth(e.pos); return n > 2 ? [] : [e.k >= 2 ? 'cut_plug' : 'cut_weld', { touch: 1, tinks: [4, 2, 1][n], duck: n ? 0 : .25, gain: [1, .62, .42][n], at: n ? .03 * n + S.random() * .03 : .012, creak: !n }]; },
+  cut: (e, S) => { const n = S.nth(e.pos); return n > 2 ? [] : [e.k === 4 ? 'latch' : e.k >= 2 ? 'cut_plug' : 'cut_weld', { touch: 1, tinks: [4, 2, 1][n], duck: n ? 0 : .25, gain: [1, .62, .42][n], at: n ? .03 * n + S.random() * .03 : .012, creak: !n }]; },
   slice: (e) => [e.m > 260 ? 'slice_h' : 'slice_l', { touch: 1, tinks: 6, at: .02, creak: 1, gain: Math.min(1.25, .7 + e.m / 1500), rate: MATRATE[e.k] || 1, duck: .35 }],
   grab: (e) => [['grab', { touch: 1 }], [`hit_${MATS[e.k] || 'steel'}_l`, { gain: Math.min(.8, .25 + e.m / 4000) }]],
   tether: () => ['tether', { touch: 1 }],

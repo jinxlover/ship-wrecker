@@ -1,7 +1,7 @@
 //! A scripted player that finishes every ship the way a person would: flying, looking, clicking and pressing keys.
 //! It only ever calls `key`, `look` and `step`. It reads the ship to decide what to do, but never moves anything itself.
 mod common;
-use common::sdf;
+use common::{on_a_tank, sdf};
 use ship_wrecker::{systems::DRAIN, math::*, ships::*, sim::*};
 use std::collections::{BinaryHeap, HashMap, HashSet};
 
@@ -12,7 +12,8 @@ fn spot(c: Cell) -> V3 { v(c.0 as f32 * CELL, c.1 as f32 * CELL, c.2 as f32 * CE
 
 struct Bot { g: Game, secs: f32, skip: HashMap<usize, u32>, rng: Rng, why: Vec<String> }
 impl Bot {
-    fn new(s: usize) -> Bot { let mut g = Game::new(); g.save.ext.open = (1 << SHIPS.len()) - 1; g.save.up = [s.min(4) as u8; 6]; g.start(s); Bot { g, secs: 0.0, skip: HashMap::new(), rng: Rng(std::env::var("SEED").ok().and_then(|s| s.parse().ok()).unwrap_or(99)), why: vec![] } }
+    fn new(s: usize) -> Bot { Bot::at(s, s.min(4) as u8) }
+    fn at(s: usize, lv: u8) -> Bot { let mut g = Game::new(); g.save.ext.open = (1 << SHIPS.len()) - 1; g.save.up = [lv; 6]; g.start(s); Bot { g, secs: 0.0, skip: HashMap::new(), rng: Rng(std::env::var("SEED").ok().and_then(|s| s.parse().ok()).unwrap_or(99)), why: vec![] } }
     fn over(&self) -> bool { self.g.phase != Phase::Play }
     fn step(&mut self) { self.g.step(); self.secs += DT; self.g.ev.clear(); for (m, k) in std::mem::take(&mut self.g.msgs) { if k == 2 { self.why.push(format!("{:.0}s {m}", self.secs)); } } }
     fn tap(&mut self, k: u32) { self.g.key(k, true); self.step(); self.g.key(k, false); }
@@ -187,7 +188,8 @@ impl Bot {
             self.open_bay();
         }
         for (r, wait) in [(Role::FuelValve, 0.2), (Role::Purge, 4.0), (Role::Breaker, DRAIN + 1.0), (Role::Feed, 0.2), (Role::AirValve, 0.2), (Role::Coolant, 13.0)] {
-            for i in self.all(r) { if r == Role::FuelValve && !self.g.parts[i].on { continue; } let mut ok = false; for _ in 0..4 { if self.switch(i) { ok = true; break; } self.rest(1.0); } if !ok { self.why.push(format!("could not reach {}", self.g.parts[i].name)); } self.rest(wait); if self.over() { return; } }
+            // a valve between two lines stays open, so the purge gets through
+            for i in self.all(r).into_iter().filter(|&i| r != Role::FuelValve || on_a_tank(&self.g, i)).collect::<Vec<_>>() { if r == Role::FuelValve && !self.g.parts[i].on { continue; } let mut ok = false; for _ in 0..4 { if self.switch(i) { ok = true; break; } self.rest(1.0); } if !ok { self.why.push(format!("could not reach {}", self.g.parts[i].name)); } self.rest(wait); if self.over() { return; } }
         }
         for _ in 0..40 { if self.g.rooms.iter().all(|r| r.p < 0.03) { break; } self.rest(0.5); }
     }
@@ -306,3 +308,5 @@ fn finish(s: usize) {
 #[test] fn plays_the_quiet_thunder() { finish(3) }
 #[test] fn plays_the_winter_assembly() { finish(4) }
 #[test] fn plays_the_quick_linnet() { finish(LINNET) }
+#[test] fn plays_the_slow_burdock() { finish(BURDOCK) }
+#[test] fn plays_the_slow_burdock_with_the_first_kit() { let mut b = Bot::at(BURDOCK, 0); b.play(); println!("first kit: {}% in {:.0} s, suit {:.0}, {:?}", b.g.pct(), b.g.clock, b.g.suit, b.g.score()); assert!(b.g.pct() >= 95 && b.g.score().iter().sum::<u32>() > 700, "{}% {:?} {}", b.g.pct(), b.g.score(), b.g.why); }

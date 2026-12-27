@@ -158,7 +158,7 @@ fn run(g: &mut Game, secs: f32) { for _ in 0..(secs * 60.0) as usize { g.eye = v
     assert!(pairs > 0, "no order freed two at once");
 }
 #[test] fn a_loaded_beam_springs_out_and_hits_only_who_stands_in_front() {
-    for (s, name) in [(0, "Crane leg"), (1, "Wing spar"), (2, "Truss brace"), (3, "Ring section"), (4, "Side stringer"), (LINNET, "Stay"), (LINNET, "Pump cover")] {
+    for (s, name) in [(0, "Crane leg"), (1, "Wing spar"), (2, "Truss brace"), (3, "Ring section"), (4, "Side stringer"), (LINNET, "Stay"), (LINNET, "Pump cover"), (BURDOCK, "Grab leg")] {
         for front in [true, false] {
             let mut g = fresh(s, 0);
             let i = g.parts.iter().position(|p| p.name == name).unwrap();

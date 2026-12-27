@@ -96,7 +96,7 @@ pub fn apply_save(g: &mut Game, s: &str) {
         a.f.draw(&a.g);
         let g = &mut a.g;
         a.cam = if g.phase == Phase::Menu {
-            let t = g.time * 0.05 + 0.85;
+            let t = g.time * 0.05 + if g.which == ships::BURDOCK { 2.65 } else { 0.85 };
             let d = 7.0 + (g.bays[2].pos.z - 23.0) * 1.5;
             let e = math::v(t.sin() * d, d * (0.2 + 0.06 * (g.time * 0.07).sin()), t.cos() * d);
             let f = (math::v(0.0, 0.8, 0.0) - e).norm();
@@ -167,7 +167,7 @@ pub fn state(g: &mut Game, s: &mut String) {
     for (i, x) in g.slips.iter().enumerate() { let _ = write!(s, "{}[{:?},{},{}]", if i > 0 { "," } else { "" }, x.name, x.count, x.cost); }
     s.push(']');
     let fuel = g.parts.iter().filter(|p| p.alive && p.role == ships::Role::FuelLine).map(|p| p.content).fold(0.0, f32::max);
-    let open = g.parts.iter().enumerate().filter(|(i, p)| p.alive && p.role == ships::Role::FuelValve && p.on && g.fed[*i]).count();
+    let open = (0..g.parts.len()).filter(|&i| g.tank_valve_open(i)).count();
     let live = g.parts.iter().enumerate().any(|(i, p)| p.alive && g.powered(i) && matches!(p.role, ships::Role::Coil | ships::Role::Wire));
     let _ = write!(s, ",\"fuel\":[{open},{fuel:.2}],\"live\":{live},\"atmos\":{:.3},\"here\":{}", g.atmos(), g.room_at(g.eye).map_or(-1, |r| r as i32));
     s.push_str(",\"rooms\":[");

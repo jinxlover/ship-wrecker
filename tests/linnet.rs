@@ -247,9 +247,9 @@ fn told(g: &mut Game) -> String { let mut s = String::new(); ship_wrecker::state
 }
 /// Every part on every ship has its line in the V view.
 #[test] fn every_part_has_a_line() {
-    let t = include_str!("../web/src/parts.js");
+    let t = include_str!("../web/src/parts.js").replace("\\'", "’");
     let names: std::collections::HashSet<&str> = t.lines().filter_map(|l| l.trim().strip_prefix('\'')?.split_once("': ").map(|x| x.0)).flat_map(|k| k.split('|')).collect();
-    for s in 0..SHIPS.len() { for p in build(s).parts { assert!(names.contains(p.name), "{}: {} has no line in parts.js", SHIPS[s].name, p.name); } }
+    for s in 0..SHIPS.len() { for p in build(s).parts { assert!(names.contains(p.name.replace('\'', "’").as_str()), "{}: {} has no line in parts.js", SHIPS[s].name, p.name); } }
 }
 /// A blast that frees a cover is not also the player's loaded beam.
 #[test] fn a_blast_is_not_charged_as_a_loaded_beam() {

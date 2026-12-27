@@ -229,5 +229,5 @@ pub fn build(mut b: Builder) -> Ship {
     for p in &mut b.parts {
         p.value *= match p.name { "Race engine" => 1.4, "Ball tank" => 0.55, "Pilot seat" => 0.4, "Start bottle" => 2.0, "Fuel pump" => 2.5, "Lap recorder" => 3.5, "Reserve tank" | "Stay" => 1.5, _ => 1.0 };
     }
-    b.finish(5, v(5.2, 2.6, 11.0))
+    b.finish(LINNET, v(5.2, 2.6, 11.0))
 }

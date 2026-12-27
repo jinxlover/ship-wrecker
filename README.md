@@ -43,6 +43,7 @@ You need a mouse, a keyboard and a current version of Chrome, Edge or Firefox.
 | Quiet Thunder | Storm surveyor | Live power, and coils that stay charged after it is off |
 | Winter Assembly | Star liner | All of these, and a reactor core that stays hot |
 | Quick Linnet | Racing skiff | A fuel valve hidden under sprung covers |
+| Slow Burdock | Asteroid prospector | Sprung legs with a fuel tank inside them |
 
 ## Scoring
 

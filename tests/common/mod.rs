@@ -81,6 +81,8 @@ pub fn open_bay(g: &mut Game) {
     if let Some(&top) = seam_of(g, "Pump cover", "Pump cover").first() { cut_clean(g, top, |e| e.x < 0.0); }
     for _ in 0..240 { let e = g.eye; g.step(); g.eye = e; g.vel = ZERO; }
 }
+pub fn fuel_left(g: &Game) -> bool { g.parts.iter().any(|p| p.alive && p.role == Role::FuelLine && p.content > 0.05) }
+pub fn on_a_tank(g: &Game, i: usize) -> bool { g.joints.iter().any(|j| j.alive && j.line == Line::Fuel && (j.a == i && g.parts[j.b].role == Role::Tank || j.b == i && g.parts[j.a].role == Role::Tank)) }
 /// Follow the safe procedure for everything the ship carries.
 pub fn make_safe(g: &mut Game) {
     if g.which == LINNET {
@@ -89,12 +91,15 @@ pub fn make_safe(g: &mut Game) {
         open_bay(g);
     }
     for i in roles(g, Role::FuelValve) { if g.parts[i].on { use_part(g, i); } }
-    for i in roles(g, Role::Purge) { use_part(g, i); assert!(wait(g, 5.0, |g| g.purge <= 0.0), "purge never ended"); }
+    let purge = |g: &mut Game| for i in roles(g, Role::Purge) { use_part(g, i); assert!(wait(g, 5.0, |g| g.purge <= 0.0), "purge never ended"); };
+    purge(g);
+    // shutting every valve can trap fuel between two of them: open the ones that are not on a tank, as the game says to, and purge again
+    if fuel_left(g) && roles(g, Role::FuelValve).iter().any(|&i| !on_a_tank(g, i)) { for i in roles(g, Role::FuelValve) { if !on_a_tank(g, i) { use_part(g, i); } } purge(g); }
     for i in roles(g, Role::Breaker) { use_part(g, i); }
     for i in roles(g, Role::AirValve) { use_part(g, i); }
     assert!(wait(g, 12.0, |g| g.rooms.iter().all(|r| r.p < 0.02)), "rooms still hold air: {:?}", g.rooms);
     for i in roles(g, Role::Feed) { use_part(g, i); }
     for i in roles(g, Role::Coolant) { use_part(g, i); assert!(wait(g, 14.0, |g| g.coolant <= 0.0)); }
-    assert!(!g.parts.iter().any(|p| p.role == Role::FuelLine && p.content > 0.05), "fuel left in a line");
+    assert!(!fuel_left(g), "fuel left in a line");
     assert!(!roles(g, Role::Coil).iter().any(|&i| g.powered(i)), "a coil still has power");
 }

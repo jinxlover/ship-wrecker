@@ -48,9 +48,10 @@ use ship_wrecker::{math::*, ships::*, sim::*};
     assert!(bad.is_empty(), "{} overlaps:\n{}", bad.len(), bad.join("\n"));
 }
 /// Stand somewhere with a clear view of each seam, fire, and see it part, with the ship made safe first.
-fn every_seam_can_be_cut(s: usize) {
+fn every_seam_can_be_cut(s: usize) { every_seam_at(s, s.min(4) as u8) }
+fn every_seam_at(s: usize, lv: u8) {
     {
-        let mut g = fresh(s, s.min(4) as u8);
+        let mut g = fresh(s, lv);
         make_safe(&mut g);
         let (n, mut secs) = (g.joints.len(), 0.0);
         loop {
@@ -79,3 +80,5 @@ fn every_seam_can_be_cut(s: usize) {
 #[test] fn seams_of_the_quiet_thunder() { every_seam_can_be_cut(3) }
 #[test] fn seams_of_the_winter_assembly() { every_seam_can_be_cut(4) }
 #[test] fn seams_of_the_quick_linnet() { every_seam_can_be_cut(LINNET) }
+#[test] fn seams_of_the_slow_burdock() { every_seam_can_be_cut(BURDOCK) }
+#[test] fn seams_of_the_slow_burdock_with_the_first_cutter() { every_seam_at(BURDOCK, 0) }
