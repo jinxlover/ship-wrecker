@@ -27,6 +27,7 @@ pub fn arc_reach(p: &Part) -> f32 { 3.0 + p.radius * 0.6 }
 impl Game {
     /// Work out which parts have power and which have fuel behind them.
     pub fn nets(&mut self) {
+        self.refile();
         let n = self.parts.len();
         self.live = vec![false; n];
         self.fed = vec![false; n];

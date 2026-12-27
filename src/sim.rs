@@ -813,6 +813,7 @@ impl Game {
         while self.acc >= DT { self.acc -= DT; self.step(); }
     }
     pub fn step(&mut self) {
+        self.refile();
         self.time += DT;
         self.hurt = (self.hurt - DT * 1.5).max(0.0);
         self.shake = (self.shake - DT * 1.6).max(0.0);

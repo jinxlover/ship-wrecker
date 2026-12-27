@@ -81,6 +81,8 @@ pub struct Grid {
     /// The live parts of each body, and the seams on each part, cut ones too.
     pub by: Vec<Vec<usize>>, pub links: Vec<Vec<usize>>,
     roles: Vec<Vec<usize>>,
+    /// How many seams have been filed.
+    seen: usize,
     /// Bodies that drift, those of them that move this step, and parts and cut seams that still glow.
     pub loose: Vec<usize>, pub awake: Vec<usize>, pub warm: Vec<usize>, pub warm_seams: Vec<usize>,
     /// Parts and seams that a cut, a door or a loss has touched since the last picture.
@@ -119,6 +121,11 @@ impl Game {
         for i in 0..self.parts.len() { self.file_part(i); }
         for k in 0..self.joints.len() { self.file_seam(k); }
     }
+    /// File everything again if parts or seams were put in or taken out by hand, as a test bench does.
+    pub(crate) fn refile(&mut self) {
+        let g = &self.grid;
+        if !g.links.is_empty() && (g.by.len() != self.bodies.len() || g.links.len() != self.parts.len() || g.seen != self.joints.len()) { self.file_ship(); }
+    }
     /// File a part that is new to the ship.
     pub(crate) fn file_part(&mut self, i: usize) {
         let (b, r) = (self.parts[i].body, self.parts[i].role);
@@ -129,6 +136,7 @@ impl Game {
     }
     /// File a seam that is new to the ship. Spare ones are left out until they are used.
     pub(crate) fn file_seam(&mut self, k: usize) {
+        self.grid.seen = self.grid.seen.max(k + 1);
         let (a, b, used) = (self.joints[k].a, self.joints[k].b, self.joints[k].half.x > 0.0);
         if !used { return; }
         for i in [a, b] { let l = &mut self.grid.links[i]; if let Err(n) = l.binary_search(&k) { l.insert(n, k); } }
