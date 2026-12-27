@@ -70,13 +70,14 @@ Thirteen dead legs keep their acid after both blows: four spray heads and nine b
 4. Pump room: paste crates and strainer out through the lock or the opened port wall, then the overhead stubs.
 5. Lock, cab, engines, tanks, frames. Keel last.
 
-Any order works. Opening every dead end first is the slow way and costs the most: open one once its target is gone. Emptying a pipe out in open space also works, takes longer, and is a fair trade. Eight careful scripted shifts: 99 to 100% salvage, two of them with no mishap at all, the others one to four.
+Any order works. Opening every dead end first is the slow way and costs the most: open one once its target is gone. Emptying a pipe out in open space also works, takes longer, and is a fair trade. Eight careful scripted shifts: 99 to 100% salvage, three of them with no mishap at all, the others one or two.
 
 ## Build
 217 parts and 347 seams, more than the 135 planned: the hood needed quarters and strips to be liftable.
 
 ## Par
-Eight scripted shifts, seeds 1, 2, 3, 5, 8, 13, 21, 99: 1002, 888, 1088, 646, 902, 1118, 769, 632 s. Double the fastest is **1265 s**. At 1375 s, before the last change of par, they scored 848 to 1000. The spread is the scripted player's: on the slow ones it drifts up to 40 m off to fetch loose pieces and loses four minutes flying back. Seeds 3 and 13 are too slow for the speed line in `tests/play.rs` (190 and 186 of the 200 it asks for), so the test only passes on the other six. The same player by the book averaged 935; not looking at the spouts, cutting wet, leaving dead legs until last and never opening them all averaged 721 to 735.
+Eight scripted shifts, seeds 1, 2, 3, 5, 8, 13, 21, 99: 599, 850, 885, 754, 993, 719, 635, 754 s. Double the fastest is **1200 s**. They scored 895 to 989 against 1265 s, the par before this one. The spread is the scripted player's: on slow shifts it drifts up to 40 m off to fetch loose pieces and flies back. Seed 8 is the slowest and gets about 195 for speed; `tests/play.rs` asks for 200, so that one seed would fail it.
+From the last run of the care test, before the lead's Review 5: by the book averaged 912; not looking at the spouts, cutting wet and never opening a dead leg averaged 720 to 735.
 
 ## Names searched
 All searches on 27 December 2026. "Nothing found" means these searches found nothing. It does not mean a name is free.
@@ -111,7 +112,7 @@ On top of the lead's branch:
 - `tests/play.rs`: the scripted player does not cut corners through hanging acid; `careless` takes a ship. Tests, examples and tools that counted ships ask `SHIPS.len()`.
 
 ## Lead commit used
-`24dc44d` on `claude/fervent-gauss-sy493v`. Iron Laundry is ship 6, this one is ship 7.
+`bda37ed` on `claude/fervent-gauss-sy493v`. Iron Laundry is ship 6, this one is ship 7.
 
 ## Review log
 
@@ -156,6 +157,7 @@ On top of the lead's branch:
 - Fixed: leaving the dead legs until last and never opening them were the same shift here, so the care test plays only one of them.
 - Known: a save that goes through an older build loses this ship's score and orders. The older build drops numbers it does not know. The ship opens again from the Iron Laundry's score.
 - Known: the list of open ships is eight bits, so it holds eight ships. More than that needs a wider number in `src/sim.rs`, whoever merges.
-- Not changed: seeds 3 and 13 are too slow for the play test's speed line, see Par. The line stays.
+- Not changed: two of eight seeds were too slow for the play test's speed line. The line stays. After the next merge it is one, see Par.
 - Not changed: older commits here use a no-reply address that is not GitHub's. It names nobody. Later ones use GitHub's.
+- After this review the lead's `bda37ed` came in: their acid sounds replace mine, except the fizz of drops left hanging.
 - For the lead: one bad number in `lw-ext` shifts all the later ones.

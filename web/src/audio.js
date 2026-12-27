@@ -33,8 +33,8 @@ export const EVENTS = {
   vent: (e, S) => [S.near(e.pos, S.s.emberPos, 6) ? 'coolant' : 'vent', { size: 1.8, touch: .3 }],
   coolant: () => ['coolant', { size: 1.8, touch: .3 }],
   spray: (e) => ['acid_spray', { gain: .6 + .5 * Math.min(1, e.m), size: 1.6, touch: .3 }],
-  spit: (e) => ['acid_eat', { gain: .35 + .4 * e.m, size: 1.2, touch: .3 }],
-  acid: () => ['acid_eat', { size: 1.4, touch: .35 }],
+  spit: (e) => ['acid_spit', { gain: .55 + .5 * e.m, size: 2, touch: .7, duck: .15 }],   // the last call before a seal goes: heard through the hull anywhere near
+  acid: () => ['acid_eat', { size: 2, touch: .6 }],
   splash: () => ['acid_suit', { suit: 1, duck: .4 }],
   soda: () => ['soda', { size: 4, touch: .5, duck: .35 }],
   blow: () => ['blow', { size: 3, touch: .8 }],
@@ -348,8 +348,6 @@ export class Sound {
     this.hold('yard', 'yard', 1 - .8 * wet, { bus: this.amb, tau: .8 });
     // three small rooms, three characters: pump, control cab, wash lock
     [['shop_idle', .5, .62], ['vault_idle', .4, 1.3], ['leak', .1, .55]].forEach(([n, g, rate], i) => this.hold('hum' + i, n, s.hum === i ? g * wet : 0, { bus: this.amb, tau: .6, rate, tone: 500 + 2600 * wet }));
-    // loose acid fizzes; the suit picks it up close by
-    for (let i = 0; i < 2; i++) { const b = s.acid && s.acid[i], d = b ? dist(b, this.eye) : 99; this.hold('fizz' + i, 'leak', .22 * smooth(4, .8, d), { rate: 1.7, tone: 2600, tau: .15, pan: b ? this.bearing(b) * .6 : 0 }); }
     this.hold('engine', 'engine', num(s.engine, room > 250 ? .6 * wet : 0), { bus: this.amb, tau: .5 });
 
     // the cutter: a tick when it is ready again. Held down, it fires the moment it is ready, so the tick stays out of the way
@@ -382,6 +380,15 @@ export class Sound {
     this.nearest(s.coils, 2).forEach(q => this.hold('coil' + q.i, 'coil', .6 + (s.charging ? .5 : 0) + (s.arcing ? .3 : 0), { pos: q.p, size: 2.5, touch: .15, rate: s.charging ? 1.12 : 1, tau: .3 }));
     this.nearest(s.fires, 3).forEach((q, i) => this.hold('fire' + i, 'fire', 1, { pos: q.p, size: 2, touch: .12, tau: .15, rate: 1 - .06 * i }));
     this.nearest(s.leaks, 3).forEach((q, i) => this.hold('leak' + i, 'leak', clamp(num(q.p[3], .5) * 1.2, .1, 1), { pos: q.p, size: 1, touch: .15, tau: .1, rate: .85 + .3 * clamp(num(q.p[3], .5)) }));
+    // acid at work: the fizz on whatever is being eaten, on the suit, and at a seal in its last half minute; soda settling
+    const ac = s.acid; if (ac) {
+      // drops left hanging fizz too, softer, close by
+      this.nearest((ac.beads || []).filter(b => b[4] < 0), 1).forEach(q => this.hold('hang', 'fizz', .3, { pos: q.p, size: .6, touch: .3, tau: .3, rate: .8 }));
+      this.nearest((ac.beads || []).filter(b => b[4] >= 0), 2).forEach((q, i) => this.hold('eat' + i, 'fizz', .8 - .3 * q.p[4], { pos: q.p, size: 2, touch: .5, tau: .2, rate: 1 - .08 * i }));
+      this.nearest((ac.weep || []).filter(w => w[6] >= 0 && w[6] < 30), 1).forEach(q => this.hold('seal', 'drip', .5 + .5 * (1 - q.p[6] / 30), { pos: q.p, size: 2, touch: .6, tau: .3, rate: 1 + .35 * (1 - q.p[6] / 30) }));
+      this.nearest(ac.soda, 1).forEach(q => this.hold('dust', 'fizz', .35 * clamp(num(q.p[3]) * 3), { pos: q.p, size: 3, touch: .3, tau: .4, rate: .55 }));
+      this.hold('sour', 'fizz', ac.burn > 0 ? .9 : 0, { tau: .15, rate: 1.15, tone: 6000 });
+    }
     this.tidyLoops(t);
   }
   listen() {

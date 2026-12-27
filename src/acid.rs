@@ -232,7 +232,6 @@ impl Game {
         if !self.parts[i].alive || self.parts[i].content <= 0.0 { return; }
         let at = self.ppos(i);
         self.parts[i].content = 0.0;
-        self.parts[i].eaten = 0.6;
         self.parts[i].name = "Empty soda drum";
         self.acid.clouds.push((at, SODA_HANGS));
         self.emit("soda", at, 1.0);

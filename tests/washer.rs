@@ -120,8 +120,8 @@ fn traps(g: &Game) -> Vec<usize> { (0..g.joints.len()).filter(|&k| { let j = &g.
     assert!(worth("Hood window") > 0.012 && worth("Spray head") > 0.05 && worth("Pressing engine") > 0.02, "{} {} {}", worth("Hood window"), worth("Spray head"), worth("Pressing engine"));
     assert!(JOBS[S].iter().all(|j| j.pay >= 1000));
     for (name, bay) in [("Hood plate", Bay::Press), ("Spray head", Bay::Vault), ("Acid tank", Bay::Workshop), ("Drive engine", Bay::Workshop), ("Flight desk", Bay::Workshop)] { assert!(g.parts.iter().filter(|p| p.name == name).all(|p| p.bay == bay), "{name}"); }
-    // par came from shifts of 632 s and longer
-    assert_eq!(SHIPS[S].par, 2.0 * 632.5);
+    // par came from shifts of 599 s and longer
+    assert_eq!(SHIPS[S].par, 2.0 * 600.0);
 }
 /// Nobody starts the shift inside acid, and no drop hangs in steel or in front of a lever.
 #[test] fn hanging_drops_are_fair() {

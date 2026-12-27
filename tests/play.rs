@@ -222,7 +222,8 @@ impl Bot {
         let order = |g: &Game, k: usize| match self.care {
             _ if g.which < 5 => 0.0,
             Care::Book if leg(g, k) => 300.0,
-            Care::Book if any(g, k) => -30.0,
+            // clear of everything, so open it; the less time its seal has, the sooner
+            Care::Book if any(g, k) => -30.0 + (g.seal(k).unwrap_or(300.0) - 300.0).min(0.0) * 0.4,
             Care::Book => now(g.joints[k].a).min(now(g.joints[k].b)),
             Care::Last | Care::Never if any(g, k) => 3000.0,
             _ => 0.0,

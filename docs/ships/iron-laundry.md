@@ -38,7 +38,7 @@ Five rules, and no more:
 
 ### The main event: fourteen dead legs
 
-Blowing the runs takes two key presses and is over in the first minute. The shift is about the traps, called **dead legs** aboard. Each holds three beads, and each has a spout that points at something. It **drips** the way it will go, so that can be seen from any side, without words or colour. The drip grows fatter, faster and longer as the seal wears out, and for the last twenty seconds the joint spits. The corner of the screen says how long the next one has; aiming at a joint says how long that one has.
+Blowing the runs takes two key presses and is over in the first minute. The shift is about the traps, called **dead legs** aboard. Each holds three beads, and each has a spout that points at something. It **drips** the way it will go, so that can be seen from any side, without words or colour. The drip grows fatter, faster and longer as the seal wears out, and for the last twenty seconds it runs in a thick beating stream and the joint knocks loud enough to hear anywhere near. The corner of the screen says how long the next one has; aiming at a joint says how long that one has.
 
 The clock is what makes them a hazard and not a chore. Without it the best plan was to leave every one until the ship was empty.
 
@@ -50,7 +50,7 @@ For each one the player picks:
 - **Soda.** Cut a soda drum loose, carry it to the spout, burst it, then open the leg inside the cloud. Four aboard. A burst drum is still paid for as steel.
 - **Side.** Whatever is chosen, do not be in front of the spout.
 
-If a player can score well while ignoring where the spouts point, the ship has failed. That is a test, not a hope: four careless shifts are played by script and must score clearly worse than the careful one: open dead legs without looking, leave them all until last, never open one, and cut everything wet. Measured: careful 801 to 968 over eight seeds, careless 639 to 737 over three.
+If a player can score well while ignoring where the spouts point, the ship has failed. That is a test, not a hope: four careless shifts are played by script and must score clearly worse than the careful one: open dead legs without looking, leave them all until last, never open one, and cut everything wet. Measured: careful 786 to 931 over eight seeds, careless 657 to 724 over two.
 
 ### Numbers
 
@@ -154,7 +154,7 @@ With the posts outside its ends, the slop drum leaves forward, under the empty t
 | Pump room, port end of the yoke | 101 kPa | blowers, air flasks | door from the cab |
 | Cab, middle of the yoke | 101 kPa, own vent valve | console at the splash window, seats, bunk | door from the store |
 | Store, starboard end | none | rubber coats, spare nozzles, soda bins | outer door in the end plate |
-| Port gallery, in the arm | none | spray pump for the bottom run, scale hoppers | open tip, and a service gap low on the throat side |
+| Port gallery, in the arm | none | spray pump for the bottom run, scale hoppers, walkways, cable trays, nozzle rack | open tip, and a service gap low on the throat side |
 | Starboard gallery | none | spray pump for the top run, rinse tanks, hose reels | open tip, and a service gap high on the throat side |
 
 **Acid plumbing**
@@ -173,10 +173,10 @@ The fourteen dead legs, measured: what all three beads reach, what they reach on
 | 4:50 | Plate gauge * | Spray arch | open space |
 | 5:40 | Spare air flask *, Acid drum *, Shoulder plate | Roof plate | Roof plate |
 | 6:40 | Splash window * | Sample case * | Back plate, Deck plate |
-| 7:40 | Throat tie | Arm roof, Throat wall | Arm shoulder, Arm side |
+| 7:40 | Throat tie | Arm roof, Throat wall | Cable tray, Arm shoulder, Arm side |
 | 8:40 | Dosing meter * | Arm side, Ring frame, Arm belly | open space |
-| 9:50 | Dosing meter *, Spray pump | Ring frame, Scale hopper * | Arm side |
-| 11:00 | Splash window * | Back plate, Shoulder plate | Roof plate |
+| 9:50 | Dosing meter *, Spray pump | Arm side, Ring frame, Scale hopper * | Radiator *, Arm belly |
+| 11:00 | Splash window * | Back plate, Shoulder plate | Roof plate, Cable tray |
 | 12:20 | Arm root * | Ring frame, Front plate | Front plate, Main frame |
 | 13:50 | Arm root * | Ring frame | Front plate |
 | 15:20 | Acid drum * | open space | open space |
@@ -192,7 +192,7 @@ The table is printed by `cargo run --release --example acid` and checked by a te
 
 **In the throat:** three work plates 5.2 m wide, one rusty, one half done, one bright; four jaws each; plate gauges on the arches.
 
-**Size:** 300 parts and 502 seams. The largest before it is Winter Assembly with 231 and 369.
+**Size:** 315 parts and 528 seams.  About 1.8 million triangles in view on Ultra. The largest before it is Winter Assembly with 231 and 369.
 
 ## Order of work
 
@@ -226,7 +226,9 @@ All of them append-only unless it says otherwise.
 | `web/src/shaders.js`, `fx.js` | eaten surface, balls of liquid, events |
 | `web/src/engine.js` | room for 1,700 pieces instead of 1,200 |
 | `web/src/ui.js`, `parts.js`, `main.js`, `audio.js` | words, stencils, accent colour, events |
-| `tools/audio/sfx.py` | five sounds: spray, eating, suit, soda, blow |
+| `tools/audio/sfx.py` | six sounds: spray, eating, a seal about to go, suit, soda, blow |
+| `tools/audio/loops.py` | two loops: fizz and drip |
+| `web/style.css` | two rules for short and for tall windows, so six ships fit in the menu |
 | `tools/browser-test.mjs`, `shot.mjs`, `tests/` | a sixth ship |
 
 ## Review log
@@ -315,3 +317,31 @@ Rejected:
 - *Safety is a lottery.* It ran from 74 to 250 of 250 in these eight shifts, but every loss is a named mistake by the script, and one shift had none. Scaling the charge to what was hit would make a cheap gauge a free target.
 - *Fewer, bigger loads.* Runs of pipe can already leave in one piece if the player cuts them that way. Merging them in the builder would take that choice away.
 - *With no upgrades the last third is hauling.* The script cuts everything first and tows after. A person does not have to.
+
+### Review 5: pictures and sound
+
+Verdict: failed. "Close acid is a green disc, its warning cannot be heard, and the seams at the levers do not touch the pipes." Fifteen groups of faults, with pictures, measured loudness and an overlap check.
+
+| Fault found | Done |
+|---|---|
+| Acid close to the eye was a huge flat green disc | Drops fade out inside a metre. Acid on the suit shows as beads crawling in from the edge of the glass instead |
+| The last call before a seal goes was 0.4 dB over the background | Its own sound, a groan and two wet knocks, carried by the hull. Now as loud as the alarm, and not the same sound as acid landing |
+| Clamps beside the levers missed their pipes, by up to 0.24 m | Set on the pipe's axis; levers, flask and main moved up to touch |
+| The drip lost to lime lamps on every pipe | Lamps are a dull cream and half as wide. Lime now means loose acid and nothing else. The drip is brighter, and becomes a stream for the last 20 s |
+| The bottom pipe ran through a tie and a deck plate | Pipe moved, deck plate narrowed. The overlap check finds nothing over 0.04 m, all of it neighbouring hull plates |
+| Eaten steel looked repainted | Pits, dark holes, runs, pale crust; dials go dark and lettering goes with the paint |
+| An empty soda drum wore the same pattern | It is split down one side and dusted white |
+| The narrow half of the galleries was bare | Walkways, cable and hose trays, nozzle racks, mixed lining |
+| Sound stopped while the hazard went on | Loops for acid eating, acid on the suit, a seal in its last half minute, and settling soda. The blow lasts as long as the run takes to clear |
+| Vent pipe was a sealed stick beside its clamp | An open gooseneck, clamped on the pipe |
+| Six ships did not fit the menu at 640x360, and START covered the hint on a tall window | Two style rules, and a shorter hint |
+| Stencils ran under the stiffeners | Smaller on this ship |
+| A soda cloud blinded from inside | Thins out near the eye |
+| Rubber coats looked like skittles, the yoke's back was one bare plate | Coats have sleeves, folds and collars. The back carries engine boxes and a cable tray |
+
+Rejected:
+
+- *Clamp halves show through the lining.* Every hull in the game does it: the seam goes through the skin, and that is where the inside player cuts it.
+- *Round grey blotches repeat.* They are in the paint all six ships share.
+
+The script now opens a clear dead leg sooner when its seal is short. Fastest of eight is 17:32, so par is 35:05.
