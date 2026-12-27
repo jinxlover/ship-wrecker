@@ -53,7 +53,7 @@ pub fn build(mut b: Builder) -> Ship {
     let kb = |b: &mut Builder, z0: f32, z1: f32| b.bx("Keel beam", Style::Beam, Bay::Press, Mat::Paint, ink, v(0.0, -0.96, (z0 + z1) * 0.5), v(0.24, 0.14, (z1 - z0) * 0.5));
     let (k0, keel, k2) = (kb(&mut b, -6.5, -4.7), kb(&mut b, -4.5, 1.1), kb(&mut b, 1.3, 5.2));
     b.parts[keel].anchor = true;
-    for (k, f, z, s) in [(k0, lip, -6.0, 1.0f32), (k0, w1, -5.1, -1.0), (keel, w1, -4.1, 1.0), (keel, f2, -1.5, -1.0), (keel, w3, 0.7, 1.0), (k2, w3, 1.7, -1.0), (k2, f4, 2.9, 1.0), (k2, stern, 4.7, -1.0)] { b.join(k, f, v(0.8 * s, -0.9, z)); }
+    for (k, f, z, s) in [(k0, lip, -6.0, 1.0f32), (k0, w1, -5.1, -1.0), (keel, w1, -4.1, 1.0), (keel, f2, -1.5, -1.0), (keel, w3, 0.7, 1.0), (k2, w3, 1.7, -1.0), (k2, f4, 2.3, -1.0), (k2, stern, 4.7, -1.0)] { b.join(k, f, v(0.8 * s, -0.9, z)); }
     let fl = |b: &mut Builder, name, tint, w: f32, z0: f32, z1: f32, th: f32| b.bx(name, Style::Deck, Bay::Press, Mat::Steel, tint, v(0.0, -0.8 + th, (z0 + z1) * 0.5), v(w, th, (z1 - z0) * 0.5));
     let dock = fl(&mut b, "Dock floor", slate, 1.1, -6.3, -4.72, 0.05);
     b.join(dock, lip, v(0.8, -0.2, -5.9));
