@@ -142,6 +142,7 @@ const T = {
   'First arm stop|Second arm stop': 'Pull it while the arm stands at the back wall. That is where its pin is',
   'Shutter stop|Bridge stop': 'Stops one machine. It creeps on afterwards, so pin it',
   'Track tie|Track buffer': 'Fixes the arm track to the strongroom. Make the arm safe before you cut here',
+  'Door canopy': 'Polished steel over the outer door, with a lamp in it. The rest of the outside is plain paint',
   'Keel stay': 'Pulls the strongroom down onto the keel so it cannot sway. Tight, so stand to one side',
   'Keel girder': 'Squeezed by the stretched beams. It jumps when cut, so stand to one side',
   'Pipe guard': 'Keeps loose boxes off the pressure line behind it',

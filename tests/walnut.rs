@@ -190,3 +190,24 @@ fn deep(g: &Game, i: usize, k: usize) -> f32 {
     assert!(SHIPS.windows(2).all(|w| w[0].worth < w[1].worth), "a later ship is worth less");
     assert!((600.0..=2400.0).contains(&PAR[S]), "par {}", PAR[S]);
 }
+
+/// Follow the arm down, keeping left as the sign says, at an ordinary pace. Whoever gets through the gate reaches the handles unhurt;
+/// whoever is late meets the gate, in plain sight, and never an arm further in.
+#[test] fn following_the_arm_is_safe() {
+    let way = [v(0.4, -2.25, -5.0), v(0.4, -2.25, -3.2), v(0.75, -2.1, 3.0), v(1.15, -1.2, 3.4)];
+    for (speed, last) in [(2.5f32, 4.25f32), (3.5, 4.5)] { for k in 0..14 {
+        let from = 2.0 + k as f32 * 0.25;
+        let mut g = fresh(S, 0);
+        for _ in 0..2000 { let t = g.time % BEAT; g.eye = way[0]; g.vel = ZERO; if t >= from && t < from + 0.03 { break; } g.step(); }
+        let mut i = 1;
+        for _ in 0..1200 {
+            if i == way.len() || g.suit < 99.0 { break; }
+            let d = way[i] - g.eye;
+            if d.len() < 0.3 { i += 1; continue; }
+            g.vel = d.norm() * speed;
+            g.step();
+        }
+        assert!(g.suit > 99.0 || from > last, "hit at z {:.1}, having set off at beat {from} at {speed} m/s", g.eye.z);
+        assert!(g.suit > 99.0 || g.eye.z < -3.0, "an arm, not the gate, hit a late visitor at z {:.1}", g.eye.z);
+    } }
+}

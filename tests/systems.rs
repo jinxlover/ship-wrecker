@@ -332,3 +332,39 @@ fn latches(g: &Game) -> Vec<usize> { (0..g.joints.len()).filter(|&k| g.joints[k]
         } }
     }
 }
+/// Text on screen for a view of the seventh ship with its machines set by hand.
+fn seen(set: impl FnOnce(&mut Game), look: impl FnOnce(&Game) -> (V3, V3)) -> String {
+    let mut g = Game::new();
+    g.save.ext.open = 254;
+    g.start(6);
+    let (e, t) = look(&g);
+    set(&mut g);
+    g.eye = e;
+    g.vel = ZERO;
+    let d = (t - e).norm();
+    g.view = QI;
+    g.look(d.x.atan2(-d.z), -d.y.asin());
+    for _ in 0..8 { g.eye = e; g.vel = ZERO; g.step(); }
+    ship_wrecker::state_text(&mut g)
+}
+/// Two arms share one aisle and one wall. Each control speaks for its own machine, and the warning names both.
+#[test] fn each_control_speaks_for_its_own_machine() {
+    use ship_wrecker::machines::Run;
+    let find = |g: &Game, n: &str| g.parts.iter().position(|p| p.name == n).unwrap();
+    let at = |n: &'static str| move |g: &Game| { let i = find(g, n); let t = g.world(i, g.parts[i].prims[0].pos); (vantage(g, t, Hit::Part(i), 5).unwrap(), t) };
+    let creep = |t: f32| move |g: &mut Game| { let m = g.machines.iter_mut().find(|m| m.plan.name == "second arm").unwrap(); m.run = Run::Creeping; m.t = t; };
+    // the first arm still runs, and both arms hang on the wall behind the pin
+    let far = seen(creep(1.6), at("Second arm pin"));
+    assert!(far.contains("The second arm is too far from its mark. Let it run, then stop it again"), "{far}");
+    let far = seen(creep(1.6), at("Second arm stop"));
+    assert!(far.contains("The second arm is too far from its mark"), "{far}");
+    let near = seen(creep(4.6), at("Second arm pin"));
+    assert!(near.contains("The second arm is") && !near.contains("too far") && !near.contains("The first arm is running"), "{near}");
+    // both arms held, breaker still shut
+    let pinned = |g: &mut Game| for m in &mut g.machines { m.run = Run::Pinned; };
+    let b = seen(pinned, at("Arm bottle"));
+    assert!(b.contains("Open the breaker, then bleed it") && !b.contains("Pin its machines"), "{b}");
+    // in the middle of the aisle
+    let mid = seen(|_| {}, |_| (v(0.0, 0.0, 0.5), v(0.0, 0.0, 4.0)));
+    assert!(mid.contains("in reach of the first arm and the second arm"), "{mid}");
+}

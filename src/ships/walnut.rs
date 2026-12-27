@@ -51,6 +51,9 @@ pub fn build(mut b: Builder) -> Ship {
     });
     let od = b.door("Outer door", bow, d_out, -1.0, 1.0, [hall, NOROOM], dun);
     b.label(od, "TWO KEYS");
+    // the one thing the bank spent money on outside: a steel canopy over the door, with a lamp in it
+    let hood = b.part("Door canopy", Style::Slab, Bay::Workshop, Mat::Steel, polish, bxs(&[(v(0.0, 0.0, 0.0), v(1.3, 0.3, 0.05)), (v(0.0, 0.25, -0.5), v(1.3, 0.05, 0.45)), (v(-1.25, 0.02, -0.42), v(0.05, 0.18, 0.37)), (v(1.25, 0.02, -0.42), v(0.05, 0.18, 0.37)), (v(0.0, 0.1, -0.99), v(1.3, 0.2, 0.04))]), v(0.0, -0.62, -8.42), QI);
+    for x in SIDES { b.join(hood, bow, v(x * 1.0, -0.1, -8.7)); }
     let mut kb = |z0: f32, z1: f32| b.bx("Keel girder", Style::Beam, Bay::Press, Mat::Paint, ink, v(0.0, -5.46, (z0 + z1) * 0.5), v(0.3, 0.2, (z1 - z0) * 0.5));
     let keel = [kb(-3.93, -1.41), kb(-1.39, 2.59), kb(2.61, 8.1)];
     // the yard has two clamps: each grips one length
@@ -297,7 +300,7 @@ pub fn build(mut b: Builder) -> Ship {
     b.join(gt, w_low, v(-0.95, -0.35, -4.2));
     b.join(gt, w_low, v(1.65, -0.3, -4.2));
     let gate = b.bx("Day gate", Style::Grille, Bay::Workshop, Mat::Steel, polish, v(gx, -2.25, -3.86), v(0.75, 0.79, 0.045));
-    b.label(gate, "KEEP LEFT");
+    b.label(gate, "KEEP LEFT|FOLLOW THE ARM");
     b.join(gate, gt, v(gx + 0.7, -2.9, -4.4));
     b.join(gate, gt, v(gx - 0.7, -2.9, -4.4));
     let ct = b.part("Shutter track", Style::Truss, Bay::Workshop, Mat::Steel, ink, bxs(&[(v(-1.06, 0.0, 0.0), v(0.045, 1.02, 0.06)), (v(1.06, 0.0, 0.0), v(0.045, 1.02, 0.06))]), v(0.0, 1.96, -3.82), QI);
@@ -382,11 +385,11 @@ pub fn build(mut b: Builder) -> Ship {
     };
     let (go_arm, go_gate, go_shut, go_bridge) = (Path::Slide(v(0.0, 0.0, ARM_FRONT - ARM_MARK)), Path::Slide(v(0.0, 1.5, 0.0)), Path::Slide(v(0.0, 0.62, 0.0)), Path::Slide(v(0.0, 0.0, -2.0)));
     let zw = ZF - 0.16;
-    let s_gate = stop(&mut b, "Gate stop", v(-1.05, -1.75, zw), -Z, w_low, v(-0.4, 0.0, -0.2));
+    let s_gate = stop(&mut b, "Gate stop", v(-1.05, -1.75, zw), -Z, w_low, v(-0.12, 0.5, -0.2));
     let p_gate = pin(&mut b, "Gate pin", v(gx - 0.71, -1.05, -3.905), Z, vec![(v(gx - 1.05, -1.05, -4.42), v(0.23, 0.07, 0.07)), (v(gx - 1.24, -1.05, -4.06), v(0.07, 0.07, 0.31))], w_low, v(-1.3, -1.05, -3.9));
-    let s_shut = stop(&mut b, "Shutter stop", v(-1.4, 2.0, zw), -Z, w_up, v(-0.4, 0.0, -0.2));
+    let s_shut = stop(&mut b, "Shutter stop", v(-1.4, 2.0, zw), -Z, w_up, v(0.0, 0.5, -0.2));
     let p_shut = pin(&mut b, "Shutter pin", v(0.96, 2.13, -3.905), Z, vec![(v(1.17, 2.13, -4.42), v(0.11, 0.07, 0.07)), (v(1.24, 2.23, -4.06), v(0.07, 0.17, 0.31))], w_up, v(1.24, 2.7, -3.9));
-    let s_bridge = stop(&mut b, "Bridge stop", v(1.15, -2.3, -8.28), -Z, bow, v(0.4, 0.0, -0.2));
+    let s_bridge = stop(&mut b, "Bridge stop", v(-1.15, -2.3, -8.28), -Z, bow, v(0.0, 0.5, -0.2));
     let p_bridge = pin(&mut b, "Bridge pin", v(0.62, -3.51, -9.1), -X, vec![(v(0.88, -3.73, -9.1), v(0.045, 0.32, 0.13))], rails[1], v(0.88, -4.4, -9.1));
     let (mut s_arm, mut p_arm) = ([0; 2], [0; 2]);
     for (s, &x) in SIDES.iter().enumerate() {
@@ -407,7 +410,7 @@ pub fn build(mut b: Builder) -> Ship {
         Plan { name: "boarding bridge", broke: "Cut the bridge while it was live", struck: "Hit by the bridge", why: "The boarding bridge hit you and the suit failed. Stop it and pin it before you go into its reach.",
             movers: vec![bridge], holds: rails.to_vec(), path: go_bridge, keys: &[(0.0, 0.0), (2.0, 0.0), (4.5, 1.0), (7.0, 1.0), (9.5, 0.0), (12.0, 0.0)], mark: 0.0, notch: 0.3, slow: 0.6, creep: 0.05, stop: s_bridge, pin: p_bridge, bottle: b2 },
         Plan { name: "day gate", broke: "Cut the day gate while it was live", struck: "Hit by the day gate", why: "The day gate came down on you and the suit failed. Stop it and pin it before you go into its reach.",
-            movers: vec![gate], holds: vec![gt], path: go_gate, keys: &[(0.0, 0.0), (1.8, 0.0), (2.8, 1.0), (7.15, 1.0), (7.6, 0.0), (12.0, 0.0)], mark: 1.0, notch: 0.25, slow: 0.4, creep: 0.05, stop: s_gate, pin: p_gate, bottle: b2 },
+            movers: vec![gate], holds: vec![gt], path: go_gate, keys: &[(0.0, 0.0), (1.8, 0.0), (2.8, 1.0), (4.75, 1.0), (5.2, 0.0), (12.0, 0.0)], mark: 1.0, notch: 0.25, slow: 0.4, creep: 0.05, stop: s_gate, pin: p_gate, bottle: b2 },
         Plan { name: "counter shutter", broke: "Cut the counter shutter while it was live", struck: "Hit by the counter shutter", why: "The counter shutter hit you and the suit failed. Stop it and pin it before you go into its reach.",
             movers: vec![shut], holds: vec![ct], path: go_shut, keys: &[(0.0, 1.0), (0.8, 1.0), (1.2, 0.0), (10.2, 0.0), (11.0, 1.0), (12.0, 1.0)], mark: 1.0, notch: 0.22, slow: 0.4, creep: 0.035, stop: s_shut, pin: p_shut, bottle: b2 },
         Plan { name: "first arm", broke: "Cut the first arm while it was live", struck: "Hit by the first arm", why: "The first arm hit you and the suit failed. Stop it and pin it before you go into its reach.",
@@ -440,7 +443,7 @@ pub fn build(mut b: Builder) -> Ship {
 
     // ---- what it is worth: boxes full of other people's things, two fine arms and a round door; the tanks are only tin ----
     for p in &mut b.parts {
-        p.value *= match p.name { "Box block" => 1.6, "Picking arm" => 9.0, "Round door" => 6.0, "Strongroom panel" | "Back wall" | "Strongroom frame" => 1.7, "Counter desk" | "Signing desk" => 2.0, "Boarding bridge" => 6.0, "Day gate" => 4.0, "Dry tank" => 0.45, _ => 1.0 };
+        p.value *= match p.name { "Box block" => 1.6, "Picking arm" => 9.0, "Round door" => 6.0, "Strongroom panel" | "Back wall" | "Strongroom frame" => 1.7, "Counter desk" | "Signing desk" => 2.0, "Boarding bridge" => 6.0, "Day gate" => 4.0, "Dry tank" => 0.45, "Door canopy" => 3.0, "Side plate" | "Shoulder plate" | "Belly plate" | "Bilge plate" | "Roof plate" => 2.4, _ => 1.0 };
         if p.name == "Round door" { p.mass = 900.0; }
     }
 
@@ -474,6 +477,7 @@ pub fn build(mut b: Builder) -> Ship {
     let (warm, cold) = (v(1.0, 0.8, 0.55) * 5.0, v(0.8, 0.92, 1.0) * 5.0);
     let bounds = |b: &Builder, r: u8| (b.rooms[r as usize].lo, b.rooms[r as usize].hi);
     let (lo, hi) = bounds(&b, hall);
+    b.lamp(hood, v(0.0, -0.78, -8.95), v(0.0, -1.0, 0.1), warm * 2.2, v(-9.0, -9.0, -14.0), v(9.0, 9.0, -8.3));
     b.lamp(f_up, v(-0.9, -0.25, -6.6), v(0.2, -1.0, 0.3), warm, lo, hi);
     b.lamp(f_up, v(0.6, -0.25, -4.6), v(0.0, -1.0, -0.2), warm, lo, hi);
     let (lo, hi) = bounds(&b, counter);

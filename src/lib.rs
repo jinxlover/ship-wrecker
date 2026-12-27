@@ -78,7 +78,7 @@ pub fn apply_save(g: &mut Game, s: &str) {
         a.f.draw(&a.g);
         let g = &mut a.g;
         a.cam = if g.phase == Phase::Menu {
-            let t = g.time * 0.05 + if g.which == 5 { 2.25 } else { 0.85 };
+            let t = g.time * 0.05 + match g.which { 5 => 2.25, 6 => 2.45, _ => 0.85 };
             let d = 7.0 + (g.bays[2].pos.z - 23.0) * 1.5;
             let e = math::v(t.sin() * d, d * (0.2 + 0.06 * (g.time * 0.07).sin()), t.cos() * d);
             let f = (math::v(0.0, 0.8, 0.0) - e).norm();
@@ -134,6 +134,38 @@ fn list(s: &mut String, name: &str, it: impl Iterator<Item = math::V3>) {
     s.push(']');
 }
 fn vec3(s: &mut String, name: &str, p: math::V3) { let _ = write!(s, ",\"{name}\":[{:.3},{:.3},{:.3}]", p.x, p.y, p.z); }
+/// What a handle, a pin or a bottle says when looked at: the rule's own words, except where waiting would be the wrong thing to do.
+fn control_note(g: &Game, i: usize) -> String {
+    let p = &g.parts[i];
+    match p.role {
+        ships::Role::Stop | ships::Role::Pin => if let Some(mc) = g.machines.iter().find(|m| m.plan.stop == i || m.plan.pin == i) {
+            if mc.run == machines::Run::Creeping && !mc.lined_up() && to_mark(mc) > 10.0 { return format!("The {} is too far from its mark. Let it run, then stop it again", mc.plan.name); }
+        },
+        ships::Role::Bottle if p.content > machines::EMPTY && !p.on && g.machine_use(i).is_some() && g.filling(i) => return "A pump still fills it. Open the breaker, then bleed it".into(),
+        _ => {}
+    }
+    g.machine_note(i)
+}
+/// Seconds of creeping until the pin will go in.
+fn to_mark(mc: &machines::Machine) -> f32 {
+    let (p, mut t, mut n) = (&mc.plan, mc.t, 0.0);
+    while n < 120.0 && (p.place(t) - p.mark).abs() * p.path.len() > p.notch {
+        if let Some(w) = p.keys.windows(2).find(|w| t >= w[0].0 && t < w[1].0 && w[0].1 == w[1].1) { t = w[1].0 % machines::BEAT; }
+        t = (t + 0.05 * (p.creep / p.speed(t).max(1e-3)).min(1.0)) % machines::BEAT;
+        n += 0.05;
+    }
+    n
+}
+/// The warning for floating in a machine's way. Where two of them share the space it names both, and counts down to the first.
+fn machines_near(g: &Game) -> String {
+    let near: Vec<&machines::Machine> = g.machines.iter().filter(|m| !matches!(m.run, machines::Run::Pinned | machines::Run::Wrecked) && m.in_reach(g.eye, 0.5)).collect();
+    if near.len() < 2 { return g.machine_near(); }
+    let names = near.iter().map(|m| m.plan.name).collect::<Vec<_>>().join(" and the ");
+    let due = near.iter().filter(|m| m.run == machines::Run::Running).map(|m| m.due()).fold(f32::MAX, f32::min);
+    format!("You are in reach of the {names}. {}", if due == f32::MAX { "They are not pinned".into() } else if due > 0.0 { format!("One moves in {:.0}\u{a0}s", due.ceil()) } else { "One is moving".to_string() })
+}
+/// The state as the page gets it, for the tests.
+pub fn state_text(g: &mut Game) -> String { let mut s = String::new(); state(g, &mut s); s }
 fn state(g: &mut Game, s: &mut String) {
     let sv = &g.save;
     let play = g.phase == Phase::Play;
@@ -157,7 +189,7 @@ fn state(g: &mut Game, s: &mut String) {
     if !g.machines.is_empty() {
         // a running machine keeps its shadow moving; the reach is the one the player is floating in
         // Rust writes a no-break space as \u{a0}, which the page cannot read, so it goes in as itself
-        let near = format!("{:?}", if play { g.machine_near() } else { String::new() }).replace("\\u{a0}", "\u{a0}");
+        let near = format!("{:?}", if play { machines_near(g) } else { String::new() }).replace("\\u{a0}", "\u{a0}");
         let _ = write!(s, ",\"mach\":{:?},\"moving\":{},\"near\":{near},\"topin\":{:?}", g.machine_count(), g.machines.iter().any(|m| m.moving()), g.to_pin());
     }
     if let Some(p) = g.procedure() { let _ = write!(s, ",\"steps\":{p:?}"); }
@@ -194,7 +226,7 @@ fn state(g: &mut Game, s: &mut String) {
                 let mut kpa = -1.0f32;
                 if Game::seals(p) && !loose { for r in p.rooms { if r != ships::NOROOM { kpa = kpa.max(g.rooms[r as usize].p * systems::KPA); } } }
                 let _ = write!(s, ",\"aim\":{{\"kind\":\"part\",\"name\":{:?},\"bay\":{},\"value\":{},\"mass\":{},\"loose\":{loose},\"mixed\":{mixed},\"cut\":{},\"kpa\":{kpa:.0},\"fuel\":{},\"load\":{},\"note\":{:?}}}",
-                    p.name, p.bay as i32, p.value.round().max(1.0), if loose { g.bodies[p.body].mass } else { p.mass } as u32, g.split_at(i, g.aim.n, g.aim.p).is_some(), g.volatile(i), p.load, g.machine_note(i));
+                    p.name, p.bay as i32, p.value.round().max(1.0), if loose { g.bodies[p.body].mass } else { p.mass } as u32, g.split_at(i, g.aim.n, g.aim.p).is_some(), g.volatile(i), p.load, control_note(g, i));
             }
             Hit::Bay(k) => { let _ = write!(s, ",\"aim\":{{\"kind\":\"bay\",\"bay\":{k}}}"); }
             _ => {}
@@ -204,7 +236,9 @@ fn state(g: &mut Game, s: &mut String) {
         // anything on the blade's line that would bite back
         let risk = g.marked.iter().filter(|&&k| g.joints[k].alive).map(|&k| { let j = &g.joints[k]; let coil = g.charge(j.a).max(g.charge(j.b)) > 0.05; match j.line { ships::Line::Power if g.powered(j.a) && g.powered(j.b) => 2, _ if coil => 3, ships::Line::Fuel if g.volatile(j.a) || g.volatile(j.b) => 1, _ => 0 } }).max().unwrap_or(0);
         let split = || g.aim.part.filter(|_| g.marked.is_empty() && matches!(g.aim.hit, Hit::Part(_))).filter(|&i| g.split_at(i, g.aim.n, g.aim.p).is_some()).and_then(|i| g.carries(i)).map(|m| (4, format!("This plate carries a live handle. {}", g.standing(m))));
-        let (risk, why) = g.machine_risk(&g.marked).or_else(split).unwrap_or((risk, String::new()));
+        let (risk, mut why) = g.machine_risk(&g.marked).or_else(split).unwrap_or((risk, String::new()));
+        // looking at a handle, a pin or a bottle, the player wants to hear about that one, not about whatever else the blade crosses
+        if risk > 3 { if let Some(i) = g.aim.part.filter(|&i| matches!(g.aim.hit, Hit::Part(_)) && matches!(g.parts[i].role, ships::Role::Stop | ships::Role::Pin | ships::Role::Bottle)) { let n = control_note(g, i); if !n.is_empty() { why = n; } } }
         let kpa = g.marked.iter().filter(|&&k| g.joints[k].alive && g.joints[k].seal).flat_map(|&k| [g.joints[k].a, g.joints[k].b]).filter_map(|i| g.rooms.get(g.parts[i].rooms[0] as usize)).map(|r| r.p * systems::KPA).fold(0.0f32, f32::max);
         let _ = write!(s, ",\"blade\":{{\"half\":{:.2},\"turned\":{},\"seams\":{},\"risk\":{risk},\"kpa\":{kpa:.0},\"why\":{why:?},\"load\":{:.2}}}", g.blade(), g.turned, g.marked.len(), 1.0 - g.reload / sim::RELOAD[sv.up[0] as usize]);
         let _ = write!(s, ",\"shot\":{}", g.shot.n);

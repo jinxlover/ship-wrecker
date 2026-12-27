@@ -96,7 +96,7 @@ Cutting in through hull and panel is always possible, at the price above.
 **Worth 24,000**, just above Patient Hammer, since it comes last. The boxes, the two arms (about 2,000) and the round door hold the most for the least cutting. The empty tanks are only tin.
 
 ## Parts
-188 parts under 73 names, 340 seams. Hull frames and the bow plate come in two halves so they fit the bays; the strongroom has four long side panels, not eight.
+189 parts under 74 names, 342 seams. Hull frames and the bow plate come in two halves so they fit the bays; the strongroom has four long side panels, not eight.
 
 ## Real practice
 - Automated deposit stores: a robot fetches the box, a shutter at the counter opens ([one bank's store](https://www.ajc.com/business/suntrust-tries-robotic-safe-deposit-boxes/dwfMWnzDAVoDscRF3UbiJP), [1988 patent](https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/4792270)).
@@ -127,6 +127,7 @@ Web search with game, ship, tabletop and Steam as extra words, 27 December 2026.
 | `web/src/parts.js`, `main.js` | part lines, stencils, accent; ship picker no longer stops at five |
 | `web/src/parts.js` | the Breaker line is reworded, since it no longer holds that only coils stay live |
 | `web/style.css` | with seven or more ships the menu list is set a little tighter and lies above the name banner |
+| `src/lib.rs`, `web/src/ui.js` | what a handle, pin or bottle says when looked at; one warning for two machines in one space; menu start angle for this ship |
 | `src/lib.rs` | the line that writes the machine warning keeps its no-break space readable (cures a crash in the lead's `75b7f5e`) |
 | `README.md`, `docs/DESIGN.md`, `docs/PROGRESS.md` | ship count, rows for this ship |
 | `tests/`, `examples/`, `tools/` | loops follow the ship list; `shot.mjs` opens every ship; browser test has `ship6` and `presets6` |
@@ -259,3 +260,23 @@ Not changed, there before: an older build forgets the newest ships' results when
 After the owner made the triangle limit a guide, detail trimmed earlier went back: round locks with keyholes, framed name cards on every box, and the bolt work on the inside of the round door.
 
 Triangles a frame in the menu view, on average (most): Low 0.90M (1.01M), Medium 1.70M (1.77M), High 1.72M (1.80M), Ultra 1.75M (1.83M).
+
+### Review 7, the cold look
+Nine faults. All real; what was done:
+1. **The second arm's pin talked about the first arm.** A handle, pin or bottle now speaks for its own machine. Test.
+2. **A badly timed stop cost 80 to 90 seconds, and the text said to wait.** When the mark is over ten seconds away it now says to let the machine run and stop it again, at the pin and at the handle. Test.
+3. **The bottle asked for things already done.** It now asks for the breaker while a pump fills it. Test. Left: "Bleed its bottle next", in the log for a few seconds after pinning, is the lead's text.
+4. **Keeping left could still get you hit.** The gate now shuts at beat 5.2, not 7.6, and its sign adds FOLLOW THE ARM. At 2.5 m/s and up, everyone who gets through reaches the handles unhurt, and a late visitor meets the gate, not an arm. Test over 14 entry times at two speeds. A first try, shutting at 4.75, was worse and was undone. Drifting in at 1.5 m/s still gets you hit.
+5. **The warning named one arm of two.** It names both and counts down to the first. Test.
+6. **The second half was a chore.** Hull plates pay 2.4 times as much, so about 65% is paid at 60% of the shift, not 39%. The number of pieces is the same, and the machines can still all be made safe early: loaded beams are the danger from then on. Only partly cured.
+7. **Weakest outside.** A polished steel canopy with a lamp now marks the door from the start position. The hull stays plain, as the bank would want it.
+8. **The menu showed the stern.** It now opens on the bow and door.
+9. **Small ones.** The bridge handle moved clear of the sliding door, and clamps no longer cover the STOP plates of bridge, gate and shutter. Left: a cut that tears both arms loose names only the first (lead's text); the gate's countdown does not say up or down; the underside is dim.
+
+Last figures: eight shifts, all 100%, 741 to 944 s; par 1480 s. Triangles a frame in the new menu view, on average (most): Low 0.82M (0.92M), Medium 1.32M (1.40M), High 1.35M (1.43M), Ultra 1.40M (1.48M). In the shift, single views at High ran from 1.6M to 2.1M.
+
+## Not tested
+Nobody has listened to the sounds, played it by hand or measured frame rate on a real graphics card. Every time above is the scripted player's.
+
+## Pictures
+`docs/shots/ships/plain-walnut/`: menu, outside-bow, outside-stern, inside-hall, inside-counter, hazard-arms.
