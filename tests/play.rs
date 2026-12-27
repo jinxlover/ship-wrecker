@@ -1,7 +1,7 @@
 //! A scripted player that finishes every ship the way a person would: flying, looking, clicking and pressing keys.
 //! It only ever calls `key`, `look` and `step`. It reads the ship to decide what to do, but never moves anything itself.
 mod common;
-use common::sdf;
+use common::{brake_wants, sdf};
 use ship_wrecker::{systems::DRAIN, math::*, ships::*, sim::*};
 use std::collections::{BinaryHeap, HashMap, HashSet};
 
@@ -12,7 +12,7 @@ fn spot(c: Cell) -> V3 { v(c.0 as f32 * CELL, c.1 as f32 * CELL, c.2 as f32 * CE
 
 struct Bot { g: Game, secs: f32, skip: HashMap<usize, u32>, rng: Rng, why: Vec<String> }
 impl Bot {
-    fn new(s: usize) -> Bot { let mut g = Game::new(); g.save.ext.open = 30; g.save.up = [s.min(4) as u8; 6]; g.start(s); Bot { g, secs: 0.0, skip: HashMap::new(), rng: Rng(std::env::var("SEED").ok().and_then(|s| s.parse().ok()).unwrap_or(99)), why: vec![] } }
+    fn new(s: usize) -> Bot { let mut g = Game::new(); g.save.ext.open = 62; g.save.up = [s.min(4) as u8; 6]; g.start(s); Bot { g, secs: 0.0, skip: HashMap::new(), rng: Rng(std::env::var("SEED").ok().and_then(|s| s.parse().ok()).unwrap_or(99)), why: vec![] } }
     fn over(&self) -> bool { self.g.phase != Phase::Play }
     fn step(&mut self) { self.g.step(); self.secs += DT; self.g.ev.clear(); for (m, k) in std::mem::take(&mut self.g.msgs) { if k == 2 { self.why.push(format!("{:.0}s {m}", self.secs)); } } }
     fn tap(&mut self, k: u32) { self.g.key(k, true); self.step(); self.g.key(k, false); }
@@ -41,6 +41,7 @@ impl Bot {
             let g = &self.g;
             for (c, h) in &g.yard { let d = p - *c; if d.x.abs() < h.x + 0.7 && d.y.abs() < h.y + 0.7 && d.z.abs() < h.z + 0.7 { return -1.0; } }
             for b in &g.bays { let d = p - b.pos; if d.x.abs() < 5.6 && d.y.abs() < 5.6 && d.z.abs() < 5.6 { return -1.0; } }
+            if swept(g, p) { return -1.0; }
             let mut m = 9.0f32;
             for q in g.parts.iter().filter(|q| q.alive && !(q.role == Role::Door && !q.on)) { let b = &g.bodies[q.body]; if !b.fixed { continue; } let l = b.rot.inv(p - b.pos); if (l - q.pos).len() - q.radius < m { m = m.min(q.sdf(l).0); } }
             m
@@ -140,7 +141,9 @@ impl Bot {
     fn look_at(&mut self, stay: V3, t: impl Fn(&Game) -> V3) { for _ in 0..80 { let p = t(&self.g); self.hold(stay); let on = self.turn(p); self.step(); if on || self.over() { break; } } }
     fn switch(&mut self, i: usize) -> bool {
         let t = self.g.world(i, self.g.parts[i].prims[0].pos);
-        let Some(e) = self.stand(t, |_, a| a.hit == Hit::Part(i), 1.2, 4.5) else { return false };
+        // never by looking through a turning wheel
+        let from = |g: &Game, a: &Aim| { let e = t + (a.p - t).norm() * ((a.p - t).len() + a.t); (0..16).all(|n| !swept(g, t + (e - t) * (n as f32 / 16.0))) };
+        let Some(e) = self.stand(t, |g, a| a.hit == Hit::Part(i) && from(g, a), 1.2, 4.5) else { return false };
         if !self.go(e) { return false; }
         self.look_at(e, |g| g.world(i, g.parts[i].prims[0].pos));
         if self.g.usable().is_some_and(|u| u.0 == i) { self.tap(13); return true; }
@@ -148,7 +151,25 @@ impl Bot {
     }
     fn rest(&mut self, secs: f32) { let e = self.g.eye; for _ in 0..(secs * 60.0) as i32 { self.hold(e); self.step(); if self.over() { return; } } }
     fn all(&self, r: Role) -> Vec<usize> { (0..self.g.parts.len()).filter(|&i| self.g.parts[i].alive && self.g.parts[i].role == r).collect() }
+    /// One cage at a time, and never away from one that is coasting towards its band.
+    fn cages(&mut self) {
+        let fit = |g: &Game, r: Role, k: usize| (0..g.parts.len()).find(|&i| g.parts[i].alive && g.parts[i].role == r && g.parts[i].param[3] as usize == k).unwrap();
+        while !self.over() && self.secs < 400.0 {
+            let g = &self.g;
+            let Some(k) = (0..g.rotors.len()).find(|&k| !g.held(k)) else { return };
+            let n = k..k + 1;
+            let act = n.clone().find(|&k| g.rotors[k].on && !brake_wants(&g.rotors[k], 0.62)).map(|k| fit(g, Role::Brake, k))
+                .or_else(|| if n.clone().any(|k| g.rotors[k].on) { None } else { n.clone().find(|&k| !g.held(k) && !g.rotors[k].pinning && brake_wants(&g.rotors[k], 0.62)).map(|k| fit(g, Role::Brake, k))
+                    .or_else(|| n.clone().find(|&k| !g.held(k) && !g.rotors[k].pinning && g.rotors[k].w <= ship_wrecker::spin::CRAWL).map(|k| fit(g, Role::Pin, k))) });
+            match act {
+                Some(i) if self.g.usable().is_some_and(|u| u.0 == i) => { self.tap(13); }
+                Some(i) => { if !self.switch(i) { self.why.push(format!("{:.0}s could not reach {} from {:?}, using {:?}", self.secs, self.g.parts[i].name, self.g.eye, self.g.usable())); self.rest(0.3); } }
+                None => self.rest(0.05),
+            }
+        }
+    }
     fn make_safe(&mut self) {
+        self.cages();
         for (r, wait) in [(Role::FuelValve, 0.2), (Role::Purge, 4.0), (Role::Breaker, DRAIN + 1.0), (Role::Feed, 0.2), (Role::AirValve, 0.2), (Role::Coolant, 13.0)] {
             for i in self.all(r) { let mut ok = false; for _ in 0..4 { if self.switch(i) { ok = true; break; } } if !ok { self.why.push(format!("could not reach {}", self.g.parts[i].name)); } self.rest(wait); if self.over() { return; } }
         }
@@ -230,7 +251,14 @@ impl Bot {
         }
     }
 }
-fn sdf_fixed(g: &Game, p: V3) -> f32 { let _ = sdf; let mut m = 9.0f32; for q in g.parts.iter().filter(|q| q.alive) { let b = &g.bodies[q.body]; if !b.fixed { continue; } let l = b.rot.inv(p - b.pos); if (l - q.pos).len() - q.radius < m { m = m.min(q.sdf(l).0); } } m }
+/// Inside the space a turning cage sweeps.
+fn swept(g: &Game, p: V3) -> bool {
+    (0..g.rotors.len()).any(|k| g.rotors[k].w > 0.0 && g.caged(k) && (p.x * p.x + p.y * p.y).sqrt() < 4.1 && {
+        let z: Vec<f32> = (0..g.parts.len()).filter(|&i| g.rotor_of(i) == Some(k) && g.parts[i].name == "Wheel spider").map(|i| g.parts[i].pos.z).collect();
+        !z.is_empty() && p.z > z.iter().fold(99.0, |a: f32, &b| a.min(b)) - 0.65 && p.z < z.iter().fold(-99.0, |a: f32, &b| a.max(b)) + 0.8
+    })
+}
+fn sdf_fixed(g: &Game, p: V3) -> f32 { let _ = sdf; if swept(g, p) { return -1.0; } let mut m = 9.0f32; for q in g.parts.iter().filter(|q| q.alive) { let b = &g.bodies[q.body]; if !b.fixed { continue; } let l = b.rot.inv(p - b.pos); if (l - q.pos).len() - q.radius < m { m = m.min(q.sdf(l).0); } } m }
 
 /// Set SEED to try another player. The pars come from the fastest of seeds 1, 2, 3, 5, 8, 13, 21 and 99.
 fn finish(s: usize) {
@@ -249,3 +277,4 @@ fn finish(s: usize) {
 #[test] fn plays_the_tin_orchard() { finish(2) }
 #[test] fn plays_the_quiet_thunder() { finish(3) }
 #[test] fn plays_the_winter_assembly() { finish(4) }
+#[test] fn plays_the_evening_ropewalk() { finish(5) }

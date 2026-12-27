@@ -99,10 +99,10 @@ pub fn build(mut b: Builder) -> Ship {
             }
         }
         // strands from the last wheel into the shaft
-        let legs = (0..6).map(|i| { let d = dir(60.0 * i as f32 + 30.0); round_bar(at(d, 2.1, -0.42), at(d, 0.62, 0.4), 0.045) }).chain(tube(8, 0.52, 0.7, 0.07).into_iter().map(|mut p| { p.pos.z += 0.42; p })).collect();
+        let legs = (0..6).map(|i| { let d = dir(60.0 * i as f32 + 30.0); round_bar(at(d, 2.1, -0.42), at(d, 0.62, 0.3), 0.045) }).chain(tube(8, 0.52, 0.7, 0.07).into_iter().map(|mut p| { p.pos.z += 0.32; p })).collect();
         let st = b.part("Strand set", Style::Rope, Bay::Press, Mat::Steel, zinc, legs, v(0.0, 0.0, za + 0.58), QI);
-        b.join_as(st, shaft, at(dir(0.0), 0.95, za + 1.3), Kind::Collar, Line::None);
-        b.join_as(st, shaft, at(dir(180.0), 0.95, za + 1.3), Kind::Collar, Line::None);
+        b.join_as(st, shaft, at(dir(0.0), 0.95, za + 0.7), Kind::Collar, Line::None);
+        b.join_as(st, shaft, at(dir(180.0), 0.95, za + 0.7), Kind::Collar, Line::None);
         let gear = b.part("Ring gear", Style::Drum, Bay::Workshop, Mat::Steel, steel, tube(12, 1.3, 1.6, 0.06), v(0.0, 0.0, zf - 0.2), QI);
         for a in [15.0f32, 195.0] { b.join(gear, spiders[0], at(dir(a), 1.45, zf - 0.1)); }
         let zd = zf - 0.75;
@@ -159,17 +159,17 @@ pub fn build(mut b: Builder) -> Ship {
         b.join(s, reel, v(x * 1.4, -0.7, zr));
     }
     let mut rope = vec![];
-    let ropes = [("Core strand", 0.1f32, -9.85f32, -2.62f32), ("Inner rope", 0.17, -2.18, 6.18), ("Laid rope", 0.25, 6.62, 11.5), ("Laid rope", 0.25, 11.54, 15.9), ("Laid rope", 0.25, 15.94, 20.4)];
+    let ropes = [("Core strand", 0.1f32, -9.85f32, -2.54f32), ("Inner rope", 0.17, -2.26, 6.06), ("Laid rope", 0.25, 6.34, 11.5), ("Laid rope", 0.25, 11.54, 15.9), ("Laid rope", 0.25, 15.94, 20.4)];
     for (n, r, z0, z1) in ropes { rope.push(b.rod(n, Style::Rope, Bay::Press, Mat::Steel, zinc, v(0.0, 0.0, z0), v(0.0, 0.0, z1), r, r)); }
     b.join_as(rope[0], reel, v(0.5, 0.4, zr + 0.3), Kind::Collar, Line::None);
-    for (i, z) in [(0usize, -2.4f32), (1, 6.4)] {
-        let mut p = tube(8, 0.2, 0.46, 0.2);
-        p.push(strut(v(0.0, -0.45, 0.0), v(0.0, TOP + 0.01, 0.0), 0.2, 0.13));
-        p.push(bar(v(0.0, TOP + 0.1, 0.0), v(0.4, 0.09, 0.32)));
+    for (i, z) in [(0usize, -2.4f32), (1, 6.2)] {
+        let mut p = tube(8, 0.2, 0.46, 0.13);
+        p.push(strut(v(0.0, -0.45, 0.0), v(0.0, TOP + 0.01, 0.0), 0.17, 0.1));
+        p.push(bar(v(0.0, TOP + 0.1, 0.0), v(0.4, 0.09, 0.2)));
         let die = b.part("Closing die", Style::Drum, Bay::Workshop, Mat::Steel, yellow, p, v(0.0, 0.0, z), QI);
         b.join(die, keels[2].0, v(0.7, TOP + 0.3, z));
-        b.join_as(rope[i], die, v(0.0, 0.7, z - 0.35), Kind::Collar, Line::None);
-        b.join_as(rope[i + 1], die, v(0.0, 0.7, z + 0.35), Kind::Collar, Line::None);
+        b.join_as(rope[i], die, v(0.0, 0.7, z - 0.28), Kind::Collar, Line::None);
+        b.join_as(rope[i + 1], die, v(0.0, 0.7, z + 0.28), Kind::Collar, Line::None);
         // where the core and the strands leave the shaft together
         let (sh, z1) = (cages[i].0, [-3.3f32, 5.9][i]);
         b.join_as(rope[i], sh, v(0.35, 0.35, z1 + 0.25), Kind::Collar, Line::None);
@@ -209,10 +209,10 @@ pub fn build(mut b: Builder) -> Ship {
     let od = b.door("Outer door", w4, d_out, 1.0, -1.0, [lock, NOROOM], orange);
     b.label(od, "CLEAR OF WHEELS");
     // ---- machine house, open to space ----
-    let sa = [Station(7.6, 2.0, 2.0, 0.0), hull(8.6), hull(11.8), hull(14.6), Station(15.6, 1.9, 1.9, 0.0)];
-    let cap = b.room("capstan room", v(-2.26, -2.26, 7.7), v(2.26, 2.26, 11.73), 0.0);
+    let sa = [Station(7.65, 2.0, 2.0, 0.0), hull(8.6), hull(11.8), hull(14.6), Station(15.6, 1.9, 1.9, 0.0)];
+    let cap = b.room("capstan room", v(-2.26, -2.26, 7.75), v(2.26, 2.26, 11.73), 0.0);
     let pow = b.room("power room", v(-2.26, -2.26, 11.87), v(2.26, 2.26, 15.5), 0.0);
-    let port = (0.0f32, 0.95f32, -1.35f32, 0.75f32);
+    let port = (0.0f32, 0.95f32, -1.6f32, 0.6f32);
     let g0 = b.bulkhead("End plate", sa[0], &o, 0.0, 0.16, green, Some(port));
     let g1 = b.ring(sa[1], &o, 0.15, slate);
     let g2 = b.bulkhead("Bulkhead", sa[2], &o, 0.15, 0.14, cream, Some(port));
@@ -337,54 +337,55 @@ pub fn build(mut b: Builder) -> Ship {
     // ---- capstan room ----
     let y0 = -1.63;
     for x in [-1.0f32, 1.0] {
-        let k = b.bx("Capstan frame", Style::Beam, Bay::Press, Mat::Paint, green, v(x * 0.72, y0 + 1.69, 9.95), v(0.07, 1.68, 0.95));
-        b.join(k, deck[2], v(x * 1.1, y0 + 0.3, 9.5));
+        let k = b.bx("Capstan frame", Style::Beam, Bay::Press, Mat::Paint, green, v(x * 0.72, y0 + 1.69, 9.7), v(0.07, 1.68, 0.76));
+        b.join(k, deck[2], v(x * 1.1, y0 + 0.3, 9.95));
         cheeks.push(k);
     }
-    for (y, z) in [(-0.92f32, 9.6f32), (0.92, 10.35)] {
-        let s = b.rod("Capstan drum", Style::Drum, Bay::Workshop, Mat::Steel, steel, v(-0.63, y, z), v(0.63, y, z), 0.66, 0.66);
-        for (i, x) in [-1.0f32, 1.0].into_iter().enumerate() { b.join(s, cheeks[2 + i], v(x * 0.7, y, z - y.signum() * 0.9)); }
+    for (y, z) in [(-0.86f32, 9.5f32), (0.86, 9.9)] {
+        let s = b.rod("Capstan drum", Style::Drum, Bay::Workshop, Mat::Steel, steel, v(-0.63, y, z), v(0.63, y, z), 0.6, 0.6);
+        for (i, x) in [-1.0f32, 1.0].into_iter().enumerate() { b.join(s, cheeks[2 + i], v(x * 0.7, y, z - y.signum() * 0.8)); }
     }
     for x in [-1.0f32, 1.0] {
-        let m = b.rod("Capstan motor", Style::Engine, Bay::Workshop, Mat::Steel, blue, v(x * 0.81, -0.92, 9.6), v(x * 1.45, -0.92, 9.6), 0.36, 0.36);
-        b.join(m, cheeks[if x < 0.0 { 2 } else { 3 }], v(x * 1.0, -0.4, 9.6));
+        let m = b.rod("Capstan motor", Style::Engine, Bay::Workshop, Mat::Steel, blue, v(x * 0.81, -0.86, 9.5), v(x * 1.4, -0.86, 9.5), 0.36, 0.36);
+        b.join(m, cheeks[if x < 0.0 { 2 } else { 3 }], v(x * 1.0, -0.34, 9.5));
     }
-    let die = b.crate_("Die case", wood, v(1.05, y0 + 0.3, 11.1), v(0.34, 0.28, 0.4));
+    let die = b.crate_("Die case", wood, v(-1.2, y0 + 0.3, 11.2), v(0.34, 0.28, 0.4));
     b.parts[die].mat = Mat::Wood;
-    b.join(die, deck[2], v(0.5, y0 + 0.3, 11.1));
-    let die = b.crate_("Die case", wood, v(1.05, y0 + 0.87, 11.1), v(0.34, 0.27, 0.4));
-    b.parts[die].mat = Mat::Wood;
-    b.join(die, die - 1, v(0.5, y0 + 0.6, 11.1));
+    b.join(die, deck[2], v(-0.65, y0 + 0.3, 11.2));
 
     // ---- power room, with a separate run to each brake ----
     let bank = |b: &mut Builder, z: f32| { let i = b.bx("Battery bank", Style::Battery, Bay::Workshop, Mat::Dark, green, v(1.0, y0 + 0.56, z), v(0.4, 0.54, 0.44)); b.role(i, Role::Source); i };
-    let (b0, b1) = (bank(&mut b, 12.4), bank(&mut b, 13.95));
-    let brk = b.bx("Breaker", Style::Breaker, Bay::Workshop, Mat::Paint, yellow, v(1.0, y0 + 0.64, 13.17), v(0.38, 0.62, 0.2));
+    let (b0, b1) = (bank(&mut b, 12.5), bank(&mut b, 13.75));
+    // the breaker hangs in the open on the capstan room wall; each bank feeds it through the doorway
+    let brk = b.bx("Breaker", Style::Breaker, Bay::Workshop, Mat::Paint, yellow, v(1.42, -0.2, 11.56), v(0.4, 0.62, 0.15));
     b.role(brk, Role::Breaker);
-    for (i, z) in [(b0, 12.4f32), (b1, 13.95)] {
+    b.join(brk, g2, v(1.42, 0.55, 11.6));
+    b.join(brk, g2, v(1.95, -0.6, 11.6));
+    let wt = c(0x1c1d20);
+    for (i, z, y) in [(b0, 12.5f32, -0.47f32), (b1, 13.75, -0.32)] {
         b.join(i, deck[3], v(0.2, y0 + 0.3, z));
-        b.join_as(i, brk, v(0.4, y0 + 0.7, (z + 13.17) * 0.5), Kind::Plug, Line::Power);
+        let r = b.run("Battery lead", Role::Wire, &[v(0.85, -0.47, z + 0.2), v(0.85, y, z - 0.5), v(0.85, y, 11.45)], 0.06, wt);
+        // part of the supply: safe to pull once the breaker is open, like the bank itself
+        b.role(r, Role::Source);
+        b.join(r, i, v(0.6, -0.4, z + 0.1));
+        b.join_as(r, brk, v(0.85, y + 0.25, 11.42), Kind::Plug, Line::Power);
     }
-    b.join(brk, deck[3], v(0.2, y0 + 0.3, 13.17));
-    let pu = b.rod("Power unit", Style::Tank, Bay::Workshop, Mat::Paint, cream, v(-1.02, y0 + 0.66, 12.1), v(-1.02, y0 + 0.66, 14.3), 0.6, 0.6);
+    let pu = b.rod("Power unit", Style::Tank, Bay::Workshop, Mat::Paint, cream, v(-1.2, y0 + 0.51, 12.2), v(-1.2, y0 + 0.51, 14.3), 0.5, 0.5);
     b.label(pu, "EMPTIED");
-    b.join(pu, deck[3], v(-0.2, y0 + 0.2, 12.7));
-    b.join(pu, deck[3], v(-0.2, y0 + 0.2, 13.8));
+    b.join(pu, deck[3], v(-0.6, y0 + 0.2, 12.7));
+    b.join(pu, deck[3], v(-0.6, y0 + 0.2, 13.8));
     for x in [-0.62f32, 0.62] {
         let t = b.rod("Argon bottle", Style::Tank, Bay::Workshop, Mat::Paint, slate, v(x, 1.92, 12.2), v(x, 1.92, 14.2), 0.3, 0.3);
         b.join(t, ak[2][7].unwrap(), v(x, 2.24, 13.1));
         b.label(t, "EMPTIED");
     }
-    let wt = c(0x1c1d20);
     for (k, x) in [(0usize, 0.42f32), (1, -0.42)] {
-        // through the forward opening, down to the bed, along the keel and up the stand
+        // down the wall, along the deck, out under the rope and down to the bed
         let zb = cages[k].3;
-        let xi = [0.8f32, 0.62][k];
-        let up = b.run("Power run", Role::Wire, &[v(1.0 - 0.12 * k as f32, y0 + 1.34, 13.17), v(xi, y0 + 1.6 - 0.12 * k as f32, 12.0), v(xi, y0 + 1.6 - 0.12 * k as f32, 11.6)], 0.06, wt);
-        b.join_as(up, brk, v(0.7 - 0.2 * k as f32, y0 + 1.5, 13.3), Kind::Plug, Line::Power);
-        let mid = b.run("Power run", Role::Wire, &[v(xi, y0 + 1.6 - 0.12 * k as f32, 11.5), v(x * 1.35, y0 + 0.2, 11.0), v(x * 1.35, y0 + 0.2, 7.3), v(x, TOP + 0.08, 7.2), v(x, TOP + 0.08, 3.6)], 0.06, wt);
-        b.join_as(mid, up, v(xi - 0.2, 0.3, 11.55), Kind::Plug, Line::Power);
-        b.join(mid, g0, v(x * 1.35, -1.0, 7.4));
+        let (lane, gate) = [(1.3f32, 0.88f32), (1.12, 0.72)][k];
+        let mid = b.run("Power run", Role::Wire, &[v(lane, -0.9, 11.5), v(lane, y0 + 0.13, 11.5), v(lane, y0 + 0.13, 8.3), v(gate, y0 + 0.13, 7.95), v(gate, y0 + 0.13, 7.4), v(x, TOP + 0.08, 7.3), v(x, TOP + 0.08, 3.6)], 0.06, wt);
+        b.join_as(mid, brk, v(lane, -0.9, 11.2), Kind::Plug, Line::Power);
+        b.join(mid, g0, v(gate, -1.0, 7.45));
         let end = v(1.32, -0.4, zb + 0.35);
         let run = b.run("Power run", Role::Wire, &[v(x, TOP + 0.08, 3.5), v(x, TOP + 0.08, zb - 0.42), v(1.32, TOP + 0.5, zb - 0.42), v(1.32, -0.8, zb - 0.42), end], 0.06, wt);
         b.join_as(run, mid, v(x, TOP + 0.6, 3.55), Kind::Plug, Line::Power);

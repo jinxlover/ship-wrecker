@@ -65,18 +65,26 @@ pub fn make_safe(g: &mut Game) {
     assert!(!roles(g, Role::Coil).iter().any(|&i| g.powered(i)), "a coil still has power");
 }
 
-/// Brake every cage to `park`, let the discs cool, take each through its band in one pull and pin it.
+/// What a careful player does with a brake: let go before the disc is full or the band begins, and go through the band only when it can be done in one pull.
+pub fn brake_wants(r: &ship_wrecker::spin::Rotor, park: f32) -> bool {
+    if r.w <= ship_wrecker::spin::CRAWL || r.burnt { return false; }
+    if r.w < r.lo { return r.heat < if r.on { 0.95 } else { 0.7 }; }
+    if r.w < r.hi || r.reach() < r.lo - 0.02 { return true; }
+    let room = r.w > park.max(r.hi + 0.03) && r.heat < 0.93;
+    if r.on { room } else { room && r.heat < 0.3 }
+}
+/// Brake every cage down, let the discs cool above the band, take each through in one pull and pin it.
 pub fn stop_cages(g: &mut Game) {
     let fit = |g: &Game, r: Role, k: usize| roles(g, r).into_iter().find(|&i| g.parts[i].param[3] as usize == k).unwrap();
     for k in 0..g.rotors.len() {
         let (b, p) = (fit(g, Role::Brake, k), fit(g, Role::Pin, k));
-        use_part(g, b);
-        assert!(wait(g, 10.0, |g| g.rotors[k].w < 0.66), "the brake never bit");
-        g.key(13, true);
-        assert!(!g.rotors[k].on);
-        assert!(wait(g, 40.0, |g| g.rotors[k].reach() < g.rotors[k].lo - 0.02), "the disc never cooled");
-        g.key(13, true);
-        assert!(wait(g, 20.0, |g| !g.rotors[k].on), "the cage never slowed");
+        let mut stop = 7200;
+        while g.rotors[k].w > ship_wrecker::spin::CRAWL {
+            stop -= 1;
+            assert!(stop > 0, "the cage never slowed: {:?}", g.rotors[k]);
+            if brake_wants(&g.rotors[k], 0.62) != g.rotors[k].on { use_part(g, b); }
+            wait(g, 0.05, |_| false);
+        }
         use_part(g, p);
         assert!(wait(g, 5.0, |g| g.held(k)), "the pin never went in");
     }
