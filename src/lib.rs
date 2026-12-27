@@ -27,7 +27,7 @@ fn with<R>(f: impl FnOnce(&mut App) -> R) -> R { APP.with(|a| f(a.borrow_mut().a
 #[no_mangle] pub extern "C" fn load_ext(n: usize) {
     with(|a| { let s = String::from_utf8_lossy(&a.inbuf[..n.min(256)]).to_string(); apply_ext(&mut a.g, &s); })
 }
-/// Later additions, under their own key: version, shifts, marks earned, five work order marks, hints seen, five best scores, which ships are open. Then three for each later ship: work order marks, best score, best salvage.
+/// Later additions, under their own key: version, shifts, marks earned, five work order marks, hints seen, five best scores, which ships are open. Then three for each later ship: work order marks, best score, best salvage, left off while there is nothing in them.
 pub fn apply_ext(g: &mut Game, s: &str) {
     let n: Vec<u32> = s.split(',').filter_map(|x| x.trim().parse().ok()).collect();
     if n.len() < 9 || n[0] < 1 { return; }
@@ -41,7 +41,7 @@ pub fn apply_ext(g: &mut Game, s: &str) {
         if i > 4 { g.save.best[i] = at(i * 3 + 2).min(100) as u8; }
     }
 }
-pub fn save_ext(g: &Game) -> String { let e = &g.save.ext; let mut s = format!("1,{},{},{},{},{},{},{},{}", e.shifts, e.earned, e.orders[0], e.orders[1], e.orders[2], e.orders[3], e.orders[4], e.taught); for x in &e.score[..5] { let _ = write!(s, ",{x}"); } let _ = write!(s, ",{}", e.open); for i in 5..SHIPS.len() { let _ = write!(s, ",{},{},{}", e.orders[i], e.score[i], g.save.best[i]); } s }
+pub fn save_ext(g: &Game) -> String { let e = &g.save.ext; let mut s = format!("1,{},{},{},{},{},{},{},{}", e.shifts, e.earned, e.orders[0], e.orders[1], e.orders[2], e.orders[3], e.orders[4], e.taught); for x in &e.score[..5] { let _ = write!(s, ",{x}"); } let _ = write!(s, ",{}", e.open); let last = (5..SHIPS.len()).rev().find(|&i| e.orders[i] as u16 + e.score[i] + g.save.best[i] as u16 > 0).map_or(5, |i| i + 1); for i in 5..last { let _ = write!(s, ",{},{},{}", e.orders[i], e.score[i], g.save.best[i]); } s }
 pub fn save_text(g: &Game) -> String { let mut s = g.save.money.to_string(); for x in g.save.up.iter().chain(g.save.best[..5].iter()) { let _ = write!(s, ",{x}"); } s }
 /// Save format: money, six upgrade levels, five best salvage percentages, comma separated. Never changed, so old and new builds share it.
 pub fn apply_save(g: &mut Game, s: &str) {

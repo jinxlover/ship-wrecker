@@ -230,11 +230,25 @@ fn latches(g: &Game) -> Vec<usize> { (0..g.joints.len()).filter(|&k| g.joints[k]
     apply_ext(&mut g, "nonsense");
     assert_eq!(save_ext(&g), e);
 }
+/// Ships after the fifth keep their marks at the end of the newer save; the older one never grows.
+#[test] fn later_ships_are_saved_without_touching_the_old_numbers() {
+    let mut g = Game::new();
+    let i = SHIPS.len() - 1;
+    (g.save.ext.orders[i], g.save.ext.score[i], g.save.best[i], g.save.ext.open) = (5, 870, 96, 0xff);
+    let (old, new) = (save_text(&g), save_ext(&g));
+    assert_eq!(old.split(',').count(), 12);
+    let mut h = Game::new();
+    apply_save(&mut h, &old); apply_ext(&mut h, &new);
+    assert_eq!((h.save.ext.orders[i], h.save.ext.score[i], h.save.best[i], h.unlocked(i)), (5, 870, 96, true));
+    // a save from before this ship: nothing for it, and everything else as it was
+    apply_save(&mut h, "500,0,0,0,0,0,0,95,95,95,95,80"); apply_ext(&mut h, "1,7,12000,1,3,7,0,2,5,900,800,1000,700,800,30");
+    assert_eq!((h.save.ext.score[4], h.save.best[4], h.save.ext.score[i], h.save.best[i], h.unlocked(4), h.unlocked(i)), (800, 80, 0, 0, true, false));
+}
 #[test] fn ships_unlock_upgrades_cost_and_failure_costs() {
     let mut g = Game::new();
     assert!(g.unlocked(0) && !g.unlocked(1));
     // a ship opens on the score of the one before it, and stays open
-    for s in 0..4 {
+    for s in 0..OPENS.len() {
         for (over, opens) in [(-0.02, false), (0.02, true)] {
             let mut g = fresh(s, 0);
             g.save.ext.open = 1 << s; g.clock = 9e4;
@@ -243,7 +257,7 @@ fn latches(g: &Game) -> Vec<usize> { (0..g.joints.len()).filter(|&k| g.joints[k]
             g.paid = g.total * need / 0.75;
             g.finish("");
             assert_eq!(g.unlocked(s + 1), opens, "ship {s}, {:?}", g.score());
-            assert!(!(s + 2..5).any(|i| g.unlocked(i)));
+            assert!(!(s + 2..SHIPS.len()).any(|i| g.unlocked(i)));
             g.start(s); g.finish("");
             assert_eq!(g.unlocked(s + 1), opens, "a bad shift closed a ship");
         }
