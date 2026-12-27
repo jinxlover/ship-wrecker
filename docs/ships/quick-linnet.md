@@ -8,14 +8,14 @@ Status: paper design. Nothing built yet.
 Races around marker buoys: hard burn, turn end for end, hard burn again. It carries one pilot, one race of fuel and nothing else. What the team really sells is the engine, so the ship is built to be taken apart round it.
 
 ## Shape, and why
-Seen from the side it is a long diamond of taut rods with a ball and an engine threaded through the middle.
+A wedge cockpit, a bare ball, a short bay and an engine in a line, slung inside a long diamond of taut rods.
 
-- **Engine**: one, as wide as the hull, with a wide bell. A third of the length.
-- **Ball tank**: a ball holds the most fuel for the least metal. It sits bare in a ring, between the seat and the engine.
-- **Three arms**, at the top and to either side below, reach out from the tank ring. Each ends in a turn jet. Long arms make weak jets turn the ship fast, which is what wins at a buoy.
-- **Six stays**: rods from each arm tip forward to the nose and aft to a hoop round the engine. Arms and cockpit are too thin to stand the push alone. The stays are wound tight so nothing goes slack at full burn. That is the loaded steel.
-- **Cockpit**: a V-bottomed shell like a racing hull, open at the top, because the pilot wears a suit. It hangs off the front of the backbone and the three forward stays hold its nose steady.
-- **Pump bay**: between tank and engine, closed by two curved covers that a **clamp band** squeezes on. Clamp bands are real: rockets hold satellites on with them, and the stored tension is the danger when one is undone.
+- **Engine**: one, with a wide bell. A quarter of the length and the best thing to sell.
+- **Ball tank**: a ball holds the most fuel for the least metal. It is the widest thing on the hull and sits bare on a cradle of three rails.
+- **Three arms** reach out from the frame behind the ball. Each ends in a turn jet. Long arms make weak jets turn the ship fast, which is what wins at a buoy.
+- **Six stays**: tight rods from each arm tip forward to the cockpit and aft to the engine. A turn jet firing at the end of a long thin arm would bend it and whip the nose and tail; the stays stop that. The rails carry the push of the engine, not the stays.
+- **Cockpit**: two big flat side plates, a wedge from above, open at the top because the pilot wears a suit. A roll hoop behind the seat takes the top stay.
+- **Pump bay**: between ball and engine, closed by two **pump covers** that meet at the top. Each is sprung: bent over the bay and latched under tension so it cannot rattle.
 
 Quiet Thunder also holds things out from its hull, on a closed ring. This is the opposite: an open spindle of thin rods, nothing round it, with a bare ball in the middle. The cockpit is open to space, which no other ship's is.
 
@@ -27,63 +27,65 @@ Shows only in paint, lettering, labels and habits.
 - Very little rust: it was cleaned after every race.
 
 ## Size and layout
-Metres. The ship points along -z; angles run clockwise from the top, seen from behind. About 10.0 long, 6.0 across the arms, hull 2.6 across. Mudlark is 11.9 long, 8.6 across, hull 4.5.
+Metres. The ship points along -z; angles run clockwise from the top, seen from behind. About 11.1 long, 5.8 across the arms, hull 2.6 at the ball. Mudlark is 11.9 long, 8.6 across, hull 4.5.
 
 | Where (z) | What |
 |---|---|
-| -4.1 | Nose plate, with three lugs for the forward stays |
-| -4.1 to -1.95 | Cockpit: five-sided, flat on top, V below. Windscreen on the front of the flat; the back of it is open |
-| -1.95 | Cockpit bulkhead |
-| -0.9 | Ball tank, radius 1.0, in the tank ring. Arms at 0, 120 and 240 degrees, 3.1 to the tip jets |
-| 0.3 | Tank bulkhead |
-| 0.3 to 1.9 | Pump bay, radius 1.4. Fixed floor below (120 to 240 degrees), covers above left and right, one clamp band half on each cover at z 1.1 |
-| 1.9 | Engine mount |
-| 2.0 to 4.7 | Race engine, radius 0.95. Tail hoop round it at 4.0, where the three aft stays end |
-| 4.7 to 5.9 | Engine bell |
-| -2.1 to 2.1 | Backbone beam under tank and bay. The yard clamps hold it. It is the last part to go |
+| -4.95 to -4.35 | Nose plate and nose cowl |
+| -4.35 to -2.15 | Cockpit: front frame, two side plates 2.2 x 1.6 with four corner brackets each, belly plate, windscreen, bulkhead. Half width 0.62 at the front, 1.0 at the back |
+| -2.25 | Roll hoop, top at y 1.6 |
+| -0.6 | Ball tank, radius 1.3, centre y 0.1. At least 0.1 clear of the hub and 0.15 of the bulkhead |
+| 0.95 | Hub frame, radius 1.05. The arms stand at 0, 125 and 235 degrees, 3.3 to the tips |
+| 1.1 to 2.85 | Pump bay, inside radius 1.0. Floor from 108 to 252 degrees, covers over the rest, lapped over the floor and both end frames |
+| 3.0 | Engine mount. The fuel lines meet in it |
+| 3.15 to 5.2 | Race engine, radius 0.9, with three lugs near the back for the aft stays |
+| 5.2 to 6.2 | Engine bell |
+| -2.3 to 3.45 | Backbone, y -1.5, with a riser to each of the three walls. The yard clamps hold it at z 0 and about z 2.9. Last to go |
+| -2.2 to 3.1 | Two side rails at 125 and 235 degrees, 1.5 out, with a foot to each wall |
 
-What holds what: the backbone carries the cockpit bulkhead, tank ring, tank bulkhead and engine mount. The nose hangs from the forward stays as well as the cockpit shell. The engine hangs from its mount and is steadied by the hoop. The covers are held by nothing but the band. The band halves meet at the top and each ends in a lug on the bay floor, at 120 and 240 degrees.
+The ball leaves upward at about 40 degrees: 1.36 clear of the rail and 1.42 of the top stay, against a radius of 1.3.
 
 ## The hazards together
 Only rules already in `src/systems.rs`. What each line of this section rests on is in brackets.
 
-**Fuel.** Two tanks, each with a red valve: the ball tank's **tank valve** is outside, the **start bottle's** valve is inside the pump bay. The feed line runs from the tank valve along the lower right side to the back of the engine. The return line, with the purge port on it, runs along the lower left. The start line goes from the bottle through the engine mount to the engine. While either valve is open every line is full and the port refuses to purge. [`nets`, `press_use`]
+**Fuel.** Two tanks, each with a red valve: the ball tank's **tank valve** is outside, the **start bottle's** valve is inside the pump bay. The feed line runs along the right side to the engine mount. The drain line runs along the left side from the mount to the purge port. The start line goes from the bottle to the mount inside the bay. While either valve is open every line is full and the port refuses to purge. [`nets`, `press_use`]
 
-**Loaded steel.** Two band halves and six stays spring outward when their LAST seam goes. [`detached`]
+**Loaded steel.** Two pump covers and six stays spring outward when their LAST seam goes. [`detached`]
 
 How they lock together:
-1. The fuel cannot be made safe until the bottle's valve is reached, and it is behind a cover held by a loaded band. So the first cuts on this ship are made beside full lines.
-2. A fuel **collar** sits a hand's width from each band lug: the joint in the feed line on the right, the purge port's collar on the left. A blade laid across the ship takes lug and collar together and lights the line. Laid along the ship it takes the lug alone. The collars are outside the covers, in plain sight, and both light up under the blade before the shot. [`fan`, `marked`]
-3. Order decides the spring. Lug last, seen from the side: you are in the band's way. Top joint last, seen from above: it passes you. So the good order is lug first, blade along the ship, then the top joint from above.
-4. The aft stays end on the hoop beside the feed and return collars at the back of the engine. Starting on the stays before the purge puts the same question again.
-5. The cutter at full upgrade is 3.4 m wide, more than this hull, and it cannot be made narrower.
+1. The fuel cannot be made safe until the bottle's valve is reached, and it is behind a sprung cover. So the first cuts on this ship are made beside full lines.
+2. Each cover has two fixings: a **latch** low on its side, to the rail, and the **top latch** it shares with the other cover. In line with each side latch, about 0.9 m further forward, is a fuel **collar**: the joint in the feed line on the right, the purge port's collar on the left. The blade starts level, along the ship. Level, a wide blade takes latch and collar together and lights the line. Turned upright it takes the latch alone. The collar is in plain sight and lights up under the blade before the shot. [`fan`, `marked`]
+3. A cover leaves up and to its own side. Anyone within 4 m and within about 53 degrees of that way is hit. So the top latch is cut from straight above or from the far side, not from the side of the cover being freed.
+4. The stays put the same question six more times, and three of them end on the engine.
+5. The cutter at full upgrade is 3.4 m wide. It cannot be made narrower, only turned, so the better the cutter the more this matters.
+
+No way round it:
+- The side latches hold to the rails and the floor's fixings are inside the bay, so nothing that can be cut from outside frees a cover with more than 4 parts on it. Every way of opening the bay fires a spring. To be tested.
+- The covers are built of several plates, so one shot cannot split them [`spans`]. The bottle's valve must not be visible from anywhere outside with the covers on. To be tested.
+- Blowing the bottle on purpose from out of range opens the bay but costs 80 safety and the valuable parts. To be tested: it must score worse than doing the job.
 
 What a mistake costs:
-- Cutting the feed or return with the tank valve shut: the line burns, 20 safety, and hurts anyone within 1.7 m. It stops at the engine, because a flame does not cross it. It cannot reach the bottle. So shutting the tank valve first really does make the first cuts survivable.
-- The same with the tank valve open: at least 1.4 s along the line, 3 s cooking, then the ball tank goes and takes the bottle with it. The blast tears every seam within 4.4 m.
-- Cutting the start line's collar at the engine: the bottle goes, and the ball tank within 4.5 m of it goes too, shut or not.
-- Blowing the bottle on purpose from out of range opens the covers for nothing, but costs 80 safety and scorches or destroys the tank, bottle, valves and engine. A test must show that it scores worse than doing the job.
-
-The covers are built of several plates, so one shot cannot split them and open a side door [`spans`]. A test must show that the bottle's valve cannot be seen from anywhere outside while the covers are on.
+- Cutting the feed or drain with the tank valve shut: the line burns, 20 safety, and hurts anyone within 1.7 m. It stops at the mount, because a flame only passes to a full line or a valve. So shutting the tank valve first really does make the first cuts survivable.
+- The same on the feed with the tank valve open: at least 1.4 s along the line, 3 s cooking, then the ball tank goes and takes the bottle with it.
 
 ## Order of work
 1. Shut the tank valve.
-2. Try the purge: it refuses, and the display still says one valve is open. The right cover says FUEL VALVE INSIDE.
-3. Cut the right lug, blade along the ship. Cut the top joint from above. The cover springs away.
+2. Try the purge: it refuses, and the display still says one valve is open. The covers say FUEL VALVE INSIDE.
+3. Turn the blade upright and cut the right side latch. Cut the top latch from above. The cover springs away.
 4. Shut the bottle's valve through the opening. Purge.
-5. Lines, bottle and pump out. Tank out of its ring.
+5. Left cover, bottle, pump and lines. Ball out of its cradle.
 6. The stays, one at a time and from one side. Then arms and jets.
-7. The engine, whole: about a third of the ship's value.
+7. The engine, whole.
 8. Cockpit fittings, then the shell, then the backbone.
 
 ## Numbers
-Worth 3600 (Mudlark 1400, Paper Heron 3000), set by a shift of about two minutes: near Quiet Thunder's pay per minute, no better. Opens at 700 on Winter Assembly. Work orders: deliver the race engine, deliver all six stays, lose nothing.
+Worth 2700 (Mudlark 1400, Paper Heron 3000): a two-minute shift then pays about 1350 a minute, the same as Quiet Thunder. To be set again once a real shift is timed. Opens at 700 on Winter Assembly. Work orders: deliver the race engine, deliver all six stays, lose nothing.
 
-Warning on the menu: "A second fuel valve is under the pump cover. The band that holds the cover is under load."
+Warning on the menu: "A second fuel valve is under the pump covers. The covers are under load."
 
 ## Rooms
-- **Cockpit**: one seat, controls, lap recorder. Lined with quilted blue fire cloth.
-- **Pump bay**: a crawl space with the start bottle, its valve, the pump and the start line. Lined with white heat-proof tile, to keep engine heat off the tank.
+- **Cockpit**: one seat, controls, lap recorder. 2.2 long and 1.6 high, open above the seat. Lined with quilted blue fire cloth.
+- **Pump bay**: 1.75 long and 2.0 across, reached by taking a cover off. It holds the start bottle, its valve, the pump and the start line. Lined with white heat-proof tile, to keep engine heat off the tank.
 
 ## Names
 Searched on the web, 27 December 2026. None of this proves that a name is unused.
@@ -120,3 +122,24 @@ None yet.
 | Engine half the value makes the rest filler | Fixed: about a third |
 | No dimensions, worth, orders, warning | Added |
 | Bay lining same as the outside, 41 near Heron's 22, jokey and jargon stencils, BOTTLE INSIDE unclear | Fixed: tile lining, 117, stencils dropped, FUEL VALVE INSIDE |
+
+### Review 2 of 7: engineering, on paper
+Fourteen faults. The layout was drawn again.
+
+| Fault found | Answer |
+|---|---|
+| Freeing the bay floor from below took both lugs and covers off as one body of 5 parts, with no spring | Fixed: the latches hold to the rails, the floor is fixed from inside, and cover and spring are one part. To be tested |
+| The ball overlapped the cockpit wall and could not leave its ring | Fixed: no ring. It sits on open rails and lifts out, with clearances worked out |
+| The tail hoop trapped the engine | Fixed: the hoop is gone, the engine has its own lugs |
+| The seam test and the scripted player cannot reach a hidden valve | Accepted: both must open the cover by real key presses |
+| No plate big enough for the plate-cutting tests | Fixed: the cockpit sides are flat plates 2.2 x 1.6, which also carry the race number |
+| The yard clamp would grip the engine | Fixed: the backbone runs to z 3.45 |
+| "Lug last, seen from the side, is in the way" is mostly false | Fixed: the danger is now stated as the cone the rule really uses |
+| Stays covered the band joints | Fixed: at the latches the stays are now more than 1.2 m clear of the cover |
+| Sideways gap from latch to collar had no number | Fixed: the collar is now 0.9 m along the ship. That also makes the blade's starting position the wrong one, so turning it matters |
+| Stays do not help an engine's push; one beam under the ball would bend | Fixed: three rails carry the push, the stays hold the arms, nose and tail against the turn jets |
+| Backbone ran into other parts | Fixed: y -1.5 with risers |
+| Rooms too small to enter, top stay across the opening | Fixed: sizes given, top stay lands on the roll hoop behind the seat |
+| Few pieces for the far-side tether test | Arm middles are at x 2.0 and jets at 2.7, both sides |
+| Weak outline: ball narrower than what is beside it | Fixed: the ball is now the widest part of the hull |
+| Pay claim wrong | Fixed: 2700 |
