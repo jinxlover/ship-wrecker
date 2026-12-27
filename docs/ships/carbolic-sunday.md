@@ -178,3 +178,6 @@ On top of the lead's branch:
 - For the lead: loose acid is clean, glossy green balls and could look dirtier. It is drawn by their code.
 - Rejected: the door sill lettering partly under a clamp. It is shared by every ship's doors and still reads.
 - After the changes: structure, acid, washer, systems, score, cutting, deliver, the care test, the Iron Laundry's shift and the browser's `ship6` and `flow` jobs pass.
+
+## Pictures
+In `docs/shots/ships/carbolic-sunday/`: menu, outside from port and from starboard, pump room, hood, and a hood stub just opened with its acid drifting.
