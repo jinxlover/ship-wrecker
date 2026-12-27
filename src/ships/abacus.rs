@@ -94,6 +94,12 @@ fn station(b: &mut Builder, z: f32, top: usize, keel: usize, plate: &'static str
         prims.push(Prim::new(Form::Box, v(0.7, 0.06, 0.25)).at(v(0.0, s * 1.84, 0.0), QI));
         prims.push(Prim::new(Form::Box, v(0.13, 0.12, 2.64)).at(v(s * 1.11, 0.0, 0.0), QI));
     }
+    // station 2 has its arms welded on, so its frame leaves in one piece
+    let whole = z == 0.0;
+    if whole { for s in [-1.0f32, 1.0] { for e in [-1.0f32, 1.0] {
+        prims.push(Prim::new(Form::Box, v(1.36, 0.12, 0.11)).at(v(s * 2.6, 0.0, e * 2.53), QI));
+        prims.push(Prim::new(Form::Box, v(0.16, 0.62, 0.11)).at(v(s * 3.8, 0.0, e * 2.53), QI));
+    } } }
     let frame = b.part("Clamp frame", Style::Cage, Bay::Press, Mat::Steel, zinc, prims, v(0.0, 0.0, z), QI);
     b.label(frame, plate);
     b.join(frame, top, v(0.85, 1.6, z - 1.0));
@@ -103,16 +109,16 @@ fn station(b: &mut Builder, z: f32, top: usize, keel: usize, plate: &'static str
     for (i, s) in [-1.0f32, 1.0].into_iter().enumerate() {
         for (k, e) in [-1.0f32, 1.0].into_iter().enumerate() {
             let o = v(s * 2.6, 0.0, z + e * 2.53);
-            let a = b.part("Box arm", Style::Cage, Bay::Press, Mat::Steel, zinc, vec![
+            let a = if whole { frame } else { b.part("Box arm", Style::Cage, Bay::Press, Mat::Steel, zinc, vec![
                 Prim::new(Form::Box, v(1.36, 0.12, 0.11)),
                 Prim::new(Form::Box, v(0.16, 0.62, 0.11)).at(v(s * 1.2, 0.0, 0.0), QI),
-            ], o, QI);
-            b.label(a, nums[i]);
-            b.join(a, frame, v(s * 1.3, 1.0, z + e * 2.53));
+            ], o, QI) };
+            if !whole { b.label(a, nums[i]); b.join(a, frame, v(s * 1.3, 1.0, z + e * 2.53)); }
             arms[i][k] = a;
             let m = b.bx("Clamp magnet", Style::Clamp, Bay::Workshop, Mat::Copper, copper, v(s * 1.14, e * 1.08, z), v(0.16, 0.76, 1.2));
             b.role(m, Role::Coil);
             b.label(m, plate);
+            b.parts[m].value *= 0.6;
             b.join(m, frame, v(s * 0.98, e * 1.1, z - 1.0));
             clamps[i][k] = m;
         }
@@ -124,10 +130,14 @@ fn station(b: &mut Builder, z: f32, top: usize, keel: usize, plate: &'static str
     b.role(guide, Role::Magnet);
     b.label(guide, name);
     b.parts[guide].mass = 780.0;
+    b.parts[guide].value *= 3.2;
     b.join(guide, post, v(0.0, 2.8, z - 1.0));
     // its keeper is clipped under the station, below the keel beam and clear of the yard's posts
-    let k = keeper(b, v(0.78, -2.44, z), QI);
-    for e in [-1.0f32, 1.0] { b.join_as(k, keel, v(0.78, -2.6, z + e * 1.4), Kind::Latch, Line::None); }
+    // station 3 is beside the crew, who keep theirs on the back of the bridge
+    if z < 3.0 {
+        let k = keeper(b, v(0.78, -2.44, z), QI);
+        for e in [-1.0f32, 1.0] { b.join_as(k, keel, v(0.78, -2.6, z + e * 1.4), Kind::Latch, Line::None); }
+    }
     let bat = b.bx("Clamp battery", Style::Battery, Bay::Workshop, Mat::Dark, c(0x4a4f55), v(0.0, -0.4, z), v(0.62, 1.5, 0.45));
     b.role(bat, Role::Source);
     b.join(bat, keel, v(0.0, -1.7, z - 1.2));
@@ -137,11 +147,16 @@ fn station(b: &mut Builder, z: f32, top: usize, keel: usize, plate: &'static str
     b.join(brk, bat, v(0.8, 0.2, z - 0.7));
     let zw = z - 0.66;
     let wt = c(0x1c1d20);
-    let lead = b.run("Power run", Role::Wire, &[v(-0.8, -0.3, zw), v(0.8, -0.3, zw)], 0.07, wt);
-    b.join_as(lead, brk, v(0.0, -0.3, zw - 0.8), Kind::Plug, Line::Power);
+    // one harness: a tray across, a drop on each side, and a plug to every clamp
+    let mut tray = vec![];
+    for (p, q) in [(v(-0.9, -0.3, 0.0), v(0.9, -0.3, 0.0)), (v(-0.9, -0.95, 0.0), v(-0.9, 0.95, 0.0)), (v(0.9, -0.95, 0.0), v(0.9, 0.95, 0.0))] {
+        let d = q - p;
+        tray.push(Prim::new(Form::Cone(0.07, 0.07), v(0.07, 0.07, d.len() * 0.5 + 0.04)).at((p + q) * 0.5, Q::frame(d, Y)));
+    }
+    let w = b.part("Power run", Style::Wire, Bay::Workshop, Mat::Rubber, wt, tray, v(0.0, 0.0, zw), QI);
+    b.role(w, Role::Wire);
+    b.join_as(w, brk, v(0.0, -0.3, zw - 0.8), Kind::Plug, Line::Power);
     for (i, s) in [-1.0f32, 1.0].into_iter().enumerate() {
-        let w = b.run("Power run", Role::Wire, &[v(s * 0.9, -0.95, zw), v(s * 0.9, 0.95, zw)], 0.07, wt);
-        b.join_as(w, lead, v(s * 0.7, -0.3, zw - 0.7), Kind::Plug, Line::Power);
         for (k, e) in [-1.0f32, 1.0].into_iter().enumerate() { b.join_as(w, clamps[i][k], v(s * 0.8, e * 0.8, zw - 0.8), Kind::Plug, Line::Power); }
     }
     Stop { arms, clamps, guide }
@@ -150,7 +165,7 @@ fn station(b: &mut Builder, z: f32, top: usize, keel: usize, plate: &'static str
 fn keeper(b: &mut Builder, pos: V3, rot: Q) -> usize {
     let i = b.part("Keeper", Style::Keeper, Bay::Vault, Mat::Steel, c(0x4b4f55), vec![Prim::new(Form::Box, v(0.36, 0.13, 1.15))], pos, rot);
     b.role(i, Role::Keeper);
-    b.parts[i].mass = 600.0;
+    b.parts[i].mass = 280.0;
     i
 }
 /// Pin a box to the two arm heads beside it, and latch the wall that faces its clamp.
@@ -293,6 +308,7 @@ pub fn build(mut b: Builder) -> Ship {
     for z in [-1.45f32, 0.0, 1.45] {
         let r = b.rod("Steel roll", Style::Roll, Bay::Press, Mat::Steel, steel, at + v(-1.2, -0.62, z), at + v(1.2, -0.62, z), 0.67, 0.67);
         b.parts[r].mass = 900.0;
+        b.parts[r].value *= 2.2;
         b.join(r, rack, at + v(-1.9, -1.2, z));
         b.join(r, rack, at + v(1.9, -1.2, z));
     }
@@ -347,9 +363,11 @@ pub fn build(mut b: Builder) -> Ship {
     }
     for x in [-1.0f32, 1.0] { for y in [-1.0f32, 1.0] { b.seam(bunk.cage, tail, v(x * 2.25, y * 1.4, zt - 1.53), Y, X * x, Z, v(0.24, 0.2, 0.16), Kind::Bracket, Line::None, false); } }
 
-    // the spare keeper, on the back of the power room, out of reach of every field
-    let k = keeper(&mut b, v(0.0, -2.7, zt + 1.66), Q::axes(Y, Z, X));
-    for (i, x) in [-0.8f32, 0.8].into_iter().enumerate() { b.join_as(k, power.back[i].unwrap(), v(x, -2.1, zt + 1.6), Kind::Latch, Line::None); }
+    // the keeper of station 3 on the back of the bridge, and the spare on the back of the power room
+    for (y, wall) in [(2.3f32, bridge.back), (-2.7, power.back)] {
+        let k = keeper(&mut b, v(0.0, y, zt + 1.66), Q::axes(Y, Z, X));
+        for (i, x) in [-0.8f32, 0.8].into_iter().enumerate() { b.join_as(k, wall[i].unwrap(), v(x, y + 0.6, zt + 1.6), Kind::Latch, Line::None); }
+    }
 
     // ---- bridge: the floor is under the starboard half ----
     let y0 = 1.7;

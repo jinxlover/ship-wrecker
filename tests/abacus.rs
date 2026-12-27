@@ -139,3 +139,25 @@ fn close(g: &mut Game, m: usize) -> bool {
     let n = ways(&g);
     assert!(n > 50, "{n} spots");
 }
+/// A small piece shut inside a loose section must not drag the section round the yard for ever.
+#[test] fn a_tether_lets_go_inside_a_loose_section() {
+    let mut g = fresh(SHIP, 4);
+    away(&mut g);
+    no_power(&mut g);
+    close_magnets(&mut g);
+    // the after third of the ship comes loose in one piece, with a cut bunk shut in its middle room
+    let i = g.parts.iter().position(|p| p.name == "Crew bunk").unwrap();
+    let k = g.parts.iter().position(|p| p.name == "Tail frame").unwrap();
+    for j in 0..g.joints.len() {
+        let (a, b) = (g.joints[j].a, g.joints[j].b);
+        let beam = |k: usize| g.parts[k].name.ends_with("beam");
+        if g.joints[j].alive && (a == i || b == i || beam(a) && beam(b)) { g.cut_joint(j); }
+    }
+    assert!(!g.bodies[g.parts[k].body].fixed && g.parts[i].body != g.parts[k].body, "nothing came loose");
+    g.tethers.push(Tether::new(End::Part(i, ZERO), End::Bay(g.parts[i].bay as usize)));
+    let (body, whole) = (g.parts[i].body, g.parts[k].body);
+    assert!(run(&mut g, 30.0, |g| g.tethers.is_empty()), "still tied after half a minute");
+    assert!(g.bodies[body].alive && g.msgs.iter().any(|m| m.0.starts_with("Tether let go")));
+    run(&mut g, 40.0, |_| false);
+    assert!(g.bodies[whole].vel.len() < 1.0, "the section is still flying at {}", g.bodies[whole].vel.len());
+}

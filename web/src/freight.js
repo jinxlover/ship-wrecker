@@ -53,8 +53,9 @@ export const freight = ({ C, P, each, handle, shade, LEFT, RIGHT }) => {
     each(g, p, q => { const h = q.h; if (Math.max(...h) - Math.min(...h) < .01) { castings(g, h, h[0]); g.set(M.STEEL, shade(ZINC, .7), .9).box(h.map(v => v * .97), .02); return }
       g.set(M.PAINT, p.tint, .5, F.LINES).box(h, .014); const a = h.indexOf(Math.max(...h)); if (h[a] > .6) g.detail(() => { g.set(M.HOLE, C.black, .5, 0, .35); const b = (a + 1) % 3, c = (a + 2) % 3, n = Math.floor(h[a] / .45); for (let i = -n; i <= n; i++) for (const s of [-1, 1]) for (const k of [b, c]) if (h[k === b ? c : b] > .07) { const o = [0, 0, 0], d = [0, 0, 0]; o[a] = i * .45 * h[a] / (n * .45 + .25); o[k] = s * (h[k] + .001); d[k] = s; g.with(o, qlook(d), () => g.lathe([[0, 0], [.032, 0]], 8)) } }) });
     if (!p.label) return;
-    if (p.name === 'Box arm') { const s = Math.sign(p.pos[0]), q = P(p.prims[1]), k = ctx.st.text(p.label); g.with(vadd(q.pos, [s * (q.h[0] + .003), 0, 0]), qlook([s, 0, 0]), () => { g.set(M.PAINT, C.white, .4).box([.1, .2, .004], .002); g.mark(k, [0, .06, .004], X, Z, .15, C.black); g.mark(ctx.st.map.bars, [0, -.1, .004], Y, Z, .05, C.black) }) }
-    else for (const s of [-1, 1]) g.mark(ctx.st.text(p.label), [0, 1.84, s * .251], [s, 0, 0], [0, 0, s], .1, C.black);
+    // the number of the place, on every arm head
+    if (p.name === 'Box arm' || p.prims.length > 8) for (const r of p.prims) { const q = P(r); if (Math.abs(q.h[1] - .62) > .01 || Math.abs(q.h[0] - .16) > .01) continue; const one = p.name === 'Box arm', s = Math.sign(one ? p.pos[0] : q.pos[0]), k = ctx.st.text(one ? p.label : s < 0 ? '03' : '04'); g.with(vadd(q.pos, [s * (q.h[0] + .003), 0, 0]), qlook([s, 0, 0]), () => { g.set(M.PAINT, C.white, .4).box([.1, .2, .004], .002); g.mark(k, [0, .06, .004], X, Z, .15, C.black); g.mark(ctx.st.map.bars, [0, -.1, .004], Y, Z, .05, C.black) }) }
+    if (p.name !== 'Box arm') for (const s of [-1, 1]) g.mark(ctx.st.text(p.label), [0, 1.84, s * .251], [s, 0, 0], [0, 0, s], .1, C.black);
   }
   /** Electromagnet: windings round three poles, pole faces towards the box. */
   function clamp(g, p, ctx) {

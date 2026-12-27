@@ -2,13 +2,13 @@
 
 A container hauler, about Quiet Thunder's size. New hazard: strong magnets. Original hazard: power. Nothing else on board can hurt you: no air, fuel, loaded steel or ember.
 
-State: playable from start to finish. The scripted player delivers all of it on eight seeds out of eight at full tools. It is not a careful player: three of the eight shifts are clean, five have between one and seven mishaps. No person has played it yet.
+State: playable from start to finish. At full tools the scripted player finished 16 seeds out of 16 with 99 or 100% delivered; nine of those shifts had one or two mishaps. With the starting tools it lost one shift in four to arcs. No person has played it yet.
 
 ## The job
 Boxes of freight go from a hub to stations that have no crane. A box is floated up to an empty place, a guide magnet pulls it into line, and a clamp magnet and two pins hold it. At the other end one place is let go and the rest stay. So every place has its own clamp.
 
 ## What drives it, and the shape that follows
-- **The engines are in front and pull.** They sit on a wide yoke at the bow and fire backwards past the load, turned 8 degrees outward so the exhaust misses it. A frame that is pulled straight can be lighter than one that is pushed and can buckle. The owner pays for steel once and for fuel every trip.
+- **The engines are in front and pull.** They sit on a wide yoke at the bow and fire backwards past the load, turned 6 degrees outward so the exhaust misses it. A frame that is pulled straight can be lighter than one that is pushed and can buckle. The owner pays for steel once and for fuel every trip.
 - **The crew are at the tail**, as far from the engines as the ship allows, with the whole load between.
 - **Side view:** an abacus frame. A tall upright at each end, two rods between them, and boxes hung on the rods like beads, with gaps where beads are missing.
 - The front upright carries one engine at its top and one at its foot, 15 m apart, so both exhausts pass over and under the load instead of beside it. That is why it is tall. A slanted stay on each arm takes the pull into the beam.
@@ -36,22 +36,22 @@ Metres. Bow is -z, stern +z, x is across, y up. The standard box is 3.0 x 3.0 x 
 | Part | Count | Where | Held by |
 |---|---|---|---|
 | Clamp frame | 1 | portal between the beams, opening 1.4 wide, with a rail along each side at y 0 | one bracket to each beam |
-| Box arm | 4 | out from the rail ends at y 0, just past the ends of the boxes, with an upright head at x 3.8 | rail |
+| Box arm | 4 | out from the rail ends at y 0, just past the ends of the boxes, with an upright head at x 3.8 | rail. At station 2 they are welded to the frame and it all leaves in one piece |
 | Shoe latch | 1 a box | after edge of the clamp, reached from the walk | is the seam between box and clamp |
 | Box pin | 2 a box | between the box corner and the arm head | is the seam. Upper and lower pins are 0.9 apart |
 | Clamp magnet | 4 | outer face of the frame, one behind each box | frame |
 | Guide post, guide magnet | 1 + 1 | on the top beam, between the upper boxes, poles up | beam; post |
-| Keeper | 1 | under the keel beam, 600 kg | two latches. A spare hangs on the back of the power room |
+| Keeper | 1 | stations 1 and 2: under the keel beam. Station 3: on the back of the bridge. 280 kg, so that the first grapple can hold it back | two latches. A spare hangs on the back of the power room |
 | Closing plate | on each empty clamp | shuts the field of a clamp that has no box | one latch |
 | Battery | 1 | in the opening of the frame. It leaves 0.8, and a player is 0.84 | keel beam |
 | Breaker | 1 | on the battery's bow face | battery |
-| Cable run | 3 | breaker to all four clamps | plugs |
+| Cable run | 1 | one harness from the breaker to all four clamps | plugs |
 
 - **The walk** is between the beams: 3.8 high, 2.6 wide between boxes, closed at each station by its battery.
 - **The gaps** between stations are 1.3, wide enough to fly through, and lead into the walk. So the breakers of B and C are open to anyone who flies into the gap ahead of them.
 - **Station A was parked hard against the bow frame.** The gap there is 0.45, clearly shut. Its breaker cannot be seen or reached at the start.
 
-157 parts, 270 seams, 39 t (Quiet Thunder: 131 parts, 207 seams).
+145 parts, 260 seams, 35 t (Quiet Thunder: 131 parts, 207 seams).
 
 ### Places, loads and ways out
 A box slides out sideways between its arm heads. The Press is off the port side and the Workshop off the starboard side, and each side carries only what its bay takes. So a tether pulls a box straight off its clamp.
@@ -128,12 +128,14 @@ One box each, 2.7 x 2.7 x 4.4 inside. The middle of each is kept clear and the f
 | Part box, station A | corrugated wall, ply floor | crates of small freight | open outer side |
 
 ## Order of work
-1. Open the breakers of stations 3 and 2, from the gaps between the boxes.
-2. Fetch the keepers from under the keel. Slide the door off guide 2 and close it. Then close guide 3 with its box on a tether, then guide 1. The middle guide goes first because it reaches both others: with weak tools it catches the box that guide 3 lets go.
-3. Stations 3 and 2: latch, pins, boxes away to both sides.
+1. Open the breakers of stations 3 and 2. Come in through the gap above or below the box arms, just after an arc. Cut the cold box of station 3 loose and send it: the first real pay.
+2. Take the keepers from under the keel and behind the crew. Slide the door off guide 2 and close it. Then close guide 3 with its box on a tether, then guide 1. The middle guide goes first because it reaches both others: with weak tools it catches the box that guide 3 lets go.
+3. Stations 3 and 2: latch, pins, boxes away to both sides. Strip each station's clamps, battery and frame as soon as its boxes are gone.
 4. Bow: tanks, saddle, cover. Or the inner wall of the open box. Go in and open the breaker of station 1.
 5. Station 1, then the crew boxes, engines and radiators.
-6. Arms, clamps, batteries, frames, top beam. Keel beam last.
+6. The beams last.
+
+The scripted player follows steps 1 and 2 as written, then takes what is nearest.
 
 It is not the only order. Light steel can be tethered out of an open field, and paint does not care.
 
@@ -156,6 +158,7 @@ Searched on 2026-12-27 with a web search engine, US results. "No match found" is
 | `src/sim.rs` | Save arrays sized by `SHIPS.len()`, one score at the end of `OPENS` |
 | `src/magnets.rs` (lead's file) | Three names in `magnet_name`. No rule changed |
 | `src/lib.rs` | `apply_ext` and `save_ext` work for any number of ships, in the order Patient Harrow chose |
+| `src/sim.rs` | A tether lets go of a piece that sits inside a heavier loose section for 6 s (`caught`). Any ship |
 | `src/systems.rs` | Several breakers: each circuit's drain is told apart, boxes and beams shield arcs, `arcs_near` |
 | `web/src/ui.js` | Charge messages name the station; coil warnings only near a live coil; incoming steel comes first |
 | `web/src/models.js` | Import and six model names; the FE stamp also on this ship |
@@ -216,3 +219,26 @@ Rejected: "the crew boxes are the same boxes as the load". That is the point of 
 
 Kept: cutting station 1's live latch from 7.9 m for one mishap and no shock. That is a fair price for a player who thinks of it.
 Not settled: pieces cut loose too early on a whole ship can lodge inside it. Every normal shift ended with nothing left over.
+
+### Review 4 of 7: the whole shift
+| Fault | What changed |
+|---|---|
+| A tethered scrap inside a loose section drove the whole section round the yard for up to an hour | The tether lets go after 6 s and says why. The test fails without the change |
+| Two of sixteen seeds failed at full tools | None of sixteen now. The scripted player also learned to wait for an arc to pass, to turn its blade before it takes in a second seam, and to go back to a guide it left open |
+| The first minutes pay nothing | The cold box at station 3 is the first pay, and the scripted player proves the order: 300 marks after 52 to 61 s, before that 138 to 184 s |
+| Three keepers, one trip three times | The third keeper is on the back of the bridge, above and behind its guide |
+| Three stations are one station | Station 2's frame leaves whole with its arms. One harness a station instead of three cables. Twelve parts and ten seams fewer |
+| Long clean-up at the end | The order now strips each station as soon as its boxes are gone |
+| Par stale and measured with a needless wait | The wait now fits the tools. Measured again: fastest 696 s, par 1390 |
+| Magnets and rolls paid badly | Guide magnets 326 to 1095, rolls 154 to 355, clamp magnets down |
+| Same unlock score as the ship before; worth barely more | 750, and 30,000 marks |
+| First grapple could not hold a keeper back, so it cracked a magnet in every shift | Keepers weigh 280 kg |
+| Order did not say how many boxes | "all five" |
+| Numbers in this document were wrong | Corrected |
+
+Rejected:
+- Same frame at every station. The corporation builds one station and repeats it; each still asks something different.
+- Drop the order for closed guide magnets. It is lost by one cracked magnet, which weak tools do often.
+- Warn when the blade takes in a charged seam. The game already does; the scripted player ignored it.
+- `tough` is not read by any rule. True for every ship, so not this ship's to change.
+- Count only clean shifts for par. The owner's rule is the fastest of eight.

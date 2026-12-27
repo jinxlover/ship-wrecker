@@ -14,7 +14,7 @@ pub const COSTS: [[u32; 4]; 6] = [
     [180, 500, 1250, 2700], // suit
 ];
 /// The score that opens the next ship. Everything delivered with no speed or safety is 500, so later ships ask for clean, quick work.
-pub const OPENS: [u32; SHIPS.len() - 1] = [500, 550, 600, 650, 700, 700];
+pub const OPENS: [u32; SHIPS.len() - 1] = [500, 550, 600, 650, 700, 750];
 /// What a perfect shift is worth: salvage, speed, safety.
 pub const POINTS: [f32; 3] = [500.0, 250.0, 250.0];
 pub const LASER_RANGE: f32 = 14.0;
@@ -40,8 +40,8 @@ impl Body {
 /// The end of a tether. Offsets are in the part's own frame.
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum End { Part(usize, V3), Bay(usize) }
-pub struct Tether { pub a: End, pub b: End, pub snag: f32, pub detour: f32, pub tries: u32, pub free: bool }
-impl Tether { pub fn new(a: End, b: End) -> Tether { Tether { a, b, snag: 0.0, detour: 0.0, tries: 0, free: false } } }
+pub struct Tether { pub a: End, pub b: End, pub snag: f32, pub detour: f32, pub tries: u32, pub free: bool, /** Seconds spent inside a loose section it cannot get out of. */ pub shut: f32 }
+impl Tether { pub fn new(a: End, b: End) -> Tether { Tether { a, b, snag: 0.0, detour: 0.0, tries: 0, free: false, shut: 0.0 } } }
 pub struct BayBox { pub pos: V3, pub dir: V3 }
 pub const BAY_HALF: V3 = v(4.2, 4.2, 4.2);
 /// A piece the bay machinery is pulling in. It is already paid for.
@@ -856,10 +856,16 @@ impl Game {
         let m = b.mass;
         self.vel -= f * (DT / 900.0) * (m / (m + 300.0));
     }
+    /// Is this body against a loose one at least twice its mass, and moving with it?
+    fn caught(&self, b: usize) -> bool {
+        let (p, r, m, vel) = (self.bodies[b].pos, self.bodies[b].radius, self.bodies[b].mass, self.bodies[b].vel);
+        self.parts.iter().enumerate().any(|(i, q)| { let o = &self.bodies[q.body]; q.alive && q.body != b && !o.fixed && o.mass > m * 2.0 && (o.vel - vel).len() < 1.5 && (self.ppos(i) - p).len() < q.radius + r && q.sdf(o.rot.inv(p - o.pos)).0 < r + 0.3 })
+    }
     fn physics(&mut self) {
         self.magnet_pull();
         let tug = self.tug();
         let mut stuck = false;
+        let mut drop: Vec<usize> = vec![];
         for t in 0..self.tethers.len() {
             let (a, b) = (self.tethers[t].a, self.tethers[t].b);
             let (pa, pb) = (self.end_pos(a), self.end_pos(b));
@@ -876,6 +882,12 @@ impl Game {
                         let a = self.cast_past(self.bodies[k].pos, n, 5.0, false, k);
                         if a.part.is_some_and(|q| self.bodies[self.parts[q].body].fixed) { self.tethers[t].detour = 2.5; }
                     }
+                }
+                // inside a loose section it would only drive the whole section about, so it lets go after a while
+                if matches!(b, End::Bay(_)) && !self.bodies[k].fixed && (self.time * 2.0).fract() < DT * 2.0 {
+                    let shut = if self.caught(k) { self.tethers[t].shut + 0.5 } else { 0.0 };
+                    self.tethers[t].shut = shut;
+                    if shut > 6.0 { drop.push(t); continue; }
                 }
                 let bd = &mut self.bodies[self.parts[i].body];
                 if bd.fixed || l < 0.8 { continue; }
@@ -898,6 +910,7 @@ impl Game {
                     if tw.snag > 1.3 {
                         tw.snag = 0.0; tw.tries += 1; tw.detour = 2.5 + 0.45 * tw.tries.min(8) as f32;
                         if tw.tries == 5 { stuck = true; }
+
                     }
                 }
                 // steel is led round open magnets, not past their poles
@@ -911,6 +924,7 @@ impl Game {
                 bd.w *= 1.0 - 0.9 * DT;
             }
         }
+        for t in drop.into_iter().rev() { self.tethers.remove(t); self.say("Tether let go: that piece is caught in a loose section. Cut the section apart.", 2); self.beep("deny"); }
         if stuck { self.say("A tether is snagged. Grab the piece and guide it out.", 1); }
         let edge = 60.0f32.max(self.bodies[0].radius + 32.0);
         let bays = [self.bays[0].pos, self.bays[1].pos, self.bays[2].pos];
