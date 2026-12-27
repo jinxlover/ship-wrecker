@@ -270,3 +270,21 @@ fn valve(g: &Game, r: Role, n: f32) -> usize { roles(g, r).into_iter().find(|&i|
     run(&mut g, 0.2);
     assert!(g.wet(f) && g.msgs.iter().any(|m| m.0.contains("filling a dry pipe")), "{:?}", g.msgs.iter().map(|m| &m.0).collect::<Vec<_>>());
 }
+#[test] fn a_burst_pipe_leaves_stubs_and_no_fire() {
+    let mut g = ship(0);
+    shut_tanks(&mut g);
+    strip(&mut g, "Low shade panel");
+    let mut t = 0.0;
+    while !g.parts.iter().any(|p| p.name == "Burst pipe") && t < 60.0 { g.ev.clear(); g.step(); t += DT; }
+    assert!(g.ev.iter().any(|e| e.name == "flash") && !g.ev.iter().any(|e| e.name == "boom"), "it burst like fuel");
+    let s: Vec<usize> = (0..g.parts.len()).filter(|&i| g.parts[i].alive && g.parts[i].name == "Burst pipe").collect();
+    assert!(s.len() >= 2 && s.len() % 2 == 0);
+    for &i in &s {
+        assert!(g.parts[i].value == 0.0 && g.parts[i].half.len() < 3.0 && !g.wet(i));
+        for j in g.joints.iter().filter(|j| j.alive && (j.a == i || j.b == i)) {
+            let l = if j.a == i { j.on[0] } else { j.on[1] };
+            assert!(l.0 == i && l.1.len() < g.parts[i].half.len() + 0.6, "a clamp is off its stub by {}", l.1.len());
+        }
+    }
+    assert!(s.iter().any(|&i| !g.loose(i)), "no stub stayed in its clamp");
+}

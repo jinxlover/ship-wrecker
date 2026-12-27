@@ -17,6 +17,8 @@ const CLIMB: f32 = 68.0;
 /// Metres of lit pipe one vent or open end can keep up with, and kPa a second for each metre past that.
 const VENT: f32 = 3.2;
 const CROWD: f32 = 16.0;
+/// How far a burst shoves and dents things, in metres.
+const REACH: f32 = 3.5;
 /// Seconds for fully lit pipe to boil dry.
 const BOIL: f32 = 16.0;
 /// Pressure at which a tank's own relief lifts and its load starts to go.
@@ -217,12 +219,69 @@ impl Game {
         let (body, room, name) = (self.parts[i].body, self.spill_room(i), self.parts[i].name.to_lowercase());
         self.slip_each("Burst a pipe", 20);
         self.lost += self.parts[i].value;
-        self.drop_part(i);
+        let at = self.tear(i).unwrap_or(at);
         self.nets();
         self.rebuild(body, at);
         self.say(format!("The {name} burst. Liquid was shut in it with the sun on it."), 2);
-        self.blast(at, 3.5, 0.0, 4.0, false, "");
+        // a hard shove and dented steel around it, but no fire: nothing here burns
+        for k in 0..self.parts.len() {
+            let d = (self.ppos(k) - at).len();
+            if !self.parts[k].alive || d >= REACH { continue; }
+            let l = self.parts[k].value * if self.parts[k].bay == Bay::Vault { 0.5 } else { 0.25 } * (1.0 - d / REACH);
+            self.parts[k].value -= l;
+            self.lost += l;
+        }
+        for b in self.bodies.iter_mut().filter(|b| b.alive && !b.fixed) {
+            let (d, l) = ((b.pos - at).norm(), (b.pos - at).len());
+            if l < REACH { b.vel += d * (4.0 * (1.0 - l / REACH) * (300.0 / b.mass).min(1.5)); }
+        }
+        self.shake = 1.0;
         self.flash(at, BURST, room);
+    }
+    /// Tear a pipe in two where it is held least. The ends come out of their collars and the stubs stay in their clamps.
+    /// Pipes with a bend in them are too short for that and go to pieces.
+    fn tear(&mut self, i: usize) -> Option<V3> {
+        const GAP: f32 = 0.24;
+        let (g, one) = (self.parts[i].prims[0], self.parts[i].prims.len() == 1);
+        let (u, h) = (g.rot.rot(Z), g.half.z);
+        let mut held: Vec<f32> = self.joints.iter().filter(|j| j.alive && j.line != Line::Cold).flat_map(|j| j.on).filter(|o| o.0 == i).map(|o| (o.1 - g.pos).dot(u).clamp(-h, h)).collect();
+        held.extend([0.4 - h, h - 0.4]);
+        held.sort_by(f32::total_cmp);
+        let (wide, mid) = held.windows(2).map(|w| (w[1] - w[0], (w[0] + w[1]) * 0.5)).max_by(|a, b| a.0.total_cmp(&b.0)).unwrap();
+        if !one || wide < GAP * 2.0 { self.drop_part(i); return None; }
+        for j in &mut self.joints { if (j.a == i || j.b == i) && j.line == Line::Cold { j.alive = false; } }
+        let at = self.world(i, g.pos + u * mid);
+        let n = self.parts.len();
+        let mut shift = [ZERO; 2];
+        for (s, (z0, z1)) in [(-h, mid - GAP), (mid + GAP, h)].into_iter().enumerate() {
+            let mut p = self.parts[i].clone();
+            shift[s] = g.pos + u * ((z0 + z1) * 0.5);
+            p.prims[0].half.z = (z1 - z0) * 0.5;
+            p.prims[0].pos = ZERO;
+            p.pos += p.rot.rot(shift[s]);
+            p.half = p.prims[0].bound();
+            p.radius = p.prims[0].radius();
+            p.mass *= (z1 - z0) / (h * 2.0);
+            (p.name, p.role, p.value, p.content, p.kpa, p.on) = ("Burst pipe", Role::Plain, 0.0, 0.0, 0.0, false);
+            p.burnt[5 - s] = true;
+            self.parts.push(p);
+            self.dirty.push(n + s);
+        }
+        let fix = |k: &mut usize, l: &mut V3| if *k == i { let s = ((*l - g.pos).dot(u) > mid) as usize; *l -= shift[s]; *k = n + s; };
+        for j in self.joints.iter_mut().filter(|j| j.alive) { for s in 0..2 { fix(&mut j.on[s].0, &mut j.on[s].1); } (j.a, j.b) = (j.on[0].0, j.on[1].0); }
+        for t in &mut self.tethers { for e in [&mut t.a, &mut t.b] { if let End::Part(k, l) = e { fix(k, l); } } }
+        if let Some(End::Part(k, l)) = &mut self.pending { fix(k, l); }
+        if let Some((k, l, _)) = &mut self.grab { fix(k, l); }
+        self.drop_part(i);
+        Some(at)
+    }
+    /// Where collars weep gas because the pressure behind them is past half way to a burst: place, and how close, from 0 to 1.
+    pub fn weeping(&self) -> Vec<(V3, f32)> {
+        self.climbing.iter().copied().filter(|&i| self.wet(i) && self.parts[i].kpa > BURST * 0.5).flat_map(|i| {
+            let g = self.parts[i].prims.iter().max_by(|a, b| a.half.z.total_cmp(&b.half.z)).copied().unwrap();
+            let f = (self.parts[i].kpa / BURST * 2.0 - 1.0).clamp(0.0, 1.0);
+            [-1.0f32, 1.0].map(|s| (self.world(i, g.pos + g.rot.rot(Z * (s * (g.half.z - 0.12)))), f))
+        }).collect()
     }
     pub fn cold(&mut self) {
         self.climbing.clear();

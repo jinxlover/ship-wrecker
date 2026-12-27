@@ -90,7 +90,7 @@ The scripted player's last pipe goes dry between 81 and 90% of the way through i
 
 **How the player sees it.** There is no air here, so no frost. Each pipe has a window with the liquid level in it and a strip of eight lamps that fills as the pressure climbs, blue, then amber, then red. A valve lever lies along the pipe when it is open and across it when it is shut. The gas from a working vent is a visible plume, and it stops when the section is dry. Under the crosshair, only when aimed at a pipe: "Shut in, in the shade, 300 kPa", "Boiling off, 40% left, 150 kPa", "70% full, end frozen over. Needs sun", "Dry, safe to cut". In the hazard list at most one line, and only while a pressure is climbing. It names the line: "Aft line 1550 of 2000 kPa". The warnings name every line that is shut in the sun, and offer only what can still be done: a vent, a valve, or shade. Sound: ticking and creaking that rises with pressure.
 
-**Prompts.** "Shut tank valve 1", "Open the bow vent", "Open the stern vent, through the engines", "Open the valve between the front and middle lines", "Open the valve between the front and loading lines". The three lines are stencilled FRONT, MIDDLE and AFT.
+**Prompts.** "Shut tank valve 1", "Open the bow vent", "Open the stern vent, through the engines", "Open the valve between the front and middle lines", "Open the valve between the front and loading lines". Every line carries its name in stencil, the same words the prompts use. Past half way to a burst its collars weep gas, more as the pressure climbs. A burst pipe is torn in two and the stubs stay in their clamps, worth nothing.
 
 **The new skill.** On the other ships you make the danger go away and then take the ship apart. Here taking the ship apart is what changes the danger. The player asks two questions before every panel: where will the light land, and where will the gas go?
 
@@ -163,10 +163,10 @@ Added at the end of a list or beside like lines, unless it says otherwise.
 | `src/render.rs` | lit state of the new valves and pipes |
 | `src/lib.rs` | save tail for later ships, six-long lists in the state, crosshair words, gas and pressure in the state, menu camera starts to port for this ship |
 | `src/cold.rs` | new file: the whole system |
-| `web/src/models.js` | four styles, cold pipe, cold valve, room lining, a flat hatch in `Door`, `param[3]` turns a breaker to face the room, no sill words over a window |
+| `web/src/models.js` | four styles, cold pipe, cold valve, room lining, a flat hatch in `Door`, `param[3]` turns a breaker to face the room, no sill words over a window. **Seen on other ships too:** MIND THE SILL now sits on a small plate clear of the ribs, box-shaped `Gauge` parts get dials (Quiet Thunder's Barometer rack was a blank box), upright `Pump` parts lose a stray slab (Quiet Thunder's gyro) |
 | `web/src/shaders.js`, `geo.js` | solar cell material, level and pressure lamps |
-| `web/src/parts.js`, `ui.js`, `main.js`, `fx.js`, `audio.js` | words, one hazard line, one warning, accent colour, gas jets, four sounds; the menu starts on the last open ship for any number of ships |
-| `tools/audio/sfx.py`, `loops.py` | `flash`, `pipe_tick`, `boiloff`, `simmer` |
+| `web/src/parts.js`, `ui.js`, `main.js`, `fx.js`, `audio.js` | words, one hazard line, one warning, accent colour, gas jets, five sounds; the menu starts on the last open ship for any number of ships |
+| `tools/audio/sfx.py`, `loops.py` | `flash`, `pipe_burst`, `pipe_tick`, `boiloff`, `simmer` |
 | `tools/browser-test.mjs`, `shot.mjs` | sixth ship |
 | `tools/scenes.js` | **A bug fixed:** `T.pos` read a piece's rotation as its position, so the older browser tests aimed near the origin and passed by luck. They still pass now that it reads the position |
 | `tests/` | loops over six ships, a structure test for this ship, the scripted player learns the cold valves |
@@ -256,3 +256,26 @@ In `tests/cold.rs`, this ship's own test file, the vent test and the drying test
 `tests/deliver.rs` empties every pipe and wire before it takes a ship apart. It already left fuel tanks full; it now leaves nitrogen tanks full too, because they are cargo. What it checks is the same.
 
 A careless player who ignores the cold now scores 665 and 737 on two seeds, against 1000 and 995.
+
+### Review 5: pictures and sound
+Reviewer took about sixty pictures beside the other five ships and measured the sounds. Nobody can listen here. Verdict: not good enough. Fifteen faults.
+
+| Fault | Answer |
+|---|---|
+| 1. Winch, gauge board, tank gauges and signal box were blank boxes | **Fixed.** Rope drum with motor and brake, dials with needles on their zero stops, lamps and a horn |
+| 2. A nitrogen burst looked like burning fuel: fireball, orange sparks, glowing tanks | **Fixed.** It no longer uses the fuel blast. A white cloud, a shock ring, ice, and nothing glows. Tested |
+| 3. It sounded like burning fuel | **Fixed.** Own sound, `pipe_burst`: crack, push of gas, torn steel ringing, roar |
+| 4. A burst pipe vanished | **Fixed.** Straight pipes tear in two and leave stubs with peeled ends in their clamps. The short bent spurs still go to pieces |
+| 5. The lines carried no names, though the game names them | **Fixed** |
+| 6. Pipe lettering upside down from the side you work from | **Fixed.** On the upper face, right way up from both sides |
+| 7. Tank lettering in a dirty box, letters sliced | **Fixed.** Closer to the shell, between the ribs |
+| 8. Level windows sunk in the blue belt | **Fixed.** On a raised rail |
+| 9. Ship's name hidden by a rib foot, SHADE alone on the tower | **Fixed.** The name is on two plates on each side; the tower carries the ship's number |
+| 10. A loose slab beside every upright pump, and the pumps were drums | **Fixed** |
+| 11. Control and bunk rooms dark and bare | **Fixed.** A second lamp each, a notice board, a shelf and pipe runs |
+| 12. Tank valve lever hard to read | **Fixed.** Longer, with a banded grip. It is still a tight corner; the prompt says what it will do |
+| 13. Pressure lamps cannot be read at 6 m, and unlit ones looked lit | **Fixed.** Unlit lenses are dark, and the collars weep gas as pressure climbs |
+| 14. Stern and tower dull | **Fixed.** Ladder, louvres, pipe runs, lamp and number |
+| 15. Signs cut by ribs and clamps | **Fixed.** Sign plates, and the breaker label fits its box |
+
+Also: `boiloff` measured too close to the old `vent`, so it is now darker and chugs.

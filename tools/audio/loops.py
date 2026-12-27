@@ -161,10 +161,10 @@ def leak(r):
     return unit(unit(x) + .35 * unit(w) + .3 * unit(bp(tilt(n, r, 3), 200, 900, 1, True)))
 
 def boiloff(r):
-    """Gas leaving a vent: broad, soft and low, with the slow puffing of liquid that boils in slugs."""
+    """Gas leaving a vent: soft and low, chugging as liquid boils in slugs. Darker and lumpier than air leaving a room."""
     n = N(9)
-    slug = wander(n, r, 4, .45, 1.1) * wander(n, r, 13, .8, 1.1)
-    x = bp(noise(n, r), 140, 5200, 1, True) * slug
+    slug = wander(n, r, 3, .15, 1.1) * wander(n, r, 11, .5, 1.1)
+    x = bp(noise(n, r), 90, 1500, 1, True) * slug
     p = resonate(noise(n, r) * slug, [118, 236, 354, 590], [1, .6, .45, .3], [.05, .04, .03, .02], True, True)
     return sat(unit(unit(x) + .55 * unit(p) + .3 * unit(lp(tilt(n, r, 5), 160, 1, True))), 1.2)
 def simmer(r):

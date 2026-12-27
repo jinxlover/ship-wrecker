@@ -155,6 +155,9 @@ fn state(g: &mut Game, s: &mut String) {
         s.push(']');
         if let Some(i) = g.draining { let p = &g.parts[i]; let _ = write!(s, ",\"drainTank\":[{},{:.0}]", p.param[0], (p.content * 100.0).ceil()); }
         if let Some((n, _, h)) = g.cold_worst() { let _ = write!(s, ",\"coldAt\":[{n:?},{h:?}]"); }
+        s.push_str(",\"weep\":[");
+        for (k, (p, f)) in g.weeping().into_iter().enumerate() { let _ = write!(s, "{}[{:.2},{:.2},{:.2},{f:.2}]", if k > 0 { "," } else { "" }, p.x, p.y, p.z); }
+        s.push(']');
         if let Some((p, k)) = g.simmer() { let _ = write!(s, ",\"simmer\":[{:.2},{:.2},{:.2},{k:.3}]", p.x, p.y, p.z); }
     }
     let _ = write!(s, ",\"fuel\":[{open},{fuel:.2}],\"live\":{live},\"atmos\":{:.3},\"here\":{}", g.atmos(), g.room_at(g.eye).map_or(-1, |r| r as i32));

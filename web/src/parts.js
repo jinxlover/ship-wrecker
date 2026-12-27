@@ -83,6 +83,7 @@ const T = {
   'Fill dome': 'Cover over the fill neck and the relief valve of a tank',
   'Side deck|Cross deck|Hatch deck|Control deck|Bow deck': 'Ribbed steel deck, 8 mm. Ties the sides of the hull together',
   'Deck edge': 'Corner of the deck and the side. The hull bends here first, so it is thicker',
+  'Burst pipe': 'It was shut in with the sun on it. Scrap now',
   'Front line|Middle line|Aft line|Loading line': 'Lagged pipe for liquid nitrogen. Dry it before you cut it. The window shows the liquid, the strip shows the pressure',
   'Tank spur': 'Short pipe between a tank and the deck line. Holds liquid like the rest',
   'Engine line': 'Feeds nitrogen to the engines. Runs indoors, where a spill has nowhere to go',

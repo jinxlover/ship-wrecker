@@ -78,7 +78,10 @@ pub fn build(mut b: Builder) -> Ship {
             (0, 7) => skin("Bow deck", slate),
             (4, 7) => Some(Skin { style: Style::Deck, mat: Mat::Steel, ..skin("Deck plate", slate).unwrap() }),
             (0, _) => skin("Bow panel", if i == 1 || i == 5 { ochre } else { hull }),
-            (2, 1) | (2, 5) => p("Side plate", hull, "BORROWED SHADE"),
+            // on two plates, clear of the feet of the shade ribs, and in reading order on either side
+            (2, 1) => p("Side plate", hull, "   BORROWED"),
+            (1, 5) => p("Side plate", hull, "BORROWED"),
+            (1, 1) | (2, 5) => p("Side plate", hull, "SHADE"),
             (5, 1) | (5, 5) => p("Side plate", hull, "N-06"),
             (_, 1) | (_, 5) => skin("Side plate", hull),
             (_, 0) | (_, 6) => skin("Deck edge", ochre),
@@ -232,7 +235,7 @@ pub fn build(mut b: Builder) -> Ship {
     let t1 = b.ring(tst[1], &to, 0.15, slate);
     let t2 = b.bulkhead("Tower wall", tst[2], &to, 0.0, 0.14, cream, None);
     for t in [t0, t2] { b.parts[t].rooms = [ctrl, NOROOM]; }
-    let tsk = b.loft(&tst, &to, &[t0, t1, t2], &[ctrl, ctrl], |s, i| match i { 3 => None, 7 => skin("Tower roof", ochre), 1 | 5 => Some(Skin { label: if s == 0 { "" } else { "SHADE" }, ..skin("Tower side", cream).unwrap() }), _ => skin("Tower corner", hull) });
+    let tsk = b.loft(&tst, &to, &[t0, t1, t2], &[ctrl, ctrl], |s, i| match i { 3 => None, 7 => skin("Tower roof", ochre), 1 | 5 => Some(Skin { label: if s == 0 { "" } else { "6" }, ..skin("Tower side", cream).unwrap() }), _ => skin("Tower corner", hull) });
     let glass = b.part("Bridge window", Style::Glass, Bay::Vault, Mat::Glass, c(0xbfd9e6), vec![Prim::new(Form::Box, v(1.58, 0.045, 0.7))], v(0.0, 4.175, 6.98), Q::frame(Y, -Z));
     b.parts[glass].rooms = [ctrl, NOROOM];
     for x in [-1.0f32, 1.0] { let j = b.join(glass, t0, v(x, 5.4, 6.8)); b.joints[j].seal = true; }
@@ -415,5 +418,7 @@ pub fn build(mut b: Builder) -> Ship {
     let (lo, hi) = l(&b, ctrl);
     b.lamp(t2, v(0.6, 5.0, 10.25), v(0.0, -0.8, -0.7), warm, lo, hi);
     b.lamp(cd, v(0.6, 2.18, 9.0), v(0.0, -1.0, 0.0), warm, lo, hi);
+    b.lamp(t0, v(-0.7, 5.05, 7.25), v(-0.1, -0.8, 0.7), warm, lo, hi);
+    b.lamp(cd, v(-0.9, 2.18, 7.6), v(-0.2, -0.9, 0.4), warm, lo, hi);
     b.finish(5, v(7.0, 4.0, -18.0))
 }
