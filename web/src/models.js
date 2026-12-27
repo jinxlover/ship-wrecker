@@ -87,7 +87,7 @@ function generic(g, p) { each(g, p, q => { g.set(mats[p.mat] ?? M.PAINT, p.tint,
 
 const make = {
   Skin: skin, Glass: glass, Dome: dome,
-  Frame(g, p) { each(g, p, q => long(g, q.h, h => { ibeam(g, h, M.PAINT, p.tint, .6) })) },
+  Frame(g, p, ctx) { if (ctx.which === 6) return make.Parish(g, p, ctx); each(g, p, q => long(g, q.h, h => { ibeam(g, h, M.PAINT, p.tint, .6) })) },
   Beam(g, p, ctx) { g.shift = [...p.tex]; each(g, p, q => q.form === 1 ? g.set(M.PAINT, p.tint, .6, F.RIVET | F.LINES).plate(q.e, q.h, .02) : long(g, q.h, h => {
     const cut = p.burnt, hot = [M.CUT, C.steel, 1, 0]; g.set(M.PAINT, p.tint, .6, F.RIVET | F.LINES); const t = .03; if (h[0] < .12 || h[1] < .1) { g.box(h, .015); return }
     g.with([0, h[1] - t, 0], null, () => g.box([h[0], t, h[2]], .01, { '-z': cut & 16 ? hot : null, '+z': cut & 32 ? hot : null })); g.with([0, -h[1] + t, 0], null, () => g.box([h[0], t, h[2]], .01, { '-z': cut & 16 ? hot : null, '+z': cut & 32 ? hot : null }));
@@ -148,7 +148,7 @@ const make = {
   Organ(g, p, ctx) { const h = p.half; make.Console(g, { ...p, half: [h[0], h[1] * .5, h[2]], src: p.src, pos: p.pos }, ctx); g.set(M.WOOD, C.wood, .5).span([-h[0], -h[1], -h[2]], [h[0], -h[1] * .45, h[2] * .9], .02); g.set(M.COPPER, srgb(0xb98b4a), .4); const n = Math.round(h[0] * 2 / .13); for (let i = 0; i < n; i++) { const x = -h[0] + .07 + i * (h[0] * 2 - .14) / Math.max(1, n - 1), t = Math.abs(x) / h[0]; g.with([x, h[1] * .4, -h[2] * .75], qlook(Y), () => g.cyl(.045, 0, h[1] * (.6 - .3 * t), 10, .008)) } },
   Table(g, p) { const h = p.half; g.set(M.WOOD, C.wood, .6).span([-h[0], h[1] - .05, -h[2]], [h[0], h[1], h[2]], .015); g.set(M.STEEL, C.dark, .6).span([-.05, -h[1], -.05], [.05, h[1] - .05, .05], .01); g.span([-h[0] * .5, -h[1], -h[2] * .5], [h[0] * .5, -h[1] + .03, h[2] * .5], .01); g.set(M.COPPER, srgb(0xb98b4a), .5); for (const s of [-1, 1]) g.bar([-h[0], h[1] - .025, s * h[2]], [h[0], h[1] - .025, s * h[2]], .008, .026, .002) },
   Pod(g, p) { generic(g, p) },
-  Parish(g, p, ctx) { parish(g, p, ctx, { C, P, each, handle, ibeam, generic, make }) },
+  Parish(g, p, ctx) { parish(g, p, ctx, { C, P, each, long, handle, ibeam, generic, make }) },
 };
 
 /** Build one part into `g` (solid) and ctx.glass. */
