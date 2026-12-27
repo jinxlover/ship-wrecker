@@ -5,6 +5,7 @@
 - [x] Sound and music (`tools/audio`, `web/src/audio.js`)
 - [x] Native tests, scripted player on all five ships, browser tests
 - [x] README, CREDITS, design notes, pictures, `dist/` and the itch zip
+- [x] Sixth ship, Slate Cricket, with its firing lines ([notes](ships/slate-cricket.md))
 - [ ] A person plays it on a real PC: frame rate, flight feel, sound, Firefox, Edge
 - [ ] The owner sets their own pars (`PAR` in `src/ships/mod.rs`)
 

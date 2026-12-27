@@ -24,6 +24,7 @@ Goal: the same game, rebuilt to look, sound and work like a real breaking yard. 
 | Tin Orchard | Fuel: tanks, valves, purge, line fires |
 | Quiet Thunder | Power: breaker, live runs, coils |
 | Winter Assembly | Ember: feed, coolant, latches, extraction |
+| Slate Cricket | Charges: firing lines, leads, cover, shots drawn by hand |
 | Folded Parish | Charges on two firing lines, with full rooms between them. A box fires every bolt on its line, so vent first |
 
 - Air leaves through real holes: a cut seam leaks slowly, a missing panel empties a room at once. Doors equalise. The prompt on a door or valve gives the pressure on the other side.
@@ -31,6 +32,7 @@ Goal: the same game, rebuilt to look, sound and work like a real breaking yard. 
 - Power reaches whatever is connected to a source through closed breakers. A cut live end keeps arcing until the breaker opens.
 - The ember starts to heat only when its own latches are cut, not when the hull around it comes away.
 - Ember mistakes cost heat and some suit, not the shift.
+- A charge goes off by a cut within 1 m, by a knock at 3 m/s or by its line. The line fires everything joined to it, 5 seconds after its box is pressed. What a bolt can see, it hits. Notes for the sixth ship are in [ships/slate-cricket.md](ships/slate-cricket.md).
 
 ## The working world
 People live around many stars. Nothing carries a message faster than a ship, and old ships are worth more as metal than as ships, so yards like this one exist. None of this is told as a story. It shows in what each ship is built to do, in the labels on its parts and in how it can hurt you.
@@ -42,6 +44,7 @@ People live around many stars. Nothing carries a message faster than a ship, and
 | Tin Orchard | Feeds dry stations with live trees | Slow engines on a fuel that holds its own oxygen | Isolate, purge, then hot work | Gas fitters, shipbreakers |
 | Quiet Thunder | Reads storms on gas giants for fuel skimmers | Superconducting coils bend charged dust away | Lock out the supply, then wait for stored charge to drain | Electricians |
 | Winter Assembly | Carried passengers between stars for forty years | One reactor core, the ember, cooled by the spires | Shut the feed, run the coolant, move the core cold | Nuclear decommissioning |
+| Slate Cricket | Maps the inside of asteroids by setting off small shots and listening through its feet | Sprung legs for the jump, cold gas after that. Jets on its back press it down | Find every charge, count what is on the line, take cover, fire | Shotfirers |
 | Folded Parish | Falls to a new world as one ship and lands as three buildings | Small drop engines around the bottom of the stack. A wide heat shield does the braking | Vent, take the leads off what must not fire, get behind steel, then fire | Demolition, confined-space work |
 
 ### Real practice behind each hazard
@@ -49,6 +52,7 @@ People live around many stars. Nothing carries a message faster than a ship, and
 - **Loaded steel.** Crane legs, wing spars, truss braces, ring sections and hull stringers were fitted under tension. They carry a yellow and black band and spring outward when the last seam goes.
 - **Fuel.** Real hot-work rules isolate, drain, purge with nitrogen, then cut. The fuel here is ready mixed with oxygen, which is why it can burn in a vacuum.
 - **Pressure.** Vent through a valve. Cutting a full room throws the plate, the air and you.
+- **Charges.** Shotfiring rules keep leads off the circuit until it is time, count what is on it, sound a warning and clear the area. The game keeps only those rules. How a charge works is invented.
 - **Decay heat.** A real reactor still makes about 6% of its power at the moment it shuts down, so it needs cooling after it is off. The ember behaves the same way, faster.
 
 Every part has one line saying what it does or is made of, in `web/src/parts.js`. It shows only in the V view, so the normal display stays clear.
@@ -64,7 +68,8 @@ Salvage 500, speed 250, safety 250. The clock only counts toward the score. It n
 | Paper Heron | 5:03 | 10:05 | 550 |
 | Tin Orchard | 6:08 | 12:15 | 600 |
 | Quiet Thunder | 7:06 | 14:10 | 650 |
-| Winter Assembly | 19:34 | 39:10 | |
+| Winter Assembly | 19:34 | 39:10 | 700 |
+| Slate Cricket | 19:58 | 40:00 | |
 
 - **Par** is double the fastest of eight scripted shifts, rounded to 5 seconds. The scripted player carries one more upgrade level on each later ship. All five pars are in one line, `PAR` in `src/ships/mod.rs`, ready for the owner's own times.
 - **Speed** is full at half of par, two thirds at par and gone at twice par.

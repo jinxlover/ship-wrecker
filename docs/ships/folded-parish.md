@@ -179,7 +179,7 @@ Web search, December 2026. This records what was looked for, nothing more.
 | `tests/score.rs`, `systems.rs` | Saves of the later ships, a second shift, a room leaving whole |
 
 ## Lead's rule
-Slate Cricket, branch `claude/friendly-thompson-c55xmb`, first taken at `df940ca`, then at `dc3c5cd` (models, sounds, words, scripted shift), then at `4f76bfe` (its review 3: one box per line, a cut line that can be joined, each charge counted), then at `7c0cf7c` (its review 4: the box says how many leads are off and how many charges a cut would strand, pieces are pushed apart when their bolts fire), before review 6. All 27 December 2026. Rules in `src/charges.rs`, used as they are.
+Slate Cricket, branch `claude/friendly-thompson-c55xmb`, first taken at `df940ca`, then at `dc3c5cd` (models, sounds, words, scripted shift), then at `4f76bfe` (its review 3: one box per line, a cut line that can be joined, each charge counted), then at `7c0cf7c` (its review 4: the box says how many leads are off and how many charges a cut would strand, pieces are pushed apart when their bolts fire), before review 6, then at `9016506` (its review 5: a line cracks bolt by bolt, warm charges glow), before review 7. All 27 December 2026. Rules in `src/charges.rs`, used as they are.
 
 ## Review log
 ### 1, paper: idea, job, corporation, hazards

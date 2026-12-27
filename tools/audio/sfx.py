@@ -603,8 +603,11 @@ def draw(r, v):
     y = .8 * unit(resonate(bp(noise(n, r), 200, 2600) * amp * (.6 + wander(n, r, 11)), f, a, damp(f, .12, 900)))
     return sat(unit(y + .7 * clunk(r, n, .82, .15, .0007, 130, .16)), 1.4)
 def tick(r, v):
-    n = N(.16)
-    return unit(clunk(r, n, .002, .03, .0002, 900, .03) + .6 * clunk(r, n, .05, .03, .0002, 1250, .02))
+    """A case on the move: two hard taps of the pin in its tube, small and bright."""
+    n = N(.22)
+    f, a = r.uniform(.92, 1.08) * np.array([1150, 1870, 2950, 4300, 6100]), r.uniform(.5, 1, 5) * np.array([1, .9, .7, .5, .3])
+    x = pulse(n, .0003, .002) + pulse(n, .0003, r.uniform(.05, .075), .6)
+    return unit(resonate(x, f, a, damp(f, .06, 2500)) + .1 * resonate(x, 420 * r.uniform(.9, 1.1), 1, .03))
 def cook(r, v):
     """Hot case: a creak of steel and a thin hiss."""
     n = N(1.4)

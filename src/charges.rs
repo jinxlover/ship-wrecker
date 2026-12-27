@@ -15,6 +15,8 @@ pub const KNOCK: f32 = 3.0;
 pub const CARRY: f32 = 2.2;
 /// Seconds of horn before the line fires.
 pub const HORN: f32 = 5.0;
+/// Seconds between one crack and the next when a line fires.
+const POP: f32 = 0.05;
 /// How far a bolt throws its pieces. Nothing slows them down out here, so this is past the edge of the yard.
 pub const THROW: f32 = 300.0;
 /// Half the width of a player in a suit, for cover.
@@ -211,7 +213,7 @@ impl Game {
             return;
         }
         (self.horn, self.horn_at) = (HORN, i);
-        self.emit("horn", at, 1.0);
+        self.emit("horn", at, 0.0);
         self.say("Horn is going. Get behind something.", 2);
     }
 
@@ -251,13 +253,19 @@ impl Game {
             if was.ceil() != self.horn.ceil() && self.horn > 0.0 { let p = self.ppos(b); self.emit("horn", p, 1.0 - self.horn / HORN); }
             if self.horn <= 0.0 { self.horn = 0.0; self.fire_line(); }
         }
+        // a line goes in one blow, but the cracks reach the eye and ear one after another
+        for p in &mut self.pops { p.1 -= DT; }
+        while let Some(&(at, t)) = self.pops.first() { if t > 0.0 { break; } self.pops.remove(0); self.bang(at); }
         for k in std::mem::take(&mut self.knocks) { if self.parts[k].alive { self.say("A loose charge was knocked and went off.", 2); self.set_off(k, false); } }
         let ids = self.charge_ids();
         if ids.is_empty() { self.chain.clear(); return; }
         for &i in &ids {
             let p = self.ppos(i);
             // a warmed collar goes on smoking
-            if self.parts[i].open > 0.5 && (self.time + i as f32 * 0.37) % 0.6 < DT { self.emit("cook", p, 0.1); }
+            if self.parts[i].open > 0.5 {
+                for h in &mut self.parts[i].hot { *h = h.max(0.8); }
+                if (self.time + i as f32 * 0.37) % 0.4 < DT { self.emit("cook", p, 0.1); }
+            }
             if self.arcs.iter().any(|a: &Arc| (self.world(a.part, a.at) - p).len() < NEAR) {
                 if self.parts[i].param[3] == 0.0 { self.say("Sparks beside a charge! It goes in 6 seconds. Get away from it.", 2); }
                 self.parts[i].param[3] += DT / SPARKS;
@@ -323,9 +331,8 @@ impl Game {
         // the collar lets go: every clamp between the two parts it held
         let mut hold = vec![];
         for j in &mut self.joints { if j.alive && ((j.a == yoke && j.b == root) || (j.a == root && j.b == yoke)) { j.alive = false; j.hot = 1.0; } }
-        for k in [yoke, root] { self.parts[k].glow = self.parts[k].glow.max(0.7); }
-        self.emit("bolt", at, 1.0);
-        self.shake = self.shake.max((1.0 - (self.eye - at).len() / 30.0).max(0.0));
+        for k in [yoke, root] { if self.parts[k].radius < 1.0 { self.parts[k].glow = self.parts[k].glow.max(0.7); } }
+        if meant { let t = self.pops.last().map_or(0.0, |p| p.1 + POP); self.pops.push((at, t)); } else { self.bang(at); }
         // springs in a leg that comes away whole are still loaded afterwards
         for (k, p) in self.parts.iter().enumerate() { if p.alive && p.body == body && p.load { hold.push(k); } }
         self.nets();
@@ -340,6 +347,10 @@ impl Game {
         match self.slips.iter_mut().find(|s| s.name == name) { Some(s) => { s.count += n; s.last = now; } None => self.slips.push(Slip { name, cost, count: n, last: now }) }
     }
     /// The collars push apart what they held: a leg steps off slowly, the long tail harder.
+    fn bang(&mut self, at: V3) {
+        self.emit("bolt", at, 1.0);
+        self.shake = self.shake.max((1.0 - (self.eye - at).len() / 30.0).max(0.0));
+    }
     fn kick(&mut self, held: &[(usize, usize)]) {
         let mut sum: Vec<(usize, V3, f32)> = vec![];
         for &(yoke, root) in held {
@@ -347,7 +358,7 @@ impl Game {
             let (b, out) = (self.parts[root].body, (self.ppos(root) - self.ppos(yoke)).norm());
             match sum.iter_mut().find(|s| s.0 == b) { Some(s) => { s.1 += out; s.2 += 1.0; } None => sum.push((b, out, 1.0)) }
         }
-        for (b, out, n) in sum { self.bodies[b].vel += out.norm() * (0.25 + 0.2 * n); }
+        for (b, out, n) in sum { self.bodies[b].vel += out.norm() * (0.4 + 0.2 * n); }
     }
     /// A piece let go by its bolts pulls its cables out of their plugs: a plug is not made to hold a leg or a tail.
     fn tear_plugs(&mut self, roots: &[usize]) {
