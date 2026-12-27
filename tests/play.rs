@@ -296,6 +296,7 @@ fn finish(s: usize) {
     println!("{}: {}% in {:.0} s of play, {} shots, suit {:.0}, lost {:.0}, {:?}, left {left:?}\n  {:?} {}", SHIPS[s].name, g.pct(), b.secs, g.shot.n, g.suit, g.lost, g.phase, b.why, g.towed);
     let (sc, slips) = (g.score(), g.slips.iter().map(|x| (x.name, x.count)).collect::<Vec<_>>());
     println!("  score {sc:?} = {}, clock {:.0} s of a {:.0} s target, mishaps {slips:?}", sc.iter().sum::<u32>(), g.clock, SHIPS[s].par);
+    assert!(SHIPS[s].par > g.clock && SHIPS[s].par < 4.0 * g.clock, "the target of {:.0} s is out of step with a shift of {:.0} s", SHIPS[s].par, g.clock);
     assert!(g.pct() >= 95, "{} reached {}%", SHIPS[s].name, g.pct());
     assert!(sc[0] >= 475 && sc[1] >= 200 && g.save.ext.score[s] as u32 >= OPENS.get(s).copied().unwrap_or(0), "a good, quick shift scores well: {sc:?}");
 }

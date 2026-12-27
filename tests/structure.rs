@@ -61,7 +61,10 @@ fn every_seam_can_be_cut(s: usize) {
             // and nobody has to work inside its flash
             let clear = |g: &Game, e: V3| !(0..g.parts.len()).any(|i| g.parts[i].alive && g.parts[i].role == Role::Coil && g.sealed[i] && (g.ppos(i) - e).len() < 3.0 + g.parts[i].radius * 0.6);
             if left.is_empty() { for k in 0..n { if g.joints[k].alive { assert!(vantage(&g, g.jpos(k), Hit::Joint(k), 7).is_some(), "a sealed plug cannot be seen"); } } break; }
-            let Some((k, e)) = left.iter().find_map(|&k| (0..12).find_map(|n| vantage(&g, g.jpos(k), Hit::Joint(k), 77 + k as u32 + n * 1000).filter(|&e| clear(&g, e))).map(|e| (k, e))) else {
+            let Some((k, e)) = left.iter().find_map(|&k| vantage_where(&g, g.jpos(k), Hit::Joint(k), 77 + k as u32, |e| clear(&g, e)).map(|e| (k, e))) else {
+                // under a light that stays live a player first sends off the hull round it, to work from outside the flash
+                let adrift: Vec<usize> = (0..g.parts.len()).filter(|&i| g.parts[i].alive && !g.joints.iter().any(|j| j.alive && (j.a == i || j.b == i))).collect();
+                if roles(&g, Role::Coil).iter().any(|&i| g.sealed[i]) && !adrift.is_empty() { for i in adrift { g.parts[i].alive = false; } continue; }
                 panic!("{}: buried seams: {:?}", SHIPS[s].name, left.iter().map(|&k| (g.parts[g.joints[k].a].name, g.parts[g.joints[k].b].name)).collect::<Vec<_>>())
             };
             g.eye = e;

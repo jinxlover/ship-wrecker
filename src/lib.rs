@@ -54,7 +54,7 @@ pub fn apply_save(g: &mut Game, s: &str) {
     for i in 0..6 { g.save.up[i] = n[1 + i].min(4) as u8; }
     for i in 0..5 { g.save.best[i] = n[7 + i].min(100) as u8; }
     // ships used to open at half of the one before; a save from then keeps them. `apply_ext` runs next and has the last word.
-    g.save.ext.open = (0..4).filter(|&i| g.save.best[i] >= 50).fold(0, |a, i| a | 2 << i);
+    g.save.ext.open = (0..5).filter(|&i| g.save.best[i] >= 50).fold(0, |a, i| a | 2 << i);
 }
 #[no_mangle] pub extern "C" fn key(k: u32, down: u32) { with(|a| a.g.key(k, down != 0)) }
 #[no_mangle] pub extern "C" fn release_all() { with(|a| a.g.input = Input::default()) }

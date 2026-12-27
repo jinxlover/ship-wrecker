@@ -24,12 +24,13 @@ pub fn sdf(g: &Game, e: V3) -> f32 {
     m
 }
 /// A spot a person could float in with a clear line to the target.
-pub fn vantage(g: &Game, t: V3, want: Hit, seed: u32) -> Option<V3> {
+pub fn vantage(g: &Game, t: V3, want: Hit, seed: u32) -> Option<V3> { vantage_where(g, t, want, seed, |_| true) }
+pub fn vantage_where(g: &Game, t: V3, want: Hit, seed: u32, ok: impl Fn(V3) -> bool) -> Option<V3> {
     let mut r = Rng(seed);
     (0..1200).find_map(|_| {
         let d = r.dir();
         let e = t + d * r.r(1.0, 6.0);
-        (g.cast(e, -d, 20.0, false).hit == want && sdf(g, e) > 0.5).then_some(e)
+        (g.cast(e, -d, 20.0, false).hit == want && sdf(g, e) > 0.5 && ok(e)).then_some(e)
     })
 }
 pub fn roles(g: &Game, r: Role) -> Vec<usize> { (0..g.parts.len()).filter(|&i| g.parts[i].alive && g.parts[i].role == r).collect() }

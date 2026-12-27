@@ -336,6 +336,32 @@ fn latches(g: &Game) -> Vec<usize> { (0..g.joints.len()).filter(|&k| g.joints[k]
     apply_save(&mut h, &a); apply_ext(&mut h, &b);
     assert_eq!((h.save.best[5], h.save.ext.score[5], h.save.ext.orders[5] & 5), (100, g.save.ext.score[5], 5));
     assert!(h.save.ext.score[5] > 500 && save_ext(&h) == b);
+    // and a player who had stripped Winter Assembly before shifts were scored gets in too
+    let mut g = Game::new();
+    apply_save(&mut g, "0,0,0,0,0,0,0,100,100,100,100,100"); apply_ext(&mut g, "1,40,90000,7,7,7,7,7,255");
+    assert!(g.unlocked(5));
+}
+#[test] fn a_cut_stern_light_keeps_arcing_and_says_why() {
+    let mut g = fresh(5, 0);
+    make_safe(&mut g);
+    let bat = named(&g, "Stern battery");
+    let k = (0..g.joints.len()).find(|&k| g.joints[k].line == Line::Power && (g.joints[k].a == bat || g.joints[k].b == bat)).unwrap();
+    let at = g.jpos(k);
+    g.eye = v(0.0, 70.0, 0.0); g.cut_joint(k);
+    run(&mut g, 20.0);
+    assert_eq!(g.arcs.len(), 1, "the live end went quiet on its own");
+    g.eye = at + v(0.0, 0.8, 0.0); g.vel = ZERO; g.suit = 1.0;
+    for _ in 0..30 { g.eye = at + v(0.0, 0.8, 0.0); g.step(); }
+    assert!(g.phase == Phase::Done && g.why.contains("No breaker"), "{}", g.why);
+}
+#[test] fn the_prompt_names_which_breaker() {
+    for (s, n, want) in [(5usize, "Bow breaker", "Open the bow breaker"), (5, "Main breaker", "Open the main breaker"), (3, "Breaker", "Open the breaker")] {
+        let mut g = fresh(s, 0);
+        let i = named(&g, n);
+        let t = g.ppos(i);
+        g.eye = vantage(&g, t, Hit::Part(i), 5).unwrap(); g.vel = ZERO; aim_at(&mut g, t); g.step();
+        assert_eq!(g.usable().map(|u| u.1).as_deref(), Some(want));
+    }
 }
 #[test] fn ships_unlock_upgrades_cost_and_failure_costs() {
     let mut g = Game::new();

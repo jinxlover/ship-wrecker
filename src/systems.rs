@@ -121,7 +121,7 @@ impl Game {
             // the breaker may be open, but the coil has not emptied yet
             self.slip("Cut a charged coil", 20);
             self.emit("zap", at, was.coil);
-            if (self.eye - at).len() < 7.0 && self.shocked <= 0.0 { self.shocked = 0.4; self.hit(8.0 + 18.0 * was.coil, "A charged coil shocked you and the suit failed. Open the breaker and wait for the coils to drain."); }
+            if (self.eye - at).len() < 7.0 && self.shocked <= 0.0 { self.shocked = 0.4; self.hit(8.0 + 18.0 * was.coil, if sealed { "The stern light shocked you and the suit failed. It has no breaker. Move its battery and coil whole." } else { "A charged coil shocked you and the suit failed. Open the breaker and wait for the coils to drain." }); }
             if sealed { self.say("That coil is live and has no breaker. Leave it joined to its battery and move them whole.", 2); }
             else { self.say(format!("That coil still held charge. Open {}, then wait for it to drain.", self.supply()), 2); }
         }
@@ -130,7 +130,7 @@ impl Game {
             self.emit("zap", at, 1.0);
             if (self.eye - at).len() < 7.0 {
                 // one shot can part several live seams, but it is one shock
-                if self.shocked <= 0.0 { self.shocked = 0.4; self.hit(26.0, "A live cable shocked you and the suit failed. Open the breaker before you cut power."); }
+                if self.shocked <= 0.0 { self.shocked = 0.4; self.hit(26.0, if sealed { "The stern light shocked you and the suit failed. It has no breaker. Move its battery and coil whole." } else if self.breakers()[1] > 1 { "A live cable shocked you and the suit failed. Open every breaker before you cut power." } else { "A live cable shocked you and the suit failed. Open the breaker before you cut power." }); }
                 if sealed { self.say("Shock! This light has no breaker. Leave its battery and coil joined and move them whole.", 2); }
                 else { self.say(format!("Shock! That run was still live. Open {} first.", self.supply()), 2); }
             } else { self.say("That run was live. The cut end is arcing.", 2); }
@@ -372,7 +372,7 @@ impl Game {
     fn electric(&mut self) {
         self.shocked = (self.shocked - DT).max(0.0);
         let t = self.time % 5.0;
-        let mut near = false;
+        let (mut near, mut tame) = (false, false);
         let (was, mut now) = (self.parts.iter().enumerate().map(|(i, p)| if p.alive && p.role == Role::Coil && !self.sealed[i] { p.content } else { 0.0 }).fold(0.0, f32::max), 0.0f32);
         for i in 0..self.parts.len() {
             if self.parts[i].alive && self.parts[i].role == Role::Coil {
@@ -386,20 +386,20 @@ impl Game {
             let p = self.ppos(i);
             if t > 2.4 && t < 2.4 + DT * 1.5 { self.emit("charge", p, 1.0); }
             if t > 3.6 && t < 3.6 + DT * 1.5 { self.emit("arc", p, 1.0); }
-            if t > 3.6 && (p - self.eye).len() < 3.0 + self.parts[i].radius * 0.6 { near = true; }
+            if t > 3.6 && (p - self.eye).len() < 3.0 + self.parts[i].radius * 0.6 { near = true; tame |= !self.sealed[i]; }
         }
         if was > 0.0 && now <= 0.0 { if self.breakers()[1] > 1 && self.live_wire() { self.say("Coils drained, but the cables are still live.", 1); } else { self.say("Coils drained. Safe to cut.", 3); } let p = self.eye; self.emit("done", p, 1.0); }
         self.arcs.retain(|a| self.parts[a.part].alive && self.live.get(a.part).copied().unwrap_or(false));
         for a in self.arcs.clone() {
             let p = self.world(a.part, a.at);
             if self.time % 0.7 < DT { self.emit("spark", p, 1.0); }
-            if (p - self.eye).len() < 1.5 { near = true; }
+            if (p - self.eye).len() < 1.5 { near = true; tame |= !self.sealed[a.part] && self.parts[a.part].role != Role::Source; }
         }
         if near {
             self.slip("Flew into an arc", 10);
             self.suit -= 20.0 * DT * self.armour();
             self.hurt = self.hurt.max(0.7);
-            self.why = "Arcing power destroyed your suit. Open the breaker first.";
+            self.why = if !tame { "Arcing power destroyed your suit. No breaker shuts that one off. Keep clear of it." } else if self.breakers()[1] > 1 { "Arcing power destroyed your suit. Open every breaker first." } else { "Arcing power destroyed your suit. Open the breaker first." };
             if self.time % 0.3 < DT { let p = self.eye; self.emit("zap", p, 0.6); }
         }
     }

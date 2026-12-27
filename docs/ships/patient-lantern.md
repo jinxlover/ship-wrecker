@@ -31,7 +31,7 @@ Searched 2026-12-27 with a general web search. This shows only what those search
 
 ## What the player reads
 - Kind: **Buoy tender**. Blurb: "Sets marker lamps in open space and brings dead ones home for repair."
-- Warning: "Two breakers feed the deck lamps: workshop and bow. The stern light has none. Rails, stays and hatch bar are under load."
+- Warning: "Two breakers: workshop and bow. The stern light has none. Rails, stays and the hatch bar are under load."
 - Work orders: deliver every lamp lens (9), deliver every flash coil (8, one of them live), lose nothing with 75% salvaged.
 - Stencils: BOTH ENDS LIVE, STAYS UNDER LOAD, KEEP LAMPS LIT, STERN LIGHT LIVE, NO BREAKER, and BOW BREAKER on the porch, readable from the start.
 - The word "lighthouse" is not used anywhere a player can see. Lamps are cargo. They have nothing to do with score or unlocking.
@@ -128,13 +128,14 @@ All changes to files the other ships use. Everything is generic or added at the 
 | `src/lib.rs` | a tail on `lw-ext` for ships after the fifth, written only when it holds something. `lw-save` keeps its 12 numbers. `breakers` in the page state |
 | `src/systems.rs` | `live_seam`, `breakers`, the message for a circuit fed from the other end, breaker names in the prompt when there is more than one, `springs` (which loaded part the next shot would free), a push for a part named `HATCH`, `sealed` (a circuit with no breaker on it, with its own messages), a message when a whole section comes away and its loaded steel goes slack, `lamp_coil`, sound events `spring` and `slack` |
 | `src/render.rs` | a lens glows with the coil under it (only the new `Lens` style) |
-| `web/src/models.js`, `web/src/parts.js` | seven models, one lining case, lines for the new part names, a sixth set of stencils. Bulkheads, doors and trusses now paint the label they were given, so KEEP CLEAR on Mudlark and Quiet Thunder and the ember signs on Winter Assembly show if they were set. Hazard bands on stays and rails |
+| `web/src/models.js`, `web/src/parts.js` | seven models, one lining case, lines for the new part names, a sixth set of stencils. Bulkheads, doors and trusses now paint the label they were given, and on every ship bulkhead signs now stand on a small raised plate, so a rib cannot cross the letters. Hazard bands on stays and rails |
 | `web/src/audio.js`, `fx.js`, `main.js`, `ui.js` | sounds for springing and slack steel, the nearest three coils only, a glow at every lit lens, the coil warning and danger music only within 14 m of a live coil. All but the glow reach the other ships |
 | `web/src/ui.js`, `web/src/main.js` | breaker count when there is more than one, a sixth accent colour, the menu picks the furthest open ship. **All ships:** a warning under the crosshair when the next shot takes the last seam of a loaded part |
 | `tests/`, `tools/`, `examples/` | loops over all ships, the scripted player frees a barred hatch and keeps out of live coils, a sixth camera view |
 
 ## Measured
 Eight scripted shifts after Review 5, all 100% salvaged: 572, 636, 638, 704, 715, 794, 808, 891 s. Par 1145 s. Scores 894 to 994 against the par before it (1070 s), four shifts with no mishap.
+Triangles a frame, average: Low 1.04, Medium 1.36, High 1.92, Ultra 1.91 M. Most in one test view at High: 2.23 M. Winter Assembly is heavier at every level. 235 parts.
 The deck lamps are dead after about half a minute. The stern light leaves part way through, somewhere between two and nine minutes in, with 41 to 98% salvaged when last measured (Review 4). Before Review 4 all power was gone at 33 s.
 The other five ships score the same as before: 1000, 993, 1000, 965, 956.
 The scripted Winter Assembly shift scores 956, so its gate of 700 can be reached.
@@ -226,3 +227,19 @@ Found while checking: with the light moved whole, one scripted shift of eight di
 thirteen times, because it had no idea of moving out of the way. It now gives way to a live coil adrift, as the display tells a person to do. The ship was not changed for this.
 
 Nobody has listened to the new sounds. They were put together from the code.
+
+### Review 6: damage elsewhere
+Measured by the reviewer: the other five ships give the same state step for step in scripted cutting runs, 1,500 random saves load and come back the same, nothing private in the diff.
+
+| Fault | Answer |
+|---|---|
+| Cut the plug on the stern light and the arc burned the player with no banner, then said "Open the breaker first" | Fixed: the banner shows for every arc, and both failure texts say when no breaker can help. Any ship with a battery cut from its breaker gains the same |
+| `docs/DESIGN.md` still described five ships | Fixed: rows in every table, the new power rules, the save tail |
+| README said six ships while the committed `dist/` has five | The README line is taken back. `dist/` is not touched on this branch. **For the owner:** rebuild it and change that line when merging |
+| The page tests could not see what this ship added | Fixed: `ship5` now checks that each new model is drawn and reads the hazard line and banner in four states |
+| Eight mutants survived the native tests | Fixed for seven: breaker prompts, signs, battery names, empty part lines, style order, worth, par. The lens glow has no test |
+| A save from before scoring with Winter Assembly at 100% did not open the new ship | Fixed: it opens, as the older ships do |
+| An older build drops the sixth ship's results | Written into `docs/DESIGN.md`. **Not changed:** a key of its own would be one more thing to keep |
+| "Shared lines touched" was wrong about signs | Fixed |
+| The seam test tried twelve times for every ship | Fixed: one strict search again. The twelve tries were hiding why it was hard: loose hull plates were left hanging in the way. The test now sends them off first, as a player does |
+| Heaviest ship for the rules with every part loose (8.2 ms a step, Winter 7.2) | Recorded in `docs/DESIGN.md`. **Not changed:** no shift gets there, parts leave as they are cut |
