@@ -147,7 +147,7 @@ impl Bot {
                 stuck += 1; if stuck > 6 { return false; }
                 continue;
             } }
-            let top = if way.len() == 1 || sdf_fixed(&self.g, self.g.eye) < 1.0 { (d.len() * 9.0).sqrt().min(3.2) } else { (d.len() * 9.0).sqrt().min(6.0) };
+            let top = if way.len() == 1 || sdf_fixed(&self.g, self.g.eye) < 1.0 { (d.len() * 9.0).sqrt().min(if d.len() > 7.0 && sdf_fixed(&self.g, self.g.eye) > 1.0 { 6.0 } else { 3.2 }) } else { (d.len() * 9.0).sqrt().min(6.0) };
             let top = if self.slow { top.min(0.75) } else { top };
             self.drive(d.norm() * top);
             let p = self.g.eye + d;
@@ -420,7 +420,8 @@ impl Bot {
     fn send(&mut self) -> bool {
         if self.g.tethers.len() >= self.g.tether_max() { return false; }
         let used = |g: &Game, b: usize| g.tethers.iter().any(|t| matches!(t.a, End::Part(k, _) if g.parts[k].body == b)) || g.intake.iter().any(|n| n.body == b) || (0..3).any(|k| (g.bodies[b].sent == Some(k) || g.belongs(b, k)) && g.bays[k].gap(g.bodies[b].pos) < 18.0 && g.bays[k].place(g.bodies[b].pos).0 > 3.0);
-        let mut list: Vec<(f32, usize)> = (0..self.g.parts.len()).filter(|&i| { let g = &self.g; g.parts[i].alive && !(g.parts[i].role == Role::Keeper && g.last_keeper(i).is_some()) && g.loose(i) && g.held(g.parts[i].body).is_none() && !(0..g.parts.len()).any(|q| g.wet(q) && g.parts[q].body == g.parts[i].body) && !used(g, g.parts[i].body) && !g.parts.iter().any(|q| q.alive && q.body == g.parts[i].body && q.bay != g.parts[i].bay) && !g.hot_load(g.parts[i].body) && !(g.parts[i].role == Role::Charge && self.adrift(i)) && !g.charge_ids().iter().any(|&c| g.fitted(c) && g.parts[c].body == g.parts[i].body) })
+        // what already flies fast is on its way to a bay: nobody chases that
+        let mut list: Vec<(f32, usize)> = (0..self.g.parts.len()).filter(|&i| { let g = &self.g; g.parts[i].alive && g.bodies[g.parts[i].body].vel.len() < 6.0 && !(g.parts[i].role == Role::Keeper && g.last_keeper(i).is_some()) && g.loose(i) && g.held(g.parts[i].body).is_none() && !(0..g.parts.len()).any(|q| g.wet(q) && g.parts[q].body == g.parts[i].body) && !used(g, g.parts[i].body) && !g.parts.iter().any(|q| q.alive && q.body == g.parts[i].body && q.bay != g.parts[i].bay) && !g.hot_load(g.parts[i].body) && !(g.parts[i].role == Role::Charge && self.adrift(i)) && !g.charge_ids().iter().any(|&c| g.fitted(c) && g.parts[c].body == g.parts[i].body) })
             .map(|i| (if matches!(self.g.parts[i].role, Role::Ember | Role::ColdTank | Role::Charge) || ship_wrecker::hot::heat(&self.g.parts[i]) > 0.0 { 0.0 } else { (self.g.ppos(i) - self.g.eye).len() }, i)).collect();
         list.sort_by(|a, b| a.0.total_cmp(&b.0));
         list.into_iter().take(4).any(|(d, i)| self.tie(d, i))
@@ -430,7 +431,7 @@ impl Bot {
         let c = self.g.world(i, self.g.parts[i].prims[0].pos);
         let bay = self.g.parts[i].bay as usize;
         let open = |g: &Game, e: V3| [ZERO, v(0.0, 2.5, 0.0), v(0.0, -2.5, 0.0), v(0.0, 0.0, 2.5)].into_iter().map(|o| g.bays[bay].pos + o).find(|p| g.cast(e, (*p - e).norm(), 80.0, true).hit == Hit::Bay(bay));
-        let here = d < 18.0 && (c - self.g.eye).len() < 18.0 && same(&self.g, &self.g.cast(self.g.eye, (c - self.g.eye).norm(), 22.0, false)) && open(&self.g, self.g.eye).is_some();
+        let here = d < 18.0 && (c - self.g.eye).len() < 18.0 && same(&self.g, &self.g.cast(self.g.eye, (c - self.g.eye).norm(), 22.0, false)) && (!self.g.mixed(self.g.parts[i].body, bay) || open(&self.g, self.g.eye).is_some());
         if !here {
             let e = self.stand(c, |g, a| same(g, a) && open(g, a.p - (a.p - c).norm() * 0.0).is_some() || same(g, a), 2.0, 13.0);
             let Some(e) = e else { return false };
@@ -441,6 +442,9 @@ impl Bot {
         if !same(&self.g, &self.g.cast(self.g.eye, self.g.fwd(), 23.0, false)) { return false; }
         self.tap(10);
         if self.g.pending.is_none() { return false; }
+        // a second press on the same piece sends it to its own bay; a mixed load needs the bay itself
+        let b = self.g.parts[i].body;
+        if same(&self.g, &self.g.cast(self.g.eye, self.g.fwd(), 23.0, false)) && !self.g.mixed(b, bay) { self.tap(10); return true; }
         // find somewhere the bay can be seen from
         let mut aim = open(&self.g, self.g.eye);
         for _ in 0..12 {
@@ -825,8 +829,8 @@ fn finish(s: usize) {
     if g.rad.dose > 0.0 { println!("  dose {:.0}%", g.rad.dose * 100.0); }
     let (sc, slips) = (g.score(), g.slips.iter().map(|x| (x.name, x.count)).collect::<Vec<_>>());
     println!("  score {sc:?} = {}, clock {:.0} s of a {:.0} s target, mishaps {slips:?}", sc.iter().sum::<u32>(), g.clock, SHIPS[s].par);
-    // par is double the fastest of eight, so it can never be more than double this one. The first five pars were timed with a slower scripted player and stand as they are
-    assert!(s < 5 || SHIPS[s].par <= g.clock * 2.0 + 5.0, "the par of {} s is a gift: this shift took {:.0} s", SHIPS[s].par, g.clock);
+    // par is double the fastest of eight, so it can never be more than double this one. Winter Assembly's par is still from a slower scripted player
+    assert!(s == 4 || SHIPS[s].par <= g.clock * 2.0 + 5.0, "the par of {} s is a gift: this shift took {:.0} s", SHIPS[s].par, g.clock);
     assert!(g.pct() >= 95, "{} reached {}%", SHIPS[s].name, g.pct());
     assert!(sc[0] >= 475 && sc[1] >= 200 && g.save.ext.score[s] as u32 >= opens(s).unwrap_or(0), "a good, quick shift scores well: {sc:?}");
 }

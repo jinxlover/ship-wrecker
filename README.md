@@ -25,7 +25,7 @@ You need a mouse, a keyboard and a current version of Chrome, Edge or Firefox.
 | R or middle click | Turn the blade |
 | Right click | Hold to grab |
 | Mouse wheel | Move a held piece nearer or further |
-| F | Tether a piece, then a bay |
+| F | Tether a piece. F again on it sends it to its own bay, or aim at any bay or piece |
 | G | Release tethers |
 | E | Use doors, valves, breakers and pumps |
 | Q | Shove |

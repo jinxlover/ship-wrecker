@@ -97,6 +97,8 @@ function skin(g, p, ctx) {
   g.fine(() => { const w = r.pick(stencils(ctx.which)), k = ctx.st.text(w, 36), ox = r.r(-ow, ow) * .5, oz = r.r(-.7, .7) * oh[2], x = ox - p.tex[0], z = oz - p.tex[2]; if (k && room(x, z, .05, .3) && clear(x, z, .05, .3)) g.mark(k, [x, h[1], z], NZ, Y, .075, ctx.light(p.tint)) });
 }
 function glass(g, p, ctx) {
+  // a bent sheet is several flat panes in one piece
+  if (p.prims.length > 1 && p.prims.every(a => a[0] < 2)) { for (const a of p.prims) { const q = P(a); g.with(q.pos, q.rot, () => glass(g, { ...p, prims: [a] }, ctx)) } return }
   const q = P(p.prims[0]), h = q.h, e = q.form === 1 ? q.e : [-h[0], h[0], -h[0], h[0]], w = .055, z0 = -h[2], z1 = h[2]; if (q.form > 1) return dome(g, p, ctx); g.set(M.PAINT, C.dark, .7);
   const c = [[e[0], z0], [e[1], z0], [e[3], z1], [e[2], z1]]; for (let i = 0; i < 4; i++) { const [a, b] = [c[i], c[(i + 1) % 4]], m = [(a[0] + b[0]) / 2, 0, (a[1] + b[1]) / 2], d = [b[0] - a[0], 0, b[1] - a[1]], n = unit([-m[0] / Math.max(.1, h[0]), 0, -m[2] / Math.max(.1, h[2])]), inn = Math.abs(d[0]) > Math.abs(d[2]) ? [0, 0, Math.sign(-m[2])] : [Math.sign(-m[0]), 0, 0]; g.with(vadd(m, vmul(inn, w / 2)), qlook(d), () => g.box([w / 2, h[1], len(d) / 2], .008)); boltRow(g, [a[0] + inn[0] * w / 2, h[1], a[1] + inn[2] * w / 2], [b[0] + inn[0] * w / 2, h[1], b[1] + inn[2] * w / 2], Y, Math.min(14, 2 + Math.round(len(d) / .3)), .01) }
   const gl = ctx.glass; gl.push(g.p, g.q); gl.set(M.GLASS, p.tint, .5); for (const y of [h[1] * .3, -h[1] * .3]) { const v = [[e[0] + w, y, z0 + w], [e[1] - w, y, z0 + w], [e[3] - w, y, z1 - w], [e[2] + w, y, z1 - w]]; y > 0 ? gl.quad(v[3], v[2], v[1], v[0], true) : gl.quad(v[0], v[1], v[2], v[3], true) } gl.pop();

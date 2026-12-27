@@ -107,12 +107,15 @@ pub fn build(mut b: Builder) -> Ship {
         }
         for (h, (z0, z1)) in [(cz - 2.67, cz - 0.09), (cz + 0.09, cz + 2.67)].into_iter().enumerate() {
             // the wall facing the spine is open, so there is a way in from the truss as well as from the ends
+            // two bent sheets a side, not four flat panes: the same glass for half the errands
             for k in 0..4 {
                 let p = [at(k, z0), at(k + 1, z0), at(k + 1, z1), at(k, z1)];
                 let mid = (p[0] + p[2]) * 0.5;
-                let i = b.panel(glazed("Glass pane").unwrap(), p, mid - v(cx, base + 1.0, mid.z), 0.08, 0.01);
+                let mut i = b.panel(glazed("Glass pane").unwrap(), p, mid - v(cx, base + 1.0, mid.z), 0.08, 0.01);
                 let q = b.parts[i].rot;
                 let (x, y) = (q.rot(X), q.rot(Y));
+                if k % 2 == 0 { continue; }
+                i = b.one();
                 for (e, z, g) in [(h, z0, 1.0f32), (h + 1, z1, -1.0)] {
                     b.seam(i, ribs[e], v(mid.x, mid.y, z + g * 0.07) - y * 0.04, x, y, Z, v(0.3, 0.13, 0.12), Kind::Weld, Line::None, false);
                 }

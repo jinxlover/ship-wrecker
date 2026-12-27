@@ -98,7 +98,7 @@ pub struct Game {
     pub grab: Option<(usize, V3, f32)>, pub tethers: Vec<Tether>, pub pending: Option<End>, pub intake: Vec<Intake>,
     pub total: f32, pub paid: f32, pub lost: f32, pub burned: f32, pub focus: Option<(usize, f32, f32)>,
     /// Stays that carry their arm alone, and the seconds they still hold.
-    pub strain: Vec<(usize, f32)>, pub fee: u32, pub old_open: u32, pub old_score: u16, pub clock: f32, pub slips: Vec<Slip>, pub towed: &'static str,
+    pub reeled: bool, pub strain: Vec<(usize, f32)>, pub fee: u32, pub old_open: u32, pub old_score: u16, pub clock: f32, pub slips: Vec<Slip>, pub towed: &'static str,
     pub ev: Vec<Ev>, pub msgs: Vec<(String, u8)>, pub rng: Rng, pub jobs: [u32; 3], pub tut: u8, pub has: [bool; 4], pub dirty: Vec<usize>, pub changed: u32, pub rad: Rad, frame: u32, scratch: Vec<V3>, pub mag: Magnets,
     pub melts: Vec<Melt>, /** The blade as last looked at, the second seam it would cut off a mirror, the parts that turn together, whether polish has been announced, and the warning on display. See `mirrors.rs`. */ pub rays: Vec<crate::mirrors::Ray>, pub echo: Option<(usize, f32, f32)>, pub hinges: Vec<crate::mirrors::Hinge>, pub glinted: bool, pub threat: (Option<String>, f32), pub shown: Option<crate::mirrors::Shown>, pub denied: f32, pub streams: Vec<Stream>, pub upright: bool,
     /// Metal wasted so far, by mishap; and whether this press of the trigger has already tapped something.
@@ -122,7 +122,7 @@ impl Game {
             eye: ZERO, vel: ZERO, view: QI, roll: 0.0, thrust: 0.0, pushing: ZERO, input: Input::default(), suit: 100.0, hurt: 0.0, shake: 0.0, why: "",
             aim: NOAIM, cuts: vec![], shot: Shot::default(), reload: 0.0, turned: false, marked: vec![], scan: false, tool: 0.0,
             grab: None, tethers: vec![], pending: None, intake: vec![],
-            total: 1.0, paid: 0.0, lost: 0.0, burned: 0.0, focus: None, strain: vec![], fee: 0, old_open: 0, old_score: 0, clock: 0.0, slips: vec![], towed: "", ev: vec![], msgs: vec![], rng: Rng(0x1234567), jobs: [0; 3], tut: 0, has: [false; 4], dirty: vec![], changed: 0, rad: Rad::default(), frame: 0, scratch: vec![], mag: Magnets::default(), rays: vec![], echo: None, hinges: vec![], glinted: false, threat: (None, 0.0), shown: None, denied: -9.0, melts: vec![], streams: vec![], upright: false, wasted: vec![], tapped: false, rotors: vec![], spin_said: [false; 2], machines: vec![], fling: None, steady: 0.0,
+            total: 1.0, paid: 0.0, lost: 0.0, burned: 0.0, reeled: false, focus: None, strain: vec![], fee: 0, old_open: 0, old_score: 0, clock: 0.0, slips: vec![], towed: "", ev: vec![], msgs: vec![], rng: Rng(0x1234567), jobs: [0; 3], tut: 0, has: [false; 4], dirty: vec![], changed: 0, rad: Rad::default(), frame: 0, scratch: vec![], mag: Magnets::default(), rays: vec![], echo: None, hinges: vec![], glinted: false, threat: (None, 0.0), shown: None, denied: -9.0, melts: vec![], streams: vec![], upright: false, wasted: vec![], tapped: false, rotors: vec![], spin_said: [false; 2], machines: vec![], fling: None, steady: 0.0,
         };
         g.load_ship(0);
         g
@@ -205,7 +205,7 @@ impl Game {
         let d = (v(0.0, 0.5, 0.0) - self.eye).norm();
         self.look(d.x.atan2(-d.z), -d.y.asin());
         self.core = 0.45; self.core_loose = false; self.quench = 0.0; self.coolant = 0.0; self.soak = 0.0;
-        self.paid = 0.0; self.lost = 0.0; self.burned = 0.0; self.focus = None; self.strain.clear(); self.fee = 0; self.clock = 0.0; self.slips.clear(); self.jobs = [0; 3]; self.towed = ""; self.why = "";
+        self.paid = 0.0; self.lost = 0.0; self.burned = 0.0; self.reeled = false; self.focus = None; self.strain.clear(); self.fee = 0; self.clock = 0.0; self.slips.clear(); self.jobs = [0; 3]; self.towed = ""; self.why = "";
         self.grab = None; self.tethers.clear(); self.pending = None; self.intake.clear(); self.cuts.clear(); self.marked.clear(); self.drip.clear(); self.dry.clear(); self.reload = 0.0; self.shot.age = 99.0; self.scan = false; self.tool = 0.0;
         self.aim = NOAIM; self.dirty.clear(); self.changed += 1;
         self.input = Input::default(); self.hurt = 0.0; self.shake = 0.0; self.suit = 100.0;
@@ -699,7 +699,12 @@ impl Game {
                 let body = |e: End| if let End::Part(i, _) = e { Some(self.parts[i].body) } else { None };
                 let same = body(a) == body(e);
                 self.pending = None;
-                if same { self.say("Both ends are on the same piece.", 0); return; }
+                // the same piece twice: send it to the bay that pays for it, if all of it belongs there
+                let e = if let (true, End::Part(i, _)) = (same, a) {
+                    let (b, k) = (self.parts[i].body, self.parts[i].bay as usize);
+                    if !self.bodies[b].fixed && self.mixed(b, k) { self.say("This piece holds parts for more than one bay. Cut them apart first, or aim at a bay to send it all there.", 1); self.beep("deny"); return; }
+                    End::Bay(k)
+                } else { e };
                 if let Some(m) = body(a).and_then(|b| self.held(b)).filter(|h| !h.seat).map(|h| h.magnet) { let n = self.magnet_name(m); self.say(format!("The {n} has it. It leaves when the field closes."), 0); }
                 if let (End::Part(i, _), End::Bay(_)) = (a, e) { if let Some(m) = self.last_keeper(i) { let n = self.magnet_name(m); self.say(format!("No keeper to spare. The {n} still needs one."), 2); self.beep("deny"); } }
                 self.tethers.push(Tether::new(a, e));
@@ -746,6 +751,7 @@ impl Game {
         self.player();
         self.tools();
         self.bays_step();
+        self.last_few();
         self.physics();
         self.rails();
         self.systems();
@@ -926,7 +932,7 @@ impl Game {
             if self.tut == 6 { self.tut = 7; }
         }
         let l = self.burned - was;
-        if l >= 0.5 { self.say(format!("Burned away {} marks of metal", l.round()), 1); }
+        if l >= 0.5 { let n = l.round(); self.say(format!("Burned away {n} mark{} of metal", if n == 1.0 { "" } else { "s" }), 1); }
         self.cook(cooked);
     }
     /// A shot into something holding fuel. The first is a warning; another before it cools sets it off.
@@ -1012,7 +1018,8 @@ impl Game {
                         continue;
                     }
                     tw.snag = if self.mag.pull.get(self.parts[i].body).is_some_and(|&a| a > 1.5) { 0.0 } else if close < 0.7 { tw.snag + DT } else { (tw.snag - DT * 2.0).max(0.0) };
-                    if tw.snag > 1.3 {
+                    // a heavy load takes a while to get going, and that is no snag
+                    if tw.snag > 1.3 + 1.2 * bd.mass / tug {
                         tw.snag = 0.0; tw.tries += 1; tw.detour = 2.5 + 0.45 * tw.tries.min(8) as f32;
                         if tw.tries == 5 { stuck = true; }
                     }

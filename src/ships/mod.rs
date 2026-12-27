@@ -172,7 +172,7 @@ pub const ORDER: [usize; SHIPS.len()] = [0, LINNET, 1, 2, BURDOCK, 3, ALMANAC, S
 pub fn place(ship: usize) -> usize { ORDER.iter().position(|&s| s == ship).unwrap_or(0) }
 
 /// Par for each ship, in seconds: double the fastest shift of the scripted player in `tests/play.rs`. Change these to retune the speed score.
-pub const PAR: &[f32] = &[410.0, 740.0, 1035.0, 1255.0, 2915.0, 330.0, 640.0, 2245.0, 1610.0, 1870.0, 1860.0, 2290.0, 3200.0, 1795.0, 1580.0];
+pub const PAR: &[f32] = &[275.0, 560.0, 650.0, 740.0, 2915.0, 190.0, 430.0, 1405.0, 1000.0, 1260.0, 1495.0, 2290.0, 3200.0, 1795.0, 1580.0];
 pub struct ShipInfo { pub name: &'static str, pub kind: &'static str, pub blurb: &'static str, pub warn: &'static str, pub worth: f32, pub tough: f32, /** Target time for a full speed score, in seconds. */ pub par: f32 }
 pub const SHIPS: &[ShipInfo] = &[
     ShipInfo { name: "Mudlark", kind: "Harbour tug", blurb: "Pushes dead hulls into dock and lifts the heavy parts off them.", warn: "The crane legs are under load. Stand to one side when you free them.", worth: 1400.0, tough: 1.0, par: PAR[0] },
@@ -352,6 +352,16 @@ impl Builder {
         for k in &mut e { *k -= c0; }
         let hx = e.iter().fold(0.0f32, |a, b| a.max(b.abs()));
         self.part(s.name, s.style, s.bay, s.mat, s.tint, vec![Prim::new(Form::Plate(e), v(hx, th * 0.5, hz))], mid + x * c0 - y * (th * 0.5), Q::axes(x, y, z))
+    }
+    /// Make the last two pieces one piece without a seam, such as two flat panes that become one bent sheet. Its middle is the first piece's.
+    pub fn one(&mut self) -> usize {
+        let b = self.parts.pop().unwrap();
+        let a = self.parts.pop().unwrap();
+        let mid = (a.pos + b.pos) * 0.5;
+        let prims = [&a, &b].iter().flat_map(|p| p.prims.iter().map(|q| Prim { pos: a.rot.conj().rot(p.pos + p.rot.rot(q.pos) - mid), rot: a.rot.conj().mul(p.rot).mul(q.rot), ..q.clone() })).collect();
+        let i = self.part(a.name, a.style, a.bay, a.mat, a.tint, prims, mid, a.rot);
+        self.parts[i].value = a.value + b.value;
+        i
     }
     /// A ring frame that skins are welded to.
     pub fn ring(&mut self, st: Station, o: &Outline, inset: f32, tint: V3) -> usize {

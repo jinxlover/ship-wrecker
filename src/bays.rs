@@ -91,6 +91,8 @@ pub fn places(rear: f32, wide: f32, start: V3, ship: f32, piece: f32) -> [BayBox
 impl Game {
     /// Would this bay pay for every part of the piece?
     pub fn belongs(&self, b: usize, k: usize) -> bool { !(0..self.parts.len()).any(|i| { let p = &self.parts[i]; p.alive && p.body == b && (p.bay as usize != k || self.wet(i)) }) }
+    /// Does the piece hold a part that some other bay pays for?
+    pub fn mixed(&self, b: usize, k: usize) -> bool { self.parts.iter().any(|p| p.alive && p.body == b && p.bay as usize != k) }
     /// The bay a freed piece has been thrown at or carried to, if any. A throw counts when the player was looking at the bay and meant it:
     /// a slow shove to clear a lump out of the way does not send it anywhere.
     fn aimed(&self, b: usize) -> Option<usize> {
@@ -152,6 +154,22 @@ impl Game {
                 let bd = &mut self.bodies[b];
                 bd.vel += dir * ((3.0 * (1.0 - gap / (13.0 * size)) + 0.9 * (-bd.vel.dot(dir)).max(0.0)) * w * DT);
             }
+        }
+    }
+    /// The end of a ship: once nothing is fixed to the yard any more and only a few pieces are left adrift, the bays reel them in by themselves.
+    /// Chasing the last scraps through empty space is no work worth having. A load for two bays still waits to be cut apart.
+    pub fn last_few(&mut self) {
+        let left: Vec<usize> = (0..self.parts.len()).filter(|&i| self.parts[i].alive).collect();
+        if left.len() > self.parts.len() / 12 || left.iter().any(|&i| self.bodies[self.parts[i].body].fixed || self.held(self.parts[i].body).is_some()) { return; }
+        for i in left {
+            let (b, k) = (self.parts[i].body, self.parts[i].bay as usize);
+            // it comes to rest instead of tumbling off, so the last cut can be aimed
+            if self.mixed(b, k) { let bd = &mut self.bodies[b]; bd.vel *= 1.0 - 0.8 * DT; bd.w *= 1.0 - DT; continue; }
+            if self.wet(i) || self.parts[i].role == crate::ships::Role::Charge || self.bodies[b].sent == Some(k) && self.bodies[b].vel.len() > 3.0 || self.grab.is_some_and(|g| self.parts[g.0].body == b) || self.intake.iter().any(|n| n.body == b) || self.tethers.iter().any(|t| matches!(t.a, End::Part(q, _) if self.parts[q].body == b)) { continue; }
+            let at = self.bodies[b].pos;
+            self.tethers.push(Tether::new(End::Part(i, self.local(i, at)), End::Bay(k)));
+            self.bodies[b].sent = Some(k);
+            if !self.reeled { self.reeled = true; self.emit("tether", at, 1.0); self.say("The bays reel in the last loose pieces.", 3); }
         }
     }
     /// The longest way through a piece, or nothing if it is about as long as it is wide.

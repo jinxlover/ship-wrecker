@@ -232,3 +232,15 @@ fn grown(size: f32, lv: u8) -> Game { let mut g = fresh(0, lv); dead(&mut g); le
         }
     }
 }
+/// When a ship is down to its last loose pieces the bays reel them in. While anything is still joined to the yard, or much is left, they wait.
+#[test] fn the_bays_reel_in_the_last_few_pieces() {
+    let mut g = fresh(0, 0);
+    g.eye = v(0.0, 60.0, 0.0);
+    while let Some(k) = (0..g.joints.len()).find(|&k| g.joints[k].alive) { g.cut_joint(k); }
+    let many = g.parts.len() / 12;
+    for _ in 0..10 { g.eye = v(0.0, 60.0, 0.0); g.step(); }
+    assert!(g.tethers.is_empty(), "a whole ship in pieces is still the player's to send");
+    for i in 0..g.parts.len() - many { g.parts[i].alive = false; }
+    assert!(wait(&mut g, 60.0, |g| g.phase == Phase::Done), "{} pieces never came in", g.parts.iter().filter(|p| p.alive).count());
+    assert!(g.lost < 0.5 && g.slips.is_empty());
+}
