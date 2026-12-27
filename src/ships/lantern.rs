@@ -177,7 +177,7 @@ pub fn build(mut b: Builder) -> Ship {
     let ph = |z: f32, up: f32| { let (a, c, k) = if z < -15.0 { (&sh[0], &sh[1], (z + 17.4) / 2.4) } else { (&sh[1], &sh[2], (z + 15.0) / 1.9) }; v(mix(a.1, c.1, k) + 0.06, mix(a.3 + up * 0.7 * a.2, c.3 + up * 0.7 * c.2, k) + up * 0.16, z) };
     let (px, pt, pb, pf, pa) = (4.6f32, 1.62f32, -0.86f32, -16.6f32, -13.12f32);
     let porch = |b: &mut Builder, label, tint, q: [V3; 4], out: V3| { let i = b.panel(skin("Porch plate", tint).unwrap(), q, out, 0.1, 0.03); b.label(i, label); i };
-    let side = porch(&mut b, "BOW BREAKER", green, [v(px, pt, pf - 0.12), v(px, pb, pf - 0.12), v(px, pb, pa), v(px, pt, pa)], X);
+    let side = porch(&mut b, "BOW BREAKER", lead, [v(px, pt, pf - 0.12), v(px, pb, pf - 0.12), v(px, pb, pa), v(px, pt, pa)], X);
     let top = porch(&mut b, "", lead, [ph(-17.15, 1.0), v(px - 0.1, pt, pf), v(px - 0.1, pt, pa), ph(pa, 1.0)], Y);
     let foot = porch(&mut b, "", ink, [v(px - 0.1, pb, pf), ph(-17.15, -1.0), ph(pa, -1.0), v(px - 0.1, pb, pa)], -Y);
     let end = porch(&mut b, "", lead, [ph(-17.32, 1.0) + v(-0.16, 0.42, 0.0), ph(-17.32, -1.0) - v(0.16, 0.42, 0.0), v(px + 0.05, pb - 0.12, pf - 0.18), v(px + 0.05, pt + 0.12, pf - 0.18)], -Z);
@@ -355,6 +355,9 @@ pub fn build(mut b: Builder) -> Ship {
     b.join(sf, sk[3][7].unwrap(), v(0.8, ry3 + 0.1, 13.45));
     let sl = lens(&mut b, v(0.0, ry3 + 1.66, 13.45));
     b.join(sl, sf, v(0.8, ry3 + 1.2, 13.45));
+    // a sprung contact hangs from the roof and only rests on the coil, so there is no cable to cut between them
+    let ct = b.rod("Contact tube", Style::Mast, Bay::Workshop, Mat::Copper, brass, v(0.0, yd + 2.04, 13.45), v(0.0, ry3 - 0.17, 13.45), 0.1, 0.1);
+    b.join(ct, sk[3][7].unwrap(), v(0.4, ry3 - 0.25, 13.45));
     let e = b.rod("Tender engine", Style::Engine, Bay::Workshop, Mat::Steel, steel, v(0.0, 0.15, 14.69), v(0.0, 0.15, 17.5), 0.95, 0.95);
     for a in 0..3 { let t = (a as f32 + 0.5) * TAU / 3.0; b.join(e, w4, v(t.sin() * 1.4, 0.15 + t.cos() * 1.4, 14.8)); }
     let n = b.bell("Engine bell", v(0.0, 0.15, 17.52), v(0.0, 0.15, 19.4), 0.5, 1.1);
@@ -427,6 +430,12 @@ pub fn build(mut b: Builder) -> Ship {
     b.join_as(bs, sk[3][6].unwrap(), v(-1.0, 2.7, 12.5), Kind::Latch, Line::None);
     let win = b.rod("Winch", Style::Winch, Bay::Workshop, Mat::Paint, brass, v(-xr - 0.45, 1.2, 1.34), v(-xr + 0.45, 1.2, 1.34), 0.32, 0.32);
     b.join(win, post, v(-xr + 0.5, 1.7, 0.9));
+    // from the drum up over a sheave on the post head, and out to the sheave at the boom tip
+    let ln = b.run("Hoist line", Role::Plain, &[v(-xr - 0.3, 1.5, 1.34), v(-xr - 0.3, 9.96, 0.98), v(-xr - 0.2, 10.12, 0.72), v(-0.3, 8.06, -10.0)], 0.03, steel);
+    b.parts[ln].style = Style::Mast;
+    b.parts[ln].mat = Mat::Steel;
+    b.join(ln, win, v(-xr - 0.3, 1.6, 1.4));
+    b.join(ln, boom, v(-0.35, 8.1, -9.9));
     let hw2 = b.rod("Hoist wire", Style::Mast, Bay::Workshop, Mat::Steel, steel, tip + v(0.0, -0.18, 0.25), v(0.0, 5.4, -10.15), 0.04, 0.04);
     b.join(hw2, boom, v(0.4, 7.7, -10.1));
     let hook = b.bx("Crane hook", Style::Pylon, Bay::Workshop, Mat::Paint, brass, v(0.0, 5.2, -10.15), v(0.18, 0.22, 0.14));

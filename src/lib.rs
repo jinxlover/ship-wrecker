@@ -169,6 +169,7 @@ fn state(g: &mut Game, s: &mut String) {
     list(s, "sparks", g.arcs.iter().map(|a| g.world(a.part, a.at)));
     if play {
         list(s, "coils", g.parts.iter().enumerate().filter(|(i, p)| p.alive && p.role == ships::Role::Coil && g.powered(*i)).map(|(i, _)| g.ppos(i)));
+        list(s, "lit", g.parts.iter().enumerate().filter(|(i, p)| p.alive && p.style == ships::Style::Lens && g.lamp_coil(*i).is_some_and(|k| g.powered(k))).map(|(i, _)| g.ppos(i)));
         if let Some(i) = (0..g.parts.len()).find(|&i| g.parts[i].alive && g.parts[i].role == ships::Role::Ember) { vec3(s, "ember", g.ppos(i)); }
         s.push_str(",\"leaks\":[");
         let mut n = 0;

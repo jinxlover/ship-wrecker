@@ -27,8 +27,10 @@ impl Bot {
         x.abs() < 0.01 && y.abs() < 0.01
     }
     /// Press the movement keys that bring the velocity towards what is wanted.
-    fn drive(&mut self, want: V3) {
+    fn drive(&mut self, mut want: V3) {
         let g = &mut self.g;
+        // a live coil adrift comes to you: give way to it
+        if let Some(i) = (0..g.parts.len()).find(|&i| g.parts[i].alive && g.parts[i].role == Role::Coil && g.loose(i) && g.powered(i) && (g.ppos(i) - g.eye).len() < 3.6) { want = want * 0.3 + (g.eye - g.ppos(i)).norm() * 3.0; }
         let e = want - g.vel;
         let k = 0.35;
         let (f, r, u) = (e.dot(g.fwd()), e.dot(g.right()), e.dot(g.up()));
@@ -214,7 +216,7 @@ impl Bot {
             let open = |g: &Game, e: V3| [ZERO, v(0.0, 2.5, 0.0), v(0.0, -2.5, 0.0), v(0.0, 0.0, 2.5)].into_iter().map(|o| g.bays[bay].pos + o).find(|p| g.cast(e, (*p - e).norm(), 80.0, true).hit == Hit::Bay(bay));
             let here = d < 18.0 && (c - self.g.eye).len() < 18.0 && same(&self.g, &self.g.cast(self.g.eye, (c - self.g.eye).norm(), 22.0, false)) && open(&self.g, self.g.eye).is_some();
             if !here {
-                let e = self.stand(c, |g, a| same(g, a) && open(g, a.p - (a.p - c).norm() * 0.0).is_some() || same(g, a), 2.0, 13.0);
+                let e = self.stand(c, |g, a| same(g, a) && open(g, a.p - (a.p - c).norm() * 0.0).is_some() || same(g, a), if self.flash(c) { 5.0 } else { 2.0 }, 13.0);
                 let Some(e) = e else { continue };
                 if !self.go(e) { continue; }
             }

@@ -35,8 +35,12 @@ export const EVENTS = {
   ignite: () => ['ignite', { size: 2.5, duck: .3, touch: .2 }],
   spark: () => ['spark', { size: 1.2 }],
   zap: (e) => ['zap', { touch: 1, gain: .5 + .5 * e.m, duck: .3 }],
-  charge: () => ['charge', { size: 2.5, touch: .25 }],
-  arc: () => ['arc', { size: 3, duck: .3, touch: .25 }],
+  // every coil goes at once: the nearest three are heard, a few hundredths apart
+  charge: (e, S) => { const n = S.coilRank(e.pos); return n > 2 ? [] : ['charge', { size: 2.5, touch: .25, gain: [1, .6, .4][n], at: .05 * n }]; },
+  arc: (e, S) => { const n = S.coilRank(e.pos); return n > 2 ? [] : ['arc', { size: 3, duck: n ? 0 : .3, touch: .25, gain: [1, .6, .4][n], at: .04 * n }]; },
+  // steel let go under load: the snap, the long ring, and the groan of what it was bolted to
+  spring: () => [['slice_h', { rate: 1.35, gain: 1.1, size: 2.5, touch: .4, duck: .35 }], ['hit_steel_h', { rate: .72, gain: 1.1, size: 3, touch: .3, at: .03 }], ['creak', { rate: 1.5, gain: .8, touch: .3, at: .12 }]],
+  slack: () => ['groan', { rate: .85, gain: 1, size: 3, touch: .5 }],
   surge: () => ['surge', { size: 3, touch: .7, duck: .45 }],
   valve: () => ['valve', { touch: .8 }],
   breaker: () => ['breaker', { touch: .8 }],
@@ -280,6 +284,7 @@ export class Sound {
   /** A held trigger settles down over its first few shots, so a long run does not wear on the ear. */
   rapid() { const t = this.ctx.currentTime; this.run = t - (this.shotAt ?? -9) < .42 ? Math.min(4, this.run + 1) : 0; this.shotAt = t; return 1 - .08 * this.run; }
   /** How many seams have already parted in this same blow. */
+  coilRank(p) { const q = this.nearest(this.s && this.s.coils, 3), d = dist(p, this.eye), i = q.findIndex(x => d < x.d + .3); return q.length ? i < 0 ? 9 : i : 0; }
   nth() { const t = this.ctx.currentTime, b = this.blow; if (b && t - b.t < .09) return ++b.n; this.blow = { t, n: 0 }; return 0; }
   ui(name) { const b = UI[name]; if (b) this.play(b, { ui: 1 }); }
 

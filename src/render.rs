@@ -57,14 +57,13 @@ impl Frame {
             let lit = match p.role {
                 Role::AirValve => (p.rooms[0] != NOROOM && g.rooms[p.rooms[0] as usize].p > 0.0) as i32 as f32,
                 Role::FuelValve | Role::Breaker | Role::Feed => p.on as i32 as f32,
-                Role::Coil => if g.powered(i) { if arcing { 3.0 } else { 0.4 + 0.6 * ((g.time % 5.0 - 2.4) / 1.2).clamp(0.0, 1.0) } } else { 0.35 * p.content },
+                Role::Coil => if g.powered(i) { if arcing { 3.0 } else { 0.4 + 0.6 * ((g.time % 5.0 - 2.4) / 1.2).clamp(0.0, 1.0) } } else { p.content * if p.style == Style::FlashCoil { 0.1 } else { 0.35 } },
                 Role::Wire | Role::Source => g.powered(i) as i32 as f32,
                 Role::Ember => 0.25 + g.core * 1.6,
                 Role::Coolant => (g.coolant > 0.0) as i32 as f32,
                 Role::Purge => (g.purge > 0.0) as i32 as f32,
                 // a lamp burns with the coil under it
-                _ if p.style == Style::Lens => g.parts.iter().enumerate().find(|(_, c)| c.role == Role::Coil && c.alive && c.body == p.body && (c.pos.x - p.pos.x).abs() + (c.pos.z - p.pos.z).abs() < 0.3)
-                    .map_or(0.0, |(k, c)| if g.powered(k) { if arcing { 3.0 } else { 0.4 + 0.6 * ((g.time % 5.0 - 2.4) / 1.2).clamp(0.0, 1.0) } } else { 0.35 * c.content }),
+                _ if p.style == Style::Lens => g.lamp_coil(i).map_or(0.0, |k| if g.powered(k) { if arcing { 4.0 } else { 0.3 + 0.7 * ((g.time % 5.0 - 2.4) / 1.2).clamp(0.0, 1.0) } } else { 0.1 * g.parts[k].content }),
                 _ => 0.0,
             };
             let e = match p.prims[0].form { Form::Plate(e) if p.prims.len() == 1 => e, _ => [-p.half.x, p.half.x, -p.half.x, p.half.x] };

@@ -31,7 +31,7 @@ Searched 2026-12-27 with a general web search. This shows only what those search
 
 ## What the player reads
 - Kind: **Buoy tender**. Blurb: "Sets marker lamps in open space and brings dead ones home for repair."
-- Warning: "Two breakers feed the deck lamps, one in the workshop and one in the bow house. Open both and let the coils drain. The stern light has no breaker: move its battery and coil in one piece. Rails, stays and the bar on the bow hatch are under load."
+- Warning: "Two breakers feed the deck lamps: workshop and bow. The stern light has none. Rails, stays and hatch bar are under load."
 - Work orders: deliver every lamp lens (9), deliver every flash coil (8, one of them live), lose nothing with 75% salvaged.
 - Stencils: BOTH ENDS LIVE, STAYS UNDER LOAD, KEEP LAMPS LIT, STERN LIGHT LIVE, NO BREAKER, and BOW BREAKER on the porch, readable from the start.
 - The word "lighthouse" is not used anywhere a player can see. Lamps are cargo. They have nothing to do with score or unlocking.
@@ -76,6 +76,8 @@ The lamps, coils, weights and rails get their own models. Quiet Thunder's coil, 
 main battery - MAIN BREAKER - run -+- starboard rail 1 = 2 = 3 -+- run - BOW BREAKER - bow battery
    (workshop)        |             +- port rail 1 = 2 = 3 ------+             (bow house)
                  bench coil           each lamp plugs into the rail beside it
+
+stern battery - stern light coil, no breaker (engine room, its lens on the roof above)
 ```
 Why it is built like this:
 - A flash coil is superconducting. Let it go flat and it warms up and has to be rebuilt, so lamps are kept charged in the rack and leave lit.
@@ -124,15 +126,16 @@ All changes to files the other ships use. Everything is generic or added at the 
 | `src/ships/mod.rs` | `mod lantern`, seven styles at the end of `Style`, a sixth entry in `PAR`, `SHIPS` and `JOBS`, three names at the end of `LOADED`, one arm in `build` |
 | `src/sim.rs` | lists sized by `SHIPS.len()`, a fifth entry in `OPENS` (Winter Assembly, 700) |
 | `src/lib.rs` | a tail on `lw-ext` for ships after the fifth, written only when it holds something. `lw-save` keeps its 12 numbers. `breakers` in the page state |
-| `src/systems.rs` | `live_seam`, `breakers`, the message for a circuit fed from the other end, breaker names in the prompt when there is more than one, `springs` (which loaded part the next shot would free), a push for a part named `HATCH`, `sealed` (a circuit with no breaker on it, with its own messages), a message when a whole section comes away and its loaded steel goes slack |
+| `src/systems.rs` | `live_seam`, `breakers`, the message for a circuit fed from the other end, breaker names in the prompt when there is more than one, `springs` (which loaded part the next shot would free), a push for a part named `HATCH`, `sealed` (a circuit with no breaker on it, with its own messages), a message when a whole section comes away and its loaded steel goes slack, `lamp_coil`, sound events `spring` and `slack` |
 | `src/render.rs` | a lens glows with the coil under it (only the new `Lens` style) |
 | `web/src/models.js`, `web/src/parts.js` | seven models, one lining case, lines for the new part names, a sixth set of stencils. Bulkheads, doors and trusses now paint the label they were given, so KEEP CLEAR on Mudlark and Quiet Thunder and the ember signs on Winter Assembly show if they were set. Hazard bands on stays and rails |
+| `web/src/audio.js`, `fx.js`, `main.js`, `ui.js` | sounds for springing and slack steel, the nearest three coils only, a glow at every lit lens, the coil warning and danger music only within 14 m of a live coil. All but the glow reach the other ships |
 | `web/src/ui.js`, `web/src/main.js` | breaker count when there is more than one, a sixth accent colour, the menu picks the furthest open ship. **All ships:** a warning under the crosshair when the next shot takes the last seam of a loaded part |
 | `tests/`, `tools/`, `examples/` | loops over all ships, the scripted player frees a barred hatch and keeps out of live coils, a sixth camera view |
 
 ## Measured
-Eight scripted shifts after Review 4, all 100% salvaged: 536, 590, 598, 641, 720, 740, 755, 997 s. Par 1070 s. Scores 878 to 999, two shifts with no mishap.
-The deck lamps are dead after about half a minute. The stern light leaves between 238 and 538 s, with 41 to 98% salvaged (before Review 4 all power was gone at 33 s).
+Eight scripted shifts after Review 5, all 100% salvaged: 572, 636, 638, 704, 715, 794, 808, 891 s. Par 1145 s. Scores 894 to 994 against the par before it (1070 s), four shifts with no mishap.
+The deck lamps are dead after about half a minute. The stern light leaves part way through, somewhere between two and nine minutes in, with 41 to 98% salvaged when last measured (Review 4). Before Review 4 all power was gone at 33 s.
 The other five ships score the same as before: 1000, 993, 1000, 965, 956.
 The scripted Winter Assembly shift scores 956, so its gate of 700 can be reached.
 
@@ -202,3 +205,24 @@ Found while fixing: the scripted player flew straight down the row of live lamps
 | Par is tight and comes from one lucky seed | **Rejected:** double the fastest of eight is the owner's rule for all ships. A person's time is still unknown |
 
 Also fixed: the name on the starboard side read LANTERN PATIENT.
+
+### Review 5: pictures and sound
+| Fault | Answer |
+|---|---|
+| The danger banner and danger music pulsed every 5 s anywhere on the ship until the stern light had left | Fixed: both now need a live coil within 14 m. This is shared, so Quiet Thunder gets it too |
+| HOLDS CHARGE hung off the round cans | Fixed: a flat bolted plate, two lines, three round each can |
+| Lamps did not look lit in the flash | Fixed: each lit lens glows and throws warm light, against the blue of the coil |
+| Live, humming and dead coils looked alike | Fixed in part: a dead coil's strips are now nearly dark, and the lens glow rises with the hum. The other signs are the sound, the arcs and the display |
+| First view led by blank slabs | Fixed: ribs, brass rails, a bolted sign on the porch |
+| The crane could not lift | Fixed: a hoist line runs from the drum over the post head to the boom tip, with sheaves. The post has bands and a ladder |
+| Nothing joined the stern coil to its lens | Fixed: a contact tube hangs from the roof and rests on the coil by a spring. There is no cable, or the light could not be moved whole |
+| Springing steel had no sound of its own | Fixed for all ships: a snap with a ring, a groan when a section goes slack, a creak while aiming at the last seam. Made from sounds already in the game |
+| Eight coils fired their sound at one instant | Fixed: the nearest three, a few hundredths apart |
+| Rooms shared one green wall | Fixed: each side of a bulkhead has its own room's lining, wood in the cabin and round the wheelhouse |
+| Polishing wheel and holding thrusters did not look like their names | Fixed: two buffing wheels on a stand, a body with six nozzles |
+| Menu warning too long, a rail stencil on plates with no rail | Fixed: shorter warning, harmless stencils |
+
+Found while checking: with the light moved whole, one scripted shift of eight died. The live pack came loose, drifted up against the scripted player and shocked it
+thirteen times, because it had no idea of moving out of the way. It now gives way to a live coil adrift, as the display tells a person to do. The ship was not changed for this.
+
+Nobody has listened to the new sounds. They were put together from the code.

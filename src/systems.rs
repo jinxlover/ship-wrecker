@@ -187,14 +187,14 @@ impl Game {
     /// Parts that have just left the ship as body `b`.
     pub fn detached(&mut self, set: &[usize], b: usize) {
         // a member built in under tension lets go of it all at once
-        if set.len() > 4 && set.iter().any(|&i| self.parts[i].load) { self.say("That section came away. The loaded steel on it has gone slack.", 0); }
+        if set.len() > 4 && set.iter().any(|&i| self.parts[i].load) { self.say("That section came away. The loaded steel on it has gone slack.", 0); let p = self.ppos(set[0]); self.emit("slack", p, 1.0); }
         for &i in set {
             if !std::mem::take(&mut self.parts[i].load) || set.len() > 4 { continue; }
             let at = self.ppos(i);
             let out = v(at.x, at.y, 0.0).norm();
             let kick = (700.0 / self.bodies[b].mass).clamp(0.9, 3.0);
             self.bodies[b].vel += out * kick;
-            self.emit("clank", at, 60.0);
+            self.emit("spring", at, 60.0);
             let d = self.eye - at;
             if d.len() < 4.0 && d.norm().dot(out) > 0.6 {
                 self.slip("Stood in front of a loaded beam", 10);
@@ -361,6 +361,11 @@ impl Game {
     }
 
     // ---- power ----
+    /// The coil a marker lamp burns from: the one straight under it, while both hang on the same piece.
+    pub fn lamp_coil(&self, i: usize) -> Option<usize> {
+        let p = &self.parts[i];
+        self.parts.iter().position(|c| c.role == Role::Coil && c.alive && c.body == p.body && (c.pos.x - p.pos.x).abs() + (c.pos.z - p.pos.z).abs() < 0.3)
+    }
     pub fn arcing(&self) -> bool { self.time % 5.0 > 3.6 && self.parts.iter().enumerate().any(|(i, p)| p.alive && p.role == Role::Coil && self.powered(i)) }
     /// About to arc: the coils hum up for a second first.
     pub fn charging(&self) -> bool { let t = self.time % 5.0; t > 2.4 && t <= 3.6 && self.parts.iter().enumerate().any(|(i, p)| p.alive && p.role == Role::Coil && self.powered(i)) }
