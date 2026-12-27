@@ -163,7 +163,16 @@ const T = {
   'Burner valve 1|Burner valve 2|Burner valve 3|Burner valve 4|Burner valve 5': 'Shuts off one fuel pipe. The flame takes a few seconds to die',
 };
 const MAP = new Map(); for (const [k, v] of Object.entries(T)) for (const n of k.split('|')) MAP.set(n, v);
-export const about = n => MAP.get(n) || '';
+/** Parts that share a name with another ship's but do another job. */
+const ODD = { 6: {
+  'Furnace': 'Melts one metal, the one on its front. Steel shell on firebrick, held hot by the burner under it',
+  'Charge chute': 'Drops sorted scrap from the belt into the furnace. A gate in it was shut for the tow',
+  'Hoist rail': 'Carries the hoist along the alley, over the ingots',
+  'Hoist trolley': 'Small winch on the rail. The reject bin still hangs from it',
+  'Furnace lid': 'Steel on firebrick. A paddle in it keeps the metal against the wall',
+  'Furnace cradle': 'Holds the furnace clear of the floor beam. Room for a burner under it',
+  'Purge port': 'Blows out the burner pipes with nitrogen. Only needed if every flame is out' } };
+export const about = (n, ship) => ODD[ship]?.[n] || MAP.get(n) || '';
 /** Small stencils on the skins: first the ones every yard hand knows, then the ones for this ship. */
 const ALL = ['NO STEP', 'LIFT HERE', 'INSPECT', 'JACK POINT', 'EARTH POINT', 'KEEP DRY', 'TEST FOR GAS', 'AL-LI 8 MM', 'FRAME 14'];
 const SHIP = [['CRANE SWINGS', 'MAX PUSH 90 KN', 'STAYS UNDER LOAD'], ['CABIN PRESSURE', 'CONFINED SPACE', 'VENT BEFORE CUTTING'], ['NO HOT WORK', 'PURGE WITH NITROGEN', 'MIXED FUEL'], ['LOCK OUT FIRST', 'COILS HOLD CHARGE', 'RING UNDER LOAD'], ['CONFINED SPACE', 'CORE STAYS HOT', 'STRINGER UNDER LOAD', 'NO HOT WORK'], ['HOT METAL', 'STAND CLEAR OF TAP', 'ROD UNDER LOAD', 'NO WATER HERE'], ['HANDS OFF BELT', 'HOT METAL', 'STAND CLEAR OF TAP', 'FUEL UNDER FLOOR']];

@@ -6,7 +6,7 @@ Nobody has listened to any of it: everything below is a measurement, not a judge
 ## What exists
 - `tools/audio/dsp.py` synthesis kit: plate and shell modes, stick and slip, shaped noise, spectral tones, measuring.
 - `tools/audio/sfx.py` one-shots, `loops.py` loops, `music.py` score, `rooms.py` impulse responses, `build.py` renders and encodes.
-- `web/audio/` 355 Ogg Opus files (9.7 MB) and `manifest.json`: file, category, loop points, and the gain that brings each to its planned loudness.
+- `web/audio/` 362 Ogg Opus files (9.8 MB) and `manifest.json`: file, category, loop points, and the gain that brings each to its planned loudness.
 - `web/src/audio.js` the engine, class `Sound`. No dependencies.
 
 Struck metal is the bending modes of a real plate size and thickness, hit at a different point for each take; damping follows the material. Creaks and groans are stick-slip through those same modes. Loops and music are computed on a ring, so the end already leads into the start.
@@ -39,7 +39,7 @@ python3 tools/audio/sheet.py out.png cut_weld_1 groan_2   # spectrograms (also n
 ```
 
 ## Measured
-Taken before the Unrung Bell's 20 files (`pierce`, `spatter`, `sizzle`, `plug`, `set` and the `pour` loop) were added. `audio-check.py` passes with them.
+Taken before the Unrung Bell's 20 files (`pierce`, `spatter`, `sizzle`, `plug`, `set` and the `pour` loop) and the Crooked Kettle's 7 (`flameout`, `curtain`) were added. `audio-check.py` passes with them.
 ```
 Files: 335, 9.49 MB (limit 14)
 category    files  seconds  worst peak dBTP  worst DC

@@ -389,11 +389,11 @@ impl Game {
         let name = |r: u8| if r == NOROOM { "Open the outer door".to_string() } else { let r = &self.rooms[r as usize]; format!("Open the door to the {}, {:.0} kPa", r.name, r.p * KPA) };
         let t = match p.role {
             Role::AirValve if p.rooms[0] != NOROOM && self.rooms[p.rooms[0] as usize].p > 0.0 && !self.venting[p.rooms[0] as usize] => format!("Vent the {}", self.rooms[p.rooms[0] as usize].name),
-            Role::Door if !self.loose(i) => if p.on { "Close the door".into() } else {
+            Role::Door if !self.loose(i) => if p.on { if p.name == "Strip curtain" { "Let the curtain fall".into() } else { "Close the door".into() } } else {
                 // name the side the player is not on
                 let near = self.room_at(self.eye).map_or(NOROOM, |r| r as u8);
                 let far = if p.rooms[0] == near { p.rooms[1] } else { p.rooms[0] };
-                if p.rooms == [NOROOM; 2] { "Open the door".into() } else { name(far) }
+                if p.name == "Strip curtain" { "Push the curtain aside".into() } else if p.rooms == [NOROOM; 2] { "Open the door".into() } else { name(far) }
             },
             Role::FuelValve if self.burns() && !p.label.starts_with(|c: char| c.is_ascii_digit()) => format!("{} the {}", if p.on { "Close" } else { "Open" }, p.name.to_lowercase()),
             Role::FuelValve if !p.label.is_empty() => format!("{} fuel valve {}", if p.on { "Close" } else { "Open" }, p.label),
@@ -418,7 +418,7 @@ impl Game {
             Role::AirValve => { let r = self.parts[i].rooms[0] as usize; self.venting[r] = true; self.parts[i].on = true; self.emit("vent", at, 1.0); let n = self.rooms[r].name; self.say(format!("Venting the {n}."), 0); }
             Role::Door => {
                 self.parts[i].on = !on;
-                self.emit("door", at, 1.0);
+                self.emit(if self.parts[i].name == "Strip curtain" { "curtain" } else { "door" }, at, 1.0);
                 let r = self.parts[i].rooms;
                 let p = |r: u8| if r == NOROOM { 0.0 } else { self.rooms[r as usize].p };
                 if !on && (p(r[0]) - p(r[1])).abs() > 0.3 { self.emit("leak", at, (p(r[0]) - p(r[1])).abs()); self.say("Air rushes through the door.", 1); }

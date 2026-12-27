@@ -191,6 +191,7 @@ That is what was found, not a promise that nothing exists. No word is shared wit
 | `src/systems.rs` | Burner step, valve text, purge starts at the port that was pressed |
 | `docs/DESIGN.md`, `docs/PROGRESS.md`, `README.md` | One row or word for the seventh ship; "five pars" is now "All the pars" |
 | `web/src/kettle.js` (new), `models.js`, `parts.js`, `fx.js`, `audio.js`, `ui.js`, `main.js` | Models, part lines, stencils, flames, sound, two warnings, accent colour |
+| `tools/audio/sfx.py`, `web/audio/` | Two new sounds: a flame starving, and the rubber curtain. 7 files, every other file as it was |
 | `web/src/engine.js` | Room for 1800 parts and seams, up from 1200. This ship has the most seams and overran it |
 | `tests/`, `tools/`, `examples/` | One more ship; the scripted player can wait for a flame, and pours the cheapest line first |
 
@@ -200,10 +201,10 @@ That is what was found, not a promise that nothing exists. No word is shared wit
 ## Numbers
 | | |
 |---|---|
-| Scripted shifts, seeds 1, 2, 3, 5, 8, 13, 21, 99 | 988, **753**, 989, 884, 1047, 1010, 1060, 1094 s, after the lead's better scripted player was merged. 98 to 100% each. Scores 934 to 1000 |
-| Par | 1505 s, double the fastest |
+| Scripted shifts, seeds 1, 2, 3, 5, 8, 13, 21, 99 | 1029, **793**, 1108, 1045, 942, 1117, 1356, 853 s. 97 to 100% each. Scores 837 to 989. In seed 21 the script spent 150 s looking for a line of sight to the Vault, and falls short of its own speed mark |
+| Par | 1585 s, double the fastest |
 | Last fuel pipe made safe | 71 to 81% of the way through the shift |
-| "Lose nothing" order earned | 4 of 8. Two let a furnace freeze, two let a loose part hang in a pour |
+| "Lose nothing" order earned | 5 of 8. The others spill, or let a furnace freeze |
 | With 1.5 s of thought before each act: proper order, all flames out first, never pouring | 846, 620, 545 points |
 | Ingots saved by the first two | 12 of 12, and 6 to 9 of 12 |
 | Triangles a frame, High, 720p | 2.0 to 3.1 M by view. The 3 M figure in `docs/DESIGN.md` is a guide, so detail was kept |
@@ -278,7 +279,7 @@ Rejected: nothing. Not fixed: a player with no thinking time at all still saves 
 |---|---|
 | All danger was over 12 to 18% into the shift, then 15 minutes of clamps | Fixed. The satellite still holds fuel and the engine tank is full. Each has a valve, a pipe with no flame and its own purge port. In all eight shifts one of them is still live past 70% |
 | The engines had no fuel supply | Fixed by the same change |
-| "Lose nothing" was earned in 0 of 8 shifts, for a few drops on a passing bin | Fixed. Drops up to 15% of a tap are free. Now 4 of 8; the other four are real mistakes |
+| "Lose nothing" was earned in 0 of 8 shifts, for a few drops on a passing bin | Fixed. Drops up to 15% of a tap are free. 4 of 8 then, 5 of 8 with the later scripted player; the rest are real mistakes |
 | Metal was 15% of the ship's worth, not the quarter promised | Fixed. An ingot is worth nearly twice as much |
 | The belt motor jammed on its way to the Workshop, up to 327 s | Fixed. It goes to the Press |
 | 24 corner strips, 40 hopper clamps, doubled clamps on struts, brackets and gallery sides | Fixed. 31 parts folded into their neighbours, 7 added for the new fuel lines: 498 seams down to 423 |
@@ -287,4 +288,28 @@ Rejected: nothing. Not fixed: a player with no thinking time at all still saves 
 
 Found while fixing: longer hopper clamps left no room to split a hopper plate, and a cutting test failed for it. The clamps were made shorter.
 
-Rejected: "the reject bin is slow to the Press". It leaves once, early, and the player can work meanwhile. Rejected: 5 of 8 for "lose nothing". It takes a free fifth of a tap to get there, and that is no longer a few drops. Not fixed: a slow player can lose a furnace. That is the hazard.
+Rejected: "the reject bin is slow to the Press". It leaves once, early, and the player can work meanwhile. Not fixed: a slow player can lose a furnace. That is the hazard.
+
+### Review 5, pictures and sound
+The reviewer photographed the ship beside the others. Nobody listened to the sounds; they were read and measured.
+
+| Fault found | What was done |
+|---|---|
+| Burner valve numbers and SHUT were upside down from where the player stands | Fixed. Turned round, and each valve has an upright number tag behind its wheel |
+| Soot bars covered the furnace numbers | Fixed. Soot runs only down the corners, with uneven ends |
+| Ramp sides, gallery sides and thrust plate showed green primer | Fixed. They were built lying down. Now orange and white face out |
+| Four descriptions were about the Unrung Bell's parts | Fixed. This ship has its own lines, and a browser test looks for the wrong words |
+| VC 31 lay on its side on the cab nose and the hopper | Fixed. It runs level |
+| Clamps covered lettering | Fixed. Names on sides stand above the clamps |
+| Gauge board faced the wall, stools faced the wrong way | Fixed |
+| Picking room and burner room too dark, floor was steel, tool board was a locker, bins unreadable | Fixed. Brighter lamps, ribbed rubber, a board with tapping bars, tongs and plugs, and metal names on the bins' sides |
+| A feed arm ended in the satellite's torn hole, and the hole was a flat box | Fixed. The arm ends in a pad on the frame, and the hole has trays set back in it |
+| Ingot stacks were plain crates | Fixed. Crossed layers of ingots under straps |
+| Rubber curtains said "Open the door" and sounded like one | Fixed. Own words and own sound |
+| Yellow and black round the doors, which means loaded steel | Fixed. White here. Fuel pipes keep their yellow band, as on Tin Orchard |
+| Menu slab covered the engines; an odd worth | Fixed: camera moved over, worth 32,000 |
+| Repair patches in one plane | Fixed. Each stands 1 mm above the last |
+| Flame loops swapped burners when one went out | Fixed. Each is tied to its own burner |
+| A flame going out borrowed the vent sound | Fixed. Own sound: it thins, coughs, pops, and the cup ticks |
+
+Rejected: more than two flame loops at once. The text and the furnace list tell of the others, and every loop costs a voice.

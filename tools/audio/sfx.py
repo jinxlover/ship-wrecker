@@ -620,6 +620,29 @@ def set_(r, v):
     y += unit(resonate(pulse(n, .0018, .35) + pulse(n, .001, .47, .3), f, a, damp(f, 1.1, 900)))
     return sat(unit(y + .5 * unit(resonate(pulse(n, .008, .35), [66, 104], [1, .5], [.3, .2]))), 1.3)
 
+def flameout(r, v):
+    """A burner starves: the roar thins, coughs two or three times, then one soft pop and a hot cup ticking."""
+    n = N(1.9)
+    flick = env(n, (0, 1), (.35, .7), (.6, 0)) * (.35 + .65 * wander(n, r, 22))
+    y = unit(lp(noise(n, r), 520, 1) * flick) + .35 * unit(bp(noise(n, r), 700, 2600, 1) * flick * flick)
+    q = .6
+    for k in range(2 + v % 2):
+        q += r.uniform(.09, .17)
+        y += (.75 - .2 * k) * unit(resonate(pulse(n, .012, q), [92, 151, 240], [1, .7, .3], [.06, .05, .03]))
+        y += (.4 - .1 * k) * unit(bp(noise(n, r), 300, 1500, 1) * env(n, (0, 0), (q, 0), (q + .02, 1), (q + .12, 0)))
+    x = np.zeros(n)
+    for t in q + .2 + np.cumsum(r.exponential(.13, 5)): x += pulse(n, .0004, min(1.7, t), r.uniform(.2, .6))
+    return sat(unit(y + .3 * unit(resonate(x, np.sort(r.uniform(1400, 4600, 7)), 1, r.uniform(.03, .1, 7)))), 1.3)
+def curtain(r, v):
+    """Heavy rubber strips pushed aside: they drag, then slap back one after another."""
+    n = N(1.1)
+    y = .5 * unit(bp(noise(n, r), 260, 1900, 1) * env(n, (0, 0), (.07, 1), (.3, .25), (.5, 0)) * wander(n, r, 30, .3, 1))
+    for t in .16 + np.cumsum(r.uniform(.035, .11, 7)):
+        g = r.uniform(.3, 1)
+        y += g * unit(resonate(pulse(n, .004, t), [118, 205, 340], [1, .6, .3], [.035, .025, .02])) * .5
+        y += g * .35 * unit(bp(noise(n, r), 500, 3200, 1) * env(n, (0, 0), (t, 0), (t + .003, 1), (t + .035, 0)))
+    return sat(unit(y), 1.4)
+
 BANK = {}
 for mat, fn in dict(paint=hit_paint, steel=hit_steel, tank=hit_tank, glass=hit_glass, rubber=hit_rubber, wood=hit_wood).items():
     for lv, i in LV.items():
@@ -635,4 +658,5 @@ for a in [(bump_soft, 4, -23, 'suit'), (bump_hard, 4, -18, 'suit'), (hurt, 4, -1
           (alarm_fire, 2, -20, 'alarm'), (alarm_ember, 2, -19, 'alarm'), (refill, 4, -25, 'suit'), (breath_in, 5, -28, 'breath'), (breath_out, 5, -29.5, 'breath'),
           (gasp_in, 5, -24, 'breath'), (gasp_out, 5, -25, 'breath'), (heart, 4, -25, 'breath'), (click, 4, -27, 'ui'), (hover, 4, -36, 'ui'), (ui_open, 3, -27, 'ui'),
           (ui_close, 3, -27, 'ui'), (deny, 4, -22, 'ui'), (buy, 3, -21, 'ui'), (pay, 4, -21, 'ui'), (order, 3, -19, 'ui'), (done, 3, -24, 'ui'),
-          (pierce, 4, -16, 'hazard'), (spatter, 4, -23, 'hazard'), (sizzle, 3, -17, 'suit'), (plug, 4, -24, 'hazard'), (set_, 4, -24, 'hazard')]: _b(*a)
+          (pierce, 4, -16, 'hazard'), (spatter, 4, -23, 'hazard'), (sizzle, 3, -17, 'suit'), (plug, 4, -24, 'hazard'), (set_, 4, -24, 'hazard'),
+          (flameout, 4, -21, 'hazard'), (curtain, 3, -24, 'machine')]: _b(*a)

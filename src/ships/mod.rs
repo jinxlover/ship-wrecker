@@ -107,7 +107,7 @@ impl Room {
 pub struct Lamp { pub pos: V3, pub dir: V3, pub col: V3, pub part: usize, pub at: V3, pub lo: V3, pub hi: V3 }
 
 /// Par for each ship, in seconds: double the fastest shift of the scripted player in `tests/play.rs`. Change these to retune the speed score.
-pub const PAR: [f32; 7] = [255.0, 605.0, 735.0, 850.0, 2350.0, 1330.0, 1505.0];
+pub const PAR: [f32; 7] = [255.0, 605.0, 735.0, 850.0, 2350.0, 1330.0, 1585.0];
 pub struct ShipInfo { pub name: &'static str, pub kind: &'static str, pub blurb: &'static str, pub warn: &'static str, pub worth: f32, pub tough: f32, /** Target time for a full speed score, in seconds. */ pub par: f32 }
 pub const SHIPS: [ShipInfo; 7] = [
     ShipInfo { name: "Mudlark", kind: "Harbour tug", blurb: "Pushes dead hulls into dock and lifts the heavy parts off them.", warn: "The crane legs are under load. Stand to one side when you free them.", worth: 1400.0, tough: 1.0, par: PAR[0] },
@@ -116,7 +116,7 @@ pub const SHIPS: [ShipInfo; 7] = [
     ShipInfo { name: "Quiet Thunder", kind: "Storm surveyor", blurb: "Reads the storms on gas giants, so fuel skimmers know where to fly.", warn: "Open the breaker, then wait. The coils hold their charge after the power is off.", worth: 9800.0, tough: 2.9, par: PAR[3] },
     ShipInfo { name: "Winter Assembly", kind: "Ember liner", blurb: "Carried passengers between stars for forty years on a single ember.", warn: "Air, fuel and power, plus an ember. Shut the feed, cool it, release it, then move fast.", worth: 19000.0, tough: 3.8, par: PAR[4] },
     ShipInfo { name: "Unrung Bell", kind: "Bell foundry", blurb: "Flew to ships with burnt-out engines and cast them new bells.", warn: "The furnace is full. Shoot its side to let the metal into a mould, and stand clear of the hole.", worth: 25000.0, tough: 4.2, par: PAR[5] },
-    ShipInfo { name: "Crooked Kettle", kind: "Scrap smelter", blurb: "Ate dead satellites and melted them into ingots.", warn: "Five full furnaces, and fuel pipes stand in front of the moulds. Flame lit: hot furnace, full pipe. Flame out: safe pipe, metal setting.", worth: 31746.0, tough: 4.6, par: PAR[6] },
+    ShipInfo { name: "Crooked Kettle", kind: "Scrap smelter", blurb: "Ate dead satellites and melted them into ingots.", warn: "Five full furnaces, with fuel pipes in front of the moulds. A lit flame means hot metal and a full pipe.", worth: 32000.0, tough: 4.6, par: PAR[6] },
 ];
 
 /// A bonus job: deliver `need` parts called `part` to the right bay. An empty name means lose nothing.

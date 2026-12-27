@@ -115,12 +115,14 @@ pub fn build(mut b: Builder) -> Ship {
         }
         posts.push(p); racks.push(r); brackets.push(p);
     }
+    // sheet parts have their two painted faces on local y: stand them on edge
+    let on_edge = Q::axis(Z, std::f32::consts::FRAC_PI_2);
     let mut belts = vec![];
     for (n, z) in ROW.into_iter().enumerate() {
         let t = b.bx("Gallery belt", Style::Belt, Bay::Workshop, Mat::Rubber, soot, v(FX, 3.08, z), v(0.48, 0.13, 1.38));
         for e in [n, n + 1] { b.join(t, brackets[e], v(FX - 0.6, 2.7, GAP[e] + 0.15 * (z - GAP[e]).signum())); }
         let u = b.bx("Cover belt", Style::Belt, Bay::Workshop, Mat::Rubber, soot, v(FX, 3.49, z), v(0.44, 0.07, 1.36));
-        let s = b.bx("Gallery side", Style::Wing, Bay::Press, Mat::Paint, if n % 2 == 0 { orange } else { white }, v(-2.77, 3.28, z), v(0.045, 0.32, 1.36));
+        let s = b.part("Gallery side", Style::Wing, Bay::Press, Mat::Paint, if n % 2 == 0 { orange } else { white }, vec![Prim::new(Form::Box, v(0.32, 0.045, 1.36))], v(-2.77, 3.28, z), on_edge);
         b.join(s, t, v(-2.6, 2.9, z - 0.6));
         b.join(s, u, v(-2.6, 3.8, z + 0.6));
         belts.push(t);
@@ -188,8 +190,12 @@ pub fn build(mut b: Builder) -> Ship {
         b.join(w, sat, v(FX + 0.15, 0.55, -14.1) + q.rot(v(s * 0.8, 0.7, -0.3)));
     }
     for (y, k, s) in [(0.9f32, 1usize, 1.0f32), (0.1, 3, -1.0)] {
-        let a = b.beam("Feed arm", Style::Beam, Bay::Press, Mat::Paint, orange, v(FX + s * 1.95, y + 0.3, -13.75), v(FX + 0.15 + s * 0.86, y, -13.9), 0.09, 0.09);
-        b.join(a, plates[k], v(FX + s * 2.0, y + 0.9, -13.9)); b.join(a, sat, v(FX + 0.15 + s * 0.9, y + 0.5, -13.7));
+        let a = b.beam("Feed arm", Style::Beam, Bay::Press, Mat::Paint, orange, v(FX + s * 1.95, y + 0.3, -13.72), v(FX + 0.15 + s * 0.86, y, -13.66), 0.09, 0.09);
+        // a flat pad pushes on the satellite's frame
+        let (p, r) = (b.parts[a].pos, b.parts[a].rot);
+        b.parts[a].prims.push(Prim::new(Form::Box, v(0.05, 0.2, 0.2)).at(r.inv(v(FX + 0.15 + s * 0.84, y, -13.66) - p), r.conj().mul(q)));
+        refit(&mut b, a);
+        b.join(a, plates[k], v(FX + s * 2.0, y + 0.9, -13.85)); b.join(a, sat, v(FX + 0.15 + s * 0.9, y + 0.5, -13.6));
     }
 
     // ---- ramp ----
@@ -201,7 +207,7 @@ pub fn build(mut b: Builder) -> Ship {
     for x in [-0.95f32, 0.95] { b.join(ramp, frames[2], v(FX + x, 0.5, -10.5)); }
     b.join(ramp, brackets[0], v(FX - 0.3, 2.7, -5.95));
     for s in [-1.0f32, 1.0] {
-        let r = b.part("Ramp side", Style::Wing, Bay::Press, Mat::Paint, orange, vec![Prim::new(Form::Box, v(0.045, 0.34, rl - 0.25))], (ra + rb) * 0.5 + up * 0.22 + X * (s * 0.53), rq);
+        let r = b.part("Ramp side", Style::Wing, Bay::Press, Mat::Paint, orange, vec![Prim::new(Form::Box, v(0.34, 0.045, rl - 0.25))], (ra + rb) * 0.5 + up * 0.22 + X * (s * 0.53), rq.mul(on_edge));
         b.join(r, ramp, (ra + rb) * 0.5 + rq.rot(v(s * 0.8, -0.3, -1.4))); b.join(r, lid, (ra + rb) * 0.5 + rq.rot(v(s * 0.7, 0.8, 1.4)));
     }
 
@@ -285,8 +291,8 @@ pub fn build(mut b: Builder) -> Ship {
             let i = b.bx("Sorting bin", Style::Crate, Bay::Vault, Mat::Paint, [grey, c(0x9a5f3a), iron, white, dull][k], v(1.45, 0.15, -9.28 + 0.69 * k as f32), v(0.3, 0.27, 0.3));
             b.label(i, n); b.join(i, floor, v(1.0, -0.1, -9.28 + 0.69 * k as f32));
         }
-        for z in [-8.6f32, -7.2] { let s = b.bx("Picker stool", Style::Seat, Bay::Workshop, Mat::Rubber, orange, v(-0.75, 0.2, z), v(0.24, 0.32, 0.24)); b.join(s, floor, v(-0.35, -0.1, z)); }
-        b.lamp(f1, v(0.0, 2.15, -7.9), v(-0.2, -1.0, 0.0), v(0.9, 0.95, 1.0) * 4.0, v(-2.1, -0.35, -9.7), v(2.0, 2.35, -6.1));
+        for z in [-8.6f32, -7.2] { let s = b.part("Picker stool", Style::Seat, Bay::Workshop, Mat::Rubber, orange, vec![Prim::new(Form::Box, v(0.24, 0.32, 0.24))], v(-0.75, 0.2, z), Q::axis(Y, std::f32::consts::FRAC_PI_2)); b.join(s, floor, v(-0.35, -0.1, z)); }
+        b.lamp(f1, v(0.0, 2.15, -7.9), v(-0.2, -1.0, 0.0), v(0.95, 0.97, 1.0) * 11.0, v(-2.1, -0.35, -9.7), v(2.0, 2.35, -6.1));
         shift(&mut b, m, v(-0.3, 0.0, 0.0));
         for (k, z) in [(0usize, -9.2f32), (1, -7.4)] {
             for x in [-1.9f32, 1.3] {
@@ -323,12 +329,12 @@ pub fn build(mut b: Builder) -> Ship {
         b.label(d, "KEEP CLEAR");
         let p = b.bx("Fuel pump", Style::Pump, Bay::Workshop, Mat::Paint, dull, v(-1.5, -1.05, 11.9), v(0.55, 0.62, 0.8));
         b.join(p, floor, v(-0.7, -1.5, 11.9));
-        let g = b.bx("Gauge board", Style::Console, Bay::Workshop, Mat::Dark, ink, v(0.6, -1.15, 12.45), v(0.8, 0.5, 0.3));
+        let g = b.part("Gauge board", Style::Console, Bay::Workshop, Mat::Dark, ink, vec![Prim::new(Form::Box, v(0.8, 0.5, 0.3))], v(0.6, -1.15, 12.45), Q::axis(Y, std::f32::consts::PI));
         b.join(g, floor, v(0.6, -1.5, 11.9));
         let l = b.bx("Tool board", Style::Locker, Bay::Workshop, Mat::Paint, grey, v(2.15, -0.75, 11.9), v(0.28, 0.9, 0.6));
         b.join(l, floor, v(1.6, -1.5, 11.9));
         for z in [10.12f32, 10.76] { let k = b.crate_("Lining bricks", c(0xa9774f), v(-2.05, -1.42, z), v(0.36, 0.3, 0.3)); b.join(k, floor, v(-1.5, -1.6, z)); }
-        b.lamp(f1, v(0.0, 1.35, 11.3), v(0.0, -1.0, 0.0), v(1.0, 0.72, 0.42) * 5.0, v(-2.65, -1.95, 9.7), v(2.65, 1.55, 12.9));
+        b.lamp(f1, v(0.0, 1.35, 11.3), v(0.0, -1.0, 0.0), v(1.0, 0.76, 0.48) * 10.0, v(-2.65, -1.95, 9.7), v(2.65, 1.55, 12.9));
         shift(&mut b, m, v(-1.65, 0.0, 0.0));
         for (k, z) in [(0usize, 10.2f32), (1, 12.3)] { for x in [-3.4f32, 0.3] { b.join(bear[k], sk[k][1].unwrap(), v(x, -1.9, z + 0.5 * (z - 11.3).signum())); } }
         front = f0; back = f2;
@@ -353,7 +359,7 @@ pub fn build(mut b: Builder) -> Ship {
     let ty = -2.2f32;
     let tb = beam(&mut b, "Thrust beam", soot, v(-0.2, ty, 13.35), v(4.3, 0.26, 0.24));
     for s in [-1.0f32, 1.0] { b.join_as(tb, keel[2], v(0.6 * s, -2.46, 13.35 + 0.4 * s), Kind::Weld, Line::None); }
-    let pl = b.bx("Thrust plate", Style::Wing, Bay::Press, Mat::Paint, dull, v(-2.6, -0.62, 13.62), v(1.15, 1.75, 0.08));
+    let pl = b.part("Thrust plate", Style::Wing, Bay::Press, Mat::Paint, orange, vec![Prim::new(Form::Box, v(1.15, 0.08, 1.75))], v(-2.6, -0.62, 13.62), Q::axis(X, std::f32::consts::FRAC_PI_2));
     b.label(pl, "31");
     for x in [-3.3f32, -1.9] { b.join_as(pl, tb, v(x, -1.6, 13.4), Kind::Weld, Line::None); }
     let s = b.part("Thrust strut", Style::Frame, Bay::Press, Mat::Paint, iron, vec![block(v(0.12, 0.12, 0.22), v(-0.9, 0.0, 0.0)), block(v(0.12, 0.12, 0.22), v(0.9, 0.0, 0.0)), block(v(0.8, 0.1, 0.1), ZERO)], v(-2.6, 0.6, 13.3), QI);
@@ -466,6 +472,10 @@ pub fn build(mut b: Builder) -> Ship {
     let arms = [(-3.0f32, 0.9f32, -1.3f32, 1usize, HIGH, 0.42f32), (-0.2, 0.45, -1.3, 2, 0.3, 0.86), (2.6, 0.0, -1.3, 3, LOW, 0.42), (5.1, -0.45, -1.0, 4, LOW, 0.42), (5.72, -0.9, -1.5, 3, HIGH, 0.42)];
     for (n, (gz, lane, ax, who, py, ph)) in arms.into_iter().enumerate() {
         let vb = wheel(&mut b, ["Burner valve 1", "Burner valve 2", "Burner valve 3", "Burner valve 4", "Burner valve 5"][n], red, v(lane, hyy, 9.02), v(0.13, 0.15, 0.17));
+        // a number tag stands up behind the wheel, to be read from the alley
+        b.parts[vb].prims.push(bar(v(0.0, 0.1, 0.15), v(0.0, 0.46, 0.225), 0.03, 0.02, ZERO));
+        b.parts[vb].prims.push(block(v(0.14, 0.14, 0.012), v(0.0, 0.56, 0.235)));
+        refit(&mut b, vb);
         b.role(vb, Role::FuelValve);
         b.label(vb, digit[n]);
         b.join_as(vb, header, v(lane, -1.3, 9.2), Kind::Collar, Line::Fuel);

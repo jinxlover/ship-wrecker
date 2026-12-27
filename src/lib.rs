@@ -231,7 +231,7 @@ fn state(g: &mut Game, s: &mut String) {
     for (k, m) in g.melts.iter().enumerate() { if m.kind == melt::Hold::Vessel && m.liquid() > 0.0 && g.parts[m.part].alive { let _ = write!(s, "{}[{:?},{:.2},{},{}]", if n > 0 { "," } else { "" }, format!("{} {}", g.parts[m.part].name, g.parts[m.part].label).trim_end(), m.set, g.heated(k), (m.amount / melt::TAP - 0.05).ceil()); n += 1; } }
     s.push_str("],\"flames\":[");
     n = 0;
-    for i in 0..g.parts.len() { if g.flame(i) { let p = g.world(i, g.parts[i].prims[0].pos); let _ = write!(s, "{}[{:.2},{:.2},{:.2},{:.2}]", if n > 0 { "," } else { "" }, p.x, p.y, p.z, g.parts[i].content); n += 1; } }
+    for i in 0..g.parts.len() { if g.flame(i) { let p = g.world(i, g.parts[i].prims[0].pos); let _ = write!(s, "{}[{:.2},{:.2},{:.2},{:.2},{i}]", if n > 0 { "," } else { "" }, p.x, p.y, p.z, g.parts[i].content); n += 1; } }
     s.push(']');
     s.push_str(",\"intake\":[");
     for (i, n) in g.intake.iter().enumerate() { let _ = write!(s, "{}[{},{:.3}]", if i > 0 { "," } else { "" }, n.bay, n.t / n.dur); }
