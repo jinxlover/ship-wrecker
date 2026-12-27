@@ -5,7 +5,7 @@ use ship_wrecker::{math::*, ships::*, sim::*};
 
 #[test] fn seams_touch_both_parts() {
     let mut bad = vec![];
-    for s in 0..5 {
+    for s in 0..COUNT {
         let ship = build(s);
         for j in &ship.joints {
             for i in [j.a, j.b] {
@@ -17,7 +17,7 @@ use ship_wrecker::{math::*, ships::*, sim::*};
     assert!(bad.is_empty(), "{} bad seams:\n{}", bad.len(), bad.join("\n"));
 }
 #[test] fn nothing_floats_free_at_the_start() {
-    for s in 0..5 {
+    for s in 0..COUNT {
         let g = fresh(s, 0);
         let mut seen = vec![false; g.parts.len()];
         let mut q = vec![g.parts.iter().position(|p| p.anchor).expect("no anchor")];
@@ -32,7 +32,7 @@ use ship_wrecker::{math::*, ships::*, sim::*};
 /// Solid parts may touch, but one should not sit deep inside another.
 #[test] fn parts_do_not_overlap() {
     let mut bad = vec![];
-    for s in 0..5 {
+    for s in 0..COUNT {
         let ship = build(s);
         let mut pts = vec![];
         for (i, p) in ship.parts.iter().enumerate() {
@@ -50,7 +50,7 @@ use ship_wrecker::{math::*, ships::*, sim::*};
 /// Stand somewhere with a clear view of each seam, fire, and see it part, with the ship made safe first.
 fn every_seam_can_be_cut(s: usize) {
     {
-        let mut g = fresh(s, s as u8);
+        let mut g = fresh(s, s.min(4) as u8);
         make_safe(&mut g);
         let (n, mut secs) = (g.joints.len(), 0.0);
         loop {
@@ -78,3 +78,4 @@ fn every_seam_can_be_cut(s: usize) {
 #[test] fn seams_of_the_tin_orchard() { every_seam_can_be_cut(2) }
 #[test] fn seams_of_the_quiet_thunder() { every_seam_can_be_cut(3) }
 #[test] fn seams_of_the_winter_assembly() { every_seam_can_be_cut(4) }
+#[test] fn seams_of_the_grave_courtesy() { every_seam_can_be_cut(5) }

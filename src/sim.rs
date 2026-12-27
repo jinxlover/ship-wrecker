@@ -13,7 +13,7 @@ pub const COSTS: [[u32; 4]; 6] = [
     [180, 500, 1250, 2700], // suit
 ];
 /// The score that opens the next ship. Everything delivered with no speed or safety is 500, so later ships ask for clean, quick work.
-pub const OPENS: [u32; 4] = [500, 550, 600, 650];
+pub const OPENS: [u32; COUNT - 1] = [500, 550, 600, 650, 700];
 /// What a perfect shift is worth: salvage, speed, safety.
 pub const POINTS: [f32; 3] = [500.0, 250.0, 250.0];
 pub const LASER_RANGE: f32 = 14.0;
@@ -66,10 +66,10 @@ pub struct Input { pub f: bool, pub b: bool, pub l: bool, pub r: bool, pub up: b
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum Phase { Menu, Play, Done }
 
-pub struct Save { pub money: u32, pub up: [u8; 6], pub best: [u8; 5], pub ext: Ext }
+pub struct Save { pub money: u32, pub up: [u8; 6], pub best: [u8; COUNT], pub ext: Ext }
 /// Progress added since the first version. Kept under its own key, so an old save still loads and an old build still reads the rest.
 #[derive(Default, Clone, Copy, PartialEq, Debug)]
-pub struct Ext { pub shifts: u32, pub earned: u32, pub orders: [u8; 5], pub taught: u8, pub score: [u16; 5],
+pub struct Ext { pub shifts: u32, pub earned: u32, pub orders: [u8; COUNT], pub taught: u8, pub score: [u16; COUNT],
     /// One bit for each ship that is open. Once open, a ship stays open.
     pub open: u8 }
 /// Something done unsafely: what it was, the safety it costs each time, and how often.
@@ -94,7 +94,7 @@ impl Game {
     pub fn new() -> Game {
         let bay = || BayBox { pos: ZERO, dir: ZERO };
         let mut g = Game {
-            save: Save { money: 0, up: [0; 6], best: [0; 5], ext: Ext::default() }, phase: Phase::Menu, which: 0, time: 0.0, acc: 0.0,
+            save: Save { money: 0, up: [0; 6], best: [0; COUNT], ext: Ext::default() }, phase: Phase::Menu, which: 0, time: 0.0, acc: 0.0,
             parts: vec![], joints: vec![], bodies: vec![], bays: [bay(), bay(), bay()], yard: vec![],
             rooms: vec![], lamps: vec![], leaks: vec![], venting: vec![], fires: vec![], live: vec![], fed: vec![], arcs: vec![], shocked: 0.0, purge: 0.0,
             core: 0.0, core_loose: false, quench: 0.0, coolant: 0.0, soak: 0.0,
@@ -210,9 +210,18 @@ impl Game {
             let hit = self.cast(v(0.0, y + 0.7, z), v(0.0, 1.0, 0.0), 60.0, false);
             if let Hit::Part(_) = hit.hit { let t = y + 0.7 + hit.t - 0.06; self.yard.push((v(0.0, (t + y) * 0.5, z), v(0.3, (t - y) * 0.5, 0.3))); }
         }
+        // a ship with a lug on its roof is held from above as well, by an arm that comes up its left side
+        if let Some(p) = self.parts.iter().find(|p| p.name == "Clamp lug") {
+            let (x, z, foot) = (-6.0, p.pos.z, p.pos.y + p.half.y);
+            let top = foot + 1.4;
+            self.yard.push((v(x, (top + y) * 0.5, 0.0), v(0.35, (top - y) * 0.5, 0.35)));
+            self.yard.push((v(x, top, z * 0.5), v(0.35, 0.35, z.abs() * 0.5 + 0.35)));
+            self.yard.push((v(x * 0.5, top, z), v(-x * 0.5, 0.35, 0.35)));
+            self.yard.push((v(0.0, (foot + top) * 0.5, z), v(0.3, (top - foot) * 0.5, 0.3)));
+        }
     }
     pub fn start(&mut self, i: usize) {
-        if i > 4 || !self.unlocked(i) { return; }
+        if i >= COUNT || !self.unlocked(i) { return; }
         self.load_ship(i);
         self.phase = Phase::Play;
         self.tut = if i == 0 { 1 } else { 0 };
@@ -220,7 +229,7 @@ impl Game {
         self.old_score = self.save.ext.score[i];
         if i > 0 { self.say(SHIPS[i].warn, 1); }
     }
-    pub fn menu(&mut self, i: usize) { self.phase = Phase::Menu; self.load_ship(i.min(4)); }
+    pub fn menu(&mut self, i: usize) { self.phase = Phase::Menu; self.load_ship(i.min(COUNT - 1)); }
     pub fn buy(&mut self, i: usize) -> bool {
         if i > 5 { return false; }
         let l = self.save.up[i] as usize;
@@ -241,7 +250,7 @@ impl Game {
         if pc > self.save.best[self.which] { self.save.best[self.which] = pc; }
         let sc = self.score().iter().sum::<u32>() as u16;
         if sc > self.save.ext.score[self.which] { self.save.ext.score[self.which] = sc; }
-        if self.which < 4 && sc as u32 >= OPENS[self.which] { self.save.ext.open |= 2 << self.which; }
+        if self.which < COUNT - 1 && sc as u32 >= OPENS[self.which] { self.save.ext.open |= 2 << self.which; }
         self.save.ext.shifts += 1;
         self.save.ext.earned = self.save.ext.earned.saturating_add(self.paid.round() as u32);
         self.input = Input::default();

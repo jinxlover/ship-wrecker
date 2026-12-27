@@ -150,6 +150,8 @@ impl Game {
             let at = self.ppos(i);
             let out = v(at.x, at.y, 0.0).norm();
             let kick = (700.0 / self.bodies[b].mass).clamp(0.9, 3.0);
+            // the ties of the Grave Courtesy were pulled up to hold two hulls on a gun drum
+            let kick = if self.parts[i].name == "Drum tie" { 5.0 } else { kick };
             self.bodies[b].vel += out * kick;
             self.emit("clank", at, 60.0);
             let d = self.eye - at;
@@ -457,6 +459,7 @@ impl Game {
             p.open += step;
             let s = p.slide * step;
             p.pos += s;
+            let s = p.rot.inv(s);
             if step != 0.0 { self.changed += 1; for j in &mut self.joints { for o in &mut j.on { if o.0 == i { o.1 -= s; } } } }
         }
     }
