@@ -56,8 +56,8 @@ fn barrels() -> Vec<Barrel> {
     vec![
         // the first bow: narrow and deep, with a sharp foot
         Barrel::new(0, &[(3.6, 8.3), (6.2, 7.4), (7.5, 5.2), (7.5, 1.6), (7.5, -2.2), (5.9, -5.2), (2.4, -6.7)], 2, 1, &[1, 3, 5]),
-        // homes: straight sides in uneven courses
-        Barrel::new(4, &[(8.6, 9.6), (11.0, 7.4), (11.0, 3.2), (11.0, 0.4), (11.0, -4.9), (11.0, -7.4), (6.4, -11.0)], 3, 3, &[1, 3, 5]),
+        // homes: round, in uneven courses
+        Barrel::new(4, &[(7.6, 10.2), (10.4, 7.8), (11.6, 4.0), (11.9, 0.2), (11.4, -4.6), (9.9, -7.7), (6.0, -11.0)], 3, 3, &[1, 3, 5]),
         // the nave: high shoulders, rounded over
         Barrel::new(15, &[(2.6, 21.0), (7.4, 19.0), (11.2, 14.6), (13.2, 9.4), (13.5, 4.6), (13.5, -0.6), (13.5, -4.8), (8.2, -11.0)], 1, 3, &[1, 3, 5, 7]),
         // the waist: bare and narrow
@@ -104,11 +104,11 @@ fn raise(b: Builder, story: u8) -> (Kit, Ship) {
         match f.bar {
             0 => if up { set("Roof plate", k.ivory, "", 1) } else if p.y < -2.2 { set("Bilge plate", tint, "", 1) } else { set("Bow panel", tint, "", 1) },
             1 => {
-                let side = f.out.x.abs() > 0.95;
+                let side = f.out.x.abs() > 0.85;
                 // homes have windows; the long table has a wall of them
                 if side && p.x > 0.0 && s >= 12 && p.y > 0.4 && p.y < 7.4 { return glazed("Table window").map(|w| (w, 1)); }
                 if side && p.y > 5.0 && s < 12 && s % 3 != 1 { return glazed("Berth window").map(|w| (w, 1)); }
-                if side && p.y > 0.4 && p.y < 3.2 { let n = [(5, "VIGIL"), (7, "OF THE HUNDREDTH"), (9, "WINTER")].iter().find(|n| s == n.0 || s == n.0 + 1); if let Some(n) = n { return set("Side plate", k.bone, n.1, 2); } return set("Side plate", k.bone, "", long); }
+                if side && p.y > 0.4 && p.y < 3.2 { return set("Side plate", k.bone, "", long); }
                 if up { set("Roof plate", if mended { tint } else { k.steel * 0.8 }, "", long) } else if side && p.y > -4.9 { set("Side plate", tint, "", long) } else if p.y > -10.5 { set("Bilge plate", k.black, "", long) } else { set("Belly plate", k.black, "", 2) }
             }
             2 => {
@@ -161,6 +161,7 @@ fn raise(b: Builder, story: u8) -> (Kit, Ship) {
     // the plates the yard took off, and the mouth of the boat hall
     let outs: Vec<Cell> = [(2, 1, 2), (1, 1, 7), (5, 1, 13), (3, 1, 36)].into_iter().chain((24..29).flat_map(|s| [3, 4, 5].map(|d| (d, 3, s)))).map(|(deck, lane, seg)| Cell { deck, lane, seg }).collect();
     t.signs(&outs, 12);
+    super::passage::fit(&mut t, &k);
     lights(&mut t);
     let s = std::mem::replace(&mut t.b, Builder::new(VIGIL)).finish(VIGIL, v(46.0, 7.0, 40.0));
     (t, s)
@@ -447,6 +448,7 @@ fn outside(t: &mut Kit, k: &Ink, story: u8) {
     fittings(t, k);
     engines(t, k);
     super::outside::raise(t, k, story);
+    super::casing::raise(t, k);
 }
 /// Things on the sides that a person used: locks with a door to walk through, and rails to go along the hull by.
 fn flanks(t: &mut Kit, k: &Ink) {
@@ -454,15 +456,23 @@ fn flanks(t: &mut Kit, k: &Ink) {
         t.enter(((z - Z0) / SEG) as usize);
         let hw = t.bar(((z - Z0) / SEG) as usize).wide(y);
         let p = t.plate(v(x * hw, y, z));
-        let q = t.b.part("Side lock", Style::Door, Bay::Workshop, Mat::Paint, k.gold, vec![Prim::new(Form::Box, v(0.72, 1.2, 0.09))], v(x * (hw + 0.11), y, z), Q::axes(Y.cross(X * x), Y, X * x));
-        for e in [-1.0f32, 1.0] { t.b.join(q, p, v(x * (hw + 0.1), y + e * 1.6, z)); }
+        let n = t.b.parts[p].sdf(v(x * (hw + 0.4), y, z)).1;
+        let up = Z.cross(n) * Z.cross(n).y.signum();
+        let at = v(x * hw, y, z);
+        let at = at - n * t.b.parts[p].sdf(at + n * 0.5).0 + n * (0.5 + 0.105);
+        let q = t.b.part("Side lock", Style::Door, Bay::Workshop, Mat::Paint, k.ochre, vec![Prim::new(Form::Box, v(0.72, 1.2, 0.09))], at, Q::axes(up.cross(n), up, n));
+        for e in [-1.0f32, 1.0] { t.b.join(q, p, at + up * (e * 1.6)); }
     }
     for (y, a, b) in [(-1.2f32, -84.0f32, -66.0f32), (-1.2, -60.0, -42.0), (3.0, 24.0, 66.0)] { for x in [-1.0f32, 1.0] { if y > 0.0 && x > 0.0 { continue; } let mut z = a + 3.0; while z < b {
         t.enter(((z - Z0) / SEG) as usize);
         let hw = t.bar(((z - Z0) / SEG) as usize).wide(y);
         let p = t.plate(v(x * hw, y, z));
-        let q = t.b.bx("Side rail", Style::Rail, Bay::Press, Mat::Paint, c(0xc98f1e), v(x * (hw + 0.115), y, z), v(0.1, 0.05, 2.6));
-        t.b.join(q, p, v(x * (hw + 0.1), y + 0.5, z));
+        let n = t.b.parts[p].sdf(v(x * (hw + 0.4), y, z)).1;
+        let at = v(x * hw, y, z);
+        let at = at - n * t.b.parts[p].sdf(at + n * 0.5).0 + n * (0.5 + 0.115);
+        let up = Z.cross(n) * Z.cross(n).y.signum();
+        let q = t.b.part("Side rail", Style::Rail, Bay::Press, Mat::Paint, k.ochre, vec![Prim::new(Form::Box, v(0.1, 0.05, 2.6))], at, Q::axes(n, up, n.cross(up)));
+        t.b.join(q, p, at + up * 0.5);
         z += 6.0;
     } } }
 }
@@ -517,7 +527,7 @@ fn fittings(t: &mut Kit, k: &Ink) {
     let set: [(&'static str, f32, f32, f32, V3); 22] = [
         ("Vent cowl", -4.0, 14.0, -86.0, v(0.7, 0.5, 0.9)), ("Vent cowl", 5.0, 14.0, -48.0, v(0.7, 0.5, 0.9)), ("Vent cowl", -5.0, 14.0, -39.0, v(1.1, 0.8, 1.3)), ("Vent cowl", -2.0, 14.0, -33.5, v(1.1, 0.8, 1.3)), ("Vent cowl", -5.5, 14.0, -28.0, v(0.8, 0.6, 1.0)),
         ("Deck hatch", -3.6, 14.0, -80.0, v(0.8, 0.14, 0.8)), ("Deck hatch", -3.6, 14.0, -51.0, v(0.8, 0.14, 0.8)), ("Deck hatch", 3.8, 14.0, -66.0, v(0.8, 0.14, 0.8)),
-        ("Roof light", 5.0, 14.0, -36.0, v(1.6, 0.5, 2.6)), ("Roof light", 5.0, 14.0, -30.0, v(1.6, 0.5, 2.6)),
+        ("Roof light", 5.0, 14.0, -37.9, v(1.6, 0.5, 2.6)), ("Roof light", 5.0, 14.0, -32.5, v(1.6, 0.5, 2.6)),
         ("Deck hatch", 6.0, 16.0, 33.0, v(1.2, 0.16, 1.2)), ("Vent cowl", -7.0, 16.0, 30.0, v(0.9, 0.7, 1.1)), ("Vent cowl", -7.0, 16.0, 44.0, v(0.9, 0.7, 1.1)), ("Crane housing", 9.0, 16.0, 39.0, v(1.8, 1.0, 2.4)), ("Crane housing", 9.0, 16.0, 53.0, v(1.8, 1.0, 2.4)),
         ("Hand rail", 7.2, 14.0, -60.0, v(0.05, 0.45, 5.0)), ("Hand rail", -7.2, 14.0, -72.0, v(0.05, 0.45, 5.0)), ("Hand rail", 7.2, 14.0, -78.0, v(0.05, 0.45, 5.0)), ("Hand rail", 11.0, 16.0, 46.0, v(0.05, 0.45, 5.4)), ("Hand rail", -11.0, 16.0, 36.0, v(0.05, 0.45, 5.4)), ("Hand rail", -11.0, 16.0, 56.0, v(0.05, 0.45, 5.4)),
         ("Deck hatch", 5.4, 14.0, 88.0, v(0.8, 0.14, 0.8)),
@@ -633,6 +643,8 @@ fn broken(t: &mut Kit, k: &Ink) {
         if c.lane == 2 || t.at(c.deck as i32, c.lane as i32, c.seg as i32 - 1) != b'.' || t.at(c.deck as i32, c.lane as i32, c.seg as i32 + 1) != b'.' { continue; }
         let (lo, hi) = t.space(c);
         for w in [-0.8f32, 0.8] { t.put(c, "Passage press", Style::Locker, ws, Mat::Wood, k.wood, if c.lane == 1 { 1.0 } else { -1.0 }, w, 0.0, v((hi.x - lo.x) * 0.235, 1.38, 0.3)).expect("no room for the press"); }
+        // and against the round side of the homes, where the floor is wider, one on the other hand
+        if matches!(c.lane, 0 | 4) && (4..19).contains(&c.seg) { t.put(c, "Passage press", Style::Locker, ws, Mat::Wood, k.wood, if c.lane == 0 { -0.8 } else { 0.8 }, 0.0, 0.0, v((hi.x - lo.x) * 0.2, 1.0, 0.3)); }
     }
     let c = at(5, 2, 8);
     t.closed.push(c);

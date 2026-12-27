@@ -29,9 +29,9 @@ She was built in four goes, each in the way of its time. Read from the bow, at 2
 
 | Section | Along the ship (z) | Shape, half width and height | Age and make | Why it is that shape |
 |---|---|---|---|---|
-| Bow watch | -126 to -90 | Narrow, 7.5 wide and 15 high, drawn to a tall stem. A stayed lattice mast 19 m high stands on it, a lookout cab stands out on a beam to each side, and the anchors hang in houses like cheeks | A hundred years. Small riveted plates, soot black under a bone roof, plate over plate | Someone always keeps watch ahead, and from the cabs one can look along the whole side. The first ship was only this and the chapel |
-| Berths | -90 to -42 | Broad and flat topped, 11 wide, 19 high. Eleven small cabins stick out over the sides, no two rows alike. A wash house and four water tanks on the roof | Twenty-five years. Long straight plates, winter blue with a band of bone under the windows, black below | Homes want space and flat walls. A family that grew built one more bed out over the side |
-| Long table | -42 to -24 | As the berths, with a row of tall windows, a terrace along them, a raised roof light and four grain hoppers below | Twenty-five years | Everyone eats together, by daylight when there is some. Carts are filled at the necks of the hoppers |
+| Bow watch | -134 to -90 | The strong hull is narrow, 7.5 wide and 15 high. Round it the casing runs out to a blunt point | A hundred years. Small riveted plates inside, long blue ones over them | Someone always keeps watch ahead. The first ship was only this and the chapel |
+| Berths | -90 to -42 | Round. A strong hull 12 wide, and a casing 15 wide on ribs, with a crawl gap between. A long slot in the casing lets the windows look out to starboard. Water, ballast and air bottles lie in the gap | Twenty-five years. Winter blue, a band of bone with rows of drain slots, black below, her name along the side | Air pushes evenly on a round hull, so its plates can be thin for their size. The casing keeps grit off the tanks |
+| Long table | -42 to -24 | As the berths, with a row of tall windows behind the slot | Twenty-five years | Everyone eats together, by daylight when there is some |
 | Chapel | -24 to 0 | A tall round nave, 13.5 wide, 32 high, ten metres above every other roof. Stepped buttresses down its sides, glass along its ridge, and eight flues in two rows that lean out like a crown | A hundred years, and mended most. Soot black with copper gone green, many patches | Four hundred people can see the ember at once, from a gallery on every deck. The height also gives room to swing the ember up out of its hearth for service, and the flues carry its heat away, which needs length |
 | Waist | 0 to 24 | Only 4 wide and 12 high. Open pipes, four long braces, and six great radiators standing out from it | Forty years. Bare steel | Distance and radiators keep the ember's heat from the boats' fuel |
 | Boat hall | 24 to 66 | The widest part, 14.5 wide, 22 high, square. Eight ribs on the blind side, a mouth 30 m long in the starboard side with a hood over it, two jibs that reach out past it, two docking arms | Ten years, the newest. Grey, big plain plates in frames | Boats must go in and out whole |
@@ -51,7 +51,7 @@ Decks are numbered from the top, 1 to 7, three metres apart. The main deck is 4.
 
 | Section | Decks | Rooms, and what they are for |
 |---|---|---|
-| Bow watch | 3 to 5 | Helm, chart room with the voyage logs, anchor winches, chain lockers, a shaft up to the foot of the mast |
+| Bow watch | 3 to 5 | Helm, chart room with the voyage logs, anchor winches, chain lockers, a shaft up |
 | Berths | 2 to 7 | Family cabins on decks 2 to 4 (each six metres of the ship is one family's: box beds, a press for clothes, a shelf of their own things, a planter or a seat under the window), trunks, stores and a wash room on deck 5, the children's room, the school room, the young people's berth, wash rooms, sick bay, water tanks |
 | Long table | 2 to 6 | The table (two decks high, starboard side, one table with places for two hundred at a sitting), galley and bakery, wall of names, grain store below |
 | Chapel | 1 to 6 | The nave, one room six decks high with the ember in its hearth at the foot. A gallery on every deck, benches round the hearth. Singers' loft forward |
