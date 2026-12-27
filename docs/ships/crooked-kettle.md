@@ -93,7 +93,7 @@ One thing is new, and it takes the place of the purge pump here: **a lit burner 
 
 A purge port on the header is kept as a way out, for a player who has put every burner out while the header is still full.
 
-**Two pipes have no flame at all:** the satellite's drain pipe and the engines' pipe. They need Tin Orchard's order in full: shut the valve, purge at that pipe's own port, then cut. They are met long after the last pour, when fuel has stopped being on the player's mind.
+**Two pipes have no flame at all:** the satellite's drain pipe and the engines' pipe. They need Tin Orchard's order in full: shut the valve, purge at that pipe's own port, then cut. They sit at the two ends of the ship, away from the furnaces.
 
 ### Where they meet
 1. **You cannot have a safe pipe and a hot furnace.** It is one or the other, furnace by furnace.
@@ -113,11 +113,13 @@ A purge port on the header is kept as a way out, for a player who has put every 
 | | | | High mould | **Arm 5** |
 | 5, stern | Nickel | 75 | High mould | Nothing |
 | | | | Low mould | **Arm 4** |
-| | | | Behind, to a mould on the burner room wall | The **fuel riser** from the tanks, with its own plate |
+| | | | Astern, to a mould **inside the burner room**, on its back wall | The **fuel riser**, then the whole **firebrick wall**. The riser's plate says MOULD BEHIND WALL |
 
 12 taps, 300 units, 12 moulds, one pour each. Three lines are clear at the start.
 
 **Reading it.** From the bow it is a chain with a perfect answer: empty 1, and its arm can come out at no cost. That opens 2. Empty 2, its arm comes out, that opens 3, and so on. **Then 4 and 5 block each other**, and there is no free answer. One of them has to go cold with metal in it, and the other has the riser to lose as well.
+
+**The last pour is the long game.** The crew used to pour furnace 5 through a slot in the firebrick wall, into a mould on the far side of the burner room. The slot was bricked up when the wall was last rebuilt. The wall has to come off whole, and the header and riser hang on it, so the line is slow to open and can be left for late. Furnaces 4 and 5 keep burning, hot and safe, while the player strips the ship around them. Then the wall comes away, the flames go out, and three pours are left against the clock.
 
 **Shutting everything at the start** makes every pipe safe in four seconds and starts five clocks, with nine lines still blocked. A very fast player might save it. This has to lose clearly for everyone else, and the scripted player must show that in numbers before review 3.
 
@@ -144,14 +146,15 @@ The first baths were wider and set in 113 to 161 s. The scripted player then did
 1. The clear lines: 1 high, 2 low, 5 high.
 2. Haul the reject bin out, pour 1 low. Drop the belt motor, pour 1 ahead.
 3. Valve 1, wait for the flame. Arm 1 out, pour 2 high. Valve 2, arm 2 out, pour 3 twice. Valve 3, arm 3 out, pour 4 low.
-4. Valve 4, arm 4 out, pour 5 low. **Shut both tanks while burner 5 is still lit**, so it burns the riser, header and its own pipe dry. Riser out, pour 5 astern. Arm 5 out, pour 4 high.
-5. Pull ingots as they go dark, and strip empty furnaces in between: chute, flue, burner, lid, clamps.
-6. Ramp, gallery belt, picking room, cab. Satellite valve, purge the drain pipe, then the hopper and the satellite.
-7. Racks, hoist rail, portals and posts. Engine valve, purge the engine pipe, then tanks, burner room, engines, thrust frame, cross beams, keel.
+4. Leave burners 4 and 5 lit. Pull ingots as they go dark, and strip empty furnaces in between: chute, flue, burner, lid, clamps.
+5. Ramp, gallery belt, picking room, cab. Satellite valve, purge the drain pipe, then the hopper and the satellite.
+6. Empty the burner room and take its roof, sides and front wall off. Leave the beams under furnaces 4 and 5, and the back wall.
+7. **The last pour.** Shut both tanks and valve 4 while burner 5 is still lit, so it burns the riser, header and its own pipe dry. Arm 4 and riser out, pour 5 low and astern. Arm 5 out, pour 4 high.
+8. Racks, hoist rail, portals and posts. Engine valve, purge the engine pipe, then tanks, engines, thrust frame, cross beams, keel.
 
 Bays: skins and beams to the Press (port), machinery to the Workshop (starboard), ingots and crates to the Vault (stern).
 
-252 parts, 423 seams, 22 t.
+252 parts, 425 seams, 22 t.
 
 ## Real practice behind it
 Read as search extracts; most page fetches are blocked from this session.
@@ -187,6 +190,8 @@ That is what was found, not a promise that nothing exists. No word is shared wit
 |---|---|
 | `src/ships/mod.rs` | Ship list, par, jobs, new styles at the end of the list |
 | `src/sim.rs`, `src/lib.rs` | One more ship in the arrays and the save; opened by 750 on Unrung Bell; flames and furnace numbers in the page data; notes on what to do about a full pipe |
+| `src/burner.rs` (new) | This ship's own rule and nearly all of its advice text |
+| `src/render.rs` | Fuel arms glow less when hot, so the number stays readable |
 | `src/melt.rs` | A burner counts as heat; the aim line and a landing stream ask the burner rule about fuel. Only on a ship with burners: free drops, loose moulds that take nothing, and 20 for a full furnace cut loose |
 | `src/systems.rs` | Burner step, valve and curtain text and sound, a valve wheel that winds down, purge starts at the port that was pressed. **On every ship:** the blade's warning colour (`risk`) goes by what the cut would really set alight |
 | `docs/DESIGN.md`, `docs/PROGRESS.md`, `docs/AUDIO.md`, `CREDITS.md`, `README.md` | One row or word for the seventh ship; "five pars" is now "All the pars" |
@@ -202,12 +207,12 @@ That is what was found, not a promise that nothing exists. No word is shared wit
 ## Numbers
 | | |
 |---|---|
-| Scripted shifts, seeds 1, 2, 3, 5, 8, 13, 21, 99 | 1029, **793**, 1108, 1045, 942, 1117, 1356, 853 s. 97 to 100% each. Scores 837 to 989. In seed 21 the script spent 150 s looking for a line of sight to the Vault, and falls short of its own speed mark |
-| Par | 1585 s, double the fastest |
-| Last fuel pipe made safe | 71 to 81% of the way through the shift |
-| "Lose nothing" order earned | 5 of 8. The others spill, or let a furnace freeze |
-| With 1.5 s of thought before each act: proper order, all flames out first, never pouring | 886, 610, 513 points |
-| Ingots saved by the first two | 11 or 12 of 12, and 5 or 6 of 12 |
+| Scripted shifts, seeds 1, 2, 3, 5, 8, 13, 21, 99 | 1091, 964, 960, 975, 1122, 1018, 987, **956** s. 98 to 100% each. Scores 863 to 983 |
+| Par | 1912 s, double the fastest |
+| Last pour | 51 to 83% of the way through the shift. The script waits on purpose; a player in a hurry can open the wall sooner |
+| "Lose nothing" order earned | 4 of 8. The others spill, or let a furnace freeze |
+| With 1.5 s of thought before each act: proper order, all flames out first, never pouring | 829, 640, 526 points |
+| Ingots saved by the first two | 11 or 12 of 12, and 6 or 7 of 12 |
 | Triangles a frame, 720p, mean and most of 20 views round and inside the ship | Low 1.7 and 2.2 M, Medium 2.4 and 2.8, High 2.5 and 2.9, Ultra 2.5 and 3.0. High goes a little over 3 M from some spots, and that figure is a guide, so detail was kept. Low was brought down after this count was made |
 | The same from the menu | 1.15, 1.5, 2.2, 2.2 M |
 | Beside the Winter Assembly | About a tenth more triangles, 81 MB of meshes against 68 |
@@ -331,6 +336,23 @@ The reviewer compared ships 1 to 6 before and after: every part, seam, job, prom
 | `examples/bench.rs` timed the first ship seven times | Fixed. Older than this ship |
 
 Left alone, with reasons:
-- Seed 21 falls short of the script's speed mark. It is written down under Numbers. The mark was not lowered.
+- Seed 21 fell short of the script's speed mark. The mark was not lowered. (Since review 7 all eight seeds pass it.)
 - Walking a pipe through tanks or plain parts: breaking it changes nothing on this ship, since no fuel seam crosses either.
 - Par doubled and an order's pay: these are figures, not rules. A test would only copy them.
+
+### Review 7, a cold look: first-time player and owner
+The reviewer said: do not ship until the first five are fixed.
+
+| Fault found | What was done |
+|---|---|
+| The last tap came 14% into the shift. After that the new hazard was over | Fixed. Furnace 5's third mould moved into the burner room, behind the brick wall. Last pours now come at 51 to 83% |
+| After a burned pipe the game said "close the valve and purge", which is wrong here, and no message said which valve | Fixed. Every fire names its valve: "Shut valve 2". A test burns all eight kinds of pipe and follows the advice |
+| The pay slip said a furnace froze 12 times | Fixed. It counts taps and says so, on the Unrung Bell too, and the message names the furnace |
+| Single numbers had a sliver cut off the right edge | Fixed. One character gets no stencil gap |
+| Valves were told to shut their own valve; ingots were to be drained; a mould's side was "the mould" | Fixed, with a test over every valve and an ingot |
+| The menu opened on the dull side | Fixed. It opens on the furnaces, with the funnel and chimneys clear of the name |
+| Shutting a valve did not say what it costs | Fixed. "Puts out flame 3. Furnace 3 starts to set" |
+| "Fuel left in lines" did not say where | Fixed. It names the pipe |
+| A burning arm went blank and hid its number; "BURNER ROOM WALL" was painted on that wall | Fixed. Less glow on arms, and the wall carries the hull number VC 31 |
+
+Found while fixing: the header and front wall also held up the back wall, so the room now stands on the thrust beam as well. The scripted player had to learn to leave the beams under a full furnace alone. It twice cut them away and lost the metal, and once clipped the full header while cutting an empty pipe beside it. A careless player can do the same; the blade turns red first.

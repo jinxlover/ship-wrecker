@@ -73,7 +73,7 @@ impl Frame {
             let one = p.prims[0];
             let c = |k: usize| [one.clip[k][0], one.clip[k][1], one.clip[k][2], p.slant[k]];
             put([[q.x, q.y, q.z, q.w], [w.x, w.y, w.z, seen as i32 as f32], [p.tex.x, p.tex.y, p.tex.z, (p.src as f32 * 7.13) % 10.0], [p.half.x, p.half.y, p.half.z, f.unwrap_or(-1.0)],
-                [p.hot[0], p.hot[1], p.hot[2], p.hot[3]], [p.hot[4], p.hot[5], p.glow, p.heat], [burnt, lit, (aimed == Some(i)) as i32 as f32, if g.scan { p.bay as i32 as f32 } else { -1.0 }],
+                [p.hot[0], p.hot[1], p.hot[2], p.hot[3]], [p.hot[4], p.hot[5], p.glow, if p.style == Style::Arm { p.heat * 0.5 } else { p.heat }], [burnt, lit, (aimed == Some(i)) as i32 as f32, if g.scan { p.bay as i32 as f32 } else { -1.0 }],
                 [rows[i][0], rows[i][1], one.clips().count() as f32, 0.0], e, [p.content, p.role as i32 as f32, p.open, 0.0], c(0), c(1), c(2), c(3)]);
         }
         self.lamps.clear();

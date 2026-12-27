@@ -10,9 +10,9 @@ type Cell = (i32, i32, i32);
 fn cell(p: V3) -> Cell { ((p.x / CELL).round() as i32, (p.y / CELL).round() as i32, (p.z / CELL).round() as i32) }
 fn spot(c: Cell) -> V3 { v(c.0 as f32 * CELL, c.1 as f32 * CELL, c.2 as f32 * CELL) }
 
-struct Bot { g: Game, secs: f32, skip: HashMap<usize, u32>, rng: Rng, why: Vec<String>, lazy: bool, cold: bool, taps: Vec<f32>, missed: u32, again: f32, pause: f32, last: f32, roam: bool }
+struct Bot { g: Game, secs: f32, skip: HashMap<usize, u32>, rng: Rng, why: Vec<String>, lazy: bool, cold: bool, taps: Vec<f32>, missed: u32, again: f32, pause: f32, last: f32, roam: bool, hold: bool }
 impl Bot {
-    fn new(s: usize) -> Bot { let mut g = Game::new(); g.save.ext.open = 126; g.save.up = [s.min(4) as u8; 6]; g.start(s); Bot { g, secs: 0.0, skip: HashMap::new(), rng: Rng(std::env::var("SEED").ok().and_then(|s| s.parse().ok()).unwrap_or(99)), why: vec![], lazy: false, cold: false, taps: vec![], missed: 0, again: 0.0, last: 0.0, roam: false, pause: std::env::var("SLOW").ok().and_then(|s| s.parse().ok()).unwrap_or(0.0) } }
+    fn new(s: usize) -> Bot { let mut g = Game::new(); g.save.ext.open = 126; g.save.up = [s.min(4) as u8; 6]; g.start(s); Bot { g, secs: 0.0, skip: HashMap::new(), rng: Rng(std::env::var("SEED").ok().and_then(|s| s.parse().ok()).unwrap_or(99)), why: vec![], lazy: false, cold: false, taps: vec![], missed: 0, again: 0.0, last: 0.0, roam: false, hold: false, pause: std::env::var("SLOW").ok().and_then(|s| s.parse().ok()).unwrap_or(0.0) } }
     fn over(&self) -> bool { self.g.phase != Phase::Play }
     fn step(&mut self) {
         self.g.step();
@@ -190,6 +190,8 @@ impl Bot {
             let mut way: Vec<usize> = list.iter().filter_map(|x| if let Lands::Part(i) = x.3 { Some(i) } else { None }).collect();
             way.sort_by_key(|&i| (self.g.powered(i), *bad.get(&i).unwrap_or(&0)));
             // on a ship with burners, take the pipe whose flame costs least
+            // furnaces 4 and 5 and the way through the burner room wait: both stay hot for as long as they burn
+            if self.hold { way.retain(|&i| self.g.liquid(i) < 0.5 && self.g.parts[i].name != "Firebrick wall" && !(self.g.parts[i].role == Role::FuelLine && ["", "4", "5"].contains(&common::supply(&self.g, i)))); if way.is_empty() { return; } }
             if oil { way.retain(|&i| self.g.liquid(i) < 0.5); way.sort_by_key(|&i| (common::cost(&self.g, i) + 20.0 * *bad.get(&i).unwrap_or(&0) as f32) as i32); }
             if std::env::var("TRACE").is_ok() { println!("{:.0}s way {:?} bad {bad:?}", self.secs, way.iter().map(|&i| (self.g.parts[i].name, self.g.powered(i), self.g.loose(i))).collect::<Vec<_>>()); }
             let Some(&i) = way.first() else { self.rest(0.5); continue };
@@ -227,7 +229,28 @@ impl Bot {
     fn make_safe(&mut self) {
         // the shortcut on a ship with burners: put every flame out first, then see what can be saved
         if self.cold || self.lazy && common::burners(&self.g) { self.all_out(); }
+        self.hold = common::burners(&self.g) && !self.lazy && !self.cold;
         if !self.lazy { self.pour(); }
+        if self.hold { return; }
+        self.shut_down();
+    }
+    /// While two furnaces are still lit: the beams that carry them and the valves on the full header wait, and the brick wall comes off once half the ship is apart.
+    fn wait_for(&self, k: usize) -> f32 {
+        let on = |names: &[&str]| [self.g.joints[k].a, self.g.joints[k].b].iter().any(|&i| names.contains(&self.g.parts[i].name));
+        let half = self.g.joints.iter().filter(|j| j.alive).count() * 2 < self.g.joints.len();
+        if on(&["Firebrick wall"]) { if half { -60.0 } else { 200.0 } } else if on(&["Keel beam", "Cross beam", "Sill beam", "Kerb beam", "Furnace cradle", "Burner valve 1", "Burner valve 2", "Burner valve 3", "Room bearer", "Burner room wall", "Thrust beam"]) { 300.0 } else { 0.0 }
+    }
+    /// The end of the melt: the wall is open, so put the last flames out and pour what is left, against the clock.
+    fn last_pour(&mut self) -> bool {
+        if !self.hold || self.g.joints.iter().any(|j| j.alive && [j.a, j.b].iter().any(|&i| self.g.parts[i].name == "Firebrick wall")) { return false; }
+        // let the wall itself drift clear first
+        if pours(&self.g).iter().any(|x| matches!(x.3, Lands::Part(i) if self.g.parts[i].name == "Firebrick wall")) { return self.send(); }
+        self.hold = false;
+        self.pour();
+        self.shut_down();
+        true
+    }
+    fn shut_down(&mut self) {
         for (r, wait) in [(Role::FuelValve, 0.2), (Role::Purge, 4.0), (Role::Breaker, DRAIN + 1.0), (Role::Feed, 0.2), (Role::AirValve, 0.2), (Role::Coolant, 13.0)] {
             for i in self.all(r) { let foundry = !self.g.melts.is_empty(); if common::burners(&self.g) && (r == Role::FuelValve && (!self.g.parts[i].on || common::cold_line(&self.g.parts[i])) || r == Role::Purge && !self.g.net(i).iter().any(|&k| self.g.volatile(k) && !common::cold_line(&self.g.parts[k])) || r == Role::Purge && !self.g.parts.iter().any(|p| p.alive && p.role == Role::FuelLine && p.content > 0.05)) { continue; } if foundry && r == Role::AirValve && self.g.rooms[self.g.parts[i].rooms[0] as usize].p <= 0.0 { continue; } if foundry && r == Role::Breaker && (!self.g.parts[i].on || !self.lazy && self.full("Hot top") && self.g.parts[i].name == "Hot top breaker") { continue; } let mut ok = false; for _ in 0..4 { if self.switch(i) { ok = true; break; } } if !ok { self.why.push(format!("could not reach {}", self.g.parts[i].name)); } self.rest(wait); if self.over() { return; } }
         }
@@ -282,7 +305,7 @@ impl Bot {
         let ember = |g: &Game, k: usize| [g.joints[k].a, g.joints[k].b].iter().any(|&i| g.parts[i].role == Role::Ember);
         let holds = |g: &Game, k: usize| { let cradle = |i: usize| g.joints.iter().any(|j| j.alive && (j.a == i && g.parts[j.b].role == Role::Ember || j.b == i && g.parts[j.a].role == Role::Ember)); cradle(g.joints[k].a) || cradle(g.joints[k].b) };
         let pump = |g: &Game, k: usize| [g.joints[k].a, g.joints[k].b].iter().any(|&i| g.parts[i].role == Role::Coolant) && g.parts.iter().any(|p| p.alive && p.role == Role::Ember);
-        let mut list: Vec<(f32, usize)> = (0..self.g.joints.len()).filter(|&k| self.g.joints[k].alive && want(k) && !self.g.wet_seam(k) && !(common::burners(&self.g) && common::full_fuel(&self.g, k) && self.late(k).is_none()) && !(self.g.powered(self.g.joints[k].a) && self.g.powered(self.g.joints[k].b) && self.g.joints[k].line == Line::Power && self.full("Hot top") && !self.lazy)).map(|k| ((self.g.jpos(k) - e).len() + 40.0 * *self.skip.get(&k).unwrap_or(&0) as f32 + if ember(&self.g, k) { 500.0 } else if pump(&self.g, k) || holds(&self.g, k) { 900.0 } else { 0.0 }, k)).collect();
+        let mut list: Vec<(f32, usize)> = (0..self.g.joints.len()).filter(|&k| self.g.joints[k].alive && want(k) && !self.g.wet_seam(k) && !(common::burners(&self.g) && common::full_fuel(&self.g, k) && self.late(k).is_none()) && !(self.g.powered(self.g.joints[k].a) && self.g.powered(self.g.joints[k].b) && self.g.joints[k].line == Line::Power && self.full("Hot top") && !self.lazy)).map(|k| ((self.g.jpos(k) - e).len() + 40.0 * *self.skip.get(&k).unwrap_or(&0) as f32 + if ember(&self.g, k) { 500.0 } else if pump(&self.g, k) || holds(&self.g, k) { 900.0 } else if self.hold { self.wait_for(k) } else { 0.0 }, k)).collect();
         list.sort_by(|a, b| a.0.total_cmp(&b.0));
         // seams that hold up a mould do not use up a place in the list
         let list: Vec<usize> = list.into_iter().map(|x| x.1).filter(|&k| !self.needed(&[k])).take(if self.g.melts.is_empty() { 6 } else { 12 }).collect();
@@ -334,7 +357,7 @@ impl Bot {
         while !self.over() && self.secs < 3600.0 && idle < 60 {
             if std::env::var("TRACE").is_ok() && self.secs as u32 / 60 != (self.secs - self.last) as u32 / 60 { let g = &self.g; println!("{:.0}s {}% shots {} seams {} loose {} tethers {} idle {idle}", self.secs, g.pct(), g.shot.n, g.joints.iter().filter(|j| j.alive).count(), (0..g.parts.len()).filter(|&i| g.parts[i].alive && g.loose(i)).count(), g.tethers.len()); }
             let t0 = self.secs;
-            let did = self.hot() || self.send() || self.cut();
+            let did = self.last_pour() || self.hot() || self.send() || self.cut();
             self.last = self.secs - t0;
             if did { idle = 0; continue; }
             idle += 1;

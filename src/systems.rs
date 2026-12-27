@@ -96,7 +96,7 @@ impl Game {
         }
         if !was.fuel.is_empty() {
             self.slip("Cut a full fuel line", 20);
-            self.say("Fuel alight! It is burning towards the tank. Shut a valve in its path or cut the line ahead of it.", 2);
+            match was.fuel.iter().find_map(|&i| self.stop_fire(i)) { Some(n) => self.say(format!("Fuel alight! It is burning towards the tank. {n}."), 2), None => self.say("Fuel alight! It is burning towards the tank. Shut a valve in its path or cut the line ahead of it.", 2) }
             self.emit("ignite", at, 1.0);
             for i in was.fuel { self.ignite(i, at); }
         }
@@ -211,7 +211,7 @@ impl Game {
             self.explode(i, "A fuel tank blew up next to you. Close its valve before you cut near it.");
         } else {
             let p = self.aim.p;
-            self.say("You burned through a full fuel line. Close the valve and purge first.", 2);
+            match self.stop_fire(i) { Some(n) => self.say(format!("You burned through a full pipe. {n} now."), 2), None => self.say("You burned through a full fuel line. Close the valve and purge first.", 2) }
             self.slip("Cut a full fuel line", 20);
             self.emit("ignite", p, 1.0);
             self.ignite(i, p);
@@ -245,7 +245,7 @@ impl Game {
                 self.slip("Flew into burning fuel", 10);
                 self.suit -= 16.0 * DT * self.armour();
                 self.hurt = self.hurt.max(0.6);
-                self.why = "Burning fuel destroyed your suit. Close the valves and purge the lines before you cut them.";
+                self.why = if self.burns() { "Burning fuel destroyed your suit. Empty a pipe before you cut it: shut its valve, then let its flame go out." } else { "Burning fuel destroyed your suit. Close the valves and purge the lines before you cut them." };
             }
             if self.time % 0.5 < DT { self.emit("alarm", at, 0.8); }
             self.fires[k].t += DT;

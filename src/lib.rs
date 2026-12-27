@@ -84,7 +84,8 @@ pub fn apply_save(g: &mut Game, s: &str) {
         a.f.draw(&a.g);
         let g = &mut a.g;
         a.cam = if g.phase == Phase::Menu {
-            let t = g.time * 0.05 + 0.85;
+            // the smelter shows its furnaces and its funnel from the other side
+            let t = g.time * 0.05 + if g.which == 6 { 4.1 } else { 0.85 };
             // a ship on its engines is as tall as others are long
             let d = 7.0 + (g.bays[2].pos.z - 23.0).max(if g.upright { g.bodies[0].radius * 1.5 } else { 0.0 }) * 1.5;
             let e = math::v(t.sin() * d, d * (0.2 + 0.06 * (g.time * 0.07).sin()), t.cos() * d);
@@ -159,6 +160,9 @@ fn state(g: &mut Game, s: &mut String) {
     let fuel = g.parts.iter().filter(|p| p.alive && p.role == ships::Role::FuelLine).map(|p| p.content).fold(0.0, f32::max);
     let open = g.parts.iter().enumerate().filter(|(i, p)| p.alive && p.role == ships::Role::FuelValve && p.on && g.fed[*i]).count();
     let live = g.parts.iter().enumerate().any(|(i, p)| p.alive && g.powered(i) && matches!(p.role, ships::Role::Coil | ships::Role::Wire));
+    if let Some(f) = g.fires.first() { if let Some(n) = g.stop_fire(f.part) { let _ = write!(s, ",\"stop\":{:?}", format!("Fire on the {}. {n}", g.parts[f.part].name.to_lowercase())); } }
+    let full = g.full_pipes();
+    if open == 0 && !full.is_empty() { let _ = write!(s, ",\"wet\":{:?}", full.join(", ")); }
     let _ = write!(s, ",\"fuel\":[{open},{fuel:.2}],\"live\":{live},\"atmos\":{:.3},\"here\":{}", g.atmos(), g.room_at(g.eye).map_or(-1, |r| r as i32));
     s.push_str(",\"rooms\":[");
     for (i, r) in g.rooms.iter().enumerate() { let _ = write!(s, "{}[{:?},{:.3},{:.1},{}]", if i > 0 { "," } else { "" }, r.name, r.p, r.vol(), g.venting[i]); }
@@ -210,7 +214,8 @@ fn state(g: &mut Game, s: &mut String) {
         let risk = g.risk();
         let kpa = g.marked.iter().filter(|&&k| g.joints[k].alive && g.joints[k].seal).flat_map(|&k| [g.joints[k].a, g.joints[k].b]).filter_map(|i| g.rooms.get(g.parts[i].rooms[0] as usize)).map(|r| r.p * systems::KPA).fold(0.0f32, f32::max);
         let _ = write!(s, ",\"blade\":{{\"half\":{:.2},\"turned\":{},\"seams\":{},\"risk\":{risk},\"kpa\":{kpa:.0},\"load\":{:.2}}}", g.blade(), g.turned, g.marked.len(), 1.0 - g.reload / sim::RELOAD[sv.up[0] as usize]);
-        if risk == 1 || risk == 4 { if let Some(n) = g.culprit() { let _ = write!(s, ",\"note\":{n:?}"); } }
+        let note = g.usable().and_then(|u| g.valve_cost(u.0)).or_else(|| if risk == 1 || risk == 4 { g.culprit() } else { None });
+        if let Some(n) = note { let _ = write!(s, ",\"note\":{n:?}"); }
         let _ = write!(s, ",\"shot\":{}", g.shot.n);
         if g.shot.age < 0.1 { list(s, "line", g.shot.line.iter().copied()); }
         if let Some((i, l, d)) = g.grab { vec3(s, "grab", g.end_pos(End::Part(i, l))); let _ = write!(s, ",\"reach\":{d:.2}"); }

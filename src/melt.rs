@@ -103,7 +103,7 @@ impl Game {
         match self.lands(i, p, n).0 {
             Lands::Mould(k) => (format!("Runs into the {}", name(k)), true),
             Lands::Filling(k) => (format!("Already filling the {}", name(k)), false),
-            Lands::Spent(k) => (format!("Will hit a used {}", name(k)), false),
+            Lands::Spent(k) => (if self.burns() { format!("That {} is full", name(k)) } else { format!("Will hit a used {}", name(k)) }, false),
             Lands::Part(k) => (self.fuel_ahead(k).unwrap_or_else(|| format!("Will hit the {}", name(k))), false),
             Lands::Player => ("Will hit you. Move aside".into(), false),
             Lands::Space => ("Runs into open space".into(), false),
@@ -267,7 +267,8 @@ impl Game {
             if self.melts[k].kind != Hold::Vessel || self.melts[k].spent || self.liquid(i.min(self.parts.len() - 1)) < 0.5 || !self.loose(i) { continue; }
             self.melts[k].spent = true;
             if self.burns() { self.slip("Cut a full furnace loose", 20); }
-            self.say(format!("The {} is loose and still full. It has no heat now. Drain it before it sets.", self.parts[i].name.to_lowercase()), 2);
+            let who = if self.parts[i].label.is_empty() { format!("The {}", self.parts[i].name.to_lowercase()) } else { self.title(i) };
+            self.say(format!("{who} is loose and still full. It has no heat now. Drain it before it sets."), 2);
         }
         for k in 0..self.melts.len() {
             // the last skin of metal on the lining does not count
@@ -287,7 +288,8 @@ impl Game {
                 self.lost += l;
                 let units = self.melts[k].amount;
                 self.waste("Let metal freeze in a furnace", 10, units);
-                self.say(format!("The {} froze solid. It is safe to cut, but most of the metal is ruined.", self.parts[i].name.to_lowercase()), 2);
+                let who = if self.parts[i].label.is_empty() { format!("The {}", self.parts[i].name.to_lowercase()) } else { self.title(i) };
+                self.say(format!("{who} froze solid. It is safe to cut, but most of the metal is ruined."), 2);
             }
         }
     }

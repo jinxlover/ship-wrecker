@@ -359,6 +359,8 @@ pub fn build(mut b: Builder) -> Ship {
     let ty = -2.2f32;
     let tb = beam(&mut b, "Thrust beam", soot, v(-0.2, ty, 13.35), v(4.3, 0.26, 0.24));
     for s in [-1.0f32, 1.0] { b.join_as(tb, keel[2], v(0.6 * s, -2.46, 13.35 + 0.4 * s), Kind::Weld, Line::None); }
+    // the room stands on the thrust beam as well, so its back wall and the mould on it do not hang on the front
+    for x in [-3.9f32, 0.5] { b.join(back, tb, v(x, -1.7, 13.12)); }
     let pl = b.part("Thrust plate", Style::Wing, Bay::Press, Mat::Paint, orange, vec![Prim::new(Form::Box, v(1.15, 0.08, 1.75))], v(-2.6, -0.62, 13.62), Q::axis(X, std::f32::consts::FRAC_PI_2));
     b.label(pl, "31");
     for x in [-3.3f32, -1.9] { b.join_as(pl, tb, v(x, -1.6, 13.4), Kind::Weld, Line::None); }
@@ -417,7 +419,7 @@ pub fn build(mut b: Builder) -> Ship {
         let (vol, sur) = (std::f32::consts::PI * d * d * 0.25 * deep, std::f32::consts::PI * d * (d * 0.5 + deep));
         b.melts.push(Melt::vessel(f, taps * crate::melt::TAP, vol, sur, vec![bn]));
     }
-    // moulds: two in each rack, one under the ramp, one on the burner room wall
+    // moulds: two in each rack, one under the ramp, one inside the burner room, behind its brick wall
     let sand = c(0x8a7352);
     for (n, z) in ROW.into_iter().enumerate() {
         for y in [LOW, HIGH] { let m = mould(&mut b, v(2.4, y, z), -X, metal[n], glow[n], sand); b.join(m, shelf[n], v(2.8, if y < 0.3 { 0.1 } else { 0.5 }, z + 0.3)); }
@@ -425,8 +427,8 @@ pub fn build(mut b: Builder) -> Ship {
     let ahead = mould(&mut b, v(FX, 0.3, -7.2), Z, metal[0], glow[0], sand);
     let s = beam(&mut b, "Mould stand", iron, v(FX, -1.1, -7.4), v(0.13, 1.04, 0.13));
     b.join(s, mid[1], v(FX + 0.4, -2.1, -7.4)); b.join(s, ahead, v(FX + 0.4, -0.06, -7.4));
-    let astern = mould(&mut b, v(FX, 0.3, 9.155), -Z, metal[4], glow[4], sand);
-    for y in [-0.5f32, 1.1] { b.join(astern, front, v(FX, y, 9.4)); }
+    let astern = mould(&mut b, v(FX, 0.3, 12.64), -Z, metal[4], glow[4], sand);
+    for y in [-0.5f32, 1.1] { b.join(astern, back, v(FX, y, 12.8)); }
     // the belt motor hangs under the ramp, in line with furnace 1
     let mt = b.part("Belt motor", Style::Motor, Bay::Press, Mat::Paint, dull, vec![block(v(0.46, 0.42, 0.3), ZERO), block(v(0.05, 1.0, 0.09), v(0.41, 1.35, 0.0)), block(v(0.05, 1.0, 0.09), v(-0.41, 1.35, 0.0))], v(FX, 0.3, -6.35), QI);
     for x in [-1.0f32, 1.0] { b.join(mt, ramp, v(FX + x * 0.9, 2.5, -6.5)); }
@@ -458,7 +460,7 @@ pub fn build(mut b: Builder) -> Ship {
     b.join(riser, front, v(FX + 0.6, 1.3, 9.2));
     let header = fuel(&mut b, "Fuel header", &[v(FX + 0.24, hyy, hz), v(1.0, hyy, hz)], 0.1);
     b.seam(header, riser, v(FX + 0.17, hyy, hz), Y, -Z, X, v(0.18, 0.18, 0.13), Kind::Collar, Line::Fuel, false);
-    for x in [-2.6f32, 0.6] { b.join(header, front, v(x, -1.5, 9.5)); }
+    for x in [-1.5f32, 0.6] { b.join(header, front, v(x, -1.5, 9.5)); }
     for (k, (x, z)) in [(-3.1f32, 10.1f32), (-1.25, 10.25)].into_iter().enumerate() {
         let i = wheel(&mut b, "Tank valve", red, v(x, 2.35, z), v(0.16, 0.18, if k == 0 { 0.16 } else { 0.28 }));
         b.role(i, Role::FuelValve); b.role(tanks[k], Role::Tank);

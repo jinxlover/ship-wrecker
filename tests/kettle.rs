@@ -47,11 +47,10 @@ fn open_spots(g: &Game, n: &str, out: V3) -> [usize; 2] {
         gone(&mut h, part);
         open(&h, n, d, k);
     }
-    for (n, d, part) in [("1", Z * -1.0, "Belt motor"), ("5", Z, "Fuel riser")] {
+    for (n, d, parts) in [("1", Z * -1.0, &["Belt motor"][..]), ("5", Z, &["Firebrick wall", "Fuel riser"])] {
         for k in [0, 1] { shut(&g, n, d, k); }
         let mut h = kettle();
-        gone(&mut h, part);
-        assert!(open_spots(&h, n, d).iter().sum::<usize>() > 60, "furnace {n} past the {part}: {:?}", open_spots(&h, n, d));
+        for (i, part) in parts.iter().enumerate() { gone(&mut h, part); let s = open_spots(&h, n, d).iter().sum::<usize>(); assert!(if i + 1 == parts.len() { s > 60 } else { s == 0 }, "furnace {n} past the {part}: {s}"); }
     }
 }
 #[test] fn a_shut_valve_puts_out_one_flame_and_only_that_furnace_cools() {
@@ -423,4 +422,47 @@ fn heard(g: &mut Game, name: &str) -> usize { let n = g.ev.iter().filter(|e| e.n
     assert!(wait(&mut g, 8.0, |g| g.purge <= 0.0));
     assert!(g.volatile(named(&g, "Engine pipe")), "its port is gone, so it stays full");
     assert_eq!(heard(&mut g, "done"), 1);
+}
+/// Whatever burns, the game names the valve that stops it, and never says to purge a pipe that has a flame.
+#[test] fn a_fire_names_the_valve_that_stops_it() {
+    for (name, stop) in [("Fuel arm 1", "Shut valve 1"), ("Fuel arm 2", "Shut valve 2"), ("Fuel arm 3", "Shut valve 3"), ("Fuel arm 4", "Shut valve 4"), ("Fuel arm 5", "Shut valve 5"), ("Fuel riser", "Shut both tank valves"), ("Engine pipe", "Shut the engine valve"), ("Drain pipe", "Shut the satellite valve")] {
+        let mut g = kettle();
+        let i = named(&g, name);
+        said(&mut g);
+        g.overheat(i);
+        let t = said(&mut g).join(" ");
+        assert!(t.contains(stop) && !t.to_lowercase().contains("purge"), "{name}: {t}");
+        assert_eq!(g.stop_fire(i).as_deref(), Some(stop));
+        // and it works
+        let l = match stop { "Shut both tank valves" => "", "Shut the engine valve" => "E", "Shut the satellite valve" => "S", s => &s[s.len() - 1..] }.to_string();
+        for k in valves(&g, &l) { g.parts[k].on = false; }
+        g.nets(); away(&mut g);
+        wait(&mut g, 40.0, |g| g.fires.is_empty());
+        assert!(g.fires.is_empty() && !slips(&g).iter().any(|s| s.0 == "Blew up a fuel tank"), "{name}: {:?}", slips(&g));
+    }
+}
+/// Advice has to fit the thing it is about: a valve is not told to shut its valve, and nobody can drain an ingot.
+#[test] fn advice_fits_the_part() {
+    let mut g = kettle();
+    for i in roles(&g, ship_wrecker::ships::Role::FuelValve) { let t = g.advice(i).unwrap(); assert!(t.starts_with("Fuel in this valve") && !t.contains("its valve"), "{t}"); }
+    let (f, v3) = (furnace(&g, "3"), valves(&g, "3")[0]);
+    assert_eq!(g.valve_cost(v3).unwrap(), "Puts out flame 3. Furnace 3 starts to set");
+    assert!(valves(&g, "E").iter().chain(&valves(&g, "")).all(|&k| g.valve_cost(k).is_none()));
+    g.melts.iter_mut().find(|m| m.part == f).unwrap().amount = 0.0;
+    assert_eq!(g.valve_cost(v3), None, "an empty furnace costs nothing");
+    let one = furnace(&g, "1");
+    let p = g.ppos(one) + v(g.parts[one].prims[0].half.z, 0.5, 0.0);
+    g.tap(one, p, X);
+    assert!(wait(&mut g, 12.0, |g| g.streams.is_empty()));
+    let k = (0..g.melts.len()).find(|&k| g.melts[k].kind == Hold::Mould && g.melts[k].liquid() > 1.0).unwrap();
+    g.marked = vec![seam(&g, g.melts[k].pig, g.melts[k].part)];
+    assert_eq!(g.culprit().unwrap(), "Ingot is still liquid. Leave it to set");
+}
+/// One furnace is one furnace on the pay slip and in the message.
+#[test] fn a_frozen_furnace_is_named_and_counted_by_the_tap() {
+    let mut g = kettle();
+    press(&mut g, "3");
+    assert!(wait(&mut g, 120.0, |g| slips(g).iter().any(|s| s.0 == "Let metal freeze in a furnace")));
+    assert_eq!(slips(&g), [("Let metal freeze in a furnace", 2)]);
+    assert!(said(&mut g).join(" ").contains("Furnace 3 froze solid"));
 }
