@@ -144,7 +144,7 @@ fn run(g: &mut Game, secs: f32) { for _ in 0..(secs * 60.0) as usize { g.eye = v
     for (first, second) in [(b[0], b[1]), (b[1], b[0])] {
         let mut g = fresh(5, 0);
         use_part(&mut g, first);
-        assert!(g.msgs.iter().any(|m| m.0.contains("another supply")) && !g.msgs.iter().any(|m| m.0.contains("Supply off")), "{:?}", g.msgs);
+        assert!(g.msgs.iter().any(|m| m.0.contains(if first == b[0] { "breaker is in the ward" } else { "breaker is in the stretcher lock" })) && !g.msgs.iter().any(|m| m.0.contains("Supply off")), "{:?}", g.msgs);
         run(&mut g, 1.0);
         assert!(roles(&g, Role::Coil).iter().all(|&i| g.powered(i) && g.charge(i) == 1.0));
         g.msgs.clear();
@@ -164,16 +164,32 @@ fn run(g: &mut Game, secs: f32) { for _ in 0..(secs * 60.0) as usize { g.eye = v
     let hurt = |e: V3| { let mut g = fresh(5, 0); for r in &mut g.rooms { r.p = 0.0; } for _ in 0..330 { g.eye = e; g.vel = ZERO; g.step(); } g.suit < 99.0 };
     let ship = build(5);
     let coils: Vec<V3> = ship.parts.iter().filter(|p| p.role == Role::Coil).map(|p| p.pos).collect();
-    assert!(hurt(v(-0.35, -0.4, 3.2)), "the scan coils must guard the way through");
-    for z in [6.2, 0.1] { assert!(!hurt(v(-0.35, -0.4, z)), "hit in the doorway at z {z}"); }
-    for e in [v(2.7, 0.0, 3.2), v(1.2, 3.0, 3.2), v(1.2, -3.0, 3.2)] { assert!(!hurt(e), "hit through the hull at {e:?}"); }
+    assert!(hurt(v(-0.35, -0.4, 3.8)), "the scan coils must guard the way through");
+    for z in [7.45, 0.1] { assert!(!hurt(v(-0.35, -0.4, z)), "hit in the doorway at z {z}"); }
+    for e in [v(2.7, 0.0, 3.8), v(1.2, 3.0, 3.8), v(1.2, -3.0, 3.8)] { assert!(!hurt(e), "hit through the hull at {e:?}"); }
     let mut w = 0;
     for x in -3..=3 { for y in -3..=3 { for z in 0..10 {
         let e = v(x as f32 * 0.5, y as f32 * 0.55, -5.4 + z as f32 * 0.6);
         for c in coils.iter().filter(|c| c.y < -3.0) { assert!((e - *c).len() > 3.0 + 0.6 * ship.parts.iter().find(|p| p.pos == *c).unwrap().radius, "a ward coil reaches {e:?}"); w += 1; }
     } } }
     assert!(w > 500);
-    assert!(!hurt(v(0.0, -4.6, -4.7)) && hurt(v(2.0, -4.6, -3.5)), "the middle line under the belly is the safe one");
+    // take the roof off and the coil can reach out through the hole
+    let mut g = fresh(5, 0);
+    for r in &mut g.rooms { r.p = 0.0; }
+    for i in 0..g.parts.len() { if g.parts[i].name == "Roof plate" { g.parts[i].alive = false; } }
+    for _ in 0..330 { g.eye = v(0.4, 3.0, 3.8); g.vel = ZERO; g.step(); }
+    assert!(g.suit < 99.0, "an open roof does not stop an arc");
+    // no spot from which the ward can be vented is a trap
+    let g = fresh(5, 0);
+    let i = roles(&g, Role::AirValve).into_iter().find(|&i| g.parts[i].rooms[0] == 0).unwrap();
+    let (mut r, mut spots, mut bad) = (Rng(4), 0, 0);
+    for _ in 0..4000 {
+        let d = r.dir(); let e = g.ppos(i) + d * r.r(1.0, 6.0);
+        if g.cast(e, -d, 6.0, false).part != Some(i) || sdf(&g, e) < 0.45 { continue; }
+        spots += 1;
+        if roles(&g, Role::Coil).iter().any(|&c| (g.ppos(c) - e).len() < 3.0 + 0.6 * g.parts[c].radius) { bad += 1; }
+    }
+    assert!(spots > 200 && bad * 50 < spots, "{bad} of {spots} spots at the ward vent are in reach of a coil");
 }
 // ---- loaded steel ----
 #[test] fn a_loaded_beam_springs_out_and_hits_only_who_stands_in_front() {

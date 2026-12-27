@@ -24,10 +24,10 @@ z runs along the hull, bow negative. The hull is 4.4 wide and 4.7 high. Four fla
 |---|---|---|---|
 | Cab | -9.6 to -6.0 | 101 kPa | Flight desk, two seats, big windows |
 | Ward | -6.0 to 0.4 | 101 kPa | Left: two beds, blood chest. Right: one bed, linen locker, standby bank, **standby breaker**. A meter on each bed |
-| Treatment room | 0.4 to 6.0 | 101 kPa | Right: table between two **scan coils** on a gantry, at x 1.2, z 3.2. Left: scrub sink, drug cabinet, scan console. Surgery lamp above |
-| Stretcher lock | 6.0 to 9.6 | Closed and empty | Mains bank, **mains breaker**, stretchers, oxygen, the treatment room's vent |
+| Treatment room | 0.4 to 7.2 | 101 kPa | Right: table between two **scan coils** on a gantry, at x 1.2, z 3.8. Left: scrub sink, drug cabinet, scan console. Surgery lamp above |
+| Stretcher lock | 7.2 to 10.7 | Closed and empty | Mains bank, **mains breaker**, stretchers, oxygen, the treatment room's vent |
 
-All four doors stand in one line, x -0.95 to 0.35, so a stretcher goes straight from stern to ward.
+All four doors stand in one line, x -1.07 to 0.37, so a stretcher goes straight from stern to ward.
 
 Outside:
 - Spars leave the hull through thick roots welded to the cab bulkhead. Path of the push: engine, spar, root, bulkhead, keel.
@@ -36,24 +36,23 @@ Outside:
 - The power run: lock breaker, out through the right side, along the right side at y 1.45, in again to the scan coils and the standby breaker, down to the right ward coil, under the belly to the left one. Every pass through the skin is two pieces with a plug.
 
 ## The two hazards
-**Power.** One run, two supplies, four coils. The mains bank feeds it from the lock, the standby bank from the ward. The standby is always on the line, so a bed never blinks. Opening one breaker changes nothing. The run is dead only when both are open; then the coils drain.
+**Power.** One run, two supplies, four coils. The mains bank feeds it from the lock, the standby bank from the ward. The standby is always on the line, so a bed never blinks. Opening one breaker changes nothing, and the game says so and names the room the other is in. The run is dead only when both are open; then the coils drain.
 
 The coils are magnets that lost their coolant in lay-up. They cannot hold the current steady, so they build and dump.
 
-**Air.** Three full rooms in a row behind a closed, empty lock. Vents: treatment room in the lock, ward on the right side plate, cab on the roof.
+**Air.** Three full rooms in a row behind a closed, empty lock. Vents: treatment room in the lock, ward and cab side by side on the roof, in sight of the start. Doors can empty the ship too: leave the stern door open and the inner doors pour out through it. That is an old rule on every ship, and the wind is the price.
 
-**Coil reach.** A coil hurts within 3.0 + 0.6 x its radius of its middle. The code took no notice of walls, which was fine while every coil hung outside. A coil inside a room now only reaches people in that room. The other ships have no coil in a room, so nothing changes for them. The ward coils (reach 3.7) hang far enough out that they do not reach into the ward. Tests measure both.
+**Coil reach.** A coil hurts within 3.0 + 0.6 x its radius of its middle. The code took no notice of walls, which was fine while every coil hung outside. A coil inside a room is now stopped by any wall still standing. Take the roof off and it can reach out. The other ships have no coil in a room, so nothing changes for them. The ward coils (reach 3.7) hang far enough out that they do not reach into the ward. Tests measure both.
 
 **How they act on each other**
 - The breaker that ends the job is in a full room, beyond live coils.
-- The scan coils reach nearly all of the treatment room and nothing outside it. Wait in the doorway, open the far door from there, cross in the 3.6 s gap. Caught by a full arc costs 28 suit.
-- Open the ward door while the ward is full and the wind pushes back towards the coils. A player who holds forward beats it; one who drifts is late for the gap.
-- The ward's vent is under the belly between the two ward coils. The middle line is safe. A metre to either side is not.
-- A full room opened into an empty one fills it again. Its walls then burst if cut.
+- The scan coils reach nearly all of the treatment room and nothing outside it. The room is longer than an arm's reach, so the far door has to be opened on the way across. That fills most of the 3.6 s gap.
+- Measured with starting kit: cross at the right moment and it costs nothing, at a bad one up to 28 suit. With the ward still full, wind through its door eats half a second, and only one moment in ten is free. Air first makes the coils easier.
+- A full room opened into an empty one fills it again, and the game says so. Its walls then burst if cut.
 
 **Ways through**
 1. *Short.* Lock, mains breaker, treatment vent, ward vent, then through the treatment room in the gap to the standby breaker.
-2. *Long.* Vent cab and ward from outside, cut out a cab window, go in through the cab door to the standby breaker, then back round to the lock for the mains. No coil to pass, more cutting and flying.
+2. *Long.* Vent cab and ward from outside, cut out a cab window, go in through the cab door to the standby breaker, then back round to the lock for the mains. No coil to pass. It costs about five seconds more, so it is a fair choice, not a trick.
 3. *Paying.* Cut a live plug from beyond 7 m. It costs 20 safety each time, as on every ship.
 
 ## Order of work
@@ -79,8 +78,9 @@ Done 2026-12-27 by web search. No name here is claimed to be free.
 | `src/ships/mod.rs` | Module, `PAR`, `SHIPS`, `JOBS`, `build`, and style `Meter` at the end of `Style` |
 | `src/sim.rs` | `OPENS` gets a fifth number (700 on Winter Assembly), save arrays hold six, limits 4 to 5 |
 | `src/lib.rs` | `lw-save` unchanged at 12 numbers. `lw-ext` keeps its 15 and gains 3 at the end: orders, score, best |
-| `src/systems.rs` | Breaker message when another supply still feeds the run; a coil inside a room stops at its walls |
+| `src/systems.rs` | Breaker message when another supply still feeds the run; a coil inside a room stops at standing walls; warnings say "both breakers" where there are two; the door message names a room that fills |
 | `web/src/models.js` | `Meter`, rounded corners, linings for this ship, breaker lettering from its label |
+| `web/src/ui.js` | Breaker count, drain of a cut-off coil, coil warning only near a coil |
 | `web/src/parts.js`, `fx.js`, `main.js` | New part lines and stencils, no bolts between far coils on this ship, accent colour |
 | `tests/*`, `tools/*`, `examples/*` | Six ships instead of five; new tests for two supplies, coil reach and saves; an own order for the scripted player |
 
@@ -117,3 +117,21 @@ Done 2026-12-27 by web search. No name here is claimed to be free.
 | Treatment room mostly empty | Real. 5.6 long instead of 7.2, more fittings, length given to the lock |
 | Power run not laid out | Real. Written down above |
 | Order of work did not match the fastenings; collar would block a sliding door | Real. Order rewritten, stern door slides inside |
+
+### 3. First playable: clear, fair, no cheating, no dead ends
+Measured by a reviewer who drove the game in code.
+
+| Fault found | What was done |
+|---|---|
+| Doors alone empty all three rooms, no valve needed | Rejected as a fault, claim corrected. It takes as long as the vents (45 s against 49 s) and is how doors work on every ship. An interlock would be a new system |
+| Crossing took 1.3 s of a 3.6 s gap, so it hardly mattered | Real. Room made longer so the far door is out of reach from the first. Measured again: 4.8 s, free at 2 starts in 10, up to 28 suit at the rest |
+| "Supply off" could still be said with coils live | Real. The message now looks at the whole run |
+| Nothing showed progress or where the second breaker is | Real. "1 of 2 breakers open" on screen, the message names the room, the prompt reads the breaker's lettering |
+| Warnings said "the breaker" and gave wrong advice on a cut-off coil | Real. "Both breakers", and drain shown for the coil itself |
+| 28% of the places to reach the ward vent were inside a coil's reach, with no sign | Real. Vent moved to the roof. A test checks 200 or more places |
+| Coil warning shown 52% of the time, 23 m away | Real. Shown only near a coil, on every ship |
+| Long way costs little | Accepted. Claim corrected |
+| Several quick live cuts count once | Rejected here. Shared scoring rule on every ship. Noted for the owner |
+| Par out of date | Set after review 4 |
+| "Empty. Safe to cut" goes stale when a door refills the room | Real. The game now says which room is filling |
+| Coil harmless once its roof is off | Real. Only standing walls stop it, with a test |

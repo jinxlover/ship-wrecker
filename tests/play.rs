@@ -159,13 +159,13 @@ impl Bot {
         let i = vent(&self.g, 1); press(self, i);
         for _ in 0..40 { if self.g.rooms.iter().all(|r| r.p < 0.03) { break; } self.rest(0.25); }
         let (x, y) = (-0.35, -0.4);
-        self.go(v(x, y, 7.6));
-        for (n, z) in [("Treatment room door", 6.25f32), ("Ward door", 0.0)] {
+        self.go(v(x, y, 8.8));
+        for (n, z) in [("Treatment room door", 7.5f32), ("Ward door", 0.0)] {
             let i = door(&self.g, n);
             let e = self.g.eye;
             self.look_at(e, |g| g.ppos(i));
-            if self.g.usable().is_some_and(|u| u.0 == i) && !self.g.parts[i].on { self.tap(13); } else { self.why.push(format!("no {n}")); }
-            self.rest(0.8);
+            // the ward door is out of reach from here: it has to be opened on the way across
+            if self.g.usable().is_some_and(|u| u.0 == i) && !self.g.parts[i].on { self.tap(13); self.rest(0.8); }
             // the scan coils strike for 1.4 s in every 5
             if n == "Ward door" { while self.g.time % 5.0 > 0.3 { self.hold(e); self.step(); } }
             self.go(v(x, y, z - if n == "Ward door" { 0.8 } else { 0.0 }));
