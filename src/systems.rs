@@ -399,6 +399,7 @@ impl Game {
             Role::Feed => if p.on { "Shut the ember feed".into() } else { "Open the ember feed".into() },
             Role::Coolant if self.coolant <= 0.0 && !self.core_loose => "Run the coolant pump".into(),
             Role::Ember if self.core_loose && self.quench <= 0.0 => "Cool the ember".into(),
+            Role::Stop | Role::Pin | Role::Bottle => self.machine_use(i)?,
             _ => return None,
         };
         Some((i, t))
@@ -445,6 +446,7 @@ impl Game {
                 self.say(if self.feed_open() { "Coolant is running, but the feed keeps heating the ember. Shut the feed." } else { "Coolant is running. Wait for the ember to go dark, then cut its latches." }, if self.feed_open() { 1 } else { 0 });
             }
             Role::Ember => { self.core = (self.core - 0.45).max(0.0); self.quench = 14.0; self.emit("vent", at, 0.7); }
+            Role::Stop | Role::Pin | Role::Bottle => self.machine_press(i),
             _ => {}
         }
     }
@@ -462,6 +464,7 @@ impl Game {
     }
     pub fn systems(&mut self) {
         self.doors();
+        self.machine_controls();
         self.air_flow();
         self.fuel();
         self.electric();

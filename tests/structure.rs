@@ -50,7 +50,7 @@ use ship_wrecker::{math::*, ships::*, sim::*};
 /// Stand somewhere with a clear view of each seam, fire, and see it part, with the ship made safe first.
 fn every_seam_can_be_cut(s: usize) {
     {
-        let mut g = fresh(s, s as u8);
+        let mut g = fresh(s, s.min(4) as u8);
         make_safe(&mut g);
         let (n, mut secs) = (g.joints.len(), 0.0);
         loop {
@@ -78,4 +78,5 @@ fn every_seam_can_be_cut(s: usize) {
 #[test] fn seams_of_the_tin_orchard() { every_seam_can_be_cut(2) }
 #[test] fn seams_of_the_quiet_thunder() { every_seam_can_be_cut(3) }
 #[test] fn seams_of_the_winter_assembly() { every_seam_can_be_cut(4) }
-#[test] fn seams_of_the_plain_walnut() { every_seam_can_be_cut(5) }
+#[test] fn seams_of_the_patient_hammer() { every_seam_can_be_cut(5) }
+#[test] fn seams_of_the_plain_walnut() { every_seam_can_be_cut(6) }

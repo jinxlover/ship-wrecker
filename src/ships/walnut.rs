@@ -1,5 +1,6 @@
 //! Plain Walnut, a deposit ship: a steel strongroom held by two end frames in four outside beams, with a thin plain hull round it.
 use super::*;
+use crate::machines::{Path, Plan};
 
 const SIDES: [f32; 2] = [-1.0, 1.0];
 /// Strongroom, outside: half width, half height, and the middle of its end frames along z.
@@ -11,6 +12,8 @@ const ZA: f32 = 4.55;
 pub const RACK_END: f32 = 2.5;
 /// Where both arms rest at the far end of their tracks.
 pub const ARM_MARK: f32 = 4.06;
+/// Where they turn back at the front. A visitor just inside the gate is clear of them by a hand's width.
+pub const ARM_FRONT: f32 = -2.24;
 
 fn bxs(l: &[(V3, V3)]) -> Vec<Prim> { l.iter().map(|&(p, h)| Prim::new(Form::Box, h).at(p, QI)).collect() }
 
@@ -231,20 +234,21 @@ pub fn build(mut b: Builder) -> Ship {
     }
     let zb = RACK_END + 0.07;
     let wt = c(0x1c1d20);
-    let brk = b.bx("Breaker", Style::Breaker, Bay::Workshop, Mat::Paint, c(0xc08a2c), v(-1.5, 0.15, zb + 0.15), v(0.25, 0.35, 0.15));
+    let brk = b.bx("Breaker", Style::Breaker, Bay::Workshop, Mat::Paint, c(0xc08a2c), v(-1.5, -0.33, zb + 0.15), v(0.25, 0.35, 0.15));
     b.role(brk, Role::Breaker);
-    b.join(brk, ends[0], v(-1.0, 0.15, zb + 0.1));
-    for y in [0.93f32, -0.63] {
+    b.join(brk, ends[0], v(-1.0, -0.33, zb + 0.1));
+    for y in [0.45f32, -1.11] {
         let i = b.bx("Battery bank", Style::Battery, Bay::Workshop, Mat::Dark, green, v(-1.5, y, zb + 0.15), v(0.25, 0.41, 0.15));
         b.role(i, Role::Source);
         b.join(i, ends[0], v(-1.0, y, zb + 0.1));
-        b.join_as(i, brk, v(-1.5, 0.15 + (y - 0.15) * 0.48, zb + 0.9), Kind::Plug, Line::Power);
+        b.join_as(i, brk, v(-1.5, -0.33 + (y + 0.33) * 0.48, zb + 0.9), Kind::Plug, Line::Power);
     }
-    let pump = b.bx("Pressure pump", Style::Pump, Bay::Workshop, Mat::Paint, dun, v(-1.5, 1.9, zb + 0.17), v(0.24, 0.32, 0.17));
-    b.join(pump, ends[0], v(-1.0, 1.9, zb + 0.1));
-    let run = b.run("Power run", Role::Wire, &[v(-1.17, 0.15, zb + 0.15), v(-1.17, 3.3, zb + 0.15), v(-0.12, 3.3, zb + 0.15)], 0.06, wt);
-    b.join_as(run, brk, v(-1.0, 0.0, zb + 0.7), Kind::Plug, Line::Power);
-    b.join_as(run, pump, v(-1.0, 1.9, zb + 0.7), Kind::Plug, Line::Power);
+    let pump = b.bx("Pressure pump", Style::Pump, Bay::Workshop, Mat::Paint, dun, v(-1.5, -1.9, zb + 0.17), v(0.24, 0.32, 0.17));
+    b.role(pump, Role::Pump);
+    b.join(pump, ends[0], v(-1.0, -1.9, zb + 0.1));
+    let run = b.run("Power run", Role::Wire, &[v(-1.17, -1.9, zb + 0.15), v(-1.17, 3.3, zb + 0.15), v(-0.12, 3.3, zb + 0.15)], 0.06, wt);
+    b.join_as(run, brk, v(-1.0, -0.33, zb + 0.7), Kind::Plug, Line::Power);
+    b.join_as(run, pump, v(-1.0, -1.9, zb + 0.7), Kind::Plug, Line::Power);
     b.join(run, flat[1][1], v(-0.8, 3.1, zb + 0.7));
     let bar = b.bx("Pickup bar", Style::Wire, Bay::Workshop, Mat::Copper, c(0x9a5f3a), v(0.0, 3.34, 0.45), v(0.05, 0.05, 3.9));
     b.parts[bar].role = Role::Wire;
@@ -252,14 +256,16 @@ pub fn build(mut b: Builder) -> Ship {
     for (z, k) in [(-2.6f32, 0usize), (0.0, 0), (3.4, 1)] { b.join(bar, flat[1][k], v(0.5, 3.2, z)); }
 
     // ---- machines ----
+    let (mut tracks, mut arms) = ([0; 2], [0; 2]);
     for (s, &x) in SIDES.iter().enumerate() {
         let t = b.bx("Arm track", Style::Beam, Bay::Workshop, Mat::Steel, ink, v(x * 0.3, -3.34, 0.46), v(0.08, 0.055, 3.9));
         for (z, k) in [(-2.4f32, 0usize), (0.0, 0), (3.2, 1)] { b.join(t, flat[0][k], v(x * 0.8, -3.2, z)); }
-        let y = [-0.6f32, 1.3][s];
-        let a = b.part("Picking arm", Style::Arm, Bay::Workshop, Mat::Paint, c(0xc08a2c), bxs(&[(v(0.0, 0.0, -0.26), v(0.17, 3.1, 0.04)), (v(0.0, 0.0, 0.26), v(0.17, 3.1, 0.04)), (v(0.0, -3.19, 0.0), v(0.2, 0.09, 0.3)), (v(0.0, 3.13, 0.0), v(0.2, 0.09, 0.3)), (v(0.0, y, 0.0), v(0.2, 0.24, 0.3))]), v(x * 0.3, 0.0, ARM_MARK), QI);
+        let y = [2.3f32, -2.3][s];
+        let a = b.part("Picking arm", Style::Picker, Bay::Workshop, Mat::Paint, c(0xc08a2c), bxs(&[(v(0.0, 0.0, -0.26), v(0.17, 3.1, 0.04)), (v(0.0, 0.0, 0.26), v(0.17, 3.1, 0.04)), (v(0.0, -3.19, 0.0), v(0.2, 0.09, 0.3)), (v(0.0, 3.13, 0.0), v(0.2, 0.09, 0.3)), (v(0.0, y, 0.0), v(0.2, 0.24, 0.3))]), v(x * 0.3, 0.0, ARM_MARK), QI);
         b.label(a, ["ARM 1", "ARM 2"][s]);
         b.join(a, t, v(x * 0.8, -3.3, ARM_MARK - 0.7));
         b.join_as(a, bar, v(x * 0.2, 3.0, ARM_MARK - 0.8), Kind::Plug, Line::Power);
+        (tracks[s], arms[s]) = (t, a);
     }
     let gt = b.part("Gate track", Style::Truss, Bay::Workshop, Mat::Steel, ink, bxs(&[(v(-0.81, 0.0, 0.0), v(0.045, 1.57, 0.06)), (v(0.81, 0.0, 0.0), v(0.045, 1.57, 0.06)), (v(0.0, 1.62, 0.0), v(0.855, 0.05, 0.06))]), v(0.0, -1.52, -3.82), QI);
     b.join(gt, w_low, v(-1.3, -0.4, -4.2));
@@ -282,6 +288,109 @@ pub fn build(mut b: Builder) -> Ship {
     b.label(bridge, "STAND CLEAR");
     for (s, &x) in SIDES.iter().enumerate() { b.join(bridge, rails[s], v(x * 0.68, -2.9, -9.0)); }
 
+    // ---- pressure: one pump, a bottle for the arms, one for gate and shutter, one for the bridge ----
+    let gas = |b: &mut Builder, p: &[V3]| b.run("Pressure line", Role::Plain, p, 0.05, dun);
+    let link = |b: &mut Builder, x: usize, y: usize, hint: V3| { b.join_as(x, y, hint, Kind::Collar, Line::Gas); };
+    let bottle = |b: &mut Builder, name, x: f32, z: f32, y0: f32, y1: f32, tag, k: f32| {
+        let i = b.rod(name, Style::Bottle, Bay::Workshop, Mat::Paint, stone, v(x, y0, z), v(x, y1, z), 0.24, 0.24);
+        b.role(i, Role::Bottle);
+        b.parts[i].param = [1.0, 0.0, 0.0, k];
+        b.label(i, tag);
+        i
+    };
+    let b1 = bottle(&mut b, "Arm bottle", -1.5, zb + 0.26, -3.38, -2.32, "1", 1.0);
+    let b2 = bottle(&mut b, "Gate bottle", -2.35, -4.3, -3.44, -2.34, "2", 2.0);
+    let b3 = bottle(&mut b, "Bridge bottle", -1.7, -7.55, -3.44, -2.34, "3", 3.0);
+    b.join(b1, ends[0], v(-1.0, -2.9, zb + 0.1));
+    b.join(b2, f_low, v(-2.0, -3.3, -4.7));
+    b.join(b3, f_low, v(-1.3, -3.3, -7.3));
+    let g1 = gas(&mut b, &[v(-1.4, -1.95, zb + 0.4), v(-1.4, -2.25, zb + 0.56), v(-1.4, -2.8, zb + 0.56)]);
+    link(&mut b, g1, pump, v(-1.4, -1.7, zb + 0.6)); link(&mut b, g1, b1, v(-1.2, -2.7, zb + 0.6));
+    // along the tracks, under the arms
+    let g2 = gas(&mut b, &[v(-1.2, -3.34, zb + 0.3), v(-0.44, -3.34, zb + 0.3)]);
+    let g3 = gas(&mut b, &[v(-0.16, -3.34, zb + 0.3), v(0.16, -3.34, zb + 0.3)]);
+    link(&mut b, g2, b1, v(-1.2, -3.0, zb + 0.6)); link(&mut b, g2, tracks[0], v(-0.5, -3.1, zb + 0.3));
+    link(&mut b, g3, tracks[0], v(-0.15, -3.1, zb + 0.4)); link(&mut b, g3, tracks[1], v(0.15, -3.1, zb + 0.4));
+    // out through the wall and forward along the walk, one line for each bottle
+    let ga = gas(&mut b, &[v(-1.6, -1.72, zb + 0.4), v(-1.6, -1.72, zb + 0.5), v(-1.74, -1.72, zb + 0.5)]);
+    let gb = gas(&mut b, &[v(-1.6, -2.02, zb + 0.4), v(-1.6, -2.02, zb + 0.62), v(-1.74, -2.02, zb + 0.62)]);
+    let gc = gas(&mut b, &[v(-2.06, -1.72, zb + 0.5), v(-2.16, -1.72, zb + 0.4), v(-2.16, -1.72, -3.9), v(-2.35, -2.2, -4.3)]);
+    let gd = gas(&mut b, &[v(-2.06, -2.02, zb + 0.62), v(-2.32, -2.02, zb + 0.5), v(-2.32, -2.02, -3.7), v(-2.72, -2.6, -4.2), v(-2.72, -3.36, -4.4)]);
+    let ge = gas(&mut b, &[v(-2.72, -3.37, -4.56), v(-2.05, -3.37, -7.2), v(-1.85, -3.37, -7.35)]);
+    for (l, y) in [(ga, -1.72f32), (gb, -2.02)] { link(&mut b, l, pump, v(-1.6, y + 0.2, zb + 0.6)); }
+    link(&mut b, gc, ga, v(-1.9, -1.5, zb + 0.5)); link(&mut b, gd, gb, v(-1.9, -2.3, zb + 0.62));
+    link(&mut b, gc, b2, v(-2.35, -2.1, -4.6)); link(&mut b, gd, ge, v(-2.72, -3.1, -4.48)); link(&mut b, ge, b3, v(-1.9, -3.1, -7.3));
+    for (l, y) in [(gc, -1.4f32), (gd, -2.3)] { for (z, k) in [(-1.8f32, 0usize), (2.0, 1)] { b.join(l, side[0][0][k], v(-2.3, y, z)); } }
+    b.join(ge, f_low, v(-2.2, -3.2, -6.0));
+    // up to the gate and the shutter, and out to the bridge
+    let gf = gas(&mut b, &[v(-2.2, -2.5, -4.0), v(-1.95, -2.5, -3.86), v(-0.93, -2.5, -3.86)]);
+    let gg = gas(&mut b, &[v(-2.3, -2.3, -4.08), v(-1.66, -1.5, -3.86), v(-1.66, 1.35, -3.86), v(-1.18, 1.35, -3.86)]);
+    link(&mut b, gf, b2, v(-2.1, -2.6, -4.2)); link(&mut b, gf, gt, v(-0.9, -2.3, -4.0));
+    link(&mut b, gg, b2, v(-2.3, -2.1, -4.1)); link(&mut b, gg, ct, v(-1.15, 1.2, -4.0));
+    let gh = gas(&mut b, &[v(-1.62, -3.36, -7.82), v(-1.1, -3.36, -7.95), v(-1.1, -3.36, -8.05)]);
+    let gi = gas(&mut b, &[v(-1.1, -3.36, -8.35), v(-1.1, -3.45, -8.7), v(-0.9, -3.5, -8.8)]);
+    link(&mut b, gh, b3, v(-1.5, -3.1, -7.8)); link(&mut b, gi, gh, v(-1.1, -3.1, -8.2)); link(&mut b, gi, rails[0], v(-0.9, -3.3, -8.9));
+
+    // ---- a red handle to stop each machine, a pin to hold it ----
+    let stop = |b: &mut Builder, name, p: V3, out: V3, on: usize, hint: V3| {
+        let i = b.part(name, Style::Stop, Bay::Workshop, Mat::Paint, red, bxs(&[(ZERO, v(0.17, 0.25, 0.07)), (v(0.0, 0.04, 0.14), v(0.05, 0.05, 0.08))]), p + out * 0.08, Q::frame(out, Y));
+        b.role(i, Role::Stop);
+        b.label(i, "STOP");
+        b.join(i, on, p + hint);
+        i
+    };
+    let pin = |b: &mut Builder, name, tip: V3, way: V3, bracket: Vec<(V3, V3)>, on: usize, hint: V3| {
+        let q = Q::frame(way, Y);
+        let m = tip - way * 0.5;
+        let mut p = bxs(&[(ZERO, v(0.13, 0.13, 0.2))]);
+        for (c, h) in bracket { p.push(Prim::new(Form::Box, h).at(q.inv(c - m), q.conj())); }
+        let i = b.part(name, Style::Pin, Bay::Workshop, Mat::Paint, c(0xc08a2c), p, m, q);
+        b.role(i, Role::Pin);
+        b.join(i, on, hint);
+        i
+    };
+    // where the pin enters, in the mover's own frame, and the way it goes in
+    let socket = |b: &mut Builder, i: usize, tip: V3, way: V3, path: Path, s: f32| {
+        let p = &b.parts[i];
+        let (pp, pq) = path.at(p.pos, p.rot, s);
+        let (l, d) = (pq.inv(tip - pp), pq.inv(way));
+        let k = d.main();
+        b.parts[i].param = [l.x, l.y, l.z, (k as f32 + 1.0) * d[k].signum()];
+    };
+    let (go_arm, go_gate, go_shut, go_bridge) = (Path::Slide(v(0.0, 0.0, ARM_FRONT - ARM_MARK)), Path::Slide(v(0.0, 1.5, 0.0)), Path::Slide(v(0.0, 0.9, 0.0)), Path::Slide(v(0.0, 0.0, -2.0)));
+    let zw = ZF - 0.16;
+    let s_gate = stop(&mut b, "Gate stop", v(-1.35, -1.75, zw), -Z, w_low, v(0.0, -0.5, -0.2));
+    let p_gate = pin(&mut b, "Gate pin", v(-0.71, -1.05, -3.905), Z, vec![(v(-0.93, -1.05, -4.42), v(0.11, 0.07, 0.07)), (v(-1.0, -1.05, -4.06), v(0.07, 0.07, 0.31))], w_low, v(-1.3, -1.05, -3.9));
+    let s_shut = stop(&mut b, "Shutter stop", v(-1.4, 2.0, zw), -Z, w_up, v(0.0, -0.5, -0.2));
+    let p_shut = pin(&mut b, "Shutter pin", v(0.96, 2.62, -3.905), Z, vec![(v(1.17, 2.62, -4.42), v(0.11, 0.07, 0.07)), (v(1.24, 2.62, -4.06), v(0.07, 0.07, 0.31))], w_up, v(1.5, 2.62, -3.9));
+    let s_bridge = stop(&mut b, "Bridge stop", v(1.15, -2.3, -8.28), -Z, bow, v(0.0, -0.5, -0.2));
+    let p_bridge = pin(&mut b, "Bridge pin", v(0.62, -3.51, -9.1), -X, vec![(v(0.88, -3.51, -9.1), v(0.045, 0.1, 0.13))], rails[1], v(0.9, -3.2, -9.1));
+    let (mut s_arm, mut p_arm) = ([0; 2], [0; 2]);
+    for (s, &x) in SIDES.iter().enumerate() {
+        let y = [2.3f32, -2.3][s];
+        s_arm[s] = stop(&mut b, ["Arm 1 stop", "Arm 2 stop"][s], v(x * 1.6, [1.25, -1.2][s], RACK_END + 0.07), Z, ends[s], v(0.0, 0.5, 0.2));
+        let (tip, way) = (v(x * 0.5, y, ARM_MARK), v(-x, 0.0, 0.0));
+        p_arm[s] = pin(&mut b, ["Arm 1 pin", "Arm 2 pin"][s], tip, way, vec![(v(x, y, 4.34), v(0.09, 0.09, 0.155))], back[1 - s], v(x * 1.3, y, 4.4));
+        socket(&mut b, arms[s], tip, way, go_arm, 0.0);
+    }
+    socket(&mut b, gate, v(-0.71, -1.05, -3.905), Z, go_gate, 1.0);
+    socket(&mut b, shut, v(0.96, 2.62, -3.905), Z, go_shut, 1.0);
+    socket(&mut b, bridge, v(0.62, -3.51, -9.1), -X, go_bridge, 0.0);
+
+    // ---- one beat of twelve seconds. The gate is up while arm 2 runs aft, so a visitor can follow it in ----
+    b.machines = vec![
+        Plan { name: "boarding bridge", broke: "Cut the bridge while it was live", struck: "Hit by the bridge", why: "The boarding bridge hit you and the suit failed. Stop it and pin it before you go into its reach.",
+            movers: vec![bridge], holds: rails.to_vec(), path: go_bridge, keys: &[(0.0, 0.0), (2.0, 0.0), (4.5, 1.0), (7.0, 1.0), (9.5, 0.0), (12.0, 0.0)], mark: 0.0, notch: 0.3, slow: 0.6, creep: 0.05, stop: s_bridge, pin: p_bridge, bottle: b3 },
+        Plan { name: "day gate", broke: "Cut the day gate while it was live", struck: "Hit by the day gate", why: "The day gate came down on you and the suit failed. Stop it and pin it before you go into its reach.",
+            movers: vec![gate], holds: vec![gt], path: go_gate, keys: &[(0.0, 0.0), (1.8, 0.0), (2.8, 1.0), (7.0, 1.0), (7.45, 0.0), (12.0, 0.0)], mark: 1.0, notch: 0.25, slow: 0.4, creep: 0.05, stop: s_gate, pin: p_gate, bottle: b2 },
+        Plan { name: "counter shutter", broke: "Cut the counter shutter while it was live", struck: "Hit by the counter shutter", why: "The counter shutter hit you and the suit failed. Stop it and pin it before you go into its reach.",
+            movers: vec![shut], holds: vec![ct], path: go_shut, keys: &[(0.0, 1.0), (0.8, 1.0), (1.2, 0.0), (10.2, 0.0), (11.0, 1.0), (12.0, 1.0)], mark: 1.0, notch: 0.22, slow: 0.4, creep: 0.05, stop: s_shut, pin: p_shut, bottle: b2 },
+        Plan { name: "first arm", broke: "Cut the first arm while it was live", struck: "Hit by the first arm", why: "The first arm hit you and the suit failed. Stop it and pin it before you go into its reach.",
+            movers: vec![arms[0]], holds: vec![tracks[0]], path: go_arm, keys: &[(0.0, 0.0), (1.0, 0.0), (5.0, 1.0), (7.0, 1.0), (11.0, 0.0), (12.0, 0.0)], mark: 0.0, notch: 0.25, slow: 0.6, creep: 0.05, stop: s_arm[0], pin: p_arm[0], bottle: b1 },
+        Plan { name: "second arm", broke: "Cut the second arm while it was live", struck: "Hit by the second arm", why: "The second arm hit you and the suit failed. Stop it and pin it before you go into its reach.",
+            movers: vec![arms[1]], holds: vec![tracks[1]], path: go_arm, keys: &[(0.0, 1.0), (1.0, 1.0), (5.0, 0.0), (7.0, 0.0), (11.0, 1.0), (12.0, 1.0)], mark: 0.0, notch: 0.25, slow: 0.6, creep: 0.05, stop: s_arm[1], pin: p_arm[1], bottle: b1 },
+    ];
+
     // ---- lights ----
     let (warm, cold) = (v(1.0, 0.8, 0.55) * 5.0, v(0.8, 0.92, 1.0) * 5.0);
     let bounds = |b: &Builder, r: u8| (b.rooms[r as usize].lo, b.rooms[r as usize].hi);
@@ -296,6 +405,6 @@ pub fn build(mut b: Builder) -> Ship {
     b.lamp(flat[1][1], v(0.0, 3.3, 3.4), v(0.0, -1.0, -0.1), warm, lo, hi);
     let (lo, hi) = bounds(&b, cabin);
     b.lamp(cl[0][5].unwrap(), v(0.0, 7.3, -5.0), v(0.0, -1.0, -0.4), warm, lo, hi);
-    let _ = (red, sk);
-    b.finish(5, v(7.5, 4.0, -19.0))
+    let _ = sk;
+    b.finish(6, v(7.5, 4.0, -19.0))
 }
