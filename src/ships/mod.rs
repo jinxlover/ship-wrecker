@@ -313,6 +313,16 @@ impl Builder {
         let hx = e.iter().fold(0.0f32, |a, b| a.max(b.abs()));
         self.part(s.name, s.style, s.bay, s.mat, s.tint, vec![Prim::new(Form::Plate(e), v(hx, th * 0.5, hz))], mid + x * c0 - y * (th * 0.5), Q::axes(x, y, z))
     }
+    /// Make the last two pieces one piece without a seam, such as two flat panes that become one bent sheet. Its middle is the first piece's.
+    pub fn one(&mut self) -> usize {
+        let b = self.parts.pop().unwrap();
+        let a = self.parts.pop().unwrap();
+        let mid = (a.pos + b.pos) * 0.5;
+        let prims = [&a, &b].iter().flat_map(|p| p.prims.iter().map(|q| Prim { pos: a.rot.conj().rot(p.pos + p.rot.rot(q.pos) - mid), rot: a.rot.conj().mul(p.rot).mul(q.rot), ..q.clone() })).collect();
+        let i = self.part(a.name, a.style, a.bay, a.mat, a.tint, prims, mid, a.rot);
+        self.parts[i].value = a.value + b.value;
+        i
+    }
     /// A ring frame that skins are welded to.
     pub fn ring(&mut self, st: Station, o: &Outline, inset: f32, tint: V3) -> usize {
         let (n, d, w) = (o.len(), 0.11, 0.13);
