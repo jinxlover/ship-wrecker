@@ -134,7 +134,7 @@ impl Room {
 }
 /// A work light fixed to a part. It only lights the box around it, so it cannot shine through walls.
 #[derive(Clone, Debug)]
-pub struct Lamp { /** How far it shines, in metres. */ pub reach: f32, pub pos: V3, pub dir: V3, pub col: V3, pub part: usize, pub at: V3, pub lo: V3, pub hi: V3 }
+pub struct Lamp { /** How far it shines, in metres. */ pub reach: f32, /** How large the light is in metres, which evens it out, and how much of it comes back off the walls. */ pub soft: f32, pub fill: f32, pub pos: V3, pub dir: V3, pub col: V3, pub part: usize, pub at: V3, pub lo: V3, pub hi: V3 }
 
 /// Ship numbers. A number never changes, because saves are kept by it. `ORDER` says which ship opens when.
 pub const LINNET: usize = 5;
@@ -452,7 +452,7 @@ impl Builder {
     pub fn lamp(&mut self, part: usize, pos: V3, dir: V3, col: V3, lo: V3, hi: V3) {
         let p = &self.parts[part];
         let at = p.rot.inv(pos - p.pos);
-        self.lamps.push(Lamp { reach: 9.0, pos, dir, col, part, at, lo, hi });
+        self.lamps.push(Lamp { reach: 9.0, soft: 0.0, fill: 0.0, pos, dir, col, part, at, lo, hi });
     }
     pub fn role(&mut self, i: usize, r: Role) { self.parts[i].role = r; self.parts[i].on = matches!(r, Role::FuelValve | Role::Breaker | Role::Feed); if r == Role::Magnet { self.parts[i].on = true; } if r == Role::Tank || r == Role::Coil || r == Role::ColdTank || r == Role::Magnet { self.parts[i].content = 1.0; } }
     pub fn label(&mut self, i: usize, s: &'static str) { self.parts[i].label = s; }

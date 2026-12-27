@@ -12,28 +12,29 @@ const Z0: f32 = -114.0;
 //  a anchor gear   b berths   c children    d stores, grain   e switches   f door engines   g galley   h singers' loft
 //  i wall of names j charts   k workshop    l lamp room       m gauges     n nets           o mess     p pumps
 //  q sick bay      r pipes    s stores      t trunks          u stokers' bunks  v helm  w wash  x water  y empty berths  z moulds
-//  1 school room  C chapel  H boat hall  K stokers' hall  M engine hall  T long table
+//  1 school room  2 and 3 the next cabin and the next berth, so that each is a room of its own
+//  C chapel  H boat hall  K stokers' hall  M engine hall  T long table
 const PLAN: [&str; 7] = [
 "|    |        |   |CCCC|    |       |     |   |
  |    |        |   |CCCC|    |  ^    |     |   |
  |    |        |   |CCCC|    |.......|     |   |
  |    |        |   |CCCC|    |  ^    |     |   |
  |    |        |   |CCCC|    |       |     |   |",
-"|    |wbbbbbbw|sss|CCCC|    |nnnnkkk|uuuuu|   |
- |    |b^bbbb^b|s^s|hCCC|    |nn^kkkk|u^uuu|   |
+"|    |wb2b2b2w|sss|CCCC|    |nnnnkkk|uuuuu|   |
+ |    |2^2b2b^b|s^s|hCCC|    |nn^kkkk|u^uuu|   |
  |    |........|...|hCCC|    |.......|.....|   |
- |    |bbbqqqbb|iii|hCCC|    |tt^tttt|oooo^|   |
- |    |wbbqqqbw|iii|CCCC|    |ttttttt|ooooo|   |",
-"|    |cccbbbbw|ggg|....|    |kkkknnn|lllll|   |
- |vv^v|c^cbbb^b|g^g|CCCC|    |kk^knnn|l^lll|mm |
+ |    |2b2qqqb2|iii|hCCC|    |tt^tttt|oooo^|   |
+ |    |wb2qqqbw|iii|CCCC|    |ttttttt|ooooo|   |",
+"|    |cccb2b2w|ggg|....|    |kkkknnn|lllll|   |
+ |vv^v|c^cb2b^2|g^g|CCCC|    |kk^knnn|l^lll|mm |
  |vv..|........|...|CCCC|....|.......|.....|.. |
- |vvvv|yyyyyybb|TTT|CCCC|    |ss^ssss|pppp^|mm |
- |    |yyyyyybw|TTT|....|    |sssssss|ppppp|   |",
-"|    |111bbbbw|ggg|....|    |HHHHHHH|^zzzz|   |
- |jj^j|1^bbbb^b|g^g|CCCC|rrrr|HHHHHHH|KKKKK|MM |
+ |vvvv|yyy333b2|TTT|CCCC|    |ss^ssss|pppp^|mm |
+ |    |yyy333bw|TTT|....|    |sssssss|ppppp|   |",
+"|    |111b2b2w|ggg|....|    |HHHHHHH|^zzzz|   |
+ |jj^j|1^2b2b^2|g^g|CCCC|rrrr|HHHHHHH|KKKKK|MM |
  |....|........|...|CCCC|....|HHHHHHH|KKKKK|MM |
- |jjjj|yyqqbbbb|TTT|CCCC|rrrr|HHHHHHH|KKKKK|MM |
- |    |yyqqbbbw|TTT|....|    |HHHHHHH|eeeee|   |",
+ |jjjj|yyqqb2b2|TTT|CCCC|rrrr|HHHHHHH|KKKKK|MM |
+ |    |yyqqb2bw|TTT|....|    |HHHHHHH|eeeee|   |",
 "|    |ssstttts|ddd|....|    |HHHHHHH|^zzzz|   |
  |aa^a|s^tttt^s|d^d|CCCC|    |HHHHHHH|KKKKK|MM |
  |....|........|...|CCCC|....|HHHHHHH|KKKKK|MM |
@@ -131,6 +132,10 @@ pub fn build(b: Builder, story: u8) -> Ship {
     }
 
     t.decks(&|t: &Kit, c: Cell| paint(&k, t.of(c), c));
+    // each time the ship was built on to, its walls were made another way: 1 old iron, 2 painted boards, 3 bare steel, 4 big plain plates
+    let kind = |s: usize| match s { 0..=3 | 15..=18 => 1.0, 4..=14 => 2.0, 23..=29 => 4.0, _ => 3.0 };
+    for (c, &i) in &t.walls { t.b.parts[i].param[2] = kind(c.2) * 2.0; }
+    for (c, &i) in &t.tiles { let p = &mut t.b.parts[i]; p.param[2] = kind(c.1) * 2.0; p.param[1] = (p.tint == k.wood) as i32 as f32; }
     furnish(&mut t, &k, story);
     boats(&mut t, &k);
     chapel(&mut t, &k);
@@ -155,9 +160,10 @@ const WORTH: f32 = 6.0;
 fn paint(k: &Ink, kind: u8, c: Cell) -> (V3, V3) {
     let floor = k.grey;
     match kind {
-        b'b' => ([k.ivory, k.green, k.ivory, c2(0x7b5a44)][(c.seg / 2 + c.deck) % 4], k.wood),
+        b'b' | b'2' => ([k.ivory, c2(0x7f9482), c2(0xb8a27c), c2(0x8d6a58)][(c.seg * 3 + c.deck) % 4], k.wood),
+        b'1' => (c2(0xb7b48f), k.wood),
         b'c' => (c2(0xc79a4b), c2(0x6f7f63)),
-        b'y' => (c2(0x55707a), k.wood),
+        b'y' | b'3' => (c2(0x7d96a0), k.wood),
         b'C' | b'h' => (c2(0x3a2a26), k.wood),
         b'T' | b'g' => (c2(0xb9a582), k.wood),
         b'i' => (c2(0x3f3b38), floor),
@@ -177,6 +183,7 @@ fn t_z(s: usize) -> f32 { Z0 + s as f32 * SEG }
 fn furnish(t: &mut Kit, k: &Ink, story: u8) {
     let mut bins = 0;
     let spaces = t.spaces.clone();
+    let plan = |t: &Kit, c: Cell, z: i32| t.at(c.deck as i32, c.lane as i32, c.seg as i32 + z);
     let (ws, va) = (Bay::Workshop, Bay::Vault);
     for s in &spaces { for (n, &c) in s.cells.iter().enumerate() {
         if c.deck == 0 { continue; }
@@ -184,27 +191,36 @@ fn furnish(t: &mut Kit, k: &Ink, story: u8) {
         // things stand on the side away from the passage
         let out = if c.lane < 2 { -1.0 } else { 1.0 };
         let w = if n % 2 == 0 { 1.0f32 } else { -1.0 };
+        // a bed must not stand in the door of a wash room
+        let clear = [-1, 1].map(|z| plan(t, c, z) != b'w');
         let mut put = |name, style, bay, mat, tint, u: f32, z: f32, up: f32, h: V3| t.put(c, name, style, bay, mat, tint, u, z, up, h);
         match s.kind {
-            b'b' => {
-                put("Family bunk", Style::Bunk, ws, Mat::Dark, k.green, out, -1.0, 0.0, v(0.5, 0.4, 1.0));
-                put("Family bunk", Style::Bunk, ws, Mat::Dark, k.green, out, 1.0, 0.0, v(0.5, 0.4, 1.0));
-                if r % 2 == 0 { put("Clothes locker", Style::Locker, va, Mat::Wood, k.wood, -out, -1.0, 0.0, v(0.32, 0.9, 0.45)); }
-                if r % 3 == 0 { put("Travel trunk", Style::Crate, va, Mat::Wood, k.green, -out, 1.0, 0.0, v(0.36, 0.3, 0.5)); }
+            // a cabin: two box beds with the window between them, and the family's things on the side by the door
+            b'b' | b'2' => {
+                let outer = c.lane == 0 || c.lane == 4;
+                if outer || s.cells.len() < 2 {
+                    for z in [-1.0f32, 1.0] { if !clear[(z > 0.0) as usize] { continue; } put("Family bunk", Style::Bunk, ws, Mat::Wood, k.wood, out, z, 0.0, v(1.02, 1.1, 0.5)); }
+                    if outer { put(if r % 2 == 0 { "Window planter" } else { "Window seat" }, if r % 2 == 0 { Style::Tray } else { Style::Seat }, ws, Mat::Wood, k.wood, out, 0.0, 0.0, v(0.26, 0.3, 1.1)); }
+                }
+                if !outer && s.cells.len() > 1 {
+                    put("Clothes locker", Style::Locker, va, Mat::Wood, k.wood, out, -1.0, 0.0, v(0.8, 1.0, 0.3));
+                    put("Family shelf", Style::Locker, va, Mat::Wood, k.wood, out * 0.4, 1.0, 0.0, v(0.8, 0.95, 0.2));
+                    { put("Cabin table", Style::Table, ws, Mat::Wood, k.wood, out * 0.9, 0.1, 0.0, v(0.45, 0.4, 0.75)); }
+                    if r % 2 == 0 { put("Travel trunk", Style::Crate, va, Mat::Wood, [k.green, k.oxide, k.cloth][r % 3], -out, 1.0, 0.0, v(0.36, 0.3, 0.5)); }
+                }
             }
             b'c' => {
-                put("Small bunk", Style::Bunk, ws, Mat::Dark, c2(0xb0643a), out, -1.0, 0.0, v(0.38, 0.28, 0.72));
-                put("Small bunk", Style::Bunk, ws, Mat::Dark, c2(0x4c7a78), out, 1.0, 0.0, v(0.38, 0.28, 0.72));
-                if n % 3 == 1 { put("Low table", Style::Table, ws, Mat::Wood, k.wood, 0.0, 0.0, 0.0, v(0.6, 0.24, 0.6)); }
-                if n % 3 == 2 { put("Toy chest", Style::Crate, va, Mat::Wood, k.gold, -out, 1.0, 0.0, v(0.32, 0.25, 0.5)); }
+                for z in [-1.0f32, 0.0, 1.0] { put("Small bunk", Style::Bunk, ws, Mat::Wood, [c2(0xb0643a), c2(0x4c7a78), c2(0xc79a4b)][(n + (z + 1.0) as usize) % 3], out, z, 0.0, v(0.75, 0.42, 0.42)); }
+                if n % 2 == 0 { put("Low table", Style::Table, ws, Mat::Wood, k.wood, -0.5 * out, 0.2, 0.0, v(0.6, 0.24, 0.6)); }
+                if n % 2 == 1 { put("Toy chest", Style::Crate, va, Mat::Wood, k.gold, -out, 1.0, 0.0, v(0.32, 0.25, 0.5)); }
             }
             b'1' => {
-                for z in [-1.0f32, 0.0, 1.0] { put("School desk", Style::Table, ws, Mat::Wood, k.wood, 0.1 * out, z, 0.0, v(0.42, 0.3, 0.26)); put("School bench", Style::Seat, ws, Mat::Wood, k.wood, 0.75 * out, z, 0.0, v(0.16, 0.18, 0.26)); }
-                if n == 0 { put("Book locker", Style::Locker, va, Mat::Wood, k.wood, -out, -1.0, 0.0, v(0.3, 0.8, 0.5)); }
+                for z in [-0.9f32, 0.0, 0.9] { for u in [-0.62f32, 0.05, 0.72] { put("School desk", Style::Table, ws, Mat::Wood, k.wood, u * out, z, 0.0, v(0.42, 0.34, 0.45)); } }
+                if n == 0 { put("Book locker", Style::Locker, va, Mat::Wood, k.wood, -out, -1.0, 0.0, v(0.3, 0.8, 0.3)); }
             }
-            b'y' => {
-                for z in [-1.0, 1.0] { put("Stripped bunk", Style::Tray, ws, Mat::Dark, k.cloth, out, z, 0.0, v(0.5, 0.2, 1.0)); }
-                put("Empty locker", Style::Locker, ws, Mat::Dark, k.cloth, -out, w, 0.0, v(0.32, 0.9, 0.45));
+            b'y' | b'3' => {
+                for z in [-0.95, 0.0, 0.95] { put("Stripped bunk", Style::Tray, ws, Mat::Dark, k.cloth, out, z, 0.0, v(1.0, 0.95, 0.42)); }
+                put("Empty locker", Style::Locker, ws, Mat::Dark, k.cloth, -out, w, 0.0, v(0.3, 0.9, 0.5));
             }
             b'w' => { put("Wash trough", Style::Tray, ws, Mat::Steel, k.steel, out, 0.0, 0.0, v(0.35, 0.42, 1.4)); put("Water heater", Style::Battery, ws, Mat::Dark, k.steel, -out, 1.0, 0.0, v(0.35, 0.8, 0.4)); }
             b'q' => { put("Sick bed", Style::Bunk, ws, Mat::Dark, k.ivory, out, w * 0.9, 0.0, v(0.45, 0.42, 1.0)); if n % 2 == 0 { put("Medicine locker", Style::Locker, va, Mat::Paint, k.ivory, -out, 1.0, 0.0, v(0.3, 0.9, 0.5)); } }
@@ -236,16 +252,41 @@ fn furnish(t: &mut Kit, k: &Ink, story: u8) {
             _ => {}
         }
     } }
-    // the long table itself, down the middle of its hall, with benches on both sides
-    for s in 12..15 { for (x, name, style, h) in [(5.9f32, "Long table", Style::Table, v(0.65, 0.42, 2.8)), (4.5, "Long bench", Style::Seat, v(0.25, 0.24, 2.6)), (7.3, "Long bench", Style::Seat, v(0.25, 0.24, 2.6))] {
-        let z = t.z(s) + 3.0;
+    // the long table: one table, down one side of its hall, across the forward end and back up the other, benches on both sides
+    let set = |t: &mut Kit, s: usize, name, style, mat, p: V3, h: V3, on: Option<usize>| {
         t.enter(s);
-        // the table stands over the wall line between two floor plates
-        let lane = if x < 6.0 { 3 } else { 4 };
-        let Some(&f) = t.tiles.get(&(3, s, lane)) else { continue };
-        let q = t.b.bx(name, style, Bay::Workshop, Mat::Wood, k.wood, v(x, h.y + 0.002, z), h);
-        t.b.join(q, f, v(x - 1.4, 0.3, z));
+        let f = on.or_else(|| t.tiles.get(&(3, s, if p.x < 6.0 { 3 } else { 4 })).copied()).expect("no floor for the long table");
+        let q = t.b.bx(name, style, if on.is_some() { va } else { ws }, mat, k.wood, p + Y * (h.y + 0.002), h);
+        t.b.join(q, f, p + if on.is_some() { v(h.x + 0.2, 0.05, 0.0) } else { v(-h.x - 0.3, 0.3, 0.0) });
+        q
+    };
+    for s in 12..15 { for x in [3.9f32, 8.0] {
+        let z = t.z(s) + 3.0;
+        let q = set(t, s, "Long table", Style::Table, Mat::Wood, v(x, 0.0, z + if s == 12 { 0.24 } else { 0.0 }), v(0.5, 0.4, if s == 12 { 2.745 } else { 2.985 }), None);
+        for e in [-0.82f32, 0.82] { set(t, s, "Long bench", Style::Seat, Mat::Wood, v(x + e, 0.0, z + if s == 12 { 0.75 } else { 0.0 }), v(0.19, 0.24, if s == 12 { 2.15 } else { 2.9 }), None); }
+        // the last four aboard ate at the near end
+        if s == 14 && x > 6.0 { set(t, s, "Four bowls", Style::Tray, Mat::Wood, v(x, 0.804, z + 2.2), v(0.42, 0.07, 0.6), Some(q)); }
     } }
+    set(t, 12, "Long table", Style::Table, Mat::Wood, v(5.95, 0.0, t_z(12) + 1.0), v(1.53, 0.4, 0.5), None);
+    for s in 12..15 { t.put(Cell { deck: 3, lane: 4, seg: s }, "Window planter", Style::Tray, ws, Mat::Wood, k.wood, 1.0, 0.0, 0.0, v(0.26, 0.3, 1.1)); }
+    keepsakes(t, k);
+}
+/// One thing in each of the rooms that tell the story that nobody forgets.
+fn keepsakes(t: &mut Kit, k: &Ink) {
+    let (ws, va) = (Bay::Workshop, Bay::Vault);
+    let at = |deck, lane, seg| Cell { deck, lane, seg };
+    let mid = |t: &Kit, c: Cell, y: f32| { let (lo, hi) = t.space(c); v((lo.x + hi.x) * 0.5, lo.y + y, (lo.z + hi.z) * 0.5) };
+    t.put(at(2, 3, 2), "Star globe", Style::Gauge, va, Mat::Copper, k.gold, -0.2, 0.0, 0.0, v(0.62, 0.8, 0.62)).expect("no room for the globe");
+    t.put(at(3, 3, 0), "Ship model", Style::Cells, va, Mat::Wood, k.wood, -0.9, 0.0, 0.0, v(0.3, 0.68, 1.1)).expect("no room for the model");
+    t.put(at(4, 1, 14), "Grain scale", Style::Gauge, va, Mat::Copper, k.gold, 0.6, 0.0, 0.0, v(0.35, 0.8, 0.7)).expect("no room for the scale");
+    t.put(at(2, 0, 13), "Great pot", Style::Tank, va, Mat::Copper, k.gold, -0.2, 0.3, 0.0, v(0.75, 0.62, 0.75)).expect("no room for the pot");
+    for (s, u) in [(4usize, 0.0f32), (5, 0.3)] { t.dangle(at(2, 0, s), "Paper planets", ws, Mat::Wood, k.ivory, u, 0.12, v(0.7, 0.3, 0.5)).expect("no beam for the planets"); }
+    let p = mid(t, at(3, 0, 6), 1.45);
+    t.pin("Drawing wall", Mat::Wood, k.ivory, p, X, v(2.3, 0.85, 0.02)).expect("no wall for the drawings");
+    let p = mid(t, at(2, 3, 4), 1.4);
+    t.pin("Hand prints", Mat::Paint, k.ivory, p, -X, v(1.5, 0.75, 0.02)).expect("no wall for the hands");
+    let p = mid(t, at(1, 1, 33), 1.45);
+    t.pin("Coat row", Mat::Wood, k.wood, p, X, v(2.0, 0.55, 0.11)).expect("no wall for the coats");
 }
 
 /// The boat hall: five cradles with two big clamps each, and three pilgrim boats still held in them.
@@ -627,21 +668,83 @@ fn doors(t: &mut Kit, k: &Ink) {
         let kind = t.of(room);
         // shafts and halls stand open; rooms have doors
         if kind == b'^' || kind.is_ascii_uppercase() { continue; }
-        let (name, tint) = match kind { b'b' | b'c' | b'y' | b'u' => ("Cabin door", k.gold), b'e' | b'm' | b'p' | b'f' => ("Machine door", k.oxide), _ => ("Room door", k.ivory) };
+        let (name, tint) = match kind { b'b' | b'2' | b'c' | b'y' | b'3' | b'u' => ("Cabin door", k.gold), b'e' | b'm' | b'p' | b'f' => ("Machine door", k.oxide), _ => ("Room door", k.ivory) };
         t.door(w, name, tint, n % 3 != 0, 1.0, if n % 2 == 0 { 1.0 } else { -1.0 });
     }
 }
 
+/// The lamps of a room that people lived in: a big soft light for every three stretches of it, from a lamp that is there to be
+/// seen. In a cabin it is the strip under the boards over the beds.
+fn home(t: &mut Kit, s: &Space) -> bool {
+    let brass = c2(0xa9843f);
+    let (col, fill, name, rod, h) = match s.kind {
+        b'b' | b'2' => (v(1.0, 0.72, 0.42) * 5.0, 0.012, "Cabin canopy", 0.0, ZERO),
+        b'c' => (v(1.0, 0.70, 0.38) * 8.0, 0.012, "Ceiling lamp", 0.0, v(0.3, 0.07, 0.3)),
+        b'1' | b'i' | b'v' | b'j' | b'h' | b'g' | b'o' => (v(1.0, 0.80, 0.55) * 8.5, 0.010, "Hanging lamp", 0.3, v(0.24, 0.14, 0.24)),
+        b'y' | b'3' | b'u' => (v(1.0, 0.82, 0.62) * 6.5, 0.010, "Ceiling lamp", 0.0, v(0.3, 0.07, 0.3)),
+        b'q' | b'w' | b'l' | b't' | b's' | b'k' => (v(1.0, 0.92, 0.78) * 6.5, 0.010, "Ceiling lamp", 0.0, v(0.3, 0.07, 0.3)),
+        b'T' => (v(1.0, 0.78, 0.50) * 17.0, 0.007, "Hanging lamp", 2.1, v(0.34, 0.2, 0.34)),
+        _ => return false,
+    };
+    let (mut lo, mut hi) = (v(1e9, 1e9, 1e9), v(-1e9, -1e9, -1e9));
+    for c in &s.cells { let (l, h) = t.space(*c); lo = lo.min(l); hi = hi.max(h); }
+    let (a, b) = (lo - v(0.1, 0.2, 0.2), hi + v(0.1, 0.4, 0.2));
+    let (s0, s1) = (s.cells.iter().map(|c| c.seg).min().unwrap(), s.cells.iter().map(|c| c.seg).max().unwrap());
+    let top = s.cells.iter().map(|c| c.deck).min().unwrap();
+    if name == "Cabin canopy" {
+        // boards hung low between the two cross walls, over the beds
+        let c = *s.cells.iter().find(|c| c.lane == 0 || c.lane == 4).unwrap_or(&s.cells[0]);
+        let ends: Vec<usize> = [c.seg.wrapping_sub(1), c.seg].iter().filter_map(|&z| t.walls.get(&(c.deck, c.lane, z, false)).copied()).collect();
+        let (l, h) = t.space(c);
+        let ends: Vec<usize> = ends.into_iter().filter(|&w| { let z = t.b.parts[w].pos.z; let e = if z > t.z(c.seg) + 1.0 { -0.056 } else { 0.056 }; t.b.parts[w].sdf(v((l.x + h.x) * 0.5, l.y + 2.36, z + e)).0 < 0.03 }).collect();
+        let half = v((h.x - l.x) * 0.5 - 0.12, 0.03, SEG * 0.5 - 0.056);
+        if !ends.is_empty() {
+            t.enter(c.seg);
+            let p = v((l.x + h.x) * 0.5, l.y + 2.36, t.z(c.seg) + SEG * 0.5);
+            let q = t.b.bx(name, Style::Pylon, Bay::Workshop, Mat::Wood, c2(0xb39a72), p, half);
+            for w in ends { let z = t.b.parts[w].pos.z; t.b.join(q, w, v(p.x, p.y - 0.4, z + (p.z - z) * 0.05)); }
+            shine(t, q, v((lo.x + hi.x) * 0.5, p.y - 0.25, p.z), col, (a, b), 11.0, 2.0, fill);
+            return true;
+        }
+    }
+    let mut n = s0;
+    while n <= s1 {
+        let e = (n + 2).min(s1);
+        let mut row: Vec<Cell> = s.cells.iter().copied().filter(|c| c.deck == top && (n..=e).contains(&c.seg)).collect();
+        let m = (n + e) as f32 * 0.5 + 0.1;
+        row.sort_by(|a, b| (a.seg as f32 - m).abs().total_cmp(&(b.seg as f32 - m).abs()).then(a.lane.cmp(&b.lane)));
+        let free = |c: &Cell| !t.walls.contains_key(&(c.deck, c.lane, c.seg, false));
+        row.sort_by_key(|c| !free(c));
+        let (name, rod, h) = if name == "Cabin canopy" || !free(&row[0]) { ("Ceiling lamp", 0.0, v(0.3, 0.07, 0.3)) } else { (name, rod, h) };
+        // over the long table there is one for each stretch of each arm, and the middle one stands for them all
+        let mut lit = None;
+        if s.kind == b'T' { for c in &row { let (l, h1) = t.space(*c); let x = if c.lane == 3 { 3.9f32 } else { 8.0 }; let q = t.dangle(*c, name, Bay::Vault, Mat::Copper, brass, (x - l.x) / (h1.x - l.x) * 2.0 - 1.0, rod, h); lit = lit.or(q); } }
+        else { for c in &row { lit = t.dangle(*c, name, Bay::Vault, Mat::Copper, brass, 0.0, rod, h); if lit.is_some() { break; } } }
+        if let Some(q) = lit {
+            let p = t.b.parts[q].pos;
+            let c = row.iter().fold(ZERO, |a, c| { let (l, h) = t.space(*c); a + (l + h) * 0.5 }) * (1.0 / row.len() as f32);
+            shine(t, q, v(c.x, p.y - h.y - 0.25, c.z), col, (a, b), if s.kind == b'T' { 20.0 } else { 15.0 }, if s.kind == b'T' { 7.0 } else { 3.0 }, fill);
+        }
+        n = e + 1;
+    }
+    true
+}
+#[allow(clippy::too_many_arguments)]
+fn shine(t: &mut Kit, part: usize, at: V3, col: V3, (lo, hi): (V3, V3), reach: f32, soft: f32, fill: f32) {
+    t.b.lamp(part, at, -Y, col, lo, hi);
+    let l = t.b.lamps.last_mut().unwrap();
+    (l.reach, l.soft, l.fill) = (reach, soft, fill);
+}
 /// A work light in every third stretch of passage and one in each room. Each hall has one strong light with a reason to be
 /// there, bright enough to show its shape from any door: the ember, the flood over the boats, the furnace, the table lamp.
 fn lights(t: &mut Kit) {
     let (warm, amber, cold) = (v(1.0, 0.76, 0.48) * 5.0, v(1.0, 0.5, 0.22) * 6.0, v(0.8, 0.9, 1.0) * 5.0);
     for s in t.spaces.clone() {
+        if home(t, &s) { continue; }
         if s.cells.len() > 5 { if let Some((name, near, up, col, reach)) = match s.kind {
             b'C' => Some(("Ember", v(0.0, -4.0, -9.0), 1.9, v(1.0, 0.55, 0.26) * 62.0, 30.0)),
             b'H' => Some(("Deck beam", v(0.0, 3.0, 45.0), -0.5, v(0.86, 0.94, 1.0) * 95.0, 36.0)),
             b'K' => Some(("Crucible", v(0.0, -5.0, 80.0), 2.0, v(1.0, 0.5, 0.2) * 62.0, 26.0)),
-            b'T' => Some(("Deck beam", v(6.0, 6.0, -33.0), -0.5, v(1.0, 0.8, 0.55) * 30.0, 18.0)),
             b'M' => Some(("Deck beam", v(0.0, 3.0, 105.0), -0.5, v(1.0, 0.66, 0.4) * 32.0, 18.0)),
             _ => None,
         } {

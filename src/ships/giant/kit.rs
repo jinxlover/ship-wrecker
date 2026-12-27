@@ -494,6 +494,7 @@ impl Kit {
         // the seam goes on the side that faces the middle of the room
         let mid = self.space(cell);
         let c = (mid.0 + mid.1) * 0.5;
+        self.b.parts[k].param = [if p.x > c.x { -1.0 } else { 1.0 }, if p.z > c.z { -1.0 } else { 1.0 }, 0.0, 0.0];
         let hint = if h.x < h.z { v(p.x + if p.x > c.x { -h.x - 0.5 } else { h.x + 0.5 }, self.floors[cell.deck] + 0.3, p.z) } else { v(p.x, self.floors[cell.deck] + 0.3, p.z + if p.z > c.z { -h.z - 0.5 } else { h.z + 0.5 }) };
         if up < 0.02 { self.b.join(k, t, hint); }
         Some(k)
@@ -506,6 +507,22 @@ impl Kit {
         let g = 0.06;
         if e.x < h.x + g || e.z < h.z + g { return None; }
         Some((t, v(c.x + u * (e.x - h.x - g), lo.y + h.y + up + 0.002, c.z + w * (e.z - h.z - g))))
+    }
+    /// Something that hangs from the beam at the after end of a cell, on a rod of length `rod`. `u` runs across the cell.
+    pub fn dangle(&mut self, cell: Cell, name: &'static str, bay: Bay, mat: Mat, tint: V3, u: f32, rod: f32, h: V3) -> Option<usize> {
+        let side = [-2, -1, 1, 1, 2][cell.lane];
+        let d = cell.deck.checked_sub(1)?;
+        let &m = self.beams.get(&(d, cell.seg + 1, side))?;
+        self.enter(cell.seg);
+        let (lo, hi) = self.space(cell);
+        let (x, y, z) = (mix(lo.x, hi.x, u * 0.5 + 0.5), self.floors[d] - TILE - BEAM - 0.003, self.z(cell.seg + 1));
+        // where a wall stands under the beam it goes on the side of the beam
+        let c = if self.walls.contains_key(&(cell.deck, cell.lane, cell.seg, false)) { v(x, y + 0.12, z - 0.103 - h.z) } else { v(x, y - rod - h.y, z) };
+        let mut p = vec![Prim::new(Form::Box, h)];
+        if rod > 0.0 { p.push(Prim::new(Form::Box, v(0.03, rod * 0.5, 0.03)).at(v(0.0, h.y + rod * 0.5, 0.0), QI)); }
+        let k = self.b.part(name, Style::Mast, bay, mat, tint, p, c, QI);
+        self.b.join(k, m, v(x + 0.5, y, z));
+        Some(k)
     }
     /// Bring a finished small ship aboard as cargo, turned about the upright axis and moved to `at`.
     pub fn stow(&mut self, s: Ship, at: V3, turn: Q) -> (usize, usize) {
@@ -520,7 +537,12 @@ impl Kit {
     /// parted by a line break, and a line that begins with `~` is struck out. `big` is the height of a line in metres.
     pub fn hang(&mut self, name: &'static str, label: &'static str, tint: V3, from: V3, dir: V3, big: f32) -> Option<usize> {
         let wide = label.lines().map(|l| l.chars().count()).max().unwrap_or(0).max(6) as f32;
-        let h = v(wide * big * 0.27 + 0.07, label.lines().count().max(1) as f32 * big * 0.62 + 0.06, 0.02);
+        let q = self.pin(name, Mat::Wood, tint, from, dir, v(wide * big * 0.27 + 0.07, label.lines().count().max(1) as f32 * big * 0.62 + 0.06, 0.02))?;
+        self.b.label(q, label);
+        Some(q)
+    }
+    /// The same for a thing without words, of half size `h` across, up and out from the wall.
+    pub fn pin(&mut self, name: &'static str, mat: Mat, tint: V3, from: V3, dir: V3, h: V3) -> Option<usize> {
         let (n, x) = (-dir, Y.cross(-dir));
         let near: Vec<usize> = (0..self.b.parts.len()).filter(|&i| (self.b.parts[i].pos - from).len() < self.b.parts[i].radius + 7.0).collect();
         let first = |p: V3| near.iter().map(|&i| (self.b.parts[i].sdf(p).0, i)).fold((9.0f32, 0), |a, b| if b.0 < a.0 { b } else { a });
@@ -529,14 +551,13 @@ impl Kit {
             let (mut t, mut k) = (0.0f32, first(p));
             while t < 6.0 && k.0 > 0.004 { t += k.0.max(0.004); k = first(p + dir * t); }
             if t >= 6.0 || t < 0.2 || self.b.parts[k.1].role != Role::Plain || self.b.parts[k.1].name.ends_with("oard") { continue; }
-            let at = p + dir * (t - 0.05);
-            let flat = [(-1.0f32, -1.0f32), (-1.0, 0.0), (-1.0, 1.0), (0.0, -1.0), (0.0, 1.0), (1.0, -1.0), (1.0, 0.0), (1.0, 1.0), (0.5, 0.0), (-0.5, 0.0)].iter().all(|&(a, b)| { let q = at + x * (a * h.x) + Y * (b * h.y); self.b.parts[k.1].sdf(q + dir * 0.05).0.abs() < 0.03 && first(q).0 > 0.015 && first(q + n * 0.12).0 > 0.02 });
+            let at = p + dir * (t - 0.03 - h.z);
+            let flat = [(-1.0f32, -1.0f32), (-1.0, 0.0), (-1.0, 1.0), (0.0, -1.0), (0.0, 1.0), (1.0, -1.0), (1.0, 0.0), (1.0, 1.0), (0.5, 0.0), (-0.5, 0.0)].iter().all(|&(a, b)| { let q = at + x * (a * h.x) + Y * (b * h.y); self.b.parts[k.1].sdf(q + dir * (0.03 + h.z)).0.abs() < 0.03 && first(q).0 > 0.015 && first(q + n * 0.12).0 > 0.02 });
             if !flat { continue; }
             let sec = self.b.parts[k.1].sec as usize;
             let sec = self.b.sections[sec].name;
             self.b.section(sec);
-            let q = self.b.part(name, Style::Gauge, Bay::Workshop, Mat::Wood, tint, vec![Prim::new(Form::Box, h)], at, Q::axes(x, Y, n));
-            self.b.label(q, label);
+            let q = self.b.part(name, Style::Gauge, Bay::Workshop, mat, tint, vec![Prim::new(Form::Box, h)], at, Q::axes(x, Y, n));
             self.b.join(q, k.1, at + Y * (h.y + 0.3) + dir * 0.03);
             return Some(q);
         }
@@ -569,7 +590,7 @@ impl Kit {
             let dir = if to.deck < c.deck { 5.0 } else if to.deck > c.deck { 6.0 } else if to.seg < c.seg { 1.0 } else if to.seg > c.seg { 2.0 } else if to.lane < c.lane { 3.0 } else if to.lane > c.lane { 4.0 } else { 0.0 };
             let name = self.names.iter().rev().find(|n| n.0 <= hall.seg).unwrap().1;
             let p = &mut self.b.parts[w.wall];
-            (p.label, p.param) = (name, [hall.deck as f32 + 1.0, dir, (hall.seg >= half) as i32 as f32, 7.0]);
+            (p.label, p.param) = (name, [hall.deck as f32 + 1.0, dir, p.param[2] + (hall.seg >= half) as i32 as f32, 7.0]);
         }
     }
 }

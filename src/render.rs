@@ -113,7 +113,7 @@ impl Frame {
             let on = p.alive && g.bodies[p.body].fixed;
             let w = g.world(l.part, l.at);
             let c = if dark { v(0.9, 0.08, 0.03) } else { l.col };
-            self.lamps.extend_from_slice(&[w.x, w.y, w.z, on as i32 as f32, l.dir.x, l.dir.y, l.dir.z, 0.0, c.x, c.y, c.z, l.reach, l.lo.x, l.lo.y, l.lo.z, 0.0, l.hi.x, l.hi.y, l.hi.z, 0.0]);
+            self.lamps.extend_from_slice(&[w.x, w.y, w.z, on as i32 as f32, l.dir.x, l.dir.y, l.dir.z, 0.0, c.x, c.y, c.z, l.reach, l.lo.x, l.lo.y, l.lo.z, l.soft, l.hi.x, l.hi.y, l.hi.z, l.fill]);
         }
     }
     /// Write only what can have changed: things that move, glow, are lit, are aimed at or were touched by a cut, and

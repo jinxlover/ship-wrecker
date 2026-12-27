@@ -255,12 +255,13 @@ impl Game {
         let (z, wide) = ((s.lo.z + s.hi.z) * 0.5, s.hi.x.max(12.0));
         let far = wide + 48.0;
         self.bays = [(-far, 0.0, 1.0), (far, -26.0, -1.0), (far, 26.0, -1.0)].map(|(x, dz, d)| BayBox { pos: v(x, 1.0, z + dz), dir: v(d, 0.0, 0.0), size: 1.8 });
-        // close to the side, looking along the greater length of the hull, so that it fills the view
-        let (a, b) = (self.sections[0].lo.z, self.sections[n - 1].hi.z);
-        let (way, side) = (if z - a > b - z { -1.0 } else { 1.0 }, s.hi.x.clamp(8.0, 14.5));
-        self.eye = v(side + 7.5, 3.4, z - way * 9.0);
+        // off the sunny side and astern of the section, looking forward along the hull, so that it runs away ahead in full light
+        let side = s.hi.x.clamp(8.0, 14.5);
+        let fore = s.lo.z - self.sections[0].lo.z > 30.0;
+        self.eye = if fore { v(side + 16.0, 9.0, s.hi.z + 20.0) } else { v(side + 17.0, 7.0, s.lo.z - 12.0) };
+        let aim = if fore { v(9.0, 2.0, s.lo.z - 40.0) } else { v(6.0, 0.0, s.hi.z + 40.0) };
         self.view = QI;
-        let d = (v(side * 0.45, 2.2, z + way * 14.0) - self.eye).norm();
+        let d = (aim - self.eye).norm();
         self.look(d.x.atan2(-d.z), -d.y.asin());
     }
     /// Choose where the next shift stands.

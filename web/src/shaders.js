@@ -189,7 +189,7 @@ void main(){
  // sun, helmet lamp, work lamps, torch and fires
  float nls=dot(G,SUN);if(nls>-.05||m==${M.LEAF}){float s=viewmodel>.5?sunlit(eye,vec3(0)):sunlit(vW,G);if(s>0.){col+=brdf(N,V,SUN,al,f0,ro)*SUNCOL*s;if(m==${M.LEAF})col+=al*sat(-dot(N,SUN))*.25*SUNCOL*s;}}
  vec3 l;float k=viewmodel>.5?.10*sat(dot(N,normalize(lampP-vW))+.3):cone(vW,l);if(lampC.w>0.&&k>0.){if(viewmodel>.5)l=normalize(lampP-vW);float s=viewmodel>.5?1.:lampsh(vW,G);if(s>0.)col+=brdf(N,V,l,al,f0,ro)*lampC.rgb*lampC.w*k*s;}
- for(int i=0;i<ln;i++){vec3 d=lp[i].xyz-vW;float d2=dot(d,d),r=lp[i].w;if(d2>r*r)continue;vec3 b=min(vW+G*.05-lo[i].xyz,hi[i].xyz-vW-G*.05);float in_=smoothstep(-.02,.12,min(b.x,min(b.y,b.z)));if(in_<=0.)continue;float w=1.-d2*d2/(r*r*r*r);vec3 q=d*inversesqrt(d2);float c=ld[i].w<-1.5?1.:smoothstep(ld[i].w,lc[i].w,dot(-q,ld[i].xyz));col+=brdf(N,V,q,al,f0,max(ro,.18))*lc[i].rgb*(w*w*c*in_/(d2+.08));}
+ for(int i=0;i<ln;i++){vec3 d=lp[i].xyz-vW;float d2=dot(d,d),r=lp[i].w;if(d2>r*r)continue;vec3 b=min(vW+G*.05-lo[i].xyz,hi[i].xyz-vW-G*.05);float in_=smoothstep(-.02,.12,min(b.x,min(b.y,b.z)));if(in_<=0.)continue;float w=1.-d2*d2/(r*r*r*r);vec3 q=d*inversesqrt(d2);float c=ld[i].w<-1.5?1.:smoothstep(ld[i].w,lc[i].w,dot(-q,ld[i].xyz));col+=brdf(N,V,q,al,f0,max(ro,.18))*lc[i].rgb*(w*w*c*in_/(d2+.08+lo[i].w))+al*lc[i].rgb*(w*in_*hi[i].w*occ);}
  col+=em;
  // which bay it goes to: colour and pattern
  if(st.w>-.5&&viewmodel<.5){int b=int(st.w+.5);vec3 c=b==0?vec3(1.,.21,.12):b==1?vec3(.08,.60,.78):vec3(.95,.55,.09);vec2 g=gl_FragCoord.xy*(720./(1./aoS.y));float pt=b==0?step(.5,fract((g.x+g.y)/14.)):b==1?step(length(fract(g/13.)-.5),.3):step(.72,max(fract(g.x/12.),fract(g.y/12.)));float fr=pow(1.-nv,2.);col=mix(col,c*(.16+.24*pt+.9*fr),(joint?.0:.62)*scanT);}
