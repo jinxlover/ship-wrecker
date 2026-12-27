@@ -44,7 +44,7 @@ const between = (g, a, b, r) => g.span(a.map((x, i) => Math.min(x, b[i])), a.map
 /** From far off: the same frame, and panes that show the room behind by its lamp. */
 export function pane(g, p) {
   if (!(p.name in ROWS)) return false; const { h, H, W, panes, at } = layout(p), y = h[1]; g.set(M.PAINT, p.name === 'Chapel window' ? srgb(0x2b2d32) : srgb(0x3a3b3c), .5); between(g, at(-W, -y, -H), at(W, y * .5, H), 0);
-  panes.forEach(([a, b, c, d], i) => { const t = .6 + (i * 7 % 5) * .16; g.set(M.LAMP, [.034 * t, .019 * t, .0075 * t], 0, F.CLEAN); between(g, at(a, y * .5, c), at(b, y * .62, d), 0) }); return true }
+  panes.forEach(([a, b, c, d], i) => { const t = .6 + (i * 7 % 5) * .16; g.set(M.LAMP, [.006 * t, .0042 * t, .0026 * t], 0, F.CLEAN); between(g, at(a, y * .5, c), at(b, y * .62, d), 0) }); return true }
 function win(g, p, ctx) {
   const { h, H, W, rows, panes, at, n, w } = layout(p), y = h[1], chapel = p.name === 'Chapel window', skin = chapel ? srgb(0x2b2d32) : srgb(0xa39c8a), bar = chapel ? BRASS : srgb(0x4a4e54), Wd = chapel ? M.COPPER : M.STEEL, r = rng(p.src * 7 + 3);
   // the plate itself between and around the rows

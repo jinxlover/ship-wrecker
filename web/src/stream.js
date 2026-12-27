@@ -75,6 +75,16 @@ function plain(p) {
   const g = new Geo(), pane = p.mat === 7, m = [M.PAINT, M.STEEL, M.DARK, M.RUST, M.COPPER, M.RUBBER, M.FOIL, M.GLASS, M.LEAF, M.WOOD, M.GLOW][p.mat] ?? M.PAINT; g.set(p.role === 11 ? M.EMBER : pane ? M.DARK : m, pane ? [.05, .07, .09] : p.tint, pane ? .1 : .5, p.role === 11 ? F.LIT : 0);
   if (pane && far(g, p)) return g; for (const q of p.prims) { const h = q.slice(8, 11), e = q.slice(11, 15); g.with(q.slice(1, 4), q.slice(4, 8), () => { if (q[0] === 1) g.plate(e, h, 0, { flat: true }); else if (q[0] === 2) g.lathe([[0, -h[2]], [e[0], -h[2]], [e[1], h[2]], [0, h[2]]], 12, { crease: 1 }); else if (q[0] === 3) g.ball(h, 12); else g.box(h, 0, { flat: true }) }) } return g }
 
+/** Give a bare shape the colours of the full one, side by side of it, so that nothing changes colour as one takes over from the other. */
+function match(f, g, p) {
+  if (p.mat === 7 || p.role === 11 || !g.count) return f; const P = g.pos, I = g.idx[0], lo = [9e9, 9e9, 9e9], hi = [-9e9, -9e9, -9e9]; for (const i of I) for (let k = 0; k < 3; k++) { const x = P[i * 3 + k]; if (x < lo[k]) lo[k] = x; if (x > hi[k]) hi[k] = x }
+  const S = [0, 1, 2, 3, 4, 5].map(() => ({ by: new Map(), a: 0 })), bare = new Set([M.DECAL, M.LAMP, M.EMBER, M.HOLE]);
+  for (let t = 0; t < I.length; t += 3) { const [a, b, c] = [I[t], I[t + 1], I[t + 2]], m = g.info[a * 4]; if (bare.has(m)) continue; const u = [0, 1, 2].map(k => P[b * 3 + k] - P[a * 3 + k]), v = [0, 1, 2].map(k => P[c * 3 + k] - P[a * 3 + k]), n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+    for (let k = 0; k < 3; k++) { const s = n[k] > 0 ? 1 : 0, w = Math.abs(n[k]), x = (P[a * 3 + k] + P[b * 3 + k] + P[c * 3 + k]) / 3; if (w < 1e-7 || (s ? hi[k] - x : x - lo[k]) > (hi[k] - lo[k]) * .35 + .02) continue; const o = S[k * 2 + s]; let e = o.by.get(m); if (!e) o.by.set(m, e = [0, 0, 0, 0, 0, 0]); o.a += w; e[0] += w; for (let i = 0; i < 3; i++) e[1 + i] += w * (g.tint[a * 4 + i] / 255) ** 2; e[4] += w * g.info[a * 4 + 1]; e[5] += w * g.info[a * 4 + 2] } }
+  const all = S.reduce((a, o) => o.a > a.a ? o : a, S[0]); if (!all.a) return f;
+  const look = S.map(o => { const s = o.a > all.a * .02 ? o : all, L = [...s.by.entries()], [m, top] = L.reduce((a, b) => b[1][0] > a[1][0] ? b : a), c = [1, 2, 3].map(i => Math.sqrt(L.reduce((x, e) => x + e[1][i], 0) / s.a) * 255); return [m, p.style === 5 ? c.map(x => x * .86) : c, top[4] / top[0], top[5] / top[0]] });
+  for (let i = 0; i < f.count; i++) { const n = f.nrm.slice(i * 3, i * 3 + 3), k = n.reduce((a, x, j) => Math.abs(x) > Math.abs(n[a]) ? j : a, 0), [m, c, w, o] = look[k * 2 + (n[k] > 0 ? 1 : 0)]; f.info[i * 4] = m; f.info[i * 4 + 1] = w; f.info[i * 4 + 2] = o; f.tint.splice(i * 4, 3, ...c) } return f }
+
 /** Which lining each section has, by where that lining is on the ship's present size. */
 const LINED = [0, -5, -9, -9, 0, 0, 6, 6];
 /** Builds and swaps the meshes of one giant. */
@@ -84,7 +94,7 @@ export class Giant {
   part(i, p) {
     const x = this.ctx, e = this.nj + i, whole = p.src === i; x.known(p); const o = x.origin(p), side = Math.sign(x.home(p)[0]) || 1, zone = LINED[p.sec] ?? 0, q = { ...p, pos: [side, 0, 0], src: whole ? p.src % 3 : p.src, look: p.src % 3, on: false }, keep = x.home, from = x.origin;
     const key = [p.name, p.label, p.style, p.mat, p.role, p.tint, p.half, p.tex, p.param, p.burnt, p.load, q.src, q.look, p.style === 0 ? p.sec : 0, side, p.rot.map(v => v.toFixed(2)), p.style === 0 ? zone : 0, p.prims.flat(), o.h, o.e].join(); let c = null;
-    const make = () => { const g = new Geo(); c = new Geo(); x.glass = c; x.home = () => [side, 0, zone]; x.origin = () => o; model(g, q, x); slant(q, g, c); x.home = keep; x.origin = from; g.plain = plain(q); return g };
+    const make = () => { const g = new Geo(); c = new Geo(); x.glass = c; x.home = () => [side, 0, zone]; x.origin = () => o; model(g, q, x); slant(q, g, c); x.home = keep; x.origin = from; if (q.role !== 11 && !/banner|flag/i.test(q.name)) g.plain = match(plain(q), g, q); return g };
     this.S.show(e, key, make); if (c && c.count) this.clear.add(key); const has = this.clear.has(key); this.G.show(e, has ? key : null, () => c || (make(), c)); if (has && !this.S.mesh[e]) this.S.radius[e] = this.G.radius[e] }
   clear = new Set();
   /** All seams, then all parts, a slice of time at a time. */

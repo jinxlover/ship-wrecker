@@ -257,7 +257,7 @@ const T = {
   'Clothes locker|Coat locker|Empty locker|Linen locker|Switch locker|Book locker': 'Locker with a latch that holds without weight. Pressed steel or oak',
   'Medicine locker|Pot locker': 'Locker with a lip on each shelf. Copper and enamel',
   'Toy chest': 'Oak chest, rounded corners',
-  'Low table|School desk|Chart table|Mould bench|Work bench': 'Bolted down. The top has a raised edge',
+  'Low table|School desk|Route table|Mould bench|Work bench': 'Bolted down. The top has a raised edge',
   'Pew|Singers\' bench|Long bench|Mess bench|Watch bench|School bench|Bowl bench': 'Oak bench, bolted to the deck',
   'Long table': 'Everyone aboard ate here, in turns. Oak, three generations old',
   'Wash trough': 'Steel trough with a lid, used only under way',
