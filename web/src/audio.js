@@ -24,6 +24,7 @@ export const EVENTS = {
   slice: (e) => [e.m > 260 ? 'slice_h' : 'slice_l', { touch: 1, tinks: 6, at: .02, creak: 1, gain: Math.min(1.25, .7 + e.m / 1500), rate: MATRATE[e.k] || 1, duck: .35 }],
   grab: (e) => [['grab', { touch: 1 }], [`hit_${MATS[e.k] || 'steel'}_l`, { gain: Math.min(.8, .25 + e.m / 4000) }]],
   tether: () => ['tether', { touch: 1 }],
+  whip: () => ['tether_off', { size: 1.5, touch: .3, rate: .8 }],   // a stretched steel cable let go
   push: () => ['shove', { touch: 1 }],
   intake: (e) => [['intake_press', 'intake_shop', 'intake_vault'][e.k] || 'intake_shop', { gain: Math.min(1.25, .75 + e.m / 6000), size: 3 }],
   boom: (e, S) => e.d > 45 ? ['boom_far', { gain: Math.min(1.3, .6 + e.m * .5), size: 12, duck: .5 }]

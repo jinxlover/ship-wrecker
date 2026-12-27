@@ -4,6 +4,8 @@ use super::*;
 
 /// What a copper pipe is worth against a steel one.
 const COPPER: f32 = 3.0;
+/// The wheel on the boom's knee that the winch rope runs over.
+const WHEEL: f32 = 0.46;
 /// The ship's own cross-section: square on the left, rounded on the right.
 const HW: f32 = 3.0;
 const HH: f32 = 2.2;
@@ -53,7 +55,7 @@ pub fn build(mut b: Builder) -> Ship {
 
     // ---- hull ----
     let way = (-1.3f32, 0.75f32, -1.34f32, 1.62f32);
-    let fr = [b.ring(st[0], &o, 0.15, rust), b.ring(st[1], &o, 0.15, slate), b.ring(st[2], &o, 0.15, slate), wall(&mut b, "Hold wall", 4.4, 0.15, 0.14, grey, Some(way)), wall(&mut b, "Stern wall", 8.2, 0.0, 0.18, rust, None)];
+    let fr = [b.ring(st[0], &o, 0.15, rust), b.ring(st[1], &o, 0.15, slate), b.ring(st[2], &o, 0.15, slate), wall(&mut b, "Hold wall", 4.4, 0.15, 0.14, grey, Some(way)), wall(&mut b, "Stern wall", 8.2, 0.02, 0.18, rust, None)];
     let sk = b.loft(&st, &o, &fr, &[], |s, i| {
         let p = |name, tint, label| Some(Skin { label, ..skin(name, tint).unwrap() });
         match (s, i) {
@@ -62,8 +64,8 @@ pub fn build(mut b: Builder) -> Ship {
             // cargo side: this plate was never put back, so freed pieces can come out of the hold
             (2, 1) => None,
             (0, 0) => p("Hull plate", liner, ""),
-            (0, 1) => p("Hull plate", white, "HS-9"),
-            (0, 4) => p("Hull plate", green, ""),
+            (0, 1) => p("Hull plate", white, ""),
+            (0, 4) => p("Hull plate", ochre, ""),
             (0, 5) => p("Hull plate", ochre, "NO ST"),
             (0, 6) => p("Top plate", grey, ""),
             (1, 1) => p("Hull plate", ochre, "HARROW SLIP"),
@@ -71,11 +73,11 @@ pub fn build(mut b: Builder) -> Ship {
             (1, 5) => p("Hull plate", white, "HARROW SLIP"),
             (2, 0) => p("Hull plate", green, ""),
             (2, 4) => p("Hull plate", grey, "LINE 4"),
-            (2, 5) => p("Hull plate", liner, "RVICE"),
+            (2, 5) => p("Hull plate", white, "RVICE"),
             (2, 6) => p("Top plate", rust, ""),
             (3, 0) => p("Hull plate", white, ""),
-            (3, 1) => p("Hull plate", grey, "HS-9"),
-            (3, 4) => p("Hull plate", ochre, ""),
+            (3, 1) => p("Hull plate", grey, ""),
+            (3, 4) => p("Hull plate", green, ""),
             (3, 5) => p("Hull plate", green, ""),
             (3, 6) => p("Top plate", ochre, "HS-9"),
             (_, 2) => p("Bottom plate", if s % 2 == 0 { slate } else { rust }, ""),
@@ -96,13 +98,19 @@ pub fn build(mut b: Builder) -> Ship {
         deck.push(d);
     }
     // where the square half meets the round half: heavy straps over the join
-    for (r, z, h) in [(aft_roof, 2.7f32, 1.45f32), (stern_roof, 6.3, 1.6)] {
-        let s = b.bx("Join strap", Style::Fender, Bay::Press, Mat::Paint, rust, v(0.95, 2.26, z), v(0.17, 0.05, h));
-        b.parts[s].style = Style::Skin;
-        for e in [-1.0f32, 1.0] { b.join(s, r, v(0.5, 2.6, z + e * (h - 0.4))); }
+    for (r, sh, z, h) in [(aft_roof, sk[2][0].unwrap(), 2.7f32, 1.45f32), (stern_roof, sk[3][0].unwrap(), 6.3, 1.6)] {
+        // bent over the edge: one leaf on the roof, one down the shoulder
+        let (edge, d, n) = (v(1.35, 2.2, z), v(0.832, -0.555, 0.0), v(0.555, 0.832, 0.0));
+        let m = edge + Y * 0.05;
+        let s = b.part("Join strap", Style::Pod, Bay::Press, Mat::Paint, grey, vec![
+            Prim::new(Form::Box, v(0.17, 0.04, h)).at(edge + v(-0.15, 0.05, 0.0) - m, QI),
+            Prim::new(Form::Box, v(0.17, 0.04, h)).at(edge + d * 0.17 + n * 0.05 - m, Q::axes(d, n, Z))], m, QI);
+        b.join(s, r, v(0.7, 2.6, z - h + 0.4));
+        b.join(s, sh, v(2.1, 2.2, z + h - 0.4));
     }
-    for (k, x, y, z, hy, hz, t) in [(sk[2][5].unwrap(), -1.0f32, 0.75f32, 3.2f32, 0.5f32, 0.75f32, white), (sk[3][1].unwrap(), 1.0, -0.35, 5.6, 0.7, 0.6, ochre)] {
-        let q = Q::axes(Z * -x, X * x, -Y);
+    for (k, x, y, z, hy, hz, t, tilt) in [(sk[2][5].unwrap(), -1.0f32, 0.42f32, 3.55f32, 0.25f32, 0.42f32, slate, 0.07f32), (sk[3][1].unwrap(), 1.0, -0.35, 5.6, 0.7, 0.6, ochre, -0.05),
+        (sk[1][4].unwrap(), -1.0, -1.05, -0.75, 0.42, 0.8, slate, 0.08), (sk[3][5].unwrap(), -1.0, 1.35, 5.5, 0.36, 0.3, white, -0.12), (sk[3][4].unwrap(), -1.0, -1.1, 6.7, 0.52, 0.62, rust, 0.06)] {
+        let q = Q::axis(X, tilt).mul(Q::axes(Z * -x, X * x, -Y));
         let i = b.part("Patch plate", Style::Skin, Bay::Press, Mat::Paint, t, vec![Prim::new(Form::Box, v(hz, 0.045, hy))], v(x * 3.05, y, z), q);
         b.join_as(i, k, v(x * 3.4, y + hy + 0.2, z), Kind::Weld, Line::None);
     }
@@ -180,12 +188,12 @@ pub fn build(mut b: Builder) -> Ship {
         // two hinge clamps: one in front, one on the outer face, the way the arm goes when it is let go
         b.join(a, posts[k], v(s * 3.45, y, -8.2));
         b.seam(a, posts[k], v(s * 3.63, y, -6.68), Z, Y, X, v(0.1, 0.2, 0.05), Kind::Bracket, Line::None, false);
-        let (p, q, n) = (v(s * 5.0, y, -12.3), v(s * 3.0, y + 0.1, -13.0), v(s * 1.72, y + 0.1, -12.8));
+        let (p, q, n) = (v(s * 5.0, y, -12.3), v(s * 3.0, y + 0.1, -13.0), if k == 0 { v(-1.09, 0.6, -13.02) } else { v(1.2, -0.586, -13.015) });
         let m = e.lerp(p, 0.6);
         let d = (p - e).norm();
         let t = if k == 0 { green } else { ochre };
-        let mut pr = vec![stick(e + d * 0.38, p, 0.18, 0.3, m), stick(p, q, 0.16, 0.26, m), cone(q, n, 0.2, 0.05, m)];
-        if k == 1 { pr.push(cone(p.lerp(q, 0.5) + v(-0.1, -0.1, 0.2), v(2.2, y - 0.2, -11.9), 0.15, 0.05, m)); }
+        let mut pr = vec![stick(e + d * 0.38, p, 0.18, 0.3, m), stick(p, q, 0.16, 0.26, m), cone(q, n, 0.2, 0.05, m), cone(p - Y * 0.36, p + Y * 0.36, 0.32, 0.32, m)];
+        if k == 1 { pr.push(cone(p.lerp(q, 0.5) + v(-0.1, -0.1, 0.2), v(1.434, -0.574, -12.14), 0.15, 0.05, m)); }
         let claw = b.part("Jaw claw", Style::Jaw, Bay::Workshop, Mat::Paint, t, pr, m, QI);
         b.join(claw, a, v(s * 6.6, y, -10.5));
         let (r0, r1) = (v(s * 3.66, y + 1.35, -6.9), v(s * 5.18, y + 0.52, -8.95));
@@ -204,26 +212,33 @@ pub fn build(mut b: Builder) -> Ship {
     b.join_as(ped, front_roof, v(-0.6, 2.5, -3.2), Kind::Weld, Line::None);
     let m = foot.lerp(knee, 0.4); // the foot is the heavy end
     let d = (knee - foot).norm();
-    let boom = b.part("Boom arm", Style::Jaw, Bay::Workshop, Mat::Paint, ochre, vec![stick(foot + d * 0.25, knee - d * 0.25, 0.22, 0.36, m), cone(foot - X * 0.36, foot + X * 0.36, 0.34, 0.34, m), cone(knee - X * 0.5, knee + X * 0.5, 0.42, 0.42, m)], m, QI);
+    let boom = b.part("Boom arm", Style::Jaw, Bay::Workshop, Mat::Paint, ochre, vec![stick(foot + d * 0.25, knee - d * 0.25, 0.22, 0.36, m), cone(foot - X * 0.36, foot + X * 0.36, 0.34, 0.34, m), cone(knee - X * 0.5, knee + X * 0.5, 0.42, 0.42, m), cone(v(-0.2, knee.y, knee.z), v(-0.06, knee.y, knee.z), WHEEL, WHEEL, m)], m, QI);
     b.join(boom, ped, v(bx, 3.3, -2.4));
-    let (p, q, n) = (v(bx, 5.6, -11.0), v(0.35, 3.0, -13.3), v(0.2, 1.3, -12.75));
+    let (p, q, n) = (v(bx, 5.6, -11.0), v(0.35, 3.0, -13.3), v(0.093, 1.34, -12.3));
     let m = v(bx, 4.8, -11.2);
     let dk = (p - knee).norm();
-    let bclaw = b.part("Boom claw", Style::Jaw, Bay::Workshop, Mat::Paint, liner, vec![stick(knee + dk * 0.44, p, 0.18, 0.3, m), stick(p, q, 0.16, 0.26, m), cone(q, n, 0.2, 0.05, m)], m, QI);
+    let bclaw = b.part("Boom claw", Style::Jaw, Bay::Workshop, Mat::Paint, liner, vec![stick(knee + dk * 0.44, p, 0.18, 0.3, m), stick(p, q, 0.16, 0.26, m), cone(q, n, 0.2, 0.05, m), cone(p - X * 0.34, p + X * 0.34, 0.32, 0.32, m)], m, QI);
     b.join(bclaw, boom, v(bx, 7.0, -8.2));
     let (r0, r1) = (v(1.0, 2.32, -5.4), v(0.8, 4.35, -5.35));
     let m = (r0 + r1) * 0.5;
     let ram = b.part("Boom ram", Style::Ram, Bay::Workshop, Mat::Paint, grey, vec![cone(r0, r0.lerp(r1, 0.62), 0.16, 0.16, m), cone(r0.lerp(r1, 0.6), r1, 0.085, 0.085, m)], m, QI);
     b.join(ram, front_roof, v(1.6, 2.5, -5.5));
     b.join(ram, boom, v(1.2, 4.7, -5.2));
+    // the rope comes up behind the knee, over the wheel and down to the wreck; the angle runs from straight aft over the top
+    let over = |a: f32| { let a = a.to_radians(); v(-0.13, knee.y + (WHEEL + 0.06) * a.sin(), knee.z + (WHEEL + 0.06) * a.cos()) };
     let m = v(0.1, 2.75, -5.7);
     let win = b.part("Tow winch", Style::Winch, Bay::Workshop, Mat::Paint, slate, vec![
         cone(v(-0.38, 2.8, -5.7), v(0.58, 2.8, -5.7), 0.34, 0.34, m),
         Prim::new(Form::Box, v(0.06, 0.3, 0.26)).at(v(-0.45, 2.53, -5.7) - m, QI), Prim::new(Form::Box, v(0.06, 0.3, 0.26)).at(v(0.65, 2.53, -5.7) - m, QI),
-        cone(v(0.08, 3.12, -5.75), v(0.08, 5.85, -7.42), 0.035, 0.035, m)], m, QI);
+        cone(v(-0.13, 3.0, -5.42), over(24.0) - v(0.0, 0.09, -0.043), 0.045, 0.045, m)], m, QI);
     b.join(win, front_roof, v(-0.9, 2.4, -5.7));
     let hook = v(0.02, 1.38, -9.9);
-    let cable = b.rod("Tow cable", Style::Cable, Bay::Workshop, Mat::Steel, steel, v(0.08, 5.82, -7.92), hook, 0.055, 0.055);
+    let cable = {
+        let m = over(160.0).lerp(hook, 0.5);
+        let mut pr = vec![cone(over(160.0), hook, 0.045, 0.045, m)];
+        for i in 0..5 { let a = 25.0 + i as f32 * 27.0; pr.push(cone(over(a), over(a + 27.0), 0.045, 0.045, m)); }
+        b.part("Tow cable", Style::Cable, Bay::Workshop, Mat::Steel, steel, pr, m, QI)
+    };
     b.join(cable, boom, v(-0.4, 5.9, -8.4));
     b.join(cable, wr[1], v(-0.4, 1.8, -9.7));
 
@@ -306,7 +321,7 @@ pub fn build(mut b: Builder) -> Ship {
     b.join_as(v3, t3, v(0.0, -0.3, -1.4), Kind::Collar, Line::Fuel);
     for x in [-1.05f32, 1.05] {
         let m = v(x, -0.75, -0.8);
-        let mut l: Vec<(V3, V3)> = (0..6).map(|i| (v(x + ((i * 5) % 3) as f32 * 0.03 - 0.03, y0 + 0.09 + i as f32 * 0.205, -0.8 + ((i * 7) % 5) as f32 * 0.05 - 0.1), v(0.34, 0.085, 1.05))).collect();
+        let mut l: Vec<(V3, V3)> = (0..13).map(|i| (v(x + ((i * 5) % 4) as f32 * 0.02 - 0.03, y0 + 0.05 + i as f32 * 0.0915, -0.8 + ((i * 7) % 5) as f32 * 0.06 - 0.12), v(0.31 + ((i * 3) % 4) as f32 * 0.012, 0.03 + ((i * 11) % 3) as f32 * 0.006, 0.92 + ((i * 5) % 7) as f32 * 0.022))).collect();
         l.push((v(x, -0.75, -1.45), v(0.4, 0.6, 0.05)));
         l.push((v(x, -0.75, -0.15), v(0.4, 0.6, 0.05)));
         let s = b.part("Plate stack", Style::Beam, Bay::Press, Mat::Rust, if x < 0.0 { grey } else { rust }, boxes(&l, m), m, QI);
@@ -386,9 +401,10 @@ pub fn build(mut b: Builder) -> Ship {
     b.join_as(b8, rack, v(2.3, 1.3, -0.3), Kind::Collar, Line::Fuel);
 
     // ---- cargo ----
-    let te = b.rod("Taken engine", Style::Engine, Bay::Workshop, Mat::Steel, steel, v(1.35, -0.72, 1.5), v(1.35, -0.72, 3.9), 0.62, 0.62);
+    let te = b.rod("Taken engine", Style::Engine, Bay::Workshop, Mat::Steel, c(0x46657c), v(1.35, -0.72, 1.5), v(1.35, -0.72, 3.9), 0.62, 0.62);
     for z in [2.1f32, 3.3] { b.seam(te, deck[2], v(0.85, -1.28, z), Z, Y, X, v(0.16, 0.07, 0.09), Kind::Bracket, Line::None, false); }
-    let tw = b.part("Taken wing", Style::Wing, Bay::Press, Mat::Paint, white, vec![Prim::new(Form::Box, v(1.15, 0.07, 1.35))], v(-2.36, -0.2, 2.56), Q::axes(Y, -X, Z));
+    let tw = b.part("Taken wing", Style::Wing, Bay::Press, Mat::Paint, white, vec![Prim::new(Form::Plate([-1.15, 1.15, -1.15, 0.45]), v(1.15, 0.05, 1.35))], v(-2.36, -0.2, 2.56), Q::axes(Y, -X, Z));
+    b.label(tw, "7-40");
     b.join(tw, deck[2], v(-1.9, -1.1, 2.75));
     b.join(tw, fr[2], v(-2.1, 0.0, 1.0));
     let mut crates = vec![];
@@ -431,17 +447,17 @@ pub fn build(mut b: Builder) -> Ship {
     b.join(n, long, v(2.6, 0.0, 12.6));
     let mut shorts = vec![];
     for y in [1.05f32, -1.05] {
-        let e = b.rod("Short engine", Style::Engine, Bay::Workshop, Mat::Paint, if y > 0.0 { ochre } else { steel }, v(-1.9, y, 8.81), v(-1.9, y, 10.9), 0.64, 0.64);
+        let e = b.rod("Short engine", Style::Engine, Bay::Workshop, Mat::Paint, if y > 0.0 { ochre } else { red }, v(-1.9, y, 8.81), v(-1.9, y, 10.9), 0.64, 0.64);
         b.join(e, mount, v(-1.9 + 1.0, y + 0.5, 8.7));
         b.join(e, mount, v(-1.9 - 1.0, y - 0.3, 8.7));
         shorts.push(e);
-        let n = b.bell("Engine bell", v(-1.9, y, 10.9), v(-1.9, y, 12.0), 0.36, 0.7);
+        let n = b.bell("Engine bell", v(-1.9, y, 10.9), v(-1.9, y, if y > 0.0 { 12.0 } else { 12.5 }), 0.36, if y > 0.0 { 0.7 } else { 0.56 });
         b.join(n, e, v(-2.6, y + 0.5, 11.2));
     }
     // two stretched stays hold the long engine straight; the upper one carries a guard plate over the fourth valve
     for (p, q, guard) in [(v(2.86, 0.95, 8.33), v(2.42, -0.3, 11.2), true), (v(2.8, -1.45, 8.33), v(2.62, -1.3, 11.2), false)] {
         let m = (p + q) * 0.5;
-        let mut pr = vec![stick(p, q, 0.07, 0.07, m)];
+        let mut pr = vec![cone(p, q, 0.07, 0.07, m)];
         if guard { pr.push(Prim::new(Form::Box, v(0.035, 0.46, 0.46)).at(v(2.64, 0.95, 8.98) - m, QI)); }
         let s = b.part("Engine stay", Style::Truss, Bay::Workshop, Mat::Paint, yellow, pr, m, QI);
         b.join(s, fr[4], p + v(0.5, 0.3, 0.2));
@@ -485,7 +501,7 @@ pub fn build(mut b: Builder) -> Ship {
     b.join_as(pc, c2, v(0.2, 0.7, 7.85), Kind::Collar, Line::Fuel);
 
     // ---- steering pods ----
-    for (k, x, y, z) in [(sk[0][5].unwrap(), -1.0f32, 1.35f32, -5.4f32), (sk[0][1].unwrap(), 1.0, 0.65, -3.4), (sk[3][5].unwrap(), -1.0, 1.0, 7.3), (sk[3][1].unwrap(), 1.0, 0.5, 7.3)] {
+    for (k, x, y, z) in [(sk[0][5].unwrap(), -1.0f32, 1.7f32, -5.4f32), (sk[0][1].unwrap(), 1.0, 0.65, -3.4), (sk[3][5].unwrap(), -1.0, 1.0, 7.3), (sk[3][1].unwrap(), 1.0, 0.5, 7.3)] {
         let m = v(x * 3.23, y, z);
         let i = b.part("Steering pod", Style::Pod, Bay::Workshop, Mat::Dark, slate, vec![Prim::new(Form::Box, v(0.21, 0.22, 0.34)),
             cone(m + Y * 0.2, m + Y * 0.42, 0.1, 0.17, m), cone(m - Y * 0.2, m - Y * 0.42, 0.1, 0.17, m), cone(m + X * (x * 0.2), m + X * (x * 0.4), 0.1, 0.17, m)], m, QI);

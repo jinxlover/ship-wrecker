@@ -137,6 +137,7 @@ Searched on 2026-12-27. A search shows what was found, not that a name is unused
 - `src/sim.rs`: ship count, the score on Winter Assembly that opens this ship (700).
 - `src/lib.rs`, `web/src/main.js`: sixth place in the menu, scores and saves. Three numbers are added at the end of the second save string, so old saves load as they are.
 - `web/src/models.js`: three part models (cable, jaw, ram), this ship's lining and colours. `web/src/parts.js`: part lines and stencils.
+- For every ship, from review 5: `web/src/models.js` (stencils and fittings are placed by the uncut plate and trimmed by the cut), `src/ships/mod.rs`, `src/sim.rs`, `src/systems.rs`, `web/src/audio.js` (tanks ring hollow, loaded pieces knock with their own material, a loose cable whips).
 - `web/src/ui.js`, `src/lib.rs`, `src/systems.rs`, words for every ship: a valve's prompt uses the part's own name; a clamp that holds a loaded piece says so (before, only the piece itself did); a port that is still fed asks for the valves between it and the tank. A purge now stops if a tank is let back in.
 - `web/style.css`: ship names in the menu are a little smaller, because six did not fit at the Big size.
 - Tests and tools: loops run over six ships; the scripted player has the two-sided order for this ship only.
@@ -198,7 +199,7 @@ The reviewer timed all eight scripted shifts here, on Tin Orchard and on Winter 
 |---|---|
 | The last gas was gone in the first tenth of the shift, and the stern asked nothing | Fixed. The engines have their own gas: tank 4, a valve behind the upper engine stay, a port in the machine room. It cannot be reached through the cross valve |
 | The machine room had no necessary use | Fixed. It holds the only port for the engine gas. The hold side's port moved into the hold |
-| Par was wrong by its own rule | Fixed. Fastest of eight 7:48, par 15:35 |
+| Par was wrong by its own rule | Fixed. Fastest of eight 7:48, par 15:35 (set again in review 5) |
 | Too much pay for its length | Fixed. 11,000 marks and smaller jobs: about 1,400 a minute at the fastest, as Quiet Thunder |
 | Freed loaded pieces drift far and cost a long flight | Fixed in the order of work: tether them at once. The scripted player does the same |
 | Pieces jammed in the closed rear half of the hold | Fixed. One side plate of the hold is missing |
@@ -207,4 +208,27 @@ The reviewer timed all eight scripted shifts here, on Tin Orchard and on Winter 
 | The start faced the stern, away from the first job | Fixed. The shift starts ahead of the mouth, on tank 1's side |
 | All three jobs come without trying | Same as on the other ships. Losing nothing now asks for clean gas work at both ends |
 
-One scripted shift of the eight takes 17 minutes, because it chases a small loose piece that drifted far out. That is the script's flying.
+### Review 5, looks and sound
+The reviewer took pictures from all sides, beside the five other ships and in Low quality. Verdict: no.
+
+| Fault | Result |
+|---|---|
+| Jaw teeth and boom tooth stopped 0.3 to 0.8 m short of the wreck | Fixed. All four tips touch solid plate or frame |
+| The winch rope was a painted stick that ended in the air; the tow cable hung from a clamp | Fixed. One line of twisted steel from the drum, over a grooved wheel on the boom's knee, down to the wreck |
+| The left side was eight equal squares in eight colours | Fixed. Four donor hulls: ochre, white with one red stripe over both plates, rust and grey below, green. Three more doubler plates, all set crooked |
+| Lettering vanished or appeared when a plate was cut | Fixed for all ships. The uncut plate decides what goes where, and a cut trims the paint |
+| Engine stays looked like tangled wire | Fixed. Round rod, turnbuckle, forked ends |
+| Open wedge at every claw bend | Fixed with a knuckle at each |
+| Join straps lay beside the join | Fixed. Bent over the edge, clamped to roof and shoulder |
+| Engines looked like one engine | Fixed. Own collar colours, one longer and narrower bell |
+| Lettering half hidden by pods, patches, tank and port | Fixed by moving or removing |
+| The wreck and the cockpit carried this yard's stencils | Fixed |
+| Taken wing a blank slab, plate stacks like bricks | Fixed. Tapered, numbered wing with a red tip and torn ribs. Thirteen thin sheets a stack |
+| Stern edge flickered | Fixed. The wall sits 0.02 m inside the plates |
+| A snapping cable and a tank both sounded like a flat panel | Fixed. Loaded pieces knock with their own material, the cable adds a whip, tanks ring hollow on every ship |
+| A freed cable stays straight | Rejected. Parts are rigid in this game, and a soft rope would be a new system |
+| The title covers the engines in the menu | Rejected. All six ships share one menu camera, and moving it is a change to the other five |
+
+Sound was checked by reading the code only. Nobody has listened to it.
+
+The scripted player now cuts the small boxed valves out while the ship still holds them, and clears the stern gas at about 40 percent, before the stern is cut loose. It used to do both last, chase tumbling valves for minutes and sometimes burn. All eight shifts end at 100 percent with no gas accident: 9:03 to 12:54. Par 18:05, about 1,200 marks a minute at the fastest.

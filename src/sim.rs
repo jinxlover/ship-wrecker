@@ -540,7 +540,7 @@ impl Game {
         self.cuts.retain(|c| c.part != i);
         self.dirty.push(i);
         self.dirty.push(n);
-        self.emit_k("slice", wp, self.parts[i].mass.min(self.parts[n].mass), self.parts[i].mat as u8);
+        self.emit_k("slice", wp, self.parts[i].mass.min(self.parts[n].mass), self.parts[i].ring());
         self.nets();
         let len = h[if axis == 0 { 2 } else { 0 }] * 2.0;
         self.plate_cut(i, wp, len);
@@ -729,7 +729,7 @@ impl Game {
                     // a soft bounce, and a little scrape along the surface
                     self.vel -= n * (vn * 1.12 * heavy) + rel.off(n) * (0.04 * heavy);
                     self.bodies[bi].push(n * (vn * 110.0 * heavy), at);
-                    if vn < -1.2 { let m = self.parts[i].mat as u8; self.emit_k("bump", at, -vn, m); }
+                    if vn < -1.2 { let m = self.parts[i].ring(); self.emit_k("bump", at, -vn, m); }
                     if vn < -8.5 && heavy > 0.5 { self.slip("Hit something at speed", 5); self.hit((-vn - 7.0) * 5.0, "You hit the hull too fast and the suit failed."); }
                 }
                 break;
@@ -829,7 +829,7 @@ impl Game {
             if !self.parts[i].alive { return; }
             self.grab = Some((i, self.local(i, self.aim.p), self.aim.t.max(2.5)));
             let p = self.aim.p;
-            self.emit_k("grab", p, self.bodies[self.parts[i].body].mass.min(5000.0), self.parts[i].mat as u8);
+            self.emit_k("grab", p, self.bodies[self.parts[i].body].mass.min(5000.0), self.parts[i].ring());
             if self.tut == 3 && self.loose(i) { self.tut = 4; }
         }
         let Some((i, l, dist)) = self.grab else { return };
@@ -963,7 +963,7 @@ impl Game {
                         self.bodies[b].push(-j, w);
                         if vn < -0.8 && (w - self.eye).len() < 40.0 {
                             let m = if self.bodies[a].fixed { self.bodies[b].mass } else if self.bodies[b].fixed { self.bodies[a].mass } else { self.bodies[a].mass.min(self.bodies[b].mass) };
-                            let mat = self.parts[i].mat as u8;
+                            let mat = self.parts[i].ring();
                             if !self.ev.iter().any(|e| e.name == "clank" && (e.p - w).len() < 3.0) { self.emit_k("clank", w, -vn * m.sqrt(), mat); }
                         }
                     }

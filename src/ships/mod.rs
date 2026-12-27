@@ -70,6 +70,8 @@ pub struct Part {
     pub param: [f32; 4],
 }
 impl Part {
+    /// Which knock it makes, as a `Mat` number: tanks ring hollow whatever they are painted with.
+    pub fn ring(&self) -> u8 { if self.style == Style::Tank { Mat::Copper as u8 } else { self.mat as u8 } }
     /// Distance and outward direction from a point in body space.
     pub fn sdf(&self, p: V3) -> (f32, V3) {
         let l = self.rot.inv(p - self.pos);
@@ -101,7 +103,7 @@ impl Room {
 pub struct Lamp { pub pos: V3, pub dir: V3, pub col: V3, pub part: usize, pub at: V3, pub lo: V3, pub hi: V3 }
 
 /// Par for each ship, in seconds: double the fastest shift of the scripted player in `tests/play.rs`. Change these to retune the speed score.
-pub const PAR: [f32; 6] = [255.0, 605.0, 735.0, 850.0, 2350.0, 935.0];
+pub const PAR: [f32; 6] = [255.0, 605.0, 735.0, 850.0, 2350.0, 1085.0];
 pub struct ShipInfo { pub name: &'static str, pub kind: &'static str, pub blurb: &'static str, pub warn: &'static str, pub worth: f32, pub tough: f32, /** Target time for a full speed score, in seconds. */ pub par: f32 }
 pub const SHIPS: [ShipInfo; 6] = [
     ShipInfo { name: "Mudlark", kind: "Harbour tug", blurb: "Pushes dead hulls into dock and lifts the heavy parts off them.", warn: "The crane legs are under load. Stand to one side when you free them.", worth: 1400.0, tough: 1.0, par: PAR[0] },

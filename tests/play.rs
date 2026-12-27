@@ -189,6 +189,7 @@ impl Bot {
         self.free(arm); self.fetch(arm); self.must(v2);
         self.free(brace); self.fetch(brace); self.must(v3);
         self.must(ports[1]); self.rest(4.0);
+        self.free(v2); self.free(v3); // small boxed pieces come apart easily only while the ship still holds them
         self.stern = true;
     }
     /// Tether a piece before it drifts out of reach.
@@ -197,12 +198,12 @@ impl Bot {
     fn stern_gas(&mut self) {
         self.stern = false;
         let (stay, v4, port) = (named(&self.g, "Engine stay")[0], valve_of(&self.g, "GAS 4"), *self.all(Role::Purge).last().unwrap());
-        self.free(stay); self.fetch(stay); self.must(v4); self.must(port); self.rest(4.0);
+        self.free(stay); self.fetch(stay); self.must(v4); self.must(port); self.rest(4.0); self.free(v4);
     }
     /// The blade would cut a full line, or a clamp that has to wait.
     fn risky(&self) -> bool { live_on_line(&self.g) || self.g.marked.iter().any(|&k| self.aft(k)) }
     /// A clamp at the stern of Borrowed Iron, or anything whose cutting would set the stern gas loose.
-    fn aft(&self, k: usize) -> bool { self.stern && self.g.jpos(k).z > 4.0 }
+    fn aft(&self, k: usize) -> bool { self.stern && (self.g.jpos(k).z > 3.8 || [self.g.joints[k].a, self.g.joints[k].b].iter().any(|&i| self.g.parts[i].name == "Keel beam")) }
     /// Tether every loose piece in reach, nearest first.
     fn send(&mut self) -> bool {
         if self.g.tethers.len() >= self.g.tether_max() { return false; }
@@ -277,6 +278,7 @@ impl Bot {
         if !self.skip_gas { self.make_safe(); }
         let mut idle = 0;
         while !self.over() && self.secs < 3600.0 && idle < 60 {
+            if self.stern && self.g.pct() >= 40 { self.stern_gas(); idle = 0; continue; } // while the stern still sits firm
             if self.send() || self.cut() { idle = 0; continue; }
             if self.stern { self.stern_gas(); idle = 0; continue; }
             idle += 1;
