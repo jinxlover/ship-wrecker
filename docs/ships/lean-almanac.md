@@ -226,4 +226,8 @@ Cannot be fixed from here: an older build that opens this game's save writes bac
 14. Nothing said what was still hot. Each delivery of a source says how many are left.
 
 ## Status
-Playable from start to finish; the scripted player finishes it on all eight seeds. All seven reviews done.
+Finished and playable from start to end. Eight scripted shifts finish it with everything salvaged, in 7:45 to 10:19, scoring 826 to 918. Par is 15:30. Rule merged from the lead's branch up to 6feea3e. Checked last: all native tests that cover the change, scripted shifts on ships 2 to 6, every browser job. At 1080p on High: 38 draw calls, 1.7 million triangles.
+
+Pictures: `docs/shots/ships/lean-almanac/`.
+
+Not tested: a person playing it, sound by ear, frame rate on a real graphics card, the hand shield in use (the scripted player never needs it).
