@@ -204,7 +204,11 @@ pub fn build(mut b: Builder) -> Ship {
     let c0 = b.ring(cs[0], &co, 0.12, grey);
     b.parts[c0].name = "Cab frame";
     let c1 = wall(&mut b, "Cab rear wall", cs[1], &co, 0.0, 0.12, ochre, &[(-0.6, 0.6, cy + 0.15, cy + 1.95)]);
-    let cab = b.loft(&cs, &co, &[c0, c1], &[], |_, i| match i { 0 | 4 => glazed("Cab window"), 2 => Some(Skin { style: Style::Deck, mat: Mat::Steel, ..skin("Cab floor", steel).unwrap() }), 5 => tag("Cab roof", ochre, "4"), _ => skin("Cab side", ochre) });
+    let cab = b.loft(&cs, &co, &[c0, c1], &[], |_, i| match i { 0 | 4 => glazed("Cab window"), 2 => None, 5 => tag("Cab roof", ochre, "4"), _ => skin("Cab side", ochre) });
+    let cf = b.bx("Cab floor", Style::Deck, Bay::Press, Mat::Steel, steel, v(0.0, cy + 0.06, 0.02), v(1.62, 0.05, 2.0));
+    for x in [-1.1f32, 1.1] { b.join(cf, c0, v(x, cy + 0.4, -1.7)); b.join(cf, c1, v(x, cy + 0.4, 1.7)); }
+    let mf = b.bx("Mess floor", Style::Deck, Bay::Press, Mat::Steel, steel, v(0.0, hr + 0.08, 1.6), v(1.8, 0.05, 2.32));
+    for x in [-1.2f32, 1.2] { b.join(mf, m0, v(x, hr + 0.5, -0.3)); b.join(mf, m1, v(x, hr + 0.5, 3.5)); }
     // the crane driver looks straight down into the gap
     let gl = b.panel(glazed("Cab window").unwrap(), [v(-1.62, cy + 0.62, -2.44), v(1.62, cy + 0.62, -2.44), v(1.42, cy + 2.2, -2.36), v(-1.42, cy + 2.2, -2.36)], -Z, 0.1, 0.018);
     let lo = b.panel(skin("Cab side", ochre).unwrap(), [v(-1.72, cy + 0.02, -2.4), v(1.72, cy + 0.02, -2.4), v(1.68, cy + 0.6, -2.44), v(-1.68, cy + 0.6, -2.44)], -Z, 0.1, 0.018);
@@ -214,7 +218,7 @@ pub fn build(mut b: Builder) -> Ship {
     for x in [-1.45f32, 1.45] {
         b.join(m0, hall[0][10].unwrap(), v(mx + x, hr + 0.4, -1.2));
         b.join(m1, hall[1][10].unwrap(), v(mx + x, hr + 0.4, 4.5));
-        b.join(cab[0][2].unwrap(), mess[0][5].unwrap(), v(mx + x * 1.1, cy + 0.05, 0.2));
+        b.join(cab[0][if x > 0.0 { 1 } else { 3 }].unwrap(), mess[0][5].unwrap(), v(mx + x * 1.4, cy + 0.02, 0.2));
     }
     b.join(c1, mess[0][5].unwrap(), v(mx, cy + 0.1, 2.7));
     let mast = b.rod("Radio mast", Style::Mast, Bay::Workshop, Mat::Steel, steel, v(mx + 1.2, cy + 2.32, 1.5), v(mx + 1.2, cy + 5.2, 1.5), 0.06, 0.02);
@@ -434,10 +438,16 @@ pub fn build(mut b: Builder) -> Ship {
     let wtr = b.rod("Water tank", Style::Tank, Bay::Workshop, Mat::Steel, cream, v(-1.4, fl + 0.62, 13.4), v(-1.4, fl + 0.62, 14.8), 0.6, 0.6);
     b.join(wtr, mr, v(-0.7, fl + 0.3, 14.1));
 
+    let scr = b.bx("Air scrubber", Style::Battery, Bay::Workshop, Mat::Dark, cream, v(1.45, fl + 0.82, 14.3), v(0.5, 0.8, 0.42));
+    b.join(scr, mr, v(0.7, fl + 0.3, 14.3));
+    let hdr = b.run("Water pipe", Role::Plain, &[v(-1.4, fl + 1.24, 14.1), v(-1.4, 1.75, 14.1), v(1.45, 1.75, 14.1), v(1.45, fl + 1.66, 14.1)], 0.08, teal);
+    b.join_as(hdr, wtr, v(-0.8, fl + 1.5, 13.8), Kind::Collar, Line::None);
+    b.join_as(hdr, scr, v(0.9, fl + 1.9, 13.8), Kind::Collar, Line::None);
+
     // ---- mess and cab ----
-    let mr0 = hall[0][10].unwrap();
-    let my = hr + 0.02;
-    let tb = b.rod("Mess table", Style::Table, Bay::Workshop, Mat::Wood, dark, v(-4.4, my, 1.2), v(-4.4, my + 0.72, 1.2), 0.5, 0.5);
+    let mr0 = mf;
+    let my = hr + 0.13;
+    let tb = b.bx("Mess table", Style::Table, Bay::Workshop, Mat::Wood, dark, v(-4.4, my + 0.36, 1.2), v(0.55, 0.36, 0.6));
     b.join(tb, mr0, v(-3.7, my + 0.3, 1.2));
     for x in [-1.0f32, 1.0] {
         let k = b.bx("Mess seat", Style::Seat, Bay::Workshop, Mat::Dark, brick, v(mx + x * 1.25, my + 0.45, 1.2), v(0.3, 0.44, 0.3));
@@ -447,8 +457,7 @@ pub fn build(mut b: Builder) -> Ship {
     }
     let gal = b.bx("Galley", Style::Locker, Bay::Vault, Mat::Steel, cream, v(-5.72, my + 0.72, 0.0), v(0.36, 0.7, 0.6));
     b.join(gal, mr0, v(-5.1, my + 0.3, 0.0));
-    let cf = cab[0][2].unwrap();
-    let cfl = cy + 0.02;
+    let cfl = cy + 0.11;
     let k = b.bx("Crane desk", Style::Console, Bay::Vault, Mat::Dark, dark, v(mx, cfl + 0.5, -1.6), v(0.95, 0.48, 0.32));
     b.join(k, cf, v(mx, cfl + 0.3, -1.1));
     for x in [-0.5f32, 0.5] { let k = b.bx("Crane seat", Style::Seat, Bay::Workshop, Mat::Dark, brick, v(mx + x, cfl + 0.45, -0.7), v(0.28, 0.44, 0.3)); b.join(k, cf, v(mx + x, cfl + 0.2, -0.2)); }
