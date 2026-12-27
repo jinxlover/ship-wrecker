@@ -2,27 +2,29 @@
 
 Hull inspector, small. File `src/ships/witness.rs`. Branch `claude/bold-gauss-7p0sjq`, from `claude/beautiful-rubin-hh42kg`. Status and the review log are at the end.
 
-**One line:** a round lead cabin with a 13 m boom wrapped round its waist. It looks inside hull plates with gamma rays. The source that makes them is stuck in front of the cabin window, and the lead you are here to scrap is what keeps you alive.
+**One line:** an upright lead drum of a cabin with a 12 m boom wrapped round its waist, both arms drooping like an umbrella. It looks inside hull plates with gamma rays. The source that makes them is stuck in front of the cabin window, and the lead you are here to scrap is what keeps you alive.
 
 ## The job
 Rust, cracks and missing weld metal hide inside a hull skin. You can only reach one side of it: the other side is full of cargo. So the inspector flies low over the hull and shines gamma rays into the plate. Some bounce back. Flat **scatter trays** beside the source record what comes back, and a hollow spot shows as a hole in the picture. The insurer pays only for plates it has a picture of.
 
 | It has to | So it has |
 |---|---|
-| Cover a wide strip from one side | A boom 13 m across with a tray in each corner, faces down |
-| Follow a hull that curves, without turning the whole ship | The boom turns on a **slew ring** round the cabin's waist |
-| Not spin when the boom turns | A **counter wheel** on the roof, on the same axis, turns the other way |
-| Look straight down at the plate from the middle of the strip | An upright drum of a cabin, in the middle, with windows round the front |
-| Keep a strong source shut in lead between passes | A **source pot** at the right end of the boom, away from the crew |
-| Move it to the plate | A crank in the cabin winds it along a **source tube** on the front of the boom, from the pot, past the cabin, to the **shoe** at the left end |
-| Keep one person safe while it passes | Lead slabs on the front of the cabin only, and lead glass |
-| Keep pictures from fogging | A dark plate store behind the cabin, on the far side from the tube |
-| Hold still over a hull and not blow exhaust on it | Cold gas jets fed by bottles. One small engine at the stern, for travel only |
+| Cover a wide strip from one side | A boom 12 m across with four trays, faces down |
+| Follow the curve of a hull | Both arms droop 28 degrees, so every tray faces the spot being lit |
+| Take the next strip without turning the ship | The boom turns on a **slew ring** round the cabin's waist |
+| Not spin when the boom turns | A **counter wheel** on the roof turns the other way |
+| Look down at the spot | An upright drum of a cabin with windows round the front |
+| Shine at that spot | The **shoe**, a lead cup open downwards, in front of the cabin |
+| Shut the source in lead between passes | A **source pot** at the end of the right arm, as far from the crew as the boom goes. A crank in the cabin winds the source along a **source tube** on the front of the boom |
+| Balance the pot | A **boom weight** on the left arm |
+| Keep one person safe | Lead slabs on the front of the cabin only |
+| Keep pictures from fogging | A dark plate store behind the cabin |
+| Hold still over a hull, with no flame near it | Everything runs on cold nitrogen: four small jets, one drive nozzle, two big bottles, all empty now. It works round one port and is carried between ports |
 
-**What is wrong with it.** The right front tray tore off its outer hanger and folded back onto the boom. Its frame came down across the source tube and pinched it while the source was on its way home. The source is stuck in front of the cabin, 4.5 m short of its pot. All of it can be seen: a hanging tray, a flattened tube, an open, empty pot.
+**What is wrong with it.** Each tray has a stay to hold it steady. The front right stay lost its outer pin, swung back on its inner one, and its forked end dropped over the source tube while the source was on its way home. The source is trapped 0.7 m out of the shoe. The tube is held shut, not crushed: take the stay away and it runs again. The boom cannot turn past the fallen stay either. All of it can be seen: a loose tray, a stay lying the wrong way, an open, empty pot.
 
 ## Shape
-From in front, a pillbox on a long bar. From above, a wide plank with a drum through the middle and a short tail. Every other ship is a hull along its length; this one is widest across, and its cabin stands upright. Nothing else has a turning arm with the hull inside it: Quiet Thunder's ring stands up and carries coils. The boom stopped 12 degrees round, and one tray hangs, so it is not square to anything.
+From in front, a pillbox under which two arms droop to either side: a limpet or an open umbrella. From above, a wide open frame with a drum through the middle and a short square tail. Every other ship is a hull along its length. This one is wider than it is long and its cabin stands upright. The arms droop well below the hull, so it does not read as wings. The boom stopped 12 degrees round, so it is not square to anything.
 
 ## Attesby Surety, the corporation
 An insurer. It inspects before it pays, and it files everything. Only in:
@@ -33,26 +35,33 @@ An insurer. It inspects before it pays, and it files everything. Only in:
 - Lettering: ATTESBY SURETY, SOBER WITNESS, AS-114, STAND BEHIND LEAD.
 
 ## Size and layout
-Bow is -z, up is +y, metres. Mudlark is 11.7 long, 8.6 wide. This is about 12 long and 13 wide, 4.5 high with the wheel.
+Bow is -z, up is +y, metres. Mudlark is 11.7 long, 8.6 wide. This is about 11 long, 12 wide and 6 high. The code is the last word on numbers.
 
 | Piece | Where |
 |---|---|
-| Cabin drum | Axis upright through the middle, 8 sides, 3.8 across, y -1.5 to 1.6. Two rows of skins on a sill ring at y 0.1 |
-| Windows | Upper row: front and the two beside it. Lead glass |
-| Lead slabs | Lower row, front and the two beside it, outside, 0.16 thick, y -0.75 to 0.1 |
-| Slew ring | Round the drum, y -1.35 to -0.85, two halves |
-| Boom | Two trusses either side of the drum, 2.4 m off the axis, y -1.3 to -0.8, joined at the ends |
-| Trays | Four, 2.7 by 1.9, hung under the boom |
-| Source tube | Front of the front truss, from the shoe at the left end to the pot at the right end |
-| **Source** | About (0, -0.7, -2.8) |
-| Plate store | Behind the drum, 2.4 wide, 2.0 high, y -0.25 to 1.75, z 1.95 to 5.4. It stays above the boom, so the boom can turn |
-| Spine beam | Under the store, from the drum to the engine mount. The yard holds the ship by it |
-| Engine | On the middle line behind the store, z 5.9 to 8, bell to 9.2 |
+| Cabin drum | Axis upright through the middle, 8 sides, 1.9 from axis to flat, y -1.5 to 1.6. Two rows of skins on a sill ring at y 0.1 |
+| Windows | Upper row: front and the two beside it. Glass is not counted as cover |
+| Lead slabs | Outside the lower front and the two beside it, y -0.85 to 0.1 |
+| Stern post | Takes the place of the lower rear skin: a block from the floor to the sill ring. The spine butts against it |
+| Spine beam | From the stern post to the drive, under the store. The yard holds the ship by it |
+| Slew ring | y -1.4 to -1.0, 2.1 to 2.35 from the axis: 4 cm clear of the drum's corners. Two halves |
+| Boom | Two trusses, 2.75 m either side of the axis, on four feet from the ring. Arms droop from x 2 to x 5.9, y -1.2 to -3.2 |
+| Source tube | On brackets above the front truss, y -0.7, 3.2 from the axis |
+| **Source** | 3.2 m in front of the axis, y -0.7, turned with the boom |
+| Fallen stay | Fork over the tube, its two clamps standing up at y -0.2 |
+| Plate store | 3.2 wide, 2.0 high, 2.75 long, bottom at y -0.05. Everything on the boom except the fallen stay turns below it |
+| Cold gas drive | Behind the store, tilted to push through the centre of mass |
+
+**The sight line.** The source is 3.2 out and 0.7 down, the slab tops at 0.1. From an eye 0.8 in front of the axis, everything below y 0.98 is dark and the clamps show above y 0.48. That is half a metre of good height. Nearer the glass it narrows. A test flies this.
+
+**Roof plan.** Hatch behind the axis, 0.96 square clear. Counter wheel in front of it, 0.8 radius. Blue valve on the left edge.
+
+**How it is built.** The builder lofts along z. The drum is lofted along z and then stood up; the boom is built square and then turned 12 degrees. Both turns live in the ship's own file. The cabin's air box is drawn inside the drum, so nobody outside counts as inside.
 
 ## Rooms
 | Room | At the start | Lining | What is in it |
 |---|---|---|---|
-| Cabin | 101 kPa | Lead sheet in pressed squares, painted pale green | Desk under the front window with the **source crank**, seat, picture reader, fold-down bunk, water drum |
+| Cabin | 101 kPa | Lead sheet in pressed squares, painted pale green | Desk under the front window with the **source crank**, seat, picture reader, bunk, water drum |
 | Plate store | Empty of air | Black felt on battens, one red lamp | Plate boxes in racks both sides, drying cabinet, dose locker |
 
 Ways in: a hatch in the cabin roof; an inner door from the cabin to the store.
@@ -63,9 +72,9 @@ Ways in: a hatch in the cabin roof; an inner door from the cabin to the store.
 **Air (original).** The cabin is full. Its blue valve is on the roof at the back, in the shadow.
 
 ### How they work on each other
-1. **The best cover is a full room.** The cabin is a metre and a half from the source and shaded. The two clamps that pinch the tube face back, towards the cabin: the fallen tray hides them from in front and from above. Through the front window opening you can shoot down at them while the sill and the slabs still hide the source. But the window has to come out first, and it is a pressure window.
+1. **The best cover is a full room.** The cabin is a metre and a half from the source and shaded. The two clamps on the fallen stay stand up above the tube. From in front you cannot see them without seeing the source. Through the front window opening you can shoot down at them while the sill and the slabs still hide the source. But the window has to come out first, and it is a pressure window.
 2. **Get it wrong and the air pulls you at the source.** Free that window while the cabin is full and it bursts: up to 40 of suit, 20 safety, and the leak drags anyone in the cabin towards the hole. The hole is where the source is.
-3. **The crank is in that room too.** It works; the tube does not. It can wind the source out to the shoe, 5.6 m away, at any time. It can only wind it home once the tray is off.
+3. **The crank is in that room too.** It works; the tube is held shut. It can wind the source home once the stay is off.
 
 ### What the player decides
 The lead agent's ship moves big shadows with several stops. This one is small and close: **can I see the clamp and not the source?**
@@ -73,9 +82,8 @@ The lead agent's ship moves big shadows with several stops. This one is small an
 | Way | Costs |
 |---|---|
 | From cover: vent, in by the roof, window out, shoot the clamps over the sill, wind it home | Little dose. The shortest route if you line up well |
-| Send it away first: vent, in, wind it out to the shoe, clear the tray from outside, back in, wind it home | Little dose, two trips |
-| From outside, in the slot between drum and tray | About 2 m from the source: 5 seconds in all |
-| Leave it out and strip the stern first | Safe, the drum covers it. But the front half has to be done some time |
+| From in front, at 14 m | About 235 s to the limit, so a tidy job costs 5% or so. Slower to line up, and still a trip inside for the crank |
+| Leave it out and strip the stern and the left arm first | Safe. The drum covers the stern, and the lead shoe covers the left arm. But the front half has to be done some time |
 
 After the pinch is clear the source still has to come home past the front of the ship. Anyone waiting on the right-hand side is in its path.
 
@@ -89,11 +97,11 @@ After the pinch is clear the source still has to come home past the front of the
 
 ## Order of work
 1. Vent from the roof valve. In by the roof hatch.
-2. Free the front window. Shoot the two tray clamps over the sill.
+2. Free the front window. Shoot the stay off the tube over the sill: two clamps on the fork, then the pin at its other end.
 3. Crank the source home. The pot closes round it.
 4. Now it is cold. Pot to the Vault, trays, tube, boom from the ends in.
 5. Glass, slabs, slew ring, cabin fittings, plate boxes.
-6. Skins, store, engine, wheel. Spine last.
+6. Skins, store, drive, wheel. Spine last.
 
 ### Can it lock?
 | If the player first | Then |
@@ -105,7 +113,7 @@ After the pinch is clear the source still has to come home past the front of the
 | Opens the store door before venting | The air spreads into the store and leaves by the same valve with the door open |
 
 ## Pay
-Worth 6,500. Work orders: deliver the source pot with the source in it; deliver the plate boxes (4); lose nothing at 75%. Vault: pot, lead glass, plate boxes, dose locker. Workshop: engine, trays, slew ring, wheel, crank, jets, bottles. Press: boom, lead, skins, frames.
+Worth 6,500. Work orders: deliver the source pot with the source in it; deliver the plate boxes (4); lose nothing at 75%. Vault: pot, lead glass, plate boxes, dose locker. Workshop: drive, trays, slew ring, wheel, crank, jets, bottles. Press: boom, lead, skins, frames.
 
 ## Where it comes from
 - Looking inside a skin from one side: [NASA, backscatter X-ray of the Shuttle tank foam](https://ntrs.nasa.gov/citations/20060047572). Detectors sit round the source. Real sets use an X-ray tube; this one uses a sealed source because hull plate is thicker than foam. That step is ours, not NASA's.
@@ -150,3 +158,20 @@ Reviewed as "Honest Shadow", a C-shaped arm with film on the far side. The fixes
 | Arm angles disagreed | Gone with the arm |
 | No sign of danger | Fixed. Motes, browned paint, start in the shadow |
 | Thin name search | Fixed |
+
+### Review 2: engineering
+| Fault | What was done |
+|---|---|
+| The clamps could not be seen from shadow | Fixed with the reviewer's numbers: tube further out, clamps raised. A test checks it |
+| The fallen tray could not reach the tube, and a crushed tube stays crushed | Fixed. A short stay on a pin, and the tube is held shut |
+| No room for the slew ring; slot too tight | Fixed. Trusses moved out to 2.75. The slot is 1 m, and not offered as a way in: it is 1 m from the source |
+| The boom would hit the engine and store | Fixed. Arms droop below them. A test turns the boom all the way round |
+| No load path | Fixed. Stern post from floor to sill ring to spine |
+| Yard clamp touches the floor, not the held beam | Left. Every ship has it: the clamps are drawn where they first touch the hull |
+| Store door did not fit | Fixed. Opening moved off centre, store widened to 3.2, joint closed with a collar |
+| Builder cannot loft upright; air box too big | Fixed. Own helpers, smaller box |
+| Lead glass is not cover in the lead's rule | Fixed. No claim rests on glass |
+| Roof too crowded | Fixed. Roof plan |
+| Thrust missed the centre of mass | Boom weight on the left arm, drive tilted. A test measures it |
+| No propellant, no power | Fixed. Cold nitrogen for everything, a flat power cell in the store |
+| Reads as a stubby aeroplane | Changed: drooping arms, shorter tail, open frame. To be judged on pictures |
