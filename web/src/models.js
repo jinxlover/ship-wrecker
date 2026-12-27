@@ -1,8 +1,9 @@
 // Turns each ship part into a detailed model. The convex pieces from the game core set the outline;
 // this adds plating, frames, bolts, pipes and markings inside that outline.
 import { stencils } from './parts.js';
+import { freight } from './freight.js';
 import { cross, M, F, rng, mix, vadd, vsub, vmul, unit, len, qrot, qlook, qaxis } from './geo.js';
-const S = ['Skin', 'Frame', 'Deck', 'Bulkhead', 'Beam', 'Truss', 'Engine', 'Bell', 'Tank', 'Pipe', 'Wire', 'Valve', 'Breaker', 'Crate', 'Locker', 'Console', 'Seat', 'Glass', 'Dome', 'Dish', 'Mast', 'Coil', 'Battery', 'Radiator', 'Wing', 'Tree', 'Tray', 'Door', 'Cradle', 'Ember', 'Pump', 'Bunk', 'Fender', 'Winch', 'Gauge', 'Spire', 'Pylon', 'Pod', 'Organ', 'Table'];
+const S = ['Skin', 'Frame', 'Deck', 'Bulkhead', 'Beam', 'Truss', 'Engine', 'Bell', 'Tank', 'Pipe', 'Wire', 'Valve', 'Breaker', 'Crate', 'Locker', 'Console', 'Seat', 'Glass', 'Dome', 'Dish', 'Mast', 'Coil', 'Battery', 'Radiator', 'Wing', 'Tree', 'Tray', 'Door', 'Cradle', 'Ember', 'Pump', 'Bunk', 'Fender', 'Winch', 'Gauge', 'Spire', 'Pylon', 'Pod', 'Organ', 'Table', 'Freight', 'Corrugate', 'Cage', 'Clamp', 'Guide', 'Roll'];
 const srgb = h => [16, 8, 0].map(s => ((h >> s & 255) / 255) ** 2.2);
 export const C = { steel: srgb(0x9aa0a6), dark: srgb(0x3a3d42), black: srgb(0x1c1d20), bone: srgb(0xc9c1ad), yellow: srgb(0xc98f1e), red: srgb(0x9c2f20), blue: srgb(0x2b5d96), green: srgb(0x3f6b4a), copper: srgb(0xa8623c), foil: srgb(0xc9a052), silver: srgb(0xb9bdc2), orange: srgb(0xc2571e), lamp: [1, .82, .55], cold: [.75, .9, 1], mint: [.35, 1, .72], rubber: srgb(0x26272a), wood: srgb(0x7a5533), white: srgb(0xd8d6cf) };
 const shade = (c, k) => c.map(x => Math.min(1, x * k));
@@ -146,6 +147,8 @@ const make = {
   Table(g, p) { const h = p.half; g.set(M.WOOD, C.wood, .6).span([-h[0], h[1] - .05, -h[2]], [h[0], h[1], h[2]], .015); g.set(M.STEEL, C.dark, .6).span([-.05, -h[1], -.05], [.05, h[1] - .05, .05], .01); g.span([-h[0] * .5, -h[1], -h[2] * .5], [h[0] * .5, -h[1] + .03, h[2] * .5], .01); g.set(M.COPPER, srgb(0xb98b4a), .5); for (const s of [-1, 1]) g.bar([-h[0], h[1] - .025, s * h[2]], [h[0], h[1] - .025, s * h[2]], .008, .026, .002) },
   Pod(g, p) { generic(g, p) },
 };
+
+Object.assign(make, freight({ C, P, each, handle, shade, LEFT, RIGHT }));
 
 /** Build one part into `g` (solid) and ctx.glass. */
 export function model(g, p, ctx) { const f = make[S[p.style]] || generic; try { f(g, p, ctx) } catch (e) { console.error('model', p.name, e); generic(g, p) } if (p.load) loaded(g, p) }

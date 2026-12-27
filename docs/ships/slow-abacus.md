@@ -2,7 +2,7 @@
 
 A container hauler, about Quiet Thunder's size. New hazard: strong magnets. Original hazard: power. Nothing else on board can hurt you: no air, fuel, loaded steel or ember.
 
-State: paper design, two reviews done. The hull is next.
+State: hull, rooms and look are built. The magnet rule is next.
 
 ## The job
 Boxes of freight go from a hub to stations that have no crane. A box is floated up to an empty place, a guide magnet pulls it into line, and a clamp magnet and two pins hold it. At the other end one place is let go and the rest stay. So every place has its own clamp.

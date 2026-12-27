@@ -2,7 +2,7 @@
 use ship_wrecker::{light::*, render::*, ships::*, sim::*};
 use std::time::Instant;
 fn main() {
-    for s in 0..5 {
+    for s in 0..SHIPS.len() {
         let mut g = Game::new();
         g.save.best = [100; 5];
         g.start(s);
