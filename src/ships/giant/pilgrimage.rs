@@ -4,109 +4,135 @@ use super::kit::*;
 use super::super::*;
 
 const FLOORS: [f32; 7] = [9.0, 6.0, 3.0, 0.0, -3.0, -6.0, -9.0];
-const NAMES: [(usize, &str); 7] = [(0, "Bow watch"), (4, "Berths"), (12, "Long table"), (15, "Chapel"), (19, "Boat hall"), (26, "Stokers' deck"), (31, "Engine house")];
-//  a anchors  b family berths  c children  d dry store  e power  f door gear  g galley  h singers  i wall of names
-//  j charts  k workshop  l lamp room  m gauges  n nets and rope  o stokers' mess  p pumps  q sick bay  s linen
-//  t trunks  u stokers' bunks  v bow watch  w wash room  x water  y young people's bunks  z moulds
+const NAMES: [(usize, &str); 8] = [(0, "Bow watch"), (4, "Berths"), (12, "Long table"), (15, "Chapel"), (19, "Waist"), (23, "Boat hall"), (30, "Stokers' deck"), (35, "Engine house")];
+/// Where the plan begins. The bow and the stern go on past its ends.
+const Z0: f32 = -114.0;
+/// One deck to a block, from the loft under the roof down to the bilge.
+//  a anchor gear   b berths   c children    d stores, grain   e switches   f door engines   g galley   h singers' loft
+//  i wall of names j charts   k workshop    l lamp room       m gauges     n nets           o mess     p pumps
+//  q sick bay      r pipes    s stores      t trunks          u stokers' bunks  v helm  w wash  x water  y empty berths  z moulds
 //  C chapel  H boat hall  K stokers' hall  M engine hall  T long table
 const PLAN: [&str; 7] = [
-"|    |        |   |    |       |     |   |
- |    | ^    ^ | ^ |    |  ^    | ^   |   |
- | ...|........|...|....|.......|.....|.  |
- |    |        |   |    |  ^    |    ^|   |
- |    |        |   |    |       |     |   |",
-"|    |wbbbbbbw|sss|hhhh|nnnnkkk|uuuuu|   |
- |vvvv|b^bbbb^b|s^s|hhhh|nn^kkkk|u^uuu|mm |
- |vv..|........|...|....|.......|.....|.. |
- |vvvv|bbbqqqbb|iii|hhhh|tt^tttt|oooo^|mm |
- |    |wbbqqqbw|iii|hhhh|ttttttt|ooooo|   |",
-"|    |cccbbbbw|ggg|....|kkkknnn|lllll|   |
- |aaaa|c^cbbb^b|g^g|CCCC|kk^knnn|l^lll|mm |
- |a...|........|...|CCCC|.......|.....|.. |
- |aaaa|yyyyyybb|TTT|CCCC|ss^ssss|pppp^|mm |
- |    |yyyyyybw|TTT|....|sssssss|ppppp|   |",
-"|    |bbbbbbbw|ggg|....|HHHHHHH|^zzzz|   |
- |jjjj|b^bbbb^b|g^g|CCCC|HHHHHHH|KKKKK|MM |
- |....|........|...|CCCC|HHHHHHH|KKKKK|MM |
- |jjjj|yyqqbbbb|TTT|CCCC|HHHHHHH|KKKKK|MM |
- |    |yyqqbbbw|TTT|....|HHHHHHH|eeeee|   |",
-"|    |ssstttts|ddd|....|HHHHHHH|^zzzz|   |
- |aaaa|s^tttt^s|d^d|CCCC|HHHHHHH|KKKKK|MM |
- |....|........|...|CCCC|HHHHHHH|KKKKK|MM |
- |aaaa|ssttttss|ddd|CCCC|HHHHHHH|KKKKK|MM |
- |    |ssttttss|ddd|....|HHHHHHH|eeeee|   |",
-"|    |        |ddd|....|HHHHHHH|^zzzz|   |
- |    |x^xxxx^x|d^d|CCCC|HHHHHHH|KKKKK|MM |
- | ...|........|...|CCCC|HHHHHHH|KKKKK|MM |
- |    |xxxxxxxx|ddd|CCCC|HHHHHHH|KKKKK|MM |
- |    |        |ddd|....|HHHHHHH|ppppp|   |",
-"|    |        |   |    |       |     |   |
- |    |p^p  p^p| ^p|pppp|ff   ff|fff  |   |
- |    |........|...|....|.......|.....|^  |
- |    |p      p|  p|pppp|ff   ff|fff  |   |
- |    |        |   |    |       |     |   |",
+"|    |        |   |CCCC|    |       |     |   |
+ |    |        |   |CCCC|    |  ^    |     |   |
+ |    |        |   |CCCC|    |.......|     |   |
+ |    |        |   |CCCC|    |  ^    |     |   |
+ |    |        |   |CCCC|    |       |     |   |",
+"|    |wbbbbbbw|sss|CCCC|    |nnnnkkk|uuuuu|   |
+ |    |b^bbbb^b|s^s|hCCC|    |nn^kkkk|u^uuu|   |
+ |    |........|...|hCCC|    |.......|.....|   |
+ |    |bbbqqqbb|iii|hCCC|    |tt^tttt|oooo^|   |
+ |    |wbbqqqbw|iii|CCCC|    |ttttttt|ooooo|   |",
+"|    |cccbbbbw|ggg|....|    |kkkknnn|lllll|   |
+ |vv^v|c^cbbb^b|g^g|CCCC|    |kk^knnn|l^lll|mm |
+ |vv..|........|...|CCCC|....|.......|.....|.. |
+ |vvvv|yyyyyybb|TTT|CCCC|    |ss^ssss|pppp^|mm |
+ |    |yyyyyybw|TTT|....|    |sssssss|ppppp|   |",
+"|    |bbbbbbbw|ggg|....|    |HHHHHHH|^zzzz|   |
+ |jj^j|b^bbbb^b|g^g|CCCC|rrrr|HHHHHHH|KKKKK|MM |
+ |....|........|...|CCCC|....|HHHHHHH|KKKKK|MM |
+ |jjjj|yyqqbbbb|TTT|CCCC|rrrr|HHHHHHH|KKKKK|MM |
+ |    |yyqqbbbw|TTT|....|    |HHHHHHH|eeeee|   |",
+"|    |ssstttts|ddd|....|    |HHHHHHH|^zzzz|   |
+ |aa^a|s^tttt^s|d^d|CCCC|    |HHHHHHH|KKKKK|MM |
+ |....|........|...|CCCC|....|HHHHHHH|KKKKK|MM |
+ |aaaa|ssttttss|ddd|CCCC|    |HHHHHHH|KKKKK|MM |
+ |    |ssttttss|ddd|....|    |HHHHHHH|eeeee|   |",
+"|    |        |ddd|....|    |HHHHHHH|^zzzz|   |
+ |    |x^xxxx^x|d^d|CCCC|    |HHHHHHH|KKKKK|MM |
+ |    |........|...|CCCC|    |HHHHHHH|KKKKK|MM |
+ |    |xxxxxxxx|ddd|CCCC|    |HHHHHHH|KKKKK|MM |
+ |    |        |ddd|....|    |HHHHHHH|ppppp|   |",
+"|    |        |   |    |    |       |     |   |
+ |    |p^p  p^p| ^p|    |    |ff   ff|fff  |   |
+ |    |........|...|    |    |.......|.....|   |
+ |    |p      p|  p|    |    |ff   ff|fff  |   |
+ |    |        |   |    |    |       |     |   |",
 ];
+/// The hull, one barrel for each generation that built on to it.
+fn barrels() -> Vec<Barrel> {
+    vec![
+        // the first bow: narrow and deep, with a sharp foot
+        Barrel::new(0, &[(3.6, 8.3), (6.2, 7.4), (7.5, 5.2), (7.5, 1.6), (7.5, -2.2), (5.9, -5.2), (2.4, -6.7)], 2, 1, &[1, 3, 5]),
+        // homes: straight sides in uneven courses
+        Barrel::new(4, &[(8.6, 9.6), (11.0, 7.4), (11.0, 3.2), (11.0, 0.4), (11.0, -4.9), (11.0, -7.4), (6.4, -11.0)], 3, 3, &[1, 3, 5]),
+        // the nave: high shoulders, rounded over
+        Barrel::new(15, &[(2.6, 21.0), (7.4, 19.0), (11.2, 14.6), (13.2, 9.4), (13.5, 4.6), (13.5, -0.6), (13.5, -4.8), (8.2, -11.0)], 1, 3, &[1, 3, 5, 7]),
+        // the waist: bare and narrow
+        Barrel::new(19, &[(2.5, 6.9), (4.2, 4.6), (4.2, 0.0), (4.2, -3.4), (2.5, -5.4)], 1, 1, &[1, 3]),
+        // the boat hall: a big square shed
+        Barrel::new(23, &[(12.4, 11.0), (14.5, 8.9), (14.5, 2.4), (14.5, -1.6), (14.5, -6.3), (14.5, -8.6), (11.4, -11.0)], 4, 4, &[1, 2, 4, 5]),
+        // the stokers' deck
+        Barrel::new(30, &[(7.6, 10.0), (10.2, 9.0), (12.0, 6.2), (12.0, 0.6), (12.0, -5.4), (8.6, -10.2)], 3, 3, &[1, 3, 5]),
+        // the engine house, round
+        Barrel::new(35, &[(3.3, 8.0), (6.4, 6.4), (8.0, 3.3), (8.0, -3.3), (6.4, -6.4), (3.3, -8.0)], 1, 1, &[1, 3, 5]),
+    ]
+}
 
 struct Ink { black: V3, ivory: V3, oxide: V3, grey: V3, gold: V3, steel: V3, green: V3, wood: V3, red: V3, blue: V3, cloth: V3 }
 
 pub fn build(b: Builder) -> Ship {
     let k = Ink { black: c(0x23272e), ivory: c(0xc2baa6), oxide: c(0x6d2f27), grey: c(0x646b72), gold: c(0xa9843f), steel: c(0x8f959b), green: c(0x31493f), wood: c(0x6b4128), red: c(0xa33a2a), blue: c(0x2f6fb0), cloth: c(0x4a5560) };
-    // high sides that lean in to a narrow bottom, each long side in several plates
-    let corner = [(0.7f32, 1.0f32), (1.0, 0.72), (1.0, -0.35), (0.4, -1.0), (-0.4, -1.0), (-1.0, -0.35), (-1.0, 0.72), (-0.7, 1.0)];
-    let mut o: Outline = vec![];
-    for (i, n) in [1, 3, 2, 2, 2, 3, 1, 4].into_iter().enumerate() { let (p, q) = (corner[i], corner[(i + 1) % 8]); for m in 0..n { let t = m as f32 / n as f32; o.push((mix(p.0, q.0, t), mix(p.1, q.1, t))); } }
-    let (hw, hh, z0) = (12.0, 11.0, -102.0);
-    let mut t = Kit::new(b, o, hw, hh, z0, &FLOORS, &PLAN, &NAMES);
+    let mut t = Kit::new(b, barrels(), Z0, &FLOORS, &PLAN, &NAMES);
     let segs = t.segs;
-
-    // ---- hull: three short stretches of bow, the long body, and the stern drawn in ----
-    let mut st = vec![Station(-120.0, hw * 0.52, hh * 0.6, 2.2), Station(-114.0, hw * 0.74, hh * 0.79, 1.2), Station(-108.0, hw * 0.91, hh * 0.93, 0.4)];
-    let first = st.len();
-    st.extend((0..=segs).map(|f| Station(z0 + f as f32 * SEG, hw, hh, 0.0)));
-    let end = z0 + segs as f32 * SEG;
-    st.push(Station(end + 6.0, hw * 0.86, hh * 0.86, 0.4));
-    let sk = t.hull(&st, 3, k.grey, |s, i| {
-        let s = s as i32 - first as i32;
-        let p = |name, tint, label| Some(Skin { label, ..skin(name, tint).unwrap() });
-        match (s, i) {
-            // the mouth of the boat hall: its two after doors are shut
-            (20..=22, 2 | 3) => None,
-            (23..=24, 2 | 3) => p("Boat door", k.oxide, "KEEP CLEAR"),
-            // plates the yard took off on arrival: a way into the loft, the bow, the lower deck and the engine house
-            (3, 14) | (0, 11) | (9, 9) | (32, 12) => None,
-            // tall windows on both sides of the chapel, and a row over the long table
-            (15..=18, 1 | 2 | 11 | 12) => glazed("Chapel window"),
-            (12..=14, 1 | 2) => glazed("Table window"),
-            (5 | 7, 2) => p("Side plate", k.black, "PILGRIMAGE"),
-            (6 | 8, 2) => p("Side plate", k.black, "LAST EMBER"),
-            (7, 11) => p("Side plate", k.black, "PILGRIMAGE"),
-            (10, 11) => p("Side plate", k.black, "LAST EMBER"),
-            (_, 1..=3 | 10..=12) => skin("Side plate", k.black),
-            (_, 4..=9) => skin(if (6..=7).contains(&i) { "Belly plate" } else { "Bilge plate" }, k.oxide),
-            (_, 14..=17) => skin("Roof plate", k.ivory),
-            _ => skin("Shoulder plate", k.ivory),
+    // the mouth of the boat hall takes the whole starboard side of it, but for a shut door at each end
+    let mouth = |p: V3| p.x > 13.0 && p.y < 3.3 && p.y > -6.3 && p.z > t_z(24) - 0.5 && p.z < t_z(29) + 0.5;
+    let old = [k.black, k.ivory, k.black, k.steel, k.grey, k.oxide, c(0x4a4038)];
+    t.hull(&[(12.0, 0.6), (6.0, 0.86)], &[(4.0, 0.9)], &|b| [k.grey, k.grey, k.gold * 0.55, k.steel, k.grey, c(0x4d4745), c(0x4d4745)][b], &|p| !(mouth(p) && p.z > t_z(24) + 1.0 && p.z < t_z(29) - 1.0), &|f: Facet| {
+        let (s, p) = (f.seg, f.mid);
+        // plates in some courses are two frames long, and the joints of one course miss those of the next
+        let long = if (s + f.side as i32 * 3 + f.bar as i32) % 5 < 3 { 2 } else { 1 };
+        let set = |name, tint, label, most| Some((Skin { label, ..skin(name, tint).unwrap() }, most));
+        if mouth(p) { return None; }
+        // plates the yard took off on arrival: the side of the bow, a way into the berths, the grain store and the engine house
+        if matches!((f.bar, s), (0, 2) if p.x < -6.0 && p.y > 1.6) || f.bar == 1 && (s == 7 && p.y > 9.0 && p.x < -2.0 || s == 13 && p.x < -7.0 && p.y < -8.0) || f.bar == 6 && s == 36 && p.x < -7.0 { return None; }
+        // a place now and then has been mended with whatever was to hand
+        let mended = (s * 7 + f.side as i32 * 11 + f.bar as i32 * 5).rem_euclid(17) == 0;
+        let up = f.out.y > 0.5;
+        let tint = if mended && f.bar != 3 { [k.oxide, k.grey, k.green, k.steel][(s + f.side as i32).rem_euclid(4) as usize] } else { old[f.bar] };
+        match f.bar {
+            0 => if up { set("Roof plate", k.ivory, "", 1) } else if p.y < -2.2 { set("Bilge plate", tint, "", 1) } else { set("Bow panel", tint, "", 1) },
+            1 => {
+                let side = f.out.x.abs() > 0.95;
+                // homes have windows; the long table has a wall of them
+                if side && p.x > 0.0 && s >= 12 && p.y > 0.4 && p.y < 7.4 { return glazed("Table window").map(|w| (w, 1)); }
+                if side && p.y > 5.0 && s < 12 && s % 3 != 1 { return glazed("Berth window").map(|w| (w, 1)); }
+                if side && p.y > 0.4 && p.y < 3.2 { let n = [(5, "PILGRIMAGE"), (7, "OF THE LAST"), (9, "EMBER")].iter().find(|n| s == n.0 || s == n.0 + 1); if let Some(n) = n { return set("Side plate", k.black, n.1, 2); } return set("Side plate", k.black, "", long); }
+                if up { set("Roof plate", tint, "", long) } else if side && p.y > -4.9 { set("Side plate", tint, "", long) } else if p.y > -10.5 { set("Bilge plate", k.oxide, "", long) } else { set("Belly plate", k.oxide, "", 2) }
+            }
+            2 => {
+                if f.out.x.abs() > 0.9 && p.y > -0.6 && p.y < 9.4 && (s == 16 || s == 17) { return glazed("Chapel window").map(|w| (w, 1)); }
+                if up { set("Roof plate", if mended { k.steel } else { k.gold * 0.75 }, "", 1) } else if p.y < -4.8 { set("Bilge plate", tint, "", long) } else { set("Side plate", tint, "", if p.y > 9.0 { 1 } else { long }) }
+            }
+            3 => if up || f.out.y < -0.5 { set("Shoulder plate", tint, "", 2) } else if s % 2 == 0 { None } else { set("Side plate", tint, "", 1) },
+            4 => {
+                if p.x > 13.0 && p.y < 3.3 && p.y > -6.3 { return set("Boat door", k.red, "KEEP CLEAR", 1); }
+                if up { set("Roof plate", if p.x.abs() > 6.0 { k.grey } else { k.steel }, "", 2) } else if f.out.y < -0.5 { set("Belly plate", k.oxide, "", 2) } else { set("Side plate", tint, if p.x < -13.0 && s == 25 && p.y > 4.0 { "BOATS" } else { "" }, 2) }
+            }
+            5 => if up { set("Roof plate", if mended { k.steel } else { c(0x4a4440) }, "", long) } else if p.y < -5.4 { set("Bilge plate", tint * 0.8, "", long) } else { set("Side plate", tint, "", long) },
+            _ => if s > 38 { set("Tail panel", tint, "", 1) } else { set("Shoulder plate", tint, "", 1) },
         }
     });
 
     // ---- keel: two long beams under each section, one of them held by the yard ----
     for (n, (s0, _)) in NAMES.iter().enumerate() {
         let s1 = NAMES.get(n + 1).map_or(segs, |x| x.0);
+        let low = t.bar(*s0).cy - t.bar(*s0).hh;
         for (m, s) in (*s0..s1).step_by(2).enumerate() {
             t.enter(s);
             let (a, e) = (t.z(s), t.z((s + 2).min(s1)));
-            let q = t.b.bx("Keel beam", Style::Beam, Bay::Press, Mat::Paint, k.black, v(0.0, -hh - 0.27, (a + e) * 0.5), v(0.4, 0.26, (e - a) * 0.5 - 0.02));
+            let q = t.b.bx("Keel beam", Style::Beam, Bay::Press, Mat::Paint, k.black, v(0.0, low - 0.27, (a + e) * 0.5), v(0.4, 0.26, (e - a) * 0.5 - 0.6));
             if m == (s1 - s0) / 4 { t.b.parts[q].anchor = true; }
-            for x in s..(s + 2).min(s1) { if let Some(p) = sk[x + first][6] { t.b.join(q, p, v(1.2, -hh - 0.3, t.z(x) + 3.0)); } }
+            for x in s..(s + 2).min(s1) { let z = t.z(x) + 3.0; let p = t.plate(v(0.0, low - 0.1, z)); t.b.join(q, p, v(1.2, low - 0.3, z)); }
         }
     }
 
-    t.decks(first, &|t: &Kit, c: Cell| paint(&k, t.of(c), c));
-    ends(&mut t, &k, &sk, first);
+    t.decks(&|t: &Kit, c: Cell| paint(&k, t.of(c), c));
     furnish(&mut t, &k);
     boats(&mut t, &k);
     chapel(&mut t, &k);
     stokers(&mut t, &k);
-    outside(&mut t, &k, &sk, first);
+    outside(&mut t, &k);
     doors(&mut t, &k);
     lights(&mut t);
     let mut s = t.b.finish(4, v(46.0, 7.0, 40.0));
@@ -136,30 +162,7 @@ fn paint(k: &Ink, kind: u8, c: Cell) -> (V3, V3) {
 }
 fn c2(h: u32) -> V3 { c(h) }
 
-/// The plates that close the bow and the stern.
-fn ends(t: &mut Kit, k: &Ink, sk: &[Vec<Option<usize>>], first: usize) {
-    let _ = (sk, first);
-    t.enter(0);
-    let o = t.o.clone();
-    let last = t.arcs.len() - 1;
-    for (f, z, s, name) in [(0usize, -1.0f32, Station(-120.0, t.hw * 0.52, t.hh * 0.6, 2.2), "Bow plate"), (last, 1.0, Station(t.z(t.segs) + 6.0, t.hw * 0.86, t.hh * 0.86, 0.4), "Stern plate")] {
-        if f > 0 { t.enter(t.segs - 1); }
-        // in strips from deck to deck, port and starboard, so no plate is too big for a bay
-        let ys: Vec<f32> = [-1.0f32, -0.62, -0.2, 0.22, 0.62, 1.0].to_vec();
-        for w in ys.windows(2) { for x in [-1.0f32, 1.0] {
-            let e = |u: f32| width(&o, u.clamp(-0.999, 0.999)) * s.1;
-            let (y0, y1) = (s.3 + w[0] * s.2, s.3 + w[1] * s.2);
-            let zf = s.0 + z * 0.24;
-            let p = [v(0.0, y0, zf), v(x * e(w[0]), y0, zf), v(x * e(w[1]), y1, zf), v(0.0, y1, zf)];
-            let q = t.b.panel(skin(name, k.black).unwrap(), p, Z * z, 0.14, 0.012);
-            // each plate sits on the frame behind it
-            let m = v(x * (e((w[0] + w[1]) * 0.5) - 0.3), (y0 + y1) * 0.5, zf);
-            let a = *t.arcs[f].iter().min_by(|&&a, &&b| t.b.parts[a].sdf(m).0.total_cmp(&t.b.parts[b].sdf(m).0)).unwrap();
-            t.b.join(q, a, m + v(x * 0.8, 0.0, z * 0.3));
-            if x > 0.0 { let q0 = q - 1; t.b.join_as(q, q0, v(0.0, (y0 + y1) * 0.5, zf + z * 0.4), Kind::Weld, Line::None); }
-        } }
-    }
-}
+fn t_z(s: usize) -> f32 { Z0 + s as f32 * SEG }
 
 /// Fill the rooms, each for what it is for.
 fn furnish(t: &mut Kit, k: &Ink) {
@@ -206,6 +209,7 @@ fn furnish(t: &mut Kit, k: &Ink) {
             b'l' => { put("Lamp rack", Style::Locker, va, Mat::Copper, k.gold, out, w, 0.0, v(0.35, 0.9, 0.8)); if n % 2 == 0 { put("Oil drum", Style::Crate, ws, Mat::Paint, k.oxide, -out, -w, 0.0, v(0.35, 0.5, 0.35)); } }
             b'o' => { if n % 2 == 0 { put("Mess table", Style::Table, ws, Mat::Wood, k.wood, 0.2, 0.0, 0.0, v(0.5, 0.42, 1.2)); } else { put("Mess bench", Style::Seat, ws, Mat::Wood, k.wood, out, 0.0, 0.0, v(0.35, 0.42, 1.0)); } }
             b'u' => { for z in [-1.0, 1.0] { put("Stoker's bunk", Style::Bunk, ws, Mat::Dark, k.oxide, out, z, 0.0, v(0.45, 0.4, 1.0)); } if n % 2 == 1 { put("Coat locker", Style::Locker, ws, Mat::Dark, k.cloth, -out, w, 0.0, v(0.3, 0.9, 0.5)); } }
+            b'r' => { put("Heat pipe trunk", Style::Battery, ws, Mat::Copper, k.gold, out, 0.0, 0.0, v(0.6, 0.9, 2.6)); }
             b'v' if c.seg == 0 => { put("Helm console", Style::Console, va, Mat::Dark, k.black, 0.0, -1.0, 0.0, v(if c.lane == 2 { 0.9 } else { 1.6 }, 0.5, 0.4)); if c.lane == 2 { put("Helm seat", Style::Seat, ws, Mat::Dark, k.oxide, 0.0, 0.1, 0.0, v(0.32, 0.45, 0.32)); } }
             b'v' if c.lane != 2 => { put("Watch bench", Style::Seat, ws, Mat::Wood, k.wood, out, 0.0, 0.0, v(0.4, 0.42, 1.0)); if r % 2 == 0 { put("Star clock", Style::Gauge, va, Mat::Copper, k.gold, out, 1.0, 0.0, v(0.4, 0.7, 0.3)); } }
             b'a' if c.lane != 2 => { if n % 2 == 0 { put("Anchor winch", Style::Winch, ws, Mat::Steel, k.steel, 0.4 * out, 0.0, 0.0, v(1.1, 0.7, 0.8)); } else { put("Chain locker", Style::Battery, ws, Mat::Dark, k.grey, out, 0.0, 0.0, v(0.8, 0.8, 1.2)); } }
@@ -233,7 +237,7 @@ fn furnish(t: &mut Kit, k: &Ink) {
 /// The boat hall: five cradles, three pilgrim boats still in them, each held by its clamps.
 fn boats(t: &mut Kit, k: &Ink) {
     let y = FLOORS[5];
-    for (n, z) in [17.5f32, 26.0, 34.5, 43.0, 50.0].into_iter().enumerate() {
+    for (n, z) in [29.5f32, 38.0, 46.5, 55.0, 62.0].into_iter().enumerate() {
         let s = ((z - t.z0) / SEG) as usize;
         t.enter(s);
         let x = if n % 2 == 0 { -2.6 } else { 2.6 };
@@ -245,7 +249,7 @@ fn boats(t: &mut Kit, k: &Ink) {
         // a Mudlark stands on its keel across the hall
         let boat = super::super::mudlark::build(Builder::new(0));
         let low = -1.38 - 0.26;
-        let (a, e) = t.stow(boat, v(x, y + 0.302 + 0.3 - low - 0.0, z), Q::axis(Y, std::f32::consts::FRAC_PI_2));
+        let (a, e) = t.stow(boat, v(x, y + 0.302 + 0.045 - low, z), Q::axis(Y, std::f32::consts::FRAC_PI_2));
         let keel = (a..e).find(|&i| t.b.parts[i].name == "Keel beam").unwrap();
         t.b.join_as(keel, kr, v(x + 0.6, y + 0.7, z + 0.6), Kind::Clamp, Line::None);
     }
@@ -253,8 +257,8 @@ fn boats(t: &mut Kit, k: &Ink) {
 
 /// The ember in its hearth at the foot of the chapel, with its feed, its cooling and the steps around it.
 fn chapel(t: &mut Kit, k: &Ink) {
-    let (y, z) = (FLOORS[5], 0.0f32);
-    t.enter(16);
+    let (y, z) = (FLOORS[5], -10.6f32);
+    t.enter(17);
     let er = 1.25f32;
     let Some(&f) = t.tiles.get(&(5, 17, 2)) else { return };
     let z = z + 1.6;
@@ -292,7 +296,7 @@ fn chapel(t: &mut Kit, k: &Ink) {
 /// The stokers' hall: two crucibles on their stands, the machines that fed the engines, and the power room beside it.
 fn stokers(t: &mut Kit, k: &Ink) {
     let y = FLOORS[5];
-    for (s, l) in [(26usize, 1usize), (28, 3), (29, 1)] {
+    for (s, l) in [(30usize, 1usize), (32, 3), (33, 1)] {
         let cell = Cell { deck: 5, lane: l, seg: s };
         let Some((f, p)) = t.spot(cell, 0.0, 0.0, 0.0, v(1.4, 0.5, 1.4)) else { continue };
         let stand = t.b.part("Crucible stand", Style::Pylon, Bay::Press, Mat::Steel, k.grey, vec![Prim::new(Form::Box, v(1.4, 0.5, 1.4))], p, QI);
@@ -300,13 +304,13 @@ fn stokers(t: &mut Kit, k: &Ink) {
         let pot = t.b.part("Crucible", Style::Spire, Bay::Workshop, Mat::Dark, k.black, vec![Prim::new(Form::Cone(0.9, 1.5), v(1.5, 1.5, 1.2))], p + v(0.0, 1.71, 0.0), Q::frame(Y, Z));
         t.b.join_as(pot, stand, p + v(1.6, 0.6, 0.0), Kind::Clamp, Line::None);
     }
-    for (s, l) in [(27usize, 3usize), (28, 1), (30, 1), (30, 3)] { t.put(Cell { deck: 5, lane: l, seg: s }, "Heat exchanger", Style::Battery, Bay::Workshop, Mat::Dark, k.steel, 0.0, 0.0, 0.0, v(1.2, 1.1, 1.8)); }
-    for (s, l) in [(31usize, 1usize), (31, 3), (32, 1), (32, 3)] { t.put(Cell { deck: 5, lane: l, seg: s }, "Engine governor", Style::Pump, Bay::Workshop, Mat::Paint, k.oxide, 0.0, 0.0, 0.0, v(1.1, 0.9, 1.6)); }
+    for (s, l) in [(31usize, 3usize), (32, 1), (34, 1), (34, 3)] { t.put(Cell { deck: 5, lane: l, seg: s }, "Heat exchanger", Style::Battery, Bay::Workshop, Mat::Dark, k.steel, 0.0, 0.0, 0.0, v(1.2, 1.1, 1.8)); }
+    for (s, l) in [(35usize, 1usize), (35, 3), (36, 1), (36, 3)] { t.put(Cell { deck: 5, lane: l, seg: s }, "Engine governor", Style::Pump, Bay::Workshop, Mat::Paint, k.oxide, 0.0, 0.0, 0.0, v(1.1, 0.9, 1.6)); }
     // power: bank, breaker and four coils in a row, on the main deck beside the hall
     let at = |s: usize| Cell { deck: 3, lane: 4, seg: s };
     let mut last: Option<usize> = None;
     let mut wires = vec![];
-    for (s, name, style, role, h) in [(26usize, "Battery bank", Style::Battery, Role::Source, v(0.5, 0.6, 0.8)), (27, "Breaker", Style::Breaker, Role::Breaker, v(0.4, 0.6, 0.2)), (28, "Engine coil", Style::Coil, Role::Coil, v(0.5, 0.5, 0.9)), (29, "Engine coil", Style::Coil, Role::Coil, v(0.5, 0.5, 0.9)), (30, "Engine coil", Style::Coil, Role::Coil, v(0.5, 0.5, 0.9))] {
+    for (s, name, style, role, h) in [(30usize, "Battery bank", Style::Battery, Role::Source, v(0.5, 0.6, 0.8)), (31, "Breaker", Style::Breaker, Role::Breaker, v(0.4, 0.6, 0.2)), (32, "Engine coil", Style::Coil, Role::Coil, v(0.5, 0.5, 0.9)), (33, "Engine coil", Style::Coil, Role::Coil, v(0.5, 0.5, 0.9)), (34, "Engine coil", Style::Coil, Role::Coil, v(0.5, 0.5, 0.9))] {
         let i = if style == Style::Coil {
             let (f, p) = t.spot(at(s), -0.2, 0.0, 0.0, v(0.5, 0.95, 0.5)).unwrap();
             let i = t.b.rod(name, style, Bay::Workshop, Mat::Copper, c(0x9a5f3a), p - Y * 0.95, p + Y * 0.95, 0.5, 0.5);
@@ -327,86 +331,203 @@ fn stokers(t: &mut Kit, k: &Ink) {
     }
 }
 
-/// Engines, tanks, spires and the stem.
-fn outside(t: &mut Kit, k: &Ink, sk: &[Vec<Option<usize>>], first: usize) {
-    let hh = t.hh;
-    // seven spires along the roof, the tallest over the chapel
-    for (s, h) in [(5usize, 7.0f32), (9, 8.5), (13, 10.0), (16, 14.0), (20, 10.0), (24, 8.5), (28, 7.0)] {
-        t.enter(s);
-        let z = t.z(s) + 3.0;
-        let w = 0.7 + h * 0.06;
-        let Some(on) = sk[s + first][16] else { continue };
-        let on2 = sk[s + first][15].unwrap_or(on);
-        let q = t.b.bx("Spire base", Style::Pylon, Bay::Press, Mat::Paint, k.grey, v(0.0, hh + 0.41, z), v(w, 0.4, w));
-        t.b.join(q, on, v(-w - 0.6, hh + 0.1, z));
-        t.b.join(q, on2, v(w + 0.6, hh + 0.1, z));
-        let (r, m) = (w * 0.9, h * 0.5);
-        let ring = |r0: f32, r1: f32, a: f32, c: f32| Prim::new(Form::Cone(r0, r1), v(r0.max(r1), r0.max(r1), (c - a) * 0.5)).at(v(0.0, 0.0, (a + c) * 0.5 - m), QI);
-        let s = t.b.part("Spire", Style::Spire, Bay::Workshop, Mat::Copper, k.gold, vec![ring(r, r * 0.8, 0.0, h * 0.2), Prim::new(Form::Box, v(r * 0.92, r * 0.92, h * 0.0125)).at(v(0.0, 0.0, h * 0.2125 - m), QI), ring(r * 0.76, 0.04, h * 0.225, h)], v(0.0, hh + 0.82 + m, z), Q::frame(Y, Z));
-        t.b.join(s, q, v(w, hh + 1.2, z + w));
-    }
-    // the stem and its bow lantern
+/// What stands on the hull: spires, radiators, stacks, docking arms, tanks and engines.
+fn outside(t: &mut Kit, k: &Ink) {
+    stem(t, k);
+    spires(t, k);
+    waist(t, k);
+    fittings(t, k);
+    engines(t, k);
+}
+/// The stem, and the lantern tower of the bow watch.
+fn stem(t: &mut Kit, k: &Ink) {
     t.enter(0);
-    let stem = t.b.beam("Stem post", Style::Beam, Bay::Press, Mat::Paint, k.black, v(0.0, -3.9, -120.4), v(0.0, 9.0, -124.5), 0.35, 0.4);
-    let plate = (0..t.b.parts.len()).filter(|&i| t.b.parts[i].name == "Bow plate").min_by(|&a, &b| t.b.parts[a].sdf(v(0.3, -3.0, -120.6)).0.total_cmp(&t.b.parts[b].sdf(v(0.3, -3.0, -120.6)).0)).unwrap();
-    t.b.join(stem, plate, v(0.9, -3.4, -121.0));
-    // four engines around the stern, each a mount, two blocks and a bell
-    let end = t.z(t.segs);
+    let st = t.b.beam("Stem post", Style::Beam, Bay::Press, Mat::Paint, k.black, v(0.0, -2.6, -126.78), v(0.0, 8.8, -131.5), 0.35, 0.45);
+    let p = t.plate(v(0.4, -2.4, -126.2));
+    t.b.join(st, p, v(1.0, -2.4, -126.8));
+    let z = t_z(1) + 3.0;
+    let top = t.bar(0).cy + t.bar(0).hh;
+    let mut under = t.plate(v(1.0, top, z));
+    let mut y = top;
+    for (n, (w, h)) in [(1.7f32, 1.5f32), (1.45, 1.5), (1.2, 1.4)].into_iter().enumerate() {
+        let q = t.b.bx("Lantern tower", Style::Pylon, Bay::Press, Mat::Paint, if n == 1 { k.oxide } else { k.black }, v(0.0, y + h + 0.01, z), v(w, h, w));
+        t.b.join(q, under, v(w + 0.5, y + 0.1, z));
+        if n == 0 { t.b.join(q, under, v(-w - 0.5, y + 0.1, z + 0.8)); }
+        (under, y) = (q, y + h * 2.0 + 0.01);
+    }
+    let l = t.b.bx("Bow lantern", Style::Organ, Bay::Vault, Mat::Copper, k.gold, v(0.0, y + 0.91, z), v(0.9, 0.9, 0.9));
+    t.b.join(l, under, v(1.4, y + 0.1, z));
+}
+/// Five chimneys of the ember, close together over the nave, the tallest in the middle.
+fn spires(t: &mut Kit, k: &Ink) {
+    let zc = -12.0f32;
+    for (x, dz, h) in [(0.0f32, 0.0f32, 19.0f32), (0.0, -7.6, 12.0), (0.0, 7.6, 12.0), (-9.6, 0.0, 10.0), (9.6, 0.0, 10.0)] {
+        let z = zc + dz + if dz == 0.0 { 3.0 } else { 0.0 };
+        t.enter(((z - Z0) / SEG) as usize);
+        let w = 0.75 + h * 0.055;
+        // the shoulders of the nave slope, so the side ones stand on a stepped foot
+        let on = t.plate(v(x, 21.5 - x.abs() * 0.45, z));
+        let mut roof = 30.0f32;
+        for a in [-1.0f32, 1.0] { for b in [-1.0f32, 1.0] { let mut y = 24.0f32; while t.b.parts[on].sdf(v(x + a * w, y, z + b * w)).0 > 0.02 && y > 8.0 { y -= 0.02; } roof = roof.min(y); } }
+        let high = if x == 0.0 { 0.5 } else { 1.6 };
+        let mut hi = 24.0f32;
+        while t.b.parts[on].sdf(v(x - x.signum() * w * if x == 0.0 { 0.0 } else { 1.0 }, hi, z)).0 > 0.02 && hi > 8.0 { hi -= 0.02; }
+        let foot = if x == 0.0 { hi } else { roof };
+        let q = t.b.bx("Spire base", Style::Pylon, Bay::Press, Mat::Paint, k.grey, v(x * 1.0, foot + high + (hi - foot).max(0.0) * 0.5, z), v(w, high + (hi - foot).max(0.0) * 0.5 - 0.02, w));
+        let y1 = t.b.parts[q].pos.y + t.b.parts[q].half.y;
+        for s in [-1.0f32, 1.0] { t.b.join(q, on, v(x + if x == 0.0 { s * (w + 0.5) } else { 0.0 }, hi + 0.2, z + if x == 0.0 { 0.0 } else { s * (w + 0.5) })); }
+        let (rad, m) = (w * 0.9, h * 0.5);
+        let ring = |r0: f32, r1: f32, a: f32, c: f32| Prim::new(Form::Cone(r0, r1), v(r0.max(r1), r0.max(r1), (c - a) * 0.5)).at(v(0.0, 0.0, (a + c) * 0.5 - m), QI);
+        let s = t.b.part("Spire", Style::Spire, Bay::Workshop, Mat::Copper, k.gold, vec![ring(rad, rad * 0.8, 0.0, h * 0.2), Prim::new(Form::Box, v(rad * 0.92, rad * 0.92, h * 0.0125)).at(v(0.0, 0.0, h * 0.2125 - m), QI), ring(rad * 0.76, 0.04, h * 0.225, h)], v(x, y1 + 0.01 + m, z), Q::frame(Y, Z));
+        t.b.join(s, q, v(x + w + 0.4, y1 + 0.2, z));
+    }
+}
+/// The waist: long braces from the chapel to the boat hall, and radiators for the ember's heat.
+fn waist(t: &mut Kit, k: &Ink) {
+    let (z0, z1) = (t_z(19) + 0.31, t_z(23) - 0.31);
+    t.enter(20);
+    for (x, y) in [(8.6f32, 7.4f32), (-8.6, 7.4), (9.4, -7.6), (-9.4, -7.6)] {
+        let q = t.b.beam("Truss brace", Style::Truss, Bay::Press, Mat::Steel, k.steel, v(x, y, z0), v(x, y, z1), 0.3, 0.3);
+        for z in [z0, z1] { let p = t.plate(v(x, y, z)); t.b.join(q, p, v(x + x.signum() * 0.8, y, z)); }
+    }
+    for s in [-1.0f32, 1.0] { for n in 0..3 {
+        let z = t_z(19) + 4.6 + n as f32 * 7.4;
+        t.enter(((z - Z0) / SEG) as usize);
+        // out and up on a boom, in two leaves
+        let dir = v(s * 0.8, 0.6, 0.0);
+        let foot = v(s * 3.35, 5.6, z);
+        let p = t.plate(foot);
+        let boom = t.b.beam("Radiator boom", Style::Beam, Bay::Press, Mat::Steel, k.steel, foot + dir * 0.12, foot + dir * 22.6, 0.26, 0.26);
+        t.b.join(boom, p, foot + v(0.0, 0.8, 0.5));
+        for m in 0..3 {
+            let c = foot + dir * (4.6 + m as f32 * 6.3);
+            let up = Z.cross(dir) * s;
+            let q = t.b.part("Heat radiator", Style::Radiator, Bay::Workshop, Mat::Steel, k.ivory, vec![Prim::new(Form::Box, v(3.08, 0.09, 3.4))], c + up * 0.36, Q::axes(dir * s, up, Z));
+            for e in [-1.0f32, 1.0] { t.b.join(q, boom, c + dir * (e * 1.8) + up * 0.2 + Z * 0.7); }
+        }
+    } }
+}
+/// Vents, hatches, rails and shields, each where the rooms below need one.
+fn fittings(t: &mut Kit, k: &Ink) {
+    // the stokers' stacks, in a row, and what they breathe through
+    for (n, z) in [71.0f32, 77.5, 84.0, 90.5].into_iter().enumerate() {
+        t.enter(((z - Z0) / SEG) as usize);
+        let top = t.bar(31).cy + t.bar(31).hh;
+        let x = if n % 2 == 0 { -2.2 } else { 2.2 };
+        let p = t.plate(v(x, top, z));
+        let h = [2.6f32, 3.4, 3.4, 2.4][n];
+        let q = t.b.rod("Vent stack", Style::Tube, Bay::Press, Mat::Dark, c(0x3a3532), v(x, top + 0.01, z), v(x, top + h * 2.0, z), 1.35, 1.1);
+        for s in [-1.0f32, 1.0] { t.b.join(q, p, v(x + s * 2.0, top + 0.1, z)); }
+    }
+    // heat shields stand off both sides of the melting hall
+    for s in [-1.0f32, 1.0] { for n in 0..3 {
+        let z = 70.0 + n as f32 * 5.4;
+        t.enter(((z - Z0) / SEG) as usize);
+        let p = t.plate(v(s * 12.0, -2.2, z));
+        let sd = t.b.bx("Shield mount", Style::Pylon, Bay::Press, Mat::Steel, k.grey, v(s * 12.42, -2.2, z), v(0.4, 0.5, 1.2));
+        t.b.join(sd, p, v(s * 12.2, -1.2, z));
+        let q = t.b.part("Heat shield", Style::Bulkhead, Bay::Workshop, Mat::Steel, k.steel, vec![Prim::new(Form::Plate([-2.6, 2.6, -2.6, 2.6]), v(2.6, 0.06, 3.0))], v(s * 12.9, -2.2, z), Q::axes(Z, X * s, Z.cross(X * s)));
+        t.b.join(q, sd, v(s * 12.8, -1.2, z + 1.0));
+    } }
+    // on the roof and the flanks: over wash rooms, galley, shafts and locks
+    let set: [(&'static str, f32, f32, f32, V3); 22] = [
+        ("Vent cowl", -4.0, 14.0, -86.0, v(0.7, 0.5, 0.9)), ("Vent cowl", 5.0, 14.0, -48.0, v(0.7, 0.5, 0.9)), ("Vent cowl", -5.0, 14.0, -39.0, v(1.1, 0.8, 1.3)), ("Vent cowl", -2.0, 14.0, -33.5, v(1.1, 0.8, 1.3)), ("Vent cowl", -5.5, 14.0, -28.0, v(0.8, 0.6, 1.0)),
+        ("Deck hatch", -3.6, 14.0, -80.0, v(0.8, 0.14, 0.8)), ("Deck hatch", -3.6, 14.0, -51.0, v(0.8, 0.14, 0.8)), ("Deck hatch", 3.8, 14.0, -66.0, v(0.8, 0.14, 0.8)),
+        ("Roof light", 5.0, 14.0, -36.0, v(1.6, 0.5, 2.6)), ("Roof light", 5.0, 14.0, -30.0, v(1.6, 0.5, 2.6)),
+        ("Deck hatch", 6.0, 16.0, 33.0, v(1.2, 0.16, 1.2)), ("Vent cowl", -7.0, 16.0, 30.0, v(0.9, 0.7, 1.1)), ("Vent cowl", -7.0, 16.0, 44.0, v(0.9, 0.7, 1.1)), ("Crane housing", 9.0, 16.0, 39.0, v(1.8, 1.0, 2.4)), ("Crane housing", 9.0, 16.0, 53.0, v(1.8, 1.0, 2.4)),
+        ("Hand rail", 7.2, 14.0, -60.0, v(0.05, 0.45, 5.0)), ("Hand rail", -7.2, 14.0, -72.0, v(0.05, 0.45, 5.0)), ("Hand rail", 7.2, 14.0, -78.0, v(0.05, 0.45, 5.0)), ("Hand rail", 11.0, 16.0, 46.0, v(0.05, 0.45, 5.4)), ("Hand rail", -11.0, 16.0, 36.0, v(0.05, 0.45, 5.4)), ("Hand rail", -11.0, 16.0, 56.0, v(0.05, 0.45, 5.4)),
+        ("Deck hatch", 5.4, 14.0, 88.0, v(0.8, 0.14, 0.8)),
+    ];
+    for (name, x, y, z, h) in set {
+        t.enter(((z - Z0) / SEG) as usize);
+        let top = { let b = t.bar(((z - Z0) / SEG) as usize); b.cy + b.hh };
+        let _ = y;
+        let p = t.plate(v(x, top, z));
+        let (style, mat, bay, tint) = match name { "Vent cowl" => (Style::Pump, Mat::Paint, Bay::Workshop, k.steel), "Deck hatch" => (Style::Pylon, Mat::Paint, Bay::Workshop, k.oxide), "Roof light" => (Style::Glass, Mat::Glass, Bay::Vault, c(0xbfd9e6)), "Hand rail" => (Style::Rail, Mat::Paint, Bay::Press, k.gold), _ => (Style::Pylon, Mat::Paint, Bay::Press, k.gold) };
+        let q = t.b.bx(name, style, bay, mat, tint, v(x, top + h.y + 0.01, z), h);
+        t.b.join(q, p, v(x + h.x + 0.4, top + 0.2, z));
+    }
+    // two arms with a pad each, for boats too many for the hall
+    for z in [t_z(23) + 2.6, t_z(30) - 2.6] {
+        t.enter(((z - Z0) / SEG) as usize);
+        let p = t.plate(v(14.5, 0.8, z));
+        let root = t.b.bx("Docking arm root", Style::Pylon, Bay::Press, Mat::Paint, k.oxide, v(15.32, 0.8, z), v(0.8, 1.1, 1.1));
+        for s in [-1.0f32, 1.0] { t.b.join(root, p, v(14.6, 0.8 + s * 1.7, z)); }
+        let arm = t.b.beam("Docking arm", Style::Truss, Bay::Press, Mat::Steel, k.gold, v(16.14, 0.8, z), v(28.0, 0.8, z), 0.5, 0.5);
+        t.b.join(arm, root, v(16.2, 1.9, z));
+        let pad = t.b.bx("Docking pad", Style::Fender, Bay::Workshop, Mat::Rubber, k.black, v(28.42, 0.8, z), v(0.4, 1.5, 1.5));
+        t.b.join(pad, arm, v(28.0, 1.8, z));
+    }
+}
+/// Four engines close round the engine house and one in the middle, with four tanks and one purge port.
+fn engines(t: &mut Kit, k: &Ink) {
+    let end = t_z(t.segs);
     t.enter(t.segs - 1);
     let red = k.red;
     let mut blocks = vec![];
-    for x in [-1.0f32, 1.0] { for (y, facet) in [(5.4f32, if x > 0.0 { 1usize } else { 12 }), (-1.9, if x > 0.0 { 3 } else { 10 })] {
-        let Some(hull) = sk[t.segs - 1 + first][facet] else { continue };
-        let py = t.b.bx("Engine pylon", Style::Pylon, Bay::Press, Mat::Paint, k.black, v(x * 12.75, y, end - 3.0), v(0.75, 0.5, 2.4));
-        for z in [-1.6f32, 1.6] { t.b.join(py, hull, v(x * 12.4, y + 1.0, end - 3.0 + z)); }
-        let ex = x * 15.75;
-        let e = t.b.rod("Engine block", Style::Engine, Bay::Workshop, Mat::Steel, k.steel, v(ex, y, end - 7.0), v(ex, y, end + 1.0), 2.25, 2.25);
-        t.b.join(e, py, v(x * 13.3, y + 1.0, end - 3.0));
-        let e2 = t.b.rod("Engine block", Style::Engine, Bay::Workshop, Mat::Steel, k.steel, v(ex, y, end + 1.02), v(ex, y, end + 8.0), 2.25, 2.25);
-        t.b.join(e2, e, v(ex, y + 3.0, end + 1.0));
-        let bell = t.b.bell("Engine bell", v(ex, y, end + 8.02), v(ex, y, end + 13.0), 1.2, 2.7);
+    for x in [-1.0f32, 1.0] { for y in [4.6f32, -4.6] {
+        // the pylon sits where the round hull faces outwards
+        let hull = t.plate(v(x * 8.0, y * 0.575, end - 3.0));
+        let py = t.b.bx("Engine pylon", Style::Pylon, Bay::Press, Mat::Paint, k.black, v(x * 8.75, y * 0.575, end - 3.0), v(0.74, 0.7, 2.4));
+        for z in [-1.6f32, 1.6] { t.b.join(py, hull, v(x * 8.1, y * 0.575 + y.signum(), end - 3.0 + z)); }
+        let (ex, r) = (x * 11.6, 2.45f32);
+        let e = t.b.rod("Engine block", Style::Engine, Bay::Workshop, Mat::Steel, k.steel, v(ex, y, end - 7.0), v(ex, y, end + 1.0), r, r);
+        t.b.join(e, py, v(x * 9.6, y * 0.575 + y.signum(), end - 3.0));
+        let e2 = t.b.rod("Engine block", Style::Engine, Bay::Workshop, Mat::Steel, k.steel, v(ex, y, end + 1.02), v(ex, y, end + 8.0), r, r);
+        t.b.join(e2, e, v(ex, y + 3.0 * y.signum(), end + 1.0));
+        let bell = t.b.bell("Engine bell", v(ex, y, end + 8.02), v(ex, y, end + 14.0), 1.3, 3.3);
         t.b.join(bell, e2, v(ex + x * 1.6, y + 1.5, end + 8.4));
         blocks.push((x, y, e, ex));
     } }
-    // two fuel tanks a side ahead of the engines, one line, one purge port
-    let port = t.b.bx("Purge port", Style::Pump, Bay::Workshop, Mat::Paint, k.oxide, v(0.0, -hh - 0.37, end - 14.6), v(0.4, 0.35, 0.4));
-    let belly = sk[t.segs - 3 + first][6].unwrap();
+    // the middle one is the first engine the ship had, and the biggest
+    let back = t.plate(v(0.5, 1.0, end + 4.4));
+    let m0 = t.b.rod("Engine block", Style::Engine, Bay::Workshop, Mat::Steel, k.grey, v(0.0, 0.0, end + 4.32), v(0.0, 0.0, end + 10.0), 3.4, 3.4);
+    t.b.join(m0, back, v(2.0, 3.6, end + 4.4));
+    let other = t.plate(v(-1.5, 1.0, end + 4.4));
+    t.b.join(m0, other, v(-2.0, 3.6, end + 4.4));
+    let b0 = t.b.bell("Engine bell", v(0.0, 0.0, end + 10.02), v(0.0, 0.0, end + 18.0), 2.0, 4.6);
+    t.b.join(b0, m0, v(2.4, 1.5, end + 10.2));
+    // two fuel tanks a side against the stokers' deck, one line, one purge port
+    let low = t.bar(33).cy - t.bar(33).hh;
+    let pz = end - 20.6;
+    let belly = t.plate(v(0.0, low, pz));
+    t.enter(33);
+    let port = t.b.bx("Purge port", Style::Pump, Bay::Workshop, Mat::Paint, k.oxide, v(0.0, low - 0.37, pz), v(0.4, 0.35, 0.4));
     t.b.role(port, Role::Purge);
     t.b.label(port, "PURGE");
-    t.b.join(port, belly, v(0.9, -hh - 0.2, end - 14.6));
+    t.b.join(port, belly, v(0.9, low - 0.2, pz));
     for x in [-1.0f32, 1.0] {
         let m = |p: V3| v(p.x * x, p.y, p.z);
         let mut valves = vec![];
-        let ty = 1.9f32;
-        for z in [end - 27.0, end - 18.0] {
-            let s = ((z - t.z0) / SEG) as usize;
-            t.enter(s);
-            let hull = sk[s + first][if x > 0.0 { 2 } else { 11 }].unwrap();
-            let sd = t.b.bx("Tank saddle", Style::Pylon, Bay::Press, Mat::Steel, k.grey, m(v(12.3, ty, z)), v(0.3, 0.7, 1.4));
-            t.b.join(sd, hull, m(v(12.3, ty + 1.2, z)));
-            t.b.join(sd, hull, m(v(12.3, ty - 1.2, z)));
-            let q = t.b.rod("Fuel tank", Style::Tank, Bay::Workshop, Mat::Steel, k.ivory, m(v(14.2, ty, z - 3.2)), m(v(14.2, ty, z + 3.2)), 1.6, 1.6);
+        let ty = 3.4f32;
+        for z in [end - 34.0, end - 25.0] {
+            t.enter(((z - Z0) / SEG) as usize);
+            let hull = t.plate(m(v(12.0, ty, z)));
+            let sd = t.b.bx("Tank saddle", Style::Pylon, Bay::Press, Mat::Steel, k.grey, m(v(12.42, ty, z)), v(0.4, 0.7, 1.4));
+            t.b.join(sd, hull, m(v(12.2, ty + 1.2, z)));
+            t.b.join(sd, hull, m(v(12.2, ty - 1.2, z)));
+            let q = t.b.rod("Fuel tank", Style::Tank, Bay::Workshop, Mat::Steel, k.ivory, m(v(14.45, ty, z - 3.2)), m(v(14.45, ty, z + 3.2)), 1.62, 1.62);
             t.b.role(q, Role::Tank);
-            t.b.join(q, sd, m(v(12.9, ty + 1.4, z)));
-            let vl = t.b.rod("Fuel valve", Style::Valve, Bay::Workshop, Mat::Paint, red, m(v(14.2, ty, z + 3.22)), m(v(14.2, ty, z + 3.62)), 0.26, 0.26);
+            t.b.join(q, sd, m(v(13.0, ty + 1.4, z)));
+            let vl = t.b.rod("Fuel valve", Style::Valve, Bay::Workshop, Mat::Paint, red, m(v(14.45, ty, z + 3.22)), m(v(14.45, ty, z + 3.62)), 0.26, 0.26);
             t.b.role(vl, Role::FuelValve);
-            t.b.join_as(vl, q, m(v(15.0, ty + 0.6, z + 3.4)), Kind::Collar, Line::Fuel);
+            t.b.join_as(vl, q, m(v(15.2, ty + 0.6, z + 3.4)), Kind::Collar, Line::Fuel);
             valves.push((vl, z + 3.62));
         }
         let fuel = |t: &mut Kit, p: &[V3]| { let p: Vec<V3> = p.iter().map(|&q| m(q)).collect(); t.b.run("Fuel line", Role::FuelLine, &p, 0.11, red) };
-        // forward tank: down and under the after one, to the junction
-        let j = v(14.2, -0.4, end - 13.4);
-        let a = fuel(t, &[v(14.2, ty, valves[0].1 + 0.02), v(14.2, -0.4, valves[0].1 + 0.9), j - Z * 0.02]);
-        t.b.join_as(a, valves[0].0, m(v(14.8, ty + 0.4, valves[0].1)), Kind::Collar, Line::Fuel);
-        let e = fuel(t, &[v(14.2, ty, valves[1].1 + 0.02), v(14.2, ty - 0.3, valves[1].1 + 0.4), j + v(0.0, 0.25, 0.2)]);
-        t.b.join_as(e, valves[1].0, m(v(14.8, ty + 0.4, valves[1].1)), Kind::Collar, Line::Fuel);
+        // forward tank: out and under the after one, to the junction
+        let j = v(14.45, 1.2, end - 20.2);
+        let a = fuel(t, &[v(14.45, ty, valves[0].1 + 0.02), v(14.45, 1.2, valves[0].1 + 0.9), j - Z * 0.02]);
+        t.b.join_as(a, valves[0].0, m(v(15.1, ty + 0.4, valves[0].1)), Kind::Collar, Line::Fuel);
+        let e = fuel(t, &[v(14.45, ty, valves[1].1 + 0.02), v(14.45, ty - 0.3, valves[1].1 + 0.4), j + v(0.0, 0.25, 0.2)]);
+        t.b.join_as(e, valves[1].0, m(v(15.1, ty + 0.4, valves[1].1)), Kind::Collar, Line::Fuel);
         t.b.join_as(e, a, m(j + v(0.6, 0.3, 0.0)), Kind::Collar, Line::Fuel);
-        let cross = fuel(t, &[j + v(-0.12, -0.12, 0.0), v(12.6, -3.6, end - 13.8), v(5.3, -hh - 0.35, end - 14.6), v(0.46, -hh - 0.35, end - 14.6)]);
+        let cross = fuel(t, &[j + v(-0.12, -0.12, 0.0), v(13.4, -5.6, pz), v(8.9, low - 0.35, pz), v(0.46, low - 0.35, pz)]);
         t.b.join_as(cross, a, m(j + v(0.3, -0.5, -0.2)), Kind::Collar, Line::Fuel);
-        t.b.join_as(cross, port, m(v(0.7, -hh - 0.9, end - 14.6)), Kind::Collar, Line::Fuel);
+        t.b.join_as(cross, port, m(v(0.7, low - 0.9, pz)), Kind::Collar, Line::Fuel);
         for &(ex, ey, blk, bx) in &blocks {
             if ex != x { continue; }
-            let q = v(bx.abs() - 0.6, ey, 0.0);
+            let q = v(bx.abs() + 0.8, ey, 0.0);
             let l = fuel(t, &[j + v(0.12, if ey > 0.0 { 0.1 } else { -0.1 }, 0.1), v(q.x, q.y, end - 9.0), v(q.x, q.y, end - 7.06)]);
             t.b.join_as(l, a, m(j + v(0.6, if ey > 0.0 { 0.4 } else { -0.4 }, 0.1)), Kind::Collar, Line::Fuel);
             t.b.join_as(l, blk, m(v(q.x + 0.5, ey + 0.3, end - 7.3)), Kind::Collar, Line::Fuel);
@@ -443,7 +564,7 @@ fn lights(t: &mut Kit) {
             // the light stays in its own room
             let same = |d: i32, l: i32, z: i32| t.at(c.deck as i32 + d, c.lane as i32 + l, c.seg as i32 + z) == s.kind;
             let (mut a, mut b) = (lo - v(0.05, 0.1, 0.2), hi + v(0.05, 0.4, 0.2));
-            for l in 1..5 { if (1..=l).all(|m| same(0, -m, 0)) { a.x = t.span(c.deck, c.lane - l as usize).0; } if (1..=l).all(|m| same(0, m, 0)) { b.x = t.span(c.deck, c.lane + l as usize).1; } }
+            for l in 1..5 { if (1..=l).all(|m| same(0, -m, 0)) { a.x = t.span(c.deck, c.lane - l as usize, c.seg).0; } if (1..=l).all(|m| same(0, m, 0)) { b.x = t.span(c.deck, c.lane + l as usize, c.seg).1; } }
             for z in 1..4 { if (1..=z).all(|m| same(0, 0, -m)) { a.z -= SEG; } if (1..=z).all(|m| same(0, 0, m)) { b.z += SEG; } }
             for d in 1..4 { if s.kind.is_ascii_uppercase() || s.kind == b'^' { if (1..=d).all(|m| same(m, 0, 0)) { a.y -= HIGH; } if (1..=d).all(|m| same(-m, 0, 0)) { b.y += HIGH; } } }
             t.b.lamp(p, at, v(0.0, -1.0, -0.3), col, a, b);

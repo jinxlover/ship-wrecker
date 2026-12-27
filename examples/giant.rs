@@ -23,6 +23,7 @@ fn main() {
     let mut off: BTreeMap<(&str, &str), (usize, f32)> = BTreeMap::new();
     for j in s.joints.iter().filter(|j| j.alive) { let d = s.parts[j.a].sdf(j.pos).0.max(s.parts[j.b].sdf(j.pos).0); if d > 0.06 { let e = off.entry((s.parts[j.a].name, s.parts[j.b].name)).or_insert((0, 0.0)); e.0 += 1; e.1 = e.1.max(d); } }
     println!("seams off their parts: {off:?}");
+    if std::env::args().any(|a| a == "off") { for j in s.joints.iter().filter(|j| j.alive) { let (a, b) = (&s.parts[j.a], &s.parts[j.b]); let d = (a.sdf(j.pos).0, b.sdf(j.pos).0); if d.0.max(d.1) > 0.16 { println!("{} {:?} / {} {:?}: at {:?} off {:.2} {:.2}", a.name, a.pos, b.name, b.pos, j.pos, d.0, d.1); } } }
     let short: BTreeMap<(&str, &str), usize> = s.joints.iter().filter(|j| j.alive && j.kind == Kind::Weld && j.half.x < 0.17).fold(BTreeMap::new(), |mut m, j| { *m.entry((s.parts[j.a].name, s.parts[j.b].name)).or_insert(0) += 1; m });
     println!("short seams: {short:?}");
     let mut g = Game::new();

@@ -24,20 +24,47 @@ pub struct Way { pub wall: usize, pub at: V3, pub from: Cell, pub to: Cell }
 #[derive(Clone, Debug)]
 pub struct Space { pub kind: u8, pub cells: Vec<Cell> }
 
+/// One length of hull with a shape of its own. Points are kept from the top right, down, and round to the top left.
+pub struct Barrel { pub from: usize, pub o: Outline, pub hw: f32, pub hh: f32, pub cy: f32, /** Where a frame may be parted. */ arcs: Vec<usize> }
+impl Barrel {
+    /// `right` is the right side from the roof's edge to the floor's, in metres. The roof and the floor are cut into `top` and `low` plates. `parts` names the points where frames part.
+    pub fn new(from: usize, right: &[(f32, f32)], top: usize, low: usize, parts: &[usize]) -> Barrel {
+        let n = right.len() - 1;
+        let hw = right.iter().fold(0.0f32, |a, p| a.max(p.0));
+        let (hh, cy) = ((right[0].1 - right[n].1) * 0.5, (right[0].1 + right[n].1) * 0.5);
+        let mut p = right.to_vec();
+        for k in 1..low { p.push((mix(right[n].0, -right[n].0, k as f32 / low as f32), right[n].1)); }
+        p.extend(right.iter().rev().map(|q| (-q.0, q.1)));
+        for k in 1..top { p.push((mix(-right[0].0, right[0].0, k as f32 / top as f32), right[0].1)); }
+        let mut arcs: Vec<usize> = parts.iter().copied().chain(parts.iter().map(|i| n + low + n - i)).collect();
+        arcs.sort();
+        arcs.dedup();
+        Barrel { from, o: p.iter().map(|q| (q.0 / hw, (q.1 - cy) / hh)).collect(), hw, hh, cy, arcs }
+    }
+    /// Half its width at a height; nothing above the roof or below the floor.
+    pub fn wide(&self, y: f32) -> f32 { let u = (y - self.cy) / self.hh; if u.abs() > 1.0 { 0.0 } else { width(&self.o, u.clamp(-0.999, 0.999)) * self.hw } }
+    fn at(&self, z: f32, k: f32) -> Station { Station(z, self.hw * k, self.hh * k, self.cy) }
+}
+/// One frame of a barrel: where it stands, its pieces and which piece each side of the outline is on.
+pub struct Ring { pub st: Station, pub on: Vec<Option<usize>> }
+/// One side of the outline between two frames, as it is about to be covered.
+#[derive(Clone, Copy, Debug)]
+pub struct Facet { pub bar: usize, pub seg: i32, pub side: usize, pub mid: V3, pub out: V3 }
+
 pub struct Kit {
-    pub b: Builder, pub o: Outline, pub hw: f32, pub hh: f32, pub z0: f32, pub segs: usize, pub floors: Vec<f32>,
+    pub b: Builder, pub bars: Vec<Barrel>, pub z0: f32, pub segs: usize, pub floors: Vec<f32>,
     plan: Vec<Vec<Vec<u8>>>, pub names: Vec<(usize, &'static str)>,
-    pub arcs: Vec<Vec<usize>>, pub tiles: HashMap<(usize, usize, usize), usize>, pub beams: HashMap<(usize, usize, i32), usize>,
+    pub rings: Vec<Ring>, pub skins: Vec<usize>, pub tiles: HashMap<(usize, usize, usize), usize>, pub beams: HashMap<(usize, usize, i32), usize>,
     pub walls: HashMap<(usize, usize, usize, bool), usize>, pub ways: Vec<Way>, pub spaces: Vec<Space>,
 }
 use std::collections::HashMap;
 
 impl Kit {
-    pub fn new(b: Builder, o: Outline, hw: f32, hh: f32, z0: f32, floors: &[f32], plan: &[&str], names: &[(usize, &'static str)]) -> Kit {
+    pub fn new(b: Builder, bars: Vec<Barrel>, z0: f32, floors: &[f32], plan: &[&str], names: &[(usize, &'static str)]) -> Kit {
         let plan: Vec<Vec<Vec<u8>>> = plan.iter().map(|d| d.lines().filter(|l| l.contains('|')).map(|l| l.trim().bytes().filter(|&c| c != b'|').collect()).collect()).collect();
         let segs = plan[0][0].len();
         for (d, p) in plan.iter().enumerate() { assert_eq!(p.len(), 5, "deck {d}"); for (l, r) in p.iter().enumerate() { assert_eq!(r.len(), segs, "deck {d} row {l}"); } }
-        Kit { b, o, hw, hh, z0, segs, floors: floors.to_vec(), plan, names: names.to_vec(), arcs: vec![], tiles: HashMap::new(), beams: HashMap::new(), walls: HashMap::new(), ways: vec![], spaces: vec![] }
+        Kit { b, bars, z0, segs, floors: floors.to_vec(), plan, names: names.to_vec(), rings: vec![], skins: vec![], tiles: HashMap::new(), beams: HashMap::new(), walls: HashMap::new(), ways: vec![], spaces: vec![] }
     }
     pub fn z(&self, f: usize) -> f32 { self.z0 + f as f32 * SEG }
     /// The letter in a cell; blank outside the plan.
@@ -46,19 +73,27 @@ impl Kit {
         self.plan.get(deck as usize).and_then(|d| d.get(lane as usize)).and_then(|r| r.get(seg as usize)).copied().unwrap_or(b' ')
     }
     pub fn of(&self, c: Cell) -> u8 { self.at(c.deck as i32, c.lane as i32, c.seg as i32) }
-    /// Half the clear width between the frames at a height.
-    pub fn clear(&self, y: f32) -> f32 { width(&self.o, (y / self.hh).clamp(-0.999, 0.999)) * self.hw - 0.56 }
+    pub fn bar(&self, seg: usize) -> &Barrel { self.bars.iter().rev().find(|b| b.from <= seg).unwrap() }
+    /// The larger of the two barrels that meet at a frame.
+    fn bar_at(&self, f: usize) -> usize {
+        let of = |s: usize| self.bars.iter().rposition(|b| b.from <= s).unwrap();
+        let (a, b) = (of(f.saturating_sub(1)), of(f.min(self.segs - 1)));
+        if self.bars[a].hw * self.bars[a].hh >= self.bars[b].hw * self.bars[b].hh { a } else { b }
+    }
+    /// Half the clear width between the frames at a height, in one stretch.
+    pub fn clear(&self, y: f32, seg: usize) -> f32 { (self.bar(seg).wide(y) - 0.56).max(0.0) }
     /// Everything built while in one stretch belongs to that section.
     pub fn enter(&mut self, seg: usize) { let n = self.names.iter().rev().find(|n| n.0 <= seg).unwrap_or(&self.names[0]).1; self.b.section(n); }
     /// The two sides of a lane on a deck, at the height of its floor.
-    pub fn span(&self, deck: usize, lane: usize) -> (f32, f32) {
+    pub fn span(&self, deck: usize, lane: usize, seg: usize) -> (f32, f32) {
         let y = self.floors[deck];
-        let w = self.clear(y - TILE).min(self.clear(y)) - 0.02;
-        (if lane == 0 { -w } else { LINES[lane - 1] }, if lane == 4 { w } else { LINES[lane] })
+        let w = self.clear(y - TILE, seg).min(self.clear(y, seg)) - 0.02;
+        let (a, b) = (if lane == 0 { -w } else { LINES[lane - 1].max(-w) }, if lane == 4 { w } else { LINES[lane].min(w) });
+        (a, b.max(a))
     }
     /// The box of air in a cell, from its floor to the beams above.
     pub fn space(&self, c: Cell) -> (V3, V3) {
-        let ((x0, x1), y) = (self.span(c.deck, c.lane), self.floors[c.deck]);
+        let ((x0, x1), y) = (self.span(c.deck, c.lane, c.seg), self.floors[c.deck]);
         (v(x0 + 0.06, y, self.z(c.seg) + 0.12), v(x1 - 0.06, y + HIGH - TILE - BEAM, self.z(c.seg + 1) - 0.12))
     }
     /// Does this cell have a floor of its own, or is it open to the deck below?
@@ -66,76 +101,168 @@ impl Kit {
         let c = self.at(d, l, s);
         let under = self.at(d + 1, l, s);
         // a room with nothing above it still gets a ceiling
-        if c == b' ' { return under != b' ' && l < 5 && self.span(d as usize, l as usize).1 - self.span(d as usize, l as usize).0 > 0.8; }
+        if c == b' ' { let w = self.span(d as usize, l as usize, s as usize); return under != b' ' && l < 5 && w.1 - w.0 > 0.8; }
         // a hall is open to itself, a shaft to itself and to any hall it meets
         !((c.is_ascii_uppercase() || c == b'^') && under == c || c == b'^' && under.is_ascii_uppercase() || c.is_ascii_uppercase() && under == b'^')
     }
 
     // ---- hull ----
-    /// A frame in arcs of a few straight pieces each, so that each can go through a bay's mouth.
-    pub fn frame(&mut self, st: Station, per: usize, tint: V3) -> Vec<usize> {
-        let (n, d, w) = (self.o.len(), 0.2, 0.15);
+    /// A frame in arcs of a few straight pieces each, so that each can go through a bay's mouth. Arcs that `keep` turns down are left out.
+    fn frame(&mut self, bar: usize, st: Station, tint: V3, keep: &dyn Fn(V3) -> bool) -> usize {
+        let (o, cut) = (self.bars[bar].o.clone(), self.bars[bar].arcs.clone());
+        let (n, d, w) = (o.len(), 0.2, 0.15);
         let c0 = v(0.0, st.3, st.0);
-        let arcs: Vec<usize> = (0..n / per).map(|a| {
-            let prims = (a * per..(a + 1) * per).map(|i| {
-                let (p, q) = (st.p(self.o[i], 0.15) - c0, st.p(self.o[(i + 1) % n], 0.15) - c0);
+        let mut on = vec![None; n];
+        let arcs: Vec<Option<usize>> = (0..cut.len()).map(|a| {
+            let len = (cut[(a + 1) % cut.len()] + n - cut[a] - 1) % n + 1;
+            let ids: Vec<usize> = (0..len).map(|k| (cut[a] + k) % n).collect();
+            let mid = ids.iter().fold(ZERO, |m, &i| m + st.p(o[i], 0.0) + st.p(o[(i + 1) % n], 0.0)) * (0.5 / len as f32);
+            if !keep(mid) { return None; }
+            let prims = ids.iter().map(|&i| {
+                let (p, q) = (st.p(o[i], 0.15) - c0, st.p(o[(i + 1) % n], 0.15) - c0);
                 let m = (p + q) * 0.5;
                 let x = (q - p).norm();
                 let y = Z.cross(x);
                 let y = if y.dot(m) < 0.0 { -y } else { y };
                 Prim::new(Form::Box, v((q - p).len() * 0.5 - 0.005, d, w)).at(m - y * d, Q::axes(y.cross(Z), y, Z))
             }).collect();
-            self.b.part("Hull frame", Style::Frame, Bay::Press, Mat::Steel, tint, prims, c0, QI)
+            let k = self.b.part("Hull frame", Style::Frame, Bay::Press, Mat::Steel, tint, prims, c0, QI);
+            for i in ids { on[i] = Some(k); }
+            Some(k)
         }).collect();
-        for a in 0..arcs.len() { let p = st.p(self.o[((a + 1) * per) % n], 0.4); self.b.join(arcs[a], arcs[(a + 1) % arcs.len()], p - (p - c0).norm() * 0.6); }
-        arcs
+        for a in 0..arcs.len() { let e = (a + 1) % arcs.len(); if let (Some(i), Some(j)) = (arcs[a], arcs[e]) { let p = st.p(o[cut[e]], 0.4); self.b.join(i, j, p - (p - c0).norm() * 0.6); } }
+        self.rings.push(Ring { st, on });
+        self.rings.len() - 1
     }
-    /// Skin over the frames, one plate for each side of the outline between two frames.
-    pub fn hull(&mut self, st: &[Station], per: usize, tint: V3, mut dress: impl FnMut(usize, usize) -> Option<Skin>) -> Vec<Vec<Option<usize>>> {
-        let first = st.iter().position(|s| (s.0 - self.z0).abs() < 0.01).unwrap_or(0);
-        for (k, s) in st.iter().enumerate() { self.enter(k.saturating_sub(first)); let a = self.frame(*s, per, tint); self.arcs.push(a); }
-        let (n, th) = (self.o.len(), 0.14);
-        (0..st.len() - 1).map(|s| {
-            self.enter(s.saturating_sub(first));
-            (0..n).map(|i| {
-                let d = dress(s, i)?;
-                let j = (i + 1) % n;
-                let p = [st[s].p(self.o[i], 0.0), st[s].p(self.o[j], 0.0), st[s + 1].p(self.o[j], 0.0), st[s + 1].p(self.o[i], 0.0)];
+    /// The piece of a ring nearest to a point.
+    pub fn arc(&self, ring: usize, p: V3) -> usize { self.rings[ring].on.iter().flatten().copied().min_by(|&a, &b| self.b.parts[a].sdf(p).0.total_cmp(&self.b.parts[b].sdf(p).0)).unwrap() }
+    /// Frames and skin for every barrel, with a flat wall wherever a wide one meets a narrow one. `bow` and `stern` are
+    /// the frames beyond the plan, each a distance and a scale. `dress` says what covers each place and how many frames
+    /// long its plates may be. The first rings are those of the plan, one for each of its frames.
+    pub fn hull(&mut self, bow: &[(f32, f32)], stern: &[(f32, f32)], tint: &dyn Fn(usize) -> V3, keep: &dyn Fn(V3) -> bool, dress: &dyn Fn(Facet) -> Option<(Skin, usize)>) {
+        for f in 0..=self.segs { self.enter(f.min(self.segs - 1)); let b = self.bar_at(f); let st = self.bars[b].at(self.z(f), 1.0); self.frame(b, st, tint(b), keep); }
+        for b in 0..self.bars.len() {
+            let (from, to) = (self.bars[b].from, self.bars.get(b + 1).map_or(self.segs, |x| x.from));
+            let mut run: Vec<(i32, usize)> = vec![];
+            if b == 0 { self.enter(0); for (k, &(d, s)) in bow.iter().enumerate() { let st = self.bars[b].at(self.z(0) - d, s); run.push((k as i32 - bow.len() as i32, self.frame(b, st, tint(b), keep))); } }
+            for f in from..=to {
+                // at a step the narrow barrel starts behind the wall that closes the wide one
+                let r = if self.bar_at(f) == b { f } else {
+                    let e = if f == from { 1.0 } else { -1.0 };
+                    self.enter(if f == from { f } else { f - 1 });
+                    self.cap(self.bar_at(f), Some(b), f, self.z(f), e, 1.0);
+                    let st = self.bars[b].at(self.z(f) + e * 0.47, 1.0);
+                    self.frame(b, st, tint(b), keep)
+                };
+                run.push((f as i32, r));
+            }
+            if b + 1 == self.bars.len() { self.enter(self.segs - 1); for (k, &(d, s)) in stern.iter().enumerate() { let st = self.bars[b].at(self.z(self.segs) + d, s); run.push(((self.segs + 1 + k) as i32, self.frame(b, st, tint(b), keep))); } }
+            self.cover(b, &run, dress);
+            if b == 0 { self.enter(0); let r = run[0].1; let (z, k) = (self.rings[r].st.0, bow.first().map_or(1.0, |x| x.1)); self.cap(b, None, r, z, -1.0, k); }
+            if b + 1 == self.bars.len() { self.enter(self.segs - 1); let r = run[run.len() - 1].1; let (z, k) = (self.rings[r].st.0, stern.last().map_or(1.0, |x| x.1)); self.cap(b, None, r, z, 1.0, k); }
+        }
+    }
+    fn cover(&mut self, bar: usize, run: &[(i32, usize)], dress: &dyn Fn(Facet) -> Option<(Skin, usize)>) {
+        let (o, th) = (self.bars[bar].o.clone(), 0.14);
+        let (n, cy) = (o.len(), self.bars[bar].cy);
+        for i in 0..n {
+            let j = (i + 1) % n;
+            let place = |t: &Kit, a: usize| {
+                let (p, q) = (t.rings[run[a].1].st, t.rings[run[a + 1].1].st);
+                let mid = (p.p(o[i], 0.0) + p.p(o[j], 0.0) + q.p(o[i], 0.0) + q.p(o[j], 0.0)) * 0.25;
+                let e = p.p(o[j], 0.0) - p.p(o[i], 0.0);
+                Facet { bar, seg: run[a].0, side: i, mid, out: v(-e.y, e.x, 0.0).norm() }
+            };
+            let mut a = 0;
+            while a + 1 < run.len() {
+                let Some((d, most)) = dress(place(self, a)) else { a += 1; continue };
+                // go on over the next frame while the next place is dressed alike and lies in the same plane
+                let mut e = a + 1;
+                while e - a < most && e + 1 < run.len() {
+                    let same = dress(place(self, e)).is_some_and(|(x, m)| m >= most && x.name == d.name && x.tint == d.tint && x.label == d.label);
+                    let (p, q) = (self.rings[run[e].1].st, self.rings[run[e + 1].1].st);
+                    if !same || p.1 != q.1 || p.2 != q.2 { break; }
+                    e += 1;
+                }
+                self.enter(run[a].0.clamp(0, self.segs as i32 - 1) as usize);
+                let (s0, s1) = (self.rings[run[a].1].st, self.rings[run[e].1].st);
+                let p = [s0.p(o[i], 0.0), s0.p(o[j], 0.0), s1.p(o[j], 0.0), s1.p(o[i], 0.0)];
                 let mid = (p[0] + p[1] + p[2] + p[3]) * 0.25;
-                let k = self.b.panel(d, p, mid - v(0.0, (st[s].3 + st[s + 1].3) * 0.5, mid.z), th, 0.018);
+                let k = self.b.panel(d, p, mid - v(0.0, cy, mid.z), th, 0.018);
                 self.b.label(k, d.label);
+                self.skins.push(k);
                 let q = self.b.parts[k].rot;
                 let (x, y, z) = (q.rot(X), q.rot(Y), q.rot(Z));
-                for (f, e, g) in [(s, 0, -1.0f32), (s + 1, 3, 1.0)] {
-                    let m = if e == 0 { (p[0] + p[1]) * 0.5 } else { (p[3] + p[2]) * 0.5 };
-                    let w = if e == 0 { (p[1] - p[0]).len() } else { (p[2] - p[3]).len() } * 0.5;
-                    self.b.seam(k, self.arcs[f][i / per], m - z * (g * 0.05) - y * (th * 0.5), x, y, z, v((w - 0.12).clamp(0.12, 0.38), 0.15, 0.13), Kind::Weld, Line::None, false);
+                for m in a..=e {
+                    let Some(ring) = self.rings[run[m].1].on[i] else { continue };
+                    let st = self.rings[run[m].1].st;
+                    let (g, f) = (if m == a { 1.0 } else if m == e { -1.0 } else { 0.0 }, (st.p(o[i], 0.0) + st.p(o[j], 0.0)) * 0.5);
+                    let w = (st.p(o[j], 0.0) - st.p(o[i], 0.0)).len() * 0.5;
+                    self.b.seam(k, ring, f + z * (g * 0.06) - y * (th + 0.005), x, y, z, v((w - 0.12).clamp(0.12, 0.38), 0.15, 0.13), Kind::Weld, Line::None, false);
                 }
-                Some(k)
-            }).collect()
-        }).collect()
+                a = e;
+            }
+        }
     }
+    /// A flat wall across the end of a barrel, in strips no higher than a deck, open where a narrower barrel goes on.
+    fn cap(&mut self, wide: usize, narrow: Option<usize>, ring: usize, z: f32, e: f32, k: f32) {
+        let ends = |b: &Barrel, k: f32| b.o.iter().map(|p| b.cy + p.1 * b.hh * k).collect::<Vec<f32>>();
+        let mut ys = ends(&self.bars[wide], k);
+        if let Some(n) = narrow { let b = &self.bars[n]; ys.extend([b.cy - b.hh + 0.3, b.cy + b.hh - 0.3]); ys.extend(ends(b, 1.0)); }
+        ys.sort_by(f32::total_cmp);
+        let mut cut: Vec<f32> = vec![];
+        for y in ys { if cut.last().is_none_or(|l| y - l > 0.31) { cut.push(y); } }
+        let mut i = 1;
+        while i < cut.len() { if cut[i] - cut[i - 1] > 4.2 { cut.insert(i, (cut[i] + cut[i - 1]) * 0.5); } else { i += 1; } }
+        let (paint, name) = (self.b.parts[self.rings[ring].on.iter().flatten().copied().next().unwrap()].tint * 0.8, if narrow.is_some() { "End wall" } else if e < 0.0 { "Bow plate" } else { "Stern plate" });
+        for w in cut.windows(2) {
+            let b = &self.bars[wide];
+            let out = |y: f32| (b.wide(b.cy + (y - b.cy) / k * 0.9995) * k - 0.02).max(0.0);
+            let (o0, o1) = (out(w[0] + 1e-3), out(w[1] - 1e-3));
+            let inn = |y: f32| narrow.map_or(0.0, |n| (self.bars[n].wide(y) - 0.3).max(0.0));
+            let mid = (w[0] + w[1]) * 0.5;
+            let open = narrow.is_some_and(|n| self.bars[n].wide(mid) > 0.4);
+            let (i0, i1) = if open { (inn(w[0] + 1e-3), inn(w[1] - 1e-3)) } else { (0.0, 0.0) };
+            if (o0 - i0).min(o1 - i1) < 0.25 || o0.min(o1) < 0.3 { continue; }
+            let mut pair = vec![];
+            for x in [-1.0f32, 1.0] {
+                let zf = z + e * 0.30;
+                let p = [v(x * i0, w[0], zf), v(x * o0, w[0], zf), v(x * o1, w[1], zf), v(x * i1, w[1], zf)];
+                let q = self.b.panel(skin(name, paint).unwrap(), p, Z * e, 0.14, 0.012);
+                self.skins.push(q);
+                let m = v(x * ((o0 + o1) * 0.5 - 0.3), mid, zf);
+                let a = self.arc(ring, m);
+                self.b.join(q, a, m + v(x * 0.8, 0.0, e * 0.3));
+                pair.push(q);
+            }
+            if !open { self.b.join_as(pair[1], pair[0], v(0.0, mid, z + e * 0.7), Kind::Weld, Line::None); }
+        }
+    }
+    /// The plate of the hull nearest to a point outside it.
+    pub fn plate(&self, p: V3) -> usize { self.skins.iter().copied().min_by(|&a, &b| self.b.parts[a].sdf(p).0.total_cmp(&self.b.parts[b].sdf(p).0)).unwrap() }
 
     // ---- decks ----
-    /// Beams, floors, walls and doorways for the whole plan. `first` is the frame at the start of the plan.
-    pub fn decks(&mut self, first: usize, paint: &dyn Fn(&Kit, Cell) -> (V3, V3)) {
+    /// Beams, floors, walls and doorways for the whole plan. 
+    pub fn decks(&mut self, paint: &dyn Fn(&Kit, Cell) -> (V3, V3)) {
         let steel = c(0x565c62);
         for d in 0..self.floors.len() {
             let top = self.floors[d];
             let has = |k: &Kit, l: i32, s: i32| s >= 0 && s < k.segs as i32 && k.floored(d as i32, l, s);
             for f in 0..=self.segs {
                 self.enter(f.min(self.segs - 1));
-                let z = self.z(f);
+                let (z, big) = (self.z(f), self.bar_at(f));
+                let clear = |t: &Kit, y: f32| (t.bars[big].wide(y) - 0.56).max(0.0);
                 for side in [-1i32, 1] {
                     let (i, o) = (2 + side, 2 + side * 2);
                     // a wall across a hall needs a beam at its head as well as one at its foot
                     let cross = |d: i32, l: i32| self.at(d, l, f as i32) != self.at(d, l, f as i32 - 1);
                     let any = |l: i32| has(self, l, f as i32) || has(self, l, f as i32 - 1) || cross(d as i32, l) || cross(d as i32 + 1, l);
                     let inner = any(2) || any(i);
-                    let w = self.clear(top - TILE).min(self.clear(top - TILE - BEAM));
+                    let w = clear(self, top - TILE).min(clear(self, top - TILE - BEAM));
+                    if w < 1.4 { continue; }
                     let sx = side as f32;
                     let y = top - TILE - BEAM * 0.5;
-                    let arc = |k: &Kit, y: f32| { let mut best = (1e9, 0); for (a, &p) in k.arcs[first + f].iter().enumerate() { let e = k.b.parts[p].sdf(v(sx * w, y, z)).0; if e < best.0 { best = (e, a); } } k.arcs[first + f][best.1] };
+                    let arc = |k: &Kit, y: f32| k.arc(f, v(sx * w, y, z));
                     let mut out = None;
                     if (inner || any(o)) && w > 6.4 {
                         let k = self.b.bx("Deck beam", Style::Beam, Bay::Press, Mat::Steel, steel, v(sx * (6.0 + w) * 0.5, y, z), v((w - 6.0) * 0.5 - 0.005, BEAM * 0.5, 0.1));
@@ -145,7 +272,7 @@ impl Kit {
                         out = Some(k);
                     }
                     if inner {
-                        let x1 = if out.is_some() { 6.0 } else { w.min(6.0) };
+                        let x1 = if out.is_some() { 6.0 } else { w };
                         let k = self.b.bx("Deck beam", Style::Beam, Bay::Press, Mat::Steel, steel, v(sx * x1 * 0.5, y, z), v(x1 * 0.5 - 0.005, BEAM * 0.5, 0.1));
                         match out { Some(o) => { self.b.join(k, o, v(sx * 6.0, y - 0.6, z)); } None => { let a = arc(self, y); self.b.join(k, a, v(sx * (w - 0.5), y - 0.5, z)); } }
                         self.beams.insert((d, f, side), k);
@@ -156,7 +283,7 @@ impl Kit {
             for s in 0..self.segs { for l in 0..5 {
                 if !self.floored(d as i32, l as i32, s as i32) { continue; }
                 self.enter(s);
-                let (x0, x1) = self.span(d, l);
+                let (x0, x1) = self.span(d, l, s);
                 if x1 - x0 < 0.6 { continue; }
                 let cell = Cell { deck: d, lane: l, seg: s };
                 let bare = self.of(cell) == b' ';
@@ -204,11 +331,18 @@ impl Kit {
         for (n, s) in self.spaces.iter().enumerate() { for c in &s.cells { id.insert((c.deck, c.lane, c.seg), n); } }
         // every place where two rooms share a wall
         let mut edges: Vec<(Cell, Cell, bool)> = vec![];
-        // the lowest space under the roof is one open crawl, so it has no walls
+        // the loft under the roof is one open crawl, so it has no walls
         for d in 1..self.floors.len() { for s in 0..self.segs { for l in 0..5usize {
             let a = Cell { deck: d, lane: l, seg: s };
             for (e, long) in [(Cell { lane: l + 1, ..a }, true), (Cell { seg: s + 1, ..a }, false)] {
                 if (e.lane > 4 || e.seg >= self.segs) || self.of(a) == self.of(e) { continue; }
+                // no wall where the hull is already the wall, or where a flat end wall closes the step
+                let tall = |c: Cell| self.of(c).is_ascii_uppercase();
+                // a hall runs out to the hull, and a shaft beside a hall is part of it
+                if long && (tall(a) && matches!(self.of(e), b' ' | b'^') || tall(e) && matches!(self.of(a), b' ' | b'^') || matches!((self.of(a), self.of(e)), (b' ', b'^') | (b'^', b' '))) { continue; }
+                let (y, blank) = (self.floors[d], self.of(a) == b' ' || self.of(e) == b' ');
+                if long && LINES[l].abs() > self.clear(y, s).min(self.clear(y + 2.0, s)) - 0.05 { continue; }
+                if !long && blank && !std::ptr::eq(self.bar(s), self.bar(s + 1)) { let (p, q) = (self.span(d, l, s), self.span(d, l, s + 1)); if p.0.max(q.0) + 0.7 > p.1.min(q.1) { continue; } }
                 edges.push((a, e, long));
             }
         } } }
@@ -252,11 +386,12 @@ impl Kit {
             let (mid, rot, lo, hi) = if long {
                 (v(LINES[a.lane], y0, self.z(a.seg) + SEG * 0.5), Q::axes(Z, Y, -X), [-SEG * 0.5 + 0.115; 2], [SEG * 0.5 - 0.115; 2])
             } else {
-                let (x0, x1) = self.span(a.deck, a.lane);
+                let (p, q) = (self.span(a.deck, a.lane, a.seg), self.span(a.deck, a.lane, a.seg + 1));
+                let (x0, x1) = (p.0.max(q.0), p.1.min(q.1));
                 if x1 - x0 < 0.7 { continue; }
                 let c = (x0 + x1) * 0.5;
                 // the outermost walls lean with the hull
-                let w = |y: f32| self.clear(y) - 0.03;
+                let w = |y: f32| self.clear(y, a.seg).min(self.clear(y, a.seg + 1)) - 0.03;
                 let (l, h) = (if a.lane == 0 { [-w(y0 + 0.02), -w(y1)] } else { [x0 + 0.055; 2] }, if a.lane == 4 { [w(y0 + 0.02), w(y1)] } else { [x1 - 0.055; 2] });
                 (v(c, y0, self.z(a.seg + 1)), QI, l.map(|x| x - c), h.map(|x| x - c))
             };
@@ -305,8 +440,13 @@ impl Kit {
             let (mut far, mut thin) = (0, 0);
             for n in 1..3 { if d[n] > d[far] { far = n; } if d[n] < d[thin] { thin = n; } }
             if d[far] < 0.4 || far == thin { continue; }
+            // boxes that overlap may still not touch, as with a bent frame: take the point on the line that is on both
+            let mid = (a + b) * 0.5;
+            let near = |t: f32| { let mut m = mid; m[far] = mix(a[far], b[far], t); for _ in 0..24 { let (d, n) = self.b.parts[i].sdf(m); m -= n * (d * 0.9); let (d, n) = p.sdf(m); m -= n * (d * 0.9); } (self.b.parts[i].sdf(m).0.abs().max(p.sdf(m).0.abs()), m) };
+            let Some((off, m)) = [0.5, 0.3, 0.7, 0.12, 0.88, 0.0, 1.0].into_iter().map(near).min_by(|x, y| (x.0 > 0.03).cmp(&(y.0 > 0.03)).then(((x.1 - mid).len()).total_cmp(&(y.1 - mid).len()))) else { continue };
+            if off > 0.05 { continue; }
             // steel to stand on counts for more than another wall
-            found.push((d[far] * if p.style == Style::Deck { 1.0 } else { 0.5 }, k, (a + b) * 0.5, far, thin));
+            found.push((d[far] * if p.style == Style::Deck { 1.0 } else { 0.5 }, k, m, far, thin));
         }
         found.sort_by(|a, b| b.0.total_cmp(&a.0));
         let mut done: Vec<V3> = vec![];
@@ -325,6 +465,8 @@ impl Kit {
         let rot = self.b.parts[w.wall].rot;
         let (x, z) = (rot.rot(X), rot.rot(Z) * side);
         let at = w.at + z * 0.115;
+        // it hangs from the side of the doorway that has wall enough
+        let slide = if self.b.parts[w.wall].sdf(w.at + x * (slide * 1.5) + v(0.0, 0.9, 0.0)).0 > 0.05 { -slide } else { slide };
         let k = self.b.part(name, Style::Door, Bay::Workshop, Mat::Paint, tint, vec![Prim::new(Form::Box, v(0.63, 1.11, 0.055))], at, rot);
         self.b.role(k, Role::Door);
         self.b.parts[k].slide = x * (slide * 1.2);
