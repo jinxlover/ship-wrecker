@@ -191,12 +191,12 @@ impl Game {
     pub(crate) fn rouse(&mut self) {
         let mut l = std::mem::take(&mut self.grid.loose);
         l.retain(|&b| self.bodies[b].alive);
-        let up = l.iter().copied().filter(|&b| !self.big || (self.bodies[b].pos - self.eye).len() < FAR + self.bodies[b].radius || self.held(b)).collect();
+        let up = l.iter().copied().filter(|&b| !self.big || (self.bodies[b].pos - self.eye).len() < FAR + self.bodies[b].radius || self.kept_awake(b)).collect();
         self.grid.awake = up;
         self.grid.loose = l;
     }
     /// True if a tether or the hand has hold of a body.
-    fn held(&self, b: usize) -> bool {
+    fn kept_awake(&self, b: usize) -> bool {
         let on = |e: &End| matches!(e, End::Part(i, _) if self.parts[*i].body == b);
         self.tethers.iter().any(|t| on(&t.a) || on(&t.b)) || self.grab.is_some_and(|g| self.parts[g.0].body == b)
     }

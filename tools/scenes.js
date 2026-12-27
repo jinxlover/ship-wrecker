@@ -11,5 +11,8 @@ T.state = () => { const x = SW.X; x.tick(.017, 0); return JSON.parse(new TextDec
 /** Move to a spot `r` metres from a point from which `ok(state)` holds. */
 T.find = (P, r, ok, up = 0) => { for (let i = 0; i < 260; i++) { const y = 1 - 2 * (i + .5) / 260, a = i * 2.39996, s = Math.sqrt(1 - y * y), d = [Math.cos(a) * s * r, (y + up) * r, Math.sin(a) * s * r]; T.look(P, d); if (ok(T.state())) return d } console.error('no clear view'); return null };
 T.shoot = (n = 1) => { for (let i = 0; i < n; i++) { T.key(7); T.play(1); T.key(7, 0); if (i < n - 1) T.play(24) } };
-/** Cut everything loose, tether the parts called `n` to bay `k` and run until `ok(state)` holds or `secs` pass. */
-T.feed = (n, k, ok = () => false, secs = 12) => { SW.ship.joints.forEach((j, i) => SW.X.debug_cut(i)); const B = SW.ship.bays[k], C = B.slice(0, 3); const P = T.part(n); if (!T.find(P, 5, s => s.aim && s.aim.name === n && s.aim.loose)) return false; T.key(10); T.look(C, [B[3] * 30, 9, B[5] * 30 + 3]); T.run(1, .017); T.key(10); for (let i = 0; i < secs * 30; i++) { T.play(1); if (ok(SW.S)) return true } return false };
+/** Cut every joint, then send each part called `n` at bay `k` from `far` metres out, `at` across the mouth. Runs until `after` ticks past the first crossing (or before it, when negative). The view stays where it was put. */
+T.feed = (names, k, far = 9, after = 6) => {
+  SW.ship.joints.forEach((j, i) => SW.X.debug_cut(i)); T.play(1); const B = SW.ship.bays[k], d = B.slice(3, 6), up = Math.abs(d[1]) > .9 ? [1, 0, 0] : [0, 1, 0], sd = [up[1] * d[2] - up[2] * d[1], up[2] * d[0] - up[0] * d[2], up[0] * d[1] - up[1] * d[0]];
+  names.forEach((n, i) => { const at = SW.ship.parts.findIndex(p => p.name === n), a = i * 2.4, r = i ? 4.5 : 1, f = far + i * 4, P = [0, 1, 2].map(j => B[j] + d[j] * f + (up[j] * Math.sin(a) + sd[j] * Math.cos(a)) * r); SW.X.debug_throw(at, ...P, ...d.map(x => -x * 5), k) });
+  let since = -1; for (let i = 0; i < 240; i++) { T.play(1, 1 / 60); if (since < 0 && SW.S.intake.length) since = i; if (since >= 0 && i - since >= after) return i } return -1 };

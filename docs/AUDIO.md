@@ -6,7 +6,7 @@ Nobody has listened to any of it: everything below is a measurement, not a judge
 ## What exists
 - `tools/audio/dsp.py` synthesis kit: plate and shell modes, stick and slip, shaped noise, spectral tones, measuring.
 - `tools/audio/sfx.py` one-shots, `loops.py` loops, `music.py` score, `rooms.py` impulse responses, `build.py` renders and encodes.
-- `web/audio/` 351 Ogg Opus files (9.8 MB) and `manifest.json`: file, category, loop points, and the gain that brings each to its planned loudness.
+- `web/audio/` 361 Ogg Opus files (10.1 MB) and `manifest.json`: file, category, loop points, and the gain that brings each to its planned loudness.
 - `web/src/audio.js` the engine, class `Sound`. No dependencies.
 
 Struck metal is the bending modes of a real plate size and thickness, hit at a different point for each take; damping follows the material. Creaks and groans are stick-slip through those same modes. Loops and music are computed on a ring, so the end already leads into the start.
@@ -29,6 +29,7 @@ Breath and heartbeat are single takes that the engine places one after another, 
 `frame()` also takes an optional `engine` (0..1) for an engine room. Without it, pressurised rooms over 250 cubic metres get some engine rumble.
 `frame()` reads `gas` and `simmer` (a place and a strength) for the cold ship: gas leaving a vent, and liquid climbing in a shut pipe. `pipe_burst` is a pipe bursting, `flash` one being cut wet; `pipe_tick` is the pipe knocking as its pressure climbs.
 `frame()` reads `reload` (0..1, 1 = ready) and `heat` (0..1) for the cutter.
+Patient Harrow adds `mag_grip`, `mag_seat`, `mag_slam`, `mag_slide`, `mag_free` and `mag_tick` (the field meter in the suit), and the loop `magnet`. `frame()` takes `field` (0..1) for the meter and `mags` for the open magnets.
 `event()` also knows `latch` and `coolant`, which the game does not send yet. A `vent` within 6 m of the ember plays as coolant, and `alarm` picks its voice from where it is and whether anything burns.
 
 ## Rebuild and check
@@ -54,12 +55,12 @@ fx             16    153.8             -1.2   0.00083
 hazard         60    127.2             -1.2   0.00141
 impact         72     58.2             -1.2   0.00167
 ir              3      5.4             -2.4   0.00098
-machine        32     68.6             -1.2   0.00131
+machine        35     70.7             -1.2   0.00131
 menu            1     60.2             -2.1   0.00004
 ship           11     30.0             -1.2   0.00025
 sting           4     32.0             -1.8   0.00014
-suit           28     15.0             -1.3   0.00051
-tool           40     39.8             -1.2   0.00184
+suit           32     15.2             -1.3   0.00051
+tool           48     42.8             -1.2   0.00184
 ui             31     22.8             -1.5   0.00186
 work            2     90.5             -1.5   0.00037
 
@@ -71,6 +72,7 @@ ember                12.00   0.14   0.38   0.60      0.42
 engine               16.00   0.44   0.11   0.42      0.28
 fire                 10.00   0.00   0.01   0.17      0.41
 leak                  7.00   0.14   0.17   0.24      0.50
+magnet                9.00   0.02   0.20   0.19      0.35
 mus_calm_bow         45.00   0.00   0.00   0.04      0.63
 mus_calm_drone       60.00   0.05   0.22   0.42      0.27
 mus_calm_pulse       15.00   0.02   0.00   0.35      0.64
@@ -102,8 +104,8 @@ Mixed scene, 60 s through the real engine: -18.4 LUFS (target -18 +/- 2), true p
   ok    200 events in 1007 ms with every loop on: at most 40 sounding (limit 40), frame() 0.025 ms
   ok    cutter held down: 21 of 21 shots heard, no take twice running, at most 3 overlapping
   ok    reload tick: 0 while held, 1 on release
-  ok    a blade through 7 seams and a plate is 5 voices, clamps starting at [0.012, 0.038, 0.071] s
-  ok    21 music changes, furthest from a bar line 0 ms
+  ok    a blade through 7 seams and a plate is 5 voices, clamps starting at [0.012, 0.038, 0.086] s
+  ok    18 music changes, furthest from a bar line 0 ms
   ok    scene layer changes on bar lines
   ok    pause closes effects and ambience and reopens them {'paused': [0, 0.009, 0.458], 'after': 1}
   ok    missing and broken fields are tolerated []

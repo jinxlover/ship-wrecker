@@ -34,7 +34,7 @@ impl Look<'_> {
         let o = &j.on[s];
         let p = &g.parts[o.0];
         let f = self.feeding(p.body);
-        let seen = (p.alive || f.is_some()) && j.half.x > 0.0;
+        let seen = (p.alive || f.is_some()) && j.half.x > 0.0 && j.kind != Kind::Grip;
         // the seams of a stay that is about to tear beat faster and faster
         let beat = g.strain.iter().find(|t| t.0 == j.a || t.0 == j.b).map(|t| 0.35 + 0.35 * (g.time * (6.0 + 12.0 * (1.0 - t.1 / crate::pairs::HOLD))).sin());
         let (pp, pq) = g.pose(o.0);
@@ -63,6 +63,7 @@ impl Look<'_> {
             Role::TankValve | Role::ColdValve | Role::ColdVent => p.on as i32 as f32,
             Role::ColdLine => (p.kpa / crate::cold::BURST).min(1.0),
             Role::Purge => (g.purge > 0.0) as i32 as f32,
+            Role::Magnet => g.pulls(i) as i32 as f32,
             _ => 0.0,
         };
         let e = match p.prims[0].form { Form::Plate(e) if p.prims.len() == 1 => e, _ => [-p.half.x, p.half.x, -p.half.x, p.half.x] };

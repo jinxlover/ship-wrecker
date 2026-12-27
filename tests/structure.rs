@@ -7,7 +7,7 @@ use ship_wrecker::{math::*, ships::*, sim::*};
     let mut bad = vec![];
     for s in 0..SHIPS.len() {
         let ship = build(s);
-        for j in &ship.joints {
+        for j in ship.joints.iter().filter(|j| j.alive) {
             for i in [j.a, j.b] {
                 let d = ship.parts[i].sdf(j.pos).0;
                 if d > 0.27 { bad.push(format!("{}: {} / {}: {} is {d:.2} m away", SHIPS[s].name, ship.parts[j.a].name, ship.parts[j.b].name, ship.parts[i].name)); }
@@ -54,19 +54,35 @@ fn every_seam_at(s: usize, lv: u8) {
         let mut g = fresh(s, lv);
         make_safe(&mut g);
         let (n, mut secs) = (g.joints.len(), 0.0);
+        let mut tries = vec![0; n];
         loop {
             g.core = 0.0;
+            g.rad.dose = 0.0;
+            // sources that are parts cannot be switched off first, and this test is about seams
+            if g.hot().next().is_some() { g.slips.retain(|x| !x.name.starts_with("Took a dose")); }
             let left: Vec<usize> = (0..n).filter(|&k| g.joints[k].alive).collect();
             if left.is_empty() { break; }
-            let Some((k, e)) = left.iter().find_map(|&k| vantage(&g, g.jpos(k), Hit::Joint(k), 77 + k as u32).map(|e| (k, e))) else {
+            // any whole stretch of the seam will do: a player aims at the part they can see
+            let look = |g: &Game| { let spots = |k: usize| { let mut s = vec![g.jpos(k)]; for (a, b) in g.joints[k].runs() { for t in [0.5, 0.05, 0.95] { s.push(g.seam_at(k, mix(a, b, t))); } } s };
+                left.iter().find_map(|&k| spots(k).into_iter().find_map(|t| vantage(g, t, Hit::Joint(k), 77 + (k + tries[k] * 1000) as u32).map(|e| (k, e, (t != g.jpos(k)).then_some(t))))) };
+            // plates that are already free still float where they were: when they hide what is left, the player pulls them away
+            let found = look(&g).or_else(|| {
+                for i in 0..g.parts.len() { if g.parts[i].alive && g.loose(i) && !g.joints.iter().any(|j| j.alive && (g.parts[j.a].body == g.parts[i].body || g.parts[j.b].body == g.parts[i].body)) { let b = g.parts[i].body; g.bodies[b].pos = v(40.0 + b as f32 * 3.0, 60.0, 0.0); } }
+                look(&g)
+            });
+            let Some((k, e, spot)) = found else {
                 panic!("{}: buried seams: {:?}", SHIPS[s].name, left.iter().map(|&k| (g.parts[g.joints[k].a].name, g.parts[g.joints[k].b].name)).collect::<Vec<_>>())
             };
             g.eye = e;
             g.vel = ZERO;
             g.input.laser = true;
-            for _ in 0..600 { if !g.joints[k].alive { break; } let t = g.jpos(k); aim_at(&mut g, t); g.step(); secs += DT; }
+            for n in 0..600 { if !g.joints[k].alive { break; } let t = spot.filter(|_| n < 40).unwrap_or(g.jpos(k)); aim_at(&mut g, t); g.step(); secs += DT; }
             g.input.laser = false;
             calm(&mut g);
+            // lead lies over a source on purpose: once it is free the player lifts it off
+            for i in 0..g.parts.len() { if g.parts[i].alive && g.parts[i].style == Style::Lead && g.loose(i) && !(0..n).any(|k| g.joints[k].alive && (g.joints[k].a == i || g.joints[k].b == i)) { let b = g.parts[i].body; g.bodies[b].pos = v(0.0, 30.0 + i as f32, 0.0); } }
+            tries[k] += 1;
+            assert!(tries[k] < 12, "{}: a seam in plain view will not part: {} to {}, {:?}, aim {:?} focus {:?} from {e:?} at {:?} half {:?}", SHIPS[s].name, g.parts[g.joints[k].a].name, g.parts[g.joints[k].b].name, g.joints[k].kind, g.aim.hit, g.focus, g.jpos(k), g.joints[k].half);
         }
         // this player stands anywhere with a view, so a loaded beam may catch them; on a safe ship nothing else may
         let sprung: u32 = g.slips.iter().filter(|x| x.name == "Stood in front of a loaded part").map(|x| x.count).sum();
@@ -105,6 +121,8 @@ fn every_seam_at(s: usize, lv: u8) {
         g.input.laser = false;
         calm(&mut g);
     }
-    let sprung: u32 = g.slips.iter().filter(|x| x.name == "Stood in front of a loaded beam").map(|x| x.count).sum();
-    assert!(g.slips.iter().all(|x| x.name == "Stood in front of a loaded beam") && 100.0 - g.suit <= sprung as f32 * 10.0 * g.armour() + 0.1, "{} hurt a careful player: {} {:?}", SHIPS[s].name, g.suit, g.slips.iter().map(|x| x.name).collect::<Vec<_>>());
+    let sprung: u32 = g.slips.iter().filter(|x| x.name == "Stood in front of a loaded part").map(|x| x.count).sum();
+    assert!(g.slips.iter().all(|x| x.name == "Stood in front of a loaded part") && 100.0 - g.suit <= sprung as f32 * 10.0 * g.armour() + 0.1, "{} hurt a careful player: {} {:?}", SHIPS[s].name, g.suit, g.slips.iter().map(|x| x.name).collect::<Vec<_>>());
 }
+#[test] fn seams_of_the_lean_almanac() { every_seam_can_be_cut(ALMANAC) }
+#[test] fn seams_of_the_patient_harrow() { every_seam_can_be_cut(HARROW) }

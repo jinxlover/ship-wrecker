@@ -166,7 +166,7 @@ Twenty-one points. Changed:
 
 Not taken: moving the drill tank out of the claw. That is where the two hazards meet, and feeding the drill from beside it is short and plausible.
 
-### Review 3: first playable
+### Review 3: first build ready to cut
 Eleven points, from a reviewer who ran its own shifts. Changed:
 - Four keel cuts set the whole ship loose as one lump, worth a score of 638 in 19 s. The yard clamp now holds the middle bulkhead as well as the keel, so the ship no longer comes away in one piece.
 - Fuel could be cut off from the purge port for good, while the game kept saying to open a valve. It now says the fuel is cut off and has to burn. A port that has come away offers no purge.

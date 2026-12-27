@@ -103,7 +103,8 @@ def field(r):
     turn = .55 + .45 * np.sin(2 * np.pi * t * (10 / 12) - 1.2)
     rush = bp(noise(n, r), 140, 1100, 1, True) * turn * wander(n, r, 2, .4, 1)
     grit = resonate(crackle(n, r, 22, .05, 1, .0009, True), [410, 830, 1490], [1, .6, .4], [.03, .02, .02], True, True)
-    return sat(unit(unit(y) * (.7 + .3 * turn) + .55 * unit(rush) + .12 * unit(grit)), 1.5)
+    mid = sum(a * np.sin(2 * np.pi * f * t + r.uniform(0, 6)) for f, a in [(108, 1), (110.25, .8), (163, .6), (218, .4), (221.5, .3)])   # what a small speaker can play of it
+    return sat(unit(.6 * unit(y) * (.7 + .3 * turn) + .5 * unit(mid) * turn + .6 * unit(rush) + .15 * unit(grit)), 1.5)
 def shop_idle(r):
     n = N(8)
     k = 44
@@ -149,6 +150,15 @@ def coil(r):
     y = hum(n, r, 100, [(1, .7), (2, 1), (3, .5), (4, .6), (5, .3), (6, .4), (8, .25), (10, .2), (14, .12), (18, .08)], 4, 2.5)
     cor = bp(buzz(n, r, 100, .6, True), 2000, 9000, 1, True)
     return unit(y + .16 * unit(cor) * wander(n, r, 5, .4, 1))
+def magnet(r):
+    """A strong magnet makes no sound; the loose plates and bolts around it do, creeping and ticking towards it."""
+    n = N(9)
+    y = tilt(n, r, 5)
+    y = unit(lp(y, 180, 1, True)) * wander(n, r, 4, .5, 1)
+    f, a = plate(r, .4, .3, .006, 40)
+    k = 26
+    y = y + .5 * unit(ring_hits(n, r, r.uniform(0, 9, k), f, a, damp(f, .12, 2200), .0008, r.uniform(.15, 1, k)))
+    return sat(unit(y), 1.3)
 def engine(r):
     """Ship's engine room still idling: big slow machine, pipes knocking."""
     n = N(16)
@@ -187,4 +197,4 @@ def simmer(r):
 LOOPS = {f.__name__: (f, l, b) for f, l, b in [
     (thruster, -26, 'fx'), (reel, -28, 'fx'),
     (strain, -23, 'fx'), (suit, -39, 'ambience'), (room, -31, 'ambience'), (yard, -33, 'ambience'), (press_idle, -25, 'fx'), (press_run, -17, 'fx'), (shop_idle, -27, 'fx'),
-    (shop_run, -20, 'fx'), (vault_idle, -29, 'fx'), (vault_run, -22, 'fx'), (ember, -21, 'fx'), (coil, -24, 'fx'), (engine, -24, 'fx'), (fire, -20, 'fx'), (leak, -22, 'fx'), (boiloff, -23, 'fx'), (simmer, -24, 'fx'), (field, -20, 'fx')]}
+    (shop_run, -20, 'fx'), (vault_idle, -29, 'fx'), (vault_run, -22, 'fx'), (ember, -21, 'fx'), (coil, -24, 'fx'), (engine, -24, 'fx'), (fire, -20, 'fx'), (leak, -22, 'fx'), (boiloff, -23, 'fx'), (simmer, -24, 'fx'), (field, -20, 'fx'), (magnet, -29, 'fx')]}

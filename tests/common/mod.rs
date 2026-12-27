@@ -90,6 +90,7 @@ pub fn make_safe(g: &mut Game) {
         use_part(g, i);
         open_bay(g);
     }
+    close_magnets(g);
     for i in roles(g, Role::FuelValve) { if g.parts[i].on { use_part(g, i); } }
     let purge = |g: &mut Game| for i in roles(g, Role::Purge) { use_part(g, i); assert!(wait(g, 5.0, |g| g.purge <= 0.0), "purge never ended"); };
     purge(g);
@@ -102,4 +103,26 @@ pub fn make_safe(g: &mut Game) {
     for i in roles(g, Role::Coolant) { use_part(g, i); assert!(wait(g, 14.0, |g| g.coolant <= 0.0)); }
     assert!(!fuel_left(g), "fuel left in a line");
     assert!(!roles(g, Role::Coil).iter().any(|&i| g.powered(i)), "a coil still has power");
+}
+/// Clear every magnet's poles and set a keeper on them, gently. Takes the short way: pieces are placed, not flown.
+pub fn close_magnets(g: &mut Game) {
+    for m in g.magnets() {
+        // the engine magnet's own shield comes off first and is put out of the way
+        if g.shielded(m) {
+            let s = g.parts.iter().position(|p| p.alive && p.role == Role::Shield).unwrap();
+            while let Some(k) = (0..g.joints.len()).find(|&k| g.joints[k].alive && (g.joints[k].a == s || g.joints[k].b == s)) { g.cut_joint(k); }
+            let b = g.parts[s].body;
+            g.bodies[b].pos = v(6.0, 25.0, -30.0);
+        }
+        for k in 0..g.joints.len() { if g.joints[k].alive && [g.joints[k].a, g.joints[k].b].iter().any(|&i| g.parts[i].role == Role::Keeper) && (g.jpos(k) - g.ppos(m)).len() < 4.0 { g.cut_joint(k); } }
+        if g.blocked(m) { for b in g.mag.holds.iter().filter(|h| h.magnet == m).map(|h| h.body).collect::<Vec<_>>() { if g.blocked(m) { g.mag.holds.retain(|h| h.body != b); g.bodies[b].pos = v(0.0, 25.0, -30.0); } } }
+        let free = |g: &Game, i: usize| g.parts[i].role == Role::Keeper && g.held(g.parts[i].body).is_none();
+        let i = (0..g.parts.len()).filter(|&i| free(g, i)).min_by(|&a, &b| (g.ppos(a) - g.ppos(m)).len().total_cmp(&(g.ppos(b) - g.ppos(m)).len())).expect("no keeper left");
+        while let Some(k) = (0..g.joints.len()).find(|&k| g.joints[k].alive && (g.joints[k].a == i || g.joints[k].b == i)) { g.cut_joint(k); }
+        let (at, n) = g.poles(m);
+        let b = g.parts[i].body;
+        (g.bodies[b].pos, g.bodies[b].vel) = (at + n * 0.5, ZERO);
+        g.step();
+        assert!(g.closed(m), "{} would not close", g.magnet_name(m));
+    }
 }

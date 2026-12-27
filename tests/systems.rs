@@ -158,7 +158,7 @@ fn run(g: &mut Game, secs: f32) { for _ in 0..(secs * 60.0) as usize { g.eye = v
     assert!(pairs > 0, "no order freed two at once");
 }
 #[test] fn a_loaded_beam_springs_out_and_hits_only_who_stands_in_front() {
-    for (s, name) in [(0, "Crane leg"), (1, "Wing spar"), (2, "Truss brace"), (3, "Ring section"), (4, "Side stringer"), (LINNET, "Stay"), (LINNET, "Pump cover"), (BURDOCK, "Grab leg")] {
+    for (s, name) in [(0, "Crane leg"), (1, "Wing spar"), (2, "Truss brace"), (3, "Ring section"), (4, "Side stringer"), (LINNET, "Stay"), (LINNET, "Pump cover"), (BURDOCK, "Grab leg"), (ALMANAC, "Drill pipe")] {
         for front in [true, false] {
             let mut g = fresh(s, 0);
             let i = g.parts.iter().position(|p| p.name == name).unwrap();
@@ -283,6 +283,8 @@ fn latches(g: &Game) -> Vec<usize> { (0..g.joints.len()).filter(|&k| g.joints[k]
         for (over, opens) in [(-0.02, false), (0.02, true)] {
             let mut g = fresh(s, 0);
             g.save.ext.open = 1 << s; g.clock = 9e4;
+            // a hot source left aboard would cost safety of its own
+            for p in &mut g.parts { if ship_wrecker::hot::heat(p) > 0.0 { p.alive = false; } }
             // full salvage and no speed: safety alone makes up the rest
             let need = OPENS[k] as f32 / 1000.0 + over;
             g.paid = g.total * need / 0.75;
