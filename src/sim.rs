@@ -13,7 +13,7 @@ pub const COSTS: [[u32; 4]; 6] = [
     [180, 500, 1250, 2700], // suit
 ];
 /// The score that opens the next ship, by place in `ORDER`. Everything delivered with no speed or safety is 500, so later ships ask for clean, quick work.
-pub const OPENS: [u32; SHIPS.len() - 1] = [500, 500, 550, 550, 600, 650];
+pub const OPENS: [u32; SHIPS.len() - 1] = [500, 500, 550, 550, 600, 600, 650];
 /// The score on this ship that opens the next one, or nothing for the last ship.
 pub fn opens(ship: usize) -> Option<u32> { OPENS.get(place(ship)).copied() }
 /// What a perfect shift is worth: salvage, speed, safety.
@@ -82,6 +82,8 @@ pub struct Game {
     pub parts: Vec<Part>, pub joints: Vec<Joint>, pub bodies: Vec<Body>, pub bays: [BayBox; 3], pub yard: Vec<(V3, V3)>,
     pub rooms: Vec<Room>, pub lamps: Vec<Lamp>, pub leaks: Vec<Leak>, pub venting: Vec<bool>,
     pub fires: Vec<Fire>, pub live: Vec<bool>, pub fed: Vec<bool>, pub arcs: Vec<Arc>, pub shocked: f32, pub purge: f32,
+    /// Cold pipes whose pressure is climbing, whether this ship carries cold liquid at all, and when it last said so.
+    pub climbing: Vec<usize>, pub gas: Vec<(V3, V3, f32)>, pub icy: bool, pub cold_tick: u32, pub cold_said: f32, pub cold_warned: f32, pub cold_told: Vec<(String, bool)>, pub cold_hurt: (f32, f32), pub draining: Option<usize>,
     pub blown: bool, pub drip: Vec<usize>, pub dry: Vec<usize>, pub core: f32, pub core_loose: bool, pub quench: f32, pub coolant: f32, pub soak: f32,
     pub eye: V3, pub vel: V3, pub view: Q, pub roll: f32, pub thrust: f32, pub pushing: V3, pub input: Input,
     pub suit: f32, pub hurt: f32, pub shake: f32, pub why: &'static str,
@@ -99,7 +101,9 @@ impl Game {
             save: Save { money: 0, up: [0; 6], best: [0; SHIPS.len()], ext: Ext::default() }, phase: Phase::Menu, which: 0, time: 0.0, acc: 0.0,
             parts: vec![], joints: vec![], bodies: vec![], bays: [bay(), bay(), bay()], yard: vec![],
             rooms: vec![], lamps: vec![], leaks: vec![], venting: vec![], fires: vec![], live: vec![], fed: vec![], arcs: vec![], shocked: 0.0, purge: 0.0,
-            blown: false, drip: vec![], dry: vec![], core: 0.0, core_loose: false, quench: 0.0, coolant: 0.0, soak: 0.0,
+            blown: false, drip: vec![], dry: vec![],
+            climbing: vec![], gas: vec![], icy: false, cold_tick: 0, cold_said: 0.0, cold_warned: 0.0, cold_told: vec![], cold_hurt: (0.0, 0.0), draining: None,
+            core: 0.0, core_loose: false, quench: 0.0, coolant: 0.0, soak: 0.0,
             eye: ZERO, vel: ZERO, view: QI, roll: 0.0, thrust: 0.0, pushing: ZERO, input: Input::default(), suit: 100.0, hurt: 0.0, shake: 0.0, why: "",
             aim: NOAIM, cuts: vec![], shot: Shot::default(), reload: 0.0, turned: false, marked: vec![], scan: false, tool: 0.0,
             grab: None, tethers: vec![], pending: None, intake: vec![],
@@ -144,6 +148,8 @@ impl Game {
             None => self.slips.push(Slip { name, cost, count: 1, last: now }),
         }
     }
+    /// The same, but two in one second count as two.
+    pub fn slip_each(&mut self, name: &'static str, cost: u32) { if let Some(s) = self.slips.iter_mut().find(|s| s.name == name) { s.last = -9.0; } self.slip(name, cost); }
     pub fn fwd(&self) -> V3 { self.view.rot(v(0.0, 0.0, -1.0)) }
     pub fn right(&self) -> V3 { self.view.rot(v(1.0, 0.0, 0.0)) }
     pub fn up(&self) -> V3 { self.view.rot(v(0.0, 1.0, 0.0)) }
@@ -171,6 +177,8 @@ impl Game {
         self.bodies = vec![Body { pos: ZERO, rot: QI, vel: ZERO, w: ZERO, mass: 1e9, inertia: 1e9, radius, fixed: true, alive: true }];
         let has = |r| s.parts.iter().any(|p| p.role == r);
         self.has = [s.rooms.iter().any(|r| r.p > 0.0), has(Role::Tank), has(Role::Source), has(Role::Ember)];
+        self.icy = has(Role::ColdLine);
+        self.climbing.clear(); self.gas.clear(); self.cold_tick = 0; self.cold_said = 0.0; self.cold_warned = 0.0; self.cold_told.clear(); self.cold_hurt = (0.0, 0.0); self.draining = None;
         self.eye = s.start;
         self.parts = s.parts;
         self.joints = s.joints;
@@ -255,9 +263,11 @@ impl Game {
         if !why.is_empty() { self.fee = ((self.paid * 0.15) as u32).min(self.save.money); self.save.money -= self.fee; }
         let pc = self.pct();
         if why.is_empty() && pc >= 75 && self.lost < 0.5 { self.credit(""); }
-        if pc > self.save.best[self.which] { self.save.best[self.which] = pc; }
+        let best = &mut self.save.best[self.which];
+        *best = pc.max(*best);
         let sc = self.score().iter().sum::<u32>() as u16;
-        if sc > self.save.ext.score[self.which] { self.save.ext.score[self.which] = sc; }
+        let score = &mut self.save.ext.score[self.which];
+        *score = sc.max(*score);
         self.open_ships();
         self.save.ext.shifts += 1;
         self.save.ext.earned = self.save.ext.earned.saturating_add(self.paid.round() as u32);
@@ -1021,11 +1031,12 @@ impl Game {
                 self.bodies[b].vel = self.bays[k].dir * 6.0;
                 continue;
             }
-            let (mut good, mut bad, mut name, mut got) = (0.0, 0.0, "", vec![]);
+            let (mut good, mut bad, mut wet, mut name, mut got) = (0.0, 0.0, 0.0, "", vec![]);
             for i in 0..self.parts.len() {
                 let p = &self.parts[i];
                 if !p.alive || p.body != b { continue; }
-                if p.bay as usize == k { good += p.value; got.push(p.name); if name.is_empty() { name = p.name; } } else { bad += p.value; }
+                if p.role == Role::ColdTank && p.content < 0.75 && p.bay as usize == k { good += p.value; name = p.name; let t = format!("This tank is only {:.0}% full. It does not count for the work order.", p.content * 100.0); self.drop_part(i); self.say(t, 1); continue; }
+                if self.wet(i) { wet += p.value; } else if p.bay as usize == k { good += p.value; got.push(p.name); if name.is_empty() { name = p.name; } } else { bad += p.value; }
                 self.drop_part(i);
             }
             for n in got { self.credit(n); }
@@ -1044,6 +1055,7 @@ impl Game {
                 self.beep("pay");
                 if (3..6).contains(&self.tut) { self.tut = 6; }
             }
+            if wet > 0.0 { self.lost += wet; self.slip_each("Sent a pipe with liquid in it", 15); self.say(format!("The {bn} pays nothing for a pipe with liquid in it: {} marks lost", wet.round().max(1.0)), 2); self.beep("deny"); }
             if bad > 0.0 { self.slip("Sent parts to the wrong bay", 10); self.say(format!("Wrong bay: {} marks lost in the {bn}", bad.round().max(1.0)), 2); self.beep("deny"); }
         }
     }

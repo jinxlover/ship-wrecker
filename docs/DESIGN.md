@@ -26,6 +26,7 @@ Goal: the same game, rebuilt to look, sound and work like a real breaking yard. 
 | Winter Assembly | Ember: feed, coolant, latches, extraction |
 | Quick Linnet | No new system: fuel and loaded steel, locked together until the lines are purged |
 | Slow Burdock | Nothing new: sprung legs with a fuel tank inside them |
+| Borrowed Shade | Cold liquid shut in pipes: valves, vents, sunlight |
 
 - Air leaves through real holes: a cut seam leaks slowly, a missing panel empties a room at once. Doors equalise. The prompt on a door or valve gives the pressure on the other side.
 - Fuel burns along the line at 1.6 m/s towards the tank. A closed valve ahead of the fire stops it. So does a cut that parts the line there, but cutting a full line lights it too, so the game only advises the valve. If the fire is under two seconds from a tank there is no time for that, and the game says to get clear instead. Full lines stay dangerous until purged. A line cut off from both the tanks and the purge port empties itself in about 10 seconds, with a hiss and gas at the line, and the game says when it is done.
@@ -47,6 +48,7 @@ People live around many stars. Nothing carries a message faster than a ship, and
 | Winter Assembly | Carried passengers between stars for forty years | One reactor core, the ember, cooled by the spires | Shut the feed, run the coolant, move the core cold | Nuclear decommissioning |
 | Quick Linnet | Races round marker buoys | One engine behind a ball of fuel, steered by small jets on long arms | A valve you cannot see may still be open. Look at everything the blade crosses, not only what you aim at | Isolation work, race engineering |
 | Slow Burdock | Grips an asteroid and drills out a core | Engine, drill and leg rams on one fuel line | Fuel trapped between shut valves. Sprung legs around a tank | Mineral drilling |
+| Borrowed Shade | Carries liquid nitrogen to stations that need it for air | Four electric engines that blow out the gas that boils off | Give the liquid a way out before the sun reaches it | Cryogenic pipework, gas carriers |
 
 ### Real practice behind each hazard
 - **Stored charge.** Lockout rules treat residual energy as live until it is released and checked. Opening the breaker stops the supply; the coils take 14 seconds to drain, and the display counts it down.
@@ -54,6 +56,7 @@ People live around many stars. Nothing carries a message faster than a ship, and
 - **Fuel.** Real hot-work rules isolate, drain, purge with nitrogen, then cut. The fuel here is ready mixed with oxygen, which is why it can burn in a vacuum.
 - **Pressure.** Vent through a valve. Cutting a full room throws the plate, the air and you.
 - **Decay heat.** A real reactor still makes about 6% of its power at the moment it shuts down, so it needs cooling after it is off. The ember behaves the same way, faster.
+- **Shut-in cold liquid.** A cold liquid between two shut valves has nowhere to go when it warms, so it bursts the pipe. Real lines get a relief for every section that can be shut in. The details and sources are in [ships/borrowed-shade.md](ships/borrowed-shade.md).
 
 Every part has one line saying what it does or is made of, in `web/src/parts.js`. It shows only in the V view, so the normal display stays clear.
 
@@ -71,12 +74,13 @@ Salvage 500, speed 250, safety 250. The clock only counts toward the score. It n
 | Winter Assembly | 19:34 | 39:10 | 700 |
 | Quick Linnet | 1:30 | 3:00 | |
 | Slow Burdock | 3:08 | 6:15 | |
+| Borrowed Shade | 9:44 | 19:30 | |
 
 - **Par** is double the fastest of eight scripted shifts, rounded to 5 seconds. The scripted player carries one more upgrade level on each later ship, up to four. All the pars are in one line, `PAR` in `src/ships/mod.rs`, ready for the owner's own times. The first five were timed with an earlier, slower scripted player and are kept so that earned scores stay fair.
 - **Speed** is full at half of par, two thirds at par and gone at twice par.
 - **Unlocking** is by score (`OPENS` in `src/sim.rs`). A whole ship with no speed and no safety is 500, so each later ship asks for cleaner, quicker work. The ships are the tutorial: each one proves the skill the next one needs. Ships already open in an old save stay open.
 - **Suit** damage lasts for the whole shift. At zero the shift is lost: it scores nothing and costs 15% of what was earned. There is no air meter.
-- **Mishaps** cost safety and are named on the pay slip, so a bad shift says what to do better. Costs: burst a room, cut live power, a charged coil or a full fuel line 20; blow up a tank 30; let the ember burn out 40; cut a latch with the feed open 15; wrong bay, burning fuel, an arc or standing in front of a loaded beam 10; hit something at speed 5.
+- **Mishaps** cost safety and are named on the pay slip, so a bad shift says what to do better. Costs: burst a room, cut live power, a charged coil or a full fuel line 20; blow up a tank 30; burst a cold pipe 20; cut a cold pipe wet or send one to a bay wet 15; let the ember burn out 40; cut a latch with the feed open 15; wrong bay, burning fuel, an arc or standing in front of a loaded beam 10; hit something at speed 5.
 - Both bonuses are multiplied by the salvage share, so leaving early earns nothing.
 - The old air tank upgrade is now a **service kit**: rooms vent, lines purge and coils drain faster. Levels already bought carry over.
 
@@ -100,8 +104,8 @@ Set for 60 fps at 1080p on an RTX 3060 at High, and integrated graphics at Low. 
 | | Measured | Budget | Checked by |
 |---|---|---|---|
 | Draw calls | 39 at most | 150 | `browser-test.mjs ship0` to `ship5` |
-| Triangles a frame, High, heaviest ship | 2.5 M | 3 M | the same |
+| Triangles a frame, High at 1080p, heaviest ship | 2.8 M | 3 M | the same |
 | Triangles a frame on that ship: Low, Medium, High, Ultra | 1.1, 1.4, 2.1, 2.1 M on average | 1.2, 1.8, 2.5, 3 M | `browser-test.mjs presets` |
 | Texture memory: Low, Medium, High, Ultra | 56, 146, 188, 248 MB at 720p. High at 1080p: 269 MB | none set | the same |
-| Rules step, largest ship | 0.3 ms | 4 ms | `browser-test.mjs ship4` |
+| Rules step, largest ship | 0.3 to 0.8 ms on a whole ship. About 5 ms with every seam of Winter Assembly or Borrowed Shade cut at once, which no shift reaches | 4 ms | `browser-test.mjs ship4`, `ship5` |
 | Download | 23 MB, 17 MB zipped | 40 MB | `build.mjs` |

@@ -44,6 +44,7 @@ You need a mouse, a keyboard and a current version of Chrome, Edge or Firefox.
 | Winter Assembly | Star liner | All of these, and a reactor core that stays hot |
 | Quick Linnet | Racing skiff | A fuel valve hidden under sprung covers |
 | Slow Burdock | Asteroid prospector | Sprung legs with a fuel tank inside them |
+| Borrowed Shade | Nitrogen carrier | Cold liquid in shut pipes, which bursts them when the sun gets in |
 
 ## Scoring
 

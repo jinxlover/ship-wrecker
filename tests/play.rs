@@ -187,9 +187,19 @@ impl Bot {
             for i in self.all(Role::FuelValve) { if self.g.parts[i].name == "Tank valve" { self.switch(i); } }
             self.open_bay();
         }
+        if self.g.which == SHADE {
+            // the way in is the bow door: work the switches inside first
+            self.go(v(0.0, -2.0, -13.5));
+            for (r, n, want) in [(Role::Breaker, 0.0, false), (Role::ColdVent, 2.0, true)] { for i in self.all(r) { if self.g.parts[i].param[0] != n { continue; } for _ in 0..4 { if self.switch(i) { break; } } if self.g.parts[i].on != want { self.why.push(format!("could not work {}", self.g.parts[i].name)); } } }
+            self.go(v(0.0, -2.0, -13.5));
+            self.go(v(-9.0, 0.0, 0.0));
+        }
         for (r, wait) in [(Role::FuelValve, 0.2), (Role::Purge, 4.0), (Role::Breaker, DRAIN + 1.0), (Role::Feed, 0.2), (Role::AirValve, 0.2), (Role::Coolant, 13.0)] {
             // a valve between two lines stays open, so the purge gets through
             for i in self.all(r).into_iter().filter(|&i| r != Role::FuelValve || on_a_tank(&self.g, i)).collect::<Vec<_>>() { if r == Role::FuelValve && !self.g.parts[i].on { continue; } let mut ok = false; for _ in 0..4 { if self.switch(i) { ok = true; break; } self.rest(1.0); } if !ok { self.why.push(format!("could not reach {}", self.g.parts[i].name)); } self.rest(wait); if self.over() { return; } }
+        }
+        for (r, want) in [(Role::TankValve, false), (Role::ColdVent, true), (Role::ColdValve, true)] {
+            for i in self.all(r) { if self.g.parts[i].on == want { continue; } let mut ok = false; for _ in 0..4 { if self.switch(i) { ok = true; break; } } if !ok { self.why.push(format!("could not reach {}", self.g.parts[i].name)); } if self.over() { return; } }
         }
         for _ in 0..40 { if self.g.rooms.iter().all(|r| r.p < 0.03) { break; } self.rest(0.5); }
     }
@@ -197,8 +207,8 @@ impl Bot {
     fn send(&mut self) -> bool {
         if self.g.tethers.len() >= self.g.tether_max() { return false; }
         let used = |g: &Game, b: usize| g.tethers.iter().any(|t| matches!(t.a, End::Part(k, _) if g.parts[k].body == b)) || g.intake.iter().any(|n| n.body == b);
-        let mut list: Vec<(f32, usize)> = (0..self.g.parts.len()).filter(|&i| { let g = &self.g; g.parts[i].alive && g.loose(i) && !used(g, g.parts[i].body) && !g.parts.iter().any(|q| q.alive && q.body == g.parts[i].body && q.bay != g.parts[i].bay) })
-            .map(|i| (if self.g.parts[i].role == Role::Ember { 0.0 } else { (self.g.ppos(i) - self.g.eye).len() }, i)).collect();
+        let mut list: Vec<(f32, usize)> = (0..self.g.parts.len()).filter(|&i| { let g = &self.g; g.parts[i].alive && g.loose(i) && !(0..g.parts.len()).any(|q| g.wet(q) && g.parts[q].body == g.parts[i].body) && !used(g, g.parts[i].body) && !g.parts.iter().any(|q| q.alive && q.body == g.parts[i].body && q.bay != g.parts[i].bay) })
+            .map(|i| (if matches!(self.g.parts[i].role, Role::Ember | Role::ColdTank) { 0.0 } else { (self.g.ppos(i) - self.g.eye).len() }, i)).collect();
         list.sort_by(|a, b| a.0.total_cmp(&b.0));
         for (d, i) in list.into_iter().take(4) {
             let same = |g: &Game, a: &Aim| match a.hit { Hit::Part(k) => g.parts[k].body == g.parts[i].body, _ => false };
@@ -239,7 +249,14 @@ impl Bot {
         let ember = |g: &Game, k: usize| [g.joints[k].a, g.joints[k].b].iter().any(|&i| g.parts[i].role == Role::Ember);
         let holds = |g: &Game, k: usize| { let cradle = |i: usize| g.joints.iter().any(|j| j.alive && (j.a == i && g.parts[j.b].role == Role::Ember || j.b == i && g.parts[j.a].role == Role::Ember)); cradle(g.joints[k].a) || cradle(g.joints[k].b) };
         let pump = |g: &Game, k: usize| [g.joints[k].a, g.joints[k].b].iter().any(|&i| g.parts[i].role == Role::Coolant) && g.parts.iter().any(|p| p.alive && p.role == Role::Ember);
-        let mut list: Vec<(f32, usize)> = (0..self.g.joints.len()).filter(|&k| self.g.joints[k].alive).map(|k| ((self.g.jpos(k) - e).len() + 40.0 * *self.skip.get(&k).unwrap_or(&0) as f32 + if ember(&self.g, k) { 500.0 } else if pump(&self.g, k) || holds(&self.g, k) { 900.0 } else { 0.0 }, k)).collect();
+        // sunlight dries the cold pipes: open the low strip first, leave wet pipes alone, and wait when the vents fall behind
+        let wet = |n: &[&str]| (0..self.g.parts.len()).any(|i| self.g.wet(i) && n.contains(&self.g.parts[i].name));
+        // gas has to push past any full pipe between it and a vent, so the low strip comes off from the bow back
+        // the deck lines first, then the tanks while the shade still covers them, then the rest, which lights the pipes that are left
+        let drying = wet(&["Front line", "Middle line", "Aft line", "Tank spur"]);
+        if self.g.cold_alarm() > 700.0 { self.rest(3.0); return true; }
+        let shade = |g: &Game, k: usize| { let j = &g.joints[k]; let n = [g.parts[j.a].name, g.parts[j.b].name]; if !drying { if n.iter().any(|n| ["Nitrogen tank", "Tank valve", "Tank spur"].contains(n)) { -60.0 } else if n.iter().any(|n| n.starts_with("Shade") || n.ends_with("shade panel")) && !self.all(Role::ColdTank).is_empty() { 60.0 } else { 0.0 } } else if n.contains(&"Low shade panel") { 8.0 * g.jpos(k).z - 120.0 } else if n.iter().any(|n| n.starts_with("Shade") || n.ends_with("shade panel")) { 300.0 } else { 0.0 } };
+        let mut list: Vec<(f32, usize)> = (0..self.g.joints.len()).filter(|&k| { let j = &self.g.joints[k]; j.alive && !(j.line == Line::Cold && (self.g.wet(j.a) || self.g.wet(j.b))) }).map(|k| (shade(&self.g, k) + (self.g.jpos(k) - e).len() + 40.0 * *self.skip.get(&k).unwrap_or(&0) as f32 + if ember(&self.g, k) { 500.0 } else if pump(&self.g, k) || holds(&self.g, k) { 900.0 } else { 0.0 }, k)).collect();
         list.sort_by(|a, b| a.0.total_cmp(&b.0));
         for (_, k) in list.into_iter().take(6) {
             // cool it again right before letting it go
@@ -251,7 +268,13 @@ impl Bot {
             if !here && !self.go(to) { *self.skip.entry(k).or_default() += 1; continue; }
             self.look_at(to, |g| g.jpos(k));
             if self.g.which == LINNET && self.g.springing() == 2 { *self.skip.entry(k).or_default() += 1; if self.cut_clean(k, |_| true) { return true; } continue; }
-            for _ in 0..90 { if !self.g.joints[k].alive || self.over() { break; } let t = self.g.jpos(k); self.hold(to); self.turn(t); self.g.key(7, true); self.step(); self.g.key(7, false); }
+            for _ in 0..90 { if !self.g.joints[k].alive || self.over() { break; } let t = self.g.jpos(k); self.hold(to); self.turn(t);
+                // never let the blade cross a wet pipe: turn it, and if that does not help, wait for the pipe to dry
+                let bad = |g: &Game| g.marked.iter().any(|&m| { let j = &g.joints[m]; j.alive && j.line == Line::Cold && (g.wet(j.a) || g.wet(j.b)) });
+                // the marks are read again every few steps, so let them settle on this aim first
+                if self.g.icy { for _ in 0..4 { self.hold(to); self.turn(t); self.step(); } if !self.g.joints[k].alive { break; } }
+                if bad(&self.g) { self.tap(14); for _ in 0..5 { self.step(); } if bad(&self.g) { break; } }
+                self.g.key(7, true); self.step(); self.g.key(7, false); }
             if !self.g.joints[k].alive { return true; }
             *self.skip.entry(k).or_default() += 1;
         }
@@ -260,7 +283,10 @@ impl Bot {
     fn play(&mut self) {
         self.make_safe();
         let mut idle = 0;
+        let mut slack = self.secs;
         while !self.over() && self.secs < 3600.0 && idle < 60 {
+            // a tank that is loose but still here after a minute has a snagged tether: let go and send it again
+            if !self.all(Role::ColdTank).iter().any(|&i| self.g.loose(i)) { slack = self.secs; } else if self.secs > slack + 60.0 { self.tap(11); slack = self.secs; }
            
             if self.send() || self.cut() { idle = 0; continue; }
             idle += 1;
@@ -310,3 +336,4 @@ fn finish(s: usize) {
 #[test] fn plays_the_quick_linnet() { finish(LINNET) }
 #[test] fn plays_the_slow_burdock() { finish(BURDOCK) }
 #[test] fn plays_the_slow_burdock_with_the_first_kit() { let mut b = Bot::at(BURDOCK, 0); b.play(); println!("first kit: {}% in {:.0} s, suit {:.0}, {:?}", b.g.pct(), b.g.clock, b.g.suit, b.g.score()); assert!(b.g.pct() >= 95 && b.g.score().iter().sum::<u32>() > 700, "{}% {:?} {}", b.g.pct(), b.g.score(), b.g.why); }
+#[test] fn plays_the_borrowed_shade() { finish(SHADE) }

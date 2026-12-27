@@ -31,6 +31,8 @@ export const EVENTS = {
   boom: (e, S) => e.d > 45 ? ['boom_far', { gain: Math.min(1.3, .6 + e.m * .5), size: 12, duck: .5 }]
     : [['boom_near', { gain: Math.min(1.25, .6 + e.m * .5), size: 9, duck: .85, touch: e.d < 12 ? .8 : 0 }], ['boom_far', { gain: .5, size: 12, touch: .5 }]],
   burst: () => ['burst', { size: 6, duck: .7, touch: .5 }],
+  flash: (e) => [e.m > .95 ? 'pipe_burst' : 'flash', { gain: .55 + .65 * Math.min(1, e.m), size: 4, touch: .5, duck: .3 + .4 * Math.min(1, e.m) }],
+  creak: (e) => ['pipe_tick', { gain: .5 + .6 * Math.min(1, e.m), size: 1.5, touch: .35, rate: .92 + .25 * Math.min(1, e.m) }],
   leak: (e) => ['leak_burst', { gain: Math.min(1.2, .45 + e.m * .7), size: 1.5, touch: .3 }],
   vent: (e, S) => [S.near(e.pos, S.s.emberPos, 6) ? 'coolant' : 'vent', { size: 1.8, touch: .3 }],
   coolant: () => ['coolant', { size: 1.8, touch: .3 }],
@@ -374,6 +376,8 @@ export class Sound {
     this.nearest(s.coils, 2).forEach(q => this.hold('coil' + q.i, 'coil', .6 + (s.charging ? .5 : 0) + (s.arcing ? .3 : 0), { pos: q.p, size: 2.5, touch: .15, rate: s.charging ? 1.12 : 1, tau: .3 }));
     this.nearest(s.fires, 3).forEach((q, i) => this.hold('fire' + i, 'fire', 1, { pos: q.p, size: 2, touch: .12, tau: .15, rate: 1 - .06 * i }));
     this.nearest(s.leaks, 3).forEach((q, i) => this.hold('leak' + i, 'leak', clamp(num(q.p[3], .5) * 1.2, .1, 1), { pos: q.p, size: 1, touch: .15, tau: .1, rate: .85 + .3 * clamp(num(q.p[3], .5)) }));
+    this.nearest(s.gas, 2).forEach((q, i) => this.hold('gas' + i, 'boiloff', clamp(num(q.p[3], .5) * 1.1, .15, 1), { pos: q.p, size: 2.5, touch: .2, tau: .25, rate: .9 + .2 * clamp(num(q.p[3], .5)) }));
+    if (vec(s.simmer)) { const k = clamp(num(s.simmer[3])); this.hold('simmer', 'simmer', .25 + .85 * k, { pos: s.simmer, size: 1.5, touch: .4, tau: .2, rate: .85 + .5 * k }); }
     this.tidyLoops(t);
   }
   listen() {

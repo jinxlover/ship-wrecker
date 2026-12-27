@@ -431,6 +431,36 @@ def coolant(r, v):
     for q in r.uniform(.4, 2.8, 9): x += pulse(n, .0002, q, r.uniform(.2, 1))
     return sat(unit(y + .22 * unit(resonate(x, f, 1, .08))), 1.3)
 
+def flash(r, v):
+    """Cold liquid let out of a pipe: crack of the pipe letting go, a hard wide roar of boiling, spatter, then thinning hiss."""
+    n = N(2.6)
+    e = env(n, (0, 0), (.004, 1), (.35, .7), (1.2, .22), (2.6, 0))
+    x = bp(noise(n, r), 180, 11000, 1) * e * (.6 + .7 * wander(n, r, 30))
+    y = unit(x) + .6 * unit(lp(noise(n, r), 210) * decay(n, .7))
+    y += .7 * clunk(r, n, .002, .18, .0006, 210, .25)
+    for q in np.sort(r.exponential(.45, 60)):   # drops that hit something and skate on their own gas
+        if q > 2.3: continue
+        m = N(r.uniform(.02, .07)); add(y, bp(noise(m, r), 1800, 9000, 1) * np.hanning(m), q, r.uniform(.05, .5))
+    return sat(unit(y), 1.6)
+def pipe_burst(r, v):
+    """A shut pipe lets go: one hard crack, a deep push of gas, the torn steel ringing, and the roar of all of it boiling at once."""
+    n = N(3.4)
+    y = 1.1 * unit(bp(noise(n, r), 900, 12000) * decay(n, .035, .0005)) + 1.0 * unit(lp(noise(n, r), 120) * env(n, (0, 0), (.012, 1), (.18, .5), (.7, 0), (3.4, 0)))
+    e = env(n, (0, 0), (.02, .8), (.12, 1), (.8, .55), (2.0, .15), (3.4, 0))
+    y += .75 * unit(bp(noise(n, r), 150, 7000, 1) * e * (.55 + .8 * wander(n, r, 22)))
+    f0 = r.uniform(150, 210)
+    y += .45 * unit(resonate(pulse(n, .0008) + pulse(n, .0006, r.uniform(.04, .09), .6), f0 * np.array([1, 2.31, 3.9, 5.2, 7.7]), [1, .8, .6, .5, .3], [.5, .35, .25, .16, .1]))
+    for q in r.uniform(.25, 1.6, 5): m = N(.5); add(y, clunk(r, m, .0008, .16, .0004, r.uniform(500, 1400), .2) * .22, q, r.uniform(.3, 1))
+    return sat(unit(y), 1.9)
+def pipe_tick(r, v):
+    """A thin steel pipe under rising pressure: one or two dry ticks, then the pipe's own thin ring, bending up a little."""
+    n = N(1.1)
+    x = pulse(n, .0003, .004) + sum(pulse(n, .0003, q, r.uniform(.3, .8)) for q in r.uniform(.05, .32, 1 + v % 3))
+    f0 = r.uniform(310, 460)
+    f = f0 * np.array([1, 2.76, 5.40, 8.93, 13.3])   # bending modes of a free tube
+    y = resonate(x, f, [1, .8, .6, .4, .25], [.42, .3, .2, .12, .08])
+    return sat(unit(unit(y) + .3 * unit(hp(x, 2500, 1))), 1.4)
+
 # ---------------------------------------------------------------- bays
 def intake_press(r, v):
     """Rollers take the piece, the ram comes down, plate folds and gives."""
@@ -578,7 +608,7 @@ def _b(fn, k, lufs, cat, name=None): BANK[name or fn.__name__.rstrip('_')] = (fn
 for a in [(bump_soft, 4, -23, 'suit'), (bump_hard, 4, -18, 'suit'), (hurt, 4, -16, 'suit'), (shot, 6, -19, 'cutter'), (reload, 4, -34, 'cutter'), (tink, 6, -34, 'tool'), (cut_weld, 6, -16, 'tool'), (cut_plug, 4, -17, 'tool'),
           (slice_l, 4, -17, 'tool'), (slice_h, 4, -14, 'tool'), (creak, 6, -24, 'ship'), (groan, 5, -19, 'ship'), (grab, 4, -21, 'tool'), (grab_off, 4, -25, 'tool'),
           (tether, 4, -20, 'tool'), (tether_off, 4, -24, 'tool'), (shove, 4, -20, 'suit'), (puff_on, 4, -28, 'suit'), (puff_off, 4, -31, 'suit'),
-          (valve, 4, -21, 'machine'), (breaker, 4, -17, 'machine'), (door, 4, -20, 'machine'), (latch, 4, -22, 'machine'), (vent, 4, -20, 'hazard'), (leak_burst, 4, -21, 'hazard'),
+          (valve, 4, -21, 'machine'), (breaker, 4, -17, 'machine'), (door, 4, -20, 'machine'), (latch, 4, -22, 'machine'), (vent, 4, -20, 'hazard'), (leak_burst, 4, -21, 'hazard'), (flash, 4, -14, 'hazard'), (pipe_burst, 4, -11, 'hazard'), (pipe_tick, 6, -22, 'hazard'),
           (burst, 4, -12, 'hazard'), (ignite, 4, -17, 'hazard'), (boom_near, 4, -9, 'hazard'), (boom_far, 4, -14, 'hazard'), (spark, 6, -23, 'hazard'), (zap, 4, -17, 'hazard'),
           (charge, 4, -21, 'hazard'), (arc, 4, -15, 'hazard'), (surge, 4, -15, 'hazard'), (coolant, 4, -20, 'machine'), (intake_press, 4, -15, 'machine'),
           (intake_shop, 4, -18, 'machine'), (intake_vault, 4, -19, 'machine'), (alarm_low, 2, -21, 'alarm'), (alarm_air, 2, -20, 'alarm'), (alarm_heat, 2, -20, 'alarm'),

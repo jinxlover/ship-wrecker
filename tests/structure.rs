@@ -82,3 +82,29 @@ fn every_seam_at(s: usize, lv: u8) {
 #[test] fn seams_of_the_quick_linnet() { every_seam_can_be_cut(LINNET) }
 #[test] fn seams_of_the_slow_burdock() { every_seam_can_be_cut(BURDOCK) }
 #[test] fn seams_of_the_slow_burdock_with_the_first_cutter() { every_seam_at(BURDOCK, 0) }
+/// Borrowed Shade has pipes to dry first. What the sun does to them is tested in `cold.rs`.
+#[test] fn seams_of_the_borrowed_shade() {
+    let s = SHADE;
+    let mut g = Game::new();
+    g.save.ext.open = (1 << SHIPS.len()) - 1; g.save.up = [4; 6];
+    g.start(s);
+    for r in [Role::TankValve, Role::Breaker, Role::AirValve] { for i in roles(&g, r) { if r != Role::TankValve || g.parts[i].on { use_part(&mut g, i); } } }
+    assert!(wait(&mut g, 12.0, |g| g.rooms.iter().all(|r| r.p < 0.02)));
+    for i in roles(&g, Role::ColdLine) { g.parts[i].content = 0.0; }
+    let n = g.joints.len();
+    loop {
+        let left: Vec<usize> = (0..n).filter(|&k| g.joints[k].alive).collect();
+        if left.is_empty() { break; }
+        let Some((k, e)) = left.iter().find_map(|&k| vantage(&g, g.jpos(k), Hit::Joint(k), 77 + k as u32).map(|e| (k, e))) else {
+            panic!("{}: buried seams: {:?}", SHIPS[s].name, left.iter().map(|&k| (g.parts[g.joints[k].a].name, g.parts[g.joints[k].b].name)).collect::<Vec<_>>())
+        };
+        g.eye = e;
+        g.vel = ZERO;
+        g.input.laser = true;
+        for _ in 0..600 { if !g.joints[k].alive { break; } let t = g.jpos(k); aim_at(&mut g, t); g.step(); }
+        g.input.laser = false;
+        calm(&mut g);
+    }
+    let sprung: u32 = g.slips.iter().filter(|x| x.name == "Stood in front of a loaded beam").map(|x| x.count).sum();
+    assert!(g.slips.iter().all(|x| x.name == "Stood in front of a loaded beam") && 100.0 - g.suit <= sprung as f32 * 10.0 * g.armour() + 0.1, "{} hurt a careful player: {} {:?}", SHIPS[s].name, g.suit, g.slips.iter().map(|x| x.name).collect::<Vec<_>>());
+}

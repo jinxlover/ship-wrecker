@@ -25,6 +25,16 @@ Each rule was broken on purpose in a copy. A test failed every time.
 | Save fields in the wrong order | `systems` |
 | Mishaps cost nothing | `score` |
 | Time ignored | `score` |
+| Sun ignores steel in its way, or never dries a pipe | `cold` |
+| A shut valve treated as open, or a vent that carries any length | `cold` |
+| A burst that never comes, harms nobody, costs no safety or dents nothing | `cold` |
+| Steel does not stop a burst, or several bursts hurt without limit | `cold` |
+| A wet cut costs nothing, a wet pipe pays | `cold` |
+| A drained tank fills the order | `cold` |
+| Pressure lamps stay dark | `cold` |
+| Gas slips past full pipes, a warning repeats or names the wrong pipe, a holed room fills | `cold` |
+| Sixth ship open from the start, or shut to an old save that earned it | `cold` |
+| A part without words, or a cold sound without a file | `cold` |
 
 ## Known limits
 - A piece takes four slanted cuts, then only straight ones.

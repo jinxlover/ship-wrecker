@@ -13,7 +13,7 @@ pub struct Fire { pub part: usize, pub a: V3, pub b: V3, pub t: f32, pub dur: f3
 #[derive(Clone, Copy, Debug)]
 pub struct Arc { pub part: usize, pub at: V3 }
 /// What was live just before a seam was cut.
-pub struct Before { powered: bool, coil: f32, fuel: Vec<usize> }
+pub struct Before { powered: bool, coil: f32, fuel: Vec<usize>, cold: Option<(f32, Option<usize>)> }
 
 /// How fast air leaves through a hole of one square metre, in cubic metres a second.
 const FLOW: f32 = 57.0;
@@ -71,6 +71,7 @@ impl Game {
         let coil = [j.a, j.b].iter().map(|&i| self.charge(i)).fold(0.0, f32::max);
         let line = j.line == Line::Power && self.powered(j.a) && self.powered(j.b);
         Before {
+            cold: self.cold_before(k),
             powered: line, coil: if coil > 0.05 { coil } else { 0.0 },
             fuel: if j.line == Line::Fuel { [j.a, j.b].into_iter().filter(|&i| self.volatile(i) || (self.parts[i].role == Role::FuelValve && self.parts[i].on && self.fed[i])).collect() } else { vec![] },
         }
@@ -94,6 +95,7 @@ impl Game {
             } else { self.say("That run was live. The cut end is arcing.", 2); }
             if line == Line::Power { for i in [a, b] { if self.parts[i].alive && self.powered(i) { let l = self.local(i, at); self.arcs.push(Arc { part: i, at: l }); } } }
         }
+        if let Some(c) = was.cold { self.cold_cut(at, c); }
         if !was.fuel.is_empty() {
             self.slip("Cut a full fuel line", 20);
             self.msgs.retain(|m| !m.0.starts_with("That holds fuel"));
@@ -529,6 +531,7 @@ impl Game {
             Role::Feed => if p.on { "Shut the ember feed".into() } else { "Open the ember feed".into() },
             Role::Coolant if self.coolant <= 0.0 && !self.core_loose => "Run the coolant pump".into(),
             Role::Ember if self.core_loose && self.quench <= 0.0 => "Cool the ember".into(),
+            Role::TankValve | Role::ColdValve | Role::ColdVent => return self.cold_use(i).map(|t| (i, t)),
             _ => return None,
         };
         Some((i, t))
@@ -574,6 +577,7 @@ impl Game {
                 self.emit("vent", at, 1.0);
                 self.say(if self.feed_open() { "Coolant is running, but the feed keeps heating the ember. Shut the feed." } else { "Coolant is running. Wait for the ember to go dark, then cut its latches." }, if self.feed_open() { 1 } else { 0 });
             }
+            Role::TankValve | Role::ColdValve | Role::ColdVent => self.cold_press(i),
             Role::Ember => { self.core = (self.core - 0.45).max(0.0); self.quench = 14.0; self.emit("vent", at, 0.7); }
             _ => {}
         }
@@ -596,6 +600,7 @@ impl Game {
         self.fuel();
         self.electric();
         self.ember();
+        self.cold();
     }
     /// The ember procedure, for the display: feed shut, cooled, latches left, out.
     pub fn procedure(&self) -> Option<[u32; 4]> {
