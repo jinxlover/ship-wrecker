@@ -1,6 +1,6 @@
 # Standing Lintel, a station builder
 
-Status: design on paper, two reviews done. Branch `claude/eloquent-faraday-8341mn`, from `claude/beautiful-rubin-hh42kg`.
+Status: playable, scripted player finishes on eight of eight seeds, reviews 3 to 7 to come. Branch `claude/eloquent-faraday-8341mn`, from `claude/beautiful-rubin-hh42kg`.
 Hazards: **strong magnets** (rule by the lead ship, Patient Harrow, branch `claude/wonderful-tesla-4in1ux`) with **live power**. No air, no fuel, no loaded beams, no ember.
 
 ## Job
@@ -46,9 +46,10 @@ Within 8 m of the magnets that is: both arm girders and walkways, the walk plate
 | Fabrication hall, flat roof and floor, cut corners, 2 bays | +-7.2, tapering to +-4.6 | -2.7 to 2.7 | -1 to 7 |
 | Hall front: mouth, and a doorway into each arm | +-2.9; +-4.9 to 6.3 | -1.8 to 1.9; -1 to 1 | -1 |
 | Aft hull: switch room, then machine room | +-3.2 | -2.6 to 2.6 | 7 to 15 |
-| Battery house on the starboard roof, doorway forward | 3.6 to 6.2 | 2.72 to 4.8 | 1.2 to 3 (on the flat roof only) |
-| Mess on the port roof | -6.4 to -2.4 | 2.72 to 5.2 | -0.8 to 3 |
-| Control cab on it, overhanging forward | -6.2 to -2.6 | 5.3 to 7.6 | -2.2 to 2 |
+| Battery house on the starboard roof, doorway forward | 3.4 to 6.0 | 2.72 to 4.8 | 1.16 to 4 |
+| Mess on the port roof | -6.3 to -2.5 | 2.72 to 5.2 | -0.8 to 4 |
+| Control cab on it, overhanging forward | -6.2 to -2.6 | 5.3 to 7.6 | -2.2 to 2.2 |
+| Keeper racks: three port, two starboard | +-3.5 | +-1 | 8.2 to 14.1 |
 | Wing engines | centre +-6.2 | 0 | 10 to 19 |
 | Centre engine | 0 | 0 | 15.2 to 22 |
 | Keel in three lengths, split at the bulkheads | +-0.3 | -2.13 | -0.9 to 14.9 |
@@ -60,17 +61,19 @@ What touches a magnet stays on it, on any face. Only steel across the **poles** 
 
 | Magnet | Poles | Holds | The problem |
 |---|---|---|---|
-| **Stock** (starboard roof) | up | A steel **shutter plate** across the doorway of the battery house | Behind the plate is the breaker for the long arm's weld coils. Close the magnet, slide the plate aside, or cut into the house and take what the field does with the steel inside |
-| **Long arm** (z -10) | up, under the walk plate | One side of the **station node** | The keeper comes along the tunnel of the arm: from the hall past a live coil, or the long way round through the nose |
+| **Stock** (starboard roof) | forward | A steel **shutter plate** across the doorway of the battery house | Behind the plate is the breaker for the long arm's weld coils. Close the magnet, slide the plate aside, or cut into the house and take what the field does with the steel inside |
+| **Long arm** (z -10) | up, under the walk plate | Nothing yet. The **station node** is 7 cm away and goes to it when its clamps are cut | The keeper comes along the tunnel of the arm: from the hall past a live coil, or the long way round through the nose |
 | **Short arm** (z -10) | up, under the walk plate | A **jig beam** lying across its poles, splice plates | The beam blocks the keeper. Tether it, slide it off. No open nose here |
 | **Portal** (y 8) | down | The **crossbeam**, 8 m, on its after side | Out of the arcs. Hangs over the hall mouth, so whatever is cut from the hall front goes up to it. A node sent off before this one is closed is pulled at on the way |
 
-**The station node** is a finished six-way hub, 7.4 m across its stubs, never fitted. Two **jig clamps** on the short arm hold one side, the long arm's magnet the other. It is the most valuable part of the ship.
+**The station node** is a finished six-way hub, 7.4 m across its stubs, never fitted. Two **jig clamps** on the short arm hold it. Cut them and the long arm's magnet takes it, gently, because it has no room to pick up speed. It is the most valuable part of the ship.
 
-**Spare**: five keepers for four magnets. Three on the port flank of the aft hull, two on the starboard flank further aft. All out of every reach.
+**Spare**: five keepers for four magnets. Three on the port flank of the aft hull, two on the starboard flank. All out of every reach.
 
-## If the lead's rule changes
-Needed from it: grip on any face, blocked poles, a keeper that seats in about 1.2 m of headroom, and steel held only by a magnet at the start of a shift. If the last is missing, the shutter, jig beam, crossbeam and splice plates get a tack weld to what they lie on.
+Changed while building, because the scripted player got stuck on it: the stock magnet's poles face forward, not up, or the shutter behind them stops a level keeper. The walk plates lie on the arm roofs, not in them, or the field holds them in their slot for good. The starboard keepers sit ahead of the engine, not in the pocket behind it.
+
+## The lead's rule
+Used as it is, from `src/magnets.rs`: grip on any face, blocked poles, a keeper that seats in a tunnel, and `Kind::Grip` for steel held only by a field at the start of a shift. One line added there: the names of the four magnets.
 
 ## Live power
 Two circuits that do not meet.
@@ -107,7 +110,7 @@ No fixed order. Three that work:
 - **Greedy.** Strip painted skins first, since no magnet touches them. This uncovers steel beside open magnets, so the easy part is soon gone.
 
 ## Part budget
-Cap 220 (Winter Assembly has about 215).
+Planned: 220. Built: 240. Winter Assembly has about 215. The extra ones are the keepers, their racks and proper floors in the cab and mess.
 | Arms and what stands on them | Hall | Aft hull | Battery house, stock | Mess and cab | Portal | Engines, jets, tanks | Racks, keepers, node, cables, small parts |
 |---|---|---|---|---|---|---|---|
 | 50 | 34 | 30 | 9 | 26 | 12 | 17 | 40 |
@@ -137,10 +140,22 @@ Searched 2026-12-27.
 - This is what the searches showed, not proof that nobody uses them.
 
 ## Shared lines touched
-None yet.
+| File | What |
+|---|---|
+| `src/ships/mod.rs` | `mod lintel`, one entry in `PAR`, `SHIPS`, `JOBS`, one arm in `build` |
+| `src/sim.rs` | One number in `OPENS`. Arrays sized by `SHIPS.len()` instead of a fixed count |
+| `src/lib.rs` | `apply_ext` and `save_ext` loop over the ships. The first 15 numbers of `lw-ext` and all 12 of `lw-save` stay as they were; each later ship adds work orders, best score, best salvage |
+| `src/magnets.rs` | Four names in `magnet_name` |
+| `web/src/models.js` | Import of `lintel.js`, three hooks, an export, `FE` stamps from the sixth ship on |
+| `web/src/parts.js` | Part texts, one stencil list |
+| `web/src/main.js` | One accent colour |
+| Tests, examples, tools | Loops over `SHIPS.len()`, one line per ship, the way of a keeper round this ship in `tests/play.rs`. New file `tests/lintel.rs` |
 
 ## Lead branch
-Read at `dac7982` (paper, after its first review). Not merged yet.
+Merged at `db78800` (first playable build) and `687eebc` (pull line fix). Goes after Patient Harrow in the list.
+
+## Par
+Scripted player, best tools, seeds 1, 2, 3, 5, 8, 13, 21, 99. Fastest 1148 s, so par is 2295 s.
 
 ## Reviews
 

@@ -86,8 +86,9 @@ pub fn build(mut b: Builder) -> Ship {
     let aft = b.loft(&az, &ao, &[a0, a1, a2], &[], |s, i| match (s, i) {
         (_, 3) => skin("Belly plate", coat(s + 6)),
         (_, 2) | (_, 4) => skin("Bilge plate", coat(s + i)),
-        (0, 1) | (0, 5) => tag("Side plate", brick, "S&C 114"),
+        (0, 1) | (0, 5) => skin("Side plate", brick),
         (_, 1) | (_, 5) => skin("Side plate", teal),
+        (0, 0) | (0, 6) => tag("Shoulder plate", cream, "S&C 114"),
         (_, 7) => skin("Roof plate", coat(s + 3)),
         _ => skin("Shoulder plate", coat(s * 4 + i)),
     });
@@ -142,6 +143,8 @@ pub fn build(mut b: Builder) -> Ship {
                 _ => skin("Shoulder plate", coat(k + 1)),
             }
         });
+        // the walk plate lies on the roof, not in it: let into it, the field would hold it down for good
+        for r in &skins { if let Some(i) = r[5] { if b.parts[i].name == "Walk plate" { b.parts[i].pos.y += 0.14; } } }
         let (z0, z1) = (zs[0] + 0.1, zs[n - 1] + 0.1);
         let gd = b.bx("Arm girder", Style::Beam, Bay::Press, Mat::Steel, steel, v(0.0, -1.23, (z0 + z1) * 0.5), v(0.3, 0.15, (z1 - z0) * 0.5));
         for (i, &f) in fr.iter().enumerate() { let s = if i == 0 { 0.7 } else { -0.7 }; b.join(gd, f, v(0.85, -1.1, zs[i] + s)); }
@@ -311,7 +314,7 @@ pub fn build(mut b: Builder) -> Ship {
     }
     let bed = b.bx("Magnet bed", Style::Pylon, Bay::Press, Mat::Steel, steel, v(4.7, 2.84, 0.38), v(0.8, 0.13, 0.5));
     for x in [-1.0f32, 1.0] { b.join(bed, hall[0][0].unwrap(), v(4.7 + x, 2.9, 0.0)); }
-    let stock = magnet(&mut b, v(4.7, 3.32, 0.4), Q::axes(X, -Z, Y), "STOCK", bed, [v(4.7, 3.0, -0.4), v(5.7, 2.9, 0.3)]);
+    let stock = magnet(&mut b, v(4.7, 3.48, 0.55), Q::axes(-X, Y, -Z), "STOCK", bed, [v(4.2, 3.0, 0.0), v(5.2, 3.0, 0.0)]);
     let hang = b.bx("Magnet hanger", Style::Pylon, Bay::Press, Mat::Steel, steel, v(0.0, 9.02, -4.0), v(0.22, 0.22, 0.3));
     b.join(hang, rail, v(0.0, 9.2, -4.6));
     let top = magnet(&mut b, v(0.0, 8.45, -4.0), Q::axes(X, Z, -Y), "PORTAL", hang, [v(0.5, 8.85, -4.0), v(-0.5, 8.85, -4.0)]);
@@ -326,7 +329,7 @@ pub fn build(mut b: Builder) -> Ship {
     for z in [-10.4f32, -9.6] { let k = b.bx("Splice plate", Style::Wing, Bay::Press, Mat::Steel, steel, v(-5.47, -0.33, z), v(0.04, 0.34, 0.33)); b.join_as(k, held[3], v(-5.5, 0.1, z), Kind::Grip, Line::None); }
 
     // ---- keepers on the flanks of the aft hull, out of every reach ----
-    for (x, z, ys) in [(-1.0f32, 9.1f32, &[1.0f32, -1.0][..]), (-1.0, 13.0, &[1.05]), (1.0, 13.0, &[1.05, -1.05])] {
+    for (x, z, ys) in [(-1.0f32, 9.3f32, &[1.0f32, -1.0][..]), (-1.0, 13.0, &[1.05]), (1.0, 9.3, &[1.0, -1.0])] {
         let side = aft[if z > 11.0 { 1 } else { 0 }][if x > 0.0 { 1 } else { 5 }].unwrap();
         for &y in ys {
             let r = b.bx("Keeper rack", Style::Frame, Bay::Press, Mat::Paint, ochre, v(x * 3.28, y, z), v(0.07, 0.3, 1.0));

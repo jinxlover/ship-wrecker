@@ -241,6 +241,11 @@ impl Bot {
         let mut way = vec![v(side * 9.0, 4.0, c.z), v(side * 9.0, 7.0, -2.0), at + v((x - at.x) * 0.5, 6.0, 5.0)];
         if self.g.which == LINTEL { way = lintel_way(side, c, at, n); }
         if !self.haul(i, &way, |e| e + v(0.0, -0.1, -1.0) * 5.0, 4.5) { self.g.key(8, false); return false; }
+        // swing the bar round gently, or it arrives faster than the magnet can stand
+        if self.g.which == LINTEL {
+            let (e, f) = (self.g.eye, self.g.fwd());
+            for t in 0..110 { if self.over() { return false; } let d = (at + n * 0.3 - self.g.eye).norm(); let k = t as f32 / 100.0; let p = self.g.eye + (f * (1.0 - k).max(0.0) + d * k.min(1.0)).norm() * 5.0; self.hold(e); self.turn(p); self.step(); }
+        }
         let end = self.secs + 20.0;
         while !self.g.closed(m) && self.secs < end && !self.over() && self.g.grab.is_some() {
             let to = at + n * 0.3;
@@ -292,7 +297,7 @@ impl Bot {
                 if self.g.closed(m) || self.over() { break; }
                 self.tie_catch(m);
                 if self.g.blocked(m) { self.unblock(m); }
-                if !self.carry(m) { self.why.push(format!("{:.0}s carry to {l} failed: blocked {}, eye {:?} grab {}", self.secs, self.g.blocked(m), self.g.eye, self.g.grab.is_some())); }
+                if !self.carry(m) { self.why.push(format!("{:.0}s carry to {l} failed: blocked {}, on it {:?}, eye {:?} grab {}", self.secs, self.g.blocked(m), self.g.mag.holds.iter().filter(|h| h.magnet == m).map(|h| self.g.parts.iter().find(|p| p.body == h.body).map_or("", |p| p.name)).collect::<Vec<_>>(), self.g.eye, self.g.grab.is_some())); }
             }
             if !self.g.closed(m) { self.why.push(format!("{:.0}s {l} left open", self.secs)); }
             for _ in 0..6 { if self.all(Role::Breaker).into_iter().any(|i| self.g.parts[i].on) && l == "STOCK" { self.send(); self.rest(2.0); for i in self.all(Role::Breaker) { if self.g.parts[i].on && self.switch(i) { self.rest(DRAIN + 1.0); } } } }
@@ -370,6 +375,7 @@ const LINTEL: usize = 6;
 /// Round the ship with a keeper: out past the engines, over the top or round the front, then in to face the poles.
 fn lintel_way(side: f32, c: V3, at: V3, n: V3) -> Vec<V3> {
     if n.y < 0.0 { return vec![v(side * 10.5, 2.0, c.z), v(side * 11.0, 4.0, -12.0), v(0.0, 5.0, -13.0), at + v(0.0, -2.8, -5.0)]; }
+    if n.z < -0.5 { return vec![v(side * 10.5, 4.0, c.z), v(side * 10.5, 5.0, -8.0), at + v(-1.2, 1.5, -5.5)]; }
     vec![v(side * 10.5, 4.0, c.z), v(side * 10.5, 13.0, -2.0), v(at.x, 13.0, -9.0), at + v(0.0, 6.0, -2.5)]
 }
 fn sdf_fixed(g: &Game, p: V3) -> f32 { let _ = sdf; let mut m = 9.0f32; for q in g.parts.iter().filter(|q| q.alive) { let b = &g.bodies[q.body]; if !b.fixed { continue; } let l = b.rot.inv(p - b.pos); if (l - q.pos).len() - q.radius < m { m = m.min(q.sdf(l).0); } } m }
