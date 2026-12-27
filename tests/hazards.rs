@@ -6,6 +6,27 @@ use ship_wrecker::{math::*, ships::*, sim::*};
 fn count(g: &Game, name: &str) -> u32 { g.slips.iter().find(|x| x.name == name).map_or(0, |x| x.count) }
 fn said(g: &Game, t: &str) -> bool { g.msgs.iter().any(|m| m.0.contains(t)) }
 
+/// A cut that costs is announced under the crosshair: the ember's latches while its feed is open.
+#[test] fn a_latch_warns_while_the_feed_is_open() {
+    let mut g = fresh(4, 1);
+    let e = roles(&g, Role::Ember)[0];
+    let latches: Vec<usize> = (0..g.joints.len()).filter(|&k| g.joints[k].kind == Kind::Latch && (g.joints[k].a == e || g.joints[k].b == e)).collect();
+    assert!(latches.len() >= 3);
+    let mut seen = 0;
+    for open in [true, false] {
+        for f in roles(&g, Role::Feed) { g.parts[f].on = open; }
+        for &k in &latches {
+            let Some(at) = vantage(&g, g.jpos(k), Hit::Joint(k), 9) else { continue };
+            for _ in 0..90 { let t = g.jpos(k); g.eye = at; g.vel = ZERO; aim_at(&mut g, t); g.step(); }
+            if !g.marked.contains(&k) { continue; }
+            let mut s = String::new();
+            ship_wrecker::state(&mut g, &mut s);
+            assert_eq!(s.contains("Shut it first"), open, "latch {k}, feed open: {open}");
+            seen += 1;
+        }
+    }
+    assert!(seen >= 2, "no latch came under the blade");
+}
 /// A piece on its way to a bay can come from behind. It shoves the player, and that is all: nobody can look out for it.
 #[test] fn a_piece_from_behind_is_not_a_crash() {
     let mut g = fresh(0, 0);
