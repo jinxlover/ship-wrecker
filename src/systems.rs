@@ -190,7 +190,7 @@ impl Game {
     }
 
     // ---- fuel ----
-    fn ignite(&mut self, i: usize, at: V3) {
+    pub(crate) fn ignite(&mut self, i: usize, at: V3) {
         if self.fires.iter().any(|f| f.part == i) || !self.parts[i].alive { return; }
         if self.parts[i].role == Role::FuelValve {
             if !self.parts[i].on { self.say("The valve held. The fire is out.", 3); self.emit("valve", at, 1.0); return; }
@@ -423,7 +423,8 @@ impl Game {
                 self.nets();
                 self.emit("valve", at, 1.0);
                 let open = self.parts.iter().filter(|p| p.alive && p.role == Role::FuelValve && p.on).count();
-                self.say(if on { if open == 0 { "Every tank is shut off. Purge the lines next.".to_string() } else { format!("Valve closed. {open} still open.") } } else { "Valve open. The line is filling.".to_string() }, if on { 3 } else { 1 });
+                let note = self.valve_note(i);
+                self.say(if let Some(n) = note { n } else if on { if open == 0 { "Every tank is shut off. Purge the lines next.".to_string() } else { format!("Valve closed. {open} still open.") } } else { "Valve open. The line is filling.".to_string() }, if on { 3 } else { 1 });
             }
             Role::Purge => {
                 if self.fed[i] { self.say("A tank still feeds this line. Close every red valve first.", 2); self.emit("deny", at, 1.0); }
@@ -465,6 +466,7 @@ impl Game {
         self.doors();
         self.air_flow();
         self.fuel();
+        self.burners();
         self.electric();
         self.ember();
         self.metal();

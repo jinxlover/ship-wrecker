@@ -79,3 +79,4 @@ fn every_seam_can_be_cut(s: usize) {
 #[test] fn seams_of_the_quiet_thunder() { every_seam_can_be_cut(3) }
 #[test] fn seams_of_the_winter_assembly() { every_seam_can_be_cut(4) }
 #[test] fn seams_of_the_unrung_bell() { every_seam_can_be_cut(5) }
+#[test] fn seams_of_the_crooked_kettle() { every_seam_can_be_cut(6) }

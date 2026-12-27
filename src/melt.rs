@@ -65,7 +65,7 @@ impl Game {
     /// A casting that has not been poured yet.
     pub fn unborn(&self, i: usize) -> bool { !self.parts[i].alive && self.melts.iter().any(|m| m.kind == Hold::Mould && m.pig == i && !m.spent) }
     /// Is this vessel's winding still on it and live?
-    pub fn heated(&self, k: usize) -> bool { let m = &self.melts[k]; !self.loose(m.part) && m.heat.iter().any(|&h| self.parts[h].alive && !self.loose(h) && self.powered(h)) }
+    pub fn heated(&self, k: usize) -> bool { let m = &self.melts[k]; !self.loose(m.part) && m.heat.iter().any(|&h| self.parts[h].alive && !self.loose(h) && (self.powered(h) || self.flame(h))) }
     /// True if cutting this seam would open a hole into liquid metal.
     pub fn wet_seam(&self, k: usize) -> bool { let j = &self.joints[k]; self.liquid(j.a) > 0.3 || self.liquid(j.b) > 0.3 }
 
@@ -104,7 +104,7 @@ impl Game {
             Lands::Mould(k) => (format!("Runs into the {}", name(k)), true),
             Lands::Filling(k) => (format!("Already filling the {}", name(k)), false),
             Lands::Spent(k) => (format!("Will hit a used {}", name(k)), false),
-            Lands::Part(k) => (format!("Will hit the {}", name(k)), false),
+            Lands::Part(k) => (self.fuel_ahead(k).unwrap_or_else(|| format!("Will hit the {}", name(k))), false),
             Lands::Player => ("Will hit you. Move aside".into(), false),
             Lands::Space => ("Runs into open space".into(), false),
         }
@@ -215,6 +215,7 @@ impl Game {
         // a casting that bleeds has been charged for already
         if self.melts[s.melt].kind == Hold::Vessel { self.waste("Spilled metal", 15, units); }
         if let Some(i) = hit {
+            self.scald(i, at);
             // whatever stands in a stream is spoilt a little at a time, 15 percent for a whole tap
             let l = self.parts[i].value * 0.15 * units / TAP;
             self.parts[i].value -= l; self.lost += l;
