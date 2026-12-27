@@ -4,6 +4,7 @@
 - [x] Renderer, models, effects, screen-print interface (`web/src`)
 - [x] Sound and music (`tools/audio`, `web/src/audio.js`)
 - [x] Native tests, scripted player on all five ships, browser tests
+- [x] A sixth ship, Brass Tally ([record](ships/brass-tally.md))
 - [x] README, CREDITS, design notes, pictures, `dist/` and the itch zip
 - [ ] A person plays it on a real PC: frame rate, flight feel, sound, Firefox, Edge
 - [ ] The owner sets their own pars (`PAR` in `src/ships/mod.rs`)

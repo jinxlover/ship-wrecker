@@ -12,7 +12,7 @@ fn spot(c: Cell) -> V3 { v(c.0 as f32 * CELL, c.1 as f32 * CELL, c.2 as f32 * CE
 
 struct Bot { g: Game, secs: f32, skip: HashMap<usize, u32>, rng: Rng, why: Vec<String> }
 impl Bot {
-    fn new(s: usize) -> Bot { let mut g = Game::new(); g.save.ext.open = 30; g.save.up = [s.min(4) as u8; 6]; g.start(s); Bot { g, secs: 0.0, skip: HashMap::new(), rng: Rng(std::env::var("SEED").ok().and_then(|s| s.parse().ok()).unwrap_or(99)), why: vec![] } }
+    fn new(s: usize) -> Bot { let mut g = Game::new(); g.save.ext.open = 62; g.save.up = [s.min(4) as u8; 6]; g.start(s); Bot { g, secs: 0.0, skip: HashMap::new(), rng: Rng(std::env::var("SEED").ok().and_then(|s| s.parse().ok()).unwrap_or(99)), why: vec![] } }
     fn over(&self) -> bool { self.g.phase != Phase::Play }
     fn step(&mut self) { self.g.step(); self.secs += DT; self.g.ev.clear(); for (m, k) in std::mem::take(&mut self.g.msgs) { if k == 2 { self.why.push(format!("{:.0}s {m}", self.secs)); } } }
     fn tap(&mut self, k: u32) { self.g.key(k, true); self.step(); self.g.key(k, false); }
@@ -154,6 +154,30 @@ impl Bot {
         }
         for _ in 0..40 { if self.g.rooms.iter().all(|r| r.p < 0.03) { break; } self.rest(0.5); }
     }
+    /// Look at a switch from where the player is and press E.
+    fn press(&mut self, i: usize, at: V3) -> bool {
+        let e = self.g.eye;
+        self.look_at(e, |_| at);
+        if self.g.usable().is_some_and(|u| u.0 == i) { self.tap(13); return true; }
+        self.why.push(format!("{:.0}s could not use {} from {:?}", self.secs, self.g.parts[i].name, e));
+        false
+    }
+    /// Brass Tally: open the lock from outside, cross between two arcs, and stand behind the shield while the cabin empties past it.
+    fn work_the_lock(&mut self) {
+        let [front, inner, brk] = ["Front door", "Cabin door", "Breaker"].map(|n| self.g.parts.iter().position(|p| p.name == n).unwrap());
+        self.go(v(0.7, 0.3, -8.4));
+        let t = self.g.ppos(front);
+        self.press(front, t);
+        for _ in 0..20 { if self.g.rooms[0].p < 0.02 { break; } self.rest(0.25); }
+        self.go(v(0.7, 0.3, -7.6));
+        while self.g.time % 5.0 > 0.1 { self.rest(DT); }
+        self.go(v(0.55, 0.3, 0.4));
+        let t = self.g.ppos(inner);
+        self.press(inner, t);
+        for _ in 0..20 { if self.g.rooms[1].p < 0.02 { break; } self.rest(0.25); }
+        for _ in 0..4 { if self.switch(brk) { break; } }
+        for _ in 0..60 { if self.all(Role::Coil).iter().all(|&i| self.g.charge(i) <= 0.0) { break; } self.rest(0.25); }
+    }
     /// Tether every loose piece in reach, nearest first.
     fn send(&mut self) -> bool {
         if self.g.tethers.len() >= self.g.tether_max() { return false; }
@@ -218,7 +242,7 @@ impl Bot {
         false
     }
     fn play(&mut self) {
-        self.make_safe();
+        if self.g.which == 5 { self.work_the_lock(); } else { self.make_safe(); }
         let mut idle = 0;
         while !self.over() && self.secs < 3600.0 && idle < 60 {
            
@@ -249,3 +273,4 @@ fn finish(s: usize) {
 #[test] fn plays_the_tin_orchard() { finish(2) }
 #[test] fn plays_the_quiet_thunder() { finish(3) }
 #[test] fn plays_the_winter_assembly() { finish(4) }
+#[test] fn plays_the_brass_tally() { finish(5) }
