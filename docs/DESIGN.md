@@ -45,6 +45,7 @@ A reviewer must fail a ship if small parts are held by clamps, if clamps repeat 
 | Slow Avalanche | Machines still running: stop each on its mark, pin it, then bleed its bottle |
 | Evening Ropewalk | Spin: brakes, disc heat, the shaking band, lock pins |
 | Unrung Bell | Molten metal: taps, moulds, setting |
+| Careful Noon | Mirrors: polish bounces the cutter, bare glass cracks, a shell that folds without power |
 
 - Air leaves through real holes: a cut seam leaks slowly, a missing panel empties a room at once. Doors equalise. The prompt on a door or valve gives the pressure on the other side.
 - Fuel burns along the line at 1.6 m/s towards the tank. A closed valve ahead of the fire stops it. So does a cut that parts the line there, but cutting a full line lights it too, so the game only advises the valve. If the fire is under two seconds from a tank there is no time for that, and the game says to get clear instead. Full lines stay dangerous until purged. A line cut off from both the tanks and the purge port empties itself in about 10 seconds, with a hiss and gas at the line, and the game says when it is done.
@@ -73,6 +74,7 @@ People live around many stars. Nothing carries a message faster than a ship, and
 | Slow Avalanche | Crushes ore on the way home | Throws the waste sand out behind it through three coil hoops | A stop is not a lock. Halt a machine on its mark, pin it, then let the pressure out | Machine lockout, mining plant |
 | Evening Ropewalk | Lays the long ropes stations hang on | Thrusters on arms, clear of the rope. Two bobbin cages turn opposite ways | Brake in pulls the disc can take, pin, then cut the power | Wire-rope stranding, turbine crews |
 | Unrung Bell | Flew to ships with burnt-out engines and cast them new bells | Four slow argon engines. It stands on them like a tower | Drain the furnace before you take it apart | Foundry and furnace demolition |
+| Careful Noon | Melts copper ore with sunlight for small camps | Steam from water boiled by its own mirrors | A cut can land somewhere other than where you point | Laser alignment |
 
 ### Real practice behind each hazard
 - **Stored charge.** Lockout rules treat residual energy as live until it is released and checked. Opening the breaker stops the supply; the coils take 14 seconds to drain, and the display counts it down.
@@ -84,6 +86,7 @@ People live around many stars. Nothing carries a message faster than a ship, and
 - **Machines on stored pressure.** A stop button does not hold a slide up. Real press and crusher work puts a block or pin in the machine first, then vents what drives it. Sources are in [ships/slow-avalanche.md](ships/slow-avalanche.md).
 - **Stored motion.** Lockout rules treat a turning machine as live until it has stopped and is held. Magnet brakes fade with heat and hold nothing at rest, so turbine crews set a lock pin. Sources are in [ships/evening-ropewalk.md](ships/evening-ropewalk.md).
 - **Molten metal.** Before a furnace is taken down, what is left inside is let out through a hole made for it while it is still liquid. Sources in [the ship's own notes](ships/unrung-bell.md).
+- **Mirrors.** In laser work every mirror is a second place the beam can come out, so nobody fires until they know where it ends. Sources in [ships/careful-noon.md](ships/careful-noon.md).
 
 Every part has one line saying what it does or is made of, in `web/src/parts.js`. It shows only in the V view, so the normal display stays clear.
 
@@ -110,6 +113,7 @@ Salvage 500, speed 250, safety 250. The clock only counts toward the score. It n
 | Evening Ropewalk | 26:40 | 53:20 | 700 |
 | Unrung Bell | 14:57 | 29:55 | 700 |
 | Slow Avalanche | 19:06 | 38:10 | 700 |
+| Careful Noon | 16:27 | 32:55 | 700 |
 | Winter Assembly | 24:18 | 48:35 |  |
 
 - **Par** is double the fastest of eight scripted shifts, rounded to 5 seconds, all measured with the seamless welds and the pulling bays in place. The scripted player carries one more upgrade level on each later ship, up to four. All the pars are in one line, `PAR` in `src/ships/mod.rs`, ready for the owner's own times. Scores already earned are kept as they are.

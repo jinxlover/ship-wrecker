@@ -207,7 +207,7 @@ For whoever merges. Everything below is outside `src/ships/ropewalk.rs`, `src/sp
 | Fewer parts and rooms than Winter Assembly (231 parts, 369 seams, four rooms) | Aim is 235 or more parts and five rooms |
 | Called a planetary closer but described a rigid one | Fixed. Rigid, and the source changed |
 
-### 3. First playable build
+### 3. First build ready to cut
 The reviewer wrote its own simulations: cheats, first-time players, clumsy players, 15 full shifts, 344 fly-past tracks.
 | Fault | What was done |
 |---|---|

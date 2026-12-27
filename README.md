@@ -51,6 +51,7 @@ You need a mouse, a keyboard and a current version of Chrome, Edge or Firefox.
 | Slow Avalanche | Ore carrier | Five machines still running, driven by bottled pressure |
 | Evening Ropewalk | Rope layer | Two turning cages that must be braked and pinned |
 | Unrung Bell | Bell foundry | Three furnaces still full of liquid copper |
+| Careful Noon | Solar furnace tender | Mirrors that bounce your own cut, and power that holds them open |
 
 ## Scoring
 

@@ -4,7 +4,7 @@ use common::*;
 use ship_wrecker::{math::*, ships::*, sim::*};
 
 fn shoot(g: &mut Game) { g.key(7, true); g.step(); g.key(7, false); for _ in 0..60 { g.step(); } }
-fn quiet(g: &mut Game) { for m in &mut g.melts { if m.amount > 0.0 { m.set = 1.0; } } for r in &mut g.rotors { r.w = 0.0; r.driven = false; r.pinned = true; } for m in &mut g.machines { m.run = ship_wrecker::machines::Run::Pinned; } for r in &mut g.rooms { r.p = 0.0; } for p in &mut g.parts { if matches!(p.role, Role::Breaker | Role::FuelValve | Role::Feed) { p.on = false; } if matches!(p.role, Role::FuelLine | Role::Bottle) { p.content = 0.0; } } g.nets(); }
+fn quiet(g: &mut Game) { for m in &mut g.melts { if m.amount > 0.0 { m.set = 1.0; } } for r in &mut g.rotors { r.w = 0.0; r.driven = false; r.pinned = true; } for m in &mut g.machines { m.run = ship_wrecker::machines::Run::Pinned; } for r in &mut g.rooms { r.p = 0.0; } for p in &mut g.parts { if matches!(p.role, Role::Breaker | Role::FuelValve | Role::Feed) { p.on = false; } if matches!(p.role, Role::FuelLine | Role::Bottle) { p.content = 0.0; } } for h in &mut g.hinges { h.drive = None; } g.nets(); }
 fn total(g: &Game) -> (f32, f32) { g.parts.iter().filter(|p| p.alive).fold((0.0, 0.0), |a, p| (a.0 + p.mass, a.1 + p.value)) }
 
 #[test] fn one_shot_parts_one_seam() {
@@ -45,16 +45,26 @@ fn off(g: &Game, k: usize, p: V3) -> f32 { let h = g.joints[k].half.x; let l = (
             quiet(&mut h);
             h.eye = e;
             h.view = t;
-            h.key(7, true); h.step(); h.key(7, false);
+            h.key(7, true);
+            h.step();
+            // a warning about glass is up for a quarter of a second before the cutter fires
+            for _ in 0..20 { if h.shot.n > 0 || !h.unread() { break; } h.step(); }
+            h.key(7, false);
             tried += 1;
             assert!(h.shot.on && h.shot.n == 1, "{}: the blade did not close on seam {k}", SHIPS[s].name);
-            assert!(h.shot.line.iter().all(|&p| off(&g, k, p) < 0.02), "{}: the blade left seam {k} ({} / {}, {:?} {:.2} m) for {:?}", SHIPS[s].name, g.parts[j.a].name, g.parts[j.b].name, j.kind, j.half.x * 2.0, h.marked);
+            // beside glass the blade stays wide on purpose, so that a bad angle still cracks the pane: it runs past the ends of the seam,
+            // and the line is where each ray lands, which can be the front of a clamp. Seen from the eye it still has to cover the seam
+            let glass = h.rays.iter().any(|r| !r.via.is_empty() || matches!(r.aim.hit, Hit::Part(i) if matches!(g.parts[i].role, Role::Mirror | Role::Lens))) || s == CAREFUL && [j.a, j.b].iter().any(|&i| matches!(g.parts[i].role, Role::Mirror | Role::Lens));
+            let (mid, l) = (g.seam_at(k, 0.0), g.seam_at(k, 1.0) - g.seam_at(k, 0.0));
+            let over = (mid - e).cross(l).norm();
+            let on: Vec<V3> = h.shot.line.iter().copied().filter(|&p| !glass || (p - mid).dot(l.norm()).abs() <= j.half.x).collect();
+            assert!(!on.is_empty() && on.iter().all(|&p| if glass { (p - e).dot(over).abs() < 0.02 } else { off(&g, k, p) < 0.02 }), "{}: the blade left seam {k} ({} / {}, {:?} {:.2} m) for {:?}", SHIPS[s].name, g.parts[j.a].name, g.parts[j.b].name, j.kind, j.half.x * 2.0, h.marked);
             let l = (h.shot.line[0] - h.shot.line[12]).len();
-            assert!(l <= j.half.x * 2.0 + 0.01 && l <= h.blade() * 2.0 + 0.01, "{}: {l:.2} m of blade on {:.2} m of seam", SHIPS[s].name, j.half.x * 2.0);
+            assert!(glass || l <= j.half.x * 2.0 + 0.01 && l <= h.blade() * 2.0 + 0.01, "{}: {l:.2} m of blade on {:.2} m of seam", SHIPS[s].name, j.half.x * 2.0);
             if j.shots(h.blade()) == 1 { assert!(!h.joints[k].alive, "{}: seam {k} held", SHIPS[s].name); }
             if j.half.x > h.blade() + 0.26 { assert!(h.joints[k].alive, "{}: seam {k} of {:.1} m went in one", SHIPS[s].name, j.half.x * 2.0); }
             // a loaded part may tear the latches beside it, by its own rule
-            for (m, q) in h.joints.iter().enumerate() { if m != k && g.joints[m].alive && q.kind != Kind::Latch { assert!(q.alive && q.left == g.joints[m].left, "{}: seam {m} went with {k}", SHIPS[s].name); } }
+            for (m, q) in h.joints.iter().enumerate() { if m != k && g.joints[m].alive && q.kind != Kind::Latch && !(glass && h.marked.contains(&m)) { assert!(q.alive && q.left == g.joints[m].left, "{}: seam {m} went with {k}", SHIPS[s].name); } }
             assert_eq!(h.burned, 0.0, "{}: a clean cut cost something", SHIPS[s].name);
             assert_eq!(h.parts.len(), g.parts.len());
         }

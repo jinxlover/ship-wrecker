@@ -1,9 +1,11 @@
 # Careful Noon
 
-A solar furnace tender, medium size, built by Vennimore Optical. Sixth ship on this branch.
+A solar furnace tender, medium size, built by Vennimore Optical.
 New hazard: **mirrors**. Original hazard it is paired with: **power**.
 
-Status: built and playable; all seven reviews done.
+Status: ready to cut. All seven reviews done. Source: `src/ships/careful.rs` and `src/mirrors.rs`. Its own tests: `tests/careful.rs` and `tests/mirrors.rs`. 162 parts and 361 seams. Eight scripted shifts with seamless welds and the cutter that closes on one seam took 987 to 1135 s, with 99 to 100% salvaged and scores from 959 to 997 against a par that was a little shorter. Par is double the fastest: 1975 s. Nobody has listened to its sounds, played it as a real newcomer or measured it on a real graphics card.
+
+It was the sixth ship when it was built, so the notes and reviews below compare it with five others, and count parts and times as they were then. It is number 14 now, and the cutter closes on one seam at a time. Numbers measured again since then say so. A few parts have new names, because Unrung Bell has a furnace too: `Sun furnace`, `Sun furnace breaker` and `Furnace shield`. Players see the name **Light of the First Citizen**.
 
 Menu words
 - Kind: Solar furnace tender
@@ -34,7 +36,7 @@ It shows only in how things are made and marked. It must not read as another whi
 
 - One polished face per mirror. Backs and edges are plain.
 - The cutter keeps its one reach of 14 m, shared by all legs. At most four bounces. Only the cutter bounces; grab, tether, push and use act on what the crosshair touches.
-- The blade is a wide fan of rays and **each ray bounces for itself**, so a blade half on a mirror cuts in two places. Seams part wherever any ray lands. As today, only the plate under the *middle* of the blade is split (its landing place, if it bounced); plates under the rest are only scored.
+- The blade is a wide fan of rays and **each ray bounces for itself**, so a blade half on a mirror can cut in two places. The blade closes on the one seam under the crosshair, and on one more where most of its bounced rays land. As before, only the plate under the *middle* of the blade is split (its landing place, if it bounced); plates under the rest are only scored.
 - A ray that comes back through you stops there: suit damage once per shot, and a mishap.
 - Loose mirrors still bounce. The line follows them as they turn.
 - **Cut glass cracks.** Polish throws the cut off. The back and edge of a mirror do not, and nor does a bare lens. Any cut that lands there, straight or bounced, cracks it: half its value gone for good, and a mishap. The words under the crosshair say `Cracks <name>` first. This only concerns parts marked as glass by this rule, so windows on other ships are as they were.
@@ -53,7 +55,7 @@ A cracked pane counts as value lost, so the bonus for losing nothing goes with t
 Nothing is on screen when no polish is on the blade, so the display stays empty on every other ship.
 
 ## Hazard two: power (existing rules)
-Two circuits, each with its own battery and breaker, named **Furnace breaker** and **Shell breaker** on the part, in the prompt and in the message.
+Two circuits, each with its own battery and breaker, named **Sun furnace breaker** and **Shell breaker** on the part, in the prompt and in the message.
 - **Furnace circuit**: a live cable climbs the tower on the side that faces the shell.
 - **Shell circuit**: five motors hold the shell open. **When they lose power, springs fold it shut**, polish inwards, to keep the faces clean. It takes three seconds. A petal that meets you pushes you aside and does no harm.
 
@@ -78,7 +80,7 @@ Stripping is what bares the polish and the glass.
 ## Why use a bounce
 Free flight reaches everything in the end, so a bounce has to save time. The furnace, the heaviest single piece, is held to its tower by two clamps, one each side, tucked behind **heat shields** that stand on the tower. No straight line reaches either while its shield is on. On the deck under each stands an **inspection mirror**, and a cut sent at the glass goes up behind the shield to the clamp. Two bounced cuts free the furnace and leave the shields for later. The other way is to cut each shield off first and move it aside.
 
-`tests/careful.rs` holds this to it: at most 4 of 20,000 straight lines reach a clamp, and about one standing place in seven on that side of the deck reaches it off the mirror when aiming at the middle of the glass.
+`tests/careful.rs` holds this to it: at most 4 of 20,000 straight lines reach a clamp, and about one standing place in four on that side of the deck reaches it off the mirror when aiming at the middle of the glass.
 
 ## State at the start
 Working when it was retired: shell open, sight mast up, both circuits on, spare cases and small covers shut. Turned away from the sun by the yard, so the furnace is cold and there is no molten metal. All rooms are already open to space, no air. No fuel, no loaded beams.
@@ -111,14 +113,13 @@ Ways in: hatchway in the deck at z -6 (1.4 m square) into the control room, anot
 
 | What the words say | Shell open | Shell folded, mast up |
 |---|---|---|
-| Cracks Shell mirror | 139 | 221 |
-| Onto another clip or rib seam of the shell | 102 | 62 |
-| Off into space | 50 | few |
-| Live power on this line | 19 | 0 |
-| Onto a sighting lens seam | 11 | 0 |
-| Nothing: neither polish nor glass edge | 22 | 28 |
+| Cuts the clip. The rest bounces, harmlessly | 276 | 183 |
+| Also bounces to another seam, for the most common ones | 59 | 123 |
+| Cracks Shell mirror | 12 | 33 |
+| Cracks a sighting lens or a mouth mirror | 9 | 20 |
+| Nothing: neither polish nor glass edge | 8 | 12 |
 
-So a careless shot at a clip cracks glass about one time in three, and folding first makes the clips harder, not easier. The rest of each column is spread over single parts.
+Measured again with the cutter that closes on one seam. A careless shot at a clip now cracks glass about one time in 20 with the shell open and one in 8 with it folded. With the wide blade it was one in three, so the glass is a milder danger than it was. The rest of each column is spread over single parts.
 
 **Order of work a good player finds**: lesson at the bow, furnace breaker (control room), mast, furnace and foredeck, shell breaker (machine room, in by the stern door), shell, hold, machine room, then hull bow to stern, keel last. The keel is where the yard holds the ship.
 
@@ -206,7 +207,7 @@ Reviewer verdict: not good enough to build from, 3 fatal, 8 serious, 3 minor.
 Not taken: *the whole shell can be cut off at the post and towed clear.* Left in as a choice. Cutting the live feed to do it folds the shell first.
 
 
-### 3 of 7, first playable
+### 3 of 7, first build ready to cut
 Reviewer verdict: not good enough, 0 fatal, 4 serious, 5 minor. The reviewer ran 4,533 shots, moving players and 12 random shifts on a copy.
 - *A shock hid behind "Cracks Shell mirror"* in 36 of 141 live cuts near glass. The costliest harm now speaks, with a test.
 - *Five petals could be cut free with the power on for nothing, which skipped the order.* The hinge collars now carry the live feed. Unclipping the glass first is still allowed, and the page now says so instead of claiming there is one order.
@@ -292,4 +293,4 @@ The scripted player now also heeds the live power warning any player sees. Eight
 - Two loose pieces of very different weight on one tether can circle each other. It happens on every ship and is older than this one; not fixed here.
 
 ## Pictures
-In `docs/shots/ships/careful-noon/`: two outside, two inside, the dashed line off the lesson mirror, and the menu.
+In `docs/shots/ships/careful-noon/`, taken before the ship joined the others: two outside, two inside, the dashed line off the lesson mirror, and the menu.

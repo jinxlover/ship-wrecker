@@ -38,6 +38,8 @@ Slow Avalanche adds `hiss` (a machine is about to move), `ram`, `mach_slam` and 
 Evening Ropewalk adds the loops `cage` (its pitch is the speed of the cage), `retarder` (a brake that is on) and `shake`, and the shots `brake_on`, `brake_off`, `burnout`, `pin` (event `lock_pin`) and `throw`. `frame()` takes `cages`, in the order the core writes them.
 
 Unrung Bell adds the loop `pour` (at the hole, and lower where the metal lands) and the shots `pierce`, `spatter`, `sizzle`, `plug` and `set`. `frame()` takes `pours`.
+
+Careful Noon adds `glass` (a pane cracks), `ring` (a cut goes off polish), `swing` and `stop` (the shell folds) and `wait` (the cutter holds for a warning). All five use recordings that were already in the game.
 `event()` also knows `latch` and `coolant`, which the game does not send yet. A `vent` within 6 m of the ember plays as coolant, and `alarm` picks its voice from where it is and whether anything burns.
 
 ## Rebuild and check

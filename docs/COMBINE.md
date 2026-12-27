@@ -5,11 +5,11 @@ Read this first if you pick the work up. It is kept current at every checkpoint.
 ## State
 | Stage | State |
 |---|---|
-| Ships in the game | Mudlark, Paper Heron, Tin Orchard, Quiet Thunder, Winter Assembly, Quick Linnet, Slow Burdock, Borrowed Shade, Lean Almanac, Patient Harrow, Grave Courtesy, Slow Avalanche, Evening Ropewalk, Unrung Bell |
-| Being merged | Careful Noon |
+| Ships in the game | Mudlark, Paper Heron, Tin Orchard, Quiet Thunder, Winter Assembly, Quick Linnet, Slow Burdock, Borrowed Shade, Lean Almanac, Patient Harrow, Grave Courtesy, Slow Avalanche, Evening Ropewalk, Unrung Bell, Careful Noon |
+| Being merged | None left |
 | Play notes: seamless welds, the cutter that closes on a seam, the cost of bad cuts | Done. See [PLAYTEST.md](PLAYTEST.md) |
 | Huge pulling bays | Done |
-| Pars | Measured again for all fourteen ships, from eight scripted shifts each |
+| Pars | Measured again for all fifteen ships, from eight scripted shifts each |
 | Owners' names on the menu and hulls | Done. The habits of each faction in signs and paint are still to come |
 | Giant ships | Next. Winter Assembly first |
 
@@ -59,6 +59,7 @@ All can be undone.
 | Slow Avalanche | The ship, running machines (`src/machines.rs`), sounds, words, tests | Its lead ship, Patient Hammer, with its hammer, gate and stacker |
 | Evening Ropewalk | The ship, turning cages (`src/spin.rs`), sounds, words, tests | Nothing |
 | Unrung Bell | The ship, molten metal (`src/melt.rs`), sounds, words, tests | Its own save numbers and unlocking, which the shared code now does |
+| Careful Noon | The ship, mirrors and glass (`src/mirrors.rs`), sounds, words, tests | Its own save layout |
 
 Tests changed for the seamless welds and the cutter that closes on one seam keep what they checked. In the seam test, freed plates are lifted away as a player would, because loose plates drift in front of the last seams.
 
@@ -67,5 +68,7 @@ The machine tests were written on Patient Hammer and now run on Slow Avalanche. 
 Evening Ropewalk's first seven reviews were done with a blade that took several seams in one shot, so its test player had to turn the blade beside a lock pin. The cutter now closes on one seam, so that part of the tests is gone. The rule that the cutter waits until a warning has stood for a quarter of a second now covers its cages too.
 
 Unrung Bell was tested with a blade that took everything on its line, so its test player turned the blade to miss full furnaces. The cutter now closes on one seam, so the player only has to pick a seam that is dry and holds up nothing that is still needed.
+
+Careful Noon was built around a wide blade: part of it could land on polish while the rest cut a clamp. The cutter now narrows to one seam once it is on it, so a careless shot at a mirror clip cracks glass far less often than before (12 of 400 against 139). Beside glass the blade stays wide until it closes, and the part that lies on polish still bounces. Its seam test now moves to another spot when part of a seam is hidden, as the test for the other ships does.
 
 Untested on all of them: real frame rate, sound by ear, a person playing.
