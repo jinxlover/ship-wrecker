@@ -316,3 +316,6 @@ Reviewer played altered copies of the scripted player: one that ignores the cold
 **Changes to the scripted player.** It took low panels in any order. With the stronger rule that burst a pipe in three of eight shifts. It now takes them from the bow back, as the menu says. What it has to reach is unchanged. It still burst one pipe in one shift of eight.
 
 **Par.** Fastest of eight is 584 s, so par is 1170 s. Times: 802, 785, 609, 654, 690, 694, 736 and 584 s, 98% or more every time.
+
+## Pictures
+In [docs/shots/ships/borrowed-shade](../shots/ships/borrowed-shade): two outside, two inside, the hazard (the aft line close to bursting with the shade off), and the menu.
