@@ -76,3 +76,13 @@ On Mudlark, a mouth that fills the view takes 8% longer than the ship does on Lo
 `tools/audio-check.py` passes: the mixed scene is -18.5 LUFS with a true peak of -2.6 dBTP.
 
 **Every part through its bay.** On Mudlark, Winter Assembly and Borrowed Shade every part was cut loose and thrown at its own bay in the real page. None was left over. Winter Assembly lost 5 of its 231 parts to blown tanks, because everything was cut at once.
+
+## First-time player
+
+A fresh save, the normal page, real keys and mouse, acting only on what the screen shows. The player here is a script steered from pictures, so it shows what the screen says and how the game answers. It cannot show whether anyone enjoys it. Drawing was slow (software), so times are in game seconds.
+
+### Round 1. Pulled in from behind, with no word until it was too late. **Kept.**
+- **Seen.** The third thing tried was S, then Shift: 0.6 s backwards. That stops in the Vault's pull, and the Vault is behind the player. With no key held the player drifted for 5 s in silence. The warning came between second 7 and 9, the mouth took them by second 11: suit at 40%, 15 safety gone, and nothing seen coming. "Fly away from it" does not help with a bay that is not in view.
+- **Against it.** The script sat still, and a person might have moved on. But someone reading the tip at the top of the screen does sit still.
+- **Changed.** The warning now also counts being drawn in, not only flying in, and it says where the bay is and which key leads away: "The Vault on your left is pulling you in. Hold D". The pull itself is the same.
+- **After.** Same keys: warned at 4.7 s. One key for under a second, and the suit stayed at 100%. Work at the ship still sets off no warning (`tests/bays.rs`). [Picture](shots/play/first-warning.jpg).
