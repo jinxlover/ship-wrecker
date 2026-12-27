@@ -7,7 +7,9 @@ use std::collections::BTreeMap;
 const S: usize = 5;
 fn named(g: &Game, n: &str) -> Vec<usize> { (0..g.parts.len()).filter(|&i| g.parts[i].alive && g.parts[i].name == n).collect() }
 /// Drop the shell's power the quick way and let it settle.
-fn fold(g: &mut Game) { let b = named(g, "Shell breaker")[0]; g.parts[b].on = false; g.nets(); g.eye = v(0.0, 2.0, -30.0); assert!(wait(g, 4.0, |_| false) || true); }
+fn fold(g: &mut Game) { let b = named(g, "Shell breaker")[0]; g.parts[b].on = false; g.nets(); g.eye = v(0.0, 2.0, -30.0); wait(g, 4.0, |_| false); }
+/// What pressing E would do, read off the screen.
+fn prompt(g: &mut Game, i: usize, from: V3) -> String { let t = g.ppos(i); g.eye = from; g.vel = ZERO; aim_at(g, t); g.step(); let (k, s) = g.usable().expect("no prompt"); assert_eq!(k, i, "looking at {}", g.parts[k].name); s }
 /// How deep any part of a petal sits in something it does not belong to.
 fn clash(g: &Game) -> Vec<String> {
     let mut out = vec![];
@@ -48,10 +50,22 @@ fn folding_on_to_the_mast_costs_three_mirrors_and_the_prompt_says_so() {
     let b = named(&g, "Shell breaker")[0];
     assert_eq!(g.in_the_way(b), Some(("shell", "Sight mast")));
     assert_eq!(g.in_the_way(named(&g, "Furnace breaker")[0]), None);
+    let at = g.ppos(b) + X * 1.0;
+    assert_eq!(prompt(&mut g, b, at), "Open the shell breaker. The sight mast is in the shell's way");
     let before: f32 = named(&g, "Shell mirror").iter().map(|&i| g.parts[i].value).sum();
     fold(&mut g);
     let after: f32 = named(&g, "Shell mirror").iter().map(|&i| g.parts[i].value).sum();
     assert!((after / before - 0.7).abs() < 0.01, "kept {:.2}", after / before);
+    // swung open by hand it would hit the mast again on the way back, and says that too
+    let m = named(&g, "Shell rib")[2];
+    let h = g.parts[m].hinge as usize - 1;
+    let from = |g: &Game| g.ppos(m) + g.parts[m].rot.rot(-Y) * 2.0;
+    let e = from(&g);
+    assert_eq!(prompt(&mut g, m, e), "Swing it open");
+    g.hinges[h].want = false;
+    let e = from(&g);
+    assert_eq!(prompt(&mut g, m, e), "Fold it in. The sight mast is in its way");
+    g.hinges[h].want = true;
     // it stops where it touches: not short of the mast, not through it
     let mast = named(&g, "Sight mast")[0];
     for m in named(&g, "Shell mirror").into_iter().skip(1).take(3) {

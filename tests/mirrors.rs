@@ -315,3 +315,65 @@ fn a_drifting_pane_never_cracks_without_a_word() {
     }
     assert!(cracked >= 10, "only {cracked} panes cracked, so this proved nothing");
 }
+
+/// Which piece of the ship holds this point.
+fn holder(g: &Game, p: V3) -> Option<usize> { (0..g.parts.len()).find(|&i| { let q = &g.parts[i]; q.alive && q.sdf(q.pos + q.rot.rot(g.local(i, p))).0 < 0.0 }) }
+
+/// The blade is tilted 45 degrees. A mirror that turns it to the right leaves it tilted the other way about, so a cut
+/// that kept the old flat would run level across these plates.
+#[test]
+fn a_plate_round_the_corner_is_split_where_the_line_shows() {
+    let mut g = bench();
+    g.view = Q::axis(Z, Y45);
+    let m = corner(&mut g);
+    let along = v(0.0, -1.0, 1.0).norm();
+    let (at, across) = (v(4.9, 0.0, -4.0), v(0.0, 1.0, 1.0).norm());
+    let t = slab(&mut g, Role::Plain, v(5.0, 0.0, -4.0), v(-1.0, 0.0, 0.0), v(0.5, 0.1, 0.5), "Target");
+    let n = slab(&mut g, Role::Plain, v(5.0, 0.0, -4.0) + along * 1.1, v(-1.0, 0.0, 0.0), v(0.3, 0.1, 0.3), "Neighbour");
+    for i in [t, n] { g.parts[i].bay = Bay::Press; } // only hull plate can be split
+    shoot(&mut g);
+    assert!(g.parts[m].alive && !g.cracked(m), "the mirror was cut");
+    let q = |u: f32, w: f32| holder(&g, at + X * 0.1 + along * u + across * w);
+    let (a, b) = (q(0.3, 0.12), q(0.3, -0.12));
+    assert!(a.is_some() && b.is_some() && a != b, "not split along the line: {a:?} {b:?}");
+    assert_eq!((a, b), (q(-0.3, 0.12), q(-0.3, -0.12)), "split at the wrong angle");
+    assert!(g.parts.iter().filter(|p| p.alive && p.name == "Target").count() == 2 && g.parts[t].src == t);
+    // the plate beside it is only scored, along the same line
+    let c = g.cuts.iter().find(|c| c.part == n).expect("the neighbour was not scored");
+    let line = g.parts[n].rot.rot(v(c.line[0], 0.0, c.line[1])).norm();
+    assert!(line.dot(across).abs() > 0.97, "scored along {line:?}");
+}
+
+#[test]
+fn a_cut_that_passes_close_by_is_a_hit_and_one_well_clear_is_not() {
+    for (miss, hit) in [(0.0f32, true), (0.32, true), (0.55, false), (1.0, false)] {
+        let mut g = bench();
+        let a = 0.5 * (miss / 4.0).asin();
+        slab(&mut g, Role::Mirror, v(0.0, 0.0, -4.0), v(0.0, a.sin(), a.cos()), v(1.0, 0.05, 1.0), "Mirror");
+        look(&mut g);
+        assert_eq!(g.beam(g.fwd(), 0.0, Y).back, hit, "passing {miss} m away");
+    }
+}
+
+#[test]
+fn glass_can_curve_more_one_way_than_the_other() {
+    let mut g = bench();
+    let m = slab(&mut g, Role::Mirror, ZERO, Y, v(1.0, 0.05, 1.0), "Mirror");
+    g.parts[m].param = [12.0, 4.0, 0.0, 0.0];
+    let lean = |g: &Game, l: V3| { let p = &g.parts[m]; let n = p.rot.inv(g.gloss(m, p.pos + p.rot.rot(l + Y * 0.05)).unwrap()); (n.x / n.y, n.z / n.y) };
+    let (x, z) = (lean(&g, X * 0.6), lean(&g, Z * 0.6));
+    assert!((x.0 + 0.15).abs() < 0.002 && x.1.abs() < 0.002, "across {x:?}");
+    assert!((z.1 + 0.05).abs() < 0.002 && z.0.abs() < 0.002, "along {z:?}");
+}
+
+#[test]
+fn a_bounce_on_to_fuel_says_so() {
+    for (left, word) in [(1.0f32, "Bounces onto fuel: Pipe"), (0.0, "Bounces to Pipe")] {
+        let mut g = bench();
+        corner(&mut g);
+        let t = slab(&mut g, Role::FuelLine, v(5.0, 0.0, -4.0), v(-1.0, 0.0, 0.0), v(1.0, 0.1, 1.0), "Pipe");
+        g.parts[t].content = left;
+        look(&mut g);
+        assert_eq!(g.bounce_word(), Some((word.into(), left > 0.0)));
+    }
+}

@@ -3,7 +3,7 @@
 A solar furnace tender, medium size, built by Vennimore Optical. Sixth ship on this branch.
 New hazard: **mirrors**. Original hazard it is paired with: **power**.
 
-Status: built and playable; reviews 6 and 7 to come.
+Status: built and playable; review 7 to come.
 
 Menu words
 - Kind: Solar furnace tender
@@ -148,7 +148,7 @@ New files: `src/mirrors.rs`, `src/ships/careful.rs`, `tests/mirrors.rs`, `tests/
 | `src/systems.rs` | covers slide like doors, hinges turn, prompts for covers and petals, breaker prompt uses the part's own name | |
 | `src/lib.rs` | text buffer 256 to 1024 bytes; bounce data for the display; each ship after the fifth adds three numbers at the end of the second save string (orders, score, best) | other branches may have picked another layout for the same thing. Keep one |
 | `web/src/geo.js`, `shaders.js` | material 25, mirror; `clean`, a scale on wear | the number 25 may be taken elsewhere |
-| `web/src/engine.js`, `gl.js` use | `reflect()`: true pictures for the five largest mirrors in view, one or two redrawn a frame; `spick`, a scale on dirt | drawn only when the ship has mirrors, so other ships pay nothing |
+| `web/src/engine.js`, `gl.js` use | `reflect()`: true pictures for the five largest mirrors in view, one or two redrawn a frame; `spick`, a scale on dirt | drawn only when the ship has mirrors, so other ships pay nothing. This one pays up to 9 more draws and 22 MB of textures on High; on Low one 320-pixel picture every second frame |
 | `web/src/models.js` | styles Mirror, Lens, Cover, Case, Ingot, Hopper, Shield at the end of the list; `label` now drawn on tanks and breakers that have one | a fuel ball labelled FUEL keeps its own lettering |
 | `web/src/models.js`, `parts.js` | drawings, lining and lines for this ship's parts | |
 | `web/src/fx.js`, `ui.js`, `audio.js`, `main.js` | dashed line and crosses, bounce words, `glass` and `ring` sounds, sixth accent colour, no fixed count of ships | |
@@ -257,4 +257,15 @@ Reviewer verdict: not good enough, 1 fatal, 8 serious, 6 minor, from 50 pictures
 - Minor: broken glass now breaks the picture into leaning shards; harm is drawn in short dots as well as red; only the middle safe line is drawn whole; the machine room has water mains and steam gauges; the cutter ticks while it waits instead of buzzing.
 - *Rusty bars beside the mirror clips looked stuck on.* They are the clips' own halves; they are clean now and stand in the mirror's picture.
 
-Eight scripted shifts after the new pipes: 759, 774, 791, 792, 807, 962, 994 and 1,163 seconds, all 100 percent. Par 25:20. The heaviest view measured is 45 draws and 1.9 M triangles.
+Eight scripted shifts after the new pipes: 759, 774, 791, 792, 807, 962, 994 and 1,163 seconds, all 100 percent. Par 25:20.
+
+### 6 of 7, damage elsewhere
+Reviewer verdict: not good enough to merge, 0 fatal, 2 serious, 5 minor. No damage found to the five older ships or to old saves: seeded play matched the old build step for step on four ships, the scripted player gave the same results on all five, and 60,003 random saves loaded the same.
+- *Eight rules of the hazard could be broken with every test still green.* Four new tests and two prompts read off the screen. Each of the eight was broken again on a copy and now turns a test red; the rows are in `docs/PROGRESS.md`.
+- *The mirror pictures could vanish and no test would notice.* The browser test now checks that five mirrors carry a picture with real detail.
+- *The pictures were dear on Low.* Halved to one every second frame. Not measured on integrated graphics, which stays open.
+- *Budget figures were too low.* Over 260 views the most was 54 draws and 2.27 M triangles. Corrected, and the presets test now runs on this ship too.
+- *Public text said five ships.* It says six.
+- *An old build that saves drops the new ship's record.* Said plainly in `docs/DESIGN.md`. Fixing it would mean changing the old build.
+- *Each change of picture quality leaked one framebuffer.* Older than this ship, one line, fixed.
+- *The committed `dist/` does not hold this ship.* On purpose. **Whoever merges must run `npm run build`.**

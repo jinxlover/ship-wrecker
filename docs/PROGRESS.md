@@ -1,9 +1,9 @@
 # Progress
 
-- [x] Rules core, five ships, hazards, scoring, unlocking by score (`src`)
+- [x] Rules core, six ships, hazards, scoring, unlocking by score (`src`)
 - [x] Renderer, models, effects, screen-print interface (`web/src`)
 - [x] Sound and music (`tools/audio`, `web/src/audio.js`)
-- [x] Native tests, scripted player on all five ships, browser tests
+- [x] Native tests, scripted player on all six ships, browser tests
 - [x] README, CREDITS, design notes, pictures, `dist/` and the itch zip
 - [ ] A person plays it on a real PC: frame rate, flight feel, sound, Firefox, Edge
 - [ ] The owner sets their own pars (`PAR` in `src/ships/mod.rs`)
@@ -25,6 +25,14 @@ Each rule was broken on purpose in a copy. A test failed every time.
 | Save fields in the wrong order | `systems` |
 | Mishaps cost nothing | `score` |
 | Time ignored | `score` |
+| A bounced cut splits the plate under the crosshair | `mirrors` |
+| A mirror does not turn the blade over | `mirrors` |
+| Plates beside a bounced cut are scored at the old angle | `mirrors` |
+| A cut only hits you dead centre | `mirrors` |
+| Curved glass bends the same both ways | `mirrors` |
+| No warning before a bounce on to fuel | `mirrors` |
+| The breaker or the hand fold does not name the mast | `careful` |
+| Mirrors show nothing | `browser-test.mjs ship5` |
 
 ## Known limits
 - A piece takes four slanted cuts, then only straight ones.
