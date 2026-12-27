@@ -3,23 +3,34 @@
 The first giant. It is the same ship as Winter Assembly (index 4) at the size its story asks for: about 260 metres from stem to engine bells, eight sections, and a hall of boats. It opens with `&big` in the address. The small one stays the default until this one is better. The code is in `src/ships/giant/`; the letter maps in `pilgrimage.rs` are the floor plans.
 
 ## Job
-The Keepers of the Ember send one ship a generation to the place where the first crossing's ember was lit. Whole families go, and it takes years. So the ship has to be a town: homes, a kitchen, a school room, a sick bay, workshops, and boats to land with. It is driven by an ember, so it also has to get rid of a great deal of heat, all the time.
+The Keepers of the Ember send a ship to the place where the first crossing's ember was lit. Whole families go. It is seven to eight months out and as long back, so the ship is a town: homes, a kitchen, a children's room, a school room, a sick bay, workshops, and boats to land with. It is driven by an ember, so it also has to get rid of a great deal of heat, all the time.
+
+## Her age
+Every date on the ship follows from this.
+- She has flown on her present ember for forty years and made thirty voyages with it, one every sixteen months. This is the thirty-first.
+- The bow and the nave are older. They are a whole ship of a hundred years ago, whose own ember went out.
+- Forty years ago the Keepers were given a new ember and built her up around the old ship: the waist, the stokers' deck and the engine house.
+- Twenty-five years ago, on her twelfth voyage, more families wanted to go than she could hold, and the berths and the long table were added.
+- Ten years ago, on her twenty-third voyage, she got the boat hall. Before that she had to hire boats at each port.
+
+## Weight
+Under way there is weight on the decks, and at the yard there is none (see WORLD.md). So there are benches, bunks, stairs and pots that pour, and the player floats past all of them. Everything loose was strapped down when the drive was shut.
 
 **Menu text.** Kind: Pilgrim ship. Blurb: "Carried whole families between the stars for forty years on one ember." Warning: "Air, fuel, power and an ember. You will not finish in one shift. Pick a section and start there."
 
 ## What it looks like and why
-Generations added to it, and each built in the way of its time. Read from the bow, at 200 metres:
+She was built in four goes, each in the way of its time. Read from the bow, at 200 metres:
 
 | Section | Along the ship (z) | Shape, half width and height | Age and make | Why it is that shape |
 |---|---|---|---|---|
-| Bow watch | -126 to -90 | Narrow, 7.5 wide and 15 high, drawn to a tall stem. A lantern tower stands on it | Oldest. Small riveted plates, black | Someone always keeps watch ahead. The first ship was only this and the chapel |
-| Berths | -90 to -42 | Broad and flat topped, 11 wide, 19 high | Third. Long straight plates, ivory over oxide red | Homes want space and flat walls |
-| Long table | -42 to -24 | As the berths, with a row of tall windows and a raised roof light | Third | Everyone eats together, by daylight when there is some |
-| Chapel | -24 to 0 | A tall round nave, 13.5 wide, 32 high, ten metres above every other roof. Five spires stand on it, close together | First, and mended most. Black and gold, many patches | The ember hangs in the middle and hot air needs height. The spires are the ember's chimneys: they carry heat pipes |
-| Waist | 0 to 24 | Only 4 wide and 12 high. Open pipes, four long braces, and six great radiators standing out from it | Second. Bare steel | Distance and radiators keep the ember's heat from the boats' fuel |
-| Boat hall | 24 to 66 | The widest part, 14.5 wide, 22 high, square. A mouth 30 m long in the starboard side. Two docking arms reach out from it | Fourth and newest. Grey, big plain plates | Boats must go in and out whole |
-| Stokers' deck | 66 to 96 | 12 wide, 20 high, with a row of vent stacks on the roof and heat shields on both sides | Second. Oxide red, thick plates | Metal is melted here. Four fuel tanks ride outside, away from the fire |
-| Engine house | 96 to 114 | 8 wide, 16 high, with four engines close round it and one bell in the middle, to z 134 | Second | Short pipes, and the thrust close to the middle |
+| Bow watch | -126 to -90 | Narrow, 7.5 wide and 15 high, drawn to a tall stem. A lantern tower stands on it | A hundred years. Small riveted plates, black | Someone always keeps watch ahead. The first ship was only this and the chapel |
+| Berths | -90 to -42 | Broad and flat topped, 11 wide, 19 high | Twenty-five years. Long straight plates, ivory over oxide red | Homes want space and flat walls |
+| Long table | -42 to -24 | As the berths, with a row of tall windows and a raised roof light | Twenty-five years | Everyone eats together, by daylight when there is some |
+| Chapel | -24 to 0 | A tall round nave, 13.5 wide, 32 high, ten metres above every other roof. Five spires stand on it, close together | A hundred years, and mended most. Black and gold, many patches | Four hundred people can see the ember at once, from a gallery on every deck. The height also gives room to swing the ember up out of its hearth for service, and the spires carry its heat pipes, which need length |
+| Waist | 0 to 24 | Only 4 wide and 12 high. Open pipes, four long braces, and six great radiators standing out from it | Forty years. Bare steel | Distance and radiators keep the ember's heat from the boats' fuel |
+| Boat hall | 24 to 66 | The widest part, 14.5 wide, 22 high, square. A mouth 30 m long in the starboard side. Two docking arms reach out from it | Ten years, the newest. Grey, big plain plates | Boats must go in and out whole |
+| Stokers' deck | 66 to 96 | 12 wide, 20 high, with a row of vent stacks on the roof and heat shields on both sides | Forty years. Oxide red, thick plates | Metal is melted here. Four fuel tanks ride outside, away from the fire |
+| Engine house | 96 to 114 | 8 wide, 16 high, with four engines close round it and one bell in the middle, to z 134 | Forty years | Short pipes, and the thrust close to the middle |
 
 Where a wide section meets a narrow one there is a flat end wall. Those steps are what the eye reads. No two neighbours share plate size, paint and roof line.
 
@@ -30,10 +41,10 @@ Decks are numbered from the top, 1 to 7, three metres apart. The main deck is 4.
 
 | Section | Decks | Rooms, and what they are for |
 |---|---|---|
-| Bow watch | 3 to 5 | Helm, chart room with the voyage logs, anchor winches, chain lockers, ladder up the lantern tower |
-| Berths | 2 to 7 | Family cabins, the children's room, the young people's berth, wash rooms, sick bay, water tanks |
+| Bow watch | 3 to 5 | Helm, chart room with the voyage logs, anchor winches, chain lockers, a shaft up to the lantern tower |
+| Berths | 2 to 7 | Family cabins, the children's room, the school room, the young people's berth, wash rooms, sick bay, water tanks |
 | Long table | 2 to 6 | The table (two decks high, port side), galley and bakery, wall of names, grain store below |
-| Chapel | 1 to 6 | The nave, one room six decks high with the ember at its foot. Galleries on every deck. Singers' loft forward |
+| Chapel | 1 to 6 | The nave, one room six decks high with the ember in its hearth at the foot. A gallery on every deck, benches round the hearth. Singers' loft forward |
 | Waist | 3 to 5 | Spine passage with pipe trunks on both sides, upper gangway, lower pipe way |
 | Boat hall | 1 to 6 | The hall, three decks high and as wide as the ship. Over it: boat workshop, net loft, travellers' trunks. Under it: door engines |
 | Stokers' deck | 2 to 7 | The melting hall with three crucibles, mould shop, switch room, stokers' bunks and mess, pump room |
@@ -50,47 +61,74 @@ Decks are numbered from the top, 1 to 7, three metres apart. The main deck is 4.
 - **Signs.** At every shaft and section wall: deck number, section name, and an arrow to the nearest way out. Painted by hand. From most places one of three lights shows the way: the ember, daylight from the hall mouth, or the bow lantern.
 
 ## The last voyage
+**The plan was:** home to Tarn Landing, 140 days. Tarn to the first hearth, about 75 days, with one crossing. A stay, then back to Tarn, with a second crossing, and home, with a third. Tarn Landing is the Keepers' port in "The late grain" (WORLD.md) and the last port before the first hearth.
+
+**People.** 412 leave home. 38 sign off at Tarn. 374 go on: 273 grown and 101 children. Of 40 stokers, 29 are among the 38 who leave, so 11 are left. Four of those stay to the end.
+
+**Grain.** Tarn to the first hearth and back to Tarn is 200 days. On full bowls, three a day, that is 270 bins for 412 people. Tarn can sell 90. For 374 people that is 73 days on full bowls, 110 on two bowls, 220 on one.
+
+**Feed.** The ember eats metal: three bars at six in the morning and three at six at night, every day, moving or not. The ship leaves home with 1,500 bars, enough for 250 days. The first hearth keeps a store of them. Tarn has none to sell.
+
 Events in order. All are always true but the sixth, which has three versions.
 
-1. The Pilgrimage leaves on its thirty-first voyage with 412 aboard. Grain for the second half is to be met at Tarn Landing, from a Mandate garden ship.
-2. Day 140. Tarn Landing. The garden ship is not there. A border closed eleven days before it reached it, and it was turned back. Nobody at the port knows this yet.
-3. The ship waits twenty-six days. The young people find work ashore. Thirty-eight of them sign off, most of them stokers. Their berth is left tidy.
-4. Day 166. The news comes by courier. The port can sell only a third of the grain. The ship leaves with it.
-5. Two bowls a day, then one. The children's bowls are kept full.
-6. What went wrong next (below). It leaves the ember with one crossing in it.
-7. A vote at the long table: go on to the first hearth and stay there, or turn for the nearest port and end the voyage. They turn. Everyone leaves the ship alive. Four stokers stay aboard to feed the ember until the yard signs for it.
+1. The Pilgrimage leaves home on her thirty-first voyage. Her ember is forty years old. It has the three crossings in it that this voyage needs, and not many more.
+2. **Day 140.** Tarn Landing. A Mandate garden ship should be there with 270 bins. It is not. Nobody knows why.
+3. **Days 140 to 166.** They wait. The young find work ashore and 38 sign off. Each day of waiting costs six bars.
+4. **Day 163.** A courier brings the news: the garden ship was turned back at a border that had shut eleven days before it got there. **Day 166.** 504 bars are left, 84 days' worth, and the first hearth is 75 days off. They go now or not at all, so they go with 90 bins.
+5. Two bowls a day. From **day 200**, one. The children's bowls are kept full.
+6. What goes wrong (below). It costs the ember two of its three crossings.
+7. **The vote**, at the long table, everyone aboard. With one crossing left they can go on to the first hearth and stay there for good, or use it to reach the port where the breaker's yard is and end the voyage. They turn back.
+8. **The crossing.** It is the ember's last.
+9. **The slow run in to port**, nine days, with the port in reach of the boats. Now boats two and four go ahead.
+10. The ship comes in. Everyone goes ashore but four stokers, who move their bunks beside the ember and feed it until the yard signs for it. Then they go too.
 
-### What went wrong: three versions
-The seed picks one whole version for a wreck. Everything in a version belongs together.
+Nobody dies. The player comes aboard after event 10.
 
-**A. The spill.** Day 201. Tilting a crucible takes four people. Two are left on the watch. The gear slips, and brass runs across the melting hall and into the main passage, where it sets. It also takes out the cooling line to the ember. Boats two and four carry the hurt and the children ahead to port.
-- Aboard: a crucible lying tipped, a slab of brass that closes the deck 5 passage in the stokers' deck, a patched cooling line in the chapel, cradles two and four empty.
+### What goes wrong: three versions
+The seed picks one whole version for a wreck. Everything in a version belongs together. The vote is held three days after.
 
-**B. The fever.** Day 188. With the good grain nearly gone, the last bins from the voyage before are opened. They are bad. Sixty fall ill and one passage of berths is closed off. The stokers are among them, and for nine days the ember is let burn too low. Boats two and four go ahead for a doctor.
-- Aboard: a barrier across the deck 5 passage in the berths, beds from the sick bay standing in the wash room, a tally of names beside it, open bins marked as bad, cradles two and four empty.
+**A. The spill. Day 201.** Tilting a crucible to pour takes four people. With 11 stokers left there are two on the watch. It tips too far. Brass runs across the melting hall and out into the deck 5 passage, where it sets. On its way it breaks the ember's cooling line beside the melting hall, and the ember runs too hot for a day before the line is patched. Fourteen people are burned. On the run in, the two boats make four trips each, with the hurt and the children.
+- Aboard: a crucible tipped off its stand, a slab of brass that closes the deck 5 passage in the stokers' deck, a patched cooling line beside the melting hall, cradles two and four empty.
 
-**C. The thin fire.** The port had no feed metal either. The stokers melt what the ship can spare: spires, lamps, the choir's organ pipes. Boats two and four were sold at Tarn to pay for what grain there was. When the vote comes there is nothing left that anyone will give up.
-- Aboard: two spires cut off at the base, empty lamp racks, an organ without pipes, the deck 5 passage in the waist stacked with things waiting to be melted, cradles two and four empty.
+**B. The bad bins. Day 230.** To make the good grain last they open six bins left over from the voyage before. Sixty-one people fall ill, 57 of them grown, nine of them stokers. Nobody knows what it is, so the deck 5 passage in the berths is closed off. Two stokers cannot keep the ember fed, and for nine days it burns too low. Then the cook finds it was the grain, and it was never catching. The sick do not vote.
+- Aboard: a barrier across the deck 5 passage in the berths, sick bay beds standing in the wash room behind it, six open bins marked as bad in the grain store, cradles two and four empty.
+
+**C. The light bars. Day 214.** A third of the feed bars are hollow, filled with slag by the caster who sold them. Nobody had weighed them. They burn away in half the time and the ember starves. The stokers melt what can be spared: the brass finials off the spire tops, lamp racks, the organ's pipes. It is not enough. At the vote people also decide what will not be melted. The boats go ahead to ask for bars.
+- Aboard: spires without their finials, empty lamp racks, an organ without pipes, a split bar full of slag on the bench in the mould shop, the deck 5 passage in the waist stacked with what the vote saved, cradles two and four empty.
 
 ### Clues
-Every version has the first group. Each text is on a board, a tag or a page, painted or written by hand.
+Nothing here is built until the plan has passed a second reading. Names are first names, made up. Lettering is painted by hand and painted again each voyage. This voyage nobody finished the job: from the long table aft, half of each sign is fresh and half is faded.
+
+True in every version:
 
 | Room | What is there | Words |
 |---|---|---|
-| Chart room | Course board | "Tarn Landing. Waited 26 days. No garden ship." |
-| Helm | Slate | "One crossing left. Yard bearing set." |
-| Grain store | Most bins empty, a tally board | "Took 90 bins of 270" |
-| Young people's berth | Stripped, folded blankets, a board | "38 signed off. Leave the beds made." |
-| Children's room | The only shelf still full of bowls | "Children first. Full bowls." |
-| Galley | Ration board | "Two bowls" struck out, "One bowl" |
-| Long table | The vote | "Turn back 212. Go on 61." |
-| Wall of names | Newest line | "Voyage 31. All off safe." |
-| Singers' loft | Hymn board, last three rows bare | "Low voices only. Save air." |
-| Chapel, by the ember | Watch board | "Four of us stayed. Feed at six and six." |
-| Boat hall | Boards at cradles two and four | A: "Gone ahead with the hurt". B: "Gone ahead for a doctor". C: "Sold at Tarn for 90 bins" |
-| Stokers' mess | Watch list, most lines struck out | A: "Two on the tilt. It wants four." B: "Nine down. Let it burn low." C: "Feed for 12 days. Ask for brass." |
-| At the blocked passage | A board on each side | A: "Brass across the way. Go up." B: "Fever. Knock and wait." C: "For the fire. Take nothing back." |
-| Trunk room | One tag with no trunk | "Berth 40. Left behind at Tarn." |
+| Helm | Slate | "One crossing left. Going to the yard port." |
+| Chart room | Course board | "Day 140 Tarn. Day 166 left. No garden ship." |
+| Chart room | The courier's note, pinned | "Garden ship turned back. Border shut." |
+| Grain store | Most bins never filled, a tally board | "90 bins of 270" |
+| Young people's berth, stokers' bunks | Stripped bunks, folded blankets, in both places | "38 off at Tarn. Keep their blankets dry." |
+| Children's room | The one shelf still full of bowls | "Kids get full bowls. Don't ask." |
+| School room | Small desks, a chart of the voyage with a pin for each day. The pins stop at the vote | |
+| Galley | Ration board, the first line struck out | "Two bowls" and "One bowl" |
+| Long table | The vote, on a board | A and C: "Turn back 212. Go on and stay 61." B: "Turn back 171. Go on and stay 45." |
+| Wall of names | Thirty-one plates, the last one fresh | "Voyage 31. All home but the watch." |
+| Singers' loft | Board | "Short service. Sit if you need to." |
+| Chapel | A case strapped to the wall, thirty jars and a space for one more | "Ash from every voyage. For the first hearth." |
+| Chapel, by the hearth | Feed bars in a rack, each stamped, and a feed board | "Feed 6 and 6. Joss, Adel, Wren, Tomas." |
+| Chapel, by the hearth | Four bunks, and four bowls on a bench from the long table | |
+| Trunk room | A tag with no trunk | "Berth 40. Ines. Left on the dock at Tarn." |
+
+One version each:
+
+| Room | A. The spill | B. The bad bins | C. The light bars |
+|---|---|---|---|
+| Stokers' mess, watch board | "Only two on tilt again. Need four." | "Nine sick. Two of us. Can't keep up." | "Bars are light. Weigh them all." |
+| Closed passage, a board at each end | "Brass set hard. Go up a deck." | "Closed. Leave food at the door." | "Not melting these. Come and get yours." |
+| Grain store | | "It was the grain. Bins 4 to 9. Don't use." | |
+| Cradles two and four | "14 hurt and the kids. Gone in." | "Took the worst 20 in to port." | "Gone in to ask for bars." |
+
+The two rations, the vote and the empty berths are on the main way. The rest is for people who look.
 
 ## Hazards by place
 | Place | Hazard | How to deal with it |
@@ -100,8 +138,8 @@ Every version has the first group. Each text is on a board, a tag or a page, pai
 | Stokers' deck, outside | Four fuel tanks, their lines, purge port under the hull | Shut four valves, purge, cut the collars |
 | Berths forward | Two passages that still hold air | Vent them, or cut from the outside and stand clear |
 | Waist | Four braces under load | Cut the pair on one side evenly. They spring outwards |
-| Boat hall | Boats are heavy and held by clamps; each has its own fuel and wiring | Shut the boat's valve, free the clamp, tow it out whole or strip it in the hall |
-| Melting hall | Crucibles on tilting stands, very heavy | Free the clamp with the way clear |
+| Boat hall | Boats are hard to stop once they move, and are held by clamps; each has its own fuel and wiring | Shut the boat's valve, free the clamp, tow it out whole or strip it in the hall |
+| Melting hall | Crucibles on tilting stands. Nothing weighs anything here, but they are very hard to stop once they move | Free the clamp with the way clear |
 
 ## Taking it apart
 A shift is meant to last 20 to 40 minutes and stands beside one section. The bays move with it. There are three honest ways to work: strip the rooms by hand, cut the hull ring by ring and send whole pieces, or go for the valuable places (chapel, boat hall, engines) and hand the rest over. A ring of hull is made to pass the bay mouths. Leaving costs nothing and the wreck is kept as it was left. The score is set when 95% is gone or when it is handed over.
