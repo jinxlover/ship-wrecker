@@ -278,7 +278,7 @@ fn careless(ship: usize, care: Care) -> u32 {
 #[test] fn cutting_the_iron_laundry_wet_costs_more() { let s = careless(5, Care::Wet); assert!(s < 700, "{s}"); }
 #[test] fn plays_the_carbolic_sunday() { finish(6) }
 /// The same three players, each three ways: by the book, not looking where the slots point, and cutting everything wet.
-#[test] fn care_pays_on_the_carbolic_sunday() {
+#[test] fn care_pays_on_the_washer() {
     let one = |seed: u32, care: Care| { let mut b = Bot::new(6); (b.rng, b.care) = (Rng(seed), care); b.play(); let (s, wet) = (b.g.score(), b.g.slips.iter().filter(|x| x.name == "Cut a full acid pipe").map(|x| x.count).sum::<u32>()); println!("{seed} {care:?}: {}% {s:?} = {} in {:.0} s, suit {:.0}, {:?}", b.g.pct(), s.iter().sum::<u32>(), b.secs, b.g.suit, b.g.slips.iter().map(|x| (x.name, x.count)).collect::<Vec<_>>()); (s.iter().sum::<u32>(), wet) };
     let all: Vec<Vec<(u32, u32)>> = std::thread::scope(|sc| { let h: Vec<_> = [Care::Book, Care::NoLook, Care::Wet].into_iter().map(|c| sc.spawn(move || [1, 2, 99].map(|s| one(s, c)).to_vec())).collect(); h.into_iter().map(|h| h.join().unwrap()).collect() });
     let mean = |i: usize| all[i].iter().map(|x| x.0).sum::<u32>() / 3;

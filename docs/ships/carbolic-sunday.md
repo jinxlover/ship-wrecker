@@ -75,6 +75,9 @@ Any order works. Done this way it costs nothing: two of three careful scripted s
 ## Build
 219 parts and 350 seams, more than the 135 planned: the hood needed quarters and strips to be liftable.
 
+## Par
+Eight scripted shifts, seeds 1, 2, 3, 5, 8, 13, 21, 99: 673, 523, 725, 721, 569, 622, 692, 603 s. Double the fastest is 1046, set to **1045 s**. Scores 844 to 992.
+
 ## Names searched
 All searches on 27 December 2026. "Nothing found" means these searches found nothing. It does not mean a name is free.
 
