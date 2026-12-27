@@ -1,9 +1,9 @@
 # Progress
 
-- [x] Rules core, five ships, hazards, scoring, unlocking by score (`src`)
+- [x] Rules core, six ships, hazards, scoring, unlocking by score (`src`)
 - [x] Renderer, models, effects, screen-print interface (`web/src`)
 - [x] Sound and music (`tools/audio`, `web/src/audio.js`)
-- [x] Native tests, scripted player on all five ships, browser tests
+- [x] Native tests, scripted player on all six ships, browser tests
 - [x] README, CREDITS, design notes, pictures, `dist/` and the itch zip
 - [ ] A person plays it on a real PC: frame rate, flight feel, sound, Firefox, Edge
 - [ ] The owner sets their own pars (`PAR` in `src/ships/mod.rs`)
@@ -25,6 +25,13 @@ Each rule was broken on purpose in a copy. A test failed every time.
 | Save fields in the wrong order | `systems` |
 | Mishaps cost nothing | `score` |
 | Time ignored | `score` |
+| A pin goes in anywhere, or from 26 m | `machines` |
+| A stopped machine stays on its mark | `machines` |
+| A machine, a burst line or a tear hurts nobody or costs no safety | `machines` |
+| A shot tears a machine loose with no warning on screen | `machines` |
+| Machines are silent, or a warning has no words | `machines` |
+| A word the page cannot read as JSON | `machines`, native and in the browser |
+| The fifth ship never opens the sixth, or the sixth is not saved | `systems` |
 
 ## Known limits
 - A piece takes four slanted cuts, then only straight ones.

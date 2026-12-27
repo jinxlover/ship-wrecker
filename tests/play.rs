@@ -319,6 +319,8 @@ fn finish(s: usize) {
     println!("  score {sc:?} = {}, clock {:.0} s of a {:.0} s target, mishaps {slips:?}", sc.iter().sum::<u32>(), g.clock, SHIPS[s].par);
     assert!(g.pct() >= 95, "{} reached {}%", SHIPS[s].name, g.pct());
     assert!(sc[0] >= 475 && sc[1] >= 200 && g.save.ext.score[s] as u32 >= OPENS.get(s).copied().unwrap_or(0), "a good, quick shift scores well: {sc:?}");
+    // par is twice the fastest scripted shift, and this one cannot be faster than that
+    if s == 5 { assert!(SHIPS[s].par <= g.clock * 2.05, "par {} is soft for a shift of {:.0} s", SHIPS[s].par, g.clock); }
 }
 #[test] fn plays_the_mudlark() { finish(0) }
 #[test] fn plays_the_paper_heron() { finish(1) }

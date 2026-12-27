@@ -87,7 +87,7 @@ fn hold(g: &Game, m: usize) -> usize { let p = &g.machines[m].plan; (0..g.joints
         assert_eq!(count(&g, n), 1, "{n} after {step} steps: {:?}", slips(&g));
         assert_eq!(g.machines[m].run, Run::Wrecked);
         assert!(g.parts[g.machines[m].plan.movers[0]].value < worth * 0.5, "a torn machine keeps its price");
-        assert!(g.score()[2] <= 250 - 50, "it cost nothing: {:?}", g.score());
+        assert_eq!(g.safety(), 80, "a torn machine costs 20 points of safety");
     } }
 }
 /// A stopped machine is not a locked one: it creeps out of its notch, and the pin is refused there.
@@ -134,7 +134,8 @@ fn hold(g: &Game, m: usize) -> usize { let p = &g.machines[m].plan; (0..g.joints
     let k = (0..g.joints.len()).find(|&k| g.joints[k].line == Line::Gas).unwrap();
     g.cut_joint(k);
     assert_eq!(count(&g, "Cut a pressure line"), 1);
-    assert!(g.machines.iter().any(|m| m.run == Run::Wrecked) && g.score()[2] < 200);
+    assert!(g.machines.iter().any(|m| m.run == Run::Wrecked));
+    assert!(g.safety() <= 60, "a burst line and what it ruins cost safety: {}", g.safety());
 }
 /// Standing in the way hurts every time, throws the player clear, and is never fatal in one go. Every machine is tried from every side of its reach.
 #[test] fn machines_hit_and_never_trap() {
@@ -263,4 +264,194 @@ fn hold(g: &Game, m: usize) -> usize { let p = &g.machines[m].plan; (0..g.joints
         g.step();
         assert_eq!(g.joints[k].alive, !shown);
     }
+}
+
+/// Everything the page is told, once a step, for a player held at one spot.
+fn told(g: &mut Game, e: V3, steps: usize, mut f: impl FnMut(&Game, &str)) {
+    let mut s = String::new();
+    for _ in 0..steps { g.eye = e; g.vel = ZERO; g.suit = 100.0; g.step(); s.clear(); ship_wrecker::state(g, &mut s); f(g, &s); }
+}
+/// The page reads this text as JSON. Rust writes some letters in a way JSON does not know, and one of them stops the game.
+#[test] fn the_page_can_read_every_word() {
+    let mut seen = std::collections::BTreeSet::new();
+    for m in 0..5 {
+        for state in 0..3 {
+            let mut g = quiet();
+            if state == 1 { g.machine_press(g.machines[m].plan.stop); }
+            if state == 2 { pin_machine(&mut g, m); }
+            let (c, _) = g.machines[m].reach[0];
+            told(&mut g, c, (BEAT * 60.0) as usize, |_, s| {
+                assert!(!s.contains("\\u{"), "not JSON: {}", &s[s.find("\\u{").unwrap().saturating_sub(60)..][..80]);
+                let t = s.split("\"near\":\"").nth(1).unwrap(); seen.insert(t[..t.find('"').unwrap()].to_string());
+            });
+        }
+    }
+    for w in ["", "It moves in 1\u{a0}s", "It is moving", "It is not pinned", "reach of the hammer", "reach of the rake"] { assert!(seen.iter().any(|t| if w.is_empty() { t.is_empty() } else { t.contains(w) }), "never said {w:?}: {seen:#?}"); }
+}
+/// Before any shot that would let a live machine go the page gets words, not only a colour: on the blade, on the part, and on a plate that carries a handle.
+#[test] fn every_warning_has_words() {
+    let clip = |s: &str, k: &str| { let t = s.split(k).nth(1).unwrap_or_default(); t[..t.find('"').unwrap_or(0)].to_string() };
+    let look = |g: &mut Game, t: V3, e: V3| { g.eye = e; for _ in 0..8 { aim_at(g, t); g.eye = e; g.vel = ZERO; g.step(); } let mut s = String::new(); ship_wrecker::state(g, &mut s); s };
+    // a seam of a machine, and a line under pressure
+    for (kind, word) in [(4, "Stop it, pin it"), (5, "Line under pressure")] {
+        let mut g = fresh(S, 0);
+        let (k, e) = (0..g.joints.len()).filter(|&k| g.machine_risk(&[k]).is_some_and(|r| r.0 == kind) && (kind == 5 || !g.machines.iter().any(|m| m.plan.movers.contains(&g.joints[k].a) || m.plan.movers.contains(&g.joints[k].b)))).find_map(|k| vantage(&g, g.jpos(k), Hit::Joint(k), 9).map(|e| (k, e))).unwrap();
+        let t = g.jpos(k);
+        let s = look(&mut g, t, e);
+        assert!(g.marked.contains(&k));
+        assert!(clip(&s, "\"why\":\"").contains(word), "{}", clip(&s, "\"why\":\""));
+    }
+    // the machine itself under the crosshair
+    let mut g = fresh(S, 0);
+    let i = g.machines[2].plan.holds.iter().copied().find(|&i| vantage(&g, g.world(i, g.parts[i].prims[0].pos), Hit::Part(i), 9).is_some()).unwrap();
+    let t = g.world(i, g.parts[i].prims[0].pos);
+    let e = vantage(&g, t, Hit::Part(i), 9).unwrap();
+    assert!(clip(&look(&mut g, t, e), "\"note\":\"").contains("hammer is running"));
+    // a plate with a live handle on it, looked at where no seam is marked
+    let mut found = false;
+    for i in 0..g.parts.len() {
+        if g.carries(i).is_none() || g.machine_of(i).is_some() { continue; }
+        for seed in 0..60 {
+            let q = g.parts[i].prims[0];
+            let mut r = Rng(seed + 1);
+            let t = g.world(i, q.pos + q.rot.rot(v(q.half.x * r.r(-0.8, 0.8), q.half.y * r.r(-0.8, 0.8), q.half.z * r.r(-0.8, 0.8))));
+            let Some(e) = vantage(&g, t, Hit::Part(i), seed + 5) else { continue };
+            let s = look(&mut g, t, e);
+            if g.marked.is_empty() && g.aim.part == Some(i) && g.split_at(i, g.aim.n, g.aim.p).is_some() { assert!(clip(&s, "\"why\":\"").contains("carries a live handle"), "{}: {}", g.parts[i].name, clip(&s, "\"why\":\"")); found = true; break; }
+        }
+    }
+    assert!(found, "no plate with a live handle could be split");
+}
+/// A shift has every machine heard before and as it moves; behind the menu they are silent.
+#[test] fn machines_are_heard_in_a_shift_and_not_in_the_menu() {
+    for shift in [true, false] {
+        let mut g = quiet();
+        if !shift { g.menu(S); }
+        let mut heard = std::collections::BTreeSet::new();
+        for _ in 0..(BEAT * 60.0) as usize { g.eye = v(0.0, 30.0, 0.0); g.vel = ZERO; g.ev.clear(); g.step(); for e in &g.ev { heard.insert((e.name, e.k)); } }
+        for m in 0..5u8 {
+            assert_eq!(heard.contains(&("hiss", m)), shift, "machine {m}: {heard:?}");
+            assert_eq!(heard.contains(&("slam", m)) || heard.contains(&("seat", m)), shift, "machine {m}: {heard:?}");
+        }
+    }
+}
+/// The bill for each accident: safety, and the suit of whoever is next to it.
+#[test] fn accidents_cost_safety_and_hurt() {
+    // struck
+    let mut g = quiet();
+    g.eye = v(0.0, 0.3, 0.0); g.vel = ZERO; g.key(6, true);
+    for _ in 0..(BEAT * 60.0) as usize { g.step(); }
+    assert_eq!((count(&g, "Hit by the hammer"), g.safety()), (1, 90), "{:?}", slips(&g));
+    // torn loose beside the player, and far away
+    for near in [true, false] {
+        let mut g = quiet();
+        let k = hold(&g, 0);
+        let at = g.ppos(g.machines[0].plan.movers[0]);
+        if near { g.eye = at + v(0.0, 1.6, 0.0); }
+        g.cut_joint(k);
+        assert_eq!(g.suit < 90.0, near, "torn loose, near {near}: suit {}", g.suit);
+        // a pipe that bursts
+        let mut g = quiet();
+        let k = (0..g.joints.len()).find(|&k| g.joints[k].line == Line::Gas).unwrap();
+        if near { g.eye = g.jpos(k) + v(0.0, 2.0, 0.0); }
+        g.cut_joint(k);
+        assert_eq!(g.suit < 90.0, near, "burst, near {near}: suit {}", g.suit);
+    }
+}
+/// Under the hammer there is nowhere to be pushed, so the player is thrown out from between it and the anvil.
+#[test] fn the_hammer_throws_you_out_from_under_it() {
+    for (x, y, z) in [(0.12, 0.76, 0.65), (-0.28, 0.73, 0.45)] {
+        let mut g = quiet();
+        g.eye = v(x, y, z); g.vel = ZERO;
+        for _ in 0..(BEAT * 60.0) as usize { g.step(); if g.fling.is_some() { break; } }
+        assert!(g.fling.is_some() && count(&g, "Hit by the hammer") == 1, "never thrown from {x} {y} {z}");
+        for _ in 0..30 { g.step(); }
+        assert!(!g.machines[2].in_reach(g.eye, 0.0) && sdf(&g, g.eye) > 0.4, "left at {:?}", g.eye);
+    }
+}
+/// Salvage left where a machine passes is batted away, marked down and fined once.
+#[test] fn salvage_in_a_reach_is_batted() {
+    let mut g = quiet();
+    for m in [0, 1, 3, 4] { pin_machine(&mut g, m); }
+    let i = g.parts.iter().position(|p| p.name == "Pit cover").unwrap();
+    for k in 0..g.joints.len() { if g.joints[k].alive && (g.joints[k].a == i || g.joints[k].b == i) { g.cut_joint(k); } }
+    let b = g.parts[i].body;
+    assert!(!g.bodies[b].fixed && g.slips.is_empty());
+    let (c, _) = g.machines[2].reach[0];
+    let (worth, mut hit) = (g.parts[i].value, false);
+    for _ in 0..(BEAT * 120.0) as usize {
+        g.eye = v(0.0, 30.0, 0.0); g.vel = ZERO;
+        if !hit { let d = c - g.ppos(i); g.bodies[b].pos += d; g.bodies[b].vel = ZERO; }
+        g.step();
+        hit |= count(&g, "Left salvage in a machine's reach") > 0;
+    }
+    assert!(hit && g.safety() == 95 && g.parts[i].value < worth * 0.8, "{:?} {} of {worth}", slips(&g), g.parts[i].value);
+}
+/// Pressure stops at a pump's check valve, so cutting the pump off a pinned line is a leak from its own bottle only.
+#[test] fn a_pump_holds_pressure_back() {
+    let g = quiet();
+    let (pumps, bottles) = (roles(&g, Role::Pump), roles(&g, Role::Bottle));
+    assert!(!pumps.is_empty());
+    for &p in &pumps { assert!(g.charged(p).is_none(), "{} is under pressure", g.parts[p].name); }
+    // with one bottle charged at a time, no part is ever behind two of them
+    let mut owner = vec![None; g.parts.len()];
+    for &b in &bottles {
+        let mut g = quiet();
+        for &o in &bottles { if o != b { g.parts[o].content = 0.0; } }
+        for i in 0..g.parts.len() { if g.charged(i).is_some() { assert_eq!(owner[i], None, "{} hangs on two bottles", g.parts[i].name); owner[i] = Some(b); } }
+    }
+}
+/// Taking half a plate off with a live handle on it takes the machine with it, and a bottle cut free while it is charged goes off.
+#[test] fn splitting_and_freeing_live_gear_costs() {
+    let mut done = 0;
+    for m in 0..5 { for i in quiet().machines[m].plan.holds.clone() {
+        let mut g = quiet();
+        let q = g.parts[i].prims[0];
+        let t = g.world(i, q.pos);
+        let Some(e) = vantage(&g, t, Hit::Part(i), 5) else { continue };
+        g.eye = e; aim_at(&mut g, t); g.step();
+        // a clean cut through the plate itself, with no seam on the line
+        if !g.marked.is_empty() || g.aim.part != Some(i) || g.split_at(i, g.aim.n, g.aim.p).is_none() { continue; }
+        let n = g.parts.len();
+        g.input.laser = true; g.step();
+        if g.parts.len() == n { continue; }
+        assert_eq!((g.machines[m].run, count(&g, g.machines[m].plan.broke)), (Run::Wrecked, 1), "splitting {} was free", g.parts[i].name);
+        done += 1;
+    } }
+    assert!(done > 1, "only {done} plates could be split");
+    let mut g = quiet();
+    let b = roles(&g, Role::Bottle)[0];
+    for j in &mut g.joints { if j.a == b || j.b == b { j.alive = false; } }
+    g.rebuild(0, ZERO);
+    assert!(g.loose(b));
+    run(&mut g, 0.1);
+    assert_eq!((count(&g, "Cut a pressure line"), g.parts[b].content), (1, 0.0));
+}
+/// The pin is driven by hand: from outside arm's length the prompt says so and nothing happens.
+#[test] fn a_pin_needs_the_player_close() {
+    let mut g = quiet();
+    let (stop, pin) = (g.machines[0].plan.stop, g.machines[0].plan.pin);
+    let t = g.ppos(pin);
+    let e = (1..9).find_map(|k| vantage(&g, t, Hit::Part(pin), k).filter(|e| (*e - t).len() > PIN_RANGE + 1.0)).expect("no clear view of the pin from afar");
+    while !g.machines[0].lined_up() || g.machines[0].plan.place(g.machines[0].t + 0.4) == g.machines[0].place() { g.step(); }
+    g.machine_press(stop);
+    for _ in 0..1800 { if g.machines[0].run == Run::Creeping && g.machines[0].lined_up() { break; } g.step(); }
+    g.eye = e; g.vel = ZERO; aim_at(&mut g, t); g.step();
+    assert!(g.machines[0].lined_up() && g.aim.t > PIN_RANGE, "{}", g.aim.t);
+    assert!(g.usable().is_some_and(|u| u.1.contains("Get closer")), "{:?}", g.usable());
+    g.press_use();
+    assert_eq!(g.machines[0].run, Run::Creeping, "pinned from {:.1} m", g.aim.t);
+}
+/// The tower's columns carry the hammer, so they spring like every other loaded member.
+#[test] fn the_tower_columns_are_loaded() { let g = quiet(); let c: Vec<_> = g.parts.iter().filter(|p| p.name == "Tower column").collect(); assert!(c.len() >= 2 && c.iter().all(|p| p.load)); }
+/// Once the slip is printed nothing more goes on it.
+#[test] fn nothing_is_fined_after_the_shift() {
+    let mut g = quiet();
+    let h = g.machines[2].plan.stop;
+    for j in &mut g.joints { if j.a == h || j.b == h { j.alive = false; } }
+    g.rebuild(0, ZERO);
+    g.finish("");
+    let was = g.score();
+    for _ in 0..600 { g.step(); }
+    assert_eq!((g.safety(), g.score()), (100, was), "{:?}", slips(&g));
 }

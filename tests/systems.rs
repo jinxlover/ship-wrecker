@@ -227,6 +227,13 @@ fn latches(g: &Game) -> Vec<usize> { (0..g.joints.len()).filter(|&k| g.joints[k]
     let e = "1,7,12000,1,3,7,0,2,5,900,0,1000,0,12,3";
     apply_ext(&mut g, e);
     assert_eq!(save_ext(&g), e);
+    // the sixth ship's three numbers come after them, and only once it has been worked
+    let six = "1,7,12000,1,3,7,0,2,5,900,0,1000,0,12,35,6,815,97";
+    apply_ext(&mut g, six);
+    assert_eq!((g.save.ext.orders[5], g.save.ext.score[5], g.save.best[5], g.unlocked(5)), (6, 815, 97, true));
+    assert_eq!(save_ext(&g), six);
+    apply_ext(&mut g, e);
+    assert_eq!((save_ext(&g).as_str(), g.unlocked(5)), (e, false));
     apply_ext(&mut g, "nonsense");
     assert_eq!(save_ext(&g), e);
 }
@@ -234,7 +241,7 @@ fn latches(g: &Game) -> Vec<usize> { (0..g.joints.len()).filter(|&k| g.joints[k]
     let mut g = Game::new();
     assert!(g.unlocked(0) && !g.unlocked(1));
     // a ship opens on the score of the one before it, and stays open
-    for s in 0..4 {
+    for s in 0..5 {
         for (over, opens) in [(-0.02, false), (0.02, true)] {
             let mut g = fresh(s, 0);
             g.save.ext.open = 1 << s; g.clock = 9e4;
@@ -243,7 +250,7 @@ fn latches(g: &Game) -> Vec<usize> { (0..g.joints.len()).filter(|&k| g.joints[k]
             g.paid = g.total * need / 0.75;
             g.finish("");
             assert_eq!(g.unlocked(s + 1), opens, "ship {s}, {:?}", g.score());
-            assert!(!(s + 2..5).any(|i| g.unlocked(i)));
+            assert!(!(s + 2..6).any(|i| g.unlocked(i)));
             g.start(s); g.finish("");
             assert_eq!(g.unlocked(s + 1), opens, "a bad shift closed a ship");
         }

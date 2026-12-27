@@ -2,9 +2,9 @@
 
 A zero-g ship salvage game that runs in your browser. **[Play it](https://jinxlover.github.io/ship-wrecker/)**
 
-Work a breaking yard. Cut derelict ships apart with a laser, tether each piece to the right bay, and deal with the air, fuel, power and heat still inside them. Every shift is scored on salvage, speed and safety.
+Work a breaking yard. Cut derelict ships apart with a laser, tether each piece to the right bay, and deal with the air, fuel, power, heat and running machines still inside them. Every shift is scored on salvage, speed and safety.
 
-- Five ships. Each one brings in a new system to learn.
+- Six ships. Each one brings in a new system to learn.
 - One shot cuts along the whole line of the blade, at any angle
 - Drifting flight with full roll
 - Work orders, six upgrades and a best score for each ship

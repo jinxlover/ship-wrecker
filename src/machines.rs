@@ -188,7 +188,7 @@ impl Game {
             let gone = |i: usize| !self.parts[i].alive || self.loose(i);
             let p = &self.machines[m].plan;
             // the valve is part of the handle, so a handle or pin that leaves on its plate takes the machine with it
-            if p.movers.iter().any(|&i| gone(i)) || !self.dead(m) && (gone(p.stop) || gone(p.pin)) { if self.dead(m) { self.machines[m].run = Run::Wrecked; } else { self.tear(m); } continue; }
+            if p.movers.iter().any(|&i| gone(i)) || !self.dead(m) && (gone(p.stop) || gone(p.pin)) { if !play {} else if self.dead(m) { self.machines[m].run = Run::Wrecked; } else { self.tear(m); } continue; }
             let mc = &mut self.machines[m];
             mc.calm = (mc.calm - DT).max(0.0);
             let was = mc.t;
@@ -216,7 +216,8 @@ impl Game {
             let (a, b, len, at) = (p.place(was), p.place(mc.t), p.path.len(), p.movers[0]);
             let moved = (b - a).abs() * len;
             // each move is announced just before it starts, and heard when it ends
-            let cue = if mc.run == Run::Running { p.keys.windows(2).find_map(|w| {
+            // and only in a shift: behind the menu they run silent, like every other ship
+            let cue = if play && mc.run == Run::Running { p.keys.windows(2).find_map(|w| {
                 if w[0].1 == w[1].1 { return None; }
                 let hit = |t: f32| (mc.t - t).rem_euclid(BEAT) < (mc.t - was).rem_euclid(BEAT).min(0.1);
                 // a blow is announced earlier than a slow move, so two machines about to start together are heard apart

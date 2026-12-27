@@ -136,12 +136,14 @@ Every edit outside the ship's own files is added at the end of a list, or is one
 |---|---|
 | `src/machines.rs`, `src/ships/hammer.rs`, `tests/machines.rs` | new files |
 | `src/ships/mod.rs` | `mod hammer`; `Role` Stop, Pin, Bottle, Pump; fourteen `Style`s; `Line::Gas`; sixth `PAR`, `SHIPS`, `LOADED`, `JOBS`, `build`; `machines` on `Ship` and `Builder` |
-| `src/sim.rs` | `OPENS` fifth value; arrays of 6; `machines`, `fling`; calls to `load_machines`, `run_machines`, `machine_seam`, `machine_split`; two index limits |
+| `src/sim.rs` | `OPENS` fifth value; arrays of 6; `machines`, `fling`; calls to `load_machines`, `run_machines`, `machine_seam`, `machine_split`; two index limits; `deliver` pays no work order for a torn machine; near live machines a shot does only what the marks had shown |
 | `src/systems.rs` | `usable` and `press_use` pass the new roles on; `machine_controls` |
 | `src/render.rs` | when a pin, handle, bottle or pump lamp is lit |
-| `src/lib.rs` | extended save (old numbers unchanged, three added at the end), sixth ship in the lists, blade risks 4 and 5, `mach`, `moving`, `near` |
+| `src/lib.rs` | extended save (old numbers unchanged, three added at the end), sixth ship in the lists, blade risks 4 and 5, `mach`, `moving`, `near`; the warning for a plate that carries a live handle; the menu camera starts at another angle for this ship; `state` is public for the tests |
 | `web/src/models.js`, `parts.js`, `main.js`, `ui.js`, `audio.js` | models, lining, part lines, stencils, accent, hazard words, nine sound events |
-| `tools/audio/sfx.py`, `web/audio/` | nine sounds, 34 files |
+| `web/src/audio.js` | a pitch for each machine, and a `last` option that loops a sound's middle until its stroke ends |
+| `tools/audio/sfx.py`, `web/audio/` | ten sounds |
+| `tools/scenes.js`, `tools/browser-test.mjs` | helpers that find parts and seams anywhere in the yard; jobs `ship5`, `presets5`, `machines` |
 | `tests/`, `tools/shot.mjs` | loops over six ships, saves that open the sixth, the scripted player's machine steps |
 
 ## Reviews
@@ -258,3 +260,33 @@ About 50 pictures beside the five older ships, and every machine sound measured.
 Not changed: bottle 4's gauge faces down, so it is read from below and not through the pit cover. Under the anvil there is no other side to read it from; the prompt says what it holds.
 
 Found by the scripted player: marks were drawn again in the very step of a shot, so a seam could turn dangerous with no chance to see it. Near live machines a shot now does only what the marks on screen had shown. Test added.
+
+### Review 6: damage elsewhere
+
+The five older ships came out identical: 127,112 steps compared with the build before this ship, all 638 part models, every part line, eleven kinds of save. 36 rules were broken on purpose; 23 breaks were caught by nothing.
+
+| Fault | Answer |
+|---|---|
+| **The game froze for up to 8.5 s for anyone floating in reach of a resting machine** | Review 5 had put a non-breaking space in the countdown, and the way it was written was not valid JSON. Fixed. A native test reads every word sent from inside every reach, and the browser test floats in the gate for a whole beat. Both fail with the fault put back |
+| Nothing tested that Winter Assembly opens this ship or that its progress is saved | The unlock test covers all six ships, and the save test its three extra numbers |
+| Two safety checks could not fail | They read the safety left, not the score, which is 0 before anything is delivered |
+| Most of the hazard was untested | Eleven new tests: words, sounds, injuries, fines, being thrown clear, batted salvage, split plates, a loose charged bottle, the pin's range, the check valve, the loaded columns. The breaks were run again, see below |
+| Triangles are measured in the menu only | Measured in a shift, table below. The shared limit stays as it is |
+| The step budget is checked only on an untouched ship | Measured, not changed: the time goes into the drift of loose pieces, which all ships share. After 90 s of random cutting, with 170 pieces adrift, a step takes 5.3 ms here and 6.5 ms on Winter Assembly (native). The reviewer's own random run in wasm gave 4.4 ms on average here and 2.6 there. Either way a ship cut to pieces and never delivered goes over the 4 ms budget |
+| Machines were heard behind the menu | Silent there now |
+| "Five ships" and old numbers in the shared docs; the list of shared lines | Corrected |
+| "An old build still reads new ones" was half true | DESIGN.md says what an old build drops |
+| A mishap could be added after the slip was printed | Nothing tears once the shift is over |
+
+Triangles a frame in a shift at 720p, millions, averages over the viewpoints:
+
+| | Budget | Winter Assembly, 3 views | Patient Hammer, 7 views |
+|---|---|---|---|
+| Low | 1.2 | 1.18 to 1.75 | 1.37 to 1.89 |
+| Medium | 1.8 | 1.35 to 2.41 | 1.77 to 2.58 |
+| High | 2.5 | 1.95 to 2.50 | 2.06 to 2.65 |
+| Ultra | 3 | 1.95 to 2.52 | 2.07 to 2.68 |
+
+So Low and Medium run over their numbers inside both ships, in a shift. Moving machines also redraw their shadows, which ships without them do less often.
+
+Breaks still caught by nothing, and why: marks drawn ten times slower (a stale mark near a live machine can no longer do harm, which is the rule that is tested), and changed prices or pars of the older ships (they are the owner's to set; a test that pins them would fail every time they are).

@@ -132,7 +132,8 @@ fn list(s: &mut String, name: &str, it: impl Iterator<Item = math::V3>) {
     s.push(']');
 }
 fn vec3(s: &mut String, name: &str, p: math::V3) { let _ = write!(s, ",\"{name}\":[{:.3},{:.3},{:.3}]", p.x, p.y, p.z); }
-fn state(g: &mut Game, s: &mut String) {
+/// Everything the page needs to know this frame, as JSON.
+pub fn state(g: &mut Game, s: &mut String) {
     let sv = &g.save;
     let play = g.phase == Phase::Play;
     let _ = write!(s, "{{\"phase\":{},\"ship\":{},\"time\":{:.3},\"money\":{},\"up\":{:?},\"best\":{:?},\"open\":{:?},\"suit\":{:.1},\"pct\":{}",
@@ -153,9 +154,9 @@ fn state(g: &mut Game, s: &mut String) {
     for (i, r) in g.rooms.iter().enumerate() { let _ = write!(s, "{}[{:?},{:.3},{:.1},{}]", if i > 0 { "," } else { "" }, r.name, r.p, r.vol(), g.venting[i]); }
     s.push(']');
     if !g.machines.is_empty() {
-        // a running machine keeps its shadow moving; the reach is the one the player is floating in
+        // a running machine keeps its shadow moving; the reach is the one the player is floating in. `{:?}` would write its non-breaking space as `\u{a0}`, which is not JSON
         let near = if play { g.machine_near() } else { String::new() };
-        let _ = write!(s, ",\"mach\":{:?},\"moving\":{},\"near\":{near:?},\"topin\":{:?}", g.machine_count(), g.machines.iter().any(|m| m.moving()), g.to_pin());
+        let _ = write!(s, ",\"mach\":{:?},\"moving\":{},\"near\":\"{near}\",\"topin\":{:?}", g.machine_count(), g.machines.iter().any(|m| m.moving()), g.to_pin());
     }
     if let Some(p) = g.procedure() { let _ = write!(s, ",\"steps\":{p:?}"); }
     s.push_str(",\"jobs\":[");
