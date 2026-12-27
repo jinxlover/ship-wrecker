@@ -109,7 +109,7 @@ Slate Cricket, `claude/friendly-thompson-c55xmb`. Merged at `df940ca`, then at `
 | `tests/`, `examples/`, `tools/` | loops by `COUNT`; the scripted player can draw and carry charges; `shot.mjs` opens every ship |
 
 ## Timing
-Eight scripted shifts with the current ship and scripted player: 654, 725, 728, 801, 830, 851, 893 and 1041 s. All finished, at 95 to 100%. Four lost one charge after drawing it, knocked while loose. Par is double the fastest: 1310 s. Earlier versions of the scripted player did one shift in 560 s, so a good player can beat 654.
+Eight scripted shifts with the current ship and scripted player: 654, 725, 728, 801, 830, 851, 893 and 1041 s. All finished, at 95 to 100%. Three lost one charge after drawing it, knocked while loose. Par is double the fastest: 1310 s. Earlier versions of the scripted player did one shift in 560 s, so a good player can beat 654.
 
 ## Review log
 | Round | Found | Done | Rejected |
