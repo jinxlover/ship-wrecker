@@ -160,6 +160,7 @@ pub fn state(g: &mut Game, s: &mut String) {
     s.push(']');
     list(s, "bays", g.bays.iter().map(|b| b.pos + math::v(0.0, 7.4, 0.0)));
     list(s, "fires", g.fires.iter().map(|f| g.fire_pos(f)));
+    let _ = write!(s, ",\"near\":{}", g.fire_near());
     let _ = write!(s, ",\"cook\":{}", g.fires.iter().any(|f| g.parts[f.part].role == ships::Role::Tank));
     list(s, "sparks", g.arcs.iter().map(|a| g.world(a.part, a.at)));
     if play {

@@ -900,11 +900,13 @@ impl Game {
         if stuck { self.say("A tether is snagged. Grab the piece and guide it out.", 1); }
         let edge = 60.0f32.max(self.bodies[0].radius + 32.0);
         let bays = [self.bays[0].pos, self.bays[1].pos, self.bays[2].pos];
+        // thin rods vanish against the dark, so on the skiff nothing drifts more than about 14 m
+        let slow = if self.tight() { 0.22 } else { 0.06 };
         for b in self.bodies.iter_mut().filter(|b| b.alive && !b.fixed) {
             for p in bays { let d = p - b.pos; if d.len() < 8.0 { b.vel += d.norm() * (3.0 * DT); } }
             let l = b.pos.len();
             if l > edge { b.vel -= b.pos * ((l - edge) * 0.004 * DT); }
-            b.vel *= 1.0 - 0.06 * DT;
+            b.vel *= 1.0 - slow * DT;
             b.w *= 1.0 - 0.25 * DT;
             b.vel = b.vel.limit(14.0);
             b.pos += b.vel * DT;

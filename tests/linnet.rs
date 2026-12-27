@@ -66,7 +66,7 @@ fn on_fuel(g: &Game) -> bool { g.marked.iter().any(|&m| g.joints[m].line == Line
         for _ in 0..3 { g.step(); }
         let vel = g.bodies[g.parts[i].body].vel;
         assert!(g.loose(i) && !g.parts[i].load && vel.len() > 0.85 && vel.x * x > 0.4 && vel.y > 0.2, "{vel:?}");
-        assert_eq!(g.slips.iter().any(|s| s.name == "Stood in front of a loaded beam"), hurt, "standing at {e:?}, cover side {x}");
+        assert_eq!(g.slips.iter().any(|s| s.name == "Stood in front of a loaded part"), hurt, "standing at {e:?}, cover side {x}");
     } } }
 }
 /// Both side latches first, top still shut: the top latch tears and both covers spring, so no order skips the spring.
@@ -84,7 +84,7 @@ fn on_fuel(g: &Game) -> bool { g.marked.iter().any(|&m| g.joints[m].line == Line
         for _ in 0..3 { g.step(); }
         assert!(!g.joints[t].alive);
         for (x, i) in [(1.0f32, both[0]), (-1.0, both[1])] { let vel = g.bodies[g.parts[i].body].vel; assert!(g.loose(i) && !g.parts[i].load && vel.x * x > 0.4 && vel.y > 0.2, "{x} {vel:?}"); }
-        assert_eq!(g.slips.iter().any(|s| s.name == "Stood in front of a loaded beam"), hurt, "standing at {e:?}");
+        assert_eq!(g.slips.iter().any(|s| s.name == "Stood in front of a loaded part"), hurt, "standing at {e:?}");
     }
 }
 /// A slip that cuts the drain off the port must not strand full lines: they empty by themselves, and the purge does not lie about them.
@@ -196,6 +196,45 @@ fn told(g: &mut Game) -> String { let mut s = String::new(); ship_wrecker::state
     for _ in 0..600 { g.step(); let on = g.fires.iter().any(|f| g.parts[f.part].role == Role::Tank); let s = told(&mut g); assert_eq!(on, s.contains("\"cook\":true")); cook |= on; }
     assert!(cook);
 }
+/// Follow the fuel: every tank reaches the engine and the purge port along lines, and the pump sits in one of them.
+#[test] fn every_fuel_part_is_plumbed_in() {
+    let g = fresh(5, 0);
+    let ends = |n: &str| g.joints.iter().filter(|j| j.line == Line::Fuel && [j.a, j.b].iter().any(|&i| g.parts[i].name == n)).count();
+    assert_eq!(ends("Fuel pump"), 2, "the pump pumps nothing");
+    for t in roles(&g, Role::Tank) {
+        let (mut q, mut seen) = (vec![t], vec![t]);
+        while let Some(i) = q.pop() { for j in g.joints.iter().filter(|j| j.line == Line::Fuel) { for (a, b) in [(j.a, j.b), (j.b, j.a)] { if a == i && !seen.contains(&b) { seen.push(b); q.push(b); } } } }
+        for n in ["Race engine", "Purge port"] { assert!(seen.iter().any(|&i| g.parts[i].name == n), "{} does not reach the {n}", g.parts[t].name); }
+    }
+}
+/// A freed rod must stay near enough to see.
+#[test] fn a_freed_stay_settles_nearby() {
+    let mut g = fresh(5, 0);
+    for i in (0..g.parts.len()).filter(|&i| g.parts[i].name == "Stay").collect::<Vec<_>>() {
+        while let Some(j) = (0..g.joints.len()).find(|&j| g.joints[j].alive && (g.joints[j].a == i || g.joints[j].b == i)) { g.cut_joint(j); }
+    }
+    for _ in 0..7200 { g.eye = v(0.0, 50.0, 0.0); g.step(); }
+    for i in 0..g.parts.len() { if g.parts[i].alive && g.parts[i].name == "Stay" { assert!(g.loose(i) && g.ppos(i).len() < 18.0, "a stay is {} m away", g.ppos(i).len()); } }
+}
+/// "Get clear" when there is no time for a valve, "shut a valve" when there is. Tried at every fuel seam, on every ship with fuel.
+#[test] fn fire_advice_fits_the_time_left() {
+    let (mut near, mut far) = (0, 0);
+    for ship in [2usize, 4, 5] { for k in 0..fresh(ship, 0).joints.len() {
+        let mut g = fresh(ship, 0);
+        if g.joints[k].line != Line::Fuel { continue; }
+        g.eye = v(0.0, 55.0, 0.0);
+        g.cut_joint(k);
+        if g.fires.is_empty() { continue; }
+        let said = g.fire_near();
+        assert_eq!(said, g.msgs.iter().any(|m| m.0.contains("Fuel alight next to a tank! Get clear")), "ship {ship} seam {k}: {:?}", g.msgs);
+        let mut t = 0.0;
+        while !g.fires.is_empty() && !g.fires.iter().any(|f| g.parts[f.part].role == Role::Tank) && t < 60.0 { g.eye = v(0.0, 55.0, 0.0); g.step(); t += DT; }
+        let hit = g.fires.iter().any(|f| g.parts[f.part].role == Role::Tank);
+        assert_eq!(said, hit && t < 2.05, "ship {ship} seam {k}: said near {said}, reached a tank {hit} after {t:.1} s");
+        if said { near += 1; } else { far += hit as u32; }
+    } }
+    assert!(near > 5 && far > 5, "{near} near, {far} far");
+}
 /// Pay and menu: between Mudlark and Paper Heron, orders a tip and not the wage, and the menu shows it.
 #[test] fn the_pay_stays_in_line() {
     let (g, m) = (fresh(5, 0), fresh(1, 0));
@@ -220,7 +259,7 @@ fn told(g: &mut Game) -> String { let mut s = String::new(); ship_wrecker::state
     g.cut_joint(k);
     for _ in 0..600 { g.step(); }
     assert!(g.slips.iter().any(|s| s.name == "Blew up a fuel tank"));
-    assert!(!g.slips.iter().any(|s| s.name == "Stood in front of a loaded beam"));
+    assert!(!g.slips.iter().any(|s| s.name == "Stood in front of a loaded part"));
 }
 /// Take the ship apart in any order, in lumps or piece by piece: every cover and stay springs once, when it is down to a small piece.
 #[test] fn no_order_of_cuts_skips_a_spring() {

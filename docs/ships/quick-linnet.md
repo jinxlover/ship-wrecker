@@ -2,7 +2,7 @@
 
 A one-seat racing skiff from **Halvane Race Engines**, a racing team that sells engines. Hazards: **fuel** and **loaded steel**. Ship index 5, opened by a score on Winter Assembly. Smaller than Mudlark (target under 60 parts, 90 seams, and a hull half as wide).
 
-Status: built and playable. 47 parts, 79 seams. Source: `src/ships/linnet.rs`. Its own tests: `tests/linnet.rs`.
+Status: built and playable. 48 parts, 81 seams. Source: `src/ships/linnet.rs`. Its own tests: `tests/linnet.rs`.
 
 ## Job
 Races around marker buoys: hard burn, turn end for end, hard burn again. It carries one pilot, one race of fuel and nothing else. What the team really sells is the engine, so the ship is built to be taken apart round it.
@@ -32,7 +32,7 @@ Metres. The ship points along -z; angles run clockwise from the top, seen from b
 | Where (z) | What |
 |---|---|
 | -5.5 to -4.35 | Nose cowl, one part, drooped, with cooling slots, a tow eye and two small lamps |
-| -4.35 to -2.15 | Cockpit: front frame, two side plates 2.2 x 1.6 with four corner brackets each, belly plate, windscreen, bulkhead. The jet tank lies beside the pilot's legs, its valve on top. Half width 0.62 at the front, 1.0 at the back |
+| -4.35 to -2.15 | Cockpit: front frame, two side plates 2.2 x 1.6 with four corner brackets each, belly plate, windscreen, bulkhead. The reserve tank lies beside the pilot's legs, its valve on top. Half width 0.62 at the front, 1.0 at the back |
 | -2.25 | Roll hoop, top at y 1.6 |
 | -0.6 | Ball tank, radius 1.3, centre y 0.1. At least 0.1 clear of the hub and 0.15 of the bulkhead |
 | 0.95 | Hub frame, radius 1.05. The arms stand at 0, 125 and 235 degrees, 3.3 to the tips |
@@ -48,7 +48,7 @@ The ball leaves upward at about 40 degrees: 1.36 clear of the rail and 1.42 of t
 ## The hazards together
 Only rules already in `src/systems.rs`. What each line of this section rests on is in brackets.
 
-**Fuel.** Three tanks on one set of lines, each with a red valve: the ball tank's **tank valve** is outside on the right, the **jet tank's** valve is in the cockpit beside the pilot's legs, the **start bottle's** valve is inside the pump bay. The feed line runs along the right side to the engine and the drain line along the left side from the engine to the purge port. The jet line runs from the cockpit wall to the same port. The start line meets the engine through its mount. While any valve is open every line is full and the port refuses to purge. So the engine, the best thing to sell, cannot leave cleanly until all three are shut. [`nets`, `press_use`]
+**Fuel.** Three tanks on one set of lines, each with a red valve: the ball tank's **tank valve** is outside on the right, the **reserve tank's** valve is in the cockpit beside the pilot's legs, the **start bottle's** valve is inside the pump bay. The feed line runs along the right side to the engine and the drain line along the left side from the engine to the purge port. The jet line runs from the cockpit wall to the same port. The start line meets the engine through its mount. While any valve is open every line is full and the port refuses to purge. So the engine, the best thing to sell, cannot leave cleanly until all three are shut. [`nets`, `press_use`]
 
 **Loaded steel.** Two pump covers and six stays spring outward when their LAST seam goes. On this ship a big loose piece stays under load until it is taken apart, so taking it off in lumps moves the danger but does not remove it. [`detached`, `tight`]
 
@@ -81,13 +81,13 @@ What the ship asks for. After step 5 the order is the player's.
 6. Cockpit fittings, shell, rails, backbone.
 
 ## Numbers
-Worth 2300, with the engine, the bay parts and the recorder worth more than their size. Work orders 500 in all, 22% of worth: deliver the race engine, deliver the start bottle, lose nothing. A scripted shift takes 113 to 189 s, which pays about 1200 a minute in the middle; Quiet Thunder pays about 1500. Opens at 700 on Winter Assembly.
+Worth 2300, with the engine, the bay parts and the recorder worth more than their size. Work orders 500 in all, 22% of worth: deliver the race engine, deliver the start bottle, lose nothing. A scripted shift takes 90 to 149 s, which pays about 1150 a minute in the middle; Quiet Thunder pays about 1500. Opens at 700 on Winter Assembly.
 
 Warning on the menu: "Three fuel valves. One is under the pump covers, and the covers are under load."
 
 ## Rooms
 - **Cockpit**: one seat, controls, lap recorder. 2.2 long and 1.6 high, open above the seat. Lined with quilted blue fire cloth.
-- **Pump bay**: 1.75 long and 2.0 across, reached by taking a cover off. It holds the start bottle, its valve, the pump and the start line. Lined with white heat-proof tile, to keep engine heat off the tank.
+- **Pump bay**: 1.75 long and 2.0 across, reached by taking a cover off. It holds the start bottle, its valve, the pump and the start lines. The start fuel runs from bottle to valve to pump to engine, so the bay explains itself. Lined with white heat-proof tile, to keep engine heat off the tank.
 
 ## Names
 Searched on the web, 27 December 2026. None of this proves that a name is unused.
@@ -111,6 +111,8 @@ For whoever merges. Everything is added at the end of its list unless it says ot
 | `src/ships/mod.rs` | `mod linnet`, five `Style`s (Cover, Stay, Liner, Tube, Jet), one entry each in `PAR`, `SHIPS`, `JOBS`, two in `LOADED`, one arm in `build()`, array lengths |
 | `src/sim.rs` | `OPENS` gains 700; `best`, `orders`, `score` hold six; `start`, `menu` and `finish` use `SHIPS.len()` in place of 4 |
 | `src/systems.rs` | All ships: a shut-off line that is cut off from every purge port empties itself; the purge says so if it missed a line; a truer fire message; no loaded-beam mishap when a blast freed the part; several springs on one piece never throw it faster than 3 m/s; `springing()` for the words under the crosshair. This ship only (`tight`): big loose pieces stay under load. And because no other ship has two loaded parts latched together, that latch tears when nothing else holds them |
+| `src/systems.rs`, `src/lib.rs`, `web/src/ui.js` | All ships with fuel: a fire under two seconds from a tank says to get clear. All ships: a sprung "part", not "beam". An old save with half of Winter Assembly salvaged opens this ship |
+| `web/style.css` | All ships: the menu's list of ships is set tighter and higher, so six fit at the biggest size |
 | `web/src/ui.js` | words under the crosshair: blade also crosses fuel, under load and whether the player is in the way; risk stays up beside the E prompt; a tank cooking has its own banner |
 | `src/lib.rs` | `lw-ext` may end in three more numbers (work orders, best score, best salvage of ship six), written only once there is something to keep. The `open` number may hold bit 32. `lw-save` is still 12 numbers. A saved Winter Assembly score of 700 opens the ship |
 | `web/src/main.js` | sixth `ACCENTS` entry, menu picks up to the last ship, less wear on this ship's seams |
@@ -194,7 +196,7 @@ Fourteen faults. The worst was real: the puzzle could be skipped for full pay.
 | Best pay a minute in the game | Fixed: worth 2300 and orders 500 |
 | Loose arms flew off at 6 m/s | Fixed: one piece is never thrown faster than one spring could |
 | Too much small junk | Fixed: the nose went from five plates to one cowl, the clips joined the saddle, the bell joined the engine |
-| The cockpit was only passed by | Fixed: the jet tank, its valve and line are in it |
+| The cockpit was only passed by | Fixed: a small tank (now the reserve tank), its valve and line are in it |
 | The written order of work was not what happens | Fixed: the document now claims only what the ship enforces |
 | Pump and bottle brackets hard to see | Pump bracket turned to face the opening. The bottle's is left: it shows once the bottle's valve and line are off |
 | Par to be set again | 180 s, double the fastest of eight |
@@ -240,3 +242,23 @@ Ships 0 to 4 against the build before this ship: shapes byte for byte the same, 
 | `dist/` at this commit is the five-ship build | Rejected: this branch must not commit `dist/`. Run `node build.mjs` after a merge |
 
 Also found while fixing: the scripted player now stands square to a seam, which makes it quicker on Winter Assembly (1085 s with the default seed, 1273 s before). The pars of the first five ships were timed with the older player and are left alone, because changing them would change scores already earned.
+
+### Review 7 of 7: a cold look, as a first-time player and as the owner
+The reviewer's verdict was "put it in after named fixes: 1, 2, 3 and 5", with 4 to go in alongside. All five are done.
+
+| Fault found | Answer |
+|---|---|
+| 1. The pump was joined to no fuel line, and the jet tank fed no jet, on a ship whose lesson is to trace the fuel | Fixed: the start fuel runs through the pump by two lines. The jet tank is now the reserve tank, which feeds the engine, as its line always did. A test follows every tank to the engine and the port |
+| 2. A freed stay drifted over 30 m and vanished against the dark | Fixed: loose pieces of this ship slow down sooner. All six settle within 18 m, tested |
+| 3. The ship did not carry its name, and the maker's name was hard to read | Fixed: QUICK LINNET under the race number, HALVANE 9 white on violet and larger |
+| 4. "Shut a valve in its path" was shown when there was no time to | Fixed for every ship with fuel: under two seconds from a tank the game says to get clear. Tested at every fuel seam |
+| 5. A cover that hit the player was called a beam | Fixed: "part", on every ship |
+| 6. After the purge, fuel and loaded steel no longer meet | Rejected: that is what a purge is for, and the shift is three minutes long. `docs/DESIGN.md` now says so plainly. The owner may see it differently |
+| 7. It opens after the longest ship and pays little | Rejected: the place in the order was set by the task. The owner may see it differently |
+| 8. Blurb too long; a sprung stay still said "Under load" in the V view | Fixed |
+| 8. A stay cut at one end stays straight and loaded | Rejected: the shared rule for loaded steel on every ship |
+| 8. `T.pos` in `tools/scenes.js` reads the wrong numbers | Not changed: a test helper from before this ship, and the tests that use it still find their targets |
+
+Par is 180 s: the fastest of eight now takes 90 s.
+
+Pictures: `docs/shots/ships/quick-linnet/`.

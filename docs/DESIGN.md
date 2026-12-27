@@ -24,11 +24,11 @@ Goal: the same game, rebuilt to look, sound and work like a real breaking yard. 
 | Tin Orchard | Fuel: tanks, valves, purge, line fires |
 | Quiet Thunder | Power: breaker, live runs, coils |
 | Winter Assembly | Ember: feed, coolant, latches, extraction |
-| Quick Linnet | No new system: fuel and loaded steel, locked together |
+| Quick Linnet | No new system: fuel and loaded steel, locked together until the lines are purged |
 
 - Air leaves through real holes: a cut seam leaks slowly, a missing panel empties a room at once. Doors equalise. The prompt on a door or valve gives the pressure on the other side.
-- Fuel burns along the line at 1.6 m/s towards the tank. A closed valve ahead of the fire stops it. So does a cut that parts the line there, but cutting a full line lights it too, so the game only advises the valve. Full lines stay dangerous until purged. A line cut off from both the tanks and the purge port empties itself in about 10 seconds, with a hiss and gas at the line, and the game says when it is done.
-- A freed loaded part leaves at 3 m/s at most, even when several are on one piece. When the blade is about to free one, the line under the crosshair says whether you stand in its path. On Quick Linnet a big loose piece stays under load; on the other ships it goes slack.
+- Fuel burns along the line at 1.6 m/s towards the tank. A closed valve ahead of the fire stops it. So does a cut that parts the line there, but cutting a full line lights it too, so the game only advises the valve. If the fire is under two seconds from a tank there is no time for that, and the game says to get clear instead. Full lines stay dangerous until purged. A line cut off from both the tanks and the purge port empties itself in about 10 seconds, with a hiss and gas at the line, and the game says when it is done.
+- A freed loaded part leaves at 3 m/s at most, even when several are on one piece. When the blade is about to free one, the line under the crosshair says whether you stand in its path. On Quick Linnet a big loose piece stays under load; on the other ships it goes slack. Loose pieces of Quick Linnet slow down sooner, because its thin rods vanish against the dark.
 - If the blade crosses fuel that the crosshair is not on, the game says so and names the key that turns the blade.
 - Power reaches whatever is connected to a source through closed breakers. A cut live end keeps arcing until the breaker opens.
 - The ember starts to heat only when its own latches are cut, not when the hull around it comes away.
@@ -67,7 +67,7 @@ Salvage 500, speed 250, safety 250. The clock only counts toward the score. It n
 | Tin Orchard | 6:08 | 12:15 | 600 |
 | Quiet Thunder | 7:06 | 14:10 | 650 |
 | Winter Assembly | 19:34 | 39:10 | 700 |
-| Quick Linnet | 1:53 | 3:45 | |
+| Quick Linnet | 1:30 | 3:00 | |
 
 - **Par** is double the fastest of eight scripted shifts, rounded to 5 seconds. The scripted player carries one more upgrade level on each later ship, up to four. All six pars are in one line, `PAR` in `src/ships/mod.rs`, ready for the owner's own times. The first five were timed with an earlier, slower scripted player and are kept so that earned scores stay fair.
 - **Speed** is full at half of par, two thirds at par and gone at twice par.

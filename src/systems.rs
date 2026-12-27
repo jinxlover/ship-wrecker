@@ -96,9 +96,9 @@ impl Game {
         }
         if !was.fuel.is_empty() {
             self.slip("Cut a full fuel line", 20);
-            self.say("Fuel alight! Shut a valve in its path before it reaches a tank.", 2);
             self.emit("ignite", at, 1.0);
             for i in was.fuel { self.ignite(i, at); }
+            if self.fire_near() { self.say("Fuel alight next to a tank! Get clear.", 2); } else { self.say("Fuel alight! Shut a valve in its path before it reaches a tank.", 2); }
         }
         let ember = [a, b].into_iter().find(|&i| self.parts[i].role == Role::Ember);
         if let Some(e) = ember {
@@ -143,7 +143,7 @@ impl Game {
     }
     fn beep_at_eye(&mut self, n: &'static str) { let p = self.eye; self.emit(n, p, 1.0); }
     /// A racing frame is tight all through: a big piece of it stays under load until it is taken apart. On the older ships a big piece goes slack.
-    fn tight(&self) -> bool { self.which == 5 }
+    pub fn tight(&self) -> bool { self.which == 5 }
     /// Which way a loaded part springs: away from the ship's middle line, or from the middle of the loose piece it leaves.
     fn way(&self, i: usize, from: Option<V3>) -> V3 { let at = self.ppos(i); from.map_or(v(at.x, at.y, 0.0), |c| at - c).norm() }
     /// True if a loaded part would hit the player on its way out.
@@ -197,10 +197,10 @@ impl Game {
             if self.tight() { let stay = self.parts[i].name == "Stay"; self.emit_k("spring", at, 60.0, stay as u8); } else { self.emit("clank", at, 60.0); }
             // a blast that frees it is its own mishap
             if self.in_path(i, from) && !self.blown {
-                self.slip("Stood in front of a loaded beam", 10);
-                self.hit(10.0, "A loaded beam sprang into you and the suit failed. Stand to one side when you free one.");
+                self.slip("Stood in front of a loaded part", 10);
+                self.hit(10.0, "A loaded part sprang into you and the suit failed. Stand to one side when you free one.");
                 self.vel += out * 3.0;
-                self.say("That beam was under load. Stand to one side when you free one.", 2);
+                self.say("That part was under load. Stand to one side when you free one.", 2);
             }
         }
         let gain = self.bodies[b].vel - was;
@@ -235,6 +235,34 @@ impl Game {
     }
 
     // ---- fuel ----
+    /// How far and how long a fire that starts at `at` burns inside a line.
+    fn burn(&self, i: usize, at: V3) -> (V3, V3, f32) {
+        let a = self.local(i, at);
+        let ends = self.links(i, Line::Fuel).into_iter().map(|(k, _)| self.local(i, self.jpos(k)));
+        let b = ends.max_by(|x, y| (*x - a).len().total_cmp(&(*y - a).len())).filter(|x| (*x - a).len() > 0.3).unwrap_or(-a);
+        (a, b, ((b - a).len() / 1.6).max(1.4))
+    }
+    /// True if a fire will reach a tank before anyone could shut a valve: under two seconds.
+    pub fn fire_near(&self) -> bool {
+        let mut q: Vec<(usize, V3, f32)> = self.fires.iter().map(|f| (f.part, f.a, f.dur - f.t)).collect();
+        let mut seen: Vec<usize> = q.iter().map(|x| x.0).collect();
+        while let Some((i, a, left)) = q.pop() {
+            if self.parts[i].role == Role::Tank { return true; }
+            if left > 2.0 { continue; }
+            let valve = self.parts[i].role == Role::FuelValve;
+            for (k, n) in self.links(i, Line::Fuel) {
+                let p = self.jpos(k);
+                if seen.contains(&n) || !valve && (self.local(i, p) - a).len() < 0.35 { continue; }
+                let open = self.parts[n].role == Role::FuelValve && self.parts[n].on;
+                if !open && !self.volatile(n) { continue; }
+                seen.push(n);
+                if self.parts[n].role == Role::Tank { return true; }
+                let (a, _, t) = self.burn(n, p);
+                q.push((n, a, left + if open { 0.0 } else { t }));
+            }
+        }
+        false
+    }
     fn ignite(&mut self, i: usize, at: V3) {
         if self.fires.iter().any(|f| f.part == i) || !self.parts[i].alive { return; }
         if self.parts[i].role == Role::FuelValve {
@@ -242,12 +270,10 @@ impl Game {
             for (k, n) in self.links(i, Line::Fuel) { if self.volatile(n) { let p = self.jpos(k); self.ignite(n, p); } }
             return;
         }
-        let a = self.local(i, at);
-        let ends: Vec<V3> = self.links(i, Line::Fuel).iter().map(|&(k, _)| { let p = self.jpos(k); self.local(i, p) }).collect();
-        let b = ends.into_iter().max_by(|x, y| (*x - a).len().total_cmp(&(*y - a).len())).filter(|x| (*x - a).len() > 0.3).unwrap_or(-a);
+        let (a, b, dur) = self.burn(i, at);
         let tank = self.parts[i].role == Role::Tank;
         if tank { self.say("The tank is cooking. Get clear!", 2); }
-        self.fires.push(Fire { part: i, a, b: if tank { a } else { b }, t: 0.0, dur: if tank { 3.0 } else { ((b - a).len() / 1.6).max(1.4) } });
+        self.fires.push(Fire { part: i, a, b: if tank { a } else { b }, t: 0.0, dur: if tank { 3.0 } else { dur } });
     }
     /// The player held the beam on a tank or a full line for too long.
     pub fn overheat(&mut self, i: usize) {
