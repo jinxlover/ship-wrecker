@@ -23,6 +23,8 @@ h1,h2,h3{font-family:var(--head);font-weight:400;text-transform:uppercase;line-h
 #detail h2{position:relative;display:table;background:var(--red);font-size:118px;line-height:1;padding:24px 56px 30px 34px;transform:skewY(-7deg);transform-origin:0 100%;clip-path:var(--r1);text-shadow:5px 4px 0 var(--teal);white-space:nowrap;margin-bottom:16px}
 #detail h2::before{content:"";position:absolute;inset:0;background:var(--dots);-webkit-mask:linear-gradient(90deg,#0000 35%,#000);mask:linear-gradient(90deg,#0000 35%,#000);opacity:.5;z-index:-1}
 #detail p{margin:2px 0 0 38px;font-weight:600;font-size:19px;text-transform:uppercase;max-width:510px;line-height:1.25}#detail .job{text-transform:none;font-weight:400}#detail .warnt{color:var(--ochre)}
+/* the biggest size: closer rows, so every ship stays clear of the band */
+[data-ui="3"] #hangar h1{top:40px}[data-ui="3"] #berths{top:106px}[data-ui="3"] .berth{font-size:26px;line-height:1.18}[data-ui="3"] #detail h2{font-size:104px}
 #hangar .go{position:fixed;right:0;bottom:0;margin:0;font-size:64px;line-height:1;padding:20px 40px 34px 54px;transform:skewY(-5deg);transform-origin:100% 100%}
 #corner{position:absolute;right:40px;top:26px;display:grid;justify-items:end}#corner button{font:400 26px/1.3 var(--head);text-transform:uppercase;text-shadow:2px 2px 0 var(--ink)}#ern small{font:600 14px/1 var(--text);text-transform:uppercase;color:var(--paper);margin-left:8px}#corner button:hover{color:var(--ochre)}#corner b{font-weight:400}
 .go{background:var(--red);color:var(--paper);font:400 28px/1 var(--head);text-transform:uppercase;padding:13px 30px 13px 22px;clip-path:var(--r1)}.go:hover{background:#ef5230}
