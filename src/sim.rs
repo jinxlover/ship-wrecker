@@ -609,6 +609,8 @@ impl Game {
         self.machine_split(i, n);
         self.rebuild(body, wp);
     }
+    /// Flying into something hard enough to hurt.
+    pub fn crash(&mut self, vn: f32, why: &'static str) { self.slip("Hit something at speed", 5); self.hit((-vn - 7.0) * 5.0, why); self.say("You hit that too fast. Shift brakes.", 2); }
     pub fn hit(&mut self, dmg: f32, why: &'static str) {
         self.suit -= dmg * self.armour();
         self.hurt = 1.0;
@@ -808,7 +810,7 @@ impl Game {
                 self.eye += n * (rad - d).min(0.2);
                 let at = self.eye - n * rad;
                 let rel = self.vel - self.surface(i, at);
-                let vn = rel.dot(n);
+                let (vn, own) = (rel.dot(n), self.vel.dot(n));
                 if vn < 0.0 {
                     let heavy = if self.bodies[bi].fixed { 1.0 } else { let m = self.bodies[bi].mass; m / (m + 110.0) };
                     // a soft bounce, and a little scrape along the surface
@@ -816,7 +818,8 @@ impl Game {
                     self.bodies[bi].push(n * (vn * 110.0 * heavy), at);
                     if vn < -1.2 { let m = self.parts[i].mat as u8; self.emit_k("bump", at, -vn, m); }
                     if self.rotor_of(i).is_some() && self.surface(i, at).dot(n) > crate::spin::STRIKE { if self.hurt < 0.6 { self.slip("Hit by a turning cage", 5); self.hit((-vn - 1.0) * 4.0, "A turning cage struck you and the suit failed. Stay clear until it is pinned."); self.say("The cage hit you. Stay clear until it is pinned.", 2); } }
-                    else if vn < -8.5 && heavy > 0.5 && !self.slips.iter().any(|s| s.name == "Hit by a turning cage" && self.time - s.last < 1.0) { self.slip("Hit something at speed", 5); self.hit((-vn - 7.0) * 5.0, "You hit the hull too fast and the suit failed."); }
+                    // only the speed the player brings: a piece on its way to a bay can come from behind, and shoves without harm
+                    else if own.max(vn) < -8.5 && heavy > 0.5 && !self.slips.iter().any(|s| s.name == "Hit by a turning cage" && self.time - s.last < 1.0) { self.crash(vn, "You hit the hull too fast and the suit failed."); }
                 }
                 break;
             }
@@ -830,7 +833,7 @@ impl Game {
             if vn < 0.0 {
                 self.vel -= n * (vn * 1.12) + self.vel.off(n) * 0.04;
                 if vn < -1.2 { let at = self.eye - n * rad; self.emit_k("bump", at, -vn, 1); }
-                if vn < -8.5 { self.slip("Hit something at speed", 5); self.hit((-vn - 7.0) * 5.0, "You hit the yard frame too fast and the suit failed."); }
+                if vn < -8.5 { self.crash(vn, "You hit the yard frame too fast and the suit failed."); }
             }
         }
         self.bays_player();
@@ -996,7 +999,8 @@ impl Game {
                         if a.part.is_some_and(|q| self.bodies[self.parts[q].body].fixed) { self.tethers[t].detour = 2.5; }
                     }
                 }
-                let bd = &mut self.bodies[self.parts[i].body];
+                let ease = self.ease(k);
+                let bd = &mut self.bodies[k];
                 if bd.fixed || l < 0.8 { continue; }
                 let close = bd.vel_at(p).dot(n * s);
                 if let End::Bay(_) = b {
@@ -1012,7 +1016,7 @@ impl Game {
                         let side = if side.dot(n) < 0.0 { -side } else { side };
                         let round = if up { [-side, Y, -Y, side] } else { round }[(tw.tries as usize + 3) % 4];
                         let way = if tw.detour > 1.6 + 0.45 * tw.tries.min(8) as f32 { off } else { round };
-                        if bd.vel.dot(way) < 6.5 { bd.vel += way * ((tug / bd.mass).min(12.0) * DT); }
+                        if bd.vel.dot(way) < ease.min(6.5) { bd.vel += way * ((tug / bd.mass).min(12.0) * DT); }
                         bd.vel -= n * (bd.vel.dot(n) * 1.5 * DT);
                         bd.w *= 1.0 - 0.9 * DT;
                         continue;
@@ -1021,7 +1025,7 @@ impl Game {
                     // a heavy load takes a while to get going, and that is no snag
                     if tw.snag > 1.3 + 1.2 * bd.mass / tug {
                         tw.snag = 0.0; tw.tries += 1; tw.detour = 2.5 + 0.45 * tw.tries.min(8) as f32;
-                        if tw.tries == 5 { stuck = true; }
+                        if tw.tries == 5 { stuck = true; if ease < f32::MAX { tw.snag = f32::MAX; } }
                     }
                 }
                 // steel is led round open magnets, not past their poles
@@ -1031,11 +1035,13 @@ impl Game {
                 // steer out sideways drift so pieces fly straight to the bay
                 let side = bd.vel.off(lead);
                 bd.vel -= side * (0.9 * DT);
-                if close < if matches!(b, End::Bay(_)) { 11.0 } else { 8.0 } { let f = tug.min(least * 12.0); bd.push(lead * (f * DT), p); }
+                if close < ease.min(if matches!(b, End::Bay(_)) { 11.0 } else { 8.0 }) { let f = tug.min(least * 12.0); bd.push(lead * (f * DT), p); }
                 bd.w *= 1.0 - 0.9 * DT;
             }
         }
         if stuck { self.say("A tether is snagged. Grab the piece and guide it out.", 1); }
+        // a charge is not dragged about inside a hull for ever: its tether lets go
+        self.tethers.retain(|t| t.snag < f32::MAX);
         let edge = 60.0f32.max(self.bodies[0].radius + 32.0);
         // thin rods vanish against the dark, so on the skiff nothing drifts more than about 14 m
         let slow = if self.tight() { 0.22 } else { 0.06 };
