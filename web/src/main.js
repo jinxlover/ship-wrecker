@@ -66,7 +66,7 @@ function setting(k, v) { cfg[k] = v; store.set(NAMES[k][0], v); if (k === 'gfx')
 const vols = () => snd.volumes({ master: cfg.vol, music: cfg.music, effects: cfg.effects, ambience: cfg.ambience, interface: cfg.interface });
 function sendText(k, f) { const b = new TextEncoder().encode(store.get(k, '')).slice(0, 256); new Uint8Array(X.memory.buffer, X.in_ptr(), 256).set(b); f(b.length) }
 function loadSave() { sendText('lw-save', X.load_save); sendText('lw-ext', X.load_ext) }
-const fit = () => document.documentElement.style.setProperty('--z', (Math.max(.6, Math.min(2.6, innerWidth / 1280, innerHeight / 720)) * [.55, .72, .88, 1.08][cfg.ui]).toFixed(3));
+const fit = () => { document.documentElement.dataset.ui = cfg.ui; document.documentElement.style.setProperty('--z', (Math.max(.6, Math.min(2.6, innerWidth / 1280, innerHeight / 720)) * [.55, .72, .88, 1.08][cfg.ui]).toFixed(3)) };
 function wire() {
   fit(); addEventListener('resize', fit);
   document.addEventListener('pointerlockchange', () => { if (document.pointerLockElement) { everLocked = true; noLock = false; if (paused) setPause(false) } else if (playing && S.phase === 1 && !noLock) setPause(true) }); document.addEventListener('pointerlockerror', lockFail);

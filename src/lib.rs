@@ -197,8 +197,8 @@ fn state(g: &mut Game, s: &mut String) {
                 let mut kpa = -1.0f32;
                 if Game::seals(p) && !loose { kpa = g.behind(i) * systems::KPA; }
                 let inside = p.rooms.iter().any(|&r| r != ships::NOROOM && g.rooms[r as usize].p > 0.02 && g.valve_inside(r));
-                let _ = write!(s, ",\"aim\":{{\"kind\":\"part\",\"name\":{:?},\"bay\":{},\"value\":{},\"mass\":{},\"loose\":{loose},\"mixed\":{mixed},\"cut\":{},\"kpa\":{kpa:.0},\"fuel\":{},\"load\":{},\"inside\":{inside}}}",
-                    p.name, p.bay as i32, p.value.round().max(1.0), if loose { g.bodies[p.body].mass } else { p.mass } as u32, g.split_at(i, g.aim.n, g.aim.p).is_some(), g.volatile(i), p.load);
+                let _ = write!(s, ",\"aim\":{{\"kind\":\"part\",\"name\":{:?},\"bay\":{},\"value\":{},\"mass\":{},\"loose\":{loose},\"mixed\":{mixed},\"cut\":{},\"kpa\":{kpa:.0},\"fuel\":{},\"load\":{},\"inside\":{inside},\"both\":{}}}",
+                    p.name, p.bay as i32, p.value.round().max(1.0), if loose { g.bodies[p.body].mass } else { p.mass } as u32, g.split_at(i, g.aim.n, g.aim.p).is_some(), g.volatile(i), p.load, g.both_sides(i));
             }
             Hit::Bay(k) => { let _ = write!(s, ",\"aim\":{{\"kind\":\"bay\",\"bay\":{k}}}"); }
             _ => {}

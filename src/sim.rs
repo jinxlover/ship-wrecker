@@ -449,8 +449,8 @@ impl Game {
         self.joints[k].alive = false;
         self.joints[k].hot = 1.0;
         self.emit_k("cut", at, 1.0, self.joints[k].kind as u8);
-        // ice and glass crack as they come free
-        if [self.joints[k].a, self.joints[k].b].iter().any(|&i| self.parts[i].mat == Mat::Glass) { self.emit_k("clank", at, 40.0, Mat::Glass as u8); }
+        // ice cracks as it comes free
+        if [self.joints[k].a, self.joints[k].b].iter().any(|&i| self.parts[i].mat == Mat::Glass && self.parts[i].style == Style::Pod) { self.emit_k("clank", at, 14.0, Mat::Glass as u8); }
         self.nets();
         self.rebuild(self.parts[a].body, at);
         self.seam_cut(k, at, before);

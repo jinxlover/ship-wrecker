@@ -70,3 +70,21 @@ fn sum(g: &Game) -> u32 { g.score().iter().sum() }
     apply_ext(&mut h, "1,7,12000,1,3,7,0,2,5");
     assert_eq!((h.save.ext.shifts, h.save.ext.score), (7, [0; 6]));
 }
+
+/// The table in the design notes and the numbers in the game are the same: name, par, and the score that opens the next ship.
+#[test] fn the_design_notes_list_the_real_pars() {
+    let doc = include_str!("../docs/DESIGN.md");
+    for (i, s) in SHIPS.iter().enumerate() {
+        let row = doc.lines().find(|l| l.starts_with(&format!("| {} |", s.name)) && l.matches(':').count() == 2 && l.matches('|').count() == 5).unwrap_or_else(|| panic!("no row for {}", s.name));
+        let c: Vec<&str> = row.split('|').map(|c| c.trim()).collect();
+        let secs = |t: &str| { let (m, s) = t.split_once(':').unwrap(); m.parse::<f32>().unwrap() * 60.0 + s.parse::<f32>().unwrap() };
+        assert_eq!(secs(c[3]), s.par, "{}", s.name);
+        assert!((secs(c[2]) * 2.0 - s.par).abs() <= 5.0, "{}: par is not double {}", s.name, c[2]);
+        assert_eq!(c[4], if i < 5 { OPENS[i].to_string() } else { String::new() }, "{}", s.name);
+    }
+}
+/// Every part on every ship has a line that says what it does.
+#[test] fn every_part_is_described() {
+    let js = include_str!("../web/src/parts.js");
+    for s in 0..SHIPS.len() { for p in common::fresh(s, 0).parts { assert!([("'", "'"), ("'", "|"), ("|", "|"), ("|", "'")].iter().any(|(a, b)| js.contains(&format!("{a}{}{b}", p.name))), "{}: nothing about {}", SHIPS[s].name, p.name); } }
+}

@@ -4,8 +4,9 @@ use std::time::Instant;
 fn main() {
     for s in 0..6 {
         let mut g = Game::new();
-        g.save.best = [100; 6];
+        g.save.ext.open = 63;
         g.start(s);
+        assert_eq!(g.which, s);
         let mut vol = Volume::default();
         let t = Instant::now(); vol.reset(&g); let tv = t.elapsed();
         let mut f = Frame::default();

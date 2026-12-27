@@ -1,6 +1,6 @@
 # Ordinary Rain
 
-Ship index 5. Opens on a score of 700 on Winter Assembly. Status: **paper design, after review 2**.
+Ship index 5. Opens on a score of 700 on Winter Assembly. Status: **built and playable, through review 6 of 7**.
 
 ## The job
 A water carrier. It brings water to stations that have none, and it has run the same round for a century. Water travels in big steel drums that lie **across** the ship, like barrels on a wagon.
@@ -10,8 +10,8 @@ A water carrier. It brings water to stations that have none, and it has run the 
 - **Why the crew go through a drum.** The air side is always dry. It is the crew's way from the cab to the pump room.
 - **Why there is a baffle.** Water that sloshes can turn a ship over. A steel wall across the middle of each drum stops it, open at one end only.
 - **Why the pump room is above the first drum.** So a leaking hatch lets air out and never water in.
-- **Why it has power.** Induction heaters stand in the baffle of drum 1 and keep the water from freezing. They have capacitors, which really do hold a lethal charge after the supply is off.
-- **What is left aboard.** The heaters in drum 2 failed. The last of its water froze to the shell, and clean ice is worth carrying out whole.
+- **Why it has power.** Induction heaters stand in the baffles and keep the water from freezing. They have capacitors, which really do hold a lethal charge after the supply is off.
+- **What is left aboard.** One of the two heaters in drum 2 was taken out and the other cannot keep up. The last of its water froze to the shell, and clean ice is worth carrying out whole.
 - **What drives it.** Steam. A boiler takes a little of the cargo, boils it and blows it out of one fat nozzle. No fuel aboard, so no fuel hazard. The heat core was taken out before the ship came to the yard.
 
 ## The corporation
@@ -37,7 +37,7 @@ The shift starts out to the front right, where the drum ends, the arms and the g
 |---|---|---|---|
 | Cab | 101 kPa | Painted board, two-tone | Desk, seat, lockers |
 | First drum | 142 kPa | White enamel, rust runs, black rubber floor | The baffle with two live heater coils in it, hand rails, level gauge |
-| Pump room | 152 kPa | Bare green paint, pipes | Two pumps, battery banks, the one **breaker**, **air valves** for this room and both drums, meters |
+| Pump room | 152 kPa | Bare green paint, pipes | Two pumps, battery banks, the **breaker** for the first drum, **air valves** for this room and both drums, meters |
 | Second drum | 152 kPa | The same under frost | Baffle open at the other end, ice frozen to the shell, a third live heater with its own battery and **breaker** behind the baffle |
 | Boiler | 152 kPa | None, nobody goes in | Its **air valve** is on top |
 
@@ -130,13 +130,17 @@ No match found is not proof that a name is unused.
 - `src/sim.rs`: `OPENS`, and three arrays one longer. Two fixed "4"s now follow the number of ships.
 - `src/systems.rs`: a loaded part that states a direction springs that way. No other ship states one. A nearly empty room is rounded to zero only when it is not filling: the old rule destroyed air flowing into a very large room. A door cut loose bursts on the difference between its two rooms, not on the higher one. This changes doors on every ship.
 - `src/sim.rs`: a message when a part sent to the wrong bay ends a work order. Every ship.
-- `src/sim.rs`: a glass crack when a clamp on glass or ice is cut. Every ship.
+- `src/sim.rs`: a crack when a weld on ice is cut. Only this ship has ice.
 - `src/systems.rs`: the "drained" message and chime come per room. One circuit sounds as before.
 - `src/lib.rs`, `web/src/fx.js`: each live coil carries its room. Arcs jump only to coils in the same room and light only that room.
 - `web/src/ui.js`: the drain percentage shows while another circuit is still live.
 - `web/src/audio.js`, `web/src/main.js`: coil hum follows the coil; no engine room noise in the drums.
 - `web/src/geo.js`, `web/src/shaders.js`: materials ICE and FROST. No stencil bridge through a single character.
 - `tools/scenes.js`: `T.pos` read a rotation as a place.
+- `src/systems.rs`: the burst message names the fuller room and gives a door's difference as a difference. Every ship.
+- `web/src/ui.js`: from outside, a room whose only valve is inside says "Vent it from inside first". Every ship.
+- `web/style.css`, `web/src/main.js`: closer menu rows at the biggest UI size, so six ships fit.
+- `examples/bench.rs`: it timed the first ship six times.
 - `src/lib.rs` and `web/src/ui.js`: the pressure warning also shows on a door's bracket, and says so when a room's only valve is inside the ship.
 - `src/lib.rs`: ship six is saved at the end of `lw-ext`, and only once it has been worked. `lw-save` is unchanged.
 - `web/src`: one entry each in `main.js` and `parts.js`, a lining and two small model additions in `models.js`.
@@ -240,3 +244,21 @@ After these changes eight shifts took 702 to 996 s, all 100% salvage. Par went f
 | Both drums look like the same room, no frost | Frost on drum 2's walls, floor, ends and baffle |
 
 Nothing was rejected. One part does not apply: an ice block cannot be split, so it has no slicing sound. Nobody has listened to any of this.
+
+### 6. Damage elsewhere: old saves, other ships, budgets, tests that cannot fail
+| Fault | What was done |
+|---|---|
+| At the biggest UI size the sixth ship's row is hidden under the name band | Closer rows and a slightly smaller band at that size. Every ship's browser job now checks that every row can be clicked at all four sizes |
+| Paper Heron no longer says "Vent it first" on its full rooms | It does again. Only from outside, and only where the one valve is inside, it says "Vent it from inside first" |
+| The burst message gives a door's difference as the room's pressure, and can name the empty room | It names the fuller room. With air on both sides it says "more than the other side". Tested both ways round |
+| `examples/bench.rs` times the first ship six times | It opens every ship and checks which one it has |
+| No browser test notices broken picture code | New checks: arcs and their light stay in one room, ice colour, hatch pressure, live coil warning. The arc, ice and menu checks were seen to fail on a broken copy |
+| Changing a par is not caught | A test compares `docs/DESIGN.md` with the game: par, fastest shift, opening score |
+| Part names without a description are not caught | A test for every part of every ship |
+| Straps, drum corners, ice welds and the ice crack are not tested | A test for each |
+| Two old tests got weaker with a sixth ship | Limits raised in step |
+| An older build erases ship six progress | True, and it cannot be fixed from here: old builds rewrite the whole string. Stated in `docs/DESIGN.md` |
+| Three false lines here, three in `docs/DESIGN.md` | Corrected |
+| Tin Orchard gets 70 extra crack sounds a shift | Only ice cracks, and without sparks |
+
+Not changed: with every seam on the ship cut at once a step takes 8.9 ms, against 7.6 on Winter Assembly. The 4 ms budget is for normal play, where it is 0.12. The ship's worth is not pinned by a test: it is a number for the owner to change.

@@ -132,3 +132,35 @@ fn blow(emptied: bool) -> f32 {
         said.clear();
     }
 }
+
+/// Straps are under load and spring along the ship, off their latch, never sideways.
+#[test] fn straps_spring_the_way_they_slide() {
+    let g = fresh(RAIN, 0);
+    let all: Vec<usize> = (0..g.parts.len()).filter(|&i| g.parts[i].name == "Drum strap").collect();
+    assert!(all.len() >= 8 && all.iter().all(|&i| g.parts[i].load), "a strap is not under load");
+    for i in all {
+        let mut g = fresh(RAIN, 0);
+        for r in &mut g.rooms { r.p = 0.0; }
+        g.eye = v(0.0, 80.0, 0.0);
+        for k in 0..g.joints.len() { if g.joints[k].alive && (g.joints[k].a == i || g.joints[k].b == i) { g.cut_joint(k); } }
+        g.vel = ZERO; g.step();
+        let u = g.bodies[g.parts[i].body].vel;
+        assert!(u.len() > 0.8 && u.norm().dot(g.parts[i].slide.norm()) > 0.95, "{i} left at {u:?}");
+    }
+}
+/// The drums are eight-sided, and so is the air in them: a corner of the box round a drum is outside.
+#[test] fn the_corner_of_a_drum_is_outside() {
+    let g = fresh(RAIN, 0);
+    for r in [1usize, 3] { let (lo, hi) = (g.rooms[r].lo, g.rooms[r].hi); assert!(g.rooms[r].has((lo + hi) * 0.5) && !g.rooms[r].has(v(0.0, hi.y - 0.05, hi.z - 0.05)), "{}", g.rooms[r].name); }
+}
+/// Each ice block hangs on two welds, and cracks when one is cut.
+#[test] fn ice_hangs_on_two_welds_and_cracks() {
+    let mut g = fresh(RAIN, 0);
+    for i in (0..g.parts.len()).filter(|&i| g.parts[i].name == "Ice block").collect::<Vec<_>>() {
+        let ks: Vec<usize> = (0..g.joints.len()).filter(|&k| g.joints[k].a == i || g.joints[k].b == i).collect();
+        assert_eq!(ks.len(), 2);
+        g.ev.clear();
+        g.cut_joint(ks[0]);
+        assert!(g.ev.iter().any(|e| e.name == "clank" && e.k == Mat::Glass as u8));
+    }
+}

@@ -41,13 +41,20 @@ fn run(g: &mut Game, secs: f32) { for _ in 0..(secs * 60.0) as usize { g.eye = v
 }
 /// A door feels the difference between its two rooms: with the same air on both sides it comes off quietly.
 #[test] fn a_door_bursts_only_on_a_difference() {
-    for (s, a, b, bursts) in [(5usize, 1.4f32, 1.4f32, false), (5, 1.4, 0.2, true), (3, 1.0, 1.0, false), (3, 1.0, 0.0, true)] {
+    for (s, a, b, bursts) in [(5usize, 1.4f32, 1.4f32, false), (5, 1.4, 0.2, true), (3, 1.0, 1.0, false), (3, 1.0, 0.0, true), (3, 0.0, 1.0, true), (5, 0.2, 1.4, true)] {
         let mut g = fresh(s, 0);
         let d = roles(&g, Role::Door).into_iter().find(|&d| g.parts[d].rooms.iter().all(|&r| r != NOROOM)).unwrap();
         g.rooms[g.parts[d].rooms[0] as usize].p = a; g.rooms[g.parts[d].rooms[1] as usize].p = b;
         for k in 0..g.joints.len() { if g.joints[k].alive && (g.joints[k].a == d || g.joints[k].b == d) { g.cut_joint(k); } }
         run(&mut g, 0.1);
-        assert_eq!(g.msgs.iter().any(|m| m.0.contains("blew out")), bursts, "{} {a} against {b}", SHIPS[s].name);
+        let said: Vec<_> = g.msgs.iter().filter(|m| m.0.contains("blew out")).map(|m| m.0.clone()).collect();
+        assert_eq!(!said.is_empty(), bursts, "{} {a} against {b}", SHIPS[s].name);
+        if bursts {
+            let full = if a > b { 0 } else { 1 };
+            let name = g.rooms[g.parts[d].rooms[full] as usize].name;
+            let want = if a.min(b) > 0.02 { format!("the {name} had {:.0} kPa more", (a - b).abs() * systems::KPA) } else { format!("the {name} was at {:.0} kPa", a.max(b) * systems::KPA) };
+            assert!(said[0].contains(&want), "{} is not {want}", said[0]);
+        }
     }
 }
 #[test] fn cutting_a_full_room_bursts_and_an_empty_one_does_not() {

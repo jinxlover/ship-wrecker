@@ -69,6 +69,8 @@ impl Game {
         let p = &self.parts[i];
         if p.role == Role::Door { (of(p.rooms[0]) - of(p.rooms[1])).abs() } else { of(p.rooms[0]).max(of(p.rooms[1])) }
     }
+    /// A door with air on both sides: its pressure is a difference, not what is in a room.
+    pub fn both_sides(&self, i: usize) -> bool { let p = &self.parts[i]; p.role == Role::Door && p.rooms.iter().all(|&r| r != NOROOM && self.rooms[r as usize].p > 0.02) }
     /// The only valve for this room stands inside the ship, so nobody can vent it from outside.
     pub fn valve_inside(&self, r: u8) -> bool {
         let mut v = (0..self.parts.len()).filter(|&i| self.parts[i].alive && self.parts[i].role == Role::AirValve && self.parts[i].rooms[0] == r).peekable();
@@ -176,20 +178,25 @@ impl Game {
             if !Self::seals(&self.parts[i]) { continue; }
             let (r, to) = (self.parts[i].rooms[0], self.parts[i].rooms[1]);
             let p = self.behind(i);
+            // the air comes from the fuller side
+            let from = if to != NOROOM && self.rooms[to as usize].p > self.rooms[r as usize].p { to } else { r };
+            let other = if from == r { to } else { r };
             let h = self.parts[i].half;
             let area = (h.x * h.y).max(h.y * h.z).max(h.x * h.z) * 3.0;
             let at = self.ppos(i);
             self.leaks.push(Leak { room: r, to, pos: at, area: area.min(6.0) });
             if p < 0.06 { continue; }
             // the panel leaves in a hurry
-            let out = (at - self.rooms[r as usize].mid()).norm();
+            let out = (at - self.rooms[from as usize].mid()).norm();
             let m = self.bodies[b].mass;
             self.bodies[b].vel += out * (p * area * 900.0 / m).min(9.0);
             self.emit("burst", at, p);
             if p > 0.25 {
                 self.slip("Burst a pressurised room", 20);
-                let (name, part) = (self.rooms[r as usize].name, self.parts[i].name);
-                self.say(format!("{part} blew out: the {name} was at {:.0} kPa. Vent it first.", p * KPA), 2);
+                let (room, part) = (&self.rooms[from as usize], self.parts[i].name);
+                let (name, full) = (room.name, room.p * KPA);
+                let half = self.parts[i].role == Role::Door && other != NOROOM && self.rooms[other as usize].p > 0.02;
+                self.say(if half { format!("{part} blew out: the {name} had {:.0} kPa more than the other side. Vent it first.", p * KPA) } else { format!("{part} blew out: the {name} was at {full:.0} kPa. Vent it first.") }, 2);
                 if (self.eye - at).len() < 7.0 {
                     self.hit(40.0 * p, "A pressurised room burst on you and the suit failed. Vent rooms before you cut them.");
                     self.vel += (self.eye - at).norm() * (6.0 * p);
