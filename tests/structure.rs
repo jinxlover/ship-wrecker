@@ -56,6 +56,9 @@ fn every_seam_at(s: usize, lv: u8) {
         let (n, mut secs) = (g.joints.len(), 0.0);
         loop {
             g.core = 0.0;
+            g.rad.dose = 0.0;
+            // sources that are parts cannot be switched off first, and this test is about seams
+            if g.hot().next().is_some() { g.slips.retain(|x| !x.name.starts_with("Took a dose")); }
             let left: Vec<usize> = (0..n).filter(|&k| g.joints[k].alive).collect();
             if left.is_empty() { break; }
             let Some((k, e)) = left.iter().find_map(|&k| vantage(&g, g.jpos(k), Hit::Joint(k), 77 + k as u32).map(|e| (k, e))) else {
@@ -105,6 +108,7 @@ fn every_seam_at(s: usize, lv: u8) {
         g.input.laser = false;
         calm(&mut g);
     }
-    let sprung: u32 = g.slips.iter().filter(|x| x.name == "Stood in front of a loaded beam").map(|x| x.count).sum();
-    assert!(g.slips.iter().all(|x| x.name == "Stood in front of a loaded beam") && 100.0 - g.suit <= sprung as f32 * 10.0 * g.armour() + 0.1, "{} hurt a careful player: {} {:?}", SHIPS[s].name, g.suit, g.slips.iter().map(|x| x.name).collect::<Vec<_>>());
+    let sprung: u32 = g.slips.iter().filter(|x| x.name == "Stood in front of a loaded part").map(|x| x.count).sum();
+    assert!(g.slips.iter().all(|x| x.name == "Stood in front of a loaded part") && 100.0 - g.suit <= sprung as f32 * 10.0 * g.armour() + 0.1, "{} hurt a careful player: {} {:?}", SHIPS[s].name, g.suit, g.slips.iter().map(|x| x.name).collect::<Vec<_>>());
 }
+#[test] fn seams_of_the_lean_almanac() { every_seam_can_be_cut(ALMANAC) }

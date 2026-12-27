@@ -60,6 +60,8 @@ fn plate(g: &Game) -> (usize, V3, V3) {
     (0..g.parts.len()).filter(|&i| g.parts[i].half.x > 1.0 && g.parts[i].half.z > 0.75 && g.parts[i].bay == Bay::Press && g.parts[i].prims.len() == 1).find_map(|i| {
         let t = g.ppos(i);
         let e = vantage(g, t, Hit::Part(i), 31)?;
+        // skimming along a plate, the blade reaches the seams at its ends, and a seam always goes first
+        if g.pose(i).1.inv((e - t).norm()).y.abs() < 0.35 { return None; }
         ((0..g.joints.len()).all(|k| (g.jpos(k) - t).len() > 0.6 + g.joints[k].half.len())).then_some((i, e, t))
     }).expect("no plate to test")
 }

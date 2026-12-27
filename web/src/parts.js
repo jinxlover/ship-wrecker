@@ -175,10 +175,47 @@ const T = {
   'Gauge board|Tank gauges': 'Dials for pressure and level. The tanks and pipes carry their own strips as well',
   'Load console': 'Where the loading was watched and trimmed',
   'Lock door|Pump room door|Bow door': 'Steel door in the hull walkway',
+  'Hot core': 'Rock made radioactive by the oven. Bare, it lights the whole room',
+  'Loading hatch': 'The way in for rock cores. Plain skin on two welds',
+  'Box side|Box roof|Box floor': 'Second-hand cargo box. Steel, 6 mm, ribbed',
+  'Store plate|Store floor': 'Second-hand locker. Lined with lead sheet inside',
+  'Counting room door|Store door': 'Sliding door. The yard has already let the air out',
+  'Stem truss|End frame|Housing frame|Stem strut': 'Holds the hot source far away from the crew',
+  'Lead slab': 'Lead, 150 mm. The whole ship sits in its shadow. Cut one and light comes through',
+  'Hand shield': 'Loose lead plate. Park it in front of you and cut through the slot',
+  'Lead cover': 'Lead box over a hot core. It stands on blocks, so some light gets out underneath',
+  'Hot source': 'Decaying metal that never switches off. Shines hard on every side that has no lead',
+  'Hot source housing|Cooling fin': 'Turns heat into power. The fins throw away what is left',
+  'Lead cask': 'Hot core sealed in lead. Safe while it is whole, so send it whole',
+  'Broken cask': 'Tipped over, with half its lid gone. Its beam lies across the way through',
+  'Neutron oven': 'Fires neutrons through a core. What comes back gives its age',
+  'Core tray': 'Rock cores that were never fired. Stone, and harmless',
+  'Bending magnet': 'Bends a beam of atoms so the heavy ones fall short. Holds its charge after the power is off',
+  'Flight tube': 'The atoms fly down this between the two magnets',
+  'Counter bench|Core desk': 'Laboratory bench. Everything on it is bolted down',
+  'Microscope': 'Reads the grain of the rock before it is fired',
+  'Mess table': 'Plywood on a steel leg',
+  'Notebook case': 'Paper readings. Buyers want the originals',
+  'King post|Post foot|Post leg|Post cap': 'One mast holds up both arms and the stem through its stays',
+  'Stay cable|Stay coupling': 'Steel cable, pulled tight at the coupling. It whips when it is freed',
+  'Ion grid': 'Charged mesh that pulls the ions out. A soft push for months, not a flame',
+  'Cask block': 'Holds the tipped cask still',
+  'Arm foot|Inner arm|Arm hinge|Outer arm': 'Keeps an instrument clear of the noise the ship makes',
+  'Field probe': 'Three coils at right angles. Measures the pull of a moon that is nearly gone',
+  'Ray counter': 'Three trays in a stack. A ray that crosses all three came from outside',
+  'Drill mount|Drill tower|Drill guide': 'Carries the drill. Takes the push when it bites',
+  'Drill motor': 'Turns the pipe slowly, so the rock does not cook',
+  'Drill pipe': 'Hollow, so the core slides up the middle. Still pressed against the drill, so it is under load',
+  'Ion engine': 'A gentle push that lasts for months. These arms would snap under a hard one',
+  'Drive coil': 'Holds the hot gas off the walls. Holds its charge after the power is off',
+  'Engine strut': 'Carries thrust into the store frames',
+  'Gas tank|Gas line': 'Xenon for the engines. Heavy, and it does not burn',
+  'Thruster pod': 'Turns the ship on the spot. Cold gas, no flame',
+  'Adapter plate': 'Joins two hulls that were never meant to meet. Steel, 160 mm',
 };
 const MAP = new Map(); for (const [k, v] of Object.entries(T)) for (const n of k.split('|')) MAP.set(n, v);
 export const about = n => MAP.get(n) || '';
 /** Small stencils on the skins: first the ones every yard hand knows, then the ones for this ship. */
 const ALL = ['NO STEP', 'LIFT HERE', 'INSPECT', 'JACK POINT', 'EARTH POINT', 'KEEP DRY', 'TEST FOR GAS', 'AL-LI 8 MM', 'FRAME 14'];
-const SHIP = [['CRANE SWINGS', 'MAX PUSH 90 KN', 'STAYS UNDER LOAD'], ['CABIN PRESSURE', 'CONFINED SPACE', 'VENT BEFORE CUTTING'], ['NO HOT WORK', 'PURGE WITH NITROGEN', 'MIXED FUEL'], ['LOCK OUT FIRST', 'COILS HOLD CHARGE', 'RING UNDER LOAD'], ['CONFINED SPACE', 'CORE STAYS HOT', 'STRINGER UNDER LOAD', 'NO HOT WORK'], ['STAYS UNDER LOAD', 'CHECK TORQUE', 'NO STEP'], ['HIRE UNIT 31', 'LEGS UNDER LOAD', 'KEEP OUT OF CLAW', 'RETURN CORE BOXES'], ['VENT BEFORE CUTTING', 'KEEP OUT OF SUN', 'LIQUID NITROGEN', 'RAIL UNDER LOAD']];
+const SHIP = [['CRANE SWINGS', 'MAX PUSH 90 KN', 'STAYS UNDER LOAD'], ['CABIN PRESSURE', 'CONFINED SPACE', 'VENT BEFORE CUTTING'], ['NO HOT WORK', 'PURGE WITH NITROGEN', 'MIXED FUEL'], ['LOCK OUT FIRST', 'COILS HOLD CHARGE', 'RING UNDER LOAD'], ['CONFINED SPACE', 'CORE STAYS HOT', 'STRINGER UNDER LOAD', 'NO HOT WORK'], ['STAYS UNDER LOAD', 'CHECK TORQUE', 'NO STEP'], ['HIRE UNIT 31', 'LEGS UNDER LOAD', 'KEEP OUT OF CLAW', 'RETURN CORE BOXES'], ['VENT BEFORE CUTTING', 'KEEP OUT OF SUN', 'LIQUID NITROGEN', 'RAIL UNDER LOAD'], ['TEST BY 09', 'STAY IN SHADOW', 'LEAD LINED', 'OUT OF USE']];
 export const stencils = which => [...ALL, ...(SHIP[which] || []), ...(SHIP[which] || [])];
