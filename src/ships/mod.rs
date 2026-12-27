@@ -113,7 +113,7 @@ pub const SHIPS: [ShipInfo; 7] = [
     ShipInfo { name: "Quiet Thunder", kind: "Storm surveyor", blurb: "Reads the storms on gas giants, so fuel skimmers know where to fly.", warn: "Open the breaker, then wait. The coils hold their charge after the power is off.", worth: 9800.0, tough: 2.9, par: PAR[3] },
     ShipInfo { name: "Winter Assembly", kind: "Ember liner", blurb: "Carried passengers between stars for forty years on a single ember.", warn: "Air, fuel and power, plus an ember. Shut the feed, cool it, release it, then move fast.", worth: 19000.0, tough: 3.8, par: PAR[4] },
     ShipInfo { name: "Honest Shadow", kind: "Crack finder", blurb: "Shines a sealed source through a ship's keel onto film. A crack shows as a dark line.", warn: "It died with its source out and a customer's keel in its jaws. Clear the tube, then wind the source home from the winding room.", worth: 24000.0, tough: 4.2, par: PAR[5] },
-    ShipInfo { name: "Sober Witness", kind: "Hull inspector", blurb: "Looks through hull plates with gamma rays. No picture, no payment.", warn: "The source is stuck in front of the cabin. Keep lead between you and it. The cabin still holds air.", worth: 6500.0, tough: 2.2, par: PAR[6] },
+    ShipInfo { name: "Sober Witness", kind: "Hull inspector", blurb: "Looks through hull plates with gamma rays. No picture, no payment.", warn: "The source is stuck out in front. Free it, then crank it home from inside. Stay behind lead. The cabin holds air.", worth: 6500.0, tough: 2.2, par: PAR[6] },
 ];
 
 /// A bonus job: deliver `need` parts called `part` to the right bay. An empty name means lose nothing.
@@ -128,7 +128,7 @@ pub const JOBS: [[Job; 3]; 7] = [
     [job("Deliver the storm coils", "Storm coil", 6, 900), job("Deliver the storm glass", "Storm glass", 3, 500), job("Lose nothing, salvage 75%", "", 1, 900)],
     [job("Deliver the ember", "Ember", 1, 2000), job("Deliver the liner engines", "Liner engine", 4, 1200), job("Lose nothing, salvage 75%", "", 1, 1800)],
     [job("Deliver the flask with the source home", "Flask", 1, 2400), job("Deliver the film unfogged", "Film box", 4, 1400), job("Lose nothing, salvage 75%", "", 1, 2200)],
-    [job("Deliver the flask with the source home", "Source flask", 1, 800), job("Deliver the film unfogged", "Film box", 4, 500), job("Lose nothing, salvage 75%", "", 1, 650)],
+    [job("Deliver all three lead slabs", "Lead slab", 3, 800), job("Lose no film, deliver all four boxes", "Film box", 4, 500), job("Lose nothing, salvage 75%", "", 1, 650)],
 ];
 
 pub struct Ship {

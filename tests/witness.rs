@@ -229,7 +229,7 @@ fn turn_in(g: &mut Game) -> Vec<&'static str> { g.ev.clear(); g.msgs.clear(); le
     g.msgs.clear();
     for _ in 0..60 * 240 {
         g.eye = v(0.0, 60.0, 60.0); g.vel = ZERO; g.rad.dose = 0.0; g.step();
-        if g.parts.iter().any(|p| p.name == "Fogged film") { assert!(g.rad.told[0] && said(&g, "film"), "{:?}", g.msgs); return; }
+        if g.parts.iter().any(|p| p.name == "Fogged film") { assert!(g.rad.told[0] && said(&g, "Too little metal covers it"), "{:?}", g.msgs); return; }
     }
     panic!("nothing fogged");
 }

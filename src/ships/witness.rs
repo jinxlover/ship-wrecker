@@ -13,7 +13,7 @@ const PORT: [V3; 2] = [v(5.43, -2.4077, -3.2), v(5.85, -2.623, -3.2)];
 /// The way the source runs home: through the gate, down the right arm and into the pot. Turned with the boom.
 static PATH: [V3; 4] = [v(-0.17624, -0.7, -3.23406), v(1.38881, -0.7, -3.56672), v(4.64606, -2.4077, -4.25906), v(5.05689, -2.623, -4.34639)];
 /// The cable only pulls, so the crank winds the source one way: home.
-pub static ROUTE: crate::rays::Route = crate::rays::Route { path: &PATH, stops: &[0, 3], port: 2, inside: 0.0, jams: &[("Fallen stay", "Stuck. The fallen stay is clamped on the tube gate, in front of the window."), ("Bent bracket", "Stuck. A bent bracket is pinching the tube, out on the right arm.")],
+pub static ROUTE: crate::rays::Route = crate::rays::Route { path: &PATH, stops: &[0, 3], port: 2, inside: 0.0, jams: &[("Fallen stay", "Stuck. The fallen stay is clamped on the tube gate, in front of the window."), ("Bent bracket", "Stuck. A bent bracket is pinching the tube, out on the arm by the red flask.")],
     lost: Some("The source cannot be wound home any more. Cut free the piece it sits in and send that to a bay. It costs safety and the pay for the flask."),
     safe: "The source is home. The red plug is all that covers the hole in the back of the flask: keep it on." };
 /// A point on the boom, turned with it.

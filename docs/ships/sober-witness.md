@@ -21,7 +21,7 @@ Rust, cracks and missing weld metal hide inside a hull skin. You can only reach 
 | Keep pictures from fogging | A dark plate store behind the cabin |
 | Hold still over a hull, with no flame near it | Everything runs on cold nitrogen: four small jets, one drive nozzle, two big bottles, all empty now. It works round one port and is carried between ports |
 
-**What is wrong with it.** Each tray has a stay to hold it steady. The front right stay broke off its post and flew in at the open end of the **gate guard**, a steel hood over the tube gate. Its spring fork clipped over the gate while the source was on its way home. The source is trapped 0.7 m out of the shoe. The loose tray also knocked a tube bracket off the right arm, and that **bent bracket** pinches the tube further out. The tube is held shut in two places, not crushed: clear both and it runs again. The guard is open only through a slot facing the cabin window, so the crew could reach the gate. All of it can be seen: a loose tray, a stay lying the wrong way, a yellow bracket askew on the tube, an open, empty flask.
+**What is wrong with it.** Each tray has a stay to hold it steady. The front right stay broke off its post and flew in at the open end of the **gate guard**, a steel hood over the tube gate. Its spring fork clipped over the gate while the source was on its way home. The source is trapped 0.7 m out of the shoe. On its way it knocked a tube bracket off the front right arm, and that **bent bracket** pinches the tube further out. The tube is held shut in two places, not crushed: clear both and it runs again. The guard is open only through a slot facing the cabin window, so the crew could reach the gate. All of it can be seen: a loose tray, a stay lying the wrong way, a yellow bracket askew on the tube, an open, empty flask.
 
 ## Shape
 From in front, a pillbox under which two arms droop to either side: a limpet or an open umbrella. From above, a wide open frame with a drum through the middle and a short square tail. Every other ship is a hull along its length. This one is wider than it is long and its cabin stands upright. The arms droop well below the hull, so it does not read as wings. The boom stopped 12 degrees round, so it is not square to anything.
@@ -62,7 +62,7 @@ Bow is -z, up is +y, metres. Mudlark is 11.7 long, 8.6 wide. This is about 11 lo
 | Room | At the start | Lining | What is in it |
 |---|---|---|---|
 | Cabin | 101 kPa | Lead sheet in pressed squares, painted pale green | Desk under the front window with the **source crank**, seat, picture reader, bunk, water drum |
-| Plate store | Empty of air | Black felt on battens, one red lamp | Film boxes in racks both sides, drying cabinet, dose locker |
+| Plate store | Empty of air | Black felt on battens, one red lamp | Film boxes in racks both sides, date press, dose locker |
 
 Ways in: a hatch in the cabin roof; an inner door from the cabin to the store.
 
@@ -91,7 +91,7 @@ Ways in: a hatch in the cabin roof; an inner door from the cabin to the store.
 
 One level shot frees both clamps. A blade held upright, or a shot from the wrong side, runs on through the source tube or the crank. The marks on the seams show that before the shot. If the source can no longer be wound home, the game says so at that moment, and what to do instead.
 
-**The lead is worth money, and it is your cover.** Take a slab before the source is home and the cabin behind it is lit, crank and all.
+**The lead is worth money, and it is your cover.** Take the middle slab before the source is home and the cabin is lit, crank and all. The right one matters while the source winds past it. The left one covers nothing once the source is stuck where it is, so a player who works that out can take it early.
 
 ### How the player sees it
 - The lead agent's signs: streaks in lit air, hollow rings where cutting a shield would let light in, one line of text with the dose and the time to the limit, clicks.
@@ -263,3 +263,36 @@ Rejected:
 - The menu's first camera angle has no test. It is a view, checked by picture.
 
 Triangles, menu view: Low 0.71M, Medium 1.02M, High 1.02M, Ultra 1.03M. Draws: 39 at most. Zip 17.3 MB.
+
+### Review 7, a cold look
+A reviewer who knew nothing about the ship played it from the labels alone, then judged it as the owner. Verdict: "No, not as it is: it works and looks decent, but it is a short repeat of Honest Shadow whose one danger is over in the first seventh of the shift."
+
+| Fault | What was done |
+|---|---|
+| Nothing said what the job is | The menu says it: free the source, crank it home from inside, stay behind lead |
+| The two jams were not labelled as jams | Both say "Jams the source tube". `ship6` checks the bracket's label |
+| The film warning blamed the wrong thing | It says too little metal covers the film, unless the source really was left out on the arm. A test holds it |
+| At the dose limit it said "Three quarters gone" | It no longer does. Shared line, so Honest Shadow gains too |
+| The source looked harmless and the empty flask looked dangerous | The shoe beside the source has a yellow SOURCE sign. The film screen's sign lay flat inside the sheet and now faces out |
+| "Out on the right arm" could be either of two | "Out on the arm by the red flask" |
+| "Every slab is your cover" was false | True words: the middle slab covers the crank, the right one covers it during the wind. The left one is spare |
+| A "loose tray" that does not exist | The stay struck the bracket as it flew off |
+| Work orders copied from Honest Shadow, one of them untrue | Deliver all three lead slabs; lose no film and deliver all four boxes; lose nothing |
+| A blank black block under the store door | Lined and trimmed like the rest of the cabin |
+
+Real, and **not fixed**. The owner should weigh these before picking the ship:
+- **It is close to Honest Shadow.** Same rule, and the same two steps: clear the tube, wind the source home. Its own ideas are the hatch held shut by air, one safe firing spot over the sill, a crank worked by hand behind lead, and lead that pays but should stay on. The rule belongs to the lead ship and was used as it is.
+- **The danger is over early.** The source is home after 9 to 19% of a scripted shift. After that come sprung stays, the flask's plug and plain cutting.
+- **Winding home is 17 seconds of waiting.**
+- From the side and the stern it is a box, a drum and two bottles. The shape that nothing else has is the front.
+- The clamps are big for a cabin this small. Every ship shares them.
+
+Rejected:
+- "The crank has stopped" repeats every 2 seconds. That is the lead's, on both ships, and it stops when you go back.
+- `DESIGN.md` tables stop at ship five and `dist/` is old. Both on purpose on a ship branch.
+
+These last changes have had no review of their own.
+
+## Pictures
+In `docs/shots/ships/sober-witness/`: menu, two outside, two inside, and the jam seen from the cabin window.
+
