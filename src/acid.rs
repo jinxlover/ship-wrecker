@@ -19,8 +19,8 @@ pub struct Acid {
     pub clouds: Vec<(V3, f32)>,
     /// Seconds of burning left on the suit.
     pub burn: f32,
-    /// Spills so far, and the last one that has been charged for landing on something good.
-    count: u32, blamed: Vec<u32>,
+    /// Spills so far, the ones that have landed on something good, and the ones already charged for when their seal went.
+    count: u32, blamed: Vec<u32>, paid_for: Vec<u32>,
     /// Set while acid, not the player, is taking something apart.
     eating: bool,
 }
@@ -85,7 +85,17 @@ impl Game {
     /// The time a dead leg's seal has left, if this joint is one and still holds acid.
     pub fn seal(&self, k: usize) -> Option<f32> { let j = &self.joints[k]; [j.a, j.b].into_iter().find(|&i| self.parts[i].role == Role::Trap && self.wet(i)).map(|i| self.parts[i].param[2]) }
     /// The next seal to go.
-    pub fn next_seal(&self) -> Option<f32> { self.parts.iter().filter(|p| p.alive && p.role == Role::Trap && p.content > 0.05).map(|p| p.param[2]).reduce(f32::min) }
+    pub fn next_seal(&self) -> Option<f32> { self.next_leg().map(|i| self.parts[i].param[2]) }
+    pub fn next_leg(&self) -> Option<usize> { (0..self.parts.len()).filter(|&i| self.parts[i].alive && self.parts[i].role == Role::Trap && self.wet(i)).min_by(|&a, &b| self.parts[a].param[2].total_cmp(&self.parts[b].param[2])) }
+    /// Where to look for a dead leg, in a player's words.
+    pub fn whereabouts(&self, i: usize) -> &'static str {
+        let p = self.ppos(i);
+        if self.loose(i) { "on a loose piece" }
+        else if p.z > 5.0 { if p.y > 0.0 { "behind the acid drum" } else { "behind the used acid drum" } }
+        else if p.x.abs() > 3.3 { if p.x < 0.0 { "in the port arm" } else { "in the starboard arm" } }
+        else if p.z > 2.5 { "beside the cab window" }
+        else if p.y > 0.0 { "over the throat" } else { "under the throat" }
+    }
     /// The acid has been eating the seals since the pumps stopped. One by one they let go, whatever is in front of them.
     pub fn seals_age(&mut self) {
         for i in 0..self.parts.len() {
@@ -95,14 +105,15 @@ impl Game {
             self.parts[i].param[2] = now;
             let Some(k) = self.joints.iter().position(|j| j.line == Line::Acid && (j.a == i || j.b == i)) else { continue };
             let at = self.slot(k).0;
-            if was > SPITS && now <= SPITS { self.say("A dead leg is spitting. Its seal is about to go.", 1); }
+            if was > SPITS && now <= SPITS { self.say(format!("A dead leg {} is spitting. Its seal is about to go.", self.whereabouts(i)), 1); }
             if now < SPITS && (was / 2.5).floor() != (now / 2.5).floor() { self.emit("spit", at, 1.0 - now / SPITS); }
             if now <= 0.0 {
-                self.slip_each("A dead leg let go by itself", 10);
-                self.say("A dead leg let go by itself.", 2);
+                self.slip_each("A dead leg let go by itself", 20);
+                self.say(format!("A dead leg {} let go by itself.", self.whereabouts(i)), 2);
                 self.parts[i].content = 0.0;
                 let dir = self.slot(k).1;
                 self.spill(i, i, at, dir, LEG, LEG_SPEED);
+                self.acid.paid_for.push(self.acid.count);
             }
         }
     }
@@ -345,7 +356,7 @@ impl Game {
                     self.emit("acid", self.world(i, l), 1.0);
                     if self.spoils(i) && !self.acid.blamed.contains(&b.spill) {
                         self.acid.blamed.push(b.spill);
-                        self.slip_each("Let acid onto a good part", 20);
+                        if !self.acid.paid_for.contains(&b.spill) { self.slip_each("Acid spoiled a Workshop or Vault part", 20); }
                         self.say(format!("Acid is eating the {}.", self.parts[i].name.to_lowercase()), 2);
                     }
                     break;
@@ -385,7 +396,7 @@ impl Game {
         }
     }
     fn splash(&mut self) {
-        if self.acid.burn <= 0.0 { self.slip("Splashed with acid", 10); self.say("Acid on your suit. It burns until it is spent.", 2); }
+        if self.acid.burn <= 0.0 { self.slip("Splashed with acid", 10); self.say("Acid on your suit. Soda dust stops it.", 2); }
         self.acid.burn = (self.acid.burn + SUIT_BURN).min(12.0);
         let p = self.eye;
         self.emit("splash", p, 1.0);

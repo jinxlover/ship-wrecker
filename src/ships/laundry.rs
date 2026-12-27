@@ -216,7 +216,9 @@ pub fn build(mut b: Builder) -> Ship {
     // ---- blow levers, air main, spare flask ----
     let (ly, lz) = (2.74f32, 4.62f32);
     let lever = |b: &mut Builder, run: f32, x: f32, label| {
-        let i = b.bx("Blow lever", Style::Lever, Bay::Workshop, Mat::Paint, sour, v(x, ly, lz), v(0.28, 0.31, 0.23));
+        // a body with a long handle standing up clear of the clamps, so it can be told from the pipes at a distance
+        let (h0, h1) = (v(0.0, 0.1, -0.25), v(0.0, 0.95, -0.47));
+        let i = b.part("Blow lever", Style::Lever, Bay::Workshop, Mat::Paint, sour, vec![Prim::new(Form::Box, v(0.28, 0.31, 0.23)), Prim::new(Form::Box, v(0.2, 0.035, (h1 - h0).len() * 0.5)).at((h0 + h1) * 0.5, Q::frame(h1 - h0, Z))], v(x, ly, lz), QI);
         b.role(i, Role::Lever);
         b.parts[i].on = true;
         b.parts[i].param = [run, -1.0, 0.0, 0.0];
@@ -311,7 +313,7 @@ pub fn build(mut b: Builder) -> Ship {
         b.join(r2, arch[0][2], v(2.45, 2.5, -4.9));
         let d = -Y;
         legs.push(dead_leg(&mut b, c1, q(1.0, 0.4), v(1.0, 0.7, 3.7), d, pale, 400.0));
-        legs.push(dead_leg(&mut b, c1, q(-1.2, 0.4), v(-1.2, 4.3, 4.8), d, pale, 920.0));
+        legs.push(dead_leg(&mut b, c1, q(-1.2, 0.4), v(-1.2, 4.3, 4.8), d, pale, 660.0));
         legs.push(dead_leg(&mut b, c2, q(-1.2, -2.6), v(-1.2, 3.3, -5.0), d, pale, 240.0));
         legs.push(dead_leg(&mut b, c3, q(-1.6, -5.6), v(-4.0, deep(-4.1) + 0.12, -4.1), d, pale, 460.0));
         legs.push(dead_leg(&mut b, r3, v(2.45, 2.3, 1.4), v(-1.5, 2.74, 4.7), d, pale, 340.0));
@@ -359,7 +361,7 @@ pub fn build(mut b: Builder) -> Ship {
         flange(&mut b, r3, r2, v(2.45, -2.3, -1.11), Z, -X);
         flange(&mut b, r3, used, v(1.87, -3.57, 5.08), v(0.0, -0.4, 0.92), -Y);
         b.join(r2, arch[1][2], v(2.45, -2.5, -4.9));
-        legs.push(dead_leg(&mut b, c1, q(-1.0, 0.4), v(-0.8, -0.8, 3.7), up, pale, 660.0));
+        legs.push(dead_leg(&mut b, c1, q(-1.0, 0.4), v(-0.9, -4.3, 5.0), up, pale, 920.0));
         legs.push(dead_leg(&mut b, c1, q(1.0, 0.4), v(0.6, -4.3, 5.0), up, pale, 1000.0));
         legs.push(dead_leg(&mut b, c3, q(1.2, -5.6), v(1.2, -3.3, -7.9), up, pale, 290.0));
         legs.push(dead_leg(&mut b, s1, v(-2.9, -2.1, 3.28), v(-4.4, -1.35, 3.6), -Z, pale, 830.0));
@@ -374,6 +376,16 @@ pub fn build(mut b: Builder) -> Ship {
     let vent = b.run("Vent pipe", Role::Plain, &[v(-1.5, -3.58, 6.95), v(-1.5, -3.32, 7.22), v(-1.5, -2.8, 8.33), v(-1.5, -0.7, 8.33), v(-1.5, -0.45, 8.5), v(-1.5, -0.5, 8.78), v(-1.5, -0.85, 8.86)], 0.1, grey);
     clamp(&mut b, vent, used, v(-1.5, -3.61, 6.92), v(0.0, 0.7, 0.7), v(0.0, 0.7, -0.7));
     b.join(vent, yoke(2, 5), v(-1.1, -1.2, 8.6));
+
+    // what comes off the plate is wiped into a gutter along each wall, and a pipe takes it down to the slop drum
+    for x in [-1.0f32, 1.0] {
+        let g = b.bx("Catch gutter", Style::Deck, Bay::Press, Mat::Steel, grey, v(x * 3.07, -0.86, -5.4), v(0.1, 0.14, 4.0));
+        for z in [-8.6f32, -3.0] { b.join(g, wall(x, z), v(x * 3.0, -0.5, z)); }
+        let h = b.run("Slop pipe", Role::Plain, &[v(x * 3.05, -0.9, -1.36), v(x * 2.95, -1.0, -0.9), v(x * 2.0, -1.7, 1.2), v(x * 0.35, -2.7, 3.4), v(x * 0.35, -3.35, 5.25)], 0.09, dark);
+        b.parts[h].bay = Bay::Press;
+        b.join_as(h, g, v(x * 3.0, -0.6, -1.4), Kind::Collar, Line::None);
+        clamp(&mut b, h, used, v(x * 0.35, -3.3, 5.28), v(0.0, -0.9, 0.4), v(0.0, 0.4, 0.9));
+    }
 
     // ---- soda drums on the arms ----
     for (x, y, z) in [(-1.0f32, 1.0f32, -7.4f32), (1.0, 1.0, -10.4), (-1.0, -1.0, -10.4), (1.0, -1.0, -7.4)] {
@@ -522,6 +534,9 @@ pub fn build(mut b: Builder) -> Ship {
         l(frames[s][2], v(x, 1.1, -5.0), v(0.0, -0.7, 0.7), green, rooms[3 + s]);
         l(frames[s][1], v(x, 0.75, -9.8), v(0.0, -0.6, 0.8), green, rooms[3 + s]);
     }
+    // a flood on the levers, one over the console
+    l(yoke(1, 7), v(-3.2, 2.5, 5.6), v(0.0, 0.5, -0.9), white * 0.6, (v(-7.0, 2.3, 3.4), v(0.5, 4.4, 5.8)));
+    l(w2, v(-2.2, 1.7, 5.2), v(0.9, -0.8, -0.1), white * 0.45, rooms[1]);
     let throat = (v(-3.15, -3.1, -14.0), v(3.15, 3.1, 3.75));
     l(arch[0][1], v(0.0, 3.05, -2.6), v(0.0, -1.0, 0.0), sodium, throat);
     l(arch[0][3], v(0.0, 3.05, -8.6), v(0.0, -1.0, 0.0), sodium, throat);

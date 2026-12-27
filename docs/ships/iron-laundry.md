@@ -38,9 +38,9 @@ Five rules, and no more:
 
 ### The main event: fourteen dead legs
 
-Blowing the runs takes two key presses and is over in the first minute. The shift is about the traps, called **dead legs** aboard. Each holds three beads, and each has a spout that points at something. It **drips** the way it will go, so that can be seen from any side, without words or colour. The drip grows fatter, faster and longer as the seal wears out, and for the last twenty seconds it runs in a thick beating stream and the joint knocks loud enough to hear anywhere near. The corner of the screen says how long the next one has; aiming at a joint says how long that one has.
+Blowing the runs takes two key presses and is over in the first minute. The shift is about the traps, called **dead legs** aboard. Each holds three beads, and each has a spout that points at something. It **drips** the way it will go, so that can be seen from any side, without words or colour. The drip grows fatter, faster and longer as the seal wears out, and for the last twenty seconds it runs in a thick beating stream and the joint knocks loud enough to hear anywhere near. The corner of the screen says how long the next one has and where to look for it; aiming at a joint says how long that one has.
 
-The clock is what makes them a hazard and not a chore. Without it the best plan is to leave every one until the ship is empty: the same patient player scores 902 to 960 with the clock stopped and 698 to 737 with it running. Both are tests.
+The clock is what makes them a hazard and not a chore. Without it the best plan is to leave every one until the ship is empty: the same patient player scores 881 to 984 with the clock stopped and 682 to 717 with it running. Both are tests.
 
 For each one the player picks:
 
@@ -50,7 +50,7 @@ For each one the player picks:
 - **Soda.** Cut a soda drum loose, carry it to the spout, burst it, then open the leg inside the cloud. Four aboard. A burst drum is still paid for as steel.
 - **Side.** Whatever is chosen, do not be in front of the spout.
 
-If a player can score well while ignoring where the spouts point, the ship has failed. That is a test, not a hope: four careless shifts are played by script and must score clearly worse than the careful one: open dead legs without looking, leave them all until last, never open one, and cut everything wet. Measured: careful 786 to 931 over eight seeds, careless 636 to 737 over three or more. Opening them blind and cutting everything wet come out about equal, because safety stops at nothing after five mishaps and only lost salvage is left to tell them apart.
+If a player can score well while ignoring where the spouts point, the ship has failed. That is a test, not a hope: four careless shifts are played by script and must score clearly worse than the careful one: open dead legs without looking, leave them all until last, never open one, and cut everything wet. Measured: careful 744 to 983 over eight seeds, careless 633 to 717 over three. Opening them blind and cutting everything wet come out about equal, because safety stops at nothing after five mishaps and only lost salvage is left to tell them apart.
 
 ### Numbers
 
@@ -92,8 +92,8 @@ Tin Orchard's job *is* the valves: do them right and the fuel is gone. Here the 
 | Pierced an acid drum | 30 |
 | Splashed with acid | 10 |
 | Sent acid to a bay | 10 |
-| Let acid onto a good part | 20, once per spill |
-| A dead leg let go by itself | 10 |
+| Acid spoiled a Workshop or Vault part | 20, once per spill |
+| A dead leg let go by itself | 20, and nothing more for where it lands |
 | Left a dead leg full | 10 each, if the shift is ended with acid still aboard |
 
 Opening a dead leg is free: it has to be done. A seam eaten through costs only what it breaks.
@@ -122,6 +122,7 @@ What is not true to life, said plainly:
 - **Hydrogen is left out.** Acid eating steel gives off hydrogen, and a cutting torch near it is a known killer. In open space it is gone at once; in a room full of air it would not be. Explosions belong to other ships.
 - **Traps have drains on a real line.** The sources above say to open and flush them. This ship's have none, which is bad design, and bad design is what a yard meets.
 - **Blow-down is not this clean** without gravity.
+- **Some spray would be lost.** Wipers and a gutter catch what runs along the plate. In open space nothing brings back what bounces off it.
 
 ## Engineering
 
@@ -164,6 +165,7 @@ With the posts outside its ends, the slop drum leaves forward, under the empty t
 - *Top run.* Lever, then side to side under the five upper arches at y 2.75, dipping through the starboard spray pump on the way. Back along the port side, down past the window, into the slop drum.
 - *Bottom run.* Down past the starboard side of the window, side to side over the five lower arches, dipping through the port spray pump, and back into the slop drum. The slop drum breathes through a vent pipe.
 - A splash guard at every joint, hangers off the arches.
+- *Collecting it.* What comes off the plate is wiped into a gutter along each throat wall, and a pipe takes it from there to the slop drum.
 
 The fourteen dead legs, measured: what all three beads reach, what they reach once that is gone, and once that is gone too. A star marks what acid spoils.
 
@@ -176,29 +178,29 @@ The fourteen dead legs, measured: what all three beads reach, what they reach on
 | 7:40 | Throat tie | Arm roof, Throat wall | Cable tray, Arm shoulder, Arm side |
 | 8:40 | Dosing meter * | Arm side, Ring frame, Arm belly | open space |
 | 9:50 | Dosing meter *, Spray pump | Arm side, Ring frame, Scale hopper * | Radiator *, Arm belly |
-| 11:00 | Splash window * | Back plate, Shoulder plate | Roof plate, Cable tray |
+| 11:00 | Acid drum * | open space | open space |
 | 12:20 | Arm root * | Ring frame, Front plate | Front plate, Main frame |
 | 13:50 | Arm root * | Ring frame | Front plate |
-| 15:20 | Acid drum * | open space | open space |
+| 15:20 | Slop drum * | Keel beam | open space |
 | 16:40 | Slop drum * | Keel beam | open space |
 | 18:00 | Pickler engine * | Engine bell * | open space |
 | 19:20 | Pickler engine * | Engine bell * | open space |
 
 Thirteen of the fourteen point at something worth keeping. The other one points at a throat tie, a beam under load: acid takes its clamp and it swings.
 
-The last six make a chain through the second half of the shift. Each drum has a drain stub on its back that looks at an engine, and each drum is looked at by a leg in the throat. So: engine off, stub opened, drum off, then the leg that faced it. The two arm roots are big castings that sit in front of two more.
+The last six make a chain through the second half of the shift, and two of them wait for the slop drum. Each drum has a drain stub on its back that looks at an engine, and each drum is looked at from the throat. So: engine off, stub opened, drum off, then the leg that faced it. The two arm roots are big castings that sit in front of two more.
 
 The table is printed by `cargo run --release --example acid` and checked by a test.
 
 **In the throat:** three work plates 5.2 m wide, one rusty, one half done, one bright; four jaws each; plate gauges on the arches.
 
-**Size:** 315 parts and 528 seams.  1.1, 1.8, 2.0 and 2.1 million triangles a frame on average from Low to Ultra; Medium has almost no room left under its 1.8. The largest before it is Winter Assembly with 231 and 369.
+**Size:** 319 parts and 536 seams. 1.1, 1.5, 1.7 and 1.7 million triangles a frame on average in the menu from Low to Ultra. The largest before it is Winter Assembly with 231 and 369.
 
 ## Order of work
 
 1. From the start point, off the mouth: beads hang in the throat, wet joints weep.
 2. Up to the two levers above the cab window. Blow the top run, blow the bottom run. Vent what is left.
-3. Whatever the spouts point at that can be moved: gauges, meters, a soda drum.
+3. Whatever the spouts point at that can be moved: gauges, meters, the air flask.
 4. The throat: read each dead leg, clear or shield what it points at, open it.
 5. Pipes, then the plate in the jaws.
 6. The arms and their galleries.
@@ -207,7 +209,7 @@ The table is printed by `cargo run --release --example acid` and checked by a te
 
 ## Name
 
-**Iron Laundry**: it washes old iron. Searched in December 2026: "Iron Laundry" with game, ship, Steam, novel, tabletop, itch.io, boardgamegeek, band, book and spaceship, by web search in three passes. Nothing with that title came up. There are several games about running a laundry (Laundry Simulator 2026, Dry Hard, Laundry Service Simulator, Wash & Warm), none with this name. The Steam and itch.io site searches could not be opened from here. That is not proof that nobody uses it.
+**Iron Laundry**: it washes old iron. Searched in December 2026: "Iron Laundry" with game, ship, Steam, novel, tabletop, itch.io, boardgamegeek, band, book and spaceship, by web search in three passes. Nothing with that title came up. There are several games about running a laundry (Laundry Simulator 2026, Dry Hard, Laundry Service Simulator, Wash & Warm), none with this name. Steam's own search was opened later: sixteen results for the two words, none with this title (Laundry Store Simulator, Wash & Warm, Laundry Mountain and the like). itch.io turns automated visits away, so its own search is still unchecked. None of this proves that nobody uses it.
 
 Also looked at: Bitter Rain, Sour Rain (nothing found either; they say less about the job).
 
@@ -370,3 +372,31 @@ Rejected:
 
 - *A new save opened in an old copy loses this ship's work orders and best score.* True, and now said in `DESIGN.md`. An old copy cannot be taught to keep what it does not know, and a key of its own for each new ship would make many ships harder to merge. Going forward loses nothing.
 - *With every seam cut at once a step takes 12.5 ms, over the 4 ms budget.* No shift gets there. Winter Assembly takes 7.7 ms the same way and was over before this ship.
+
+### Review 7: a cold look, as a new player and as the owner
+
+Verdict: not good enough yet. "The page tells you a seal is about to go but never where, so its main hazard feels like a random fine."
+
+| Fault found | Done |
+|---|---|
+| The seal warning gave no place, with fourteen legs all over the ship | The corner and both messages name it: over the throat, under it, in the port arm, beside the cab window, behind a drum. A test checks every one |
+| Soda was never taught | Aiming at a drum says "Shoot it. The dust kills acid". The suit message says soda stops it |
+| The window was described as steel, and acid eating glass is wrong | It is clear plastic, which strong acid does cloud and crack, and says so |
+| The menu opened on the stern, a green box | It opens off the bow quarter, on the open mouth, each time the ship is picked |
+| A lever just pulled still said "Pull its blow lever first" | "Air is blowing it clear. Wait". The browser test pulls the lever and reads both |
+| The levers were a dark knot of pipe | Long red handles standing clear of the clamps, and a flood light on them. The opening hint stays up for 11 seconds |
+| One seal could be charged twice, and "a good part" meant nothing | One charge of 20 for a seal that goes, wherever it lands. The slip says "a Workshop or Vault part" |
+| Nothing collected the acid | A gutter along each throat wall and a pipe to the slop drum, and what is still wrong about it is said above |
+| ACID was a flat sign cutting through a round drum | The letters follow the curve |
+| Acid on the glass looked like lily pads | Small drops of mixed size, lit from one side, thickest at the edge, with trails |
+| Vent pipe wore the coupling's words; the doc named a target that is not there | Corrected |
+| Second half thin | Partly. Two legs now wait for the slop drum instead of one. The last leg empties 57 to 87% of the way through over eight seeds, where it was 47 to 82%. The average hardly moved: 69%, up from 67% |
+
+Rejected, in whole or part:
+
+- *Hide legs behind the drums so they cannot be reached early.* The gap there is under a metre and holds the saddles, so a leg in it would be one nobody can aim at. The hauling at the end of the measured shifts is the script cutting everything first and towing after.
+- *Safety runs out after five mishaps.* Same rule on every ship, and shared code. The double charge was this ship's own and is gone.
+- *The pump room and store are plain.* The console has its own light now. The rooms keep only what the job needs.
+- *Start in front of the planet.* The planet is off the bow, so a player who faces the open mouth has it behind them. Seeing it first would mean starting at the stern, and the mouth is the better first sight.
+
+Fastest of eight is now 15:46, so par is 31:30.

@@ -58,7 +58,16 @@ if (job === 'flow' || job === 'zip') {
       T.run(40); const loose = T.state().acid.beads.length; T.run(360); return { first, loose, was, eaten: eaten(), after: T.state().acid.legs };
     });
     const f = r.first; check(f.beads === 6 && f.legs === 14 && f.weep > 40 && f.next > 230 && f.next <= 240, `acid reaches the page: ${f.beads} beads, ${f.legs} dead legs, ${f.weep} wet joints, next in ${f.next} s`);
-    check(f.drawn > f.beads, `${f.drawn} drops drawn`); check(/Dead legs 14, next goes in [34]:/.test(f.words), 'the corner says when the next seal goes'); check(r.loose > 6 && r.after === 13 && !r.was && r.eaten > 0, `opened joints let out acid (${r.loose} beads) and it eats ${r.eaten} parts`);
+    check(f.drawn > f.beads, `${f.drawn} drops drawn`); check(/Dead legs 14. Next goes in [34]:..?, (over|under) the throat/.test(f.words), 'the corner says when the next seal goes'); check(r.loose > 6 && r.after === 13 && !r.was && r.eaten > 0, `opened joints let out acid (${r.loose} beads) and it eats ${r.eaten} parts`);
+    // what the aim box says: a full pipe, the same pipe while its lever blows it clear, a full soda drum and a burst one
+    const w = await p.evaluate(() => {
+      const X = SW.X, says = () => { T.play(2); return document.getElementById('aim').innerText.replace(/\s+/g, ' ') }, J = SW.ship.joints.length * 2, pipe = [-3, 4.4, -5.5, -3, 2.75, -5.2]; X.start(5); T.play(2);
+      X.debug_view(...pipe); const full = says(); X.debug_view(-2.6, 4.2, 1.2, -3, 2.8, 4.7); T.run(1); T.key(13); T.run(8); T.key(13, 0); X.debug_view(...pipe); const blowing = says();
+      const e = new Float32Array(X.memory.buffer, X.ents_ptr(), X.ents_len()), k = (J + SW.ship.parts.findIndex(q => q.name === 'Soda drum')) * 56; T.find([e[k + 4], e[k + 5], e[k + 6]], 3, s => s.aim?.name === 'Soda drum'); const soda = says(); T.shoot(); T.play(30); const burst = says();
+      return { full, blowing, soda, burst, aim: SW.S.aim?.name };
+    });
+    check(/Pull its blow lever first/i.test(w.full) && /blowing it clear/i.test(w.blowing) && !/blowing it clear/i.test(w.full), 'a pipe says pull the lever, then says wait');
+    check(/dust kills acid/i.test(w.soda) && w.aim === 'Empty soda drum' && !/dust kills acid/i.test(w.burst), 'a full soda drum says shoot it, a burst one does not');
   }
 }
 check(!errors.length, errors.length ? errors.join('\n') : 'no console errors'); await b.close(); if (tmp) rmSync(tmp, { recursive: true, force: true });

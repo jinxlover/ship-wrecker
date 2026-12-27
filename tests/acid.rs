@@ -62,7 +62,7 @@ fn slips(g: &Game, name: &str) -> u32 { g.slips.iter().filter(|s| s.name == name
         hit.push(g0.parts[want.unwrap()].name);
     }
     // the ones the job turns on
-    for (name, n) in [("Splash window", 2), ("Acid drum", 1), ("Slop drum", 1), ("Spare air flask", 1), ("Plate gauge", 2), ("Throat tie", 1), ("Pickler engine", 2), ("Dosing meter", 2), ("Arm root", 2)] { assert_eq!(hit.iter().filter(|h| **h == name).count(), n, "{name}: {hit:?}"); }
+    for (name, n) in [("Splash window", 1), ("Acid drum", 1), ("Slop drum", 2), ("Spare air flask", 1), ("Plate gauge", 2), ("Throat tie", 1), ("Pickler engine", 2), ("Dosing meter", 2), ("Arm root", 2)] { assert_eq!(hit.iter().filter(|h| **h == name).count(), n, "{name}: {hit:?}"); }
 }
 #[test] fn acid_eats_value_and_the_seam_under_it_then_is_spent() {
     let mut g = safe();
@@ -89,7 +89,7 @@ fn slips(g: &Game, name: &str) -> u32 { g.slips.iter().filter(|s| s.name == name
         run(&mut g, 25.0);
         let share = 1.0 - g.parts[i].value / worth;
         assert!((0.3..0.6).contains(&share) && (g.lost - lost - worth * share).abs() < 1.0, "{name} lost {share}");
-        assert_eq!(slips(&g, "Let acid onto a good part"), 1);
+        assert_eq!(slips(&g, "Acid spoiled a Workshop or Vault part"), 1);
     }
 }
 #[test] fn it_burns_whoever_is_in_front_and_nobody_beside_it() {
@@ -173,7 +173,7 @@ fn slips(g: &Game, name: &str) -> u32 { g.slips.iter().filter(|s| s.name == name
         g.cut_joint(k);
         run(&mut g, 25.0);
         assert_eq!(g.lost > 0.0, !soda);
-        assert_eq!(slips(&g, "Let acid onto a good part"), !soda as u32);
+        assert_eq!(slips(&g, "Acid spoiled a Workshop or Vault part"), !soda as u32);
     }
 }
 /// Nothing waits: every seal lets go in its own time, with a warning, and it goes where the spout points.
@@ -193,7 +193,7 @@ fn slips(g: &Game, name: &str) -> u32 { g.slips.iter().filter(|s| s.name == name
     for _ in 0..(SPITS / DT) as usize { g.seals_age(); g.acid_step(); }
     run(&mut g, 15.0);
     assert!(!g.wet(leg) && g.parts[gauge].eaten > 0.0 && g.joints[k].alive);
-    assert_eq!((slips(&g, "A dead leg let go by itself"), slips(&g, "Let acid onto a good part")), (1, 1));
+    assert_eq!((slips(&g, "A dead leg let go by itself"), slips(&g, "Acid spoiled a Workshop or Vault part")), (1, 0), "one seal, one mishap");
 }
 #[test] fn leaving_with_full_dead_legs_counts_each_one() {
     let mut g = safe();
@@ -246,7 +246,7 @@ fn slips(g: &Game, name: &str) -> u32 { g.slips.iter().filter(|s| s.name == name
     assert!(g.acid_shot(i, at) && !g.wet(i));
     run(&mut g, 14.0);
     assert!(g.suit == 100.0 && g.parts[gauge].eaten > 0.0 && g.joints[k].alive);
-    assert_eq!(slips(&g, "Let acid onto a good part"), 1);
+    assert_eq!(slips(&g, "Acid spoiled a Workshop or Vault part"), 1);
 }
 #[test] fn a_bay_pays_nothing_for_acid() {
     for wet in [true, false] {
@@ -307,7 +307,7 @@ fn slips(g: &Game, name: &str) -> u32 { g.slips.iter().filter(|s| s.name == name
     let safe = g.safety();
     go(&mut g, 1.5);
     assert!(!g.wet(leg) && !g.acid.beads.iter().all(|b| b.v == ZERO));
-    assert_eq!(safe - g.safety(), 10);
+    assert_eq!(safe - g.safety(), 20);
 }
 /// The table of mishaps, one by one.
 #[test] fn each_acid_mishap_costs_what_the_doc_says() {
@@ -334,7 +334,7 @@ fn slips(g: &Game, name: &str) -> u32 { g.slips.iter().filter(|s| s.name == name
     g.cut_joint(k);
     assert!(g.slips.is_empty(), "opening a dead leg is free");
     run(&mut g, 15.0);
-    seen.push(("Let acid onto a good part", cost(&g, "Let acid onto a good part")));
+    seen.push(("Acid spoiled a Workshop or Vault part", cost(&g, "Acid spoiled a Workshop or Vault part")));
     g.finish("");
     seen.push(("Left a dead leg full", cost(&g, "Left a dead leg full")));
     assert_eq!(seen.iter().map(|x| x.1).collect::<Vec<_>>(), [20, 30, 10, 20, 10], "{seen:?}");
@@ -475,3 +475,12 @@ fn drop_on(g: &mut Game, i: usize, at: V3) { let mut b = g.acid.beads[0]; g.acid
     assert!(g.acid.beads.is_empty());
 }
 #[test] fn the_throat_ties_are_built_in_under_load() { let g = fresh(LAUNDRY, 0); let t: Vec<bool> = g.parts.iter().filter(|p| p.name == "Throat tie").map(|p| p.load).collect(); assert_eq!(t, [true; 4]); }
+/// The corner names a place for the next seal, so it has to be the right one.
+#[test] fn every_dead_leg_can_be_found_by_its_place() {
+    let g = fresh(LAUNDRY, 0);
+    let mut n = std::collections::BTreeMap::new();
+    for i in roles(&g, Role::Trap) { *n.entry(g.whereabouts(i)).or_insert(0) += 1; }
+    assert_eq!(n.into_iter().collect::<Vec<_>>(), [("behind the acid drum", 1), ("behind the used acid drum", 1), ("beside the cab window", 2), ("in the port arm", 1), ("in the starboard arm", 1), ("over the throat", 5), ("under the throat", 3)]);
+    let first = g.next_leg().unwrap();
+    assert!(g.parts[first].param[2] == 240.0 && g.whereabouts(first) == "over the throat");
+}

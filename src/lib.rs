@@ -76,7 +76,8 @@ pub fn apply_save(g: &mut Game, s: &str) {
         a.f.draw(&a.g);
         let g = &mut a.g;
         a.cam = if g.phase == Phase::Menu {
-            let t = g.time * 0.05 + 0.85;
+            // a ship with its face to the bow is first seen from there
+            let t = g.time * 0.05 + if g.which == 5 { 2.5 } else { 0.85 };
             let d = 7.0 + (g.bays[2].pos.z - 23.0) * 1.5;
             let e = math::v(t.sin() * d, d * (0.2 + 0.06 * (g.time * 0.07).sin()), t.cos() * d);
             let f = (math::v(0.0, 0.8, 0.0) - e).norm();
@@ -133,7 +134,7 @@ fn list(s: &mut String, name: &str, it: impl Iterator<Item = math::V3>) {
 }
 /// Loose acid, the joints that weep, and what is still full.
 fn acid_state(g: &Game, s: &mut String) {
-    let _ = write!(s, ",\"acid\":{{\"pipes\":[{},{}],\"legs\":{},\"burn\":{:.1},\"next\":{:.0},\"soda\":[", g.wet_pipes(0), g.wet_pipes(1), g.dead_legs(), g.acid.burn, g.next_seal().unwrap_or(-1.0));
+    let _ = write!(s, ",\"acid\":{{\"pipes\":[{},{}],\"legs\":{},\"burn\":{:.1},\"next\":{:.0},\"where\":\"{}\",\"soda\":[", g.wet_pipes(0), g.wet_pipes(1), g.dead_legs(), g.acid.burn, g.next_seal().unwrap_or(-1.0), g.next_leg().map_or("", |i| g.whereabouts(i)));
     for (i, (p, t)) in g.acid.clouds.iter().enumerate() { let _ = write!(s, "{}[{:.2},{:.2},{:.2},{:.2}]", if i > 0 { "," } else { "" }, p.x, p.y, p.z, t / acid::SODA_HANGS); }
     s.push_str("],\"beads\":[");
     for (i, b) in g.acid.beads.iter().enumerate() { let p = g.bead_pos(b); let _ = write!(s, "{}[{:.3},{:.3},{:.3},{:.3},{:.2}]", if i > 0 { "," } else { "" }, p.x, p.y, p.z, b.r, if b.on.is_some() { b.t / acid::EATS } else { -1.0 }); }
@@ -211,7 +212,7 @@ fn state(g: &mut Game, s: &mut String) {
         let _ = write!(s, ",\"prog\":{prog:.3},\"aimAt\":[{:.3},{:.3},{:.3},{:.3}]", g.aim.p.x, g.aim.p.y, g.aim.p.z, g.aim.t);
         vec3(s, "aimN", g.aim.n);
         // anything on the blade's line that would bite back
-        let risk = g.marked.iter().filter(|&&k| g.joints[k].alive).map(|&k| { let j = &g.joints[k]; let coil = g.charge(j.a).max(g.charge(j.b)) > 0.05; match j.line { ships::Line::Power if g.powered(j.a) && g.powered(j.b) => 2, _ if coil => 3, ships::Line::Fuel if g.volatile(j.a) || g.volatile(j.b) => 1, ships::Line::Acid if [j.a, j.b].iter().any(|&i| g.parts[i].role == ships::Role::Acid && g.wet(i)) => if (0..2).any(|r| g.blowable(r) > 0 && g.piped(r).iter().any(|i| *i == j.a || *i == j.b)) { 5 } else { 6 }, ships::Line::Acid if g.wet(j.a) || g.wet(j.b) => 4, _ => 0 } }).max().unwrap_or(0);
+        let risk = g.marked.iter().filter(|&&k| g.joints[k].alive).map(|&k| { let j = &g.joints[k]; let coil = g.charge(j.a).max(g.charge(j.b)) > 0.05; match j.line { ships::Line::Power if g.powered(j.a) && g.powered(j.b) => 2, _ if coil => 3, ships::Line::Fuel if g.volatile(j.a) || g.volatile(j.b) => 1, ships::Line::Acid if [j.a, j.b].iter().any(|&i| g.parts[i].role == ships::Role::Acid && g.wet(i)) => if (0..2).any(|r| g.acid.blow[r].is_some() && g.piped(r).iter().any(|i| *i == j.a || *i == j.b)) { 7 } else if (0..2).any(|r| g.blowable(r) > 0 && g.piped(r).iter().any(|i| *i == j.a || *i == j.b)) { 5 } else { 6 }, ships::Line::Acid if g.wet(j.a) || g.wet(j.b) => 4, _ => 0 } }).max().unwrap_or(0);
         let seal = g.marked.iter().filter(|&&k| g.joints[k].alive).filter_map(|&k| g.seal(k)).fold(9e9f32, f32::min).min(9999.0);
         let kpa = g.marked.iter().filter(|&&k| g.joints[k].alive && g.joints[k].seal).flat_map(|&k| [g.joints[k].a, g.joints[k].b]).filter_map(|i| g.rooms.get(g.parts[i].rooms[0] as usize)).map(|r| r.p * systems::KPA).fold(0.0f32, f32::max);
         let _ = write!(s, ",\"blade\":{{\"half\":{:.2},\"turned\":{},\"seams\":{},\"risk\":{risk},\"seal\":{seal:.0},\"kpa\":{kpa:.0},\"load\":{:.2}}}", g.blade(), g.turned, g.marked.len(), 1.0 - g.reload / sim::RELOAD[sv.up[0] as usize]);

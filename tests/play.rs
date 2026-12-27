@@ -290,10 +290,10 @@ fn shift(care: Care, clock: bool) -> u32 {
     println!("{care:?}{}: {}% in {:.0} s, suit {:.0}, {:?} {sc:?} = {}, mishaps {:?}", if clock { "" } else { " without the clock" }, b.g.pct(), b.secs, b.g.suit, b.g.phase, sc.iter().sum::<u32>(), b.g.slips.iter().map(|x| (x.name, x.count)).collect::<Vec<_>>());
     sc.iter().sum()
 }
-// careful shifts score 786 to 931 over eight seeds; every one of these scored 636 to 737 over three or more
+// careful shifts score 744 to 983 over eight seeds; every one of these scored 633 to 717 over three
 #[test] fn opening_dead_legs_without_looking_costs() { let s = careless(Care::NoLook); assert!(s < 760, "{s}"); }
 #[test] fn leaving_the_dead_legs_until_last_costs() { let s = careless(Care::Last); assert!(s < 760, "{s}"); }
-// the same waiting player with seals that never wear out scored 902 to 960 over three seeds
+// the same waiting player with seals that never wear out scored 881 to 984 over three seeds
 #[test] fn it_is_the_clock_that_makes_waiting_cost() { let s = shift(Care::Last, false); assert!(s > 800, "{s}"); }
 #[test] fn never_opening_a_dead_leg_costs() { let s = careless(Care::Never); assert!(s < 760, "{s}"); }
 #[test] fn cutting_the_iron_laundry_wet_costs() { let s = careless(Care::Wet); assert!(s < 700, "{s}"); }
