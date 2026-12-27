@@ -277,7 +277,7 @@ impl Bot {
         let c = self.g.world(i, self.g.parts[i].prims[0].pos);
         let bay = self.g.parts[i].bay as usize;
         let open = |g: &Game, e: V3| [ZERO, v(0.0, 2.5, 0.0), v(0.0, -2.5, 0.0), v(0.0, 0.0, 2.5)].into_iter().map(|o| g.bays[bay].pos + o).find(|p| g.cast(e, (*p - e).norm(), 80.0, true).hit == Hit::Bay(bay));
-        let here = d < 18.0 && (c - self.g.eye).len() < 18.0 && same(&self.g, &self.g.cast(self.g.eye, (c - self.g.eye).norm(), 22.0, false)) && open(&self.g, self.g.eye).is_some();
+        let here = d < 18.0 && (c - self.g.eye).len() < 18.0 && same(&self.g, &self.g.cast(self.g.eye, (c - self.g.eye).norm(), 22.0, false)) && (!self.g.mixed(self.g.parts[i].body, bay) || open(&self.g, self.g.eye).is_some());
         if !here {
             let e = self.stand(c, |g, a| same(g, a) && open(g, a.p - (a.p - c).norm() * 0.0).is_some() || same(g, a), 2.0, 13.0);
             let Some(e) = e else { return false };
@@ -288,6 +288,9 @@ impl Bot {
         if !same(&self.g, &self.g.cast(self.g.eye, self.g.fwd(), 23.0, false)) { return false; }
         self.tap(10);
         if self.g.pending.is_none() { return false; }
+        // a second press on the same piece sends it to its own bay; a mixed load needs the bay itself
+        let b = self.g.parts[i].body;
+        if same(&self.g, &self.g.cast(self.g.eye, self.g.fwd(), 23.0, false)) && !self.g.mixed(b, bay) { self.tap(10); return true; }
         // find somewhere the bay can be seen from
         let mut aim = open(&self.g, self.g.eye);
         for _ in 0..12 {

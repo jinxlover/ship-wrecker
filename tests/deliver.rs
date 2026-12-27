@@ -74,3 +74,28 @@ fn park(g: &mut Game) { (g.core, g.eye, g.vel) = (0.0, v(0.0, 80.0, 0.0), ZERO);
         assert_eq!(g.save.ext.orders[s], 7);
     }
 }
+/// F twice on a loose piece sends it to its own bay. A piece with parts for two bays has to be cut up, or sent on purpose.
+#[test] fn a_second_press_sends_a_piece_to_its_own_bay() {
+    let mut g = fresh(0, 0);
+    let i = (0..g.parts.len()).find(|&i| g.parts[i].name == "Tug engine").unwrap();
+    for k in 0..g.joints.len() { if g.joints[k].a == i || g.joints[k].b == i { g.joints[k].alive = false; } }
+    let b = g.parts[i].body; let at = g.ppos(i); g.rebuild(b, at);
+    calm(&mut g);
+    let t = g.ppos(i);
+    g.eye = vantage(&g, t, Hit::Part(i), 5).expect("no view of the engine"); aim_at(&mut g, t); g.step();
+    g.key(10, true); g.key(10, false);
+    assert!(g.pending.is_some() && g.tethers.is_empty());
+    g.key(10, true); g.key(10, false);
+    let bay = g.parts[i].bay as usize;
+    assert!(g.pending.is_none() && matches!(g.tethers[..], [Tether { b: End::Bay(k), .. }] if k == bay), "not sent to its own bay");
+    let paid = g.paid;
+    assert!(wait(&mut g, 40.0, |g| !g.parts[i].alive), "it never arrived");
+    assert!(g.paid > paid);
+    // the rest of the ship in one lump holds parts for all three bays
+    for j in &mut g.joints { if g.parts[j.a].anchor || g.parts[j.b].anchor { j.alive = false; } }
+    g.rebuild(0, ZERO); calm(&mut g);
+    let i = (0..g.parts.len()).filter(|&i| g.parts[i].alive && g.loose(i)).max_by_key(|&i| g.parts.iter().filter(|p| p.alive && p.body == g.parts[i].body).count()).unwrap();
+    let t = g.ppos(i); g.eye = vantage(&g, t, Hit::Part(i), 5).unwrap(); aim_at(&mut g, t); g.step();
+    g.key(10, true); g.key(10, false); g.key(10, true); g.key(10, false);
+    assert!(g.tethers.is_empty(), "a mixed load went off by itself");
+}

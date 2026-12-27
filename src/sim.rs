@@ -675,7 +675,12 @@ impl Game {
                 let body = |e: End| if let End::Part(i, _) = e { Some(self.parts[i].body) } else { None };
                 let same = body(a) == body(e);
                 self.pending = None;
-                if same { self.say("Both ends are on the same piece.", 0); return; }
+                // the same piece twice: send it to the bay that pays for it, if all of it belongs there
+                let e = if let (true, End::Part(i, _)) = (same, a) {
+                    let (b, k) = (self.parts[i].body, self.parts[i].bay as usize);
+                    if !self.bodies[b].fixed && self.mixed(b, k) { self.say("This piece holds parts for more than one bay. Cut them apart first, or aim at a bay to send it all there.", 1); self.beep("deny"); return; }
+                    End::Bay(k)
+                } else { e };
                 if let Some(m) = body(a).and_then(|b| self.held(b)).filter(|h| !h.seat).map(|h| h.magnet) { let n = self.magnet_name(m); self.say(format!("The {n} has it. It leaves when the field closes."), 0); }
                 if let (End::Part(i, _), End::Bay(_)) = (a, e) { if let Some(m) = self.last_keeper(i) { let n = self.magnet_name(m); self.say(format!("No keeper to spare. The {n} still needs one."), 2); self.beep("deny"); } }
                 self.tethers.push(Tether::new(a, e));

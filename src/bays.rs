@@ -91,6 +91,8 @@ pub fn places(rear: f32, wide: f32, start: V3, ship: f32, piece: f32) -> [BayBox
 impl Game {
     /// Would this bay pay for every part of the piece?
     pub fn belongs(&self, b: usize, k: usize) -> bool { !(0..self.parts.len()).any(|i| { let p = &self.parts[i]; p.alive && p.body == b && (p.bay as usize != k || self.wet(i)) }) }
+    /// Does the piece hold a part that some other bay pays for?
+    pub fn mixed(&self, b: usize, k: usize) -> bool { self.parts.iter().any(|p| p.alive && p.body == b && p.bay as usize != k) }
     /// The bay a freed piece has been thrown at or carried to, if any. A throw counts when the player was looking at the bay and meant it:
     /// a slow shove to clear a lump out of the way does not send it anywhere.
     fn aimed(&self, b: usize) -> Option<usize> {
