@@ -3,7 +3,7 @@
 A solar furnace tender, medium size, built by Vennimore Optical. Sixth ship on this branch.
 New hazard: **mirrors**. Original hazard it is paired with: **power**.
 
-Status: built and playable; review 7 to come.
+Status: built and playable; all seven reviews done.
 
 Menu words
 - Kind: Solar furnace tender
@@ -40,9 +40,9 @@ It shows only in how things are made and marked. It must not read as another whi
 - **Cut glass cracks.** Polish throws the cut off. The back and edge of a mirror do not, and nor does a bare lens. Any cut that lands there, straight or bounced, cracks it: half its value gone for good, and a mishap. The words under the crosshair say `Cracks <name>` first. This only concerns parts marked as glass by this rule, so windows on other ships are as they were.
 
 **Seen before firing, every time any part of the blade is on polish**, not only when the crosshair is:
-- the stretch where the bounced part lands is drawn on the far surface, joined to the mirror by one dashed line;
+- the stretch where the bounced part lands is drawn on the far surface, joined to the mirror by one dashed line. The line is drawn along the very ray the words speak of, so it ends where they say;
 - seams it would part light up like any other marked seam;
-- one short line of words under the crosshair, in place of the usual one, for the costliest thing that would happen, a plain live seam beside the glass included: `Live power on this line`, `Comes back at you`, `Bounces onto live power`, `Bounces to Furnace / Tower`, `Bounces off into space`.
+- one short line of words under the crosshair, in place of the usual one, for the costliest thing that would happen, a plain live seam beside the glass included: `Live power on this line`, `Comes back at you`, `Bounces onto live power`, `Bounces to Furnace / Tower`, `Bounces off into space`, `Bounces out of reach`. A seam met head on is never hidden: `Cuts Back plate / Shell rib. The rest bounces`.
 
 - a red cross on every pane that would crack. Each dashed line is red only if its own landing does harm.
 
@@ -57,7 +57,7 @@ Two circuits, each with its own battery and breaker, named **Furnace breaker** a
 - **Furnace circuit**: a live cable climbs the tower on the side that faces the shell.
 - **Shell circuit**: five motors hold the shell open. **When they lose power, springs fold it shut**, polish inwards, to keep the faces clean. It takes three seconds. A petal that meets you pushes you aside and does no harm.
 
-The order matters because of the **sight mast**. It stands in the shell's way while the ship is working. **A leaf that folds into something stops there and cracks its glass.** So:
+The order matters because of the **sight mast**. It stands in the shell's way while the ship is working. **A leaf that folds into something fixed stops there and cracks its glass.** Once cut loose, a piece in the way is only pushed aside, like any other loose piece. So:
 - Furnace breaker, then the mast and whatever else you like in front of the open shell, then the shell breaker. Nothing is lost.
 - Both breakers in one dive is quicker and costs the three upper mirrors half their value. Closing the breaker opens them again but does not mend them.
 - Taking a petal off the open shell at its hinge means cutting a live collar: a shock. The feed that warms the glass runs through it.
@@ -155,7 +155,7 @@ New files: `src/mirrors.rs`, `src/ships/careful.rs`, `tests/mirrors.rs`, `tests/
 | `tests/`, `tools/`, `examples/` | loops run over all ships instead of five; scripted player opens covers, reads bounce words, leaves live seams for the breaker | |
 
 ## Using mirrors on another ship
-All in `src/mirrors.rs`; nothing else is needed.
+The rule and its display are in `src/mirrors.rs`. Sliding covers are switched in `src/systems.rs`. A ship adds only parts:
 ```rust
 let m = b.part("Sun mirror", Style::Mirror, Bay::Vault, Mat::Glass, pale, vec![Prim::new(Form::Box, half)], pos, rot);
 b.polish(m, 0.0, 0.0);              // +y face of its first piece is polished. Flat, or radii along z and x in metres
@@ -166,7 +166,8 @@ b.hinges[h].foul = Some((mast, 0.5)); // what it runs into half way round, crack
 b.parts[c].role = Role::Cover; b.parts[c].slide = v(1.5, 0.0, 0.0); // a sliding cover; or carry it on a hinge
 ```
 - Keep clips flush and at least 0.3 m in from the edge of the glass, or they can be shot from the side without meeting the polish.
-- Angle the first mirror a player meets so that it cannot send a shot straight back.
+- Angle the first mirror a player meets so that it cannot send a shot straight back. To send a cut from `eye` to `target`, face the glass half way between the two: `((eye - m).norm() + (target - m).norm()).norm()`.
+- `framed` in `src/ships/careful.rs` builds a small mirror on a stand. It is private to this ship; copy it.
 - Add the part names to `web/src/parts.js`. The preview, words, red crosses, waiting trigger and mishaps come by themselves.
 - Curved polish is drawn flat: the curve is in how it bounces and reflects, not in the shape.
 
@@ -257,7 +258,7 @@ Reviewer verdict: not good enough, 1 fatal, 8 serious, 6 minor, from 50 pictures
 - Minor: broken glass now breaks the picture into leaning shards; harm is drawn in short dots as well as red; only the middle safe line is drawn whole; the machine room has water mains and steam gauges; the cutter ticks while it waits instead of buzzing.
 - *Rusty bars beside the mirror clips looked stuck on.* They are the clips' own halves; they are clean now and stand in the mirror's picture.
 
-Eight scripted shifts after the new pipes: 759, 774, 791, 792, 807, 962, 994 and 1,163 seconds, all 100 percent. Par 25:20.
+Eight scripted shifts after the new pipes: 759, 774, 791, 792, 807, 962, 994 and 1,163 seconds, all 100 percent. Par was 25:20 then; review 7 set it to 23:00.
 
 ### 6 of 7, damage elsewhere
 Reviewer verdict: not good enough to merge, 0 fatal, 2 serious, 5 minor. No damage found to the five older ships or to old saves: seeded play matched the old build step for step on four ships, the scripted player gave the same results on all five, and 60,003 random saves loaded the same.
@@ -269,3 +270,23 @@ Reviewer verdict: not good enough to merge, 0 fatal, 2 serious, 5 minor. No dama
 - *An old build that saves drops the new ship's record.* Said plainly in `docs/DESIGN.md`. Fixing it would mean changing the old build.
 - *Each change of picture quality leaked one framebuffer.* Older than this ship, one line, fixed.
 - *The committed `dist/` does not hold this ship.* On purpose. **Whoever merges must run `npm run build`.**
+
+### 7 of 7, a cold look as a first-time player and as the owner
+Reviewer verdict: not good enough yet, 0 fatal, 3 serious, 7 minor.
+- *The dashed line often pointed somewhere the cut did not land (about half of 562 places tried).* True, and the worst fault left in the hazard. The line followed the middle of the bounced part of the blade while the words named a seam that another part of it hit. Line and words now come from the same ray, and a landing of a single ray gets a dot. A new test checks 300 random places.
+- *The words hid what a direct cut would do.* `Bounces off into space` could show with the crosshair on a clamp that the shot then cut. The seam met head on is named first now. Same test.
+- *A spotless house with rust everywhere, and brass like mustard paint.* Rust and grime are nearly gone on this ship only; rails, water, steam and heat pipes are bare brass.
+- *Both breakers just said "the breaker".* Warnings name the right one, and the corner line says which circuits are live. Ships with one breaker read as before.
+- *A cut that ran out of reach said "off into space".* It says out of reach.
+- *Words cut through by stiffeners, clamps over the lenses.* Bulkhead names are on enamel plates here; the clamps moved off the glass. The spare cover says SPARE.
+- *Two part lines were colour, not fact; the public ship table left this ship out; the prompt said "it".* Fixed.
+- *Cutting the mast loose and leaving it there is enough.* Kept: it is how every loose piece behaves, and cutting it loose is the work the order asks for. The text used to promise more; it does not now.
+- *Side on, the hull is a long flat slab.* Kept: the mirrors are the shape of this ship, and they fan across it.
+
+The scripted player now also heeds the live power warning any player sees. Eight shifts: 690, 712, 838, 845, 983, 1,021, 1,137 and 1,214 seconds, all 100 percent, no shocks. Par 23:00. The two slowest would miss the scripted player's own bar for a quick shift (200 of 250 for speed) if run by hand with those seeds; the ship is finished all the same.
+
+## Not checked
+- No person has played a shift. Nobody has listened to the sounds.
+- Real frame rate, on any graphics card. The mirrors cost most, for what the ship is, on Low.
+- Firefox and Safari.
+- Two loose pieces of very different weight on one tether can circle each other. It happens on every ship and is older than this one; not fixed here.

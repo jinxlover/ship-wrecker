@@ -32,6 +32,8 @@ Each rule was broken on purpose in a copy. A test failed every time.
 | Curved glass bends the same both ways | `mirrors` |
 | No warning before a bounce on to fuel | `mirrors` |
 | The breaker or the hand fold does not name the mast | `careful` |
+| The dashed line ends away from what the words name | `careful` |
+| The words hide a seam met head on | `careful` |
 | Mirrors show nothing | `browser-test.mjs ship5` |
 
 ## Known limits

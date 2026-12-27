@@ -223,10 +223,10 @@ impl Bot {
             self.look_at(to, |g| g.jpos(k));
             // read the line under the crosshair; turn the blade if it is a bad one, or try from somewhere else
             if !self.g.hinges.is_empty() {
-                let bad = |b: &mut Bot| { for _ in 0..5 { b.hold(to); let t = b.g.jpos(k); b.turn(t); b.step(); } b.g.shown.as_ref().is_some_and(|w| w.bad) };
+                let bad = |b: &mut Bot| { for _ in 0..5 { b.hold(to); let t = b.g.jpos(k); b.turn(t); b.step(); } warned(&b.g) };
                 if bad(self) { self.tap(14); if bad(self) { *self.skip.entry(k).or_default() += 1; let to = to + self.rng.dir() * 2.5; self.go(to); return true; } }
             }
-            for _ in 0..90 { if !self.g.joints[k].alive || self.over() { break; } let t = self.g.jpos(k); self.hold(to); self.turn(t); let ok = !self.g.shown.as_ref().is_some_and(|w| w.bad); self.g.key(7, ok); self.step(); self.g.key(7, false); }
+            for _ in 0..90 { if !self.g.joints[k].alive || self.over() { break; } let t = self.g.jpos(k); self.hold(to); self.turn(t); let ok = self.g.hinges.is_empty() || !warned(&self.g); self.g.key(7, ok); self.step(); self.g.key(7, false); }
             if !self.g.joints[k].alive { return true; }
             *self.skip.entry(k).or_default() += 1;
         }
@@ -246,6 +246,8 @@ impl Bot {
         }
     }
 }
+/// The red words a player would see: a bad bounce, or live power anywhere on the blade.
+fn warned(g: &Game) -> bool { g.shown.as_ref().is_some_and(|w| w.bad) || g.marked.iter().any(|&k| { let j = &g.joints[k]; j.alive && j.line == Line::Power && g.powered(j.a) && g.powered(j.b) }) }
 fn sdf_fixed(g: &Game, p: V3) -> f32 { let _ = sdf; let mut m = 9.0f32; for q in g.parts.iter().filter(|q| q.alive) { let b = &g.bodies[q.body]; if !b.fixed { continue; } let l = b.rot.inv(p - b.pos); if (l - q.pos).len() - q.radius < m { m = m.min(q.sdf(l).0); } } m }
 
 /// Set SEED to try another player. The pars come from the fastest of seeds 1, 2, 3, 5, 8, 13, 21 and 99.

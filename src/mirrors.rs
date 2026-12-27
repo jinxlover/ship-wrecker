@@ -136,36 +136,63 @@ impl Game {
         }
         r
     }
-    /// The bounced parts of the blade, one for each set of mirrors it goes by.
+    /// The bounced parts of the blade, one for each set of mirrors it goes by. The first is the one the words speak of.
     pub fn bounces(&self) -> Vec<Bounce> {
-        let mut out: Vec<Bounce> = vec![];
+        let mut out: Vec<((u8, f32), Bounce)> = vec![];
         let way = |r: &Ray| r.via.iter().map(|v| v.0).collect::<Vec<_>>();
         let mut k = 0;
         while k < self.rays.len() {
             let mut e = k + 1;
             while e < self.rays.len() && way(&self.rays[e]) == way(&self.rays[k]) { e += 1; }
             if !self.rays[k].via.is_empty() {
-                let mid = &self.rays[(k + e) / 2];
-                let path = mid.via.iter().map(|v| v.1).chain([mid.aim.p]).collect();
+                // drawn along the ray that the words speak for, so the line ends where they say
+                let lead = self.telling(self.rays[k..e].iter()).unwrap();
+                let path = lead.via.iter().map(|v| v.1).chain([lead.aim.p]).collect();
                 let bad = self.rays[k..e].iter().any(|r| r.back || self.brittle(&r.aim).is_some() || match r.aim.hit { Hit::Part(i) => self.volatile(i), Hit::Joint(j) => self.sting(j).is_some(), _ => false });
-                out.push(Bounce { path, bad, land: self.rays[k..e].iter().filter(|r| !matches!(r.aim.hit, Hit::None | Hit::Bay(_))).map(|r| r.aim.p + r.aim.n * 0.02).collect() });
+                out.push((self.weight(lead), Bounce { path, bad, land: self.rays[k..e].iter().filter(|r| !matches!(r.aim.hit, Hit::None | Hit::Bay(_))).map(|r| r.aim.p + r.aim.n * 0.02).collect() }));
             }
             k = e;
         }
-        out
+        out.sort_by(|a, b| a.0.partial_cmp(&b.0).unwrap());
+        out.into_iter().map(|o| o.1).collect()
     }
+    /// How much a bounced ray matters to the player, the least first: harm, then a seam it would part, then where it is on the blade.
+    fn weight(&self, r: &Ray) -> (u8, f32) {
+        let w = match r.aim.hit {
+            Hit::Part(i) if self.volatile(i) => 0,
+            Hit::Joint(k) if self.sting(k).is_some() => 1,
+            _ if r.back => 2,
+            _ if self.brittle(&r.aim).is_some() => 3,
+            Hit::Joint(k) if self.joints[k].alive => 4,
+            Hit::None => 6,
+            _ => 5,
+        };
+        (w, r.x.abs())
+    }
+    fn telling<'a>(&self, rays: impl Iterator<Item = &'a Ray>) -> Option<&'a Ray> { rays.min_by(|a, b| self.weight(a).partial_cmp(&self.weight(b)).unwrap()) }
     /// Where this cut would crack glass, one spot for each pane.
     pub fn cracks(&self) -> Vec<V3> {
         let mut seen: Vec<usize> = vec![];
         self.rays.iter().filter_map(|r| { let i = self.brittle(&r.aim)?; if seen.contains(&i) { return None; } seen.push(i); Some(r.aim.p + r.aim.n * 0.03) }).collect()
     }
     /// What parting this seam would do to the player.
-    fn sting(&self, k: usize) -> Option<&'static str> {
+    fn sting(&self, k: usize) -> Option<String> {
         let j = &self.joints[k];
         if !j.alive { return None; }
-        if j.line == Line::Fuel && (self.volatile(j.a) || self.volatile(j.b)) { return Some("Fuel on this line. Shut the valves and purge"); }
-        if j.line == Line::Power && self.powered(j.a) && self.powered(j.b) { return Some("Live power on this line. Open the breaker"); }
-        (self.charge(j.a).max(self.charge(j.b)) > 0.05).then_some("Charged coil. Open the breaker, then let it drain")
+        if j.line == Line::Fuel && (self.volatile(j.a) || self.volatile(j.b)) { return Some("Fuel on this line. Shut the valves and purge".into()); }
+        if j.line == Line::Power && self.powered(j.a) && self.powered(j.b) { return Some(format!("Live power on this line. Open the {}", self.fuse(k))); }
+        (self.charge(j.a).max(self.charge(j.b)) > 0.05).then(|| "Charged coil. Open the breaker, then let it drain".into())
+    }
+    /// The breaker that feeds this seam, by name where the ship has more than one.
+    pub fn fuse(&self, k: usize) -> String {
+        let plain = "breaker".to_string();
+        if self.parts.iter().filter(|p| p.role == Role::Breaker).count() < 2 { return plain; }
+        let (mut seen, mut next) = (vec![self.joints[k].a], vec![self.joints[k].a]);
+        while let Some(i) = next.pop() {
+            if self.parts[i].role == Role::Breaker { return self.parts[i].name.to_lowercase(); }
+            for (_, j) in self.links(i, Line::Power) { if !seen.contains(&j) { seen.push(j); next.push(j); } }
+        }
+        plain
     }
     /// What would fold into what if this seam took the power away.
     fn trips(&self, k: usize) -> Option<(&'static str, &'static str)> {
@@ -188,16 +215,31 @@ impl Game {
         let b: Vec<&Ray> = self.rays.iter().filter(|r| !r.via.is_empty()).collect();
         let crack = self.rays.iter().find_map(|r| self.brittle(&r.aim)).map(|i| (format!("Cracks {}", self.parts[i].name), true));
         if b.is_empty() && crack.is_none() { return None; }
-        if let Some(i) = b.iter().find_map(|r| match r.aim.hit { Hit::Part(i) if self.volatile(i) => Some(i), _ => None }) { return Some((format!("Bounces onto fuel: {}", self.parts[i].name), true)); }
-        if let Some(w) = self.rays.iter().filter(|r| r.via.is_empty()).find_map(|r| match r.aim.hit { Hit::Joint(k) => self.sting(k), _ => None }) { return Some((w.into(), true)); }
-        if let Some(w) = b.iter().find_map(|r| match r.aim.hit { Hit::Joint(k) => self.sting(k), _ => None }) { return Some((if w.starts_with("Live") { "Bounces onto live power".into() } else { format!("Bounce: {}", w.to_lowercase()) }, true)); }
-        if b.iter().any(|r| r.back) { return Some(("Comes back at you".into(), true)); }
+        let r = self.telling(b.iter().copied());
+        let w = r.map_or(9, |r| self.weight(r).0);
+        let part = |i: usize| self.parts[i].name;
+        let seam = |k: usize| format!("{} / {}", part(self.joints[k].a), part(self.joints[k].b));
+        if let (0, Some(Hit::Part(i))) = (w, r.map(|r| r.aim.hit)) { return Some((format!("Bounces onto fuel: {}", part(i)), true)); }
+        let straight = |r: &&Ray| r.via.is_empty();
+        if let Some(w) = self.rays.iter().filter(straight).find_map(|r| match r.aim.hit { Hit::Joint(k) => self.sting(k), _ => None }) { return Some((w, true)); }
+        if let (1, Some(Hit::Joint(k))) = (w, r.map(|r| r.aim.hit)) { let w = self.sting(k)?; return Some((if w.starts_with("Live") { "Bounces onto live power".into() } else { format!("Bounce: {}", w.to_lowercase()) }, true)); }
+        if w == 2 { return Some(("Comes back at you".into(), true)); }
         if crack.is_some() { return crack; }
-        let name = |k: usize| format!("{} / {}", self.parts[self.joints[k].a].name, self.parts[self.joints[k].b].name);
-        if let Some(k) = b.iter().find_map(|r| match r.aim.hit { Hit::Joint(k) if self.joints[k].alive => Some(k), _ => None }) { return Some((format!("Bounces to {}", name(k)), false)); }
-        // the ray nearest the crosshair speaks for the rest
-        let m = b.iter().filter(|r| r.aim.hit != Hit::None).min_by(|a, b| a.x.abs().total_cmp(&b.x.abs()));
-        Some((match m.map(|r| r.aim.hit) { Some(Hit::Part(i)) => format!("Bounces to {}", self.parts[i].name), Some(Hit::Bay(_)) => "Bounces into a bay".into(), _ => "Bounces off into space".into() }, false))
+        let r = r?;
+        // no harm in it. A seam met head on is named first, so the words never hide what the cut does
+        let direct = self.rays.iter().filter(straight).filter_map(|r| match r.aim.hit { Hit::Joint(k) if self.joints[k].alive => Some((r.x.abs(), k)), _ => None }).min_by(|a, b| a.0.total_cmp(&b.0));
+        if let (Some((_, k)), true) = (direct, w > 4) { return Some((format!("Cuts {}. The rest bounces", seam(k)), false)); }
+        let mid = &self.rays[self.rays.len() / 2];
+        let how = if direct.is_some() { "Also bounces" } else if mid.via.is_empty() && mid.aim.hit != Hit::None { "Part of it bounces" } else { "Bounces" };
+        Some((match r.aim.hit {
+            Hit::Joint(k) => format!("{how} to {}", seam(k)),
+            Hit::Part(i) => format!("{how} to {}", part(i)),
+            Hit::Bay(_) => format!("{how} into a bay"),
+            Hit::None => {
+                let d = (r.aim.p - r.via.last()?.1).norm();
+                if self.cast(r.aim.p, d, 80.0, true).hit == Hit::None { format!("{how} off into space") } else { format!("{how} out of reach") }
+            }
+        }, false))
     }
     /// Keep count of how long the same warning has been up.
     pub fn heed(&mut self) {

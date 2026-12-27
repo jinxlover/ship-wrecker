@@ -61,10 +61,10 @@ fn folding_on_to_the_mast_costs_three_mirrors_and_the_prompt_says_so() {
     let h = g.parts[m].hinge as usize - 1;
     let from = |g: &Game| g.ppos(m) + g.parts[m].rot.rot(-Y) * 2.0;
     let e = from(&g);
-    assert_eq!(prompt(&mut g, m, e), "Swing it open");
+    assert_eq!(prompt(&mut g, m, e), "Swing the mirror open");
     g.hinges[h].want = false;
     let e = from(&g);
-    assert_eq!(prompt(&mut g, m, e), "Fold it in. The sight mast is in its way");
+    assert_eq!(prompt(&mut g, m, e), "Fold the mirror in. The sight mast is in its way");
     g.hinges[h].want = true;
     // it stops where it touches: not short of the mast, not through it
     let mast = named(&g, "Sight mast")[0];
@@ -235,4 +235,36 @@ fn two_bounced_cuts_free_the_furnace_from_its_tower() {
     let (f, t) = (named(&g, "Furnace")[0], named(&g, "Furnace tower")[0]);
     assert!(!g.joints.iter().any(|j| [j.a, j.b].contains(&f) && [j.a, j.b].iter().any(|&i| g.parts[i].name == "Heat shield")));
     assert_eq!(g.joints.iter().filter(|j| [j.a, j.b].contains(&f) && [j.a, j.b].contains(&t)).count(), 2);
+}
+
+/// The dashed line has to end where the words say, and the words must not hide a seam met head on.
+#[test]
+fn the_line_ends_where_the_words_say() {
+    let mut g = fresh(S, 0);
+    let glass: Vec<usize> = (0..g.parts.len()).filter(|&i| g.parts[i].role == Role::Mirror).collect();
+    let clips: Vec<usize> = (0..g.joints.len()).filter(|&k| glass.contains(&g.joints[k].a) || glass.contains(&g.joints[k].b)).collect();
+    let mut r = Rng(11);
+    let (mut seams, mut direct) = (0, 0);
+    for n in 0..20000 {
+        if seams >= 300 && direct >= 150 { break; }
+        let t = if n % 2 == 0 { let p = &g.parts[glass[r.r(0.0, glass.len() as f32 - 0.01) as usize]]; p.pos + p.rot.rot(v(r.r(-0.6, 0.6) * p.half.x, p.half.y, r.r(-0.6, 0.6) * p.half.z)) } else { g.jpos(clips[r.r(0.0, clips.len() as f32 - 0.01) as usize]) };
+        let e = t + r.dir() * r.r(2.0, 7.0);
+        if sdf(&g, e) < 0.5 { continue; }
+        g.eye = e; g.turned = r.r(0.0, 1.0) < 0.5; aim_at(&mut g, t);
+        g.aim = g.cast(g.eye, g.fwd(), 80.0, true);
+        (g.rays, g.marked) = g.fan();
+        let Some((word, false)) = g.bounce_word() else { continue };
+        let name = |k: usize| format!("{} / {}", g.parts[g.joints[k].a].name, g.parts[g.joints[k].b].name);
+        if let Some(s) = word.split("ounces to ").nth(1).filter(|s| s.contains(" / ")) {
+            let end = *g.bounces()[0].path.last().unwrap();
+            assert!(g.marked.iter().any(|&k| name(k) == s && (g.jpos(k) - end).len() < g.joints[k].half.len() + 0.1), "says {word}, line ends at {end:?}");
+            seams += 1;
+        }
+        if let Hit::Joint(k) = g.aim.hit { if g.aim.t < 14.0 {
+            assert!(word.contains(&name(k)) || word.starts_with("Also bounces to ") && word.contains(" / "), "crosshair on {}, says {word}", name(k));
+            direct += 1;
+        } }
+    }
+    println!("{seams} bounces on to seams, {direct} seams met head on");
+    assert!(seams >= 100 && direct >= 50);
 }

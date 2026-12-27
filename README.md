@@ -42,6 +42,7 @@ You need a mouse, a keyboard and a current version of Chrome, Edge or Firefox.
 | Tin Orchard | Fruit hauler | Fuel that burns in a vacuum |
 | Quiet Thunder | Storm surveyor | Live power, and coils that stay charged after it is off |
 | Winter Assembly | Star liner | All of these, and a reactor core that stays hot |
+| Careful Noon | Solar furnace tender | Mirrors that bounce your own cut, and power that holds them open |
 
 ## Scoring
 

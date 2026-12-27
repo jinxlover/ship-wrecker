@@ -152,6 +152,10 @@ fn state(g: &mut Game, s: &mut String) {
     let fuel = g.parts.iter().filter(|p| p.alive && p.role == ships::Role::FuelLine).map(|p| p.content).fold(0.0, f32::max);
     let open = g.parts.iter().enumerate().filter(|(i, p)| p.alive && p.role == ships::Role::FuelValve && p.on && g.fed[*i]).count();
     let live = g.parts.iter().enumerate().any(|(i, p)| p.alive && g.powered(i) && matches!(p.role, ships::Role::Coil | ships::Role::Wire));
+    // where a ship has more than one circuit, say which are live
+    let cut = g.parts.iter().filter(|p| p.role == ships::Role::Breaker).count() > 1;
+    let on: Vec<String> = if cut { g.parts.iter().enumerate().filter(|(i, p)| p.alive && p.role == ships::Role::Breaker && p.on && g.powered(*i)).map(|(_, p)| p.name.to_lowercase().replace(" breaker", "")).collect() } else { vec![] };
+    let _ = write!(s, ",\"on\":{on:?}");
     let _ = write!(s, ",\"fuel\":[{open},{fuel:.2}],\"live\":{live},\"atmos\":{:.3},\"here\":{}", g.atmos(), g.room_at(g.eye).map_or(-1, |r| r as i32));
     s.push_str(",\"rooms\":[");
     for (i, r) in g.rooms.iter().enumerate() { let _ = write!(s, "{}[{:?},{:.3},{:.1},{}]", if i > 0 { "," } else { "" }, r.name, r.p, r.vol(), g.venting[i]); }
@@ -200,7 +204,7 @@ fn state(g: &mut Game, s: &mut String) {
         // anything on the blade's line that would bite back
         let risk = g.marked.iter().filter(|&&k| g.joints[k].alive).map(|&k| { let j = &g.joints[k]; let coil = g.charge(j.a).max(g.charge(j.b)) > 0.05; match j.line { ships::Line::Power if g.powered(j.a) && g.powered(j.b) => 2, _ if coil => 3, ships::Line::Fuel if g.volatile(j.a) || g.volatile(j.b) => 1, _ => 0 } }).max().unwrap_or(0);
         let kpa = g.marked.iter().filter(|&&k| g.joints[k].alive && g.joints[k].seal).flat_map(|&k| [g.joints[k].a, g.joints[k].b]).filter_map(|i| g.rooms.get(g.parts[i].rooms[0] as usize)).map(|r| r.p * systems::KPA).fold(0.0f32, f32::max);
-        let _ = write!(s, ",\"blade\":{{\"half\":{:.2},\"turned\":{},\"seams\":{},\"risk\":{risk},\"kpa\":{kpa:.0},\"load\":{:.2}}}", g.blade(), g.turned, g.marked.len(), 1.0 - g.reload / sim::RELOAD[sv.up[0] as usize]);
+        let _ = write!(s, ",\"blade\":{{\"half\":{:.2},\"turned\":{},\"seams\":{},\"risk\":{risk},\"kpa\":{kpa:.0},\"fuse\":{:?},\"load\":{:.2}}}", g.blade(), g.turned, g.marked.len(), if risk == 2 { g.marked.iter().find(|&&k| g.joints[k].alive && g.joints[k].line == ships::Line::Power && g.powered(g.joints[k].a) && g.powered(g.joints[k].b)).map_or("breaker".into(), |&k| g.fuse(k)) } else { String::new() }, 1.0 - g.reload / sim::RELOAD[sv.up[0] as usize]);
         if let Some(w) = &g.shown {
             let _ = write!(s, ",\"bounce\":{{\"word\":{:?},\"bad\":{},\"paths\":[", w.word, w.bad);
             for (i, b) in w.paths.iter().enumerate() { if i > 0 { s.push(','); } let _ = write!(s, "{{\"bad\":{}", b.bad); list(s, "path", b.path.iter().copied()); list(s, "land", b.land.iter().copied()); s.push('}'); }

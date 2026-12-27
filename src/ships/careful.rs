@@ -180,7 +180,7 @@ pub fn build(mut b: Builder) -> Ship {
         b.polish(p, 0.0, 0.0);
         b.join(p, furn, v(0.0, fy, 0.62) + d * 1.1);
     }
-    let cap = sheet(&mut b, v(1.75, 0.075, 0.2), QI, v(0.6, 0.035, 0.6), "COVER 8");
+    let cap = sheet(&mut b, v(1.75, 0.075, 0.2), QI, v(0.6, 0.035, 0.6), "SPARE");
     b.parts[cap].role = Role::Plain; // lies clipped to the deck, out of use
     b.join(cap, side[5], v(2.6, 0.6, 0.2));
 
@@ -316,6 +316,7 @@ pub fn build(mut b: Builder) -> Ship {
     b.join(store, aft, v(1.3, 0.3, 6.6));
     b.join(store, aft, v(-0.75, 0.3, 7.9));
     let hot = b.run("Heat pipe", Role::Plain, &[v(0.45, 1.75, -2.0), v(2.55, 0.14, -2.2), v(2.55, 0.14, 5.0), v(1.2, 0.8, 6.3)], 0.1, brass);
+    b.parts[hot].mat = Mat::Copper;
     b.join_as(hot, furn, v(0.6, 1.2, -2.4), Kind::Collar, Line::None);
     b.join(hot, side[5], v(2.3, 0.5, 1.4));
     b.join_as(hot, store, v(1.5, 1.3, 6.0), Kind::Collar, Line::None);
@@ -326,6 +327,7 @@ pub fn build(mut b: Builder) -> Ship {
     // feed and return run fore and aft along the starboard wall
     for (y, z0, z1, on, zp) in [(-0.75f32, 3.5f32, 7.9f32, pump, 6.75f32), (-1.15, 3.5, 7.9, rp, 4.75)] {
         let p = b.run("Water pipe", Role::Plain, &[v(1.25, fl + 0.86, zp), v(1.25, y, zp), v(2.6, y, zp)], 0.07, brass);
+        b.parts[p].mat = Mat::Copper;
         let main = b.run("Water pipe", Role::Plain, &[v(2.68, y, z0), v(2.68, y, z1)], 0.1, steel);
         b.join_as(p, on, v(1.25, fl + 1.0, zp + 0.3), Kind::Collar, Line::None);
         b.join_as(p, main, v(2.4, y + 0.3, zp), Kind::Collar, Line::None);
@@ -338,6 +340,7 @@ pub fn build(mut b: Builder) -> Ship {
         b.join(bell, stern, v(x * 2.3, -1.3, 8.9));
         b.join(bell, stern, v(x * 1.6, -2.4, 8.9));
         let p = b.run("Steam pipe", Role::Plain, &[v(x * 1.2, 0.7, 7.1), v(x * 1.6, 0.14, 7.6), v(x * 1.6, 0.14, 8.72), v(x * 1.6, -1.3, 8.72)], 0.08, brass);
+        b.parts[p].mat = Mat::Copper;
         b.join_as(p, store, v(x * 1.5, 1.2, 7.2), Kind::Collar, Line::None);
         b.join_as(p, bell, v(x * 1.6, -0.9, 9.1), Kind::Collar, Line::None);
         let t = b.part("Water tank", Style::Tank, Bay::Workshop, Mat::Steel, steel, vec![
@@ -398,8 +401,9 @@ pub fn build(mut b: Builder) -> Ship {
     }
     for x in [-1.0f32, 1.0] {
         let board = b.bx("Lens rack", Style::Crate, Bay::Press, Mat::Paint, felt, v(x * 1.42, -1.6, 2.85), v(0.55, 0.6, 0.05));
+        b.parts[board].param[3] = 1.0; // its name goes between the lenses
         b.join(board, w2, v(x * 1.42, -0.7, 2.6));
-        for y in [-1.3f32, -1.9] { let l = lens(&mut b, "Spare lens", v(x * 1.42, y, 2.73), Z, 0.24); b.join_as(l, board, v(x * 1.75, y, 2.5), Kind::Latch, Line::None); }
+        for y in [-1.25f32, -1.95] { let l = lens(&mut b, "Spare lens", v(x * 1.42, y, 2.73), Z, 0.24); b.join_as(l, board, v(x * 1.92, y, 2.5), Kind::Latch, Line::None); }
     }
 
     // ---- rails along the working deck ----

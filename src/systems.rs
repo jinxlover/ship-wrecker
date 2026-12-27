@@ -394,7 +394,7 @@ impl Game {
                 if p.rooms == [NOROOM; 2] { "Open the door".into() } else { name(far) }
             },
             Role::Cover if !self.loose(i) && (p.hinge == 0 || self.hand(i).is_some()) => if self.covering(i) { "Open the cover".into() } else { "Close the cover".into() },
-            _ if self.hand(i).is_some() => { let h = &self.hinges[p.hinge as usize - 1]; if h.drive.is_none() { "Turn the mirror".into() } else if h.want { "Swing it open".into() } else { match h.foul.filter(|f| self.parts[f.0].alive && !self.loose(f.0)) { Some(f) => format!("Fold it in. The {} is in its way", self.parts[f.0].name.to_lowercase()), None => "Fold it in".into() } } }
+            _ if self.hand(i).is_some() => { let h = &self.hinges[p.hinge as usize - 1]; if h.drive.is_none() { "Turn the mirror".into() } else if h.want { "Swing the mirror open".into() } else { match h.foul.filter(|f| self.parts[f.0].alive && !self.loose(f.0)) { Some(f) => format!("Fold the mirror in. The {} is in its way", self.parts[f.0].name.to_lowercase()), None => "Fold the mirror in".into() } } }
             Role::FuelValve => if p.on { "Close the fuel valve".into() } else { "Open the fuel valve".into() },
             Role::Purge if self.purge <= 0.0 && self.parts.iter().any(|q| q.alive && q.role == Role::FuelLine && q.content > 0.05) => "Purge the fuel lines".into(),
             Role::Breaker => { let n = p.name.to_lowercase(); match self.in_the_way(i) { Some((w, f)) if p.on => format!("Open the {n}. The {} is in the {w}'s way", f.to_lowercase()), _ => format!("{} the {n}", if p.on { "Open" } else { "Close" }) } }
