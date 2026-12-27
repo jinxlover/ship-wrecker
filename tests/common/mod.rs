@@ -2,7 +2,7 @@
 //! Helpers shared by the native tests.
 use ship_wrecker::{math::*, ships::*, sim::*};
 
-pub fn fresh(s: usize, lv: u8) -> Game { let mut g = Game::new(); g.save.ext.open = 30; g.save.up = [lv; 6]; g.start(s); g }
+pub fn fresh(s: usize, lv: u8) -> Game { let mut g = Game::new(); g.save.ext.open = 62; g.save.up = [lv; 6]; g.start(s); g }
 pub fn aim_at(g: &mut Game, p: V3) {
     // turn the shortest way from where the player is already facing
     let d = (p - g.eye).norm();
@@ -58,6 +58,7 @@ pub fn make_safe(g: &mut Game) {
     for i in roles(g, Role::Breaker) { use_part(g, i); }
     for i in roles(g, Role::AirValve) { use_part(g, i); }
     assert!(wait(g, 12.0, |g| g.rooms.iter().all(|r| r.p < 0.02)), "rooms still hold air: {:?}", g.rooms);
+    assert!(wait(g, 16.0, |g| !roles(g, Role::Coil).iter().any(|&i| g.charge(i) > 0.0)), "a coil never drained");
     for i in roles(g, Role::Feed) { use_part(g, i); }
     for i in roles(g, Role::Coolant) { use_part(g, i); assert!(wait(g, 14.0, |g| g.coolant <= 0.0)); }
     assert!(!g.parts.iter().any(|p| p.role == Role::FuelLine && p.content > 0.05), "fuel left in a line");

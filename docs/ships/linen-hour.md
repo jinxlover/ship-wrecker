@@ -74,7 +74,15 @@ Done 2026-12-27 by web search. No name here is claimed to be free.
 - Superconducting coils round a crew room to bend radiation away: [CREW HaT, NASA](https://www.nasa.gov/directorates/spacetech/niac/2022/CREW_HaT).
 
 ## Shared lines touched
-Filled in as they are made.
+| File | Change |
+|---|---|
+| `src/ships/mod.rs` | Module, `PAR`, `SHIPS`, `JOBS`, `build`, and style `Meter` at the end of `Style` |
+| `src/sim.rs` | `OPENS` gets a fifth number (700 on Winter Assembly), save arrays hold six, limits 4 to 5 |
+| `src/lib.rs` | `lw-save` unchanged at 12 numbers. `lw-ext` keeps its 15 and gains 3 at the end: orders, score, best |
+| `src/systems.rs` | Breaker message when another supply still feeds the run; a coil inside a room stops at its walls |
+| `web/src/models.js` | `Meter`, rounded corners, linings for this ship, breaker lettering from its label |
+| `web/src/parts.js`, `fx.js`, `main.js` | New part lines and stencils, no bolts between far coils on this ship, accent colour |
+| `tests/*`, `tools/*`, `examples/*` | Six ships instead of five; new tests for two supplies, coil reach and saves; an own order for the scripted player |
 
 ## Review log
 ### 1. Idea, job, corporation, hazards

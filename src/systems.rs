@@ -336,7 +336,9 @@ impl Game {
             let p = self.ppos(i);
             if t > 2.4 && t < 2.4 + DT * 1.5 { self.emit("charge", p, 1.0); }
             if t > 3.6 && t < 3.6 + DT * 1.5 { self.emit("arc", p, 1.0); }
-            if t > 3.6 && (p - self.eye).len() < 3.0 + self.parts[i].radius * 0.6 { near = true; }
+            // a coil inside a room stops at its walls
+            let shut = self.room_at(p).is_some_and(|r| self.room_at(self.eye) != Some(r));
+            if t > 3.6 && !shut && (p - self.eye).len() < 3.0 + self.parts[i].radius * 0.6 { near = true; }
         }
         if was > 0.0 && now <= 0.0 { self.say("Coils drained. Safe to cut.", 3); let p = self.eye; self.emit("done", p, 1.0); }
         self.arcs.retain(|a| self.parts[a.part].alive && self.live.get(a.part).copied().unwrap_or(false));
@@ -432,6 +434,8 @@ impl Game {
                 self.parts[i].on = !on;
                 self.nets();
                 self.emit("breaker", at, 1.0);
+                // another supply on the same run keeps it live
+                if on && self.links(i, Line::Power).iter().any(|&(_, n)| self.powered(n) && self.parts[n].role != Role::Source) { self.say("Breaker open, but another supply still feeds this run. Find its breaker.", 1); return; }
                 self.say(if on { if self.parts.iter().any(|p| p.alive && p.role == Role::Coil && p.content > 0.0) { "Supply off. The coils still hold charge. Wait for them to drain." } else { "Breaker open. That circuit is dead." } } else { "Breaker closed. That circuit is live." }, if on { 3 } else { 1 });
             }
             Role::Feed => {

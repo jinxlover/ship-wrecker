@@ -136,6 +136,45 @@ fn run(g: &mut Game, secs: f32) { for _ in 0..(secs * 60.0) as usize { g.eye = v
         assert_eq!(g.slips.iter().any(|s| s.name == "Cut a charged coil"), bites);
     }
 }
+/// Linen Hour: one run, two supplies. The first breaker changes nothing and the game must say so.
+#[test] fn one_open_breaker_leaves_the_second_supply_live() {
+    let mut g = fresh(5, 0);
+    let b = roles(&g, Role::Breaker);
+    assert_eq!(b.len(), 2);
+    for (first, second) in [(b[0], b[1]), (b[1], b[0])] {
+        let mut g = fresh(5, 0);
+        use_part(&mut g, first);
+        assert!(g.msgs.iter().any(|m| m.0.contains("another supply")) && !g.msgs.iter().any(|m| m.0.contains("Supply off")), "{:?}", g.msgs);
+        run(&mut g, 1.0);
+        assert!(roles(&g, Role::Coil).iter().all(|&i| g.powered(i) && g.charge(i) == 1.0));
+        g.msgs.clear();
+        use_part(&mut g, second);
+        assert!(g.msgs.iter().any(|m| m.0.contains("still hold charge")), "{:?}", g.msgs);
+        run(&mut g, systems::DRAIN + 1.0);
+        assert!(!roles(&g, Role::Coil).iter().any(|&i| g.powered(i) || g.charge(i) > 0.0));
+    }
+    // closing one again brings the whole run back
+    for &i in &b { g.parts[i].on = false; }
+    g.nets();
+    use_part(&mut g, b[1]);
+    assert!(roles(&g, Role::Coil).iter().all(|&i| g.powered(i)));
+}
+/// Linen Hour: scan coils fill their room and stop at its walls; ward coils stop short of the ward; the vent between them is safe.
+#[test] fn ambulance_coils_reach_no_one_through_a_wall() {
+    let hurt = |e: V3| { let mut g = fresh(5, 0); for r in &mut g.rooms { r.p = 0.0; } for _ in 0..330 { g.eye = e; g.vel = ZERO; g.step(); } g.suit < 99.0 };
+    let ship = build(5);
+    let coils: Vec<V3> = ship.parts.iter().filter(|p| p.role == Role::Coil).map(|p| p.pos).collect();
+    assert!(hurt(v(-0.35, -0.4, 3.2)), "the scan coils must guard the way through");
+    for z in [6.2, 0.1] { assert!(!hurt(v(-0.35, -0.4, z)), "hit in the doorway at z {z}"); }
+    for e in [v(2.7, 0.0, 3.2), v(1.2, 3.0, 3.2), v(1.2, -3.0, 3.2)] { assert!(!hurt(e), "hit through the hull at {e:?}"); }
+    let mut w = 0;
+    for x in -3..=3 { for y in -3..=3 { for z in 0..10 {
+        let e = v(x as f32 * 0.5, y as f32 * 0.55, -5.4 + z as f32 * 0.6);
+        for c in coils.iter().filter(|c| c.y < -3.0) { assert!((e - *c).len() > 3.0 + 0.6 * ship.parts.iter().find(|p| p.pos == *c).unwrap().radius, "a ward coil reaches {e:?}"); w += 1; }
+    } } }
+    assert!(w > 500);
+    assert!(!hurt(v(0.0, -4.6, -4.7)) && hurt(v(2.0, -4.6, -3.5)), "the middle line under the belly is the safe one");
+}
 // ---- loaded steel ----
 #[test] fn a_loaded_beam_springs_out_and_hits_only_who_stands_in_front() {
     for (s, name) in [(0, "Crane leg"), (1, "Wing spar"), (2, "Truss brace"), (3, "Ring section"), (4, "Side stringer")] {
@@ -224,9 +263,16 @@ fn latches(g: &Game) -> Vec<usize> { (0..g.joints.len()).filter(|&k| g.joints[k]
     for s in ["", "junk", "1,2,3", "1,2,3,4,5,6,7,8,9,10,11,12,13", "-5,a"] { let was = save_text(&g); apply_save(&mut g, s); assert_eq!(save_text(&g), was, "{s:?} changed the save"); }
     apply_save(&mut g, "99999999,9,9,9,9,9,9,200,200,0,0,0");
     assert_eq!(save_text(&g), "9999999,4,4,4,4,4,4,100,100,0,0,0");
-    let e = "1,7,12000,1,3,7,0,2,5,900,0,1000,0,12,3";
+    // the sixth ship's three numbers follow the old fifteen, so a save from before it still loads and only grows
+    let old = "1,7,12000,1,3,7,0,2,5,900,0,1000,0,12,3";
+    apply_ext(&mut g, old);
+    assert_eq!(save_ext(&g), format!("{old},0,0,0"));
+    let e = "1,7,12000,1,3,7,0,2,5,900,0,1000,0,12,63,5,640,88";
     apply_ext(&mut g, e);
     assert_eq!(save_ext(&g), e);
+    assert_eq!((g.save.ext.orders[5], g.save.ext.score[5], g.save.best[5], g.unlocked(5)), (5, 640, 88, true));
+    // a player who had already earned the sixth ship finds it open; one who had not does not
+    for (score, opens) in [(OPENS[4] - 1, false), (OPENS[4], true)] { let mut g = Game::new(); apply_ext(&mut g, &format!("1,7,12000,1,3,7,0,2,5,900,900,900,900,{score},31")); assert_eq!(g.unlocked(5), opens, "{score}"); }
     apply_ext(&mut g, "nonsense");
     assert_eq!(save_ext(&g), e);
 }
@@ -234,7 +280,7 @@ fn latches(g: &Game) -> Vec<usize> { (0..g.joints.len()).filter(|&k| g.joints[k]
     let mut g = Game::new();
     assert!(g.unlocked(0) && !g.unlocked(1));
     // a ship opens on the score of the one before it, and stays open
-    for s in 0..4 {
+    for s in 0..5 {
         for (over, opens) in [(-0.02, false), (0.02, true)] {
             let mut g = fresh(s, 0);
             g.save.ext.open = 1 << s; g.clock = 9e4;
@@ -243,7 +289,7 @@ fn latches(g: &Game) -> Vec<usize> { (0..g.joints.len()).filter(|&k| g.joints[k]
             g.paid = g.total * need / 0.75;
             g.finish("");
             assert_eq!(g.unlocked(s + 1), opens, "ship {s}, {:?}", g.score());
-            assert!(!(s + 2..5).any(|i| g.unlocked(i)));
+            assert!(!(s + 2..6).any(|i| g.unlocked(i)));
             g.start(s); g.finish("");
             assert_eq!(g.unlocked(s + 1), opens, "a bad shift closed a ship");
         }

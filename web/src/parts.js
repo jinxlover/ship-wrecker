@@ -78,10 +78,36 @@ const T = {
   'Coolant pump|Coolant line': 'Carries heat from the ember to the spires. Run it before you cut a latch',
   'Davit|Lifeboat': 'Lifeboat gear. Must work with no power at all',
   'Chart organ|Music box|Silver case|Painting crate|Clock crate|Wine chest': 'Goods from the hold. Handle with care: the Vault pays for whole ones',
+  'Corner plate': 'Rounded corner, pressed in one piece. A round corner has no crack to hold dirt',
+  'Ward window': 'Window for the beds. Filtered, so sunlight cannot burn',
+  'Cab belly': 'Outer skin under the cab. Titanium, 12 mm',
+  'Lock door|Treatment room door|Ward door': 'Pressure door, wide enough for a stretcher. All four stand in one line',
+  'Spar root': 'Carries the push of an engine through the side of the hull. Welded to the bulkhead behind it',
+  'Engine spar': 'Holds an engine out ahead, far from the beds',
+  'Ambulance engine': 'Boils water and throws it out. Mounted in front, so it pulls',
+  'Water line': 'Feeds water from a roof tank to an engine. Drained',
+  'Radiator foot': 'Stands a radiator clear of the roof',
+  'Ward coil': 'Superconducting coil. Bends radiation away from the beds. Its coolant is gone, so it builds charge and dumps it',
+  'Scan coil': 'One of two magnets that see inside a patient. Its coolant is gone, so it builds charge and dumps it',
+  'Scan gantry': 'Holds the upper coil over the table. Two tonnes of pull between the coils in use',
+  'Treatment table|Table post': 'Table that slides between the scan coils. Carbon fibre top, so the scanner sees through it',
+  'Docking collar|Collar seal': 'Clamps on to a ship that has no dock of its own. The rubber takes up the bumps',
+  'Stern bumper': 'Rubber stop. Takes the last of the speed when backing up',
+  'Docking thruster': 'Cold gas. Moves the ship by hand widths when the main engines are off',
+  'Stretcher|Stretcher rack': 'Stretcher with straps, racked beside the door',
+  'Oxygen bottle': 'Breathing oxygen. Emptied by the last crew',
+  'Time meter|Bed meter': 'Counts the minutes a patient is billed for. Sealed by the owner',
+  'Scrub sink': 'Washes hands without gravity. Air pulls the water down',
+  'Drug cabinet': 'Every drawer is counted. Empty of drugs, full of good locks',
+  'Scan console': 'Reads the scan coils. Gold contacts and rare earths',
+  'Surgery lamp': 'Lights from all round, so hands throw no shadow',
+  'Ward bed': 'Bed with straps and its own supply. Turns a patient every hour',
+  'Linen locker': 'Sheets and gowns, packed flat',
+  'Blood chest': 'Kept blood at four degrees. Good insulation, worth the Vault',
 };
 const MAP = new Map(); for (const [k, v] of Object.entries(T)) for (const n of k.split('|')) MAP.set(n, v);
 export const about = n => MAP.get(n) || '';
 /** Small stencils on the skins: first the ones every yard hand knows, then the ones for this ship. */
 const ALL = ['NO STEP', 'LIFT HERE', 'INSPECT', 'JACK POINT', 'EARTH POINT', 'KEEP DRY', 'TEST FOR GAS', 'AL-LI 8 MM', 'FRAME 14'];
-const SHIP = [['CRANE SWINGS', 'MAX PUSH 90 KN', 'STAYS UNDER LOAD'], ['CABIN PRESSURE', 'CONFINED SPACE', 'VENT BEFORE CUTTING'], ['NO HOT WORK', 'PURGE WITH NITROGEN', 'MIXED FUEL'], ['LOCK OUT FIRST', 'COILS HOLD CHARGE', 'RING UNDER LOAD'], ['CONFINED SPACE', 'CORE STAYS HOT', 'STRINGER UNDER LOAD', 'NO HOT WORK']];
+const SHIP = [['CRANE SWINGS', 'MAX PUSH 90 KN', 'STAYS UNDER LOAD'], ['CABIN PRESSURE', 'CONFINED SPACE', 'VENT BEFORE CUTTING'], ['NO HOT WORK', 'PURGE WITH NITROGEN', 'MIXED FUEL'], ['LOCK OUT FIRST', 'COILS HOLD CHARGE', 'RING UNDER LOAD'], ['CONFINED SPACE', 'CORE STAYS HOT', 'STRINGER UNDER LOAD', 'NO HOT WORK'], ['TWO SUPPLIES', 'LOCK OUT BOTH', 'CABIN PRESSURE', 'METERED']];
 export const stencils = which => [...ALL, ...(SHIP[which] || []), ...(SHIP[which] || [])];

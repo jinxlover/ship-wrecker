@@ -12,7 +12,7 @@ fn spot(c: Cell) -> V3 { v(c.0 as f32 * CELL, c.1 as f32 * CELL, c.2 as f32 * CE
 
 struct Bot { g: Game, secs: f32, skip: HashMap<usize, u32>, rng: Rng, why: Vec<String> }
 impl Bot {
-    fn new(s: usize) -> Bot { let mut g = Game::new(); g.save.ext.open = 30; g.save.up = [s.min(4) as u8; 6]; g.start(s); Bot { g, secs: 0.0, skip: HashMap::new(), rng: Rng(std::env::var("SEED").ok().and_then(|s| s.parse().ok()).unwrap_or(99)), why: vec![] } }
+    fn new(s: usize) -> Bot { let mut g = Game::new(); g.save.ext.open = 62; g.save.up = [s.min(4) as u8; 6]; g.start(s); Bot { g, secs: 0.0, skip: HashMap::new(), rng: Rng(std::env::var("SEED").ok().and_then(|s| s.parse().ok()).unwrap_or(99)), why: vec![] } }
     fn over(&self) -> bool { self.g.phase != Phase::Play }
     fn step(&mut self) { self.g.step(); self.secs += DT; self.g.ev.clear(); for (m, k) in std::mem::take(&mut self.g.msgs) { if k == 2 { self.why.push(format!("{:.0}s {m}", self.secs)); } } }
     fn tap(&mut self, k: u32) { self.g.key(k, true); self.step(); self.g.key(k, false); }
@@ -148,7 +148,33 @@ impl Bot {
     }
     fn rest(&mut self, secs: f32) { let e = self.g.eye; for _ in 0..(secs * 60.0) as i32 { self.hold(e); self.step(); if self.over() { return; } } }
     fn all(&self, r: Role) -> Vec<usize> { (0..self.g.parts.len()).filter(|&i| self.g.parts[i].alive && self.g.parts[i].role == r).collect() }
+    /// Linen Hour's own order: vents, the first breaker, then across the treatment room between two arcs to the second.
+    fn ambulance(&mut self) {
+        let named = |g: &Game, l: &str| g.parts.iter().position(|p| p.label == l).unwrap();
+        let vent = |g: &Game, r: usize| g.parts.iter().position(|p| p.role == Role::AirValve && p.rooms[0] as usize == r).unwrap();
+        let door = |g: &Game, n: &str| g.parts.iter().position(|p| p.name == n).unwrap();
+        let mut press = |s: &mut Bot, i: usize| { if !(0..4).any(|_| s.switch(i)) { let n = s.g.parts[i].name; s.why.push(format!("could not reach {n}")); } };
+        for r in [3, 0] { let i = vent(&self.g, r); press(self, i); }
+        let i = named(&self.g, "MAINS 1 OF 2"); press(self, i);
+        let i = vent(&self.g, 1); press(self, i);
+        for _ in 0..40 { if self.g.rooms.iter().all(|r| r.p < 0.03) { break; } self.rest(0.25); }
+        let (x, y) = (-0.35, -0.4);
+        self.go(v(x, y, 7.6));
+        for (n, z) in [("Treatment room door", 6.25f32), ("Ward door", 0.0)] {
+            let i = door(&self.g, n);
+            let e = self.g.eye;
+            self.look_at(e, |g| g.ppos(i));
+            if self.g.usable().is_some_and(|u| u.0 == i) && !self.g.parts[i].on { self.tap(13); } else { self.why.push(format!("no {n}")); }
+            self.rest(0.8);
+            // the scan coils strike for 1.4 s in every 5
+            if n == "Ward door" { while self.g.time % 5.0 > 0.3 { self.hold(e); self.step(); } }
+            self.go(v(x, y, z - if n == "Ward door" { 0.8 } else { 0.0 }));
+        }
+        let i = named(&self.g, "STANDBY 2 OF 2"); press(self, i);
+        while self.all(Role::Coil).iter().any(|&i| self.g.charge(i) > 0.0) && !self.over() && self.secs < 200.0 { self.rest(0.25); }
+    }
     fn make_safe(&mut self) {
+        if self.g.which == 5 { return self.ambulance(); }
         for (r, wait) in [(Role::FuelValve, 0.2), (Role::Purge, 4.0), (Role::Breaker, DRAIN + 1.0), (Role::Feed, 0.2), (Role::AirValve, 0.2), (Role::Coolant, 13.0)] {
             for i in self.all(r) { let mut ok = false; for _ in 0..4 { if self.switch(i) { ok = true; break; } } if !ok { self.why.push(format!("could not reach {}", self.g.parts[i].name)); } self.rest(wait); if self.over() { return; } }
         }
@@ -249,3 +275,4 @@ fn finish(s: usize) {
 #[test] fn plays_the_tin_orchard() { finish(2) }
 #[test] fn plays_the_quiet_thunder() { finish(3) }
 #[test] fn plays_the_winter_assembly() { finish(4) }
+#[test] fn plays_the_linen_hour() { finish(5) }
