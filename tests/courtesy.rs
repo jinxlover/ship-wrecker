@@ -28,7 +28,7 @@ fn free(g: &mut Game, i: usize, keep: impl Fn(usize) -> bool) {
     for i in g.charge_ids() {
         assert_eq!(g.charge_use(i), Some("Pull the lead off"));
         g.press_charge(i);
-        assert_eq!(g.charge_use(i), Some("Draw the charge"));
+        assert_eq!(g.charge_use(i), Some("Pull the charge out"));
         g.press_charge(i);
         assert!(g.loose(i) && g.parts[i].alive);
         let b = g.parts[i].body;
@@ -121,6 +121,68 @@ fn shoot(g: &mut Game, k: usize) {
         assert!(!g.parts[c].alive, "tie {n} flew off with its charge");
         assert_eq!((cost(&g, "Set off a charge"), g.charge_ids().len()), (20, 5), "tie {n}");
     }
+}
+/// Nobody is blown up without being told what did it.
+#[test] fn every_way_to_set_one_off_says_why() {
+    let said = |g: &Game, w: &str| assert!(g.msgs.iter().any(|m| m.1 == 2 && m.0.contains(w)), "never said '{w}': {:?}", g.msgs);
+    // a second cut beside it
+    let mut g = ship();
+    let c = g.charge_ids()[0];
+    g.eye = v(0.0, 40.0, 0.0);
+    g.cook(vec![c]); g.cook(vec![c]);
+    assert!(!g.parts[c].alive);
+    said(&g, "second cut");
+    // a drawn charge, and a piece with one still on it, sent into the yard's steel
+    for whole in [false, true] {
+        let mut g = ship();
+        let c = if whole { *g.charge_ids().iter().find(|&&i| g.parts[host(&g, i)].name == "Blow-off panel").unwrap() } else { g.charge_ids()[0] };
+        g.press_charge(c);
+        if whole { let h = host(&g, c); free(&mut g, h, |o| o == c); } else { g.press_charge(c); }
+        g.eye = v(0.0, 60.0, 0.0);
+        assert!(g.loose(c));
+        let (b, (at, half)) = (g.parts[c].body, g.yard[0]);
+        let to = at + v(0.0, half.y + 3.0, 0.0) - g.ppos(c);
+        g.bodies[b].pos += to;
+        g.bodies[b].vel = v(0.0, -6.0, 0.0);
+        g.msgs.clear();
+        wait(&mut g, 2.0, |_| false);
+        assert!(!g.parts[c].alive);
+        assert!(g.msgs.iter().any(|m| m.1 == 2 && m.0.contains("charge") && m.0.contains("went off")), "{:?}", g.msgs);
+    }
+}
+/// Two charges parked side by side: the first takes the second with it, and the player is told.
+#[test] fn one_charge_sets_off_another_beside_it() {
+    let mut g = ship();
+    let c = g.charge_ids();
+    for (n, &i) in c[..2].iter().enumerate() {
+        g.press_charge(i); g.press_charge(i);
+        let (b, to) = (g.parts[i].body, v(0.0, 40.0 + n as f32 * 1.5, 0.0) - g.ppos(i));
+        g.bodies[b].pos += to; g.bodies[b].vel = ZERO;
+    }
+    g.eye = v(0.0, 70.0, 0.0);
+    g.set_off(c[0], false);
+    wait(&mut g, 1.0, |_| false);
+    assert!(!g.parts[c[1]].alive);
+    assert!(g.msgs.iter().any(|m| m.1 == 2 && m.0.contains("another charge")), "{:?}", g.msgs);
+}
+/// The card for a piece says when a charge is still on it, and the card for a loose charge is not lost behind a warning.
+#[test] fn the_card_knows_a_charge_when_it_sees_one() {
+    let read = |g: &mut Game| { let mut s = String::new(); ship_wrecker::state(g, &mut s); s.split("\"armed\":").nth(1).unwrap()[..1].to_string() };
+    let mut g = ship();
+    let c = *g.charge_ids().iter().find(|&&i| g.parts[host(&g, i)].name == "Blow-off panel").unwrap();
+    let h = host(&g, c);
+    let look = |g: &mut Game, i: usize| { g.aim.part = Some(i); g.aim.hit = Hit::Part(i); g.aim.t = 3.0; };
+    look(&mut g, h);
+    assert_eq!(read(&mut g), "0", "still on the ship");
+    g.press_charge(c);
+    free(&mut g, h, |o| o == c);
+    look(&mut g, h);
+    assert_eq!(read(&mut g), "1");
+    g.press_charge(c);
+    look(&mut g, c);
+    assert_eq!(read(&mut g), "2");
+    look(&mut g, h);
+    assert_eq!(read(&mut g), "0", "the charge is off it");
 }
 /// It waits half a second, then goes, even with nothing to hit.
 #[test] fn a_sprung_tie_gives_half_a_second() {

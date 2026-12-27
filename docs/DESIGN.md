@@ -16,7 +16,7 @@ Goal: the same game, rebuilt to look, sound and work like a real breaking yard. 
 - Each ship has its own lining inside: foil, quilted cloth, white panels, or wood and cloth by room.
 - Plates follow their own taper when split, and both halves keep the surface pattern of the original.
 
-## Systems, one new one per ship
+## Systems, and which ship brings each
 | Ship | New |
 |---|---|
 | Mudlark | Cutting, tethers, bays |
@@ -72,7 +72,7 @@ Salvage 500, speed 250, safety 250. The clock only counts toward the score. It n
 - **Speed** is full at half of par, two thirds at par and gone at twice par.
 - **Unlocking** is by score (`OPENS` in `src/sim.rs`). A whole ship with no speed and no safety is 500, so each later ship asks for cleaner, quicker work. The ships are the tutorial: each one proves the skill the next one needs. Ships already open in an old save stay open.
 - **Suit** damage lasts for the whole shift. At zero the shift is lost: it scores nothing and costs 15% of what was earned. There is no air meter.
-- **Mishaps** cost safety and are named on the pay slip, so a bad shift says what to do better. Costs: burst a room, cut live power, a charged coil or a full fuel line 20; blow up a tank 30; let the ember burn out 40; cut a latch with the feed open 15; wrong bay, burning fuel, an arc or standing in front of a loaded beam 10; hit something at speed 5.
+- **Mishaps** cost safety and are named on the pay slip, so a bad shift says what to do better. Costs: burst a room, cut live power, a charged coil or a full fuel line 20; blow up a tank 30; let the ember burn out 40; set off a charge 20, or send a live one into a bay 30; cut a latch with the feed open 15; wrong bay, burning fuel, an arc or standing in front of a loaded beam 10; hit something at speed 5.
 - Both bonuses are multiplied by the salvage share, so leaving early earns nothing.
 - The old air tank upgrade is now a **service kit**: rooms vent, lines purge and coils drain faster. Levels already bought carry over.
 

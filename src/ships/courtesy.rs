@@ -71,7 +71,7 @@ pub fn build(mut b: Builder) -> Ship {
                 (0, 5, 2) | (1, 1, 2) => p("Belly plate", red, "CHARGE INSIDE"),
                 (0, 0, 5) => glazed("Sight window"),
                 (0, 3, 5) => p("Escape panel", red, "ESCAPE PANEL"),
-                (1, 3, 4) => p("Blow-off panel", red, "BLOW-OFF PANEL"),
+                (1, 3, 4) => p("Blow-off panel", red, "CHARGE BEHIND"),
                 (_, 0, _) => skin("Bow plate", red),
                 (_, _, 5) => skin("Roof plate", red),
                 (_, _, 2) => skin("Belly plate", red),

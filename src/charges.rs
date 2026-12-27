@@ -125,6 +125,8 @@ impl Game {
         self.hangs(vec![a], &[]).iter().chain(&self.hangs(vec![b], &[])).any(|i| !now.contains(i))
     }
     pub fn seated(&self, i: usize) -> bool { self.joints.iter().any(|j| j.alive && j.line != Line::Firing && (j.a == i || j.b == i)) }
+    /// The near side of a charge seen from `from`: a ray to its middle would stop on its own case.
+    fn face(&self, k: usize, from: V3) -> V3 { let p = self.ppos(k); let d = from - p; p + d.norm() * (self.parts[k].radius + 0.1).min(d.len()) }
     /// Nothing solid between a charge and a point, ignoring the first half metre at the charge. A cable stops nothing.
     pub fn sees(&self, i: usize, to: V3) -> bool {
         let at = self.ppos(i);
@@ -177,7 +179,7 @@ impl Game {
     pub fn charge_use(&self, i: usize) -> Option<&'static str> {
         if self.parts[i].content <= 0.0 || !self.seated(i) { return None; }
         if self.parts[i].on { return Some("Pull the lead off"); }
-        if self.is_shot(i) { return Some(self.word(i, "Draw the survey shot", "Draw the charge")); }
+        if self.is_shot(i) { return Some(self.word(i, "Draw the survey shot", "Pull the charge out")); }
         let k = self.lead(i)?;
         let j = &self.joints[k];
         (self.parts[j.a].alive && self.parts[j.b].alive && self.parts[j.a].body == self.parts[j.b].body).then_some("Push the lead on")
@@ -200,7 +202,7 @@ impl Game {
             let b = self.parts[i].body;
             self.bodies[b].vel = ZERO;
             self.bodies[b].w = ZERO;
-            let m = self.word(i, "The shot is loose. Carry it softly and let it touch nothing.", "The charge is loose. Carry it slowly into the open, then tether it."); self.say(m, 1);
+            let m = self.word(i, "The shot is loose. Carry it softly and let it touch nothing.", "The charge is loose. Carry it slowly, then tether it to the Vault."); self.say(m, 1);
         }
     }
     pub fn press_box(&mut self, i: usize) {
@@ -235,7 +237,7 @@ impl Game {
     pub fn cook(&mut self, who: Vec<usize>) {
         for i in who {
             if self.phase != Phase::Play || !self.parts[i].alive { continue; }
-            if self.parts[i].open > 0.5 { self.set_off(i, false); continue; }
+            if self.parts[i].open > 0.5 { self.say("That second cut set off the charge.", 2); self.set_off(i, false); continue; }
             self.parts[i].open = 1.0;
             let at = self.ppos(i);
             self.emit("cook", at, 1.0);
@@ -272,7 +274,11 @@ impl Game {
                 if self.time % 0.25 < DT { self.emit("tick", p, v.len()); }
                 // the yard's own steel counts as something to hit
                 let r = self.parts[i].radius;
-                if self.yard.iter().any(|(c, h)| { let (d, n) = crate::shape::Prim::new(crate::shape::Form::Box, *h).sdf(p - *c); d < r && v.dot(n) < -KNOCK }) { self.set_off(i, false); }
+                if self.yard.iter().any(|(c, h)| { let (d, n) = crate::shape::Prim::new(crate::shape::Form::Box, *h).sdf(p - *c); d < r && v.dot(n) < -KNOCK }) {
+                    let alone = self.parts.iter().filter(|q| q.alive && q.body == self.parts[i].body).count() == 1;
+                    self.say(if alone { "The charge hit the yard and went off. Slower, and into the Vault." } else { "There was still a charge on that piece. It hit the yard and went off." }, 2);
+                    self.set_off(i, false);
+                }
             }
         }
         for c in &mut self.chain { c.1 -= DT; }
@@ -311,7 +317,7 @@ impl Game {
         let (at, body, shot) = (self.ppos(i), self.parts[i].body, self.is_shot(i));
         self.parts[i].content = 0.0;
         if !meant { self.slip_each("Set off a charge", 20, 1); } else if shot { self.slip_each("Fired a survey shot in the yard", 20, 1); }
-        for k in self.charge_ids() { if (self.ppos(k) - at).len() < NEAR && self.sees(i, self.ppos(k)) && !(meant && self.wired[k]) && !self.chain.iter().any(|c| c.0 == k) { self.chain.push((k, 0.18)); } }
+        for k in self.charge_ids() { if (self.ppos(k) - at).len() < NEAR && self.sees(i, self.face(k, at)) && !(meant && self.wired[k]) && !self.chain.iter().any(|c| c.0 == k) { self.chain.push((k, 0.18)); if !meant { self.say("That set off another charge beside it.", 2); } } }
         let near = !meant && !shot && self.exposed(i, self.eye);
         let (yoke, root) = (self.parts[i].param[1] as usize, self.parts[i].param[2] as usize);
         if shot { self.lost += self.parts[i].value; }
