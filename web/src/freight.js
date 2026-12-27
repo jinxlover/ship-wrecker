@@ -44,6 +44,8 @@ export const freight = ({ C, P, each, handle, shade, LEFT, RIGHT }) => {
       const y0 = h[1] - d, y1 = h[1] - .004, c = (a + b) / 2, L = (b - a) / 2 - .02; g.set(M.PAINT, p.tint, .5).with([x, 0, c], null, () => g.solid((u, v, t) => [u * (v > 0 ? s * .19 : s * .31), v > 0 ? y1 : y0, t * L], .005, { skip: '-y' })) }
     if (p.label && !p.burnt) { const k = ctx.st.text(p.label), H = p.label.length > 3 ? .5 : .85, dir = ctx.up(p), al = ctx.tall(p); const across = Math.abs(al) > 0; g.set(M.PAINT, p.tint, .7); const w = H * (k ? k.aspect : 1) / 2 + .08, lo = across ? [w, H / 2 + .06] : [H / 2 + .06, w]; g.with([0, h[1] - .006, .1], null, () => g.box([lo[0], .005, lo[1]], .002)); g.mark(k, [0, h[1] - .001, .1], across ? al > 0 ? [-1, 0, 0] : X : dir > 0 ? NZ : Z, Y, H, ctx.light(p.tint)) }
     const yb = h[1] - d - .03; if (h[1] * 2 > .06) { const y = -h[1] + .004; g.set(...inner).quad([e[0] + .02, y, z0 + .02], [e[1] - .02, y, z0 + .02], [e[3] - .02, y, z1 - .02], [e[2] + .02, y, z1 - .02], true); g.set(M.PAINT, shade(p.tint, .7), .7, 0, .8); for (const [a, b, c] of [[[e[0], z0], [e[1], z0], 4], [[e[2], z1], [e[3], z1], 5], [[e[0], z0], [e[2], z1], 0], [[e[1], z0], [e[3], z1], 1]]) { if (cut(c)) continue; const m = [(a[0] + b[0]) / 2, 0, (a[1] + b[1]) / 2], l = Math.hypot(b[0] - a[0], b[1] - a[1]) / 2, k = [m[0] - Math.sign(m[0]) * (c < 2 ? .012 : 0), (yb - h[1]) / 2, m[2] - Math.sign(m[2]) * (c > 3 ? .012 : 0)]; g.with(k, qlook([b[0] - a[0], 0, b[1] - a[1]]), () => g.box([.011, (yb + h[1]) / 2, l - .015], .003)) } }
+    // the felt is sewn down in strips, with orange webbing to hold on to
+    if (inner[0] === M.CLOTH) g.detail(() => { const y = -h[1] + .002, m = Math.max(1, Math.round(ow * 2 / .62)), w = ow * 2 / m; for (let i = 1; i < m; i++) { const x = -ow + i * w - p.tex[0], strap = i % 2 === 1; if (x - .04 < Math.max(e[0], e[2]) || x + .04 > Math.min(e[1], e[3])) continue; const L = (z1 - z0) / 2 - .05; if (strap) { g.set(M.CLOTH, C.orange, .5).with([x, y - .001, 0], null, () => g.box([.022, .005, L], .003)); g.set(M.STEEL, C.steel, .5); for (let k = -L + .1; k < L; k += .55) g.with([x, y - .004, k], null, () => g.box([.03, .005, .02], .003)) } else g.set(M.DARK, C.dark, .4).with([x, y, 0], null, () => g.box([.006, .003, L], .002)) } });
     g.shift = [0, 0, 0];
   }
   /** Square steel bars, galvanised, with a casting wherever a piece is a cube. */
@@ -64,5 +66,28 @@ export const freight = ({ C, P, each, handle, shade, LEFT, RIGHT }) => {
   }
   /** Rolled sheet steel, strapped. */
   function roll(g, p, ctx) { each(g, p, q => { const r = q.e[0], L = q.h[2], b = r * .36; g.set(M.STEEL, C.steel, .45, F.LINES).lathe([[r * .985, -L], [r * .985, L]], 40); g.set(M.DARK, C.dark, .7).lathe([[b, -L], [b, L]], 24, { inside: true }); for (const s of [-1, 1]) for (let i = 0; i < 9; i++) { const a = mix(b, r * .985, i / 9), c = mix(b, r * .985, (i + 1) / 9), z = s * (L - (i * 7 % 4) * .012); g.set(M.STEEL, shade(C.steel, i % 2 ? .8 : 1), .6, 0, .9).lathe(s > 0 ? [[c, z], [a, z]] : [[a, z], [c, z]], 40, { crease: 2 }) } g.set(M.DARK, C.dark, .6); for (const z of [-.6, 0, .6]) g.lathe([[r * .985, z * L - .03], [r, z * L - .028], [r, z * L + .028], [r * .985, z * L + .03]], 40, { crease: 2 }); g.detail(() => { g.with([0, r, .3 * L], qlook(Y), () => { g.set(M.PAINT, C.white, .3).with([0, 0, -.004], null, () => g.box([.2, .14, .004], .002)); g.mark(ctx.st.map.bars, [0, 0, .001], X, Z, .09, C.black) }) }) }) }
-  return { Freight: box, Corrugate: wall, Cage: cage, Clamp: clamp, Roll: roll };
+  /** Wall fittings of the crew boxes, front towards the room: a rack of radio drawers, or a galley with its oven and bins. */
+  function fitting(g, p, ctx) {
+    const h = p.half, s = -Math.sign(p.pos[0]) || 1, W = h[2], H = h[1], D = h[0], put = (x, y, z, b, r = .006) => g.with([x, y, z], null, () => g.box(b, r));
+    g.with([0, 0, 0], qlook([s, 0, 0]), () => {
+      g.set(M.PAINT, p.tint, .5, F.RIVET); put(0, 0, -.03, [W, H, D - .03], .012); const f = D - .06;
+      if (p.name === 'Radio rack') {
+        g.set(M.STEEL, C.steel, .5); for (const x of [-1, 1]) put(x * (W - .025), 0, f + .02, [.025, H, .02], .004);
+        const rows = [.1, .16, .08, .12, .09], k = (H - .02) / rows.reduce((a, b) => a + b); let y = H - .01; rows.forEach((r, i) => { const a = r * k; y -= a; g.set(M.DARK, i % 2 ? C.dark : shade(C.dark, 1.7), .12); put(0, y, f + .01, [W - .055, a - .006, .012], .004);
+          if (i === 1) { g.set(M.SCREEN, [.25, .8, .55], .4); put(-W * .3, y, f + .024, [W * .4, a * .62, .003], .002) }
+          g.detail(() => { g.set(M.STEEL, C.silver, .4); for (const x of [-1, 1]) g.bar([x * (W - .09), y - a * .5, f + .045], [x * (W - .09), y + a * .5, f + .045], .008, .008, .003); const n = i === 1 ? 2 : i % 2 ? 3 : 5; for (let j = 0; j < n; j++) { const x = i === 1 ? W * (.3 + j * .28) : -W * .55 + j * W * 1.1 / (n - 1); g.set(M.DARK, i % 2 ? C.black : C.steel, .1).with([x, y, f + .022], null, () => g.cyl(i % 2 ? .026 : .014, 0, .022, 12, .003)) } });
+          y -= a });
+        g.detail(() => { g.set(M.RUBBER, C.black, .1); for (const x of [-.3, .1]) g.tube([[x * W, -H + .06, f + .03], [x * W + .05, -H * .72, f + .05], [x * W + .16, -H * .4, f + .03]], .009, 6, .03) });
+        return;
+      }
+      // galley: two bins above, oven and tap in the middle, tray slots below
+      const t = shade(p.tint, .85); g.set(M.STEEL, C.silver, .35); put(0, -H * .12, f + .025, [W - .03, .015, .025], .004);
+      for (const x of [-1, 1]) { g.set(M.PAINT, t, .6); put(x * W * .5, H * .7, f + .012, [W * .5 - .025, H * .3 - .025, .014]); g.set(M.STEEL, C.steel, .6); put(x * W * .5, H * .47, f + .034, [.09, .012, .012], .004) }
+      g.set(M.STEEL, C.silver, .4); put(-W * .42, H * .15, f + .012, [W * .5, H * .24, .014]); g.set(M.HOLE, C.black, .3, 0, .4); put(-W * .42, H * .17, f + .027, [W * .36, H * .14, .003], .002); g.set(M.STEEL, C.dark, .6); put(-W * .42, H * .36, f + .038, [W * .36, .012, .012], .004);
+      g.set(M.DARK, C.dark, .5); put(W * .54, H * .15, f + .006, [W * .38, H * .24, .008]);
+      for (let i = 0; i < 6; i++) { const y = -H * .22 - i * H * .125; g.set(M.PAINT, i % 3 ? t : srgb(0xc96a2a), .6); put(0, y - .02, f + .01, [W - .06, H * .055, .012], .004) }
+      g.detail(() => { g.set(M.STEEL, C.silver, .3).tube([[W * .54, H * .02, f + .02], [W * .54, H * .22, f + .02], [W * .54, H * .27, f + .035], [W * .54, H * .18, f + .05]], .012, 8, .02); g.set(M.LAMP, C.cold, .3); put(W * .75, H * .3, f + .017, [.02, .008, .003], .001) });
+    });
+  }
+  return { Freight: box, Corrugate: wall, Cage: cage, Clamp: clamp, Roll: roll, Fitting: fitting };
 };

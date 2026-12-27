@@ -364,7 +364,7 @@ pub fn build(mut b: Builder) -> Ship {
     };
     let lk = b.bx("Suit locker", Style::Locker, Bay::Vault, Mat::Paint, zinc, v(-1.98, 3.3, 11.8), v(0.26, 0.9, 0.7));
     hang(&mut b, lk, bridge.ends[0], 3.3);
-    let rk = b.bx("Radio rack", Style::Locker, Bay::Vault, Mat::Paint, dark, v(2.04, 3.55, 12.1), v(0.2, 0.55, 0.45));
+    let rk = b.bx("Radio rack", Style::Fitting, Bay::Vault, Mat::Paint, dark, v(2.04, 3.55, 12.1), v(0.2, 0.55, 0.45));
     hang(&mut b, rk, bridge.ends[1], 3.55);
     // ladders through the two hatches
     for (x, y, z, cage) in [(-0.42f32, 1.55f32, 12.62f32, bunk.cage), (0.42, -1.55, 12.62, bunk.cage)] {
@@ -379,7 +379,7 @@ pub fn build(mut b: Builder) -> Ship {
         let k = b.bx("Crew bunk", Style::Bunk, Bay::Workshop, Mat::Dark, c(0x8a5a2c), v(-1.82, y, 11.72), v(0.42, 0.32, 0.95));
         hang(&mut b, k, bunk.ends[0], y);
     }
-    let gal = b.bx("Galley", Style::Locker, Bay::Vault, Mat::Paint, zinc, v(1.95, 0.1, 11.8), v(0.29, 0.8, 0.8));
+    let gal = b.bx("Galley", Style::Fitting, Bay::Vault, Mat::Paint, zinc, v(1.95, 0.1, 11.8), v(0.29, 0.8, 0.8));
     hang(&mut b, gal, bunk.ends[1], 0.1);
     let wt = b.rod("Water tank", Style::Tank, Bay::Workshop, Mat::Steel, steel, v(0.55, 1.05, 12.42), v(1.55, 1.05, 12.42), 0.31, 0.31);
     b.join(wt, bunk.roof[1].unwrap(), v(1.05, 1.3, 11.6));

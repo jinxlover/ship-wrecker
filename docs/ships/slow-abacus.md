@@ -152,13 +152,13 @@ Searched on 2026-12-27 with a web search engine, US results. "No match found" is
 ## Shared lines touched
 | File | What |
 |---|---|
-| `src/ships/mod.rs` | `mod abacus`, five model names at the end of `Style`, one entry at the end of `PAR`, `SHIPS` and `JOBS`, one arm in `build` |
+| `src/ships/mod.rs` | `mod abacus`, six model names at the end of `Style`, one entry at the end of `PAR`, `SHIPS` and `JOBS`, one arm in `build` |
 | `src/sim.rs` | Save arrays sized by `SHIPS.len()`, one score at the end of `OPENS` |
 | `src/magnets.rs` (lead's file) | Three names in `magnet_name`. No rule changed |
 | `src/lib.rs` | `apply_ext` and `save_ext` work for any number of ships, in the order Patient Harrow chose |
 | `src/systems.rs` | Several breakers: each circuit's drain is told apart, boxes and beams shield arcs, `arcs_near` |
 | `web/src/ui.js` | Charge messages name the station; coil warnings only near a live coil; incoming steel comes first |
-| `web/src/models.js` | Import and five model names; the FE stamp also on this ship |
+| `web/src/models.js` | Import and six model names; the FE stamp also on this ship |
 | `web/src/parts.js`, `web/src/main.js` | Lines for the new parts, stencils, one menu colour |
 | `tools/shot.mjs`, `tests/`, `examples/` | Loops run over every ship |
 

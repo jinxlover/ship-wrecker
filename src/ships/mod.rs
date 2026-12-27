@@ -35,7 +35,7 @@ pub enum Style {
     Mast, Coil, Battery, Radiator, Wing, Tree, Tray, Door, Cradle, Ember,
     Pump, Bunk, Fender, Winch, Gauge, Spire, Pylon, Pod, Organ, Table,
     Magnet, Keeper, Scrap,
-    Freight, Corrugate, Cage, Clamp, Roll,
+    Freight, Corrugate, Cage, Clamp, Roll, Fitting,
 }
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum Mat { Paint = 0, Steel, Dark, Rust, Copper, Rubber, Foil, Glass, Leaf, Wood, Glow }
