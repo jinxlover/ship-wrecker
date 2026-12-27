@@ -443,7 +443,7 @@ pub fn build(mut b: Builder) -> Ship {
     let k = b.rod("Strainer", Style::Pump, Bay::Workshop, Mat::Paint, green, v(1.05, fl, 1.25), v(1.05, fl + 1.25, 1.25), 0.36, 0.36);
     put(&mut b, k, 3, -0.7);
     for (z, y) in [(-0.6f32, 0.0f32), (-1.5, 0.0), (-2.4, 0.0), (-1.05, 0.8)] {
-        let k = b.crate_("Paste drum", if y > 0.0 { coral } else { white }, v(1.0, fl + 0.37 + y * 0.95, z), v(0.34, 0.36, 0.38));
+        let k = b.crate_("Paste crate", if y > 0.0 { coral } else { white }, v(1.0, fl + 0.37 + y * 0.95, z), v(0.34, 0.36, 0.38));
         if y == 0.0 { put(&mut b, k, 2, -0.7); } else { for j in [k - 3, k - 2] { let zz = b.parts[j].pos.z; b.join(k, j, v(0.4, fl + 0.75, zz * 0.5 + z * 0.5)); } }
     }
     // ---- soda, and spare air for the levers ----

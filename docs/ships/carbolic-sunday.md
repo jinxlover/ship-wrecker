@@ -45,7 +45,7 @@ No story text and no jokes.
 |---|---|---|---|---|
 | Control cab | -12.5 to -7.6 | 101 kPa | White enamel panels, the only clean room: customers sign for the work here | Flight desk facing forward, wash console with a window that looks along the hull into the hood, two seats, sample case |
 | Wash lock | -7.4 to -4.4 | 101 kPa | Green painted sheet | Outer door to starboard, suit locker, hose reel, nozzle case |
-| Pump room | -4.2 to 4.2 | 101 kPa | Black rubber sheet, because acid eats the rest | Acid pump, strainer, soda drum, paste drums, acid pipe overhead |
+| Pump room | -4.2 to 4.2 | 101 kPa | Black rubber sheet, because acid eats the rest | Acid pump, strainer, soda drum, paste crates, acid pipe overhead |
 | Hood | | open | Etched bare steel | Grille, sump, two gantries, spray pipe |
 
 The outer door is in the wash lock, so the lock is a real lock. The pump room is the far end: one way in. Vent valves for all three rooms are outside on the starboard shoulder.
@@ -61,13 +61,13 @@ The acid rule belongs to the lead agent and is used as it comes: acid leaves by 
 
 The original hazard it is paired with is **air pressure**. The pump room holds 101 kPa and each blow takes 35. That is two blows, one for each run, and nothing over. Vent the room first, or let acid through its wall, and the levers have nothing to blow with. One spare flask on the starboard belly fills the room once.
 
-Thirteen dead ends keep their acid after both blows: four spray heads and nine blank stubs. `cargo run --release --example washer` lists where each one points. What this ship adds is the choice: some face scrap plate and can be opened at once, others face the splash window, the paste drums, the strainer, a pressing engine or the grille. Take the good part away first, or lose it.
+Thirteen dead ends keep their acid after both blows: four spray heads and nine blank stubs. `cargo run --release --example washer` lists where each one points. What this ship adds is the choice: some face scrap plate and can be opened at once, others face the splash window, the paste crates, the strainer, a pressing engine or the grille. Take the good part away first, or lose it.
 
 ## Order of work
 1. Starboard outside: pull the feed lever by the tanks. Into the hood: pull the spent lever on the sump. Then vent the three rooms.
 2. In the hood: open the dead ends that face scrap. Take the splash window and the grille out of the way of the rest.
 3. Gantries, hood plates, stays, hoops. Spent tank from under the root.
-4. Pump room: paste drums and strainer out through the lock or the opened port wall, then the overhead stubs.
+4. Pump room: paste crates and strainer out through the lock or the opened port wall, then the overhead stubs.
 5. Lock, cab, engines, tanks, frames. Keel last.
 
 Any order works. This one costs nothing.

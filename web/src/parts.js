@@ -107,7 +107,7 @@ const T = {
   'Sample case': 'Bare metal test plates, kept to show the next customer',
   'Nozzle case|Hose reel': 'Spares for the hand lance',
   'Strainer': 'Keeps paint flakes out of the pump',
-  'Paste drum': 'Thickener. Mixed with the acid so it sticks to the hull',
+  'Paste crate': 'Thickener. Mixed with the acid so it sticks to the hull',
 };
 const MAP = new Map(); for (const [k, v] of Object.entries(T)) for (const n of k.split('|')) MAP.set(n, v);
 export const about = n => MAP.get(n) || '';
