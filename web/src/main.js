@@ -44,7 +44,7 @@ function frame(now) {
   requestAnimationFrame(frame); if (hold || !ship || Q.has('frozen')) { last = now; return } const raw = now - last, dt = Math.min(.1, raw / 1000); last = now; frames++; ms += (Math.min(raw, 200) - ms) * .05;
   if (cfg.dyn && raw < 200 && document.hasFocus()) { slow = raw > 21 ? slow + 1 : Math.max(-400, slow - .5); if (slow > 45 && E.dyn > .55) { E.dyn = Math.max(.55, E.dyn - .12); slow = -60 } else if (slow <= -400 && E.dyn < 1) { E.dyn = Math.min(1, E.dyn + .08); slow = 0 } }
   if (playing && !paused) { const k = 1.7 * dt * cfg.sens, a = c => held.has(c) ? 1 : 0, x = a('ArrowRight') - a('ArrowLeft'), y = a('ArrowDown') - a('ArrowUp'); if (x || y) { X.look(x * k, y * k); look[0] += x * k; look[1] += y * k } } go(dt, now) }
-function go(dt, now) { step(dt); draw(paused ? 0 : dt, now); if (S.phase === 1) hud(S, info, E.vp, now / 1000, held, showKeys, cfg.fov * Math.PI / 180); else if (S.phase === 2 && !shownDone) finished(); sound(dt) }
+function go(dt, now) { step(dt); draw(paused ? 0 : dt, now); if (S.phase === 1) hud(S, info, E.vp, now / 1000, held, showKeys, cfg.fov * Math.PI / 180, cam.eye); else if (S.phase === 2 && !shownDone) finished(); sound(dt) }
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 /** What the sound engine wants to know, in its own terms. */
 function sound(dt) {

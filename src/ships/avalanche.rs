@@ -1,6 +1,7 @@
 //! Slow Avalanche, an ore carrier: a blunt rock hold, a conveyor climbing over open cribs of ore, and one long thrower of coil hoops.
 //! The rock moves aft all the way: hold, jaw, drag plate, kicker bar, mill, loader wheel, thrower.
 use super::*;
+use crate::{machines::{Machine, Run, BEAT}, sim::Game};
 
 /// The conveyor climbs 18 degrees from the jaw house to the mill.
 const RISE: f32 = 0.314;
@@ -54,17 +55,17 @@ pub fn build(mut b: Builder) -> Ship {
     // ---- rock hold: a closed funnel with its point aft ----
     let o8 = round(8);
     let st = [Station(-21.3, 3.7, 3.7, cy), Station(-18.7, 4.4, 4.4, cy), Station(-15.4, 4.4, 4.4, cy), Station(-11.88, 2.3, 2.3, cy)];
-    let lid = b.bulkhead("Hold lid", st[0], &o8, 0.0, 0.2, lead, Some((0.0, 1.3, cy - 1.3, cy + 1.3)));
+    let lid = b.bulkhead("Bow lid", st[0], &o8, 0.0, 0.2, lead, Some((0.0, 1.3, cy - 1.3, cy + 1.3)));
     b.label(lid, "WEAR LIMIT 20 MM");
     let (f1, f2, f3) = (b.ring(st[1], &o8, 0.15, bare), b.ring(st[2], &o8, 0.15, bare), b.ring(st[3], &o8, 0.15, bare));
     let hs = b.loft(&st, &o8, &[lid, f1, f2, f3], &[hold, hold, hold], |s, i| match (s, i) {
-        (1, 1) | (1, 5) => named("Hold plate", chalk, "SLOW AVALANCHE"),
-        (0, _) => skin("Hold nose plate", lead),
+        (1, 1) | (1, 5) => named("Rock hold plate", chalk, "SLOW AVALANCHE"),
+        (0, _) => skin("Rock hold nose", lead),
         (2, 7) => named("Funnel plate", lead, "TURN AND REFIT"),
         (2, _) => skin("Funnel plate", lead),
-        _ => skin("Hold plate", lead),
+        _ => skin("Rock hold plate", lead),
     });
-    let s = b.bx("Hold saddle", Style::Pylon, Bay::Press, Mat::Paint, dark, v(0.0, -2.7, -12.7), v(0.8, 0.09, 0.3));
+    let s = b.bx("Rock hold saddle", Style::Pylon, Bay::Press, Mat::Paint, dark, v(0.0, -2.7, -12.7), v(0.8, 0.09, 0.3));
     b.join(s, keel[0], v(1.0, -2.95, -12.7));
     b.join(s, hs[2][3].unwrap(), v(1.4, -2.55, -12.7));
 
@@ -72,7 +73,7 @@ pub fn build(mut b: Builder) -> Ship {
     let ob = chamfered(0.75, 0.75);
     let jst = [Station(-11.6, 2.4, 2.8, cy), Station(-6.4, 2.4, 2.8, cy)];
     let jf = b.bulkhead("Throat wall", jst[0], &ob, 0.0, 0.18, bare, Some((0.0, 0.8, cy - 0.8, cy + 0.8)));
-    let ja = b.bulkhead("Foot wall", jst[1], &ob, 0.0, 0.18, bare, Some((0.0, 1.42, 0.02, 3.0)));
+    let ja = b.bulkhead("Gallery wall", jst[1], &ob, 0.0, 0.18, bare, Some((0.0, 1.42, 0.02, 3.0)));
     for x in [-1.0f32, 1.0] { b.join(f3, jf, v(x * 3.2, cy, -11.72)); }
     b.join(f3, jf, v(0.0, cy + 3.2, -11.72));
     let js = b.loft(&jst, &ob, &[jf, ja], &[jaws], |_, i| match i { 5 => None, 1 => named("Jaw house side", lead, "PLATE 14"), 3 => skin("Jaw house floor", bare), 7 => skin("Jaw house roof", bare), _ => skin("Jaw house plate", lead) });
@@ -83,7 +84,7 @@ pub fn build(mut b: Builder) -> Ship {
     // four struts carry the hold back to the house
     for (x, y, i) in [(1.0f32, 1.0f32, 0usize), (1.0, -1.0, 2), (-1.0, -1.0, 4), (-1.0, 1.0, 6)] {
         let r = |k: f32, z: f32| v(x * k * 0.707, cy + y * k * 0.707, z);
-        let p = b.beam("Hold strut", Style::Beam, Bay::Press, Mat::Paint, dark, r(4.68, -16.4), r(3.24, -11.62), 0.13, 0.13);
+        let p = b.beam("Bow strut", Style::Beam, Bay::Press, Mat::Paint, dark, r(4.68, -16.4), r(3.24, -11.62), 0.13, 0.13);
         b.join(p, hs[1][i].unwrap(), r(5.0, -16.2));
         b.join(p, jf, r(3.8, -11.4));
     }
@@ -110,7 +111,7 @@ pub fn build(mut b: Builder) -> Ship {
     let mid = b.part("Cab upper floor", Style::Deck, Bay::Press, Mat::Steel, bare, holed(cw - 0.08, cw - 0.14, 0.05, (-1.25, 0.15, -0.1, 1.2)), v(cx, 5.42, cz), Q::axes(X, Z, -Y));
     b.join(mid, star, v(cx + 0.8, 5.9, cz));
     b.join(mid, fore, v(cx - 0.8, 5.9, cz - 0.9));
-    let win = b.part("Hold window", Style::Glass, Bay::Vault, Mat::Glass, c(0xbfd9e6), vec![slab(ZERO, v(1.02, 0.05, 0.64))], v(cx, my + 1.02, cz - cw - 0.05), Q::axes(X, -Z, Y));
+    let win = b.part("Lookout window", Style::Glass, Bay::Vault, Mat::Glass, c(0xbfd9e6), vec![slab(ZERO, v(1.02, 0.05, 0.64))], v(cx, my + 1.02, cz - cw - 0.05), Q::axes(X, -Z, Y));
     b.parts[win].rooms = [cab, NOROOM];
     for x in [-1.0f32, 1.0] { b.join_as(win, fore, v(cx + x * 1.2, my + 1.02, cz - cw - 0.8), Kind::Latch, Line::None); }
     let k = b.bx("Crew bunk", Style::Bunk, Bay::Workshop, Mat::Dark, green, v(cx + 0.9, 3.72, cz - 0.3), v(0.4, 0.34, 0.95));
@@ -119,7 +120,7 @@ pub fn build(mut b: Builder) -> Ship {
     b.join(k, star, v(cx + 0.7, 5.3, cz - 0.3));
     let k = b.bx("Crew locker", Style::Locker, Bay::Vault, Mat::Dark, cream, v(cx - 0.95, 4.12, cz - 0.95), v(0.32, 0.74, 0.3));
     b.join(k, base, v(cx - 0.2, 3.7, cz - 0.6));
-    let k = b.bx("Hold desk", Style::Console, Bay::Vault, Mat::Dark, cream, v(cx, 5.88, cz - 0.96), v(0.9, 0.4, 0.3));
+    let k = b.bx("Cab desk", Style::Console, Bay::Vault, Mat::Dark, cream, v(cx, 5.88, cz - 0.96), v(0.9, 0.4, 0.3));
     b.join(k, mid, v(cx, 5.7, cz - 0.2));
     let k = b.bx("Desk seat", Style::Seat, Bay::Workshop, Mat::Dark, green, v(cx + 0.72, 5.88, cz - 0.1), v(0.3, 0.4, 0.3));
     b.join(k, mid, v(cx + 0.72, 5.6, cz + 0.7));
@@ -149,7 +150,7 @@ pub fn build(mut b: Builder) -> Ship {
     let mut feet = vec![sad[2]];
     let mut legs = vec![];
     for (i, z) in [(1usize, -2.0f32), (2, 1.8)] {
-        let foot = b.bx("Leg foot", Style::Pylon, Bay::Press, Mat::Paint, dark, v(0.0, -2.6, z), v(2.2, 0.185, 0.46));
+        let foot = b.bx("Gallery foot", Style::Pylon, Bay::Press, Mat::Paint, dark, v(0.0, -2.6, z), v(2.2, 0.185, 0.46));
         b.join(foot, keel[i], v(1.1, -3.0, z - 0.25));
         b.join(foot, keel[i + 1], v(-1.1, -3.0, z + 0.25));
         feet.push(foot);
@@ -447,4 +448,22 @@ pub fn build(mut b: Builder) -> Ship {
     l(m1, v(0.0, 7.4, 10.4), v(0.0, -0.6, -0.8), work, mill);
     l(aft, v(cx, 7.2, cz + 1.2), v(0.0, -0.8, -0.5), v(1.0, 0.8, 0.55) * 4.0, cab);
     b.finish(6, v(-21.0, 10.0, -27.0))
+}
+
+/// Seconds until a creeping machine reaches its mark.
+pub fn wait(m: &Machine) -> f32 {
+    let (p, step, mut t, mut n) = (&m.plan, 0.1, m.t, 0.0);
+    while (p.place(t) - p.mark).abs() * p.path.len() > p.notch && n < 600.0 {
+        if let Some(w) = p.keys.windows(2).find(|w| w[0].1 == w[1].1 && (w[0].0..w[1].0).contains(&t)) { t = w[1].0; }
+        t = (t + step * (p.creep / p.speed(t).max(1e-3)).min(1.0)) % BEAT;
+        n += step;
+    }
+    n
+}
+/// These machines go a long way round, so "wait for it" can mean minutes. Say how long, or say that another try is quicker.
+pub fn how_long(g: &Game, s: String) -> String {
+    if g.which != 6 || !s.contains("Wait for it") { return s; }
+    let Some(m) = g.machines.iter().find(|m| m.run == Run::Creeping && s.contains(&format!("The {} is creeping", m.plan.name))) else { return s };
+    let n = wait(m);
+    if n > 15.0 { format!("The {} stopped too far from its mark. Let it run, then stop it again", m.plan.name) } else { s.replace("Wait for it", &format!("Wait {:.0} s", n.ceil())) }
 }

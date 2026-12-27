@@ -83,10 +83,12 @@ pub fn apply_save(g: &mut Game, s: &str) {
         a.f.draw(&a.g);
         let g = &mut a.g;
         a.cam = if g.phase == Phase::Menu {
-            let t = g.time * 0.05 + if g.which == 6 { 5.2 } else { 0.85 };
+            // the ore carrier is too long to circle: the bays would hide it, so the view sways in front of the planet instead
+            let long = g.which == 6;
+            let t = if long { 6.88 + 0.16 * (g.time * 0.12).sin() } else { g.time * 0.05 + 0.85 };
             let d = 7.0 + (g.bays[2].pos.z - 23.0) * 1.5;
             let e = math::v(t.sin() * d, d * (0.2 + 0.06 * (g.time * 0.07).sin()), t.cos() * d);
-            let f = (math::v(0.0, 0.8, 0.0) - e).norm();
+            let f = (if long { math::v(0.0, -1.2, 3.0) } else { math::v(0.0, 0.8, 0.0) } - e).norm();
             [e.x, e.y, e.z, f.x, f.y, f.z, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
         } else {
             let j = g.rng.dir() * (g.shake * g.shake * 0.05);
@@ -213,7 +215,7 @@ fn state(g: &mut Game, s: &mut String) {
                 let mut kpa = -1.0f32;
                 if Game::seals(p) && !loose { for r in p.rooms { if r != ships::NOROOM { kpa = kpa.max(g.rooms[r as usize].p * systems::KPA); } } }
                 let _ = write!(s, ",\"aim\":{{\"kind\":\"part\",\"name\":{:?},\"bay\":{},\"value\":{},\"mass\":{},\"loose\":{loose},\"mixed\":{mixed},\"cut\":{},\"kpa\":{kpa:.0},\"fuel\":{},\"load\":{},\"note\":{:?}}}",
-                    p.name, p.bay as i32, p.value.round().max(1.0), if loose { g.bodies[p.body].mass } else { p.mass } as u32, g.split_at(i, g.aim.n, g.aim.p).is_some(), g.volatile(i), p.load, g.machine_note(i));
+                    p.name, p.bay as i32, p.value.round().max(1.0), if loose { g.bodies[p.body].mass } else { p.mass } as u32, g.split_at(i, g.aim.n, g.aim.p).is_some(), g.volatile(i), p.load, ships::avalanche::how_long(g, g.machine_note(i)));
             }
             Hit::Bay(k) => { let _ = write!(s, ",\"aim\":{{\"kind\":\"bay\",\"bay\":{k}}}"); }
             _ => {}
@@ -224,6 +226,7 @@ fn state(g: &mut Game, s: &mut String) {
         let risk = g.marked.iter().filter(|&&k| g.joints[k].alive).map(|&k| { let j = &g.joints[k]; let coil = g.charge(j.a).max(g.charge(j.b)) > 0.05; match j.line { ships::Line::Power if g.powered(j.a) && g.powered(j.b) => 2, _ if coil => 3, ships::Line::Fuel if g.volatile(j.a) || g.volatile(j.b) => 1, _ => 0 } }).max().unwrap_or(0);
         let split = || g.aim.part.filter(|_| g.marked.is_empty() && matches!(g.aim.hit, Hit::Part(_))).filter(|&i| g.split_at(i, g.aim.n, g.aim.p).is_some()).and_then(|i| g.carries(i)).map(|m| (4, format!("This plate carries a live handle. {}", g.standing(m))));
         let (risk, why) = g.machine_risk(&g.marked).or_else(split).unwrap_or((risk, String::new()));
+        let why = ships::avalanche::how_long(g, why);
         let kpa = g.marked.iter().filter(|&&k| g.joints[k].alive && g.joints[k].seal).flat_map(|&k| [g.joints[k].a, g.joints[k].b]).filter_map(|i| g.rooms.get(g.parts[i].rooms[0] as usize)).map(|r| r.p * systems::KPA).fold(0.0f32, f32::max);
         let _ = write!(s, ",\"blade\":{{\"half\":{:.2},\"turned\":{},\"seams\":{},\"risk\":{risk},\"kpa\":{kpa:.0},\"why\":{why:?},\"load\":{:.2}}}", g.blade(), g.turned, g.marked.len(), 1.0 - g.reload / sim::RELOAD[sv.up[0] as usize]);
         let _ = write!(s, ",\"shot\":{}", g.shot.n);

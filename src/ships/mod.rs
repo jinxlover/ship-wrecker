@@ -5,7 +5,7 @@
 use crate::math::*;
 use crate::shape::*;
 
-mod avalanche;
+pub mod avalanche;
 mod hammer;
 mod heron;
 mod mudlark;
@@ -120,7 +120,7 @@ pub const SHIPS: [ShipInfo; 7] = [
 pub struct Job { pub text: &'static str, pub part: &'static str, pub need: u32, pub pay: u32 }
 const fn job(text: &'static str, part: &'static str, need: u32, pay: u32) -> Job { Job { text, part, need, pay } }
 /// Members the builders left under tension: crane stays, wing spars, truss braces, the storm ring, hull stringers.
-const LOADED: [&str; 8] = ["Crane leg", "Wing spar", "Truss brace", "Ring section", "Side stringer", "Tower column", "Hold strut", "Thrust strut"];
+const LOADED: [&str; 8] = ["Crane leg", "Wing spar", "Truss brace", "Ring section", "Side stringer", "Tower column", "Bow strut", "Thrust strut"];
 pub const JOBS: [[Job; 3]; 7] = [
     [job("Deliver both tug engines", "Tug engine", 2, 120), job("Deliver the tool crate", "Tool crate", 1, 60), job("Lose nothing, salvage 75%", "", 1, 150)],
     [job("Deliver both courier engines", "Courier engine", 2, 250), job("Deliver the letter crates", "Letter crate", 3, 200), job("Lose nothing, salvage 75%", "", 1, 300)],

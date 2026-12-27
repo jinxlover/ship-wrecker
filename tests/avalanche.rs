@@ -71,7 +71,7 @@ fn poses(s: &Ship, m: &Plan) -> Vec<(V3, Q)> { let p = &s.parts[m.movers[0]]; (0
     assert!([0, 3, 4].iter().all(|&m| g.machines[m].run == Run::Running));
     // the whole hold and jaw house can now be worked, while the line runs on behind them
     let n = g.slips.len();
-    for name in ["Hold lid", "Sweep hub", "Jaw bearing", "Side door wall"] { let i = g.parts.iter().position(|p| p.name == name).unwrap(); let k = g.joints.iter().position(|j| j.alive && (j.a == i || j.b == i)).unwrap(); assert_eq!(g.machine_state(i), 0, "{name}"); g.cut_joint(k); }
+    for name in ["Bow lid", "Sweep hub", "Jaw bearing", "Side door wall"] { let i = g.parts.iter().position(|p| p.name == name).unwrap(); let k = g.joints.iter().position(|j| j.alive && (j.a == i || j.b == i)).unwrap(); assert_eq!(g.machine_state(i), 0, "{name}"); g.cut_joint(k); }
     assert_eq!(g.slips.len(), n);
     for m in [0, 3, 4] { pin_machine(&mut g, m); }
     assert!(g.filling(line) && g.filling(stern) && !g.filling(bow));
@@ -229,4 +229,30 @@ fn fly(g: &mut Game, to: V3, secs: f32) -> bool {
         let hurt = spots.iter().any(|&at| { let mut g = quiet(); g.time = t0; for _ in 0..760 { g.eye = at; g.vel = ZERO; g.step(); if g.slips.iter().any(|x| x.name == g.machines[m].plan.struck) { return g.suit < 90.0; } } false });
         assert!(hurt, "the {} did not hurt", mc.name);
     }
+}
+/// What the sign says about a stopped machine is true: a wait is short and as long as it says, and otherwise it tells you to try again.
+#[test] fn the_sign_never_asks_for_a_long_wait() {
+    let (mut short, mut again) = (0, 0);
+    for m in 0..5 { for k in 0..24 {
+        let mut g = quiet();
+        let e = g.eye;
+        g.time = k as f32 * 0.5;
+        for x in &mut g.machines { x.t = g.time; }
+        let go = |g: &mut Game| { g.eye = e; g.vel = ZERO; g.step(); };
+        go(&mut g);
+        let h = g.machines[m].plan.stop;
+        g.machine_press(h);
+        for _ in 0..240 { if g.machines[m].run == Run::Creeping { break; } go(&mut g); }
+        let say = ship_wrecker::ships::avalanche::how_long(&g, g.standing(m));
+        assert!(!say.contains("Wait for it"), "{say}");
+        if say.contains("too far") { again += 1; }
+        if let Some(i) = say.find("Wait ") {
+            let s: f32 = say[i + 5..].split(' ').next().unwrap().parse().unwrap();
+            let mut n = 0.0;
+            while !g.machines[m].lined_up() && n < 60.0 { go(&mut g); n += 1.0 / 60.0; }
+            assert!(s <= 15.0 && (n - s).abs() < 1.6, "said {s} s, took {n:.1}: {say}");
+            short += 1;
+        }
+    } }
+    assert!(short > 3 && again > 20, "{short} {again}");
 }

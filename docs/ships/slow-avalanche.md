@@ -1,7 +1,7 @@
 # Slow Avalanche
 
 An ore carrier. Very large. New hazard: **machines still running** (the rule belongs to the lead ship, Patient Hammer). Original hazard: **power**.
-Branch `claude/peaceful-fermi-xw7q4l`, from `claude/beautiful-rubin-hh42kg`. State: playable from start to finish on the lead's rule; reviews 1 and 2 done on paper, 3 to 6 on the built ship. To do: 7 (cold look).
+Branch `claude/peaceful-fermi-xw7q4l`, from `claude/beautiful-rubin-hh42kg`. State: playable from start to finish on the lead's rule; reviews 1 and 2 done on paper, 3 to 7 on the built ship. All seven reviews done.
 
 ## The job
 Raw ore is mostly waste rock. Hauling waste is dear, so this ship works through its load on the way home. It crushes the rock, picks out the ore, grinds what is left to sand and **throws the sand out of the back to push itself along**. The waste is the fuel. That is why the line never stops: with no waste to throw, there is no engine.
@@ -42,7 +42,7 @@ Side view, bow to the left:
 
 - A huge blunt eight-sided hold, a small two-storey cab behind it, then **one long conveyor climbing over a level row of ore cribs** to a tall mill house. Sky shows through the wedge between the conveyor and the cribs.
 - The ore is in plain sight. The cribs are open ribs with rough set ore bulging between them.
-- The kicker bar, 11 m long, heaves in and out on the outside of the port side. This is the first motion a player sees.
+- The kicker bar, 8.4 m long, heaves in and out on the outside of the port side. This is the first motion a player sees.
 - The thrower is an open frame with hoops round it. You can see through it and fly through it. No bells, and not a closed barrel.
 - No existing ship is widest at the bow, has a slope for its longest line, or carries its load in the open.
 
@@ -62,7 +62,7 @@ Side view, bow to the left:
 | -5.6 to 5.4 | Three cribs, 3.4 m long each, with gaps | Half width 2.3, y -2.4 to 0.1 |
 | 6.4 to 12.5 | Stern house. Pump room, then the wheel and its wall at z 9.2, then the breech bay | Half width 2.7, y -2.4 to 4.4 |
 | 6.4 to 10.6 | Mill house on top of it | Half width 1.9, y 4.4 to 7.6 |
-| 12.5 to 21.5 | Thrower. Four rails, hoops at z 14.9, 17.6 and 20.3 | Hoops 1.9 m radius, on the middle line |
+| 12.5 to 21.5 | Thrower. Four rails, hoops at z 15.9, 17.7 and 19.5 | Hoops 1.9 m radius, on the middle line |
 
 **Keel.** One straight box keel at y -3.1, z -13.5 to 13.5, in butted lengths. The jaw house, cribs and stern house stand on saddles on it. Its front end goes under the narrowing funnel and carries it on a saddle; four long struts tie the widest hold frame back to the jaw house. Its back end carries a thrust post under the breech. The length under the middle crib is the anchor and goes last.
 
@@ -90,8 +90,8 @@ Stop, pin, bleed, as the lead ship has it. Beat 12 seconds. Pins go in from outs
 
 | Machine | Over the beat | Mark | Handle | Pin | What it asks |
 |---|---|---|---|---|---|
-| Kicker bar | rests out 0-7, strikes 7-7.45, rests in to 8.4, back out by 10, rests out | out | forward face of the port gallery leg | rail above the handle | The plain one, out in the open. A good first |
-| Sweep | one full turn in 12 seconds, never rests | arm straight up | bow lid, beside the hatch | on the hub, from in front | It passes its mark once a beat. Pull early |
+| Kicker bar | rests out 0-7, strikes 7-7.45, rests in to 8.4, back out by 10, rests out | out | forward face of the port gallery leg | the kicker rail, about 5 m from the handle | The plain one, out in the open. A good first |
+| Sweep | one full turn in 11.2 seconds, rests to 12 | arm straight up | bow lid, beside the hatch | on the hub, from in front | It passes its mark once a beat. Pull early |
 | Swing jaw | snaps shut 0-0.45, shut to 2, opens 2-7, open to 12 | open | outside the jaw house, aft of the side door | same wall, forward of the door | Heavy. Handle and pin are on two faces of the same wall |
 | Drag plate | aft 0-4, waits to 5.5, back 5.5-9.5, waits at the foot | foot | mill house, at the **head** | jaw house, at the **foot** | 13 metres apart. Fly the outside |
 | Loader wheel | half turn 0-2.5, waits to 6, half turn 6-8.5, waits | pocket at the bottom | pump room | breech bay, on the **far side** | It is a door. Stopped short, it shuts you out |
@@ -111,7 +111,7 @@ None has air. The last crew let it down before the tow.
 | Rock hold | Bolted wear plates, scraped bright in rings by the sweep, black in the corners | Sweep, hub on a three-legged spider, last lumps of rock wedged above the throat. Stop and pin the sweep; take the biggest space on the ship apart from inside |
 | Jaw house | Bare steel, grease round the bearings | Fixed jaw, swing jaw, motor, plate pin. Pin the jaw and the plate |
 | Gallery | Ribs, thin sheet, a steel trough worn bright, dust in the corners | Drag plate, three chute mouths |
-| Pump room | Black sound matting | Two pumps, two bottles, two battery banks, wheel handle. Bleed the bottles |
+| Pump room | Black sound matting | One pump, two bottles, two battery banks, wheel handle. Bleed the bottles |
 | Mill house | Grey sheet, dust | Mill drum, bent chute, plate handle |
 | Breech bay | Black sound matting, scorched near the breech | Breech, breaker, wheel pin |
 | Crew cab | Cheap cream enamel | Down: two bunks, locker. Up: desk and seat at the one big window |
@@ -125,7 +125,7 @@ Broken ore would drift, so each load is sprayed with a binder and **sets hard**.
 - Stencils a foreman needs: WEAR LIMIT 20 MM, PLATE 14, TURN AND REFIT.
 - New plate bolted over old plate.
 - One leg, one bracket, one hatch, used everywhere.
-- Large numbers on the line, so a hand can be sent to BIN 2 or KICKER 3.
+- Large numbers on the line, so a hand can be sent to BIN 2 or KICKER.
 - One window.
 - Ore dust on everything, thickest on faces that look aft or stand in a corner.
 
@@ -134,7 +134,7 @@ Broken ore would drift, so each load is sprayed with a binder and **sets hard**.
 2. In at the jaw house side door: jaw. Back out and forward to the bow lid: sweep.
 3. Aft to the pump room and up into the mill house: stop the drag plate, race it to the foot, pin it in the jaw house.
 4. Stop the wheel on its mark, go through, pin it from the far side, open the breaker. Or come in past the hoops.
-5. Back to the pump room and bleed the three bottles.
+5. Back to the pump room and bleed the two bottles there. The bow bottle is on the jaw house wall and can go first.
 6. Strip, in any order. The ore hangs off nothing that moves, but the kicker's rail struts pass close to its latches, so pin the kicker first. Conveyor from the head down, chutes, mill house, cab, thrower, stern house, hold from the lid aft, jaw house, keel.
 
 The bow is a job of its own: pin the sweep and the jaw, bleed the bow bottle beside the jaw's handle, and the hold and jaw house can be stripped while the line still runs behind you.
@@ -159,7 +159,8 @@ The drawing batch holds 1200 (two for each seam, one for each part, and the piec
 | Thrower | Stern wall, thrust post on the keel | 14 | 28 |
 | Keel, saddles | Yard clamps | 12 | 18 |
 | Handles, pins, bottles, pipes, power | Whatever they stand on | 30 | 38 |
-| Total | | 230 | 396, so about 1022: trim while building |
+| Total planned | | 230 | 396 |
+| Total built | | 207 | 352, 911 entries in the batch |
 
 ## Sources
 - Machines that hold or push ore, for lines where it will not lie on a belt by itself: [high-angle conveying study](https://stacks.cdc.gov/view/cdc/206598/cdc_206598_DS1.pdf).
@@ -255,7 +256,7 @@ Verdict: not yet. Five faults, measured on scripted shifts.
 | Fault | What was done |
 |---|---|
 | Three cuts freed the whole stern, five the whole bow; in 3 of 8 shifts 78 to 121 parts drifted off | The yard now clamps the bow, middle and stern keel. A third post and beam under the bow. New test: with every keel butt cut nothing comes adrift |
-| Danger ended at 85 seconds and nothing replaced it; the only ship with no loaded parts | Four hold struts and four thrust struts are under load. The scripted player is caught by one in about a third of shifts, at 500 to 700 seconds |
+| Danger ended at 85 seconds and nothing replaced it; the only ship with no loaded parts | Four hold struts and four thrust struts are under load. The scripted player is caught by one in about half of shifts |
 | No plan was rewarded: no bottle could be bled before the trip to the breaker | The bow has its own bottle off the pump, on the wall by the jaw's handle. Bow first, with the line still running, is now a real choice. New test |
 | The ore was 30% of the ship for 12 latches | Its extra half again in value is gone |
 | "The ore can go first" was unsafe advice | The note now says pin the kicker first |
@@ -309,3 +310,23 @@ Not taken, and why:
 After the lead's `34ff725` the scripted player steers round marked seams, so it is slower: eight shifts took 813 to 1104 seconds, all 100%, scores 891 to 987 against the old par. Par is now 1625.
 
 Triangles are a guide on High and Ultra, not a limit (the owner's decision). Nothing was trimmed from this ship to meet it. In a shift: 1.52 M at Low, 2.14 M at Medium, 2.16 M at High, 2.21 M at Ultra.
+
+### Review 7 of 7: the cold look, as a first-time player and as the owner
+Verdict: not yet; the ship is sound, none of it needs a rebuild. Nine faults.
+
+| Fault | What was done |
+|---|---|
+| The menu hid the bow behind a bay | The view now sways in front of the planet with hold, chutes, mill house and thrower in sight |
+| "Wait for it" could mean minutes (381 s at worst) | The sign gives the seconds, up to 15. Beyond that it says to let the machine run and stop it again. New test compares the sign with what happens, for 24 pulls on each machine |
+| The coil banner flashed half the time all over the ship | On this ship it shows within 12 m of a hoop. The arc reaches about 4 m |
+| The scripted shift missed its own speed bar on two of eight seeds | It was held to the older par of 1410, set from one lucky run. After the lead's last change the par is 1625 and all eight seeds pass. The bar was not touched |
+| Lines in this file did not match the ship | Corrected: hoops, bar, sweep, pin, bottles, pump, counts, strut hits |
+| "Hold lid", "Hold desk" read as orders | Bow lid, Rock hold plate, Bow strut, Cab desk, Lookout window, Gallery foot, Gallery wall |
+| MIND THE SILL cut by a rib; the reach warning left one letter on a second line | Moved between ribs; lines are balanced |
+
+Not done:
+- **The machines are done with early** (about 80 s of a shift ten times that long), then it is stripping with eight loaded struts. The same is true of Patient Hammer. The owner's call.
+- "Its bottle drives another machine; pin that too" does not name it. That is the lead's rule. Aiming at the bottle does name it.
+- Mostly one dark red, and the pump room is plain beside Winter Assembly's ember room. Fair. The red is the corporation's; bare steel, chalk plates and yellow machines break it up.
+
+After this review: eight shifts, 813 to 1104 seconds, all 100%, scores 908 to 1000.
