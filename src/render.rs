@@ -3,7 +3,7 @@
 //! Entities: two halves for each seam first, then the parts. Each is TEXELS groups of four floats:
 //!  0 rotation | 1 position, visible | 2 pattern offset, seed | 3 half size, bay it is being fed into or -1
 //!  4 heat of cut faces -x +x -y +y | 5 heat -z +z, glow, laser heat | 6 burnt faces (bits), lit, aimed at, bay
-//!  7 scorch rows (or -1), progress, state | 8 plate edges | 9 contents, role, open, spare
+//!  7 scorch rows (or -1), progress, state | 8 plate edges | 9 contents, role, open, switched on
 //!  10-13 slanted cuts: line x, z, distance, heat (7.z says how many)
 use crate::math::*;
 use crate::shape::*;
@@ -70,7 +70,7 @@ impl Frame {
             let c = |k: usize| [one.clip[k][0], one.clip[k][1], one.clip[k][2], p.slant[k]];
             put([[q.x, q.y, q.z, q.w], [w.x, w.y, w.z, seen as i32 as f32], [p.tex.x, p.tex.y, p.tex.z, (p.src as f32 * 7.13) % 10.0], [p.half.x, p.half.y, p.half.z, f.unwrap_or(-1.0)],
                 [p.hot[0], p.hot[1], p.hot[2], p.hot[3]], [p.hot[4], p.hot[5], p.glow, p.heat], [burnt, lit, (aimed == Some(i)) as i32 as f32, if g.scan { p.bay as i32 as f32 } else { -1.0 }],
-                [rows[i][0], rows[i][1], one.clips().count() as f32, 0.0], e, [p.content, p.role as i32 as f32, p.open, 0.0], c(0), c(1), c(2), c(3)]);
+                [rows[i][0], rows[i][1], one.clips().count() as f32, 0.0], e, [p.content, p.role as i32 as f32, p.open, p.on as i32 as f32], c(0), c(1), c(2), c(3)]);
         }
         self.lamps.clear();
         // with every breaker open, ships with a power plant fall back to dim red lamps

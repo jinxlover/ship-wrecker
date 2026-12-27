@@ -2,7 +2,7 @@
 // real-size texture coordinates, distances to its panel edges, a material and an owner.
 export const M = { PAINT: 0, STEEL: 1, DARK: 2, RUST: 3, COPPER: 4, RUBBER: 5, FOIL: 6, GLASS: 7, LEAF: 8, WOOD: 9, GLOW: 10, TREAD: 11, CUT: 12, LAMP: 13, DECAL: 14, HAZARD: 15, SCREEN: 16, SEAM: 17, SOIL: 18, ROCK: 19, HOLE: 20, EMBER: 21, TELL: 22, SKINDECAL: 23, CLOTH: 24 };
 // flags: rivets along the edges, panel lines, streaks run along v, faces its owner's lit state
-export const F = { RIVET: 1, LINES: 2, TURN: 4, LIT: 8 };
+export const F = { RIVET: 1, LINES: 2, TURN: 4, LIT: 8, ON: 16, OFF: 32 };
 export const vadd = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]], vsub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], vmul = (a, k) => [a[0] * k, a[1] * k, a[2] * k];
 export const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 export const len = a => Math.hypot(a[0], a[1], a[2]), unit = a => { const l = len(a) || 1; return [a[0] / l, a[1] / l, a[2] / l] }, mix = (a, b, t) => a + (b - a) * t, vmix = (a, b, t) => [mix(a[0], b[0], t), mix(a[1], b[1], t), mix(a[2], b[2], t)];
@@ -96,7 +96,7 @@ export class Geo {
   /** Hex bolt head standing on z. */
   bolt(p, n, r = .018) { return this.with(p, qlook(n), () => this.lathe([[r * 1.5, 0], [r * 1.5, r * .25], [r, r * .25], [r, r], [0, r]], 6, { crease: 2 })) }
   /** Text or a mark from the stencil sheet, laid flat on a surface. `along` is the reading direction, `n` the face. */
-  mark(r, p, along, n, h, tint, on = M.DECAL) { if (!r) return this; const w = h * r.aspect, x = unit(along), y = cross(n, x), o = vadd(p, vmul(n, .004)), P = (a, b) => vadd(o, vadd(vmul(x, a * w / 2), vmul(y, b * h / 2))); const s = [this.mat, this.col, this.wear, this.flags, this.ao]; this.set(on, tint || [.8, .8, .78], .6); this.quad(P(-1, -1), P(1, -1), P(1, 1), P(-1, 1), false, [[r.u0, r.v0], [r.u1, r.v0], [r.u1, r.v1], [r.u0, r.v1]]);[this.mat, this.col, this.wear, this.flags, this.ao] = s; return this }
+  mark(r, p, along, n, h, tint, on = M.DECAL) { if (!r) return this; const w = h * r.aspect, x = unit(along), y = cross(n, x), o = vadd(p, vmul(n, .004)), P = (a, b) => vadd(o, vadd(vmul(x, a * w / 2), vmul(y, b * h / 2))); const s = [this.mat, this.col, this.wear, this.flags, this.ao]; this.set(on, tint || [.8, .8, .78], .6, this.when || 0); this.quad(P(-1, -1), P(1, -1), P(1, 1), P(-1, 1), false, [[r.u0, r.v0], [r.u1, r.v0], [r.u1, r.v1], [r.u0, r.v1]]);[this.mat, this.col, this.wear, this.flags, this.ao] = s; return this }
 }
 
 /** Stencil sheet: every word the ships need, drawn once into one texture. */

@@ -48,7 +48,7 @@ export const envF = HEAD + SKY + `in vec2 q;uniform vec4 X,Y,Z;out vec4 o;void m
 const VIN = `layout(location=0)in vec3 aP;layout(location=1)in vec4 aN;layout(location=2)in vec2 aU;layout(location=3)in vec4 aE;layout(location=4)in vec4 aI;layout(location=5)in vec4 aT;layout(location=6)in uint aId;\n`;
 export const modelV = HEAD + ENT + VIN + `uniform mat4 vp;out vec3 vW,vN,vL,vT;out vec2 vU;out vec4 vE;flat out vec4 vI;flat out int vId;
 void main(){int e=int(aId)+gl_InstanceID;vec4 q=T(e,0),p=T(e,1);vId=e;vL=aP;vW=p.xyz+rot(q,aP);vN=rot(q,aN.xyz);vU=aU;vE=aE;vI=aI;vT=aT.rgb*aT.rgb;gl_Position=p.w>.5?vp*vec4(vW,1.):vec4(2.,2.,2.,1.);}`;
-export const depthV = HEAD + ENT + VIN + `uniform mat4 vp;void main(){int e=int(aId)+gl_InstanceID;vec4 q=T(e,0),p=T(e,1);gl_Position=p.w>.5?vp*vec4(p.xyz+rot(q,aP),1.):vec4(2.,2.,2.,1.);}`;
+export const depthV = HEAD + ENT + VIN + `uniform mat4 vp;void main(){int e=int(aId)+gl_InstanceID;vec4 q=T(e,0),p=T(e,1);int fl=int(aI.w+.5);bool off=(fl&48)!=0&&((fl&16)!=0)!=(T(e,9).w>.5);gl_Position=p.w>.5&&!off?vp*vec4(p.xyz+rot(q,aP),1.):vec4(2.,2.,2.,1.);}`;
 export const depthF = `precision highp float;void main(){}`;
 export const preV = HEAD + ENT + VIN + `uniform mat4 vp;uniform mat4 view;out vec3 vN;out float vZ;void main(){int e=int(aId)+gl_InstanceID;vec4 q=T(e,0),p=T(e,1);vec3 w=p.xyz+rot(q,aP);vN=mat3(view)*rot(q,aN.xyz);vZ=-(view*vec4(w,1.)).z;gl_Position=p.w>.5?vp*vec4(w,1.):vec4(2.,2.,2.,1.);}`;
 export const preF = `precision highp float;in vec3 vN;in float vZ;out vec4 o;void main(){vec3 n=normalize(gl_FrontFacing?vN:-vN);o=vec4(n,vZ);}`;
@@ -95,6 +95,7 @@ void main(){
  // pieces being fed to a bay vanish behind its rollers
  float clipd=9.;if(hb.w>-.5){int k=int(hb.w+.5);clipd=dot(vW-bayP[k].xyz,bayD[k].xyz)+bayP[k].w;if(clipd<0.)discard;}
  vec3 al=vT,em=vec3(0);float ro=.6,me=0.,cav=1.,alpha=1.;bump=vec3(0,0,1);bool joint=vId<baseJ;
+ if((fl&48)!=0&&!joint&&((fl&16)!=0)!=(T(vId,9).w>.5))discard;
  float e=min(min(vE.x,vE.y),min(vE.z,vE.w));vec2 u=vU;if((fl&${F.TURN})!=0)u=vU.yx;
  float nz=texture(texA,vec3(vU*.11+seed,3.)).r;
  bool paint=m==${M.PAINT}||m==${M.HAZARD}||m==${M.TREAD};
@@ -130,7 +131,7 @@ void main(){
   float f=w.y-x;float cutd=w.w>.5?smoothstep(-.01,.015,f)*step(.004,w.y):1.;al=mix(al,vec3(.05,.045,.045)*(.5+s.r),cutd);ro=mix(ro,.85,cutd);float hot=w.w>.5?cutd*exp(-max(f,0.)*3.4)+exp(-abs(f)*22.)*step(.004,w.y):T(vId,4).x;em+=heat(hot*(.55+.5*s.r));
  }else if(m==${M.HOLE}){al=vec3(.012);ro=.95;cav=bao;}
  else if(m==${M.LAMP}){em=vT*(viewmodel>.5?3.:7.)*(.35+.65*step(.5,1.));al=vec3(.1);ro=.3;}
- else if(m==${M.TELL}){float k=joint?st.y:st.y;int role=int(T(vId,9).y+.5);if(role==2||role==3)k=step(.05,T(vId,9).x);if(role==1)k=.6;if(joint){float p=T(vId,7).y;k*=1.+st.z*1.6+.0*p;}else k=max(k,.02);float bl=joint?.80+.20*sin(time*2.6+vW.x+vW.z):1.;em=vT*(joint?3.4:3.)*k*bl;al=vT*.12+.01;ro=.25;}
+ else if(m==${M.TELL}){float k=joint?st.y:st.y;int role=int(T(vId,9).y+.5);if(role==2||role==3)k=step(.05,T(vId,9).x);if(role==1)k=.6;if(role==10&&wear<.2)k=step(.005+max(0.,wear-.0118)*6.,T(vId,9).x);if(joint){float p=T(vId,7).y;k*=1.+st.z*1.6+.0*p;}else k=max(k,.02);float bl=joint?.80+.20*sin(time*2.6+vW.x+vW.z):1.;em=vT*(joint?3.4:3.)*k*bl;al=vT*.12+.01;ro=.25;}
  else if(m==${M.SCREEN}){vec2 q=fract(vU)-.5;float id=floor(vU.x+.001);float on=.9;vec2 g=fract(vU*vec2(1.,1.));float row=floor(g.y*11.);float w=h2(vec2(row,id+floor(time*.23+id*.3)));float tx=step(.12,fract(g.y*11.))*step(fract(g.y*11.),.62)*step(.08,g.x)*step(g.x,.12+.75*w)*step(h2(floor(vec2(g.x*34.,row))+id),.8);float gr=band(g.y-.35-.12*sin(g.x*14.+time*1.3+id)*sin(g.x*5.),.012)*step(1.,mod(id,3.));tx=mod(id,3.)>1.5?tx:mix(tx*step(.62,g.y),1.,gr);float ed=smoothstep(0.,.05,.5-abs(q.x))*smoothstep(0.,.05,.5-abs(q.y));em=vT*(.05+1.5*tx)*ed*(.85+.15*sin(gl_FragCoord.y*2.))*on;al=vec3(.015);ro=.12;}
  else if(m==${M.EMBER}){vec3 d=normalize(vL);float a=fbm(d*3.+vec3(0,time*.05,0),4),b=fbm(d*8.+a*3.-time*.09,4);float c=pow(sat(1.-abs(b-.5)*4.5),2.);float g=st.y;em=mix(vec3(.5,.035,.004),vec3(1.,.42,.08),c)*(.5+c*3.+a)*(.25+g*g*2.6);em=mix(em,vec3(1.,.8,.5)*10.*g,smoothstep(.75,1.9,g)*c);al=vec3(.05);ro=.8;}
  else if(m==${M.DECAL}){vec4 p=S(0.,vU*0.+vL.xz+vL.y,.7,.3);float k=texture(ink,vU).r;float fw=fwidth(k)+.02;float worn=smoothstep(.93,.80,p.b*.9+.12*(nz));alpha=smoothstep(.45-fw*.5,.45+fw*.5,k)*mix(.15,1.,worn);if(alpha<.03)discard;al=vT*mix(.7,1.15,p.r);ro=.62;}

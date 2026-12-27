@@ -80,7 +80,7 @@ The first length of each beam is doubled inside, for the pull of the engines, an
 A freight giant. What a player sees of it:
 - **One box size for everything.** The crew live in a freight box with windows cut in it. The machine room is another. Same corners, same number plate in the same place.
 - **One station, built three times.** Same frame, arms, clamps, guide magnet, battery, breaker and cable runs at the same pitch, plated STATION 1, 2, 3.
-- **Every place is numbered.** The number is on the arm, so an empty place still reads 07.
+- **Every place is numbered.** The number is on the arm, so an empty place still reads its number.
 - **Nothing spare.** Galvanised frames, no fairings. Freight boxes are bare weathering steel, never painted. Only the crew boxes and the cold boxes wear paint, one plum and one white.
 - **Barcodes** on every box and arm, always at the same corner. CORROW once on each side, no emblem.
 
@@ -166,7 +166,7 @@ Searched on 2026-12-27 with a web search engine, US results. "No match found" is
 | `tools/shot.mjs`, `tests/`, `examples/` | Loops run over every ship |
 
 ## Lead commit used
-`759b1a8` on `claude/wonderful-tesla-4in1ux`, merged during Review 3. Before that `db78800`, merged after Review 2.
+`759b1a8` on `claude/wonderful-tesla-4in1ux`, merged during Review 3, then `045f3dc`, merged during Review 5. Before that `db78800`, merged after Review 2.
 
 ## Review log
 
@@ -242,3 +242,29 @@ Rejected:
 - Warn when the blade takes in a charged seam. The game already does; the scripted player ignored it.
 - `tough` is not read by any rule. True for every ship, so not this ship's to change.
 - Count only clean shifts for par. The owner's rule is the fastest of eight.
+
+### Review 5 of 7: look and sound
+Lead commit `045f3dc` merged first: its bare-steel finish, magnet dust and sounds are used here as they are.
+
+| Fault | What changed |
+|---|---|
+| Keeper lettered 600 kg, weighs 280 | Lettered 280 kg. No number in the V text |
+| A live clamp looked like a dead one from the walk | Three lit windows on the side you cut it from go out one by one as it drains |
+| Open and closed breaker differed by a lamp colour | The lever drops and the plate reads ON or OFF. Shared model, so every ship with a breaker has it |
+| Steel painted like aluminium | Steel is bare, dark and rusty here too. Paint means it does not fly. The two end frames, which are painted, are plum |
+| Box frame described as aluminium | Own line. The open box's frame has its own name |
+| FE stamps cut by ribs, floating or missing | Set on flat patches of the folded sheet, on the long sides too, and on slanted plates |
+| Lettering behind latches and keepers | CORROW smaller on the bunk room and gone from the power room. MAGNET and the shock sign at both ends of a clamp. The station's name on its battery |
+| Bolts jumped between stations | They only join clamps under 3 m apart |
+| Warnings said "coils" | "Clamps" on this ship |
+| Six numbers for twelve places | 01 to 12, two on each arm head. The crew's boxes are A, B and C |
+| Twelve arc sounds at once, sometimes twice | One a cycle for each group of coils within 3.2 m |
+| Steel boxes knocked like paint | Rusty steel sounds like steel, on every ship |
+| Draining clamps were silent | The hum sinks with the charge |
+
+After the merge the scripted player lost up to five minutes pushing at loose pieces, which now hang where they were let go. It flies round them. Measured again on the eight seeds: fastest 632 s, par 1265.
+
+Rejected or passed on:
+- Burning out a magnet plays the "done" sound; sliding ignores weight in part. Both are the lead's rule and sounds. Passed on in the report.
+- A hollow boom for empty boxes. Needs a new recording for one part. The steel knock is right for the material.
+- A tether that gives up sounds like a delivery. It also beeps and says why.

@@ -3,7 +3,7 @@
 // Two ways to be heard. Air: full range, placed in space, with the room's echo. Body: what comes through hull, boots and
 // glove, dull and close, the only way in vacuum. `atmos` blends them, and only for sources that share the player's room.
 
-const MATS = ['paint', 'steel', 'steel', 'paint', 'tank', 'rubber', 'paint', 'glass', 'rubber', 'wood', 'glass'];   // same order as Mat in src/ships
+const MATS = ['paint', 'steel', 'steel', 'steel', 'tank', 'rubber', 'paint', 'glass', 'rubber', 'wood', 'glass'];   // same order as Mat in src/ships
 const MATRATE = [1, 1, .84, .9, 1.08, 1, 1.35, 1, 1.25, 1, 1.12];
 const LIMIT = { impact: 10, tool: 8, cutter: 4, ship: 4, machine: 7, hazard: 9, alarm: 3, suit: 6, breath: 4, ui: 6, sting: 2 };
 const MIX = { music: 1.35, effects: 1, ambience: 1.25, interface: .83 };
@@ -45,7 +45,7 @@ export const EVENTS = {
   slam: (e) => ['mag_slam', { size: 4, duck: .5, touch: .6, gain: Math.min(1.25, .6 + e.m / 12) }],
   grip: (e) => ['mag_grip', { size: 2, touch: .25, gain: Math.min(1.2, .3 + e.m / 45) }],
   seat: () => ['mag_seat', { size: 2.5, touch: .7, duck: .2 }],
-  slide: () => ['mag_slide', { size: 1.5, touch: .8 }],
+  slide: (e) => e.m > 6.5 ? ['mag_free', { size: 2, touch: .7 }] : ['mag_slide', { size: 1.5, touch: .8 }],
   alarm: (e, S) => [S.near(e.pos, S.s.emberPos, 6) ? 'alarm_ember' : S.s.fires && S.s.fires.length ? 'alarm_fire' : 'alarm_heat', { suit: 1, gain: .4 + .6 * Math.min(1, e.m), duck: .35 }],
   low: () => ['alarm_low', { suit: 1, duck: .4 }],
   air: () => ['refill', { suit: 1 }],                      // the sim sends "air" while a buoy is filling the suit
@@ -373,10 +373,12 @@ export class Sound {
     });
     const core = clamp(num(s.core));
     if (vec(s.emberPos)) this.hold('ember', 'ember', .45 + .7 * core, { pos: s.emberPos, size: 3, touch: .25, rate: .86 + .5 * core, tau: .2 });
+    // off the breaker the hum sinks with the charge that is left
+    this.nearest(s.fading, 1).forEach(q => this.hold('fade' + q.i, 'coil', .5 * clamp(num(s.drain)), { pos: q.p, size: 2.5, touch: .15, rate: .6 + .4 * clamp(num(s.drain)), tau: .3 }));
     this.nearest(s.coils, 2).forEach(q => this.hold('coil' + q.i, 'coil', .6 + (s.charging ? .5 : 0) + (s.arcing ? .3 : 0), { pos: q.p, size: 2.5, touch: .15, rate: s.charging ? 1.12 : 1, tau: .3 }));
-    this.nearest(s.mags, 2).forEach(q => this.hold('mag' + q.i, 'magnet', .8, { pos: q.p, size: 3, touch: .1 + .5 * clamp(num(s.field)), rate: .94 + .05 * q.i, tau: .3 }));
+    this.nearest(s.mags, 2).forEach(q => this.hold('mag' + q.p[9], 'magnet', .8, { pos: q.p, size: 3, touch: .1 + .5 * clamp(num(s.field)), rate: .94 + .05 * (q.p[9] % 5), tau: .3 }));
     // the suit's field meter clicks faster the closer the poles are
-    if (num(s.field) > .04 && t > (this.tickAt || 0)) { const f = clamp(s.field); this.play('mag_tick', { suit: 1, gain: .4 + .5 * f }); this.tickAt = t + lerp(1.1, .11, Math.sqrt(f)) * (.8 + .4 * this.random()); }
+    if (num(s.field) > .04 && t > (this.tickAt || 0)) { const f = clamp(s.field); this.play('mag_tick', { suit: 1, gain: .4 + .5 * f }); this.tickAt = t + lerp(1.4, .28, Math.sqrt(f)) * (.8 + .4 * this.random()); }
     this.nearest(s.fires, 3).forEach((q, i) => this.hold('fire' + i, 'fire', 1, { pos: q.p, size: 2, touch: .12, tau: .15, rate: 1 - .06 * i }));
     this.nearest(s.leaks, 3).forEach((q, i) => this.hold('leak' + i, 'leak', clamp(num(q.p[3], .5) * 1.2, .1, 1), { pos: q.p, size: 1, touch: .15, tau: .1, rate: .85 + .3 * clamp(num(q.p[3], .5)) }));
     this.tidyLoops(t);

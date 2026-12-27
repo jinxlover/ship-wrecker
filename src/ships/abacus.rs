@@ -140,6 +140,7 @@ fn station(b: &mut Builder, z: f32, top: usize, keel: usize, plate: &'static str
     }
     let bat = b.bx("Clamp battery", Style::Battery, Bay::Workshop, Mat::Dark, c(0x4a4f55), v(0.0, -0.4, z), v(0.62, 1.5, 0.45));
     b.role(bat, Role::Source);
+    b.label(bat, plate);
     b.join(bat, keel, v(0.0, -1.7, z - 1.2));
     let brk = b.part("Breaker", Style::Breaker, Bay::Workshop, Mat::Paint, amber, vec![Prim::new(Form::Box, v(0.34, 0.4, 0.14))], v(0.0, 0.2, z - 0.59), Q::axes(-X, Y, -Z));
     b.role(brk, Role::Breaker);
@@ -207,8 +208,8 @@ pub fn build(mut b: Builder) -> Ship {
     }
     let [top, keel] = beams;
     b.parts[keel[1]].anchor = true;
-    let bow = portal(&mut b, "Bow frame", 2.35, -9.3, 0.5, 0.15, zinc);
-    let tail = portal(&mut b, "Tail frame", 2.35, 9.77, 0.12, 0.15, zinc);
+    let bow = portal(&mut b, "Bow frame", 2.35, -9.3, 0.5, 0.15, plum);
+    let tail = portal(&mut b, "Tail frame", 2.35, 9.77, 0.12, 0.15, plum);
     for (y, bm) in [(1.0f32, top), (-1.0, keel)] {
         for x in [-0.7, 0.7] { b.join(bow, bm[0], v(x, y * 3.4, -8.8)); b.join(tail, bm[2], v(x, y * 3.4, 9.65)); }
     }
@@ -332,10 +333,11 @@ pub fn build(mut b: Builder) -> Ship {
     let boxed = |label, tint| Skin { label, style: Style::Corrugate, ..skin("Box plate", tint).unwrap() };
     let (w, wf) = (Side::Shut(boxed("", plum)), Side::Shut(boxed("", faded)));
     // freight boxes are bare steel, the crew's are painted aluminium
-    let ws = Side::Shut(Skin { mat: Mat::Rust, name: "Steel plate", ..boxed("", bark) });
+    let ws = Side::Shut(Skin { mat: Mat::Rust, name: "Steel plate", ..boxed("FE", bark) });
     let named = |s: &'static str, tint: V3| Side::Shut(boxed(s, tint));
     let at = place(1, false, ZS[0]);
     let parts = plated(&mut b, at, false, [[ws, ws], [ws, ws], [ws, ws], [Side::Open, Side::Open], [ws, ws]], bark, false, NOROOM);
+    b.parts[parts.cage].name = "Open box frame";
     pin(&mut b, parts.cage, parts.front[1].unwrap(), &st[0], 1, false, ZS[0]);
     for (i, (z, hz, hy)) in [(-1.5f32, 0.5f32, 0.55f32), (-0.35, 0.45, 0.4), (0.8, 0.5, 0.6), (1.75, 0.3, 0.35)].into_iter().enumerate() {
         let k = b.bx("Small freight", Style::Crate, Bay::Workshop, Mat::Paint, [plum, zinc, amber, plum][i], at + v(-0.35, -1.38 + hy, z), v(0.65, hy, hz));
@@ -348,9 +350,9 @@ pub fn build(mut b: Builder) -> Ship {
     let bunk_r = b.room("bunk room", v(-2.24, -1.39, 10.01), v(2.24, 1.39, 12.79), 0.0);
     let power_r = b.room("power room", v(-2.24, -4.49, 10.01), v(2.24, -1.71, 12.79), 0.0);
     let sill = |tint| Side::Window(boxed("", tint));
-    let bridge = plated(&mut b, v(0.0, 3.1, zt), true, [[w, w], [Side::Open, w], [sill(plum), sill(plum)], [w, sill(plum)], [named("07", plum), named("07", plum)]], zinc, false, bridge_r);
-    let bunk = plated(&mut b, v(0.0, 0.0, zt), true, [[Side::Open, wf], [wf, Side::Open], [Side::Open, Side::Open], [named("CORROW", faded), wf], [named("08", faded), named("08", faded)]], zinc, true, bunk_r);
-    let power = plated(&mut b, v(0.0, -3.1, zt), true, [[w, Side::Open], [w, w], [w, w], [named("CORROW", plum), w], [named("09", plum), named("09", plum)]], zinc, false, power_r);
+    let bridge = plated(&mut b, v(0.0, 3.1, zt), true, [[w, w], [Side::Open, w], [sill(plum), sill(plum)], [w, sill(plum)], [named("A", plum), named("A", plum)]], zinc, false, bridge_r);
+    let bunk = plated(&mut b, v(0.0, 0.0, zt), true, [[Side::Open, wf], [wf, Side::Open], [Side::Open, Side::Open], [named("CORROW", faded), wf], [named("B", faded), named("B", faded)]], zinc, true, bunk_r);
+    let power = plated(&mut b, v(0.0, -3.1, zt), true, [[w, Side::Open], [w, w], [w, w], [w, w], [named("C", plum), named("C", plum)]], zinc, false, power_r);
     let sq: Outline = vec![(1.0, 1.0), (1.0, -1.0), (-1.0, -1.0), (-1.0, 1.0)];
     let gate = (0.0f32, 0.62f32, -1.0f32, 1.05f32);
     let front = b.bulkhead("Bunk room wall", Station(zt - 1.45, 2.32, 1.48, 0.0), &sq, 0.0, 0.1, faded, Some(gate));

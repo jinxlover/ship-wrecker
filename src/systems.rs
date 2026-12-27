@@ -334,6 +334,9 @@ impl Game {
         self.shocked = (self.shocked - DT).max(0.0);
         let t = self.time % 5.0;
         let mut near = false;
+        // once a cycle, and coils side by side speak as one
+        let cue = [2.4, 3.6].iter().position(|&c| t > c && t - DT <= c);
+        let mut rung: Vec<V3> = vec![];
         // coils on an open breaker, before and after this step; other circuits may still be live
         let (mut was, mut now, mut live) = (0.0f32, 0.0f32, false);
         for i in 0..self.parts.len() {
@@ -347,8 +350,7 @@ impl Game {
             }
             if !(self.parts[i].alive && self.parts[i].role == Role::Coil && self.powered(i)) { continue; }
             let p = self.ppos(i);
-            if t > 2.4 && t < 2.4 + DT * 1.5 { self.emit("charge", p, 1.0); }
-            if t > 3.6 && t < 3.6 + DT * 1.5 { self.emit("arc", p, 1.0); }
+            if let Some(c) = cue { if !rung.iter().any(|&q| (q - p).len() < 3.2) { self.emit(["charge", "arc"][c], p, 1.0); rung.push(p); } }
             if t > 3.6 && self.arc_gap(i) < 0.0 { near = true; }
         }
         if was > 0.0 && now <= 0.0 { self.say(if live { "Coils on that breaker are drained. The others are still live." } else { "Coils drained. Safe to cut." }, 3); let p = self.eye; self.emit("done", p, 1.0); }

@@ -298,7 +298,8 @@ fn count(g: &Game, n: &str) -> u32 { g.slips.iter().filter(|s| s.name == n).map(
         g.eye = v(0.0, 40.0, 0.0);
         let full: f32 = g.magnets().iter().map(|&m| g.parts[m].value).sum();
         assert!(full > g.total * 0.2, "the magnets are only worth {full}");
-        if way == "closed" { close_magnets(&mut g); }
+        let wake = |g: &mut Game| { let s = g.parts.iter().position(|p| p.role == Role::Shield).unwrap(); let b = free(g, s, v(6.0, 25.0, -30.0)); g.bodies[b].vel = ZERO; };
+        if way == "closed" { close_magnets(&mut g); } else { wake(&mut g); }
         for m in g.magnets() {
             if way == "burned" { while g.parts[m].content > 0.0 { let p = g.ppos(m); g.sear(m, p); g.step(); } }
             while let Some(k) = (0..g.joints.len()).find(|&k| g.joints[k].alive && (g.joints[k].a == m || g.joints[k].b == m)) { g.cut_joint(k); }
@@ -307,6 +308,46 @@ fn count(g: &Game, n: &str) -> u32 { g.slips.iter().filter(|s| s.name == n).map(
             g.step();
         }
         assert_eq!(g.jobs[0], if way == "closed" { 3 } else { 0 }, "{way}");
+        assert_eq!(g.jobs[1], (way == "closed") as u32, "{way}");
         assert!(way == "closed" || g.lost >= full * 0.45, "{way} lost only {}", g.lost);
     }
+}
+/// The engine magnet sleeps behind its shield. Take the shield off and it wakes, late in the job, with four steel tanks beside it.
+#[test] fn the_engine_magnet_wakes_when_its_shield_comes_off() {
+    let mut g = fresh(SHIP, 4);
+    g.eye = v(0.0, 40.0, 0.0);
+    let m = magnet(&g, "ENGINE");
+    let tank = g.parts.iter().position(|p| p.name == "Argon tank").unwrap();
+    assert!(!g.pulls(m) && g.threat(tank).is_none());
+    let s = g.parts.iter().position(|p| p.role == Role::Shield).unwrap();
+    while let Some(k) = (0..g.joints.len()).find(|&k| g.joints[k].alive && (g.joints[k].a == s || g.joints[k].b == s)) { g.cut_joint(k); }
+    let b = g.parts[s].body;
+    assert!(run(&mut g, 2.0, |g| g.held(b).is_some()) && g.pulls(m) && g.blocked(m), "the shield did not stay on the poles");
+    assert!(g.slips.is_empty() && g.threat(tank).is_some());
+}
+/// Pull and be pulled. Two loose magnets, and a loose magnet with loose steel, must not carry each other off.
+#[test] fn loose_magnets_do_not_fly_off_by_themselves() {
+    for other in ["STARBOARD", "steel"] {
+        let mut g = fresh(SHIP, 4);
+        g.eye = v(0.0, 80.0, 0.0);
+        g.mag.holds.clear();
+        let a = magnet(&g, "PORT");
+        let c = if other == "steel" { named(&g, "Hold floor") } else { magnet(&g, other) };
+        let (x, y) = (free(&mut g, a, v(0.0, 30.0, 0.0)), free(&mut g, c, v(0.8, 30.5, 3.5)));
+        let mid = |g: &Game| (g.bodies[x].pos * g.bodies[x].mass + g.bodies[y].pos * g.bodies[y].mass) * (1.0 / (g.bodies[x].mass + g.bodies[y].mass));
+        let was = mid(&g);
+        run(&mut g, 40.0, |_| false);
+        assert!((g.bodies[x].pos - g.bodies[y].pos).len() < 3.4, "they never met");
+        // a stuck pair may swing about its middle, but it stays where it met
+        assert!((mid(&g) - was).len() < 4.0, "{other}: carried {:.1} m", (mid(&g) - was).len());
+    }
+}
+/// Five magnets, five keepers. Sending one off before every magnet is closed gets a warning, and one sent with its magnet does not.
+#[test] fn the_game_says_when_a_keeper_is_still_needed() {
+    let mut g = fresh(SHIP, 4);
+    let need = |g: &Game| (0..g.parts.len()).filter(|&i| g.parts[i].alive && g.last_keeper(i).is_some()).count();
+    assert_eq!((g.magnets().len(), need(&g)), (5, 5));
+    g.eye = v(0.0, 40.0, 0.0);
+    close_magnets(&mut g);
+    assert_eq!(need(&g), 0);
 }

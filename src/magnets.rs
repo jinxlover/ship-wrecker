@@ -19,6 +19,8 @@ const SLIDING: f32 = 1.6;
 const STRUCK: f32 = 3.5;
 /// Seconds before another shot heats the same magnet further.
 const SOAK: f32 = 1.2;
+/// How fast steel drifts off a magnet that has just been closed, in m/s. Slow enough to stay where it was let go.
+const LETGO: f32 = 0.18;
 
 /// A piece held on a magnet. `seat` marks a keeper across the poles.
 #[derive(Clone, Debug)]
@@ -59,7 +61,11 @@ pub fn landing(d: f32) -> f32 { let k = |d: f32| (1.0 - d / REACH).clamp(0.0, 1.
 impl Game {
     pub fn magnets(&self) -> Vec<usize> { (0..self.parts.len()).filter(|&i| self.parts[i].alive && self.parts[i].role == Role::Magnet).collect() }
     /// A keeper lies across the poles.
-    pub fn closed(&self, m: usize) -> bool { self.mag.holds.iter().any(|h| h.seat && h.magnet == m) }
+    pub fn closed(&self, m: usize) -> bool { self.mag.holds.iter().any(|h| h.seat && h.magnet == m) || self.shielded(m) }
+    /// Its keeper still hangs right over it.
+    pub fn hung(&self, m: usize) -> bool { let at = self.poles(m).0; self.joints.iter().any(|j| j.alive && [j.a, j.b].iter().any(|&i| self.parts[i].role == Role::Keeper && (self.ppos(i) - at).len() < 3.0)) }
+    /// Its own shield is still bolted across it.
+    pub fn shielded(&self, m: usize) -> bool { self.parts[m].label == "ENGINE" && self.joints.iter().any(|j| j.alive && (j.a == m && self.parts[j.b].role == Role::Shield || j.b == m && self.parts[j.a].role == Role::Shield)) }
     /// Open and still magnetic.
     pub fn pulls(&self, m: usize) -> bool { let p = &self.parts[m]; p.alive && p.role == Role::Magnet && p.content > 0.0 && !self.closed(m) }
     /// The middle of the poles, and the way they face.
@@ -148,7 +154,7 @@ impl Game {
         let set = self.cluster(i);
         if set.iter().any(|&k| self.parts[k].anchor || self.parts[k].role == Role::Magnet) { return None; }
         let shut = on.as_ref().map(|h| h.magnet);
-        let open: Vec<usize> = self.magnets().into_iter().filter(|&m| Some(m) != shut && self.pulls(m)).collect();
+        let open: Vec<usize> = self.magnets().into_iter().filter(|&m| Some(m) != shut && (self.pulls(m) || p.role == Role::Shield && self.shielded(m))).collect();
         let (mut mass, mut iron, mut c) = (0.0, 0.0, ZERO);
         for &k in &set { let q = &self.parts[k]; mass += q.mass; c += self.ppos(k) * q.mass; if steel(q) { iron += q.mass; } }
         if iron <= 0.0 || open.is_empty() { return None; }
@@ -163,7 +169,7 @@ impl Game {
         let near: Vec<(usize, V3, f32)> = (0..self.parts.len()).filter(|&k| self.parts[k].alive && !set.contains(&k)).map(|k| (k, self.ppos(k), self.parts[k].radius)).filter(|o| (o.1 - c).len() < o.2 + radius + REACH + 1.0).collect();
         let tow = self.tethers.iter().find_map(|t| match (t.a, t.b) { (End::Part(k, _), End::Bay(b)) if set.contains(&k) => Some(self.bays[b].pos), _ => None });
         let (mut off, mut vel, mut way) = (ZERO, ZERO, false);
-        if let Some(h) = &on { let (o, n) = self.poles(h.magnet); vel = (n + (c - o).norm() * 0.6).norm() * 0.35; } else if !self.bodies[body].fixed { vel = self.bodies[body].vel; }
+        if let Some(h) = &on { let (o, n) = self.poles(h.magnet); vel = (n + (c - o).norm() * 0.6).norm() * LETGO; } else if !self.bodies[body].fixed { vel = self.bodies[body].vel; }
         let mut last = ZERO;
         // small steps when it flies, longer ones while it drifts: up to half a minute ahead
         for n in 0..300 {
@@ -273,27 +279,32 @@ impl Game {
                     if k <= 0.0 { continue; }
                     let a = PULL * s * k * k * iron * weak;
                     let way = (o - at).norm();
-                    let f = way * (a * self.bodies[b].mass * DT);
+                    // on a magnet that is loose too, both feel the same pull
+                    let f = way * (a * if self.bodies[mb].fixed { self.bodies[b].mass } else { self.bodies[b].mass.min(self.bodies[mb].mass) } * DT);
                     let c = self.bodies[b].pos;
                     self.bodies[b].push(f * 0.75, c);
                     self.bodies[b].push(f * 0.25, at);
                     self.bodies[b].w *= 1.0 - 0.8 * k * DT;
                     self.mag.pull[b] = self.mag.pull[b].max(a);
-                    if !self.bodies[mb].fixed { let l = self.bodies[mb].mass * PULL * DT; self.bodies[mb].push(-f.limit(l), o); }
+                    if !self.bodies[mb].fixed { self.bodies[mb].push(-f, o); }
                 }
                 let k = 1.0 - (o - c).len() / REACH;
                 if soft > 0.0 && k > 0.0 { let g = 1.0 - 1.5 * s * k * k * soft * DT; self.bodies[b].vel *= g; self.bodies[b].w *= g; }
             }
             // an open magnet cut free goes to the nearest steel by itself, or to another magnet
             for &(m, o, s, _) in open.iter().filter(|x| x.3 == b) {
-                let mut near: Option<(f32, V3)> = self.near_steel(0, o).filter(|_| self.bodies[0].alive);
-                for x in open.iter().filter(|x| x.3 != b) { let d = (x.1 - o).len(); if near.is_none_or(|n| d < n.0) { near = Some((d, x.1)); } }
-                let Some((d, at)) = near else { continue };
+                let mut near: Option<(f32, V3, usize)> = self.near_steel(0, o).filter(|_| self.bodies[0].alive).map(|n| (n.0, n.1, 0));
+                for x in open.iter().filter(|x| x.3 != b) { let d = (x.1 - o).len(); if near.is_none_or(|n| d < n.0) { near = Some((d, x.1, x.3)); } }
+                let Some((d, at, to)) = near else { continue };
                 let k = 1.0 - d.max(0.0) / REACH;
                 if k <= 0.0 { continue; }
                 let share = (3.0 * self.parts[m].mass / self.bodies[b].mass).min(1.0);
-                let f = (at - o).norm() * (PULL * s * k * k * share * self.bodies[b].mass * DT);
+                let both = !self.bodies[to].fixed;
+                let m = if both { self.bodies[b].mass.min(self.bodies[to].mass) * 0.5 } else { self.bodies[b].mass };
+                let f = (at - o).norm() * (PULL * s * k * k * share * m * DT);
                 self.bodies[b].push(f, o);
+                // pull and be pulled: two loose magnets meet in the middle, they do not fly off together
+                if both { self.bodies[to].push(-f, at); }
                 self.bodies[b].w *= 1.0 - 0.8 * k * DT;
                 self.mag.pull[b] = self.mag.pull[b].max(PULL * k * k * share);
             }
@@ -326,7 +337,10 @@ impl Game {
                     if v >= SLAM { self.slam(m, i, v, at); }
                     // and there it stays, until something stronger pulls it off or a keeper goes on
                     let mb = self.parts[m].body;
-                    if !self.bodies[mb].fixed { let u = self.bodies[b].vel_at(at); (self.bodies[mb].vel, self.bodies[mb].w) = (u, ZERO); }
+                    if !self.bodies[mb].fixed {
+                        let u = if self.bodies[b].fixed { ZERO } else { self.shared(b, mb) };
+                        for x in [b, mb] { if !self.bodies[x].fixed { (self.bodies[x].vel, self.bodies[x].w) = (u, ZERO); } }
+                    }
                     continue;
                 }
                 if self.mag.numb.iter().any(|n| n.0 == b) { continue; }
@@ -343,7 +357,7 @@ impl Game {
             let (o, n) = self.poles(m);
             let out = (n + (self.bodies[b].pos - o).norm() * 0.6).norm();
             let mb = self.parts[m].body;
-            self.bodies[b].vel = self.bodies[mb].vel_at(o) + out * 0.35;
+            self.bodies[b].vel = self.bodies[mb].vel_at(o) + out * LETGO;
             self.bodies[b].w = self.rng.dir() * 0.05;
         }
         if !free.is_empty() { self.changed += 1; }
@@ -361,8 +375,12 @@ impl Game {
         }
         self.strike();
     }
+    /// The speed two bodies go on at once they stick.
+    fn shared(&self, a: usize, b: usize) -> V3 { let (a, b) = (&self.bodies[a], &self.bodies[b]); (a.vel * a.mass + b.vel * b.mass) * (1.0 / (a.mass + b.mass)) }
     /// Fix a body to a magnet where it is.
     fn catch(&mut self, b: usize, m: usize) {
+        let mb = self.parts[m].body;
+        if !self.bodies[mb].fixed { self.bodies[mb].vel = self.shared(b, mb); }
         let (p, q) = self.pose(m);
         let bd = &self.bodies[b];
         let (at, rot) = (q.inv(bd.pos - p), q.conj().mul(bd.rot).norm());
@@ -434,7 +452,14 @@ impl Game {
             }
         }
     }
-    pub fn magnet_name(&self, m: usize) -> &'static str { match self.parts[m].label { "PORT" => "port magnet", "STARBOARD" => "starboard magnet", "MIDDLE" => "middle magnet", "GUIDE 1" => "first guide magnet", "GUIDE 2" => "second guide magnet", "GUIDE 3" => "third guide magnet", _ => "hold magnet" } }
+    /// A keeper that some magnet still needs: there are no more left than magnets without one. Gives that magnet.
+    pub fn last_keeper(&self, i: usize) -> Option<usize> {
+        if self.parts[i].role != Role::Keeper || self.held(self.parts[i].body).is_some_and(|h| h.seat) { return None; }
+        let left = self.parts.iter().filter(|p| p.alive && p.role == Role::Keeper && !self.held(p.body).is_some_and(|h| h.seat)).count();
+        let need: Vec<usize> = self.magnets().into_iter().filter(|&m| self.parts[m].content > 0.0 && !self.mag.holds.iter().any(|h| h.seat && h.magnet == m)).collect();
+        if left <= need.len() { need.last().copied() } else { None }
+    }
+    pub fn magnet_name(&self, m: usize) -> &'static str { match self.parts[m].label { "PORT" => "port magnet", "STARBOARD" => "starboard magnet", "MIDDLE" => "middle magnet", "ENGINE" => "engine magnet", "GUIDE 1" => "first guide magnet", "GUIDE 2" => "second guide magnet", "GUIDE 3" => "third guide magnet", _ => "hold magnet" } }
     /// Drag a gripped piece sideways and it comes off. Straight off, it never will. True while the magnet still has it.
     pub(crate) fn magnet_drag(&mut self, b: usize, p: V3, want: V3) -> bool {
         let Some(h) = self.held(b).cloned() else { return false };

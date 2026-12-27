@@ -580,9 +580,11 @@ def mag_slam(r, v):
     n = N(2.6)
     y = metal_hit(r, 2, 2.2, 1500, .04, 1.9, 1.6, .2, 2.2)
     y = np.r_[y, np.zeros(max(0, n - len(y)))][:n]
-    crack = unit(crackle(n, r, 900, t=.0004) * decay(n, .05))
+    # the magnet is brittle: a hard bright snap on top of the blow, then chips let go for half a second
+    crack = unit(hp(crackle(n, r, 900, t=.0004), 1800) * decay(n, .16))
+    chips = unit(hp(crackle(n, r, 60, t=.0006), 2200) * env(n, (0, 0), (.06, 0), (.09, 1), (.35, .4), (.8, 0)))
     low = unit(resonate(pulse(n, .009, .003), [38, 61, 97], [1, .8, .4], [.4, .3, .2]))
-    return sat(unit(unit(y) + .5 * crack + 1.1 * low), 2)
+    return unit(sat(unit(unit(y) + 1.1 * low), 2) * .32 + 1.5 * crack + .8 * chips)
 def mag_grip(r, v):
     """Loose steel snaps on and shuffles flat."""
     n = N(1.1)
@@ -596,10 +598,15 @@ def mag_seat(r, v):
     fall = spectral(n, r, 100, [(k, 1 / k) for k in range(1, 9)], 10) * decay(n, .22)
     return sat(unit(unit(y) + .35 * unit(fall)), 1.6)
 def mag_slide(r, v):
-    """Steel dragged along a pole face, then the edge lets go."""
-    n = N(.9)
-    scrape = bp(noise(n, r), 500, 3800) * env(n, (0, 0), (.04, .7), (.4, 1), (.46, 0)) * (1 + .6 * np.sign(np.sin(2 * np.pi * np.cumsum(np.linspace(60, 130, n)) / SR)))
-    return sat(unit(unit(scrape) + .7 * clunk(r, n, .44, .3, .0009, 100, .25)), 1.5)
+    """Steel creeping along a pole face, held down hard."""
+    n = N(.42)
+    lo, a, b = r.uniform(320, 900), r.uniform(38, 75), r.uniform(80, 150)
+    return sat(unit(bp(noise(n, r), lo, lo * r.uniform(4, 7)) * env(n, (0, 0), (.06, .8), (r.uniform(.14, .22), 1), (.38, 0)) * (1 + .6 * np.sign(np.sin(2 * np.pi * np.cumsum(np.linspace(a, b, n)) / SR)))), 1.5)
+def mag_free(r, v):
+    """The edge lets go: one short scrape and a clunk, and the plate rings free."""
+    n = N(.8)
+    scrape = bp(noise(n, r), 600, 4200) * env(n, (0, 0), (.02, 1), (.1, .6), (.14, 0))
+    return sat(unit(.7 * unit(scrape) + clunk(r, n, .1, .3, .0009, 100, .25)), 1.5)
 def mag_tick(r, v):
     """Field meter in the suit: one dry click of a small relay."""
     n = N(.05)
@@ -616,4 +623,4 @@ for a in [(bump_soft, 4, -23, 'suit'), (bump_hard, 4, -18, 'suit'), (hurt, 4, -1
           (alarm_fire, 2, -20, 'alarm'), (alarm_ember, 2, -19, 'alarm'), (refill, 4, -25, 'suit'), (breath_in, 5, -28, 'breath'), (breath_out, 5, -29.5, 'breath'),
           (gasp_in, 5, -24, 'breath'), (gasp_out, 5, -25, 'breath'), (heart, 4, -25, 'breath'), (click, 4, -27, 'ui'), (hover, 4, -36, 'ui'), (ui_open, 3, -27, 'ui'),
           (ui_close, 3, -27, 'ui'), (deny, 4, -22, 'ui'), (buy, 3, -21, 'ui'), (pay, 4, -21, 'ui'), (order, 3, -19, 'ui'), (done, 3, -24, 'ui'),
-          (mag_slam, 3, -12, 'hazard'), (mag_grip, 4, -19, 'hazard'), (mag_seat, 3, -16, 'machine'), (mag_slide, 3, -20, 'tool'), (mag_tick, 4, -36, 'suit')]: _b(*a)
+          (mag_slam, 3, -12, 'hazard'), (mag_grip, 4, -19, 'hazard'), (mag_seat, 3, -16, 'machine'), (mag_slide, 5, -23, 'tool'), (mag_free, 3, -20, 'tool'), (mag_tick, 4, -46, 'suit')]: _b(*a)
