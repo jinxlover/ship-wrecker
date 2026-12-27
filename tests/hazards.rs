@@ -69,3 +69,11 @@ fn said(g: &Game, t: &str) -> bool { g.msgs.iter().any(|m| m.0.contains(t)) }
     // the one between the two hulls has to be led out by hand
     assert!(n >= 3 && first >= 2, "{first} of {n} charges got home alone");
 }
+/// The words come two seconds before a coil strikes, long enough to read them and back off.
+#[test] fn coils_give_two_seconds() {
+    let mut g = fresh(3, 0);
+    g.eye = v(0.0, 60.0, 0.0);
+    let (mut said, mut struck) = (0.0, 0.0);
+    for _ in 0..600 { g.step(); if said == 0.0 && g.charging() { said = g.time; } if g.arcing() { struck = g.time; break; } }
+    assert!(said > 0.0 && struck - said > 2.0, "said at {said}, struck at {struck}");
+}

@@ -465,8 +465,8 @@ impl Game {
 
     // ---- power ----
     pub fn arcing(&self) -> bool { self.time % 5.0 > 3.6 && self.parts.iter().enumerate().any(|(i, p)| p.alive && p.role == Role::Coil && self.powered(i)) }
-    /// About to arc: the coils hum up for a second first.
-    pub fn charging(&self) -> bool { let t = self.time % 5.0; t > 2.4 && t <= 3.6 && self.parts.iter().enumerate().any(|(i, p)| p.alive && p.role == Role::Coil && self.powered(i)) }
+    /// About to arc: words, a glow and a louder hum two seconds ahead, enough to read them and back off. The rising note runs for the last 1.2 s.
+    pub fn charging(&self) -> bool { let t = self.time % 5.0; t > 1.5 && t <= 3.6 && self.parts.iter().enumerate().any(|(i, p)| p.alive && p.role == Role::Coil && self.powered(i)) }
     fn electric(&mut self) {
         self.shocked = (self.shocked - DT).max(0.0);
         let t = self.time % 5.0;
