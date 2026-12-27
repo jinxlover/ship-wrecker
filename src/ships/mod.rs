@@ -115,7 +115,7 @@ pub const SHIPS: [ShipInfo; 7] = [
     ShipInfo { name: "Quiet Thunder", kind: "Storm surveyor", blurb: "Reads the storms on gas giants, so fuel skimmers know where to fly.", warn: "Open the breaker, then wait. The coils hold their charge after the power is off.", worth: 9800.0, tough: 2.9, par: PAR[3] },
     ShipInfo { name: "Winter Assembly", kind: "Ember liner", blurb: "Carried passengers between stars for forty years on a single ember.", warn: "Air, fuel and power, plus an ember. Shut the feed, cool it, release it, then move fast.", worth: 19000.0, tough: 3.8, par: PAR[4] },
     ShipInfo { name: "Patient Harrow", kind: "Lane sweeper", blurb: "Combs lost steel out of the shipping lanes, so nothing hits it at speed.", warn: "The magnets never switch off. Loose steel flies to them. Cover the poles with a keeper first.", worth: 26000.0, tough: 4.4, par: PAR[5] },
-    ShipInfo { name: "Slow Abacus", kind: "Container hauler", blurb: "Hangs freight boxes on magnets and hauls them to stations that have no crane.", warn: "The clamps shock until their breaker is open. The guide magnets on top never switch off: close them with a keeper.", worth: 27000.0, tough: 4.5, par: PAR[6] },
+    ShipInfo { name: "Slow Abacus", kind: "Container hauler", blurb: "Hangs freight boxes on magnets and hauls them to stations that have no crane.", warn: "Three breakers. The first is shut in behind the bow cover. The guide magnets never switch off: their keepers are under the keel.", worth: 27000.0, tough: 4.5, par: PAR[6] },
 ];
 
 /// A bonus job: deliver `need` parts called `part` to the right bay. An empty name means lose nothing.
@@ -129,8 +129,8 @@ pub const JOBS: [[Job; 3]; 7] = [
     [job("Deliver the lemon trees", "Lemon tree", 2, 350), job("Deliver the fuel tanks", "Fuel tank", 3, 500), job("Lose nothing, salvage 75%", "", 1, 550)],
     [job("Deliver the storm coils", "Storm coil", 6, 900), job("Deliver the storm glass", "Storm glass", 3, 500), job("Lose nothing, salvage 75%", "", 1, 900)],
     [job("Deliver the ember", "Ember", 1, 2000), job("Deliver the liner engines", "Liner engine", 4, 1200), job("Lose nothing, salvage 75%", "", 1, 1800)],
-    [job("Deliver the sweep magnets", "Sweep magnet", 3, 1800), job("Deliver the lost anchor", "Lost anchor", 1, 1000), job("Lose nothing, salvage 75%", "", 1, 2400)],
-    [job("Deliver the steel boxes", "Steel box", 5, 2000), job("Deliver the guide magnets", "Guide magnet", 3, 1800), job("Lose nothing, salvage 75%", "", 1, 2500)],
+    [job("Deliver the sweep magnets closed", "Sweep magnet", 3, 1800), job("Deliver the lost anchor", "Lost anchor", 1, 1000), job("Lose nothing, salvage 75%", "", 1, 2400)],
+    [job("Deliver the steel boxes", "Steel box", 5, 2000), job("Deliver the guide magnets closed", "Guide magnet", 3, 1800), job("Lose nothing, salvage 75%", "", 1, 2500)],
 ];
 
 pub struct Ship {

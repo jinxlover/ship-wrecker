@@ -18,6 +18,8 @@ pub struct Before { powered: bool, coil: f32, fuel: Vec<usize> }
 /// How fast air leaves through a hole of one square metre, in cubic metres a second.
 const FLOW: f32 = 57.0;
 const SEAM_HOLE: f32 = 0.05;
+/// Parts thick enough to stand behind when a clamp arcs.
+const SHIELDS: [&str; 4] = ["Steel box", "Cold box", "Top beam", "Lower beam"];
 /// Seconds for a full coil to drain once its supply is off.
 pub const DRAIN: f32 = 14.0;
 pub const KPA: f32 = 101.0;
@@ -319,26 +321,37 @@ impl Game {
     pub fn arcing(&self) -> bool { self.time % 5.0 > 3.6 && self.parts.iter().enumerate().any(|(i, p)| p.alive && p.role == Role::Coil && self.powered(i)) }
     /// About to arc: the coils hum up for a second first.
     pub fn charging(&self) -> bool { let t = self.time % 5.0; t > 2.4 && t <= 3.6 && self.parts.iter().enumerate().any(|(i, p)| p.alive && p.role == Role::Coil && self.powered(i)) }
+    /// How far the player is outside the arcs of a coil. A freight box or a thick beam in between takes the arc.
+    fn arc_gap(&self, i: usize) -> f32 {
+        let (e, d) = (self.eye, self.ppos(i) - self.eye);
+        let gap = d.len() - 3.0 - self.parts[i].radius * 0.6;
+        let shut = |k: usize| SHIELDS.contains(&self.parts[k].name);
+        if gap < 0.0 && self.parts.iter().any(|p| p.alive && SHIELDS.contains(&p.name)) && self.cast(e, d.norm(), d.len(), false).part.is_some_and(shut) { 1.0 } else { gap }
+    }
+    /// Is a live coil close enough to the player to be worth a warning?
+    pub fn arcs_near(&self) -> bool { (0..self.parts.len()).any(|i| self.parts[i].alive && self.parts[i].role == Role::Coil && self.powered(i) && self.arc_gap(i) < 5.0) }
     fn electric(&mut self) {
         self.shocked = (self.shocked - DT).max(0.0);
         let t = self.time % 5.0;
         let mut near = false;
-        let (was, mut now) = (self.parts.iter().map(|p| if p.alive && p.role == Role::Coil { p.content } else { 0.0 }).fold(0.0, f32::max), 0.0f32);
+        // coils on an open breaker, before and after this step; other circuits may still be live
+        let (mut was, mut now, mut live) = (0.0f32, 0.0f32, false);
         for i in 0..self.parts.len() {
             if self.parts[i].alive && self.parts[i].role == Role::Coil {
                 let on = self.powered(i);
                 let rate = DT / DRAIN * self.kit();
                 let p = &mut self.parts[i];
+                if !on { was = was.max(p.content); }
                 p.content = if on { 1.0 } else { (p.content - rate).max(0.0) };
-                now = now.max(p.content);
+                if on { live = true; } else { now = now.max(p.content); }
             }
             if !(self.parts[i].alive && self.parts[i].role == Role::Coil && self.powered(i)) { continue; }
             let p = self.ppos(i);
             if t > 2.4 && t < 2.4 + DT * 1.5 { self.emit("charge", p, 1.0); }
             if t > 3.6 && t < 3.6 + DT * 1.5 { self.emit("arc", p, 1.0); }
-            if t > 3.6 && (p - self.eye).len() < 3.0 + self.parts[i].radius * 0.6 { near = true; }
+            if t > 3.6 && self.arc_gap(i) < 0.0 { near = true; }
         }
-        if was > 0.0 && now <= 0.0 { self.say("Coils drained. Safe to cut.", 3); let p = self.eye; self.emit("done", p, 1.0); }
+        if was > 0.0 && now <= 0.0 { self.say(if live { "Coils on that breaker are drained. The others are still live." } else { "Coils drained. Safe to cut." }, 3); let p = self.eye; self.emit("done", p, 1.0); }
         self.arcs.retain(|a| self.parts[a.part].alive && self.live.get(a.part).copied().unwrap_or(false));
         for a in self.arcs.clone() {
             let p = self.world(a.part, a.at);

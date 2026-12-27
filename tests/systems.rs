@@ -226,9 +226,15 @@ fn latches(g: &Game) -> Vec<usize> { (0..g.joints.len()).filter(|&k| g.joints[k]
     assert_eq!(save_text(&g), "9999999,4,4,4,4,4,4,100,100,0,0,0");
     let e = "1,7,12000,1,3,7,0,2,5,900,0,1000,0,12,3";
     apply_ext(&mut g, e);
+    // three numbers for each ship after the fifth follow the old fifteen
     assert_eq!(save_ext(&g), format!("{e}{}", ",0,0,0".repeat(SHIPS.len() - 5)));
+    let e = format!("1,7,12000,1,3,7,0,2,5,900,0,1000,0,12,3{}", ",6,870,98".repeat(SHIPS.len() - 5));
+    apply_ext(&mut g, &e);
+    // the score of 870 opens what follows it
+    let e = save_ext(&g);
+    assert!(e.ends_with(",6,870,98") && (5..SHIPS.len()).all(|i| (g.save.ext.score[i], g.save.ext.orders[i], g.save.best[i]) == (870, 6, 98)));
     apply_ext(&mut g, "nonsense");
-    assert_eq!(save_ext(&g), format!("{e}{}", ",0,0,0".repeat(SHIPS.len() - 5)));
+    assert_eq!(save_ext(&g), e);
 }
 #[test] fn ships_unlock_upgrades_cost_and_failure_costs() {
     let mut g = Game::new();

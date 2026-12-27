@@ -78,7 +78,7 @@ fn portal(b: &mut Builder, name: &'static str, w: f32, z: f32, d: f32, t: f32, t
         prims.push(Prim::new(Form::Box, v(t, 2.0, d)).at(v(s * (w - t), 0.0, 0.0), QI));
         prims.push(Prim::new(Form::Box, v(w, 0.2, d)).at(v(0.0, s * 2.2, 0.0), QI));
         // cheeks that close the corner between the beams and the first boxes
-        if d > 0.3 { for y in [-1.1, 1.1] { prims.push(Prim::new(Form::Box, v(0.035, 0.9, 0.2)).at(v(s * 1.287, y, d + 0.2), QI)); } }
+        if d > 0.3 { for y in [-1.1, 1.1] { prims.push(Prim::new(Form::Box, v(0.035, 0.9, 0.217)).at(v(s * 1.287, y, d + 0.217), QI)); } }
     }
     b.part(name, Style::Beam, Bay::Press, Mat::Paint, tint, prims, v(0.0, 0.0, z), QI)
 }
@@ -112,6 +112,7 @@ fn station(b: &mut Builder, z: f32, top: usize, keel: usize, plate: &'static str
             arms[i][k] = a;
             let m = b.bx("Clamp magnet", Style::Clamp, Bay::Workshop, Mat::Copper, copper, v(s * 1.14, e * 1.08, z), v(0.16, 0.76, 1.2));
             b.role(m, Role::Coil);
+            b.label(m, plate);
             b.join(m, frame, v(s * 0.98, e * 1.1, z - 1.0));
             clamps[i][k] = m;
         }
@@ -183,7 +184,9 @@ pub fn build(mut b: Builder) -> Ship {
     let mut beams = [[0; 3]; 2];
     for (k, y) in [2.1f32, -2.1].into_iter().enumerate() {
         for (i, (z0, z1)) in [(-8.8f32, -3.01f32), (-2.99, 2.99), (3.01, 9.65)].into_iter().enumerate() {
-            beams[k][i] = b.bx(["Top beam", "Keel beam"][k], Style::Beam, Bay::Press, Mat::Steel, zinc, v(0.0, y, (z0 + z1) * 0.5), v(1.25, 0.2, (z1 - z0) * 0.5));
+            beams[k][i] = b.bx(["Top beam", "Lower beam"][k], Style::Beam, Bay::Press, Mat::Steel, zinc, v(0.0, y, (z0 + z1) * 0.5), v(1.25, 0.2, (z1 - z0) * 0.5));
+            // the engines pull on the first length, so it is doubled inside and does not split
+            if i == 0 { b.parts[beams[k][0]].prims.push(Prim::new(Form::Box, v(0.62, 0.05, 0.7)).at(v(0.0, -y.signum() * 0.24, -2.0), QI)); }
         }
         for i in 0..2 { for x in [-0.7, 0.7] { b.join(beams[k][i], beams[k][i + 1], v(x, y * 1.6, [-3.0, 3.0][i])); } }
     }
@@ -239,7 +242,7 @@ pub fn build(mut b: Builder) -> Ship {
             Prim::new(Form::Box, v(BOX.x, BOX.y, BOX.z - 0.07)).at(v(0.0, 0.0, -0.07), QI),
             Prim::new(Form::Box, v(BOX.x, BOX.y, 0.07)).at(v(0.0, 0.0, BOX.z - 0.07), QI),
         ], at, QI);
-        b.parts[k].mass = 1500.0;
+        b.parts[k].mass = 680.0;
         b.label(k, "CORROW");
         k
     };

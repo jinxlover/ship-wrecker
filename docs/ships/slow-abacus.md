@@ -2,7 +2,7 @@
 
 A container hauler, about Quiet Thunder's size. New hazard: strong magnets. Original hazard: power. Nothing else on board can hurt you: no air, fuel, loaded steel or ember.
 
-State: playable from start to finish. The scripted player delivers all of it on eight seeds out of eight.
+State: playable from start to finish. The scripted player delivers all of it on eight seeds out of eight at full tools. It is not a careful player: three of the eight shifts are clean, five have between one and seven mishaps. No person has played it yet.
 
 ## The job
 Boxes of freight go from a hub to stations that have no crane. A box is floated up to an empty place, a guide magnet pulls it into line, and a clamp magnet and two pins hold it. At the other end one place is let go and the rest stay. So every place has its own clamp.
@@ -72,7 +72,9 @@ A box slides out sideways between its arm heads. The Press is off the port side 
 |---|---|
 | Cut the latch of the live clamp and take the cold box away, then go in where it was | a mishap, and a shock to anyone within 7 m |
 | Take off the tanks and the saddle, then the bow plate | time, but nothing on the way is live |
-| Cut out the top beam over it | its guide magnet has to go first |
+| Take the inner wall out of the open box and work from inside it | clamps arcing on one side of you, until the breaker is open |
+
+The first length of each beam is doubled inside, for the pull of the engines, and does not split. So there is no way through the floor or the roof.
 
 ## The corporation: Corrow Unit Freight
 A freight giant. What a player sees of it:
@@ -85,7 +87,7 @@ A freight giant. What a player sees of it:
 ## Two hazards
 **Strong magnets.** The rule is the one of Patient Harrow (`src/magnets.rs`), used as it is: magnets that never switch off, reach 8 m, pull only bare steel, crack if heavy steel lands fast, and are closed by a keeper laid over the poles. See `docs/ships/patient-harrow.md` for its numbers.
 
-**Power.** Three batteries, three breakers, no main switch. A cable or clamp is live until its own breaker is open, then holds charge for 14 s. A live clamp arcs every 5 s.
+**Power.** Three batteries, three breakers, no main switch. A cable or clamp is live until its own breaker is open, then holds charge for 14 s. A live clamp arcs every 5 s. A freight box or a beam between you and the clamp takes the arc. Each station drains by itself, and the display speaks about the station you are aiming at.
 
 | Magnet | Behaviour in the game |
 |---|---|
@@ -97,7 +99,7 @@ Why the keepers are off: they go on for docking and come off to load. The ship w
 ### What each station asks
 | Station | Magnet | Power |
 |---|---|---|
-| 1, by the engines | Poles clear, one torn door on its side. The open box of steel plates below it comes apart sheet by sheet, and every sheet flies | The breaker is shut in. Three ways to it, listed above |
+| 1, by the engines | Poles clear, one torn door on its side. The open box of steel plates below it comes apart sheet by sheet. On a whole ship the beam and frame are in their way; once those are gone the sheets fly | The breaker is shut in. The ways to it are listed above |
 | 2, middle | The other torn door lies across the poles. Slide it off before a keeper will seat | Breaker in sight. Three rolls of 900 kg stand right beside the guide |
 | 3, by the crew | It holds a whole steel box that was never pinned. Tether the box first, then close the magnet and it leaves for the Press | Breaker in sight. The place to learn |
 
@@ -127,9 +129,9 @@ One box each, 2.7 x 2.7 x 4.4 inside. The middle of each is kept clear and the f
 
 ## Order of work
 1. Open the breakers of stations 3 and 2, from the gaps between the boxes.
-2. Fetch the keepers from under the keel. Close guide 3 with its box on a tether, then guide 1. Slide the door off guide 2 and close it.
+2. Fetch the keepers from under the keel. Slide the door off guide 2 and close it. Then close guide 3 with its box on a tether, then guide 1. The middle guide goes first because it reaches both others: with weak tools it catches the box that guide 3 lets go.
 3. Stations 3 and 2: latch, pins, boxes away to both sides.
-4. Bow: tanks, saddle, cover. Go in and open the breaker of station 1.
+4. Bow: tanks, saddle, cover. Or the inner wall of the open box. Go in and open the breaker of station 1.
 5. Station 1, then the crew boxes, engines and radiators.
 6. Arms, clamps, batteries, frames, top beam. Keel beam last.
 
@@ -154,12 +156,14 @@ Searched on 2026-12-27 with a web search engine, US results. "No match found" is
 | `src/sim.rs` | Save arrays sized by `SHIPS.len()`, one score at the end of `OPENS` |
 | `src/magnets.rs` (lead's file) | Three names in `magnet_name`. No rule changed |
 | `src/lib.rs` | `apply_ext` and `save_ext` work for any number of ships, in the order Patient Harrow chose |
+| `src/systems.rs` | Several breakers: each circuit's drain is told apart, boxes and beams shield arcs, `arcs_near` |
+| `web/src/ui.js` | Charge messages name the station; coil warnings only near a live coil; incoming steel comes first |
 | `web/src/models.js` | Import and five model names; the FE stamp also on this ship |
 | `web/src/parts.js`, `web/src/main.js` | Lines for the new parts, stencils, one menu colour |
 | `tools/shot.mjs`, `tests/`, `examples/` | Loops run over every ship |
 
 ## Lead commit used
-`db78800` on `claude/wonderful-tesla-4in1ux`, merged after Review 2.
+`759b1a8` on `claude/wonderful-tesla-4in1ux`, merged during Review 3. Before that `db78800`, merged after Review 2.
 
 ## Review log
 
@@ -195,3 +199,20 @@ Kept: rooms at vacuum. Air would be a third hazard, and this ship is allowed two
 | Tables disagreed; order of work unfinished | One table; a way out for every place |
 
 Rejected: "the crew boxes are the same boxes as the load". That is the point of the corporation. They now lie crosswise and stand higher than the load.
+
+### Review 3 of 7: first playable, clear, fair, no cheating, no dead ends
+| Fault | What changed |
+|---|---|
+| Two shots through a beam opened station 1's breaker | The first length of both beams is doubled and does not split. Test |
+| A slit beside the bow frame let the breaker be worked from open space | Cheeks widened. The test now tries every face of the breaker from all round the bow |
+| "Hard enough to crack it" was false for 41 of 42 pieces | The lead had fixed this rule: it now flies the piece against the real shapes. Merged, not rewritten |
+| With three breakers, "open the breaker" when it was already open, and "safe to cut" never came | Charge, wait and "drained" are now told per station. Test |
+| Coil warning on screen half the time, on top of the warning for incoming steel | Shown only near a live coil, and incoming steel comes first |
+| With weak tools guide 2 caught the box from guide 3 and nothing could move it | The box is 680 kg instead of 1500, so it can be dragged. V view says to close the middle guide first. Test with the first tools, both orders |
+| Nothing said that the first breaker is shut in | Ship card, latch message and the cover's line say where it is |
+| Clamps shocked through a solid box | Freight boxes and beams take the arc. Test |
+| Scripted claim overstated, one seed failed | Claim corrected above. All eight seeds pass now |
+| Keepers hard to find | The card and the guide's message say "under the keel" |
+
+Kept: cutting station 1's live latch from 7.9 m for one mishap and no shock. That is a fair price for a player who thinks of it.
+Not settled: pieces cut loose too early on a whole ship can lodge inside it. Every normal shift ended with nothing left over.

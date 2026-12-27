@@ -67,7 +67,7 @@ pub struct Input { pub f: bool, pub b: bool, pub l: bool, pub r: bool, pub up: b
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum Phase { Menu, Play, Done }
 
-pub struct Save { pub money: u32, pub up: [u8; 6], pub best: [u8; SHIPS.len()], pub ext: Ext }
+#[derive(Clone)] pub struct Save { pub money: u32, pub up: [u8; 6], pub best: [u8; SHIPS.len()], pub ext: Ext }
 /// Progress added since the first version. Kept under its own key, so an old save still loads and an old build still reads the rest.
 #[derive(Default, Clone, Copy, PartialEq, Debug)]
 pub struct Ext { pub shifts: u32, pub earned: u32, pub orders: [u8; SHIPS.len()], pub taught: u8, pub score: [u16; SHIPS.len()],
@@ -900,10 +900,14 @@ impl Game {
                         if tw.tries == 5 { stuck = true; }
                     }
                 }
+                // steel is led round open magnets, not past their poles
+                let iron = self.mag.pull.get(k).is_some_and(|&a| a > 0.0) && matches!(b, End::Bay(_));
+                let lead = if iron { let bd = &self.bodies[k]; self.skirt(bd.pos, n * s, bd.mass, 1.0) } else { n * s };
+                let bd = &mut self.bodies[k];
                 // steer out sideways drift so pieces fly straight to the bay
-                let side = bd.vel - n * bd.vel.dot(n);
+                let side = bd.vel.off(lead);
                 bd.vel -= side * (0.9 * DT);
-                if close < 8.0 { let f = tug.min(bd.mass * 12.0); bd.push(n * (s * f * DT), p); }
+                if close < 8.0 { let f = tug.min(bd.mass * 12.0); bd.push(lead * (f * DT), p); }
                 bd.w *= 1.0 - 0.9 * DT;
             }
         }
@@ -1017,10 +1021,11 @@ impl Game {
             let (mut good, mut bad, mut name, mut got) = (0.0, 0.0, "", vec![]);
             let riders = self.riders(b);
             for i in 0..self.parts.len() {
+                self.mag.bare = false;
                 if self.parts[i].body == b && self.parts[i].alive { self.sent_open(i); }
                 let p = &self.parts[i];
                 if !p.alive || p.body != b && !riders.contains(&p.body) { continue; }
-                if p.bay as usize == k { good += p.value; got.push(p.name); if name.is_empty() { name = p.name; } } else { bad += p.value; }
+                if p.bay as usize == k { good += p.value; if !self.mag.bare { got.push(p.name); } if name.is_empty() { name = p.name; } } else { bad += p.value; }
                 self.drop_part(i);
             }
             for n in got { self.credit(n); }

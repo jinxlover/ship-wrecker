@@ -140,7 +140,7 @@ impl Bot {
     fn look_at(&mut self, stay: V3, t: impl Fn(&Game) -> V3) { for _ in 0..80 { let p = t(&self.g); self.hold(stay); let on = self.turn(p); self.step(); if on || self.over() { break; } } }
     fn switch(&mut self, i: usize) -> bool {
         let t = self.g.world(i, self.g.parts[i].prims[0].pos);
-        let Some(e) = self.stand(t, |_, a| a.hit == Hit::Part(i), 1.2, 5.8) else { return false };
+        let Some(e) = self.stand(t, |_, a| a.hit == Hit::Part(i), 1.2, if self.g.which == 6 { 5.8 } else { 4.5 }) else { return false };
         if !self.go(e) { return false; }
         self.look_at(e, |g| g.world(i, g.parts[i].prims[0].pos));
         if self.g.usable().is_some_and(|u| u.0 == i) { self.tap(13); return true; }
@@ -245,8 +245,8 @@ impl Bot {
         let side = if c.x >= 0.0 { 1.0 } else { -1.0 };
         let x = at.x + n.x;
         let mut way = vec![v(side * 9.0, 4.0, c.z), v(side * 9.0, 7.0, -2.0), at + v((x - at.x) * 0.5, 6.0, 5.0)];
-        // poles that face up: down and out from under the ship, up its side, then over the top
-        if n.y > 0.5 { let z = c.z.max(at.z); way = vec![v(c.x + 2.5, c.y - 4.5, z), v(9.0, -6.0, z), v(9.0, 9.0, z), at + v(0.0, 8.0, 3.0)]; }
+        // Slow Abacus, whose poles face up: down and out from under the ship, up its side, then over the top
+        if self.g.which == 6 { let z = c.z.max(at.z); way = vec![v(c.x + 2.5, c.y - 4.5, z), v(9.0, -6.0, z), v(9.0, 9.0, z), at + v(0.0, 8.0, 3.0)]; }
         if !self.haul(i, &way, |e| e + v(0.0, -0.1, -1.0) * 5.0, 4.5) { self.g.key(8, false); return false; }
         let end = self.secs + 20.0;
         while !self.g.closed(m) && self.secs < end && !self.over() && self.g.grab.is_some() {
@@ -264,7 +264,7 @@ impl Bot {
     /// Tether what lies across the poles, then drag it sideways until the field lets go.
     fn unblock(&mut self, m: usize) {
         let (at, n) = self.g.poles(m);
-        let s = if n.y.abs() > 0.5 { Z } else { Y };
+        let s = if self.g.which == 6 { Z } else { Y };
         let list: Vec<usize> = self.g.mag.holds.iter().filter(|h| h.magnet == m && !h.seat).filter_map(|h| (0..self.g.parts.len()).find(|&i| self.g.parts[i].alive && self.g.parts[i].body == h.body)).collect();
         for i in list {
             if !self.g.blocked(m) { return; }
@@ -281,18 +281,18 @@ impl Bot {
     }
     /// What a magnet lets go of flies to the next open one, unless a tether has it first.
     fn tie_catch(&mut self, m: usize) {
-        if !self.g.magnets().iter().any(|&o| o != m && self.g.pulls(o) && (self.g.ppos(o) - self.g.ppos(m)).len() < 9.0) { return; }
+// the display says when closing this one throws something at another
         let list: Vec<usize> = self.g.mag.holds.iter().filter(|h| h.magnet == m && !h.seat).filter_map(|h| (0..self.g.parts.len()).find(|&i| self.g.parts[i].alive && self.g.parts[i].body == h.body)).collect();
         for i in list {
-            if self.g.tethers.len() >= self.g.tether_max() || self.g.tethers.iter().any(|t| matches!(t.a, End::Part(k, _) if self.g.parts[k].body == self.g.parts[i].body)) { continue; }
+            if self.g.threat(i).is_none() || self.g.tethers.len() >= self.g.tether_max() || self.g.tethers.iter().any(|t| matches!(t.a, End::Part(k, _) if self.g.parts[k].body == self.g.parts[i].body)) { continue; }
             let d = (self.g.ppos(i) - self.g.eye).len();
             self.tie(d, i);
         }
     }
     fn close_magnets(&mut self) {
         let mut order = self.g.magnets();
-        // the one with the clearest poles first, the blocked one last
-        order.sort_by_key(|&m| self.g.blocked(m));
+        // from one end to the other, so that no catch is let go between two open magnets
+        order.sort_by_key(|&m| ["HOLD", "PORT", "MIDDLE", "STARBOARD", "GUIDE 2", "GUIDE 3", "GUIDE 1"].iter().position(|l| *l == self.g.parts[m].label));
         for m in order {
             for _ in 0..4 {
                 if self.g.closed(m) || self.over() { break; }

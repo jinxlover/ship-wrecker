@@ -74,3 +74,68 @@ fn close(g: &mut Game, m: usize) -> bool {
     }
     assert!(bad.is_empty(), "stuck: {bad:#?}");
 }
+/// The two short cuts found in Review 3: through a split beam, and through a slit beside the bow frame.
+#[test] fn there_is_no_short_cut_to_the_first_breaker() {
+    let g = fresh(SHIP, 4);
+    for n in ["Top beam", "Lower beam"] { let p = g.parts.iter().filter(|p| p.name == n).min_by(|a, b| a.pos.z.total_cmp(&b.pos.z)).unwrap(); assert!(p.prims.len() > 1, "the first {n} can be split"); }
+    let i = roles(&g, Role::Breaker).into_iter().min_by(|&a, &b| g.ppos(a).z.total_cmp(&g.ppos(b).z)).unwrap();
+    let (c, mut r) = (g.ppos(i), Rng(31));
+    let (e, t) = (v(-1.90, -3.00, -9.28), v(-0.14, 0.19, -6.61));
+    assert!(g.cast(e, (t - e).norm(), 9.0, false).hit != Hit::Part(i), "the slit beside the bow frame is open");
+    // from a ring round the bow frame, at every face of the breaker
+    let mut seen = vec![];
+    for _ in 0..600_000 {
+        let t = c + v(r.r(-0.4, 0.4), r.r(-0.34, 0.34), r.r(-0.14, 0.14));
+        let a = r.r(0.0, 6.283);
+        let e = v(a.cos() * r.r(1.7, 5.0), a.sin() * r.r(2.4, 5.0), r.r(-11.0, -7.5));
+        if g.cast(e, (t - e).norm(), 9.0, false).hit == Hit::Part(i) && sdf(&g, e) > 0.42 { seen.push(e); }
+    }
+    assert!(seen.is_empty(), "{} ways in, such as {:?}", seen.len(), seen.first());
+}
+/// With the worst tools there is a way back from the wrong order: the box can be sent home, or dragged off the poles it lands on.
+#[test] fn the_unpinned_box_is_no_trap_with_the_first_tools() {
+    for middle_first in [true, false] {
+        let mut g = fresh(SHIP, 0);
+        away(&mut g);
+        no_power(&mut g);
+        let m = guide(&g, "GUIDE 3");
+        let b = g.mag.holds.iter().find(|h| h.magnet == m).unwrap().body;
+        let i = (0..g.parts.len()).find(|&i| g.parts[i].body == b).unwrap();
+        if middle_first { close_magnets(&mut g); } else { assert!(close(&mut g, m)); }
+        g.tethers.push(Tether::new(End::Part(i, ZERO), End::Bay(0)));
+        let home = run(&mut g, 60.0, |g| !g.bodies[b].alive);
+        assert!(home || g.bodies[b].mass * ship_wrecker::magnets::PULL * 0.35 <= g.grip(), "middle first: {middle_first}, stuck and too heavy to drag");
+        assert!(home || !middle_first, "the right order must work with one tether");
+    }
+}
+#[test] fn a_box_or_a_beam_takes_the_arc() {
+    for (e, hurts) in [(v(-4.8, 1.5, -0.0), true), (v(-4.8, -1.5, 0.0), false), (v(0.0, 0.9, 1.9), true)] {
+        let mut g = fresh(SHIP, 0);
+        for _ in 0..(5.0 / DT) as usize { (g.eye, g.vel) = (e, ZERO); g.step(); }
+        assert_eq!(count(&g, "Flew into an arc") > 0, hurts, "at {e:?}");
+    }
+}
+/// One station drains while the others are live, and the game says so.
+#[test] fn each_station_drains_by_itself() {
+    let mut g = fresh(SHIP, 0);
+    let i = roles(&g, Role::Breaker).into_iter().max_by(|&a, &b| g.ppos(a).z.total_cmp(&g.ppos(b).z)).unwrap();
+    use_part(&mut g, i);
+    away(&mut g);
+    g.msgs.clear();
+    assert!(run(&mut g, 16.0, |g| g.msgs.iter().any(|m| m.0.contains("The others are still live"))));
+    let near = |g: &Game, z: f32| roles(g, Role::Coil).into_iter().filter(|&c| (g.ppos(c).z - z).abs() < 1.0).map(|c| g.charge(c)).fold(0.0, f32::max);
+    assert!(near(&g, 6.0) == 0.0 && near(&g, 0.0) == 1.0);
+}
+/// The quick way in: take the inner wall out of the open box. The breaker can then be worked from inside it, with arcs on one side.
+#[test] fn the_open_box_is_a_way_to_the_first_breaker() {
+    let mut g = fresh(SHIP, 4);
+    let i = roles(&g, Role::Breaker).into_iter().min_by(|&a, &b| g.ppos(a).z.total_cmp(&g.ppos(b).z)).unwrap();
+    let k = (0..g.parts.len()).find(|&k| { let p = &g.parts[k]; p.name == "Steel plate" && (p.pos.x - 1.35).abs() < 0.1 && p.pos.z < -6.0 }).expect("no inner wall");
+    let mut r = Rng(8);
+    let c = g.ppos(i);
+    let mut ways = |g: &Game| (0..200_000).filter(|_| { let e = v(r.r(1.4, 5.5), r.r(-3.0, 0.0), r.r(-8.4, -5.0)); let t = c + v(r.r(-0.34, 0.34), r.r(-0.34, 0.34), 0.0); (t - e).len() < 6.0 && g.cast(e, (t - e).norm(), 6.0, false).hit == Hit::Part(i) && sdf(g, e) > 0.42 }).count();
+    assert_eq!(ways(&g), 0);
+    g.parts[k].alive = false;
+    let n = ways(&g);
+    assert!(n > 50, "{n} spots");
+}

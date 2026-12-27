@@ -6,7 +6,7 @@ Nobody has listened to any of it: everything below is a measurement, not a judge
 ## What exists
 - `tools/audio/dsp.py` synthesis kit: plate and shell modes, stick and slip, shaped noise, spectral tones, measuring.
 - `tools/audio/sfx.py` one-shots, `loops.py` loops, `music.py` score, `rooms.py` impulse responses, `build.py` renders and encodes.
-- `web/audio/` 335 Ogg Opus files (9.5 MB) and `manifest.json`: file, category, loop points, and the gain that brings each to its planned loudness.
+- `web/audio/` 353 Ogg Opus files (9.6 MB) and `manifest.json`: file, category, loop points, and the gain that brings each to its planned loudness.
 - `web/src/audio.js` the engine, class `Sound`. No dependencies.
 
 Struck metal is the bending modes of a real plate size and thickness, hit at a different point for each take; damping follows the material. Creaks and groans are stick-slip through those same modes. Loops and music are computed on a ring, so the end already leads into the start.
@@ -28,6 +28,7 @@ Breath and heartbeat are single takes that the engine places one after another, 
 `load(name)` gets a file name in `web/audio` (`manifest.json` first) and must return a fresh `ArrayBuffer` each time, because decoding empties it.
 `frame()` also takes an optional `engine` (0..1) for an engine room. Without it, pressurised rooms over 250 cubic metres get some engine rumble.
 `frame()` reads `reload` (0..1, 1 = ready) and `heat` (0..1) for the cutter.
+The sixth ship adds `mag_grip`, `mag_seat`, `mag_slam`, `mag_slide` and `mag_tick` (the field meter in the suit), and the loop `magnet`. `frame()` takes `field` (0..1) for the meter and `mags` for the open magnets.
 `event()` also knows `latch` and `coolant`, which the game does not send yet. A `vent` within 6 m of the ember plays as coolant, and `alarm` picks its voice from where it is and whether anything burns.
 
 ## Rebuild and check
