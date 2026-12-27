@@ -119,7 +119,7 @@ impl Bot {
                 stuck += 1; if stuck > 6 { return false; }
                 continue;
             } }
-            let top = if way.len() == 1 || sdf_fixed(&self.g, self.g.eye) < 1.0 { (d.len() * 9.0).sqrt().min(3.2) } else { (d.len() * 9.0).sqrt().min(6.0) };
+            let top = if way.len() == 1 || sdf_fixed(&self.g, self.g.eye) < 1.0 { (d.len() * 9.0).sqrt().min(if d.len() > 7.0 && sdf_fixed(&self.g, self.g.eye) > 1.0 { 6.0 } else { 3.2 }) } else { (d.len() * 9.0).sqrt().min(6.0) };
             let top = if self.slow { top.min(0.75) } else { top };
             self.drive(d.norm() * top);
             let p = self.g.eye + d;
