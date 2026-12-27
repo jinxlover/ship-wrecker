@@ -16,7 +16,12 @@ function socket(g, C, r, z, s) { g.set(M.DARK, C.dark, .6).with([0, 0, z], s > 0
 /** Tightening screw, seized solid. Two bars and the threads between them. */
 function screw(g, C, r, z) { for (const s of [1, -1]) g.set(M.PAINT, C.red, .8).with([s * r * 1.45, 0, z], null, () => g.box([r * .32, r * .75, .42], .012)); for (const e of [-1, 1]) { g.set(M.DARK, C.dark, .7).with([0, 0, z + e * .43], null, () => g.box([r * 1.85, r * .95, .07], .014)); g.detail(() => { g.set(M.RUST, C.steel, .9); for (let i = 0; i < 9; i++) g.with([0, 0, z + e * (.1 + i * .032)], null, () => g.cyl(r * (i % 2 ? .78 : .9), -.016, .016, 10, .004)) }) } }
 
-export const works = ({ each, long, ibeam, truss, boltRow, handle, C, shade }) => ({
+export const works = ({ each, long, ibeam, truss, boltRow, handle, C, shade, gauge }) => ({
+  // the board in the tail house: one dial for each stay, all fallen back to nothing
+  Gauge(g, p, ctx) { if (p.name !== 'Load board') return gauge(g, p, ctx); const h = p.half, z = h[2]; g.set(M.PAINT, C.dark, .6, F.RIVET).span([-h[0], -h[1], -z], [h[0], h[1], z - .03], .015); g.set(M.PAINT, [.62, .57, .44], .45).with([0, 0, z - .022], null, () => g.box([h[0] - .03, h[1] - .03, .008], .003));
+    const top = ctx.st.text('STAY LOAD, TONNES'); if (top) g.mark(top, [0, h[1] - .075, z - .012], X, Z, .055, INK);
+    for (let i = 0; i < 8; i++) { const x = (i % 4 - 1.5) * h[0] * .47, y = (i < 4 ? .2 : -.52) * h[1], r = h[0] * .19; g.with([x, y, z - .014], null, () => { g.set(M.DARK, C.dark, .6).lathe([[r, 0], [r * 1.14, 0], [r * 1.14, .026], [r, .03]], 22); g.set(M.PAINT, [.72, .69, .6], .2).lathe([[0, .004], [r, .004]], 22);
+      g.detail(() => { g.set(M.PAINT, INK, .1); for (let k = 0; k <= 6; k++) { const a = (-.75 + k * .25) * Math.PI; g.with([Math.sin(a) * r * .8, Math.cos(a) * r * .8, .006], qaxis(Z, -a), () => g.box([.0025, r * .12, .001], .0004, { flat: true })) } const a = -.75 * Math.PI; g.set(M.PAINT, C.red, .1).with([Math.sin(a) * r * .38, Math.cos(a) * r * .38, .012], qaxis(Z, -a), () => g.box([.004, r * .42, .0015], .0005, { flat: true })) }); const k = ctx.st.text('STAY ' + (i + 1)); if (k) g.mark(k, [0, -r * 1.5, .003], X, Z, .032, INK) }) } },
   Stone(g, p, ctx) { const r = rng(p.src * 17 + 3), t = p.tint; each(g, p, q => {
     g.shift = [r.r(0, 3), r.r(0, 3), r.r(0, 3)];
     if (q.form === 2) { const R = q.e[0], L = q.h[2]; g.set(M.STONE, t, .5).lathe([[0, -L], [R - .03, -L], [R, -L + .03], [R, L - .03], [R - .03, L], [0, L]], 34); g.detail(() => { g.set(M.HOLE, C.black, .5, 0, .3); for (const s of [1, -1]) { g.with([0, 0, s * (L + .001)], s > 0 ? null : qaxis(X, Math.PI), () => g.lathe([[0, 0], [.055, 0]], 12)) } });

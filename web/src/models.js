@@ -149,7 +149,7 @@ const make = {
   Pod(g, p) { generic(g, p) },
 };
 
-Object.assign(make, works({ each, long, ibeam, truss, boltRow, handle, C, shade }));
+Object.assign(make, works({ each, long, ibeam, truss, boltRow, handle, C, shade, gauge: make.Gauge }));
 /** Build one part into `g` (solid) and ctx.glass. */
 export function model(g, p, ctx) { const f = make[S[p.style]] || generic; try { f(g, p, ctx) } catch (e) { console.error('model', p.name, e); generic(g, p) } if (p.load) loaded(g, p) }
 /** Members built in under tension carry a hazard band, the yard's sign to stand to one side. */

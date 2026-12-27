@@ -337,7 +337,7 @@ pub fn build(mut b: Builder) -> Ship {
             _ => skin("Shoulder plate", chalk),
         }
     })[0].clone();
-    let win = b.bx("Load window", Style::Glass, Bay::Vault, Mat::Glass, c(0xbfd9e6), v(0.0, 0.35, 16.27), v(0.95, 0.7, 0.045));
+    let win = b.part("Load window", Style::Glass, Bay::Vault, Mat::Glass, c(0xbfd9e6), vec![Prim::new(Form::Plate([-0.95, 0.95, -0.95, 0.95]), v(0.95, 0.045, 0.7))], v(0.0, 0.35, 16.27), Q::axes(X, -Z, Y));
     b.parts[win].rooms = [house, NOROOM];
     for x in [-1.0f32, 1.0] { let k = b.join(win, hf, v(x * 0.9, 0.35, 15.8)); b.joints[k].seal = true; }
     b.door("House door", hb, dh, 1.0, 1.0, [house, NOROOM], amber);
