@@ -183,7 +183,7 @@ impl Bot {
     fn make_safe(&mut self) {
         self.pour();
         for (r, wait) in [(Role::FuelValve, 0.2), (Role::Purge, 4.0), (Role::Breaker, DRAIN + 1.0), (Role::Feed, 0.2), (Role::AirValve, 0.2), (Role::Coolant, 13.0)] {
-            for i in self.all(r) { let mut ok = false; for _ in 0..4 { if self.switch(i) { ok = true; break; } } if !ok { self.why.push(format!("could not reach {}", self.g.parts[i].name)); } self.rest(wait); if self.over() { return; } }
+            for i in self.all(r) { if r == Role::Breaker && !self.g.parts[i].on { continue; } let mut ok = false; for _ in 0..4 { if self.switch(i) { ok = true; break; } } if !ok { self.why.push(format!("could not reach {}", self.g.parts[i].name)); } self.rest(wait); if self.over() { return; } }
         }
         for _ in 0..40 { if self.g.rooms.iter().all(|r| r.p < 0.03) { break; } self.rest(0.5); }
     }
@@ -240,14 +240,14 @@ impl Bot {
             // cool it again right before letting it go
             if ember(&self.g, k) && self.g.soak < 15.0 { for i in self.all(Role::Coolant) { if self.switch(i) { self.rest(12.0); } } }
             let t = self.g.jpos(k);
-            let here = self.g.cast(e, (t - e).norm(), LASER_RANGE - 1.0, false).hit == Hit::Joint(k);
+            let here = self.g.cast(e, (t - e).norm(), LASER_RANGE - 1.0, false).hit == Hit::Joint(k) && (self.g.melts.is_empty() || !self.skip.contains_key(&k));
             let to = if here { Some(e) } else { self.stand(t, |_, a| a.hit == Hit::Joint(k), 1.2, 6.0) };
             let Some(to) = to else { *self.skip.entry(k).or_default() += 1; continue };
             if !here && !self.go(to) { *self.skip.entry(k).or_default() += 1; continue; }
             self.look_at(to, |g| g.jpos(k));
             // something still liquid on the blade's line: turn the blade, or come back later
             if !self.g.melts.is_empty() {
-                let wet = |g: &Game| g.marked.iter().any(|&m| g.joints[m].alive && (g.wet_seam(m) || !want(m)));
+                let wet = |g: &Game| g.marked.iter().any(|&m| g.joints[m].alive && (g.wet_seam(m) || g.powered(g.joints[m].a) && g.powered(g.joints[m].b) || !want(m) && [g.joints[m].a, g.joints[m].b].iter().any(|&i| g.parts[i].role == Role::Mould || g.parts[i].name == "Mould hanger") && g.melts.iter().any(|q| q.kind == Hold::Vessel && q.liquid() > 0.5)));
                 self.rest(0.1);
                 if wet(&self.g) { self.tap(14); self.rest(0.1); }
                 if wet(&self.g) { *self.skip.entry(k).or_default() += 1; continue; }

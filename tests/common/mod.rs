@@ -56,7 +56,7 @@ pub fn make_safe(g: &mut Game) {
     for i in roles(g, Role::FuelValve) { use_part(g, i); }
     for i in roles(g, Role::Purge) { use_part(g, i); assert!(wait(g, 5.0, |g| g.purge <= 0.0), "purge never ended"); }
     pour_all(g);
-    for i in roles(g, Role::Breaker) { use_part(g, i); }
+    for i in roles(g, Role::Breaker) { if g.parts[i].on { use_part(g, i); } }
     for i in roles(g, Role::AirValve) { use_part(g, i); }
     assert!(wait(g, 12.0, |g| g.rooms.iter().all(|r| r.p < 0.02)), "rooms still hold air: {:?}", g.rooms);
     for i in roles(g, Role::Feed) { use_part(g, i); }
