@@ -13,7 +13,7 @@ pub const COSTS: [[u32; 4]; 6] = [
     [180, 500, 1250, 2700], // suit
 ];
 /// The score that opens the next ship. Everything delivered with no speed or safety is 500, so later ships ask for clean, quick work.
-pub const OPENS: [u32; 4] = [500, 550, 600, 650];
+pub const OPENS: [u32; 5] = [500, 550, 600, 650, 700];
 /// What a perfect shift is worth: salvage, speed, safety.
 pub const POINTS: [f32; 3] = [500.0, 250.0, 250.0];
 pub const LASER_RANGE: f32 = 14.0;
@@ -66,10 +66,10 @@ pub struct Input { pub f: bool, pub b: bool, pub l: bool, pub r: bool, pub up: b
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum Phase { Menu, Play, Done }
 
-pub struct Save { pub money: u32, pub up: [u8; 6], pub best: [u8; 5], pub ext: Ext }
+pub struct Save { pub money: u32, pub up: [u8; 6], pub best: [u8; 6], pub ext: Ext }
 /// Progress added since the first version. Kept under its own key, so an old save still loads and an old build still reads the rest.
 #[derive(Default, Clone, Copy, PartialEq, Debug)]
-pub struct Ext { pub shifts: u32, pub earned: u32, pub orders: [u8; 5], pub taught: u8, pub score: [u16; 5],
+pub struct Ext { pub shifts: u32, pub earned: u32, pub orders: [u8; 6], pub taught: u8, pub score: [u16; 6],
     /// One bit for each ship that is open. Once open, a ship stays open.
     pub open: u8 }
 /// Something done unsafely: what it was, the safety it costs each time, and how often.
@@ -81,6 +81,7 @@ pub struct Game {
     pub rooms: Vec<Room>, pub lamps: Vec<Lamp>, pub leaks: Vec<Leak>, pub venting: Vec<bool>,
     pub fires: Vec<Fire>, pub live: Vec<bool>, pub fed: Vec<bool>, pub arcs: Vec<Arc>, pub shocked: f32, pub purge: f32,
     pub core: f32, pub core_loose: bool, pub quench: f32, pub coolant: f32, pub soak: f32,
+    pub rotors: Vec<crate::spin::Rotor>,
     pub eye: V3, pub vel: V3, pub view: Q, pub roll: f32, pub thrust: f32, pub pushing: V3, pub input: Input,
     pub suit: f32, pub hurt: f32, pub shake: f32, pub why: &'static str,
     pub aim: Aim, pub cuts: Vec<Slice>, pub shot: Shot, pub reload: f32, pub turned: bool, pub marked: Vec<usize>, pub scan: bool, pub tool: f32,
@@ -94,10 +95,11 @@ impl Game {
     pub fn new() -> Game {
         let bay = || BayBox { pos: ZERO, dir: ZERO };
         let mut g = Game {
-            save: Save { money: 0, up: [0; 6], best: [0; 5], ext: Ext::default() }, phase: Phase::Menu, which: 0, time: 0.0, acc: 0.0,
+            save: Save { money: 0, up: [0; 6], best: [0; 6], ext: Ext::default() }, phase: Phase::Menu, which: 0, time: 0.0, acc: 0.0,
             parts: vec![], joints: vec![], bodies: vec![], bays: [bay(), bay(), bay()], yard: vec![],
             rooms: vec![], lamps: vec![], leaks: vec![], venting: vec![], fires: vec![], live: vec![], fed: vec![], arcs: vec![], shocked: 0.0, purge: 0.0,
             core: 0.0, core_loose: false, quench: 0.0, coolant: 0.0, soak: 0.0,
+            rotors: vec![],
             eye: ZERO, vel: ZERO, view: QI, roll: 0.0, thrust: 0.0, pushing: ZERO, input: Input::default(), suit: 100.0, hurt: 0.0, shake: 0.0, why: "",
             aim: NOAIM, cuts: vec![], shot: Shot::default(), reload: 0.0, turned: false, marked: vec![], scan: false, tool: 0.0,
             grab: None, tethers: vec![], pending: None, intake: vec![],
@@ -167,6 +169,7 @@ impl Game {
         self.joints = s.joints;
         self.rooms = s.rooms;
         self.lamps = s.lamps;
+        self.rotors = s.rotors;
         self.venting = vec![false; self.rooms.len()];
         self.leaks.clear(); self.fires.clear(); self.arcs.clear(); self.shocked = 0.0; self.purge = 0.0;
         self.vel = ZERO; self.view = QI; self.roll = 0.0; self.thrust = 0.0; self.pushing = ZERO;
@@ -212,7 +215,7 @@ impl Game {
         }
     }
     pub fn start(&mut self, i: usize) {
-        if i > 4 || !self.unlocked(i) { return; }
+        if i > 5 || !self.unlocked(i) { return; }
         self.load_ship(i);
         self.phase = Phase::Play;
         self.tut = if i == 0 { 1 } else { 0 };
@@ -220,7 +223,7 @@ impl Game {
         self.old_score = self.save.ext.score[i];
         if i > 0 { self.say(SHIPS[i].warn, 1); }
     }
-    pub fn menu(&mut self, i: usize) { self.phase = Phase::Menu; self.load_ship(i.min(4)); }
+    pub fn menu(&mut self, i: usize) { self.phase = Phase::Menu; self.load_ship(i.min(5)); }
     pub fn buy(&mut self, i: usize) -> bool {
         if i > 5 { return false; }
         let l = self.save.up[i] as usize;
@@ -241,7 +244,7 @@ impl Game {
         if pc > self.save.best[self.which] { self.save.best[self.which] = pc; }
         let sc = self.score().iter().sum::<u32>() as u16;
         if sc > self.save.ext.score[self.which] { self.save.ext.score[self.which] = sc; }
-        if self.which < 4 && sc as u32 >= OPENS[self.which] { self.save.ext.open |= 2 << self.which; }
+        if self.which < 5 && sc as u32 >= OPENS[self.which] { self.save.ext.open |= 2 << self.which; }
         self.save.ext.shifts += 1;
         self.save.ext.earned = self.save.ext.earned.saturating_add(self.paid.round() as u32);
         self.input = Input::default();
@@ -424,12 +427,12 @@ impl Game {
                 radius = radius.max(d.len() + p.radius);
             }
             let pos = old.at(com);
-            let (vel, w) = if old.fixed { ((pos - from).norm() * 0.14, self.rng.dir() * 0.015) } else { (old.vel_at(pos), old.w) };
+            let (vel, w) = if old.fixed { let (u, t) = self.flung(&set, com); ((pos - from).norm() * 0.14 + u, self.rng.dir() * 0.015 + t) } else { (old.vel_at(pos), old.w) };
             let n = self.bodies.len();
             self.bodies.push(Body { pos, rot: old.rot, vel, w, mass, inertia: inertia.max(1.0), radius, fixed: false, alive: true });
             for j in &mut self.joints { if j.alive && set.contains(&j.a) { j.pos -= com; } }
             for &i in &set { self.parts[i].pos -= com; self.parts[i].body = n; }
-            if old.fixed { self.detached(&set, n); }
+            if old.fixed { self.detached(&set, n); self.flew(&set, n); }
         }
         if !kept { self.bodies[b].alive = false; }
     }
@@ -446,6 +449,7 @@ impl Game {
     pub fn cut_joint(&mut self, k: usize) {
         let (a, b, at) = (self.joints[k].a, self.joints[k].b, self.jpos(k));
         let before = self.cut_state(k);
+        self.nick(&[a, b]);
         self.joints[k].alive = false;
         self.joints[k].hot = 1.0;
         self.emit_k("cut", at, 1.0, self.joints[k].kind as u8);
@@ -458,6 +462,7 @@ impl Game {
     pub fn cut_part(&mut self, i: usize, cut: Split) {
         let (axis, at) = (cut.axis, if cut.axis == 0 { (cut.at + cut.end) * 0.5 } else { cut.at });
         const KERF: f32 = 0.02;
+        self.nick(&[i]);
         let mut q = self.parts[i].clone();
         let g = self.parts[i].prims[0];
         let h = g.half;
@@ -722,7 +727,7 @@ impl Game {
                 let bi = self.parts[i].body;
                 self.eye += n * (rad - d).min(0.2);
                 let at = self.eye - n * rad;
-                let rel = self.vel - self.bodies[bi].vel_at(at);
+                let rel = self.vel - self.surface(i, at);
                 let vn = rel.dot(n);
                 if vn < 0.0 {
                     let heavy = if self.bodies[bi].fixed { 1.0 } else { let m = self.bodies[bi].mass; m / (m + 110.0) };
@@ -730,7 +735,8 @@ impl Game {
                     self.vel -= n * (vn * 1.12 * heavy) + rel.off(n) * (0.04 * heavy);
                     self.bodies[bi].push(n * (vn * 110.0 * heavy), at);
                     if vn < -1.2 { let m = self.parts[i].mat as u8; self.emit_k("bump", at, -vn, m); }
-                    if vn < -8.5 && heavy > 0.5 { self.slip("Hit something at speed", 5); self.hit((-vn - 7.0) * 5.0, "You hit the hull too fast and the suit failed."); }
+                    if self.rotor_of(i).is_some() && self.surface(i, at).dot(n) > crate::spin::STRIKE { if self.hurt < 0.6 { self.slip("Hit by a turning cage", 5); self.hit((-vn - 1.0) * 4.0, "A turning cage struck you and the suit failed. Stay clear until it is pinned."); } }
+                    else if vn < -8.5 && heavy > 0.5 { self.slip("Hit something at speed", 5); self.hit((-vn - 7.0) * 5.0, "You hit the hull too fast and the suit failed."); }
                 }
                 break;
             }
@@ -953,7 +959,7 @@ impl Game {
                     let (ba, bb) = (&self.bodies[a], &self.bodies[b]);
                     let inv = |b: &Body| if b.fixed { 0.0 } else { let r = (w - b.pos).cross(n); 1.0 / b.mass + r.dot(r) / b.inertia };
                     let sum = inv(ba) + inv(bb);
-                    let rel = ba.vel_at(w) - bb.vel_at(w);
+                    let rel = self.surface(i, w) - self.surface(k, w);
                     let vn = rel.dot(n);
                     if vn < 0.0 {
                         let j = n * (-vn * 1.15 / sum);

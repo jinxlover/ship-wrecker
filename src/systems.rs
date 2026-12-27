@@ -399,6 +399,7 @@ impl Game {
             Role::Feed => if p.on { "Shut the ember feed".into() } else { "Open the ember feed".into() },
             Role::Coolant if self.coolant <= 0.0 && !self.core_loose => "Run the coolant pump".into(),
             Role::Ember if self.core_loose && self.quench <= 0.0 => "Cool the ember".into(),
+            Role::Brake | Role::Pin => return self.spin_use(i).map(|t| (i, t)),
             _ => return None,
         };
         Some((i, t))
@@ -432,7 +433,7 @@ impl Game {
                 self.parts[i].on = !on;
                 self.nets();
                 self.emit("breaker", at, 1.0);
-                self.say(if on { if self.parts.iter().any(|p| p.alive && p.role == Role::Coil && p.content > 0.0) { "Supply off. The coils still hold charge. Wait for them to drain." } else { "Breaker open. That circuit is dead." } } else { "Breaker closed. That circuit is live." }, if on { 3 } else { 1 });
+                self.say(if on { if (0..self.rotors.len()).any(|r| self.caged(r) && !self.held(r)) { "Breaker open, but the cages are not pinned and the brakes need power. Close it again." } else if self.parts.iter().any(|p| p.alive && p.role == Role::Coil && p.content > 0.0) { "Supply off. The coils still hold charge. Wait for them to drain." } else { "Breaker open. That circuit is dead." } } else { "Breaker closed. That circuit is live." }, if on { 3 } else { 1 });
             }
             Role::Feed => {
                 self.parts[i].on = !on;
@@ -445,6 +446,7 @@ impl Game {
                 self.say(if self.feed_open() { "Coolant is running, but the feed keeps heating the ember. Shut the feed." } else { "Coolant is running. Wait for the ember to go dark, then cut its latches." }, if self.feed_open() { 1 } else { 0 });
             }
             Role::Ember => { self.core = (self.core - 0.45).max(0.0); self.quench = 14.0; self.emit("vent", at, 0.7); }
+            Role::Brake | Role::Pin => self.spin_press(i),
             _ => {}
         }
     }
@@ -466,6 +468,7 @@ impl Game {
         self.fuel();
         self.electric();
         self.ember();
+        self.spin();
     }
     /// The ember procedure, for the display: feed shut, cooled, latches left, out.
     pub fn procedure(&self) -> Option<[u32; 4]> {

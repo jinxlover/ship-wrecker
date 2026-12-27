@@ -2,7 +2,7 @@
 //! Helpers shared by the native tests.
 use ship_wrecker::{math::*, ships::*, sim::*};
 
-pub fn fresh(s: usize, lv: u8) -> Game { let mut g = Game::new(); g.save.ext.open = 30; g.save.up = [lv; 6]; g.start(s); g }
+pub fn fresh(s: usize, lv: u8) -> Game { let mut g = Game::new(); g.save.ext.open = 62; g.save.up = [lv; 6]; g.start(s); g }
 pub fn aim_at(g: &mut Game, p: V3) {
     // turn the shortest way from where the player is already facing
     let d = (p - g.eye).norm();
@@ -55,6 +55,7 @@ pub fn wait(g: &mut Game, secs: f32, done: impl Fn(&Game) -> bool) -> bool {
 pub fn make_safe(g: &mut Game) {
     for i in roles(g, Role::FuelValve) { use_part(g, i); }
     for i in roles(g, Role::Purge) { use_part(g, i); assert!(wait(g, 5.0, |g| g.purge <= 0.0), "purge never ended"); }
+    stop_cages(g);
     for i in roles(g, Role::Breaker) { use_part(g, i); }
     for i in roles(g, Role::AirValve) { use_part(g, i); }
     assert!(wait(g, 12.0, |g| g.rooms.iter().all(|r| r.p < 0.02)), "rooms still hold air: {:?}", g.rooms);
@@ -62,4 +63,21 @@ pub fn make_safe(g: &mut Game) {
     for i in roles(g, Role::Coolant) { use_part(g, i); assert!(wait(g, 14.0, |g| g.coolant <= 0.0)); }
     assert!(!g.parts.iter().any(|p| p.role == Role::FuelLine && p.content > 0.05), "fuel left in a line");
     assert!(!roles(g, Role::Coil).iter().any(|&i| g.powered(i)), "a coil still has power");
+}
+
+/// Brake every cage to `park`, let the discs cool, take each through its band in one pull and pin it.
+pub fn stop_cages(g: &mut Game) {
+    let fit = |g: &Game, r: Role, k: usize| roles(g, r).into_iter().find(|&i| g.parts[i].param[3] as usize == k).unwrap();
+    for k in 0..g.rotors.len() {
+        let (b, p) = (fit(g, Role::Brake, k), fit(g, Role::Pin, k));
+        use_part(g, b);
+        assert!(wait(g, 10.0, |g| g.rotors[k].w < 0.66), "the brake never bit");
+        g.key(13, true);
+        assert!(!g.rotors[k].on);
+        assert!(wait(g, 40.0, |g| g.rotors[k].reach() < g.rotors[k].lo - 0.02), "the disc never cooled");
+        g.key(13, true);
+        assert!(wait(g, 20.0, |g| !g.rotors[k].on), "the cage never slowed");
+        use_part(g, p);
+        assert!(wait(g, 5.0, |g| g.held(k)), "the pin never went in");
+    }
 }

@@ -62,6 +62,9 @@ impl Frame {
                 Role::Ember => 0.25 + g.core * 1.6,
                 Role::Coolant => (g.coolant > 0.0) as i32 as f32,
                 Role::Purge => (g.purge > 0.0) as i32 as f32,
+                // disc heat, with 2 added while the magnets are on
+                Role::Brake => g.rotors.get(p.param[3] as usize).map_or(0.0, |r| r.heat.min(1.0) + if r.on { 2.0 } else { 0.0 }),
+                Role::Pin => p.on as i32 as f32,
                 _ => 0.0,
             };
             let e = match p.prims[0].form { Form::Plate(e) if p.prims.len() == 1 => e, _ => [-p.half.x, p.half.x, -p.half.x, p.half.x] };
