@@ -160,7 +160,9 @@ fn state(g: &mut Game, s: &mut String) {
     list(s, "fires", g.fires.iter().map(|f| g.fire_pos(f)));
     list(s, "sparks", g.arcs.iter().map(|a| g.world(a.part, a.at)));
     if play {
-        list(s, "coils", g.parts.iter().enumerate().filter(|(i, p)| p.alive && p.role == ships::Role::Coil && (p.content > 0.0 || g.powered(*i))).map(|(i, _)| g.ppos(i)));
+        list(s, "coils", g.parts.iter().enumerate().filter(|(i, p)| p.alive && p.role == ships::Role::Coil && g.powered(*i)).map(|(i, _)| g.ppos(i)));
+        // no power, but still holding charge: these hum and glow, and never arc
+        list(s, "held", g.parts.iter().enumerate().filter(|(i, p)| p.alive && p.role == ships::Role::Coil && p.content > 0.0 && !g.powered(*i)).map(|(i, _)| g.ppos(i)));
         if let Some(i) = (0..g.parts.len()).find(|&i| g.parts[i].alive && g.parts[i].role == ships::Role::Ember) { vec3(s, "ember", g.ppos(i)); }
         s.push_str(",\"leaks\":[");
         let mut n = 0;

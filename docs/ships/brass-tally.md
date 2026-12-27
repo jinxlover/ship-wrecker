@@ -52,7 +52,7 @@ Side view, bow to the left. z in metres.
 | Duty cabin | 101 kPa, about 64 m3 | Helm, seat, fee desk, safe, bunk, batteries, **breaker**, blue **cabin valve** | Patched grey cloth and bare foil |
 
 ## The two hazards work on each other
-Numbers are from `src/systems.rs`. A coil reaches 3.0 m plus 0.6 of its bounding radius from its centre. These are 1.6 m long and 0.56 m thick, so 3.5 m. Their centres are at x 2.45 either side and z -3.5. The reach runs from z -6.5 to -0.5 in the middle lanes and from -6.9 to -0.2 beside the walls. So the wait plate (z -0.4 to 1.1) is clear, and so is anywhere ahead of the fenders (z -7.1).
+Numbers are from `src/systems.rs`. A coil reaches 3.0 m plus 0.6 of its bounding radius from its centre. These are 1.6 m long and 0.56 m thick, so 3.5 m. Their centres are at x 2.45 either side and z -3.5. The reach runs from z -6.5 to -0.5 in the middle lanes and from -6.9 to -0.2 beside the walls. So the wait plate (z -0.1 to 1.1) is clear, and so is anywhere ahead of the fenders (z -7.1).
 
 1. The coils run a 5 second cycle: 2.4 quiet, 1.2 hum, 1.4 arc. An arc costs 20 suit a second and 10 safety.
 2. The front door, the bay valve and most of the bay are **inside** the reach. The breaker is in the cabin, **outside** it, behind the air.
@@ -107,7 +107,7 @@ Hull half widths and heights at each frame. The section is the same shape everyw
 - **Floors** at y -0.70: dock, bay, wait plate, cabin. Each is bolted to the frames at its ends. Headroom 2.0 m in the bay, up to 3.1 m in the cabin.
 - **Coil racks:** a post at each end of the coils, with an arm up to the shoulder plate and an arm down to the bilge plate, both steel. The scan panel between carries nothing. Coils are clamped to both posts.
 - **Power:** two battery boxes and the breaker on the cabin floor. A run goes out through the right side of the cabin by a gland and forward along the outside to the right rack, then across the roof to the left one. Each coil plugs into its feeder.
-- **Air:** bay valve on the dock face of S1. Cabin valve on the cabin wall beside the breaker, venting through the wall skin.
+- **Air:** bay valve on the dock face of S1. Cabin valve on the cabin wall left of the door, across the cabin from the breaker, venting through the wall skin.
 - **Engines:** each on its own bracket bolted to the transom. Bells clamp to the engines.
 - **Bow gear:** arms pinned to the top of the collar, with padded jaws. Ramp hinged to its lower edge. Winch on the dock floor. Side thrusters to hold station against a customer.
 - **Roof:** a board on two posts over the bay with the owner's name on both sides. Stop lamps, hailer and mast on the arch. Radiators on the cabin shoulders. Two sealed, empty propellant bottles in the hollow under the cabin.
@@ -131,7 +131,7 @@ Searched on 27 December 2026. A search that finds nothing is not proof that nobo
 | Also looked at and left: Sworn Measure, Harbour Tally, Corrand | Web | Not used here |
 
 ## Shared lines touched
-All small, all for a sixth ship. Nothing changes what the first five ships do.
+All small, all for a sixth ship. The rules, parts, values and pars of the first five ships are byte for byte the same. Two small things show on ships with coils (Quiet Thunder and Winter Assembly): an arc hit prints a message, and a draining coil hums and glows.
 
 | File | What |
 |---|---|
@@ -139,7 +139,8 @@ All small, all for a sixth ship. Nothing changes what the first five ships do.
 | `src/sim.rs` | Fifth value in `OPENS` (700 on Winter Assembly), save arrays from five to six, limits taken from the ship list |
 | `src/lib.rs` | Three numbers added at the end of `lw-ext`: work orders, best score and best salvage of ship six. The 12 numbers of `lw-save` are untouched. A save from before with 700 or more on Winter Assembly opens ship six |
 | `src/systems.rs` | One message the first time an arc hits |
-| `src/lib.rs` (page data) | A draining coil is still listed, so it hums and glows |
+| `src/lib.rs` (page data), `web/src/fx.js`, `web/src/main.js` | A list of coils that still hold charge without power, so they hum and glow |
+| `web/style.css` | Menu title, list and name band moved to fit six rows |
 | `web/src/main.js` | Accent colour, menu start index from the list |
 | `web/src/models.js` | Lining, light wear outside, brass doors, desk, scale dial and label size for ship six, a painted label on deck plates that have one (only the wait plate does) |
 | `web/src/parts.js` | One line for each new part name, stencils |
@@ -228,12 +229,27 @@ Compared with all five ships. No flicker in six pairs of pictures a centimetre a
 | Docking arms run through the collar | They start on top of it |
 | Bay and cabin valves cut into the doors | Moved 6 cm clear |
 | `MIND THE SILL` is covered by a clamp | Left off this ship |
-| Draining coils are silent | They hum and glow until they are empty. Quiet Thunder does the same now |
+| Draining coils are silent | They hum and glow until they are empty. So do the coils on Quiet Thunder and Winter Assembly |
 | `DUES 6` covered by a thruster | Thruster moved to the bilge |
 
 **Rejected:** hiding the inner halves of clamps that hold outside parts. Every ship shows them, and they mark where a part lets go. A different menu angle: that view is shared.
 
 **Par after this review:** eight seeds took 371, 329, 265, 284, 317, 403, 363, 295 s, all 100% with nothing lost. Par 530.
 
+### Review 6, damage elsewhere
+Old and new builds compared. The parts, joints, values, texts, scores, models and scripted shifts of the first five ships are identical. 130 old, broken and extreme saves load the same.
+
+| Fault found | What was done |
+|---|---|
+| At UI size Big the name band covers the sixth row of the menu | Band a little slimmer, list a little higher. The browser test now checks it at all four sizes |
+| Nothing tested the step that opens ship six for a returning player, and the old 15 number save was no longer tested | Both tested: 699 stays shut, 700 opens, the rest is kept |
+| A coil cut off from power could show false lightning while other coils arc | The page gets charged, unpowered coils as a separate list. They glow and hum, and never arc |
+| `examples/bench.rs` timed Mudlark for every ship (an old bug) | It opens the ships first |
+| Going back to a five ship build drops ship six's record | True, and now stated in `docs/DESIGN.md` |
+| Statements that were wrong here, in DESIGN and in PROGRESS | Corrected |
+| No test for the arc message, the loaded arms and racks, or the painted words | Tested |
+
+**Rejected:** a test that pins the par to a number. It would only repeat the constant, and the owner means to change it. `dist/` still holds five ships on purpose: it is not committed from this branch and must be rebuilt after a merge.
+
 ## Status
-Reviews 1 to 5 done.
+Reviews 1 to 6 done.

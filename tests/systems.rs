@@ -63,6 +63,19 @@ fn run(g: &mut Game, secs: f32) { for _ in 0..(secs * 60.0) as usize { g.eye = v
     for _ in 0..12 { g.step(); }
     assert!(g.vel.y > 0.3, "{:?}", g.vel);
 }
+/// An arc says what happened, and a coil without power never strikes, however full it is.
+#[test] fn an_arc_says_so_and_a_coil_without_power_never_strikes() {
+    for live in [true, false] {
+        let mut g = fresh(3, 0);
+        for r in &mut g.rooms { r.p = 0.0; }
+        if !live { for i in roles(&g, Role::Breaker) { g.parts[i].on = false; } g.nets(); }
+        let c = g.ppos(roles(&g, Role::Coil)[0]);
+        g.time = 3.7; g.msgs.clear();
+        for _ in 0..20 { g.eye = c + v(0.0, 0.0, 2.0); g.vel = ZERO; g.step(); }
+        assert_eq!(g.msgs.iter().filter(|m| m.0.contains("An arc hit you")).count(), live as usize);
+        assert_eq!(g.suit < 99.9, live);
+    }
+}
 // ---- fuel ----
 #[test] fn a_live_line_burns_to_the_tank_but_leaves_time_to_shut_a_valve() {
     for shut in [false, true] {
@@ -227,6 +240,16 @@ fn latches(g: &Game) -> Vec<usize> { (0..g.joints.len()).filter(|&k| g.joints[k]
     let e = "1,7,12000,1,3,7,0,2,5,900,0,1000,0,12,3,6,731,88";
     apply_ext(&mut g, e);
     assert_eq!(save_ext(&g), e);
+    // a save from before ship six: everything in it stays, and a score that opens ship six now counts
+    let old = "1,7,12000,1,3,7,0,2,5,900,0,1000,0,12,3";
+    let mut back = Game::new();
+    apply_ext(&mut back, old);
+    assert_eq!(save_ext(&back), format!("{old},0,0,0"));
+    for (score, opens) in [(699, false), (700, true)] {
+        let mut g = Game::new();
+        apply_ext(&mut g, &format!("1,7,12000,0,0,0,0,0,5,900,900,900,900,{score},31"));
+        assert_eq!(g.unlocked(5), opens, "{score} on the liner");
+    }
     apply_ext(&mut g, "nonsense");
     assert_eq!(save_ext(&g), e);
 }

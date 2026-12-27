@@ -77,3 +77,9 @@ fn thrown(from: V3, push: bool) -> (f32, f32, bool) {
     assert!(shield.0 > -0.3 && !shield.2, "the shield does not shelter: {shield:?}");
     assert!(pushed.1 < 3.6 && !pushed.2, "a player who pushes first cannot beat it: {pushed:?}");
 }
+/// Danger has to outlast the breaker: the arms and the racks were fitted under tension.
+#[test] fn the_arms_and_racks_are_loaded_and_the_words_are_painted() {
+    let g = fresh(SHIP, 0);
+    for n in ["Docking arm", "Scanner rack"] { let l: Vec<_> = g.parts.iter().filter(|p| p.name == n).collect(); assert!(l.len() == 2 && l.iter().all(|p| p.load), "{n} is not loaded"); }
+    for (n, w) in [("Wait plate", "WAIT HERE"), ("Scanner sign", "ARC ZONE"), ("Shield wall", "STAND BEHIND")] { assert_eq!(g.parts[named(&g, n)].label, w); }
+}
