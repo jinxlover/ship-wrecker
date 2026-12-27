@@ -13,11 +13,13 @@ pub struct Fire { pub part: usize, pub a: V3, pub b: V3, pub t: f32, pub dur: f3
 #[derive(Clone, Copy, Debug)]
 pub struct Arc { pub part: usize, pub at: V3 }
 /// What was live just before a seam was cut.
-pub struct Before { powered: bool, fuel: Vec<usize> }
+pub struct Before { powered: bool, coil: f32, fuel: Vec<usize> }
 
 /// How fast air leaves through a hole of one square metre, in cubic metres a second.
 const FLOW: f32 = 57.0;
 const SEAM_HOLE: f32 = 0.05;
+/// Seconds for a full coil to drain once its supply is off.
+pub const DRAIN: f32 = 14.0;
 pub const KPA: f32 = 101.0;
 
 impl Game {
@@ -55,6 +57,8 @@ impl Game {
             _ => false,
         }
     }
+    /// Charge held in a coil, from 0 to 1. Opening the breaker stops the supply; the coil then drains by itself.
+    pub fn charge(&self, i: usize) -> f32 { let p = &self.parts[i]; if p.alive && p.role == Role::Coil { p.content } else { 0.0 } }
     pub fn powered(&self, i: usize) -> bool { self.live.get(i).copied().unwrap_or(false) && (self.parts[i].role != Role::Breaker || self.parts[i].on) }
     /// Air pressure around the player, from 0 to 1.
     pub fn atmos(&self) -> f32 { self.room_at(self.eye).map_or(0.0, |r| self.rooms[r].p) }
@@ -64,21 +68,28 @@ impl Game {
     // ---- what cutting sets off ----
     pub fn cut_state(&self, k: usize) -> Before {
         let j = &self.joints[k];
-        let coil = [j.a, j.b].iter().any(|&i| self.parts[i].role == Role::Coil && self.powered(i));
+        let coil = [j.a, j.b].iter().map(|&i| self.charge(i)).fold(0.0, f32::max);
         let line = j.line == Line::Power && self.powered(j.a) && self.powered(j.b);
         Before {
-            powered: coil || line,
+            powered: line, coil: if coil > 0.05 { coil } else { 0.0 },
             fuel: if j.line == Line::Fuel { [j.a, j.b].into_iter().filter(|&i| self.volatile(i) || (self.parts[i].role == Role::FuelValve && self.parts[i].on && self.fed[i])).collect() } else { vec![] },
         }
     }
     pub fn seam_cut(&mut self, k: usize, at: V3, was: Before) {
         let (a, b, line, kind) = (self.joints[k].a, self.joints[k].b, self.joints[k].line, self.joints[k].kind);
+        if was.coil > 0.0 && !was.powered {
+            // the breaker may be open, but the coil has not emptied yet
+            self.slip("Cut a charged coil", 20);
+            self.emit("zap", at, was.coil);
+            if (self.eye - at).len() < 7.0 && self.shocked <= 0.0 { self.shocked = 0.4; self.hit(8.0 + 18.0 * was.coil, "A charged coil shocked you and the suit failed. Open the breaker and wait for the coils to drain."); }
+            self.say("That coil still held charge. Open the breaker, then wait for it to drain.", 2);
+        }
         if was.powered {
             self.slip("Cut live power", 20);
             self.emit("zap", at, 1.0);
             if (self.eye - at).len() < 7.0 {
                 // one shot can part several live seams, but it is one shock
-                if self.shocked <= 0.0 { self.shocked = 0.4; self.hit(26.0, "A live cable shocked you and the suit failed. Open the breaker before you cut power. The yard towed you home."); }
+                if self.shocked <= 0.0 { self.shocked = 0.4; self.hit(26.0, "A live cable shocked you and the suit failed. Open the breaker before you cut power."); }
                 self.say("Shock! That run was still live. Open the breaker first.", 2);
             } else { self.say("That run was live. The cut end is arcing.", 2); }
             if line == Line::Power { for i in [a, b] { if self.parts[i].alive && self.powered(i) { let l = self.local(i, at); self.arcs.push(Arc { part: i, at: l }); } } }
@@ -94,7 +105,7 @@ impl Game {
             if kind == Kind::Latch && self.feed_open() {
                 self.slip("Cut a latch with the ember feed open", 15);
                 self.core = (self.core + 0.22).min(0.9);
-                self.hit(12.0, "The ember surged while its feed was open and the suit failed. Shut the feed first. The yard towed you home.");
+                self.hit(12.0, "The ember surged while its feed was open and the suit failed. Shut the feed first.");
                 self.say("The feed is still open and the ember surged. Shut the feed, then cool it again.", 2);
                 self.emit("surge", at, 1.0);
             }
@@ -133,6 +144,22 @@ impl Game {
     fn beep_at_eye(&mut self, n: &'static str) { let p = self.eye; self.emit(n, p, 1.0); }
     /// Parts that have just left the ship as body `b`.
     pub fn detached(&mut self, set: &[usize], b: usize) {
+        // a member built in under tension lets go of it all at once
+        for &i in set {
+            if !std::mem::take(&mut self.parts[i].load) || set.len() > 4 { continue; }
+            let at = self.ppos(i);
+            let out = v(at.x, at.y, 0.0).norm();
+            let kick = (700.0 / self.bodies[b].mass).clamp(0.9, 3.0);
+            self.bodies[b].vel += out * kick;
+            self.emit("clank", at, 60.0);
+            let d = self.eye - at;
+            if d.len() < 4.0 && d.norm().dot(out) > 0.6 {
+                self.slip("Stood in front of a loaded beam", 10);
+                self.hit(10.0, "A loaded beam sprang into you and the suit failed. Stand to one side when you free one.");
+                self.vel += out * 3.0;
+                self.say("That beam was under load. Stand to one side when you free one.", 2);
+            }
+        }
         for &i in set {
             if self.parts[i].role == Role::Ember && !self.latched(i) { self.free_ember(); }
             if !Self::seals(&self.parts[i]) { continue; }
@@ -153,7 +180,7 @@ impl Game {
                 let (name, part) = (self.rooms[r as usize].name, self.parts[i].name);
                 self.say(format!("{part} blew out: the {name} was at {:.0} kPa. Vent it first.", p * KPA), 2);
                 if (self.eye - at).len() < 7.0 {
-                    self.hit(40.0 * p, "A pressurised room burst on you and the suit failed. Vent rooms before you cut them. The yard towed you home.");
+                    self.hit(40.0 * p, "A pressurised room burst on you and the suit failed. Vent rooms before you cut them.");
                     self.vel += (self.eye - at).norm() * (6.0 * p);
                 }
                 self.shake = self.shake.max(p);
@@ -180,7 +207,7 @@ impl Game {
     pub fn overheat(&mut self, i: usize) {
         if self.parts[i].role == Role::Tank {
             self.say("The tank blew. Close its valve before you cut near it.", 2);
-            self.explode(i, "A fuel tank blew up next to you. Close its valve before you cut near it. The yard towed you home.");
+            self.explode(i, "A fuel tank blew up next to you. Close its valve before you cut near it.");
         } else {
             let p = self.aim.p;
             self.say("You burned through a full fuel line. Close the valve and purge first.", 2);
@@ -192,12 +219,13 @@ impl Game {
     pub fn fire_pos(&self, f: &Fire) -> V3 { self.world(f.part, f.a.lerp(f.b, (f.t / f.dur).min(1.0))) }
     fn fuel(&mut self) {
         if self.purge > 0.0 {
-            self.purge -= DT;
+            let kit = self.kit();
+            self.purge -= DT * kit;
             if let Some(port) = (0..self.parts.len()).find(|&i| self.parts[i].alive && self.parts[i].role == Role::Purge) {
                 let (mut q, mut seen) = (vec![port], vec![port]);
                 while let Some(i) = q.pop() {
                     if self.parts[i].role == Role::FuelValve && !self.parts[i].on || self.parts[i].role == Role::Tank { continue; }
-                    if !self.fed[i] || self.parts[i].role == Role::FuelLine { self.parts[i].content = (self.parts[i].content - 0.42 * DT).max(0.0); }
+                    if !self.fed[i] || self.parts[i].role == Role::FuelLine { self.parts[i].content = (self.parts[i].content - 0.42 * DT * kit).max(0.0); }
                     for (_, k) in self.links(i, Line::Fuel) { if !seen.contains(&k) { seen.push(k); q.push(k); } }
                 }
                 if self.purge <= 0.0 { let p = self.ppos(port); self.emit("done", p, 1.0); self.say("Lines purged. Safe to cut.", 3); }
@@ -215,7 +243,7 @@ impl Game {
                 self.slip("Flew into burning fuel", 10);
                 self.suit -= 16.0 * DT * self.armour();
                 self.hurt = self.hurt.max(0.6);
-                self.why = "Burning fuel destroyed your suit. Close the valves and purge the lines before you cut them. The yard towed you home.";
+                self.why = "Burning fuel destroyed your suit. Close the valves and purge the lines before you cut them.";
             }
             if self.time % 0.5 < DT { self.emit("alarm", at, 0.8); }
             self.fires[k].t += DT;
@@ -223,7 +251,7 @@ impl Game {
             let i = f.part;
             if self.parts[i].role == Role::Tank {
                 self.fires.remove(k);
-                self.explode(i, "A fuel tank blew up next to you. Shut a valve to stop a line fire. The yard towed you home.");
+                self.explode(i, "A fuel tank blew up next to you. Shut a valve to stop a line fire.");
                 self.fires.retain(|f| self.parts[f.part].alive);
                 break;
             }
@@ -246,7 +274,8 @@ impl Game {
         if n == 0 { return; }
         let gone = !self.bodies[0].alive;
         let mut push: Vec<(V3, f32, u8, u8)> = vec![];
-        for r in 0..n { if self.venting[r] { self.rooms[r].p = (self.rooms[r].p * (1.0 - 0.9 * DT) - 0.02 * DT).max(0.0); if self.rooms[r].p < 0.02 { self.rooms[r].p = 0.0; self.venting[r] = false; let m = self.rooms[r].name; self.say(format!("The {m} is empty. Safe to cut."), 3); self.beep_at_eye("done"); } } }
+        let kit = self.kit();
+        for r in 0..n { if self.venting[r] { self.rooms[r].p = (self.rooms[r].p * (1.0 - 0.9 * DT * kit) - 0.02 * DT * kit).max(0.0); if self.rooms[r].p < 0.02 { self.rooms[r].p = 0.0; self.venting[r] = false; let m = self.rooms[r].name; self.say(format!("The {m} is empty. Safe to cut."), 3); self.beep_at_eye("done"); } } }
         let mut holes: Vec<Leak> = self.leaks.clone();
         for i in 0..self.parts.len() {
             let p = &self.parts[i];
@@ -294,13 +323,22 @@ impl Game {
         self.shocked = (self.shocked - DT).max(0.0);
         let t = self.time % 5.0;
         let mut near = false;
+        let (was, mut now) = (self.parts.iter().map(|p| if p.alive && p.role == Role::Coil { p.content } else { 0.0 }).fold(0.0, f32::max), 0.0f32);
         for i in 0..self.parts.len() {
+            if self.parts[i].alive && self.parts[i].role == Role::Coil {
+                let on = self.powered(i);
+                let rate = DT / DRAIN * self.kit();
+                let p = &mut self.parts[i];
+                p.content = if on { 1.0 } else { (p.content - rate).max(0.0) };
+                now = now.max(p.content);
+            }
             if !(self.parts[i].alive && self.parts[i].role == Role::Coil && self.powered(i)) { continue; }
             let p = self.ppos(i);
             if t > 2.4 && t < 2.4 + DT * 1.5 { self.emit("charge", p, 1.0); }
             if t > 3.6 && t < 3.6 + DT * 1.5 { self.emit("arc", p, 1.0); }
             if t > 3.6 && (p - self.eye).len() < 3.0 + self.parts[i].radius * 0.6 { near = true; }
         }
+        if was > 0.0 && now <= 0.0 { self.say("Coils drained. Safe to cut.", 3); let p = self.eye; self.emit("done", p, 1.0); }
         self.arcs.retain(|a| self.parts[a.part].alive && self.live.get(a.part).copied().unwrap_or(false));
         for a in self.arcs.clone() {
             let p = self.world(a.part, a.at);
@@ -311,7 +349,7 @@ impl Game {
             self.slip("Flew into an arc", 10);
             self.suit -= 20.0 * DT * self.armour();
             self.hurt = self.hurt.max(0.7);
-            self.why = "Arcing power destroyed your suit. Open the breaker first. The yard towed you home.";
+            self.why = "Arcing power destroyed your suit. Open the breaker first.";
             if self.time % 0.3 < DT { let p = self.eye; self.emit("zap", p, 0.6); }
         }
     }
@@ -336,7 +374,7 @@ impl Game {
         if self.core >= 1.0 {
             self.core_loose = false;
             self.say("The ember burned out.", 2);
-            self.explode(i, "The ember burned out beside you. Cool it before you release it. The yard towed you home.");
+            self.explode(i, "The ember burned out beside you. Cool it before you release it.");
         }
     }
 
@@ -394,7 +432,7 @@ impl Game {
                 self.parts[i].on = !on;
                 self.nets();
                 self.emit("breaker", at, 1.0);
-                self.say(if on { "Breaker open. That circuit is dead." } else { "Breaker closed. That circuit is live." }, if on { 3 } else { 1 });
+                self.say(if on { if self.parts.iter().any(|p| p.alive && p.role == Role::Coil && p.content > 0.0) { "Supply off. The coils still hold charge. Wait for them to drain." } else { "Breaker open. That circuit is dead." } } else { "Breaker closed. That circuit is live." }, if on { 3 } else { 1 });
             }
             Role::Feed => {
                 self.parts[i].on = !on;

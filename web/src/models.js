@@ -1,5 +1,6 @@
 // Turns each ship part into a detailed model. The convex pieces from the game core set the outline;
 // this adds plating, frames, bolts, pipes and markings inside that outline.
+import { stencils } from './parts.js';
 import { cross, M, F, rng, mix, vadd, vsub, vmul, unit, len, qrot, qlook, qaxis } from './geo.js';
 const S = ['Skin', 'Frame', 'Deck', 'Bulkhead', 'Beam', 'Truss', 'Engine', 'Bell', 'Tank', 'Pipe', 'Wire', 'Valve', 'Breaker', 'Crate', 'Locker', 'Console', 'Seat', 'Glass', 'Dome', 'Dish', 'Mast', 'Coil', 'Battery', 'Radiator', 'Wing', 'Tree', 'Tray', 'Door', 'Cradle', 'Ember', 'Pump', 'Bunk', 'Fender', 'Winch', 'Gauge', 'Spire', 'Pylon', 'Pod', 'Organ', 'Table'];
 const srgb = h => [16, 8, 0].map(s => ((h >> s & 255) / 255) ** 2.2);
@@ -70,7 +71,7 @@ function skin(g, p, ctx) {
   if (p.label && ow > .4) { const long_ = p.label.length > 3, hh = long_ ? Math.min(ow * .5, oh[2] * 2 / p.label.length * 1.05, .5) : Math.min(ow * .9, .85), k = ctx.st.text(p.label), dir = ctx.up(p), w = hh * (k ? k.aspect : 1) / 2, x = -p.tex[0], z = -p.tex[2]; if (k && room(x, z, hh / 2, w * .98)) { g.mark(k, [x, h[1], z], long_ || !ctx.tall(p) ? dir > 0 ? NZ : Z : ctx.tall(p) > 0 ? NX : X, Y, hh, ctx.light(p.tint)); used.push([0, 0, hh / 2, w]) } }
   g.shift = [0, 0, 0]; const area = ow * oh[2] * 4, want = Math.min(5, Math.floor(area / 1.8)), kinds = ['hatch', 'vent', 'patch', 'rail', 'duct', 'box', 'tie', 'patch'];
   g.detail(() => { for (let i = 0; i < want; i++) { const k = r.pick(kinds), ox = r.r(-ow, ow) * .7, oz = r.r(-oh[2], oh[2]) * .8, seed = r() * 1e6 | 0, x = ox - p.tex[0], z = oz - p.tex[2]; const probe = { hatch: [.4, .5], vent: [.33, .39], patch: [.43, .37], rail: [.08, .86], duct: [.14, .73], box: [.22, .54], tie: [.12, .1] }[k]; if (!room(x, z, ...probe) || !clear(x, z, ...probe)) continue; used.push([ox, oz, ...probe]); g.with([x, h[1], z], null, () => fit[k](g, rng(seed), p.tint)) } });
-  g.fine(() => { const w = r.pick(['NO STEP', 'LIFT HERE', 'INSPECT', 'BAY 2', 'VOID', 'EARTH POINT', 'F-14', 'KEEP DRY']), k = ctx.st.text(w), ox = r.r(-ow, ow) * .5, oz = r.r(-.7, .7) * oh[2], x = ox - p.tex[0], z = oz - p.tex[2]; if (k && room(x, z, .05, .3) && clear(x, z, .05, .3)) g.mark(k, [x, h[1], z], NZ, Y, .075, ctx.light(p.tint)) });
+  g.fine(() => { const w = r.pick(stencils(ctx.which)), k = ctx.st.text(w, 36), ox = r.r(-ow, ow) * .5, oz = r.r(-.7, .7) * oh[2], x = ox - p.tex[0], z = oz - p.tex[2]; if (k && room(x, z, .05, .3) && clear(x, z, .05, .3)) g.mark(k, [x, h[1], z], NZ, Y, .075, ctx.light(p.tint)) });
 }
 function glass(g, p, ctx) {
   const q = P(p.prims[0]), h = q.h, e = q.form === 1 ? q.e : [-h[0], h[0], -h[0], h[0]], w = .055, z0 = -h[2], z1 = h[2]; if (q.form > 1) return dome(g, p, ctx); g.set(M.PAINT, C.dark, .7);
@@ -147,7 +148,9 @@ const make = {
 };
 
 /** Build one part into `g` (solid) and ctx.glass. */
-export function model(g, p, ctx) { const f = make[S[p.style]] || generic; try { f(g, p, ctx) } catch (e) { console.error('model', p.name, e); generic(g, p) } }
+export function model(g, p, ctx) { const f = make[S[p.style]] || generic; try { f(g, p, ctx) } catch (e) { console.error('model', p.name, e); generic(g, p) } if (p.load) loaded(g, p) }
+/** Members built in under tension carry a hazard band, the yard's sign to stand to one side. */
+function loaded(g, p) { const q = P(p.prims[0]), h = q.form === 2 ? [Math.max(q.e[0], q.e[1]), Math.max(q.e[0], q.e[1]), q.h[2]] : [...q.h], a = h.indexOf(Math.max(...h)), b = h.map((v, i) => i === a ? Math.min(.14, v * .2) : v * 1.02 + .006); g.set(M.HAZARD, C.yellow, .6).with(q.pos, q.rot, () => g.box(b, .006)) }
 
 /** Slanted cuts: slice the finished model along each line and close the edge with bare hot metal. */
 export function slant(p, solid, clear) {

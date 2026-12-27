@@ -57,7 +57,7 @@ impl Frame {
             let lit = match p.role {
                 Role::AirValve => (p.rooms[0] != NOROOM && g.rooms[p.rooms[0] as usize].p > 0.0) as i32 as f32,
                 Role::FuelValve | Role::Breaker | Role::Feed => p.on as i32 as f32,
-                Role::Coil => if g.powered(i) { if arcing { 3.0 } else { 0.4 + 0.6 * ((g.time % 5.0 - 2.4) / 1.2).clamp(0.0, 1.0) } } else { 0.0 },
+                Role::Coil => if g.powered(i) { if arcing { 3.0 } else { 0.4 + 0.6 * ((g.time % 5.0 - 2.4) / 1.2).clamp(0.0, 1.0) } } else { 0.35 * p.content },
                 Role::Wire | Role::Source => g.powered(i) as i32 as f32,
                 Role::Ember => 0.25 + g.core * 1.6,
                 Role::Coolant => (g.coolant > 0.0) as i32 as f32,

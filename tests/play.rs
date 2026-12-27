@@ -2,7 +2,7 @@
 //! It only ever calls `key`, `look` and `step`. It reads the ship to decide what to do, but never moves anything itself.
 mod common;
 use common::sdf;
-use ship_wrecker::{math::*, ships::*, sim::*};
+use ship_wrecker::{systems::DRAIN, math::*, ships::*, sim::*};
 use std::collections::{BinaryHeap, HashMap, HashSet};
 
 const CELL: f32 = 0.5;
@@ -12,7 +12,7 @@ fn spot(c: Cell) -> V3 { v(c.0 as f32 * CELL, c.1 as f32 * CELL, c.2 as f32 * CE
 
 struct Bot { g: Game, secs: f32, skip: HashMap<usize, u32>, rng: Rng, why: Vec<String> }
 impl Bot {
-    fn new(s: usize) -> Bot { let mut g = Game::new(); g.save.best = [100; 5]; g.save.up = [s.min(4) as u8; 6]; g.start(s); Bot { g, secs: 0.0, skip: HashMap::new(), rng: Rng(99), why: vec![] } }
+    fn new(s: usize) -> Bot { let mut g = Game::new(); g.save.ext.open = 30; g.save.up = [s.min(4) as u8; 6]; g.start(s); Bot { g, secs: 0.0, skip: HashMap::new(), rng: Rng(std::env::var("SEED").ok().and_then(|s| s.parse().ok()).unwrap_or(99)), why: vec![] } }
     fn over(&self) -> bool { self.g.phase != Phase::Play }
     fn step(&mut self) { self.g.step(); self.secs += DT; self.g.ev.clear(); for (m, k) in std::mem::take(&mut self.g.msgs) { if k == 2 { self.why.push(format!("{:.0}s {m}", self.secs)); } } }
     fn tap(&mut self, k: u32) { self.g.key(k, true); self.step(); self.g.key(k, false); }
@@ -85,9 +85,22 @@ impl Bot {
     fn go(&mut self, to: V3) -> bool {
         let Some(mut way) = self.path(to) else { return false };
         let mut stuck = 0;
-        let limit = self.secs + 14.0 + way.len() as f32;
+        let mut limit = self.secs + 14.0 + way.len() as f32;
+        let mut mark = (self.secs, self.g.eye);
         while !way.is_empty() && !self.over() {
             if self.secs > limit { self.stop(); return false; }
+            // something loose is in the way: shove it clear
+            if self.secs - mark.0 > 1.5 {
+                if (self.g.eye - mark.1).len() < 0.4 {
+                    let p = way[0];
+                    for _ in 0..60 { self.drive(ZERO); let on = self.turn(p); self.step(); if on { break; } }
+                    for _ in 0..3 { self.tap(12); let e = self.g.eye; for _ in 0..30 { self.hold(e); self.step(); } }
+                    limit += 2.0;
+                    stuck += 1;
+                    if stuck > 8 { return false; }
+                }
+                mark = (self.secs, self.g.eye);
+            }
             // cut corners where there is room
             while way.len() > 1 && self.sight(self.g.eye, way[1]) { way.remove(0); }
             let d = way[0] - self.g.eye;
@@ -134,17 +147,10 @@ impl Bot {
         false
     }
     fn rest(&mut self, secs: f32) { let e = self.g.eye; for _ in 0..(secs * 60.0) as i32 { self.hold(e); self.step(); if self.over() { return; } } }
-    fn refill(&mut self) {
-        if self.g.air > 45.0 + self.g.air_max() * 0.12 && self.g.suit > 55.0 { return; }
-        let e = self.g.eye;
-        let b = self.g.buoys.iter().copied().min_by(|a, b| (*a - e).len().total_cmp(&(*b - e).len())).unwrap();
-        let to = b + (ZERO - b).norm() * 2.6;
-        if self.go(to) { for _ in 0..900 { self.hold(to); self.step(); if self.g.air > self.g.air_max() - 3.0 && self.g.suit > 97.0 { break; } } }
-    }
     fn all(&self, r: Role) -> Vec<usize> { (0..self.g.parts.len()).filter(|&i| self.g.parts[i].alive && self.g.parts[i].role == r).collect() }
     fn make_safe(&mut self) {
-        for (r, wait) in [(Role::FuelValve, 0.2), (Role::Purge, 4.0), (Role::Breaker, 0.2), (Role::Feed, 0.2), (Role::AirValve, 0.2), (Role::Coolant, 13.0)] {
-            for i in self.all(r) { self.refill(); let mut ok = false; for _ in 0..4 { if self.switch(i) { ok = true; break; } } if !ok { self.why.push(format!("could not reach {}", self.g.parts[i].name)); } self.rest(wait); if self.over() { return; } }
+        for (r, wait) in [(Role::FuelValve, 0.2), (Role::Purge, 4.0), (Role::Breaker, DRAIN + 1.0), (Role::Feed, 0.2), (Role::AirValve, 0.2), (Role::Coolant, 13.0)] {
+            for i in self.all(r) { let mut ok = false; for _ in 0..4 { if self.switch(i) { ok = true; break; } } if !ok { self.why.push(format!("could not reach {}", self.g.parts[i].name)); } self.rest(wait); if self.over() { return; } }
         }
         for _ in 0..40 { if self.g.rooms.iter().all(|r| r.p < 0.03) { break; } self.rest(0.5); }
     }
@@ -198,7 +204,7 @@ impl Bot {
         list.sort_by(|a, b| a.0.total_cmp(&b.0));
         for (_, k) in list.into_iter().take(6) {
             // cool it again right before letting it go
-            if ember(&self.g, k) && self.g.soak < 15.0 { for i in self.all(Role::Coolant) { if self.switch(i) { self.rest(12.0); self.refill(); } } }
+            if ember(&self.g, k) && self.g.soak < 15.0 { for i in self.all(Role::Coolant) { if self.switch(i) { self.rest(12.0); } } }
             let t = self.g.jpos(k);
             let here = self.g.cast(e, (t - e).norm(), LASER_RANGE - 1.0, false).hit == Hit::Joint(k);
             let to = if here { Some(e) } else { self.stand(t, |_, a| a.hit == Hit::Joint(k), 1.2, 6.0) };
@@ -215,7 +221,7 @@ impl Bot {
         self.make_safe();
         let mut idle = 0;
         while !self.over() && self.secs < 3600.0 && idle < 60 {
-            self.refill();
+           
             if self.send() || self.cut() { idle = 0; continue; }
             idle += 1;
             // tethers in flight: wait a little, then free any that never arrive
@@ -226,6 +232,7 @@ impl Bot {
 }
 fn sdf_fixed(g: &Game, p: V3) -> f32 { let _ = sdf; let mut m = 9.0f32; for q in g.parts.iter().filter(|q| q.alive) { let b = &g.bodies[q.body]; if !b.fixed { continue; } let l = b.rot.inv(p - b.pos); if (l - q.pos).len() - q.radius < m { m = m.min(q.sdf(l).0); } } m }
 
+/// Set SEED to try another player. The pars come from the fastest of seeds 1, 2, 3, 5, 8, 13, 21 and 99.
 fn finish(s: usize) {
     let mut b = Bot::new(s);
     b.play();
@@ -235,7 +242,7 @@ fn finish(s: usize) {
     let (sc, slips) = (g.score(), g.slips.iter().map(|x| (x.name, x.count)).collect::<Vec<_>>());
     println!("  score {sc:?} = {}, clock {:.0} s of a {:.0} s target, mishaps {slips:?}", sc.iter().sum::<u32>(), g.clock, SHIPS[s].par);
     assert!(g.pct() >= 95, "{} reached {}%", SHIPS[s].name, g.pct());
-    assert!(sc[0] >= 475 && sc[1] >= 200, "a good, quick shift scores well: {sc:?}");
+    assert!(sc[0] >= 475 && sc[1] >= 200 && g.save.ext.score[s] as u32 >= OPENS.get(s).copied().unwrap_or(0), "a good, quick shift scores well: {sc:?}");
 }
 #[test] fn plays_the_mudlark() { finish(0) }
 #[test] fn plays_the_paper_heron() { finish(1) }

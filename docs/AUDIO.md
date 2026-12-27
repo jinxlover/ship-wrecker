@@ -93,7 +93,7 @@ Mixed scene, 60 s through the real engine: -18.4 LUFS (target -18 +/- 2), true p
   ok    scene true peak
   ok    nothing is created or loaded before the first gesture
   ok    one gesture opens one context, 335 files decoded
-  ok    all 34 event names in src make a sound, in vacuum and in air []
+  ok    all 32 event names in src make a sound, in vacuum and in air []
   ok    no take twice running in 105 banks
   ok    200 events in 1005 ms with every loop on: at most 40 sounding (limit 40), frame() 0.053 ms
   ok    cutter held down: 21 of 21 shots heard, no take twice running, at most 3 overlapping

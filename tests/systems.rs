@@ -5,7 +5,7 @@ use ship_wrecker::{math::*, ships::*, sim::*, *};
 
 fn gas(g: &Game) -> f32 { g.rooms.iter().map(|r| r.p * r.vol()).sum() }
 /// Run on with the player parked out of the way.
-fn run(g: &mut Game, secs: f32) { for _ in 0..(secs * 60.0) as usize { g.eye = v(0.0, 70.0, 0.0); g.vel = ZERO; g.air = 100.0; g.step(); } }
+fn run(g: &mut Game, secs: f32) { for _ in 0..(secs * 60.0) as usize { g.eye = v(0.0, 70.0, 0.0); g.vel = ZERO; g.step(); } }
 
 // ---- air ----
 #[test] fn sealed_rooms_hold_and_a_valve_empties_one_over_time() {
@@ -122,6 +122,68 @@ fn run(g: &mut Game, secs: f32) { for _ in 0..(secs * 60.0) as usize { g.eye = v
     }
     assert!(warned > 0.0 && struck - warned > 0.9, "warned {warned}, struck {struck}");
 }
+#[test] fn an_isolated_coil_stays_dangerous_until_it_drains() {
+    let coil_seam = |g: &Game| (0..g.joints.len()).find(|&k| g.joints[k].alive && g.joints[k].line != Line::Power && [g.joints[k].a, g.joints[k].b].iter().any(|&i| g.parts[i].role == Role::Coil)).unwrap();
+    for (wait, bites) in [(2.0, true), (systems::DRAIN + 1.0, false)] {
+        let mut g = fresh(3, 0);
+        for i in roles(&g, Role::Breaker) { use_part(&mut g, i); }
+        assert!(g.msgs.iter().any(|m| m.0.contains("still hold charge")), "{:?}", g.msgs);
+        run(&mut g, wait);
+        let k = coil_seam(&g);
+        g.suit = 100.0; g.eye = g.jpos(k) + v(0.0, 2.0, 0.0);
+        g.cut_joint(k);
+        assert_eq!(g.suit < 95.0, bites, "after {wait} s: suit {}", g.suit);
+        assert_eq!(g.slips.iter().any(|s| s.name == "Cut a charged coil"), bites);
+    }
+}
+// ---- loaded steel ----
+#[test] fn a_loaded_beam_springs_out_and_hits_only_who_stands_in_front() {
+    for (s, name) in [(0, "Crane leg"), (1, "Wing spar"), (2, "Truss brace"), (3, "Ring section"), (4, "Side stringer")] {
+        for front in [true, false] {
+            let mut g = fresh(s, 0);
+            let i = g.parts.iter().position(|p| p.name == name).unwrap();
+            assert!(g.parts[i].load);
+            let ks: Vec<usize> = (0..g.joints.len()).filter(|&k| g.joints[k].a == i || g.joints[k].b == i).collect();
+            for &k in &ks { let (a, b) = (g.joints[k].a, g.joints[k].b); let o = if a == i { b } else { a }; if g.parts[o].role == Role::Coil || g.parts[o].role == Role::Wire { g.parts[o].content = 0.0; } }
+            for b in roles(&g, Role::Breaker) { g.parts[b].on = false; }
+            g.nets();
+            let at = g.ppos(i);
+            let out = v(at.x, at.y, 0.0).norm();
+            g.eye = at + out * if front { 2.5 } else { -2.5 };
+            g.slips.clear();
+            for k in ks { if g.joints[k].alive { g.cut_joint(k); } }
+            let b = g.parts[i].body;
+            assert!(!g.bodies[b].fixed && g.bodies[b].vel.dot(out) > 0.5, "{name} did not spring out");
+            assert!(!g.parts[i].load, "{name} is still under load");
+            assert_eq!(g.slips.iter().any(|s| s.name == "Stood in front of a loaded beam"), front, "{name}, in front: {front}");
+        }
+    }
+}
+// ---- suit and kit ----
+#[test] fn suit_damage_lasts_and_time_alone_never_ends_a_shift() {
+    let mut g = fresh(1, 0);
+    g.hit(30.0, "test");
+    let suit = g.suit;
+    run(&mut g, 600.0);
+    assert!(g.phase == Phase::Play && g.suit == suit && suit < 100.0);
+}
+#[test] fn the_service_kit_makes_a_ship_safe_sooner() {
+    let secs = |level: u8, s: usize, role: Role, done: fn(&Game) -> bool| {
+        let mut g = fresh(s, level);
+        for i in roles(&g, role) { use_part(&mut g, i); }
+        let mut n = 0; while !done(&g) && n < 6000 { run(&mut g, 0.05); n += 1; } n
+    };
+    for level in 0..5 {
+        let mut g = fresh(2, level);
+        for i in roles(&g, Role::FuelValve) { use_part(&mut g, i); }
+        let p = roles(&g, Role::Purge)[0]; use_part(&mut g, p);
+        while g.purge > 0.0 { run(&mut g, 0.05); }
+        assert!(!g.parts.iter().any(|p| p.role == Role::FuelLine && p.content > 0.05), "level {level} says purged with fuel in the lines");
+    }
+    let empty = |g: &Game| g.rooms.iter().all(|r| r.p <= 0.0); let drained = |g: &Game| (0..g.parts.len()).all(|i| g.charge(i) <= 0.0);
+    assert!(secs(4, 1, Role::AirValve, empty) * 2 < secs(0, 1, Role::AirValve, empty));
+    assert!(secs(4, 3, Role::Breaker, drained) * 2 < secs(0, 3, Role::Breaker, drained));
+}
 // ---- the ember ----
 fn latches(g: &Game) -> Vec<usize> { (0..g.joints.len()).filter(|&k| g.joints[k].alive && [g.joints[k].a, g.joints[k].b].iter().any(|&i| g.parts[i].role == Role::Ember)).collect() }
 #[test] fn the_ember_comes_out_in_stages() {
@@ -162,7 +224,7 @@ fn latches(g: &Game) -> Vec<usize> { (0..g.joints.len()).filter(|&k| g.joints[k]
     for s in ["", "junk", "1,2,3", "1,2,3,4,5,6,7,8,9,10,11,12,13", "-5,a"] { let was = save_text(&g); apply_save(&mut g, s); assert_eq!(save_text(&g), was, "{s:?} changed the save"); }
     apply_save(&mut g, "99999999,9,9,9,9,9,9,200,200,0,0,0");
     assert_eq!(save_text(&g), "9999999,4,4,4,4,4,4,100,100,0,0,0");
-    let e = "1,7,12000,1,3,7,0,2,5,900,0,1000,0,12";
+    let e = "1,7,12000,1,3,7,0,2,5,900,0,1000,0,12,3";
     apply_ext(&mut g, e);
     assert_eq!(save_ext(&g), e);
     apply_ext(&mut g, "nonsense");
@@ -171,16 +233,34 @@ fn latches(g: &Game) -> Vec<usize> { (0..g.joints.len()).filter(|&k| g.joints[k]
 #[test] fn ships_unlock_upgrades_cost_and_failure_costs() {
     let mut g = Game::new();
     assert!(g.unlocked(0) && !g.unlocked(1));
-    g.save.best[0] = 49; assert!(!g.unlocked(1));
-    g.save.best[0] = 50; assert!(g.unlocked(1) && !g.unlocked(2));
+    // a ship opens on the score of the one before it, and stays open
+    for s in 0..4 {
+        for (over, opens) in [(-0.02, false), (0.02, true)] {
+            let mut g = fresh(s, 0);
+            g.save.ext.open = 1 << s; g.clock = 9e4;
+            // full salvage and no speed: safety alone makes up the rest
+            let need = OPENS[s] as f32 / 1000.0 + over;
+            g.paid = g.total * need / 0.75;
+            g.finish("");
+            assert_eq!(g.unlocked(s + 1), opens, "ship {s}, {:?}", g.score());
+            assert!(!(s + 2..5).any(|i| g.unlocked(i)));
+            g.start(s); g.finish("");
+            assert_eq!(g.unlocked(s + 1), opens, "a bad shift closed a ship");
+        }
+    }
+    // saves from when half of a ship opened the next keep what they had, and new ones do not gain any
+    apply_save(&mut g, "0,0,0,0,0,0,0,60,49,50,0,0");
+    assert_eq!([1, 2, 3, 4].map(|i| g.unlocked(i)), [true, false, true, false]);
+    apply_ext(&mut g, "1,7,12000,1,3,7,0,2,5,400,0,0,0,0,0");
+    assert_eq!([1, 2, 3, 4].map(|i| g.unlocked(i)), [false; 4]);
     g.save.money = 259; assert!(!g.buy(0));
     g.save.money = 260; assert!(g.buy(0) && g.save.money == 0 && g.save.up[0] == 1);
     for u in 0..6 { for l in 0..4 { g.save.money = COSTS[u][l]; g.save.up[u] = l as u8; assert!(g.buy(u) && g.save.money == 0); } g.save.money = 9_999_999; assert!(!g.buy(u)); }
     let mut g = fresh(0, 0);
-    g.save.money = 1000; g.paid = 400.0; g.air = 0.005;
-    g.eye = v(0.0, 70.0, 0.0);
+    g.save.money = 1000; g.paid = 400.0; g.why = "test";
+    g.hit(500.0, "The suit failed.");
     g.step();
-    assert!(g.phase == Phase::Done && g.fee == 60 && g.save.money == 940 && g.towed.contains("air"), "{} {}", g.fee, g.towed);
+    assert!(g.phase == Phase::Done && g.fee == 60 && g.save.money == 940 && g.towed.contains("suit") && g.score() == [0; 3], "{} {}", g.fee, g.towed);
 }
 
 /// One wide shot through several live seams is one shock, not one for each.

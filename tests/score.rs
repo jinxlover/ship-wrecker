@@ -10,12 +10,14 @@ fn live(g: &Game, line: Line) -> Option<usize> { (0..g.joints.len()).find(|&k| {
 fn sum(g: &Game) -> u32 { g.score().iter().sum() }
 
 #[test] fn a_perfect_shift_is_worth_a_thousand() {
-    for s in 0..5 { let g = shift(s, 1.0, SHIPS[s].par); assert_eq!(g.score(), [500, 250, 250], "{}", SHIPS[s].name); }
+    for s in 0..5 { let g = shift(s, 1.0, SHIPS[s].par * 0.5); assert_eq!(g.score(), [500, 250, 250], "{}", SHIPS[s].name); }
 }
 #[test] fn slower_scores_less_and_time_never_takes_salvage_points() {
     let at = |k: f32| shift(1, 1.0, SHIPS[1].par * k).score();
     assert_eq!(at(0.5)[1], 250);
-    assert!(at(1.0)[1] > at(2.0)[1] && at(2.0)[1] > at(3.0)[1] && at(3.0)[1] > 0);
+    assert_eq!(at(1.0)[1], 167);
+    assert!(at(0.7)[1] > at(1.0)[1] && at(1.0)[1] > at(1.5)[1] && at(1.5)[1] > 0);
+    assert_eq!(at(2.0)[1], 0);
     assert_eq!(at(9.0), [500, 0, 250]);
 }
 #[test] fn leaving_with_nothing_scores_nothing() {
@@ -47,11 +49,11 @@ fn sum(g: &Game) -> u32 { g.score().iter().sum() }
     let n: Vec<_> = g.slips.iter().map(|s| s.name).collect();
     assert!(n.contains(&"Cut a full fuel line") && n.contains(&"Blew up a fuel tank"), "{n:?}");
 }
-#[test] fn being_towed_home_loses_both_bonuses() {
+#[test] fn a_lost_shift_scores_nothing() {
     let mut g = shift(0, 0.8, 20.0);
     g.phase = Phase::Play;
-    g.finish("You ran out of air. The yard towed you home.");
-    assert_eq!(g.score(), [400, 0, 0]);
+    g.finish("The suit failed.");
+    assert_eq!(g.score(), [0, 0, 0]);
 }
 #[test] fn the_best_score_is_kept_and_saved() {
     let mut g = shift(0, 1.0, 20.0);
@@ -61,6 +63,7 @@ fn sum(g: &Game) -> u32 { g.score().iter().sum() }
     let mut h = Game::new();
     apply_ext(&mut h, &e);
     assert_eq!(h.save.ext, g.save.ext);
+    assert!(h.unlocked(1));
     g.start(0); g.finish("");
     assert_eq!((g.save.ext.score[0], g.old_score), (1000, 1000));
     // saves from before scoring still load
