@@ -204,7 +204,7 @@ impl Game {
             if vn < 0.0 {
                 self.vel -= n * (vn * 1.12) + self.vel.off(n) * 0.04;
                 if vn < -1.2 { let at = self.eye - n * rad; self.emit_k("bump", at, -vn, 1); }
-                if vn < -8.5 { self.slip("Hit something at speed", 5); self.hit((-vn - 7.0) * 5.0, "You hit the yard frame too fast and the suit failed."); }
+                if vn < -8.5 { self.crash(vn, "You hit the yard frame too fast and the suit failed."); }
             }
         }
         self.pull.safe = (self.pull.safe - DT).max(0.0);

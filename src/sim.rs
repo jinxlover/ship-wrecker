@@ -609,6 +609,8 @@ impl Game {
         self.machine_split(i, n);
         self.rebuild(body, wp);
     }
+    /// Flying into something hard enough to hurt.
+    pub fn crash(&mut self, vn: f32, why: &'static str) { self.slip("Hit something at speed", 5); self.hit((-vn - 7.0) * 5.0, why); self.say("You hit that too fast. Shift brakes.", 2); }
     pub fn hit(&mut self, dmg: f32, why: &'static str) {
         self.suit -= dmg * self.armour();
         self.hurt = 1.0;
@@ -808,7 +810,7 @@ impl Game {
                 self.eye += n * (rad - d).min(0.2);
                 let at = self.eye - n * rad;
                 let rel = self.vel - self.surface(i, at);
-                let vn = rel.dot(n);
+                let (vn, own) = (rel.dot(n), self.vel.dot(n));
                 if vn < 0.0 {
                     let heavy = if self.bodies[bi].fixed { 1.0 } else { let m = self.bodies[bi].mass; m / (m + 110.0) };
                     // a soft bounce, and a little scrape along the surface
@@ -816,7 +818,8 @@ impl Game {
                     self.bodies[bi].push(n * (vn * 110.0 * heavy), at);
                     if vn < -1.2 { let m = self.parts[i].mat as u8; self.emit_k("bump", at, -vn, m); }
                     if self.rotor_of(i).is_some() && self.surface(i, at).dot(n) > crate::spin::STRIKE { if self.hurt < 0.6 { self.slip("Hit by a turning cage", 5); self.hit((-vn - 1.0) * 4.0, "A turning cage struck you and the suit failed. Stay clear until it is pinned."); self.say("The cage hit you. Stay clear until it is pinned.", 2); } }
-                    else if vn < -8.5 && heavy > 0.5 && !self.slips.iter().any(|s| s.name == "Hit by a turning cage" && self.time - s.last < 1.0) { self.slip("Hit something at speed", 5); self.hit((-vn - 7.0) * 5.0, "You hit the hull too fast and the suit failed."); }
+                    // only the speed the player brings: a piece on its way to a bay can come from behind, and shoves without harm
+                    else if own.max(vn) < -8.5 && heavy > 0.5 && !self.slips.iter().any(|s| s.name == "Hit by a turning cage" && self.time - s.last < 1.0) { self.crash(vn, "You hit the hull too fast and the suit failed."); }
                 }
                 break;
             }
@@ -830,7 +833,7 @@ impl Game {
             if vn < 0.0 {
                 self.vel -= n * (vn * 1.12) + self.vel.off(n) * 0.04;
                 if vn < -1.2 { let at = self.eye - n * rad; self.emit_k("bump", at, -vn, 1); }
-                if vn < -8.5 { self.slip("Hit something at speed", 5); self.hit((-vn - 7.0) * 5.0, "You hit the yard frame too fast and the suit failed."); }
+                if vn < -8.5 { self.crash(vn, "You hit the yard frame too fast and the suit failed."); }
             }
         }
         self.bays_player();
