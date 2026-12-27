@@ -11,7 +11,7 @@ Read this first if you pick the work up. It is kept current at every checkpoint.
 | Huge pulling bays | Done |
 | Pars | Measured again for all fourteen ships, from eight scripted shifts each |
 | Owners' names on the menu and hulls | Done. The habits of each faction in signs and paint are still to come |
-| Giant ships | Next. Winter Assembly first |
+| Capital ships | New ships of their own, never big versions of the fifteen (the owner's correction, 27 Dec). One for each of the seven operators. The Keepers' ship, Vigil of the Hundredth Winter, is being built first; pictures taken under the old plan are in `docs/shots/giant` |
 
 ## Names
 Saves, file names, code and tests use the yard's names. Players see the owner's. The table is `web/src/factions.js`; the rules are in [WORLD.md](WORLD.md).
