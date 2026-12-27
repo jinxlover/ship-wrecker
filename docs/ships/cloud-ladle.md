@@ -32,60 +32,75 @@ It skims below orbital speed, so it has weight, and "down" is the planet. Acid f
 - Lettering `DUNMARROW FUEL` on the flanks and `CLOUD LADLE` on the cheeks of the mouth. Ladders and work platforms on the towers.
 
 ## Shape
-Length 25 m, hull 5 m wide, mouth 10 m wide, towers to 8 m. About the bulk of Quiet Thunder.
+27 m long, 11 m across the mouth, hull 4.6 m wide. Heights are from the centreline.
 
 ```
-               __      | |  splitter tower
-          ____/ _   _  | |
- brow ___/   | | | | | | |     ___ control room, windows look forward over the plant
- ____/       | | | | | | |____/   \__
- \________ ___|_|_|_|_|_|___      |==\
-  \       throat  hull             |   > engine
-  /-------____ (   sphere  ) ______|==/
- /___________  
-   mouth
+                                    || splitter, to 8.2
+        brow, to 5.7       __       ||
+      ____________________/  | _  _ ||
+     /  /strut  ==duct==>|   ||   |[]|  vent
+    /__/________________ |___||___|__|____/---------\
+ mouth  vanes  screen   throat wash |  pump  |control |==mount==(engine)==bell
+    \___________________ |__________|(sphere)|________|
 ```
 
-- **Brow.** Scorched plates slope up from the top lip and take the wind for everything behind. The wash towers stand in its shadow; only the head of the splitter clears it.
-- **Spheres** sit inside the shadow of the mouth, which is the widest part of the ship.
-- The player starts off the bow, looking into the mouth, because that is the new shape. Every other ship starts from the stern.
+- **Brow.** Two scorched plates slope from the top lip up to 5.7 m and take the wind for the wash towers. Only the splitter clears them. They stand on two struts and a cross beam.
+- **Gas ducts.** Two fat ducts climb out of the throat and run aft into the wash towers. Clean gas leaves the tower heads, drops into the compressor on the pump room roof, and goes from there to the splitter. All of it is outside, for repair.
+- **Spheres** are 2.9 m across and 12.8 cubic metres each, the biggest tanks in the yard. They hang low at the flanks, 5.45 m out, inside the 5.5 m half width of the mouth.
+- Towers are unequal and off the centreline, so they do not read as a row.
+- The player starts 40 degrees off the starboard bow, on the sunny side. Work lamps light the mouth.
 
 Not like the others: Mudlark is a stub with a crane, Paper Heron has wings, Tin Orchard is an open truss, Quiet Thunder is a tube in a ring, Winter Assembly is a tall liner with cones. This is a shovel mouth with a refinery behind it.
 
-### Structure
-A keel beam from throat to engine. Ring frames on the keel, lofted plates on the frames. The mouth is three frames of growing size. Towers stand on feet on the roof frames. Spheres sit in saddles on arms from the hull frames. The engine bolts to the stern frame at the end of the keel. Pipe racks stand on the flanks and roof.
+### Frames
+| Station | z | Half width | Half height | Centre height | Made of |
+|---|---|---|---|---|---|
+| Lip | -13.0 | 5.5 | 3.2 | -0.5 | Four parts, longest 6.8 m |
+| Gullet | -9.8 | 3.9 | 2.8 | -0.25 | Four parts |
+| Throat | -6.6 | 2.3 | 2.3 | 0 | Bulkhead with door |
+| Wash / pump | -2.2 | 2.3 | 2.3 | 0 | Bulkhead with door |
+| Pump / control | 2.4 | 2.3 | 2.3 | 0 | Bulkhead with door |
+| Control front | 3.7 | 2.3 | 2.9 | 0.6 | Ring. The step between is the window |
+| Stern | 7.0 | 2.3 | 2.9 | 0.6 | Bulkhead with door above the engine |
+
+A keel in lengths under 5 m runs from throat to stern. Two chin beams carry the lower lip back to the throat, and two cheek beams carry the sides. Anything outside clamps to the plate it stands on, over a frame, with a wide foot. So a tower always comes off before the roof under it.
 
 ### Rooms
-The last crew left it open to space, so no room holds air. Air is not a hazard here.
+The last crew left it open to space, so no room holds air. Air is not a hazard here. Every lane is at least 1.2 m clear.
 
 | Room | Inside | Lining |
 |---|---|---|
-| Mouth (open) | Guide vanes, grit screen | Bare scoured steel |
-| Wash room | Sump, acid pumps, soda tank, sample bench | Rubber sheet, drip marks |
-| Pump room | Compressor, salt hopper, catalyst crates | Bare foil blanket over frames |
-| Control room | Two desks, seats, tag lockers, sample case. Windows look forward over the towers | Cream enamel panels |
+| Mouth (open) | Two guide vanes 3 m apart, grit screens each side of a 1.4 m gap where the middle panel is gone | Bare scoured steel |
+| Wash room, 4.4 m | Sump under the deck, acid pumps, soda tank, sample bench | Rubber sheet, drip marks |
+| Pump room, 4.6 m | Fuel pump, drive motor, salt hopper, catalyst crates | Bare foil blanket over frames |
+| Control room, 4.6 m | Two desks, seats, tag lockers, sample case. Windows look over the plant | Cream enamel panels |
 
-Two ways in: through the mouth and the throat door into the wash room, or through the stern door above the engine into the control room. A spill in one room never closes the only way out.
+Two ways in: the mouth and the throat door, or the stern door above the engine. A spill in one room never closes the only way out. Two lamps a room, on different frames.
 
 ## Hazards
-**Fuel**, existing rule, unchanged. The network is new: a hoop over the hull joining three sources at three heights, port sphere, starboard sphere and the splitter tower itself, and one leg back to the engine. The purge port is indoors, in the pump room.
+**Fuel**, existing rule, unchanged. The network is new: a hoop over the hull joining three sources at three heights, port sphere, starboard sphere and the splitter vessel itself, and one leg down the starboard flank to the engine. Each valve clamps straight onto its vessel. The purge port sits where the leg leaves the hoop, so no cut can leave more than the end of one leg full.
 
 **Acid**, the lead's rule. Two wash towers and a sump, joined by lines on the outside of the hull and the roof.
 
 **How they meet.** Three things, none of which needs a new rule:
 - Acid and fuel lines share the racks and cross at marked places. One wide shot at a crossing opens both.
 - Racks stand in front of hull plates. Emptying both systems first is slow and clean. Shooting plates between full pipes is quick, and one bad angle costs more than it saves. That is the choice the ship offers.
-- Going in by the mouth leads past the acid first, going in by the stern leads to the fuel purge first.
 
 **What this needs from the lead's rule**, to check when it is merged: a full vessel can be told from an empty one outside; spilled drops can be seen in a dark room and outflown; a spill can be survived and cleaned up; the soda tank has a use, or goes. **What would be better still**, if the rule does it: acid eats a fuel line open; a blast tears acid lines open. In today's code a blast parts seams without setting anything off, so this design does not promise it.
 
 ## Order of work
-1. Round the outside: two sphere valves, then the splitter valve on its platform.
-2. In by the stern door: purge from the pump room, then forward to the wash room to make the acid safe. Or the other way, in by the mouth.
-3. Racks and pipes, then towers from the top down.
-4. Spheres and saddles. The best value is here and in the splitter.
-5. Brow and mouth plates: wide, flat, easy Press work.
-6. Rooms from the stern forward, engine, keel last.
+| Job | Biggest piece | Free it first | Frees |
+|---|---|---|---|
+| Make safe: three fuel valves, purge, then the acid | | | |
+| Pipes and brackets, 10 to 14 lengths of 3 to 5 m | 5 m | | Flank and roof plates |
+| Ducts, compressor, splitter, wash towers | 4 m | Pipes on them | Roof plates |
+| Spheres, then saddles | 2.9 m | Hoop | Side plates |
+| Brow, mouth plates, vanes, screens | 6.8 m wide lip beam | | Mouth beams |
+| Rooms from the stern | 3 m | Roof or side plate | Decks |
+| **Sump, under the wash room deck.** The last hazard: the acid that ran down from the towers ends here | 3 m | Deck | Keel |
+| Engine, keel | 4.6 m | | |
+
+The mouth and the plant can be done in either order. Every part is under 7 m on its longest side and the bays are 8.4 m.
 
 ## Name search
 Searched the open web, 27 December 2026. Search results only show what was indexed. They do not prove that a name is unused.
@@ -121,3 +136,17 @@ Not merged yet.
 - The start view hid the mouth. The player now starts off the bow.
 
 Rejected: a line that already weeps when the shift starts. It would punish a player for reading the ship first.
+
+**Review 2 of 7, paper: engineering, silhouette, rooms, order.** Ten faults. Changed:
+- No gas path from mouth to towers. Added big ducts all the way through, outside, and moved the compressor out onto the roof.
+- The grit screen blocked the bow way in. The middle panel is gone, 1.4 m clear.
+- Mouth frames were 10 m rings, too big for a bay and impossible to cut. Now four parts each, with chin and cheek beams back to the throat.
+- Spheres were too small where they stood. Slimmer hull, wider mouth, numbers given.
+- Towers and arms stood on frames that plates cover. They now clamp to the plates.
+- Valves were not on their vessels and the purge port sat at a dead end. Both moved.
+- The brow had no support. Added struts and a cross beam.
+- Dim start view and no numbers for any room. Added a start point, lamps, a station table and a lane width.
+- The order of work faded out. The sump is now the last hazard.
+
+Rejected: dropping work platforms because they go to another bay. Platforms are built into the tower part they belong to.
+Kept as a risk: from the stern quarter in the menu it still shows round vessels and an engine, as Winter Assembly does. The ducts, the splitter and the wide lip have to carry it. Review 5 checks this in pictures.
