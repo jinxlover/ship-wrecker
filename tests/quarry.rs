@@ -561,3 +561,140 @@ fn leave(g: &mut Game, r: usize, m: u32) { for i in 0..g.rigs[r].ties.len() { if
     assert_eq!(g.rigs[r].state, Pack::Open);
     assert!(g.parts.iter().enumerate().filter(|(_, p)| p.style == Style::Stone).all(|(i, p)| (p.param[0] > 0.0) == g.rigs[r].stones.contains(&i)));
 }
+
+// ---- review 6: what no test had caught ----
+/// The number painted on a rope is the number the rule uses.
+#[test] fn every_tag_tells_the_truth() {
+    let g = quarry(0);
+    let mut n = 0;
+    for r in &g.rigs { for t in &r.ties { for &p in &t.parts { assert_eq!(g.parts[p].label.trim_end_matches(|c: char| !c.is_ascii_digit()).parse::<f32>().ok(), Some(t.load), "{} in the {} says {:?}", g.parts[p].name, r.name, g.parts[p].label); n += 1; } } }
+    assert!(n > 30, "{n} tags");
+}
+/// The pack itself leans the way the dot goes, by a couple of degrees at the limit.
+#[test] fn a_pack_leans_the_way_the_dial_says() {
+    let mut seen = 0;
+    for r in 0..4 {
+        let mut g = quarry(0);
+        if g.rigs[r].tilt.is_empty() { continue; }
+        seen += 1;
+        g.eye = v(0.0, 60.0, 0.0);
+        for _ in 0..300 { g.step(); }
+        let far = |g: &Game| { let q = &g.rigs[r]; let i = *q.tilt.iter().max_by(|a, b| (g.ppos(**a) - q.pivot).dot(q.arm).total_cmp(&(g.ppos(**b) - q.pivot).dot(q.arm))).unwrap(); (i, g.ppos(i)) };
+        let (i, was) = far(&g);
+        let full = full(&g.rigs[r]);
+        let k = (0..g.rigs[r].ties.len()).find(|&i| ok(&g.rigs[r], full & !(1 << i), None)).unwrap();
+        let (m0, l0) = g.lean(r);
+        g.rigs[r].ties[k].on = false;
+        let (m, l) = g.lean(r);
+        for _ in 0..300 { g.step(); }
+        let q = &g.rigs[r];
+        let d = g.ppos(i) - was;
+        let way = (q.u * (m[0] / l - m0[0] / l0) + q.v * (m[1] / l - m0[1] / l0)).norm();
+        assert!(d.dot(way) > 0.02 && d.norm().dot(way) > 0.9, "{} moved {d:?}, the lean is {way:?}", q.name);
+        assert!(d.len() < 0.4, "{} moved {d:?}", q.name);
+    }
+    assert!(seen >= 2);
+}
+/// Once a pack is off, its own line to the ship lets go. A line to a bay stays, ready to pull.
+#[test] fn a_finished_pack_drops_its_guy_but_not_its_line_home() {
+    let mut g = quarry(4);
+    let r = rig(&g, "slabs").0;
+    let slab = g.rigs[r].stones[0];
+    let spar = g.parts.iter().position(|p| p.name == "Spar").unwrap();
+    guy(&mut g, slab, End::Part(spar, ZERO));
+    guy(&mut g, slab, End::Bay(2));
+    g.eye = v(0.0, 60.0, 0.0);
+    leave(&mut g, r, 0);
+    g.step();
+    assert_eq!(g.rigs[r].state, Pack::Off);
+    assert!(g.tethers.len() == 1 && matches!(g.tethers[0].b, End::Bay(2)));
+}
+/// With no safe cut left, looking at a rope says so before the shot does.
+#[test] fn a_dead_end_is_called_one_at_the_rope() {
+    let base = quarry(0);
+    let r = rig(&base, "slabs").0;
+    for (left, dead) in [(0b1001u32, true), (full(&base.rigs[r]), false)] {
+        let mut g = base.clone();
+        leave(&mut g, r, left);
+        let l = g.rigs[r].ties[0].seams.clone().into_iter().flat_map(|k| (1..30u32).map(move |s| (k, s * 71))).find_map(|(k, s)| { let e = vantage(&g, g.jpos(k), Hit::Joint(k), s)?; let mut h = g.clone(); h.eye = e; h.vel = ZERO; let t = h.jpos(k); aim_at(&mut h, t); h.step(); h.look_rig().filter(|l| l.rig == r && !l.cuts.is_empty()) }).expect("no view of the rope");
+        assert_eq!(l.stuck, dead, "ropes {left:b}");
+    }
+}
+/// A pack that opens throws its stones out of the side that has no rope left, and a big lean groans first.
+#[test] fn stones_leave_by_the_open_side_and_the_lean_is_heard() {
+    let mut g = quarry(0);
+    make_safe(&mut g);
+    let r = rig(&g, "slabs").0;
+    g.eye = v(0.0, 60.0, 0.0);
+    let groan = (0..6).filter(|&i| ok(&g.rigs[r], full(&g.rigs[r]) & !(1 << i), None)).any(|i| { let mut h = g.clone(); h.ev.clear(); let k = h.rigs[r].ties[i].seams[0]; h.joints[k].alive = false; let (m, l) = h.rigs[r].sum(|n| n != i); h.step(); let loud = (m[0] * m[0] + m[1] * m[1]).sqrt() / l > 0.55; assert_eq!(h.ev.iter().any(|e| e.name == "strain"), loud, "rope {i}"); loud });
+    assert!(groan, "no single cut leans far enough to be heard");
+    // everything that pulls to starboard goes: what is left squeezes to port, and the gap is to starboard
+    for i in 0..6 { let t = &g.rigs[r].ties[i]; if Rig::pull(t)[0] > 0.1 { let k = t.seams[0]; g.joints[k].alive = false; } }
+    let m = g.rigs[r].sum(|i| Rig::pull(&g.rigs[r].ties[i])[0] <= 0.1).0;
+    let gap = -(g.rigs[r].u * m[0] + g.rigs[r].v * m[1]).norm();
+    g.step();
+    assert_eq!(g.rigs[r].state, Pack::Open);
+    let out: Vec<f32> = g.rigs[r].stones.iter().filter(|&&i| g.loose(i)).map(|&i| g.bodies[g.parts[i].body].vel.dot(gap)).collect();
+    assert!(!out.is_empty() && out.iter().sum::<f32>() / out.len() as f32 > 1.0, "{out:?}");
+}
+/// Each level of yard tether holds more as a guy, and a pack put back to the start has nothing left swinging.
+#[test] fn better_tethers_hold_more_and_a_new_shift_starts_still() {
+    let h: Vec<f32> = (0..5).map(|l| quarry(l).guy_hold()).collect();
+    assert!(h.windows(2).all(|w| w[1] > w[0]), "{h:?}");
+    let mut g = quarry(4);
+    let k = rig(&g, "spine").1.ties[2].seams[4];
+    g.cut_joint(k); g.step();
+    assert!(!g.whips.is_empty());
+    g.start(S);
+    assert!(g.whips.is_empty());
+}
+/// Past the end of a rod, something solid in between is cover. Out in the open at the same distance is not.
+#[test] fn a_plate_stops_a_rod() {
+    let g = quarry(0);
+    let (mut open, mut covered) = (0, 0);
+    for r in &g.rigs { for t in r.ties.iter().filter(|t| t.path.len() == 2) { for (a, b) in [(t.path[0], t.path[1]), (t.path[1], t.path[0])] {
+        let d = (b - a).norm();
+        for i in 8..55 { let e = b + d * (i as f32 * 0.1); let wall = g.cast(b + d * 0.45, d, i as f32 * 0.1 - 0.45, false).part.is_some(); assert_eq!(g.path_hits(t, e), !wall, "{} {i}", r.name); if wall { covered += 1 } else { open += 1 } }
+    } } }
+    assert!(open > 50 && covered > 50, "{open} open, {covered} covered");
+}
+/// Stone is the heaviest cargo in the yard, by the lump and by the metre.
+#[test] fn stone_is_heavy() {
+    for p in build(S).parts.iter().filter(|p| p.style == Style::Stone) {
+        let q = &p.prims[0]; let h = q.half;
+        let vol = if let ship_wrecker::shape::Form::Cone(a, _) = q.form { std::f32::consts::PI * a * a * h.z * 2.0 } else { h.x * h.y * h.z * 8.0 };
+        let d = p.mass / vol;
+        assert!(d > 330.0 && d < 440.0, "{} is {d:.0} kg a cubic metre", p.name);
+    }
+    let most = |s: usize| build(s).parts.iter().filter(|p| p.bay == Bay::Vault).map(|p| p.mass).fold(0.0, f32::max);
+    assert!((0..5).all(|s| most(s) < most(S)), "{:?}", (0..6).map(most).collect::<Vec<_>>());
+}
+/// Only stone gets the longer wait before a piece counts as caught: the older ships keep their own.
+#[test] fn a_heavy_lump_with_no_stone_waits_no_longer_than_it_did() {
+    for (s, name, slow) in [(3usize, "", false), (S, "Long block", true)] {
+        let mut g = if s == S { quarry(0) } else { fresh(s, 0) };
+        // stand a heavy piece still a long way from anything and hold it back
+        let i = (0..g.parts.len()).filter(|&i| name.is_empty() || g.parts[i].name == name).max_by(|a, b| g.parts[*a].mass.total_cmp(&g.parts[*b].mass)).unwrap();
+        for r in &mut g.rigs { r.state = Pack::Off; for t in &mut r.ties { t.on = false; } }
+        for k in 0..g.joints.len() { if g.joints[k].alive && (g.joints[k].a == i || g.joints[k].b == i) { g.joints[k].alive = false; } }
+        g.rebuild(0, ZERO);
+        let b = g.parts[i].body;
+        let m = g.bodies[b].mass.max(4500.0);
+        g.bodies[b].mass = m;
+        g.bodies[b].pos = v(40.0, 30.0, 0.0);
+        g.tethers.push(Tether::new(End::Part(i, ZERO), End::Bay(2)));
+        g.tethers[0].free = true;
+        let mut t = 0.0;
+        while g.tethers[0].tries == 0 && t < 3.0 { g.bodies[b].vel = ZERO; (g.eye, g.vel) = (v(0.0, 70.0, 0.0), ZERO); g.step(); t += DT; }
+        assert_eq!(t > 1.6, slow, "{} waited {t:.2} s", g.parts[i].name);
+    }
+}
+/// The words for a plain mistake with a tether are as quiet as they always were. On a loaded pack they are a warning.
+#[test] fn a_tether_to_itself_is_only_noted_unless_a_pack_is_loaded() {
+    let mut g = fresh(0, 0);
+    let i = g.parts.iter().position(|p| p.alive).unwrap();
+    assert_eq!(g.rig_guy(End::Part(i, ZERO), End::Part(i, X), true), Some("Both ends are on the same piece."));
+    assert!(!g.has_pack(End::Part(i, ZERO)));
+    let q = quarry(0);
+    assert!(q.has_pack(End::Part(q.rigs[1].stones[0], ZERO)));
+}

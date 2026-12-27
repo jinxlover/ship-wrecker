@@ -1,5 +1,5 @@
 // Models for Slow Quarry: cut stone, wire stays, tie rods, spars and the spine.
-import { M, F, vadd, vmul, cross, qrot, qlook, qaxis, rng, mix } from './geo.js';
+import { M, F, vadd, vmul, vsub, cross, dot, unit, qrot, qmul, qlook, qaxis, rng, mix } from './geo.js';
 const X = [1, 0, 0], Y = [0, 1, 0], Z = [0, 0, 1], TAU = Math.PI * 2;
 const INK = [.02, .018, .016];
 /** The load, painted on a plate clamped to the rope. Two plates back to back twice over, so it reads from any side. */
@@ -8,9 +8,22 @@ function tag(g, ctx, C, text, r, z, k = 1) {
   g.set(M.STEEL, C.steel, .7).with([0, 0, z], null, () => { g.lathe([[r, -.055], [r + .03, -.05], [r + .03, .05], [r, .055]], 8); for (let i = 0; i < 2; i++) g.with([0, 0, 0], qaxis(Z, i * Math.PI / 2), () => {
     for (const s of [1, -1]) { const o = r + .035 + h; g.set(M.STEEL, C.steel, .6).span([-.008, s * (r + .02), -.03], [.008, s * (r + .05), .03], .001, { flat: true }); g.set(M.PAINT, C.yellow, .35).with([0, s * o, 0], null, () => g.box([.007, h, w], .002, { flat: true })); for (const f of [1, -1]) g.mark(t, [f * .0075, s * o, 0], [0, 0, -f], [f, 0, 0], Math.min(h * 1.7, w * 1.85 / t.aspect), INK) } }) }) }
 /** Laid wire: strands that wind round a core. */
-function wire(g, C, r, a, b, turn = 0) {
-  const n = 6, l = b - a, step = .33, k = Math.max(1, Math.round(l / step)); g.set(M.STEEL, C.steel, .75, 0, .8).with([0, 0, 0], null, () => g.lathe([[r * .86, a], [r * .86, b]], 8));
-  g.detail(() => { for (let i = 0; i < n; i++) { const p = []; for (let j = 0; j <= k; j++) { const z = a + l * j / k, w = i / n * TAU + (z + turn) * 3.4; p.push([Math.cos(w) * r * .66, Math.sin(w) * r * .66, z]) } g.set(M.STEEL, i % 3 ? C.steel : C.silver, .7).tube(p, r * .38, 3, .001) } }) }
+function wire(g, C, r, a, b) {
+  const n = 6, l = b - a, step = .33, k = Math.max(1, Math.round(l / step)); g.set(M.STEEL, C.steel, .75, 0, .8).with([0, 0, 0], null, () => g.lathe(Array.from({ length: (k >> 1) + 2 }, (_, i, m = (k >> 1) + 1) => [r * .86, mix(a, b, i / m)]), 8));
+  g.detail(() => { for (let i = 0; i < n; i++) { const p = []; for (let j = 0; j <= k; j++) { const z = a + l * j / k, w = i / n * TAU + z * 3.4; p.push([Math.cos(w) * r * .66, Math.sin(w) * r * .66, z]) } g.set(M.STEEL, i % 3 ? C.steel : C.silver, .7).tube(p, r * .38, 3, .001) } }) }
+/** Every stay as it was when tight, by the part it began as. A slack one is the same wire, bent. */
+const taut = new Map();
+function straight(g, c) { const at = c.slice(1, 4), q = c.slice(4, 8), back = [-q[0], -q[1], -q[2], q[3]], pos = [], nrm = []; for (let i = 0; i < g.pos.length; i += 3) { pos.push(...qrot(back, vsub([g.pos[i], g.pos[i + 1], g.pos[i + 2]], at))); nrm.push(...qrot(back, [g.nrm[i], g.nrm[i + 1], g.nrm[i + 2]])) } return { q, L: c[10], pos, nrm, uv: g.uv, edge: g.edge, info: g.info, tint: g.tint, idx: g.idx } }
+/** Lay a straight stay along the lengths the rules give it. */
+function bend(g, t, prims) {
+  const n = prims.length, P = [], D = [], R = [], z0 = qrot(t.q, Z), turn = (a, b) => { const c = cross(a, b), w = 1 + dot(a, b), l = Math.hypot(...c, w) || 1; return [c[0] / l, c[1] / l, c[2] / l, w / l] };
+  prims.forEach((c, k) => { const d = qrot(c.slice(4, 8), Z), l = c[10] - c[11] / 2, m = c.slice(1, 4); if (!k) P.push(vadd(m, vmul(d, -l))); P.push(vadd(m, vmul(d, l))); D.push(d) });
+  // carry the wire's own twist along from the end that still holds, so nothing spins
+  const back = dot(D[n - 1], z0) > dot(D[0], z0); let was = z0, q = t.q; for (let i = 0; i < n; i++) { const k = back ? n - 1 - i : i; q = qmul(turn(was, D[k]), q); was = D[k]; R[k] = q }
+  const M = n * 6, S = Array.from({ length: M + 1 }, (_, i) => { const u = i / 6, k = Math.min(n - 1, Math.floor(u)), f = u - k, [a, b, c, d] = [P[Math.max(0, k - 1)], P[k], P[k + 1], P[Math.min(n, k + 2)]], at = [0, 1, 2].map(j => .5 * (2 * b[j] + (c[j] - a[j]) * f + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * f * f + (3 * b[j] - a[j] - 3 * c[j] + d[j]) * f * f * f));
+    const h = Math.max(0, Math.min(n - 1, u - .5)), e = Math.min(n - 1, Math.floor(h)), A = R[e], B = R[Math.min(n - 1, e + 1)], s = A[0] * B[0] + A[1] * B[1] + A[2] * B[2] + A[3] * B[3] < 0 ? -1 : 1, m = A.map((x, j) => mix(x, B[j] * s, h - e)), l = Math.hypot(...m), r = m.map(x => x / l); return [at, qrot(r, X), qrot(r, Y), qrot(r, Z)] });
+  const N = t.pos.length, pos = new Array(N), nrm = new Array(N); for (let i = 0; i < N; i += 3) { const x = t.pos[i], y = t.pos[i + 1], z = t.pos[i + 2], k = Math.max(0, Math.min(M, Math.round((z + t.L) / (2 * t.L) * M))), o = z + t.L - k / M * 2 * t.L, [c, U, V, W] = S[k], a = t.nrm[i], b = t.nrm[i + 1], e = t.nrm[i + 2]; for (let j = 0; j < 3; j++) { pos[i + j] = c[j] + U[j] * x + V[j] * y + W[j] * o; nrm[i + j] = U[j] * a + V[j] * b + W[j] * e } }
+  Object.assign(g, { pos, nrm, uv: t.uv, edge: t.edge, info: t.info, tint: t.tint, idx: t.idx }) }
 /** Forged socket and pin where a rope ends. */
 function socket(g, C, r, z, s) { g.set(M.DARK, C.dark, .6).with([0, 0, z], s > 0 ? null : qaxis(X, Math.PI), () => g.lathe([[0, -.02], [r * 2, -.02], [r * 2.1, .06], [r * 1.5, .34], [r * 1.12, .42], [r * .9, .42]], 16, { crease: .9 })); g.detail(() => g.set(M.STEEL, C.steel, .7).with([0, 0, z + s * .06], qlook(X), () => { g.cyl(r * .5, -r * 2.5, r * 2.5, 12, .01); for (const e of [-1, 1]) g.bolt([0, 0, e * r * 2.4], [0, 0, e], r * .4) })) }
 /** Tightening screw, seized solid. Two bars and the threads between them. */
@@ -40,15 +53,11 @@ export const works = ({ each, long, ibeam, truss, boltRow, handle, C, shade, gau
     const h = q.h, a = h.indexOf(Math.max(...h)), n = a === 0 ? [1, 2] : a === 1 ? [0, 2] : [0, 1]; g.set(M.STONE, t, .55 + hurt).box(h, .028);
     const name = p.label || (p.name === 'Stone slab' ? 'B' + (1 + p.src % 12) : p.name === 'Kerb stone' ? 'K' : ''), k = name && ctx.st.text(name); if (k) for (const s of [1, -1]) for (const [u, w, f] of [[n[0], n[1], .4], [n[1], n[0], -.4]]) { const N = [0, 0, 0], c = [0, 0, 0]; N[u] = s; c[u] = s * h[u]; c[a] = h[a] * f * s; paint(k, N, c, Math.min(.4, h[w] * 1.1)) }
     g.shift = [0, 0, 0] }) },
-  Stay(g, p, ctx) { const slack = p.prims.length > 1, [load, a, b] = p.param; p.prims.length && each(g, p, (q, i) => { const r = q.e[0] * .92, L = q.h[2]; wire(g, C, r, -L, L, i * L * 2);
-    if (slack) { const n = p.prims.length - 1; if (i === 0 || i === n) socket(g, C, r, i ? L : -L, i ? -1 : 1);
-      // the same fittings it had when it was tight
-      const at = a ? 1 : b ? n - 1 : -1; if (i === at) screw(g, C, r, 0); else if (i && i < n) g.set(M.PAINT, i % 2 ? C.yellow : C.red, .55).lathe([[r, -.11], [r * 1.28, -.1], [r * 1.28, .1], [r, .11]], 8);
-      if (i === (a ? 3 : b ? n - 3 : 3) || i === (a ? 8 : b ? 4 : 8)) tag(g, ctx, C, p.label, r, L * .55, 1.15); return }
+  Stay(g, p, ctx) { if (p.prims.length > 1) return bend(g, taut.get(p.src), p.prims); const [, a, b] = p.param; each(g, p, q => { const r = q.e[0] * .92, L = q.h[2]; wire(g, C, r, -L, L);
     socket(g, C, r, -L, 1); socket(g, C, r, L, -1); const at = a ? -L + 1.15 : b ? L - 1.15 : 0; if (a || b) screw(g, C, r, at);
     // painted bands, close enough to follow the wire by eye
     const m = Math.floor(L * 2 / 1.15); for (let k = 1; k < m; k++) { const z = -L + k * L * 2 / m; if ((a || b) && Math.abs(z - at) < .6) continue; g.set(M.PAINT, k % 2 ? C.yellow : C.red, .55).with([0, 0, z], null, () => g.lathe([[r, -.11], [r * 1.28, -.1], [r * 1.28, .1], [r, .11]], 8)) }
-    for (const z of a ? [-L + 1.95, L * .45] : b ? [L - 1.95, -L * .3] : [-L * .45, L * .45]) tag(g, ctx, C, p.label, r, z, 1.15) }) },
+    for (const z of a ? [-L + 1.95, L * .45] : b ? [L - 1.95, -L * .3] : [-L * .45, L * .45]) tag(g, ctx, C, p.label, r, z, 1.15) }) ; taut.set(p.src, straight(g, p.prims[0])) },
   Tie(g, p, ctx) { each(g, p, q => { const r = q.e[0], L = q.h[2], broke = p.name === 'Parted tie'; g.set(broke ? M.RUST : M.STEEL, broke ? p.tint : C.steel, .7).cyl(r * .82, -L, L - (broke ? .1 : 0), 14, .008); if (broke) { g.set(M.CUT, C.steel, 1).with([0, 0, L - .1], null, () => g.lathe([[r * .82, 0], [r * .5, .07], [r * .2, .1], [0, .06]], 9, { crease: 2 })) }
     for (const s of broke ? [-1] : [-1, 1]) { g.set(M.DARK, C.dark, .7).with([0, 0, s * (L - .1)], null, () => g.lathe([[r, -.07], [r * 1.95, -.07], [r * 1.95, .05], [r, .05]], 6, { crease: 2 })); g.detail(() => { g.set(M.STEEL, C.steel, .8); for (let i = 0; i < 7; i++) g.with([0, 0, s * (L - .2 - i * .035)], null, () => g.cyl(r * .95, -.008, .008, 12, .003)) }) }
     if (!broke) { for (const z of [-L * .22, L * .22]) g.set(M.PAINT, C.yellow, .5).with([0, 0, z], null, () => g.lathe([[r * .8, -.12], [r * 1.06, -.11], [r * 1.06, .11], [r * .8, .12]], 14)); if (p.label) for (const z of L > 1.4 ? [-L * .53, L * .53] : [-L * .42]) tag(g, ctx, C, p.label, r, z, L > 1.4 ? 1 : .8) } }) },

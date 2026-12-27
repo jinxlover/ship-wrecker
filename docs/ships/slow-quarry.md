@@ -131,17 +131,19 @@ Settled on: **Slow Quarry**. Searched 2026-12-27: "Slow Quarry" with game, studi
 | `web/src/audio.js` | Two ropes at once are not merged; the random creak gives way to a rope or a load groan |
 | `docs/DESIGN.md`, `docs/PROGRESS.md`, `docs/AUDIO.md`, `README.md` | One row or line added in each table; Winter Assembly's empty last cell now says 650; "Five ships" says six |
 | `examples/bench.rs` | Opens every ship. Since ships open by score it had been timing Mudlark five times |
-| `src/sim.rs` | `whips` beside `rigs`; how long a slow piece waits before it counts as caught; the shot uses the line last shown while a pack is loaded; `Clone` on the game's own types, for tests; fifth entry in `OPENS`; arrays of six for best, orders and score; `rigs` and `let_go`; the ship number checks; `press_tether` may join two pieces of a loaded pack; `press_release` asks twice |
+| `src/sim.rs` | `whips` beside `rigs`; how long a heavy block of stone waits before it counts as caught (nothing changes for a piece with no stone in it); the shot uses the line last shown while a pack is loaded; `Clone` on the game's own types, for tests; fifth entry in `OPENS`; arrays of six for best, orders and score; `rigs` and `let_go`; the ship number checks; `press_tether` may join two pieces of a loaded pack, and says why not; `press_release` asks twice |
 | `src/systems.rs` | `ignite` made public; `self.packs()` at the end of the step |
 | `src/rig.rs`, `src/ships/quarry.rs`, `web/src/quarry.js`, `tests/quarry.rs` | New files |
 | `web/src/models.js` | Five style names at the end of `S`; `M.STONE` at the end of the materials; one line that adds `quarry.js`; one line in `lining` |
+| `web/src/gl.js` | A mesh the same size as its owner's last one is written in the same place, not after the end |
+| `tools/scenes.js` | `T.pos` gave a part's rotation where it promised its position. An old fault: the browser tests passed because they scan until something fits |
 | `web/src/geo.js`, `web/src/shaders.js` | `STONE: 25` and its branch |
 | `web/src/parts.js` | Part lines at the end; sixth list of stencils |
 | `web/src/main.js` | Sixth accent; rope creak |
 | `web/src/ui.js`, `web/style.css`, `web/index.html` | `dial()`, its style, one `<svg>`; rope words before the other cutting warnings |
 | `web/src/fx.js`, `web/src/audio.js`, `tools/audio/sfx.py` | `twang`, `strain`, `packopen`; stone knocks; 28 new sound files |
 | `tests/common/mod.rs`, `tests/play.rs` | Test saves open six ships, not five; rope handling in the scripted player and one new test |
-| `tools/browser-test.mjs`, `tools/shot.mjs` | Job `ship5`; the test save opens the sixth ship. The unlock check gained a sixth `false`: there is one more locked ship, so the old line could not hold |
+| `tools/browser-test.mjs`, `tools/shot.mjs` | Job `ship5`; the test save opens the sixth ship; `ship5` also tests the dial, one shot and the swinging stays; the dial is on the list of things that may not cover the middle of the view, for every ship. The unlock check gained a sixth `false`: there is one more locked ship, so the old line could not hold |
 
 ## Review log
 
@@ -205,7 +207,7 @@ Held up under attack: ignoring the rule (578 points against 975 to 1000, and no 
 ### Review 4 of 7: playing the whole shift
 | # | Fault found | What was done |
 |---|---|---|
-| 1 | At the first two tether levels one line never got a long block (4.5 t) home, and the game said it was caught when it was only heavy | The time before a piece counts as caught now grows with its weight over the pull. This is a shared rule: at level 0 it starts at 1160 kg, so on the older ships it gives a liner engine 0.05 s more and helps heavy pieces sent home still joined together. The haul tests of all six ships pass. A test hauls all four blocks with one starting tether |
+| 1 | At the first two tether levels one line never got a long block (4.5 t) home, and the game said it was caught when it was only heavy | The time before a piece counts as caught now grows with its weight over the pull. It was a shared rule at first. Review 6 showed that it changed heavy joined pieces on the older ships, some for the worse, so it now holds only for a piece with stone in it. A test hauls all four blocks with one starting tether |
 | 2 | At level 0 the second half of the shift was waiting: 1955 to 2269 s in all | Same cause. Three level 0 shifts now take 1241, 1398 and 1431 s |
 | 3 | After the last rope nothing was dangerous | The tow legs and house legs are loaded beams, as on Mudlark. The scripted player, which does not look out for them, is hit once or twice in five shifts of eight |
 | 4 | One spot could reach every stay from inside the wire without being hit | The sweep of a stay is 2 m wide, not 1.2 m. **Not changed** for rods: from the gap between two packs a player who has worked out the order may take several in a row. The order is the skill, not the walking |
@@ -241,3 +243,28 @@ Held up: every seam can be reached, the breaker, seams for each part, skipping t
 
 Held up: flicker (two pairs of views), Low quality, the limit warning without colour, the silhouette, no floating parts, stay snap apart from rod snap.
 
+
+### Review 6 of 7: damage to the rest
+The reviewer ran old and new builds side by side, tried 41 deliberate faults in the code, and played ships 1 to 5 by script.
+
+| # | Fault found | What was done |
+|---|---|---|
+| 1 | Each parted stay was modelled again 11 times in its second of swing, and the old models were never let go: 25 ms a time, 150 to 340 ms with all eight at once, 65 to 160 MB of meshes by the end of a perfect spine | The wire is modelled once and bent. It is written over its own last shape, and each length takes its turn. Meshes stay at 65 MB. It also looks better: one smooth wire with its own fittings, not twelve straight pieces |
+| 2 | Nothing tested the dial or its words. They could throw an error and the browser test passed | `ship5` finds a safe cut and a bad one, checks the dial, the cross and the words, then shoots and counts the ropes that part |
+| 3 | The dial stood in the middle of the view, and the test for that did not look at it | Moved to the right, clear of the middle, and added to the test |
+| 4 | The play test failed on a harmless 3% change, and passed for some wrong ones | It plays two shifts. Both must take the ship apart; the quicker is judged on speed. What it used to catch by luck now has its own tests |
+| 5 | The longer wait for heavy pieces changed the older ships, some for the worse | It holds for stone only. A test pins both sides |
+| 6 | Opened once in an older build, the sixth ship's progress is written away | Said in `DESIGN.md`. **Not changed**: a second storage key for a step back in versions would be one more thing to keep in step. Nothing is lost going forward |
+| 7 | Four sixth ships will collide when they are merged | **Not changed** in code: the brief asks for small edits and no refactors. The list below says what to move |
+| 8 | A tether from a piece to itself had become a warning with a beep on the older ships | Quiet again. Only a loaded pack warns |
+| 9 | The rope check walked the whole ship on ships that have no ropes | It returns at once |
+| 10 | `DESIGN.md` was wrong about the scripted player's upgrades | Corrected |
+| 11 | Eight faults in the code that no test caught: the pack not leaning, wrong numbers on the tags, a finished pack keeping its guy, no word at a dead end, stones flying the wrong way, a silent groan, better tethers holding no more, wires still swinging in a new shift | A test for each, seen to fail with the fault put back |
+
+Held up: the first five ships gave the same rules, scores and saves in 30 random runs, and the same picture to the pixel in 15 views; 16 old saves; the budgets; 80 minutes of random play on this ship; no private details in the files.
+
+### When this is merged with other new ships
+- Index 5 is fixed in: `PAR`, `SHIPS`, `JOBS`, `build`, `OPENS`, `ACCENTS`, `STENCILS` order, `quarryLining`, `const S` in `tests/quarry.rs`, and `ship5`.
+- `lw-ext` numbers 16 to 18 (orders, score, best) belong to ship six and are written only when they are not zero. A seventh ship's numbers go after them, and then all must be written every time.
+- Styles 40 to 44, material 11 (`Stone`) and `STONE: 25` are numbers another branch may have taken. Rust and JS lists must stay in step.
+- Arrays of six and the masks 31, 62 and 63 grow with each ship.

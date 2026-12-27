@@ -102,6 +102,7 @@ impl Game {
     fn guy(&self, r: usize) -> Option<[f32; 2]> { self.guy_if(r, &|e| self.fast(e)) }
     fn guy_if(&self, r: usize, fast: &dyn Fn(End) -> bool) -> Option<[f32; 2]> { self.tethers.iter().rev().find_map(|t| self.pull_to(r, t.a, t.b, fast)) }
     fn guys_of(&self, r: usize) -> impl Fn(&Tether) -> bool + '_ { move |t| matches!(t.a, End::Part(i, _) if self.rigs[r].owns(i)) }
+    pub fn has_pack(&self, e: End) -> bool { matches!(e, End::Part(i, _) if self.pack_of(i).is_some()) }
     pub fn has_guy(&self, e: End) -> bool { matches!(e, End::Part(i, _) if self.pack_of(i).is_some_and(|r| self.tethers.iter().any(self.guys_of(r)))) }
     /// A line is about to go on between these ends. Says why not, or makes way for it: a pack has one guy, and a new one takes the old one's place.
     pub fn rig_guy(&mut self, a: End, b: End, same: bool) -> Option<&'static str> {
@@ -162,6 +163,7 @@ impl Game {
     }
     /// What a shot would do to the pack on the blade's line, or how the pack being looked at stands.
     pub fn look_rig(&self) -> Option<Look> {
+        if self.rigs.is_empty() { return None; }
         let live: Vec<usize> = self.marked.iter().copied().filter(|&k| self.joints[k].alive).collect();
         let tied = |r: &Rig, k: usize| r.state == Pack::Tight && r.ties.iter().any(|t| t.on && t.seams.contains(&k));
         let part = if self.aim.t < LASER_RANGE + 6.0 { self.aim.part } else { None };
@@ -282,9 +284,9 @@ impl Game {
         for w in std::mem::take(&mut self.whips) {
             if !self.parts[w.part].alive || self.parts[w.part].prims.len() != CURL { continue; }
             let t = w.t + DT;
-            // a new shape every sixth step is enough to see it swing
+            // a new shape every sixth step is enough to see it swing. Each length has its own turn, so a whole pack letting go is spread out
             let w = Whip { t, ..w };
-            let w = if (t / (6.0 * DT)).floor() > ((t - DT) / (6.0 * DT)).floor() { self.curl(w) } else { w };
+            let w = if ((t / DT).round() as usize + w.part) % 6 == 0 { self.curl(w) } else { w };
             if t < 1.0 { self.whips.push(w); }
         }
     }
@@ -292,7 +294,7 @@ impl Game {
         let (p, a, b, rad) = (w.part, w.a, w.b, w.rad);
         let (len, z) = ((b - a).len(), (b - a).norm());
         // springs past its rest and back
-        let k = if w.t > 0.95 { 1.0 } else { 1.0 - 0.7 * (-w.t * 3.5).exp() * (w.t * 9.0).cos() };
+        let k = if w.t > 0.895 { 1.0 } else { 1.0 - 0.7 * (-w.t * 3.5).exp() * (w.t * 9.0).cos() };
         let side = if z.y.abs() > 0.9 { X } else { Y }.off(z).norm();
         let (n, turn) = (CURL, if p % 2 == 0 { k } else { -k });
         let mut pts = vec![];

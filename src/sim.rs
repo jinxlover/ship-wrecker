@@ -651,7 +651,7 @@ impl Game {
                 let body = |e: End| if let End::Part(i, _) = e { Some(self.parts[i].body) } else { None };
                 self.pending = None;
                 let same = body(a) == body(e);
-                if let Some(no) = self.rig_guy(a, e, same) { self.say(no, 1); self.beep("deny"); return; }
+                if let Some(no) = self.rig_guy(a, e, same) { let pack = [a, e].iter().any(|&e| self.has_pack(e)); self.say(no, pack as u8); if pack { self.beep("deny"); } return; }
                 self.tethers.push(Tether::new(a, e));
                 let p = self.end_pos(a);
                 self.emit("tether", p, 1.0);
@@ -908,8 +908,8 @@ impl Game {
                         continue;
                     }
                     tw.snag = if close < 0.7 { tw.snag + DT } else { (tw.snag - DT * 2.0).max(0.0) };
-                    // a heavy piece is slow to start, which is not the same as caught
-                    if tw.snag > (1.12 * bd.mass / tug).max(1.3) {
+                    // a heavy block of stone is slow to start, which is not the same as caught
+                    if tw.snag > 1.3 && (tw.snag > 1.12 * bd.mass / tug || !self.parts.iter().any(|p| p.alive && p.body == k && p.style == crate::ships::Style::Stone)) {
                         tw.snag = 0.0; tw.tries += 1; tw.detour = 2.5 + 0.45 * tw.tries.min(8) as f32;
                         if tw.tries == 5 { stuck = true; }
                     }
