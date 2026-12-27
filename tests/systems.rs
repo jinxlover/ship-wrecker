@@ -294,3 +294,41 @@ fn latches(g: &Game) -> Vec<usize> { (0..g.joints.len()).filter(|&k| g.joints[k]
     }
     assert!(worst > 5.0 && worst < 27.0, "took {worst}");
 }
+/// Real strings from older builds, typed out here, so a change to both the reader and the writer cannot hide itself.
+#[test] fn saves_from_the_six_ship_game_load_under_the_right_ship() {
+    let load = |ext: &str| { let mut g = Game::new(); apply_save(&mut g, "4200,1,2,3,0,1,2,100,99,98,97,96"); apply_ext(&mut g, ext); g };
+    for (hammer, open) in [(700, true), (699, false)] {
+        let g = load(&format!("1,12,90000,1,2,3,4,5,255,900,800,810,820,830,62,6,{hammer},77"));
+        assert_eq!(&g.save.best[..6], &[100, 99, 98, 97, 96, 77]);
+        assert_eq!(&g.save.ext.score[..6], &[900, 800, 810, 820, 830, hammer]);
+        assert_eq!(&g.save.ext.orders[..6], &[1, 2, 3, 4, 5, 6]);
+        assert_eq!((g.save.best[6], g.save.ext.score[6], g.save.ext.orders[6]), (0, 0, 0));
+        assert!((0..6).all(|i| g.unlocked(i)));
+        assert_eq!(g.unlocked(6), open, "Plain Walnut after {hammer} on Patient Hammer");
+    }
+    // seven ships: the last three numbers are the seventh ship's
+    let g = load("1,12,90000,1,2,3,4,5,255,900,800,810,820,830,126,6,705,77,3,611,88");
+    assert_eq!((g.save.best[5], g.save.ext.score[5], g.save.ext.orders[5]), (77, 705, 6));
+    assert_eq!((g.save.best[6], g.save.ext.score[6], g.save.ext.orders[6]), (88, 611, 3));
+}
+/// The page reads the game's state as JSON every frame. Rust's own escapes, such as `\\u{a0}`, are not JSON and stop the page dead.
+#[test] fn the_page_can_read_the_state_beside_every_machine() {
+    for ship in [5, 6] {
+        let mut g = Game::new();
+        g.save.ext.open = 254;
+        g.start(ship);
+        for m in 0..g.machines.len() { for (c, _) in g.machines[m].reach.clone() {
+            init();
+            let open = "1,20,90000,0,0,0,0,0,255,900,900,900,900,900,126,0,900,90,0,900,90";
+            unsafe { std::ptr::copy_nonoverlapping(open.as_ptr(), in_ptr() as *mut u8, open.len()); }
+            load_ext(open.len());
+            start(ship);
+            tick(0.05, 0);
+            debug_view(c.x, c.y, c.z, c.x, c.y, c.z + 1.0);
+            tick(0.02, 0);
+            let s = unsafe { std::str::from_utf8(std::slice::from_raw_parts(json_ptr(), json_len())).unwrap() };
+            assert!(s.contains("You are in reach of"), "ship {ship}: no warning beside machine {m}");
+            assert!(!s.contains("\\u{") && !s.contains("\\'"), "ship {ship}: an escape the page cannot read");
+        } }
+    }
+}

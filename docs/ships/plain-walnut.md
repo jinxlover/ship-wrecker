@@ -122,13 +122,17 @@ Web search with game, ship, tabletop and Steam as extra words, 27 December 2026.
 | `src/sim.rs` | list sizes follow `SHIPS.len()`; one more entry in `OPENS` |
 | `src/lib.rs` | second save key: ships after the fifth keep three numbers each at the end, written only once one of them has a result. The 12-number save is unchanged |
 | `web/src/geo.js`, `shaders.js` | materials MARBLE and POLISH, added last |
-| `web/src/models.js` | nine new models at the end; marble decks and desks; copper bar; one lining line; no sill sign over openings under 1 m; marble and steel strips on this ship's bulkheads and skins only; `Wire` draws each of its boxes; pin names a little smaller on every ship |
+| `web/src/models.js` | nine new models at the end; marble decks and desks; copper bar; one lining line; no sill sign over openings under 1 m; marble and steel strips on this ship's bulkheads and skins only; `Wire` draws each of its boxes; pin names a little smaller on this ship only |
 | `web/src/audio.js` | Marble added at the end of the hit sounds |
 | `web/src/parts.js`, `main.js` | part lines, stencils, accent; ship picker no longer stops at five |
+| `web/src/parts.js` | the Breaker line is reworded, since it no longer holds that only coils stay live |
+| `web/style.css` | with seven or more ships the menu list is set a little tighter and lies above the name banner |
+| `src/lib.rs` | the line that writes the machine warning keeps its no-break space readable (cures a crash in the lead's `75b7f5e`) |
+| `README.md`, `docs/DESIGN.md`, `docs/PROGRESS.md` | ship count, rows for this ship |
 | `tests/`, `examples/`, `tools/` | loops follow the ship list; `shot.mjs` opens every ship; browser test has `ship6` and `presets6` |
 
 ## Lead's rule
-`claude/serene-lovelace-ojwjct`, `docs/ships/patient-hammer.md`. Rule merged at `0ab2d64`, models and warnings at `8c6efb0`, sounds at `5fbec22`, its Review 3 fixes at `29efb8d`, shared doc notes at `27106c7`, its Review 4 fixes at `34ff725`, unchanged. Plain Walnut now comes after Patient Hammer: ship 7, opened by 700 on it.
+`claude/serene-lovelace-ojwjct`, `docs/ships/patient-hammer.md`. Rule merged at `0ab2d64`, models and warnings at `8c6efb0`, sounds at `5fbec22`, its Review 3 fixes at `29efb8d`, shared doc notes at `27106c7`, its Review 4 fixes at `34ff725`, its Review 5 fixes at `75b7f5e`, unchanged. Plain Walnut now comes after Patient Hammer: ship 7, opened by 700 on it.
 
 ## Review log
 
@@ -208,7 +212,7 @@ Ten faults, measured over eight scripted shifts and compared with the other ship
 | Gate, shutter and bridge were a chore on two bottles | One bottle for the three. Making safe takes 65 s, was 62 to 222 |
 | Ring frames and bow plate were bigger than the bays | Split in two at the waist |
 | Another free way in, found by the stricter test: the aft ceiling panel | It holds the arms' top rail and tears them |
-| The scripted player pushed at walls for up to 100 s | It no longer plans a path through a wall. No other ship's result changed for the worse |
+| The scripted player pushed at walls for up to 100 s | It no longer plans a path through a wall. The path planner change made some other ships' shifts worse on some seeds, which Review 6 found; it now applies to this ship only |
 | Doc sizes out of date | Corrected above |
 
 Taken in part: **the opening pays slowly.** The round door and the desks, first in the way, are worth more, but the first tenth still takes longer than on other ships: hull skins are cheap everywhere.
@@ -237,3 +241,19 @@ Eighteen findings, from about seventy pictures beside ships 3 to 6 and a replay 
 
 Not changed: **the menu picture.** The camera circles the ship and shows the bow within a minute; it is shared by every ship. **The breaker's name stays behind its plugs:** the prompt names it.
 For the lead's rule: loudness follows leak speed and not size; a creeping machine is silent; the line that lists three machines to pin is clumsy; the end cheeks of every ship's clamps flicker with their straps.
+
+### Review 6, damage elsewhere
+Seven faults, all real. Old saves, budgets and the older ships' rules were proved intact.
+1. **At the largest UI size the seventh ship could not be clicked**, since the name banner lay over its row. The list is tighter with seven or more ships and lies on top. A browser check now clicks rows with the mouse at all four sizes; it fails without the cure.
+2. **The scripted player's new path rule broke a Patient Hammer shift** (seed 1). It now applies to this ship only. That shift passes again at 100%.
+3. **Loading a real six-ship save was untested.** A test now loads typed-out six and seven-ship strings, with 699 and 700 on Patient Hammer.
+4. **Patient Hammer's pins and cab front looked different.** Now changed on this ship only. Every part of the six older ships has the same geometry as on the lead's branch.
+5. **The list of shared lines had gaps.** Filled in.
+6. **Worth, par and loaded beams were unguarded.** A test now pins them down.
+7. **The lettering sheet held names that were never drawn.** Those are now asked for on this ship only.
+
+Found while checking: **the lead's `75b7f5e` stops the page** when the player floats in reach of a running machine, on both machine ships. The warning holds a no-break space, which Rust writes in a form the page cannot read. Cured in the line that writes it, with a test. The lead's rule file is untouched.
+
+Not changed, there before: an older build forgets the newest ships' results when it saves; a blank number in the middle of a save shifts the ones after it; Mudlark seeds 5 and 21 fail on the lead's branch too; the triangle check looks at the menu view only.
+
+Triangles a frame, on average (most): Low 0.89M (1.01M), Medium 1.69M (1.77M), High 1.72M (1.79M), Ultra 1.75M (1.83M).

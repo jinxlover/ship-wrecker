@@ -775,8 +775,10 @@ impl Game {
         self.tool = (self.tool - DT * 0.3).max(0.0);
         // what a shot would sever, refreshed often enough to feel live
         self.frame = self.frame.wrapping_add(1);
-        if self.frame % 4 == 0 { self.marked = self.fan().1; }
-        if self.input.laser && self.grab.is_none() && self.reload <= 0.0 { self.fire(); }
+        let shoot = self.input.laser && self.grab.is_none() && self.reload <= 0.0;
+        // near live machines a shot is judged by the marks already on screen, not by ones drawn in the same step
+        if self.frame % 4 == 0 && !(shoot && !self.machines.is_empty()) { self.marked = self.fan().1; }
+        if shoot { self.fire(); }
         self.grapple();
     }
     /// Follow the blade out from the eye: every place it lands, and the seams it would sever.
@@ -825,8 +827,8 @@ impl Game {
             if mine.len() > 1 { self.cuts.remove(mine[0]); }
             self.cuts.push(Slice { part: i, line: [x, z, l.x * x + l.z * z], lo: lo - 0.03, hi: hi + 0.03, hot: 0.9 });
         }
-        // a live machine's seam that drifts into line as the trigger is pulled had no warning on it, so it is not cut
-        let seams: Vec<usize> = if self.machines.is_empty() { seams } else { seams.into_iter().filter(|k| self.marked.contains(k) || self.machine_risk(&[*k]).is_none()).collect() };
+        // a seam that drifted into line since then had no warning on it, so it may not cost a live machine
+        let seams: Vec<usize> = if !self.machines.is_empty() && self.machine_risk(&self.marked).is_none() && self.machine_risk(&seams).is_some() { seams.into_iter().filter(|k| self.marked.contains(k)).collect() } else { seams };
         for k in seams { if self.phase == Phase::Play && self.joints[k].alive { self.cut_joint(k); } }
         if let Some((i, cut)) = split {
             if self.parts[i].alive { self.cut_part(i, cut); if self.tut == 6 { self.tut = 7; } }

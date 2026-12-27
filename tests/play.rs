@@ -56,7 +56,7 @@ impl Bot {
         })
     }
     /// Close by with nothing in between: a tight spot the player is already in, not one on the far side of a wall.
-    fn beside(&self, p: V3) -> bool { let d = p - self.g.eye; d.len() <= 0.9 && (d.len() < 1e-3 || self.g.cast(self.g.eye, d.norm(), d.len(), false).part.is_none()) }
+    fn beside(&self, p: V3) -> bool { let d = p - self.g.eye; d.len() <= 0.9 && (self.g.which != 6 || d.len() < 1e-3 || self.g.cast(self.g.eye, d.norm(), d.len(), false).part.is_none()) }
     /// Shortest way through open space and doorways, as a list of points.
     fn path(&self, to: V3) -> Option<Vec<V3>> {
         let mut seen = HashMap::new();

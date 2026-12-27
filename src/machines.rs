@@ -219,11 +219,12 @@ impl Game {
             let cue = if mc.run == Run::Running { p.keys.windows(2).find_map(|w| {
                 if w[0].1 == w[1].1 { return None; }
                 let hit = |t: f32| (mc.t - t).rem_euclid(BEAT) < (mc.t - was).rem_euclid(BEAT).min(0.1);
-                if hit(w[0].0 - 0.8) { Some(("hiss", 1.0)) } else if hit(w[0].0) && w[1].0 - w[0].0 > 0.5 { Some(("ram", w[1].0 - w[0].0)) } else if hit(w[1].0) { Some(if w[1].0 - w[0].0 < 0.5 { ("slam", len) } else { ("seat", 1.0) }) } else { None }
+                // a blow is announced earlier than a slow move, so two machines about to start together are heard apart
+                if hit(w[0].0 - if w[1].0 - w[0].0 < 0.5 { 1.3 } else { 0.8 }) { Some(("hiss", 1.0)) } else if hit(w[0].0) && w[1].0 - w[0].0 > 0.5 { Some(("ram", w[1].0 - w[0].0)) } else if hit(w[1].0) { Some(if w[1].0 - w[0].0 < 0.5 { ("slam", len) } else { ("seat", 1.0) }) } else { None }
             }) } else { None };
             let big = mc.plan.creep * 12.0;
             self.set_place(m);
-            if let Some((n, k)) = cue { let at = self.ppos(at); self.emit(n, at, k * if n == "ram" { 1.0 } else { big }); }
+            if let Some((n, k)) = cue { let at = self.ppos(at); self.emit_k(n, at, k * if n == "ram" { 1.0 } else { big }, m as u8); }
             if play && moved > 0.0 { self.strike(m, a, b); }
         }
         if !play { return; }
@@ -452,7 +453,7 @@ impl Game {
     pub fn machine_near(&self) -> String {
         let Some(m) = self.reached(self.eye, 0.5) else { return String::new() };
         let mc = &self.machines[m];
-        format!("You are in reach of the {}. {}", mc.plan.name, if mc.run != Run::Running { "It is not pinned".into() } else { match mc.due() { d if d > 0.0 => format!("It moves in {:.0} s", d.ceil()), _ => "It is moving".into() } })
+        format!("You are in reach of the {}. {}", mc.plan.name, if mc.run != Run::Running { "It is not pinned".into() } else { match mc.due() { d if d > 0.0 => format!("It moves in {:.0}\u{a0}s", d.ceil()), _ => "It is moving".into() } })
     }
     pub fn machine_press(&mut self, i: usize) {
         let at = self.ppos(i);
@@ -471,7 +472,7 @@ impl Game {
                     mc.run = Run::Running;
                     mc.lag = (beat - mc.t + BEAT * 1.5).rem_euclid(BEAT) - BEAT * 0.5;
                     self.parts[i].on = false;
-                    self.emit("hiss", at, 1.0);
+                    self.emit_k("hiss", at, 1.0, m as u8);
                     self.say(format!("The {n} is running again."), 1);
                 }
             }

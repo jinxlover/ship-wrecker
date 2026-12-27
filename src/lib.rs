@@ -78,7 +78,7 @@ pub fn apply_save(g: &mut Game, s: &str) {
         a.f.draw(&a.g);
         let g = &mut a.g;
         a.cam = if g.phase == Phase::Menu {
-            let t = g.time * 0.05 + 0.85;
+            let t = g.time * 0.05 + if g.which == 5 { 2.25 } else { 0.85 };
             let d = 7.0 + (g.bays[2].pos.z - 23.0) * 1.5;
             let e = math::v(t.sin() * d, d * (0.2 + 0.06 * (g.time * 0.07).sin()), t.cos() * d);
             let f = (math::v(0.0, 0.8, 0.0) - e).norm();
@@ -156,8 +156,9 @@ fn state(g: &mut Game, s: &mut String) {
     s.push(']');
     if !g.machines.is_empty() {
         // a running machine keeps its shadow moving; the reach is the one the player is floating in
-        let near = if play { g.machine_near() } else { String::new() };
-        let _ = write!(s, ",\"mach\":{:?},\"moving\":{},\"near\":{near:?},\"topin\":{:?}", g.machine_count(), g.machines.iter().any(|m| m.moving()), g.to_pin());
+        // Rust writes a no-break space as \u{a0}, which the page cannot read, so it goes in as itself
+        let near = format!("{:?}", if play { g.machine_near() } else { String::new() }).replace("\\u{a0}", "\u{a0}");
+        let _ = write!(s, ",\"mach\":{:?},\"moving\":{},\"near\":{near},\"topin\":{:?}", g.machine_count(), g.machines.iter().any(|m| m.moving()), g.to_pin());
     }
     if let Some(p) = g.procedure() { let _ = write!(s, ",\"steps\":{p:?}"); }
     s.push_str(",\"jobs\":[");

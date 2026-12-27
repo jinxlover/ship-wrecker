@@ -250,3 +250,17 @@ fn hold(g: &Game, m: usize) -> usize { let p = &g.machines[m].plan; (0..g.joints
         assert_eq!(g.jobs[0], !torn as u32);
     }
 }
+/// A seam that slides into line in the very step of the shot was never marked, so the shot may not tear a machine loose.
+#[test] fn a_shot_does_not_do_what_the_marks_never_showed() {
+    for shown in [false, true] {
+        let mut g = fresh(S, 0);
+        let (k, e) = (0..g.joints.len()).filter(|&k| g.machine_risk(&[k]).is_some_and(|r| r.0 == 4)).find_map(|k| vantage(&g, g.jpos(k), Hit::Joint(k), 9).map(|e| (k, e))).unwrap();
+        g.eye = e;
+        for _ in 0..240 { let t = g.jpos(k); aim_at(&mut g, t); g.eye = e; g.vel = ZERO; g.step(); if g.marked.contains(&k) { break; } }
+        assert!(g.marked.contains(&k), "the seam was never marked");
+        if !shown { g.marked.clear(); }
+        g.input.laser = true;
+        g.step();
+        assert_eq!(g.joints[k].alive, !shown);
+    }
+}

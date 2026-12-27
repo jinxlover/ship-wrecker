@@ -180,3 +180,13 @@ fn deep(g: &Game, i: usize, k: usize) -> f32 {
         }
     }
 }
+
+/// What the ship is worth and what springs when cut are set by name and number elsewhere, so they are pinned down here.
+#[test] fn its_value_and_loaded_beams_are_set() {
+    let g = fresh(S, 0);
+    for n in ["Thrust beam", "Keel girder", "Keel stay"] { let v: Vec<_> = g.parts.iter().filter(|p| p.name == n).collect(); assert!(!v.is_empty() && v.iter().all(|p| p.load), "{n} is not under load"); }
+    let sum: f32 = g.parts.iter().map(|p| p.value).sum();
+    assert!((sum - SHIPS[S].worth).abs() < SHIPS[S].worth * 0.02, "parts add up to {sum}");
+    assert!(SHIPS.windows(2).all(|w| w[0].worth < w[1].worth), "a later ship is worth less");
+    assert!((600.0..=2400.0).contains(&PAR[S]), "par {}", PAR[S]);
+}

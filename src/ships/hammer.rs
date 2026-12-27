@@ -9,7 +9,7 @@ fn at(p: V3, h: V3) -> Prim { Prim::new(Form::Box, h).at(p, QI) }
 fn boxes(l: &[(V3, V3)], m: V3) -> Vec<Prim> { l.iter().map(|&(p, h)| at(p - m, h)).collect() }
 
 pub fn build(mut b: Builder) -> Ship {
-    let (clay, dust, slate, ink, blue, red, steel, bone, sign) = (c(0x9a5a3c), c(0xa8997f), c(0x5d6468), c(0x272a2e), c(0x3f6478), c(0xa33a2a), c(0x8c949c), c(0xc4bda6), c(0xd8d2c4));
+    let (umber, clay, dust, slate, ink, blue, red, steel, bone, sign) = (c(0x4b3a33), c(0x7d3f2a), c(0xa8997f), c(0x5d6468), c(0x272a2e), c(0x3f6478), c(0xa33a2a), c(0x8c949c), c(0xc4bda6), c(0xd8d2c4));
     let o = chamfered(0.62, 0.5);
     let st = [Station(-8.0, 3.0, 2.2, 0.0), Station(-4.8, 3.0, 2.2, 0.0), Station(-1.6, 3.0, 2.2, 0.0), Station(1.6, 3.0, 2.2, 0.0), Station(4.0, 3.0, 2.2, 0.0), Station(6.3, 3.0, 2.2, 0.0), Station(9.4, 3.0, 2.2, 0.0), Station(12.5, 2.6, 2.0, 0.0)];
     let hall = b.room("hammer hall", v(-2.86, -2.0, -8.0), v(2.86, 2.06, 3.93), 0.0);
@@ -25,17 +25,17 @@ pub fn build(mut b: Builder) -> Ship {
         let p = |name, tint, label| Some(Skin { label, ..skin(name, tint).unwrap() });
         match (s, i) {
             (2, 7) | (4, 1) => None,
-            (1, 1) | (2, 5) => p("Side plate", clay, "HAMMER"),
-            (2, 1) | (1, 5) => p("Side plate", clay, "PATIENT"),
+            (1, 1) | (2, 5) => p("Side plate", umber, "HAMMER"),
+            (2, 1) | (1, 5) => p("Side plate", umber, "PATIENT"),
             (5, 1) => p("Side plate", dust, "KEEP OUT"),
             (3, 7) => p("Roof plate", dust, "NO STEP"),
             (2, 2) | (2, 4) => p("Bilge plate", slate, "BOTTLE 4"),
             (_, 3) => skin("Belly plate", ink),
             (_, 2) | (_, 4) => skin("Bilge plate", slate),
             (_, 7) => skin("Roof plate", dust),
-            (0, 1) | (0, 5) | (3, _) => skin("Side plate", clay),
+            (0, 1) | (0, 5) | (3, _) => skin("Side plate", umber),
             (_, 1) | (_, 5) => skin("Side plate", dust),
-            _ => skin("Shoulder plate", if s < 4 { clay } else { dust }),
+            _ => skin("Shoulder plate", if s < 4 { umber } else { dust }),
         }
     });
     let sk = |s: usize, f: usize| sk[s][f].unwrap();
@@ -122,7 +122,7 @@ pub fn build(mut b: Builder) -> Ship {
     let (z0, z1) = (-8.0f32, -12.4f32);
     let jaw = Station(z1, 4.3, 3.3, 0.0);
     let rim: Vec<V3> = o.iter().map(|&u| jaw.p(u, 0.12)).collect();
-    let mut lip = vec![];
+    let (mut lip, mut lips) = (vec![], vec![]);
     for i in 0..8 {
         let (p, q) = (rim[i], rim[(i + 1) % 8]);
         let d = (q - p).norm();
@@ -136,9 +136,16 @@ pub fn build(mut b: Builder) -> Ship {
         let s = match i { 1 | 5 => Skin { label: if i == 5 { "KEEP OUT" } else { "STOP PIN BLEED" }, ..skin("Jaw cheek", clay).unwrap() }, 7 | 3 => skin("Jaw plate", slate).unwrap(), _ => skin("Jaw plate", clay).unwrap() };
         let k = b.panel(s, p, v(mid.x, mid.y, 0.0), 0.14, 0.018);
         b.parts[k].label = s.label;
+        lips.push(k);
         let (a, c) = ((p[0] + p[1]) * 0.5, (p[2] + p[3]) * 0.5);
         b.join_as(k, fr[0], a * 0.8 + v(0.0, 0.0, z0 * 0.2 - 0.4), Kind::Weld, Line::None);
         b.join_as(k, lip[i], c * 0.8 + v(0.0, 0.0, z1 * 0.2 + 0.3), Kind::Weld, Line::None);
+    }
+
+    // bars on the floor of the jaw crowd the dust in towards the drawer
+    for x in [-1.0f32, 1.0] {
+        let i = b.beam("Dust guide", Style::Beam, Bay::Press, Mat::Steel, steel, v(x * 1.75, -2.93, -11.9), v(x * 0.95, -2.1, -8.55), 0.08, 0.09);
+        for z in [-9.4f32, -11.2] { b.join(i, lips[3], v(x * (0.95 + (-8.55 - z) * 0.24 + 0.4), -2.3 - (-8.55 - z) * 0.25, z)); }
     }
 
     // ---- the rake ----
@@ -196,7 +203,7 @@ pub fn build(mut b: Builder) -> Ship {
     };
     for z in [1.78f32, 2.9] { block(&mut b, v(0.0, -0.75, z), false, t1, v(0.9, -0.1, 0.0)); }
     block(&mut b, v(0.0, -0.75, 5.2), false, t2, v(-0.9, -0.1, 0.0));
-    for x in [1.5f32, 4.05] { block(&mut b, v(x, -0.75, 5.2), true, chute, v(0.0, 0.0, if x > 3.0 { -0.9 } else { 0.9 })); }
+    for x in [1.5f32, 4.1] { block(&mut b, v(x, -0.75, 5.2), true, chute, v(0.0, 0.0, if x > 3.0 { -0.9 } else { 0.9 })); }
 
     // ---- the gate ----
     let gate = b.bx("Block gate", Style::Gate, Bay::Workshop, Mat::Paint, red, v(0.0, -0.125, 4.145), v(0.78, 0.83, 0.055));
@@ -218,7 +225,8 @@ pub fn build(mut b: Builder) -> Ship {
     let m = v(4.1, 0.3, 8.6);
     let arm = b.part("Stacker arm", Style::Arm, Bay::Workshop, Mat::Paint, clay, vec![
         Prim::new(Form::Cone(0.3, 0.3), v(0.3, 0.3, 0.24)).at(ZERO, Q::frame(Y, Z)), at(v(0.0, 0.02, -1.76), v(0.13, 0.16, 1.5)), at(v(0.0, 0.0, 0.52), v(0.16, 0.2, 0.26)),
-        at(v(0.0, -0.05, -3.5), v(0.48, 0.09, 0.3)), at(v(0.42, -0.45, -3.5), v(0.05, 0.31, 0.24)), at(v(-0.42, -0.45, -3.5), v(0.05, 0.31, 0.24))], m, QI);
+        // a lifting frame with a foot over each corner socket of the block
+        at(v(0.0, -0.06, -3.4), v(0.4, 0.08, 0.52)), at(v(0.32, -0.5, -2.96), v(0.07, 0.36, 0.07)), at(v(-0.32, -0.5, -2.96), v(0.07, 0.36, 0.07)), at(v(0.32, -0.5, -3.84), v(0.07, 0.36, 0.07)), at(v(-0.32, -0.5, -3.84), v(0.07, 0.36, 0.07))], m, QI);
     b.join(arm, mast, v(4.5, 0.05, 8.9));
     b.join(arm, mast, v(3.7, 0.05, 8.3));
     let mut runner = vec![];
@@ -257,7 +265,7 @@ pub fn build(mut b: Builder) -> Ship {
     b.parts[ce].rooms = [lock, NOROOM];
     let cr = b.loft(&cs, &co, &[front, cf, cw, ce], &[cab, cab, lock], |s, i| match (s, i) {
         (0, 1) | (0, 3) => glazed("Cab window"),
-        (1, 1) | (1, 3) => Some(Skin { label: "14", ..skin("Cab side", bone).unwrap() }),
+        (1, 1) | (2, 3) => Some(Skin { label: "14", ..skin("Cab side", bone).unwrap() }),
         (_, 2) => skin("Cab belly", slate),
         (_, 5) => skin("Cab roof", blue),
         (_, 1) | (_, 3) => skin("Cab side", bone),
@@ -277,8 +285,11 @@ pub fn build(mut b: Builder) -> Ship {
     b.join(seat, cfl, v(0.2, 2.8, 6.2));
     let bunk = b.bx("Crew bunk", Style::Bunk, Bay::Workshop, Mat::Dark, blue, v(0.85, 2.98, 7.0), v(0.44, 0.31, 0.3));
     b.join(bunk, cfl, v(0.3, 2.8, 6.95));
-    let lk = b.bx("Suit locker", Style::Locker, Bay::Vault, Mat::Paint, clay, v(1.0, 3.2, 8.5), v(0.28, 0.68, 0.34));
+    let lk = b.bx("Suit locker", Style::Locker, Bay::Vault, Mat::Paint, clay, v(1.03, 3.28, 8.45), v(0.28, 0.6, 0.3));
     b.join(lk, ce, v(0.6, 3.2, 8.8));
+    let lfl = b.bx("Cab floor", Style::Deck, Bay::Press, Mat::Steel, slate, v(0.0, 2.63, 8.18), v(1.2, 0.03, 0.62));
+    b.join(lfl, cw, v(-0.9, 2.9, 7.6));
+    b.join(lfl, ce, v(-0.9, 2.9, 8.8));
     let side = cr[1][3].unwrap();
     let av = b.rod("Air valve", Style::Valve, Bay::Workshop, Mat::Paint, c(0x2f6fb0), v(-1.52, 3.35, 6.9), v(-1.86, 3.35, 6.9), 0.2, 0.2);
     b.role(av, Role::AirValve);
@@ -343,22 +354,22 @@ pub fn build(mut b: Builder) -> Ship {
     }
 
     // ---- power ----
-    let bank = |b: &mut Builder, z: f32| { let i = b.bx("Battery bank", Style::Battery, Bay::Workshop, Mat::Dark, slate, v(1.45, fl + 0.56, z), v(0.45, 0.55, 0.55)); b.role(i, Role::Source); i };
-    let (b0, b1) = (bank(&mut b, 9.98 + 0.2), bank(&mut b, 11.7));
-    let brk = b.bx("Breaker", Style::Breaker, Bay::Workshop, Mat::Paint, bone, v(1.4, fl + 0.62, 10.94), v(0.4, 0.61, 0.19));
+    let bank = |b: &mut Builder, z: f32| { let i = b.bx("Battery bank", Style::Battery, Bay::Workshop, Mat::Dark, slate, v(1.45, fl + 0.56, z), v(0.45, 0.55, 0.5)); b.role(i, Role::Source); i };
+    let (b0, b1) = (bank(&mut b, 10.1), bank(&mut b, 11.82));
+    let brk = b.bx("Breaker", Style::Breaker, Bay::Workshop, Mat::Paint, bone, v(1.1, fl + 0.62, 10.96), v(0.2, 0.61, 0.34));
     b.role(brk, Role::Breaker);
-    b.join(brk, deck[5], v(0.6, fl + 0.3, 10.94));
-    for (i, z) in [(b0, 10.18f32), (b1, 11.7)] { b.join(i, deck[5], v(0.6, fl + 0.3, z)); b.join_as(i, brk, v(1.4, fl + 2.0, 10.94), Kind::Plug, Line::Power); }
+    b.join(brk, deck[5], v(1.5, fl + 0.1, 10.96));
+    for (i, z) in [(b0, 10.1f32), (b1, 11.82)] { b.join(i, deck[5], v(0.6, fl + 0.3, z)); b.join_as(i, brk, v(1.4, fl + 1.6, if z < 11.0 { 10.6 } else { 11.3 }), Kind::Plug, Line::Power); }
     let wt = c(0x1c1d20);
     let pump = b.bx("Pressure pump", Style::Pump, Bay::Workshop, Mat::Paint, blue, v(-1.5, fl + 0.5, 9.95), v(0.46, 0.49, 0.34));
     b.role(pump, Role::Pump);
     b.join(pump, deck[5], v(-0.8, fl + 0.3, 9.95));
     let wire = |b: &mut Builder, p: &[V3]| b.run("Power run", Role::Wire, p, 0.07, wt);
-    let w0 = wire(&mut b, &[v(0.92, fl + 0.2, 10.94), v(0.0, fl + 0.12, 10.7), v(-0.96, fl + 0.2, 10.05)]);
-    b.join_as(w0, brk, v(0.7, fl + 0.5, 11.1), Kind::Plug, Line::Power);
-    b.join_as(w0, pump, v(-0.7, fl + 0.5, 10.2), Kind::Plug, Line::Power);
-    let w1 = wire(&mut b, &[v(1.4, fl + 1.3, 10.94), v(1.9, 1.3, 10.4), v(2.05, 1.42, 4.14)]);
-    b.join_as(w1, brk, v(1.9, 0.2, 10.94), Kind::Plug, Line::Power);
+    let w0 = wire(&mut b, &[v(1.0, fl + 1.3, 10.8), v(0.7, 1.4, 10.7), v(-1.1, 1.4, 10.2), v(-1.1, fl + 1.07, 10.2)]);
+    b.join_as(w0, brk, v(0.9, fl + 1.5, 10.8), Kind::Plug, Line::Power);
+    b.join_as(w0, pump, v(-0.9, fl + 1.2, 10.4), Kind::Plug, Line::Power);
+    let w1 = wire(&mut b, &[v(1.22, fl + 1.3, 11.1), v(1.9, 1.3, 10.4), v(2.05, 1.42, 4.14)]);
+    b.join_as(w1, brk, v(1.4, fl + 1.5, 11.2), Kind::Plug, Line::Power);
     let w2 = wire(&mut b, &[v(2.05, 1.42, 3.86), v(2.05, 1.42, -4.4)]);
     b.join_as(w2, w1, v(1.7, 1.1, 3.9), Kind::Plug, Line::Power);
     let motor = b.bx("Sieve motor", Style::Pump, Bay::Workshop, Mat::Paint, blue, v(1.72, 0.92, -6.9), v(0.22, 0.24, 0.3));
@@ -379,6 +390,16 @@ pub fn build(mut b: Builder) -> Ship {
             b.join(i, deck[0], v(x * 1.0, fl + 0.2, z));
         }
     }
+
+    // what passes the screen slides down this into the drawer
+    let (sq, sm) = (Q::axis(X, 0.49), v(0.0, 0.17, -6.08));
+    let mut p = vec![Prim::new(Form::Box, v(0.72, 0.025, 0.52)).at(ZERO, sq)];
+    for x in [-1.0f32, 1.0] {
+        p.push(Prim::new(Form::Box, v(0.025, 0.12, 0.52)).at(v(x * 0.745, 0.0, 0.0) + sq.rot(v(0.0, 0.095, 0.0)), sq));
+        p.push(at(v(x * 0.5, -0.67, -0.3), v(0.05, 0.86, 0.05)));
+    }
+    let slip = b.part("Dust chute", Style::Beam, Bay::Press, Mat::Steel, steel, p, sm, QI);
+    for x in [-1.0f32, 1.0] { b.join(slip, deck[0], v(x * 0.5, fl + 0.2, -6.7)); }
 
     // ---- pressure ----
     let gas = |b: &mut Builder, p: &[V3], tint: V3| { let i = b.run("Pressure line", Role::Plain, p, 0.07, tint); b.parts[i].role = Role::Plain; i };
@@ -402,10 +423,11 @@ pub fn build(mut b: Builder) -> Ship {
     let r0 = gas(&mut b, &[v(-2.45, 0.3, 4.76), v(-2.5, 0.3, 4.12)], steel);
     let r1 = gas(&mut b, &[v(-2.5, 0.3, 3.88), v(-2.5, 0.3, -1.9)], steel);
     let r2 = gas(&mut b, &[v(-2.5, 0.3, -2.06), v(-2.5, 0.3, -7.95)], steel);
-    let r3 = gas(&mut b, &[v(-2.5, 0.3, -8.1), v(-3.2, 0.3, -11.9), v(-3.3, 0.3, -12.5)], steel);
+    let r3 = gas(&mut b, &[v(-2.5, 0.3, -8.1), v(-2.84, 0.3, -8.6), v(-3.72, 0.3, -11.6), v(-3.3, 0.3, -12.5)], steel);
     link(&mut b, r0, bottle[0], v(-2.2, 0.6, 4.6)); link(&mut b, r1, r0, v(-2.2, 0.3, 3.9)); link(&mut b, r2, r1, v(-2.2, 0.4, -1.98)); link(&mut b, r3, r2, v(-2.1, 0.4, -8.0)); link(&mut b, r3, slide[0], v(-3.0, 0.3, -12.3));
     b.join(r1, sk(3, 5), v(-2.5, 0.8, 2.2));
     b.join(r2, sk(0, 5), v(-2.5, 0.8, -6.2));
+    for z in [-9.4f32, -10.9] { b.join(r3, lips[5], v(-3.0 - (-8.6 - z) * 0.29, 0.6, z)); }
     // bottle 2: under the gate and along the floor to the drawer
     let h0 = gas(&mut b, &[v(-1.96, -1.18, 7.05), v(-1.8, -1.18, 6.7), v(-1.8, -1.18, 4.12)], steel);
     let h1 = gas(&mut b, &[v(-1.8, -1.18, 3.88), v(-1.8, -1.18, -0.14)], steel);
@@ -467,7 +489,7 @@ pub fn build(mut b: Builder) -> Ship {
     let dp = pin(&mut b, "Drawer pin", v(-0.9, -0.55, -5.0), X, vec![(v(-1.4, -1.0, -5.07), v(0.09, 0.34, 0.09))], deck[0], v(-1.7, -1.2, -5.1));
     let hs = stop(&mut b, "Hammer stop", v(-2.84, -0.45, 2.9), X, sk(3, 5), v(0.1, 0.0, 0.5));
     let hp = pin(&mut b, "Hammer pin", v(-1.01, 1.7, 0.72), X, vec![(v(-1.45, 1.7, 1.0), v(0.09, 0.11, 0.15))], col[1], v(-1.9, 1.4, 1.2));
-    let gs = stop(&mut b, "Gate stop", v(1.5, 0.15, 4.08), Z, fr[4], v(0.5, 0.0, 0.2));
+    let gs = stop(&mut b, "Gate stop", v(1.5, 0.15, 4.08), Z, fr[4], v(0.0, 0.7, 0.0));
     let gp = pin(&mut b, "Gate pin", v(-1.55, 0.7, 4.3) + v(0.0, 0.0, 0.0), -Y, vec![(v(-1.55, 1.2, 4.18), v(0.1, 0.13, 0.1))], fr[4], v(-1.55, 1.6, 4.2));
     let sh = v(1.1, 1.14, 0.0).norm();
     let as_ = stop(&mut b, "Arm stop", v(2.42, 1.62, 10.5) + sh * 0.0, sh, sk(6, 0), v(0.6, 0.0, 0.3));
@@ -479,6 +501,7 @@ pub fn build(mut b: Builder) -> Ship {
     let (lo, hi) = l(&b, hall);
     b.lamp(fr[1], v(0.0, 1.75, -4.7), v(0.0, -1.0, -0.3), warm, lo, hi);
     b.lamp(fr[3], v(0.0, 1.75, 1.8), v(0.0, -1.0, 0.3), warm, lo, hi);
+    b.lamp(fr[0], v(0.0, 1.85, -8.25), v(0.0, -0.75, -0.65), warm * 1.3, v(-4.4, -3.4, -12.8), v(4.4, 3.4, -8.0));
     let (lo, hi) = l(&b, store);
     b.lamp(fr[5], v(0.0, 1.75, 6.4), v(0.0, -1.0, -0.2), cold, lo, hi);
     b.lamp(fr[6], v(0.0, 1.75, 9.6), v(0.0, -1.0, 0.3), cold, lo, hi);
