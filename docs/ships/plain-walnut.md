@@ -123,7 +123,7 @@ Web search with game, ship, tabletop and Steam as extra words, 27 December 2026.
 | `tests/`, `examples/`, `tools/` | loops follow the ship list; `shot.mjs` opens every ship; browser test has `ship5` |
 
 ## Lead's rule
-`claude/serene-lovelace-ojwjct`, `docs/ships/patient-hammer.md`. Rule merged at `0ab2d64`, models and warnings at `8c6efb0`, unchanged. Plain Walnut now comes after Patient Hammer: ship 7, opened by 700 on it.
+`claude/serene-lovelace-ojwjct`, `docs/ships/patient-hammer.md`. Rule merged at `0ab2d64`, models and warnings at `8c6efb0`, sounds at `5fbec22`, unchanged. Plain Walnut now comes after Patient Hammer: ship 7, opened by 700 on it.
 
 ## Review log
 

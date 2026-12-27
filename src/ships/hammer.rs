@@ -406,8 +406,8 @@ pub fn build(mut b: Builder) -> Ship {
     link(&mut b, h0, bottle[1], v(-1.7, -0.9, 7.2)); link(&mut b, h1, h0, v(-1.5, -1.0, 4.3)); link(&mut b, h2, h1, v(-2.1, -0.9, -0.8)); link(&mut b, h3, h1, v(-2.1, -1.3, -1.0)); link(&mut b, h2, cyl, v(-0.8, 6.0, -0.6)); link(&mut b, h3, dram, v(-1.2, -0.9, -3.5));
     b.join(h2, col[0], v(-2.0, 2.4, -1.3));
     // bottle 3: across the floor to the gate and out to the mast
-    let a0 = gas(&mut b, &[v(-1.96, -1.18, 8.15), v(1.9, -1.18, 8.15), v(2.7, -0.85, 8.15)], steel);
-    let a1 = gas(&mut b, &[v(3.12, -0.85, 8.12), v(4.1, -0.4, 8.2), v(4.1, -0.3, 8.34)], steel);
+    let a0 = gas(&mut b, &[v(-1.96, -1.18, 8.15), v(1.9, -1.18, 8.15), v(2.79, -0.85, 8.13)], steel);
+    let a1 = gas(&mut b, &[v(3.1, -0.85, 8.12), v(4.1, -0.4, 8.2), v(4.1, -0.3, 8.34)], steel);
     let a2 = gas(&mut b, &[v(2.42, -0.8, 7.95), v(2.52, 0.9, 7.7), v(2.52, 0.86, 4.5), v(2.3, 0.84, 4.24)], steel);
     link(&mut b, a0, bottle[2], v(-1.7, -0.9, 8.3)); link(&mut b, a1, a0, v(2.95, -0.5, 7.9)); link(&mut b, a2, a0, v(2.2, -0.7, 7.9)); link(&mut b, a1, mast, v(4.4, -0.2, 8.2)); link(&mut b, a2, gram, v(2.1, 1.2, 4.5));
     b.join(a2, sk(5, 1), v(2.4, 1.2, 7.2));
@@ -441,13 +441,13 @@ pub fn build(mut b: Builder) -> Ship {
     };
     let cheek = b.parts.iter().position(|p| p.name == "Jaw cheek" && p.pos.x > 0.0).unwrap();
     let out = v(4.4, 0.0, 1.3).norm();
-    let rs = stop(&mut b, "Rake stop", v(3.9, -0.95, -11.0) + out * 0.02, out, cheek, v(0.2, -0.6, 0.0));
+    let rs = stop(&mut b, "Rake stop", v(3.9, -0.95, -11.0) + out * 0.02, out, cheek, v(0.2, 0.0, 0.6));
     let rp = pin(&mut b, "Rake pin", v(3.48, 2.0, -12.97), -X, vec![(v(3.98, 2.0, -12.66), v(0.1, 0.1, 0.12))], lip[0], v(4.3, 2.3, -12.5));
-    let ds = stop(&mut b, "Drawer stop", v(-2.84, -0.45, -0.2), X, sk(2, 5), v(0.1, 0.5, 0.0));
+    let ds = stop(&mut b, "Drawer stop", v(-2.84, -0.45, -0.2), X, sk(2, 5), v(0.1, 0.0, 0.5));
     let dp = pin(&mut b, "Drawer pin", v(-0.9, -0.55, -5.0), X, vec![(v(-1.4, -1.0, -5.07), v(0.09, 0.34, 0.09))], deck[0], v(-1.7, -1.2, -5.1));
-    let hs = stop(&mut b, "Hammer stop", v(-2.84, -0.45, 2.9), X, sk(3, 5), v(0.1, 0.5, 0.0));
+    let hs = stop(&mut b, "Hammer stop", v(-2.84, -0.45, 2.9), X, sk(3, 5), v(0.1, 0.0, 0.5));
     let hp = pin(&mut b, "Hammer pin", v(-1.01, 1.7, 0.72), X, vec![(v(-1.45, 1.7, 1.0), v(0.09, 0.11, 0.15))], col[1], v(-1.9, 1.4, 1.2));
-    let gs = stop(&mut b, "Gate stop", v(1.5, 0.15, 4.08), Z, fr[4], v(0.0, 0.5, 0.2));
+    let gs = stop(&mut b, "Gate stop", v(1.5, 0.15, 4.08), Z, fr[4], v(0.5, 0.0, 0.2));
     let gp = pin(&mut b, "Gate pin", v(-1.55, 0.7, 4.3) + v(0.0, 0.0, 0.0), -Y, vec![(v(-1.55, 1.2, 4.18), v(0.1, 0.13, 0.1))], fr[4], v(-1.55, 1.6, 4.2));
     let sh = v(1.1, 1.14, 0.0).norm();
     let as_ = stop(&mut b, "Arm stop", v(2.42, 1.62, 10.5) + sh * 0.0, sh, sk(6, 0), v(0.6, 0.0, 0.3));

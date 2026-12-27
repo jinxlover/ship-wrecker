@@ -5,7 +5,6 @@ use ship_wrecker::{machines::*, math::*, ships::*, sim::*};
 
 const S: usize = 5;
 fn quiet() -> Game { let mut g = fresh(S, 0); g.eye = v(0.0, 30.0, 0.0); g }
-fn find(g: &Game, n: &str) -> usize { g.machines.iter().position(|m| m.plan.name == n).unwrap_or_else(|| panic!("no {n}")) }
 /// Put every machine on the ship somewhere on its path by hand.
 fn put(g: &mut Game, t: f32) { for m in &mut g.machines { m.run = Run::Creeping; m.t = t; } g.step(); }
 /// How deep part `i` sits in part `k`.
@@ -53,3 +52,117 @@ fn deep(g: &Game, i: usize, k: usize) -> f32 {
         for m in &g.machines { for &i in &m.plan.movers { let p = &g.parts[i]; for x in &p.prims { x.samples(&mut pts); for l in &pts { assert!(m.in_reach(p.pos + p.rot.rot(x.pos + x.rot.rot(*l)), 0.08), "{} leaves its reach", p.name); } } } }
     }
 }
+
+fn count(g: &Game, name: &str) -> u32 { g.slips.iter().find(|x| x.name == name).map_or(0, |x| x.count) }
+fn slips(g: &Game) -> Vec<&'static str> { g.slips.iter().map(|x| x.name).collect() }
+/// Run the clock with the player held far away.
+fn run(g: &mut Game, secs: f32) { g.eye = v(0.0, 30.0, 0.0); let e = g.eye; for _ in 0..(secs * 60.0) as usize { g.eye = e; g.vel = ZERO; g.step(); } }
+/// A seam of a given machine: the first one that holds a mover to something fixed.
+fn hold(g: &Game, m: usize) -> usize { let p = &g.machines[m].plan; (0..g.joints.len()).find(|&k| { let j = &g.joints[k]; j.alive && (p.movers.contains(&j.a) != p.movers.contains(&j.b)) && (p.holds.contains(&j.a) || p.holds.contains(&j.b)) }).unwrap() }
+
+/// Done in the right order nothing goes wrong, and only then is a machine dead.
+#[test] fn stop_pin_bleed_costs_nothing() {
+    let mut g = fresh(S, 0);
+    make_safe(&mut g);
+    assert!((0..5).all(|m| g.dead(m)), "something is still live");
+    assert!(g.slips.is_empty(), "the safe way was punished: {:?}", slips(&g));
+    let was: Vec<V3> = g.machines.iter().map(|m| g.parts[m.plan.movers[0]].pos).collect();
+    run(&mut g, 30.0);
+    for (m, w) in g.machines.iter().zip(was) { assert!((g.parts[m.plan.movers[0]].pos - w).len() < 1e-4, "{} moved while pinned", m.plan.name); }
+    for m in 0..5 { let k = hold(&g, m); g.cut_joint(k); }
+    assert!(g.slips.is_empty(), "cutting a dead machine was punished: {:?}", slips(&g));
+}
+/// Neither the breaker nor the handle nor the pin alone makes a machine safe.
+#[test] fn every_shortcut_tears_a_machine_loose() {
+    for m in 0..5 { for step in 0..4 {
+        let mut g = fresh(S, 0);
+        if step >= 1 { for i in roles(&g, Role::Breaker) { use_part(&mut g, i); } }
+        if step == 2 { let i = g.machines[m].plan.stop; use_part(&mut g, i); assert!(wait(&mut g, 5.0, |g| g.machines[m].run == Run::Creeping)); }
+        if step == 3 { pin_machine(&mut g, m); }
+        assert!(!g.dead(m));
+        g.eye = v(0.0, 30.0, 0.0);
+        let (k, n) = (hold(&g, m), g.machines[m].plan.broke);
+        let worth = g.parts[g.machines[m].plan.movers[0]].value;
+        g.cut_joint(k);
+        assert_eq!(count(&g, n), 1, "{n} after {step} steps: {:?}", slips(&g));
+        assert_eq!(g.machines[m].run, Run::Wrecked);
+        assert!(g.parts[g.machines[m].plan.movers[0]].value < worth * 0.5, "a torn machine keeps its price");
+        assert!(g.score()[2] <= 250 - 50, "it cost nothing: {:?}", g.score());
+    } }
+}
+/// A stopped machine is not a locked one: it creeps out of its notch, and the pin is refused there.
+#[test] fn a_stopped_machine_creeps_off_its_mark() {
+    for m in 0..5 {
+        let mut g = quiet();
+        let (stop, pin) = (g.machines[m].plan.stop, g.machines[m].plan.pin);
+        while !(g.machines[m].lined_up() && !g.machines[m].plan.place(g.machines[m].t + 0.4).eq(&g.machines[m].place())) { g.step(); }
+        g.machine_press(stop);
+        run(&mut g, 2.0);
+        let a = g.machines[m].place();
+        assert_eq!(g.machines[m].run, Run::Creeping);
+        let mut secs = 0.0;
+        run(&mut g, 0.5);
+        assert!(g.machines[m].place() != a, "{} stands still", g.machines[m].plan.name);
+        while g.machines[m].lined_up() { run(&mut g, 0.5); secs += 0.5; assert!(secs < 60.0, "{} never leaves its mark", g.machines[m].plan.name); }
+        use_pin(&mut g, pin);
+        assert_eq!(g.machines[m].run, Run::Creeping, "{} took a pin off its mark", g.machines[m].plan.name);
+        // it can always be tried again
+        g.machine_press(stop);
+        run(&mut g, 14.0);
+        assert_eq!(g.machines[m].run, Run::Running, "{} did not start again", g.machines[m].plan.name);
+        assert!((g.machines[m].t - g.time % BEAT).abs() < 0.05, "it came back out of step");
+        pin_machine(&mut g, m);
+    }
+}
+/// The valve is locked until every machine on the bottle is pinned, and a running pump keeps it half full.
+#[test] fn a_bottle_empties_only_last() {
+    let mut g = fresh(S, 0);
+    let b = roles(&g, Role::Bottle);
+    for &i in &b { use_part(&mut g, i); assert!(!g.parts[i].on, "bled while its machines were free"); }
+    for m in 0..5 { pin_machine(&mut g, m); }
+    use_part(&mut g, b[0]);
+    run(&mut g, 20.0);
+    assert!(g.parts[b[0]].content > 0.4, "the pump lost");
+    assert!(!g.dead(0));
+    for i in roles(&g, Role::Breaker) { use_part(&mut g, i); }
+    run(&mut g, 6.0);
+    assert!(g.parts[b[0]].content <= EMPTY && g.dead(0) && !g.dead(1));
+}
+/// Cutting a charged line bursts it, ruins what was not pinned, and costs.
+#[test] fn a_charged_line_bursts() {
+    let mut g = quiet();
+    let k = (0..g.joints.len()).find(|&k| g.joints[k].line == Line::Gas).unwrap();
+    g.cut_joint(k);
+    assert_eq!(count(&g, "Cut a pressure line"), 1);
+    assert!(g.machines.iter().any(|m| m.run == Run::Wrecked) && g.score()[2] < 200);
+}
+/// Standing in the way hurts every time, throws the player clear, and is never fatal in one go. Every machine is tried from every side of its reach.
+#[test] fn machines_hit_and_never_trap() {
+    let mut r = Rng(5);
+    let mut hits = [0u32; 5];
+    for k in 0..600 {
+        let m = k % 5;
+        let mut g = quiet();
+        run(&mut g, r.r(0.0, BEAT));
+        let (c, h) = { let q = &g.machines[m].reach; q[(r.r(0.0, 1.0) * q.len() as f32) as usize % q.len()] };
+        let e = c + v((h.x + 0.3) * r.r(-1.0, 1.0), (h.y + 0.3) * r.r(-1.0, 1.0), (h.z + 0.3) * r.r(-1.0, 1.0));
+        if sdf(&g, e) < 0.43 { continue; }
+        g.eye = e; g.vel = ZERO;
+        for _ in 0..(BEAT * 60.0) as usize { g.step(); assert!(g.phase == Phase::Play, "killed in one beat at {e:?} by the {}", g.machines[m].plan.name); }
+        for _ in 0..60 { g.step(); }
+        assert!(sdf(&g, g.eye) > 0.2, "left inside something after the {} at {e:?}: {:.2}", g.machines[m].plan.name, sdf(&g, g.eye));
+        if count(&g, g.machines[m].plan.struck) > 0 { hits[m] += 1; assert!(g.suit <= 86.0); }
+    }
+    // the gate only has room to hit someone inside its doorway, so stand there while it is open
+    for (x, y) in [(0.0, -0.1), (0.15, 0.1), (-0.1, -0.3), (0.2, -0.2)] {
+        let mut g = quiet();
+        while (g.time % BEAT - 3.0).abs() > 0.02 { g.step(); }
+        g.eye = v(x, y, 4.05); g.vel = ZERO;
+        for _ in 0..180 { g.step(); }
+        hits[3] += count(&g, "Hit by the gate");
+        assert!(g.phase == Phase::Play && sdf(&g, g.eye) > 0.2, "the gate shut on someone and kept them: {:.2} at {:?}", sdf(&g, g.eye), g.eye);
+    }
+    assert!(hits.iter().all(|&n| n > 3), "some machines never hit anyone: {hits:?}");
+}
+/// The rule for each ship is its own: nothing here touches the other five.
+#[test] fn other_ships_have_no_machines() { for s in 0..5 { let g = fresh(s, 0); assert!(g.machines.is_empty() && g.machine_count() == [0, 0]); } }
