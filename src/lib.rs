@@ -87,9 +87,10 @@ pub fn apply_save(g: &mut Game, s: &str) {
             // the smelter shows its furnaces and its funnel from the other side
             let t = g.time * 0.05 + if g.which == 6 { 4.1 } else { 0.85 };
             // a ship on its engines is as tall as others are long
-            let d = 7.0 + (g.bays[2].pos.z - 23.0).max(if g.upright { g.bodies[0].radius * 1.5 } else { 0.0 }) * 1.5;
+            let d = 7.0 + (g.bays[2].pos.z - 23.0).max(if g.upright { g.bodies[0].radius * 0.95 } else { 0.0 }) * 1.5;
             let e = math::v(t.sin() * d, d * (0.2 + 0.06 * (g.time * 0.07).sin()), t.cos() * d);
-            let f = (math::v(0.0, 0.8, 0.0) - e).norm();
+            // and its furnace, not its middle, is what to look at
+            let f = (math::v(0.0, if g.upright { 1.2 } else { 0.8 }, 0.0) - e).norm();
             [e.x, e.y, e.z, f.x, f.y, f.z, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
         } else {
             let j = g.rng.dir() * (g.shake * g.shake * 0.05);
@@ -163,6 +164,9 @@ fn state(g: &mut Game, s: &mut String) {
     if let Some(f) = g.fires.first() { if let Some(n) = g.stop_fire(f.part) { let _ = write!(s, ",\"stop\":{:?}", format!("Fire on the {}. {n}", g.parts[f.part].name.to_lowercase())); } }
     let full = g.full_pipes();
     if open == 0 && !full.is_empty() { let _ = write!(s, ",\"wet\":{:?}", full.join(", ")); }
+    // with two circuits, say which one is still live
+    let on: Vec<&str> = g.parts.iter().enumerate().filter(|(i, p)| p.alive && p.role == ships::Role::Breaker && g.powered(*i)).map(|(_, p)| p.name).collect();
+    if on.len() == 1 { if let Some(n) = on[0].strip_suffix(" breaker") { let _ = write!(s, ",\"liveOf\":{n:?}"); } }
     let _ = write!(s, ",\"fuel\":[{open},{fuel:.2}],\"live\":{live},\"atmos\":{:.3},\"here\":{}", g.atmos(), g.room_at(g.eye).map_or(-1, |r| r as i32));
     s.push_str(",\"rooms\":[");
     for (i, r) in g.rooms.iter().enumerate() { let _ = write!(s, "{}[{:?},{:.3},{:.1},{}]", if i > 0 { "," } else { "" }, r.name, r.p, r.vol(), g.venting[i]); }
@@ -214,7 +218,7 @@ fn state(g: &mut Game, s: &mut String) {
         let risk = g.risk();
         let kpa = g.marked.iter().filter(|&&k| g.joints[k].alive && g.joints[k].seal).flat_map(|&k| [g.joints[k].a, g.joints[k].b]).filter_map(|i| g.rooms.get(g.parts[i].rooms[0] as usize)).map(|r| r.p * systems::KPA).fold(0.0f32, f32::max);
         let _ = write!(s, ",\"blade\":{{\"half\":{:.2},\"turned\":{},\"seams\":{},\"risk\":{risk},\"kpa\":{kpa:.0},\"load\":{:.2}}}", g.blade(), g.turned, g.marked.len(), 1.0 - g.reload / sim::RELOAD[sv.up[0] as usize]);
-        let note = g.usable().and_then(|u| g.valve_cost(u.0)).or_else(|| if risk == 1 || risk == 4 { g.culprit() } else { None });
+        let note = g.usable().and_then(|u| g.valve_cost(u.0)).or_else(|| if matches!(risk, 1 | 4 | 5) { g.culprit() } else { None });
         if let Some(n) = note { let _ = write!(s, ",\"note\":{n:?}"); }
         let _ = write!(s, ",\"shot\":{}", g.shot.n);
         if g.shot.age < 0.1 { list(s, "line", g.shot.line.iter().copied()); }
@@ -233,7 +237,7 @@ fn state(g: &mut Game, s: &mut String) {
     for m in &g.melts { let i = m.body(); if m.amount > 0.5 && m.set < 1.0 && g.parts[i].alive { let p = g.world(i, g.parts[i].prims[0].pos); let _ = write!(s, "{}[{:.2},{:.2},{:.2},{:.2},{}]", if n > 0 { "," } else { "" }, p.x, p.y, p.z, (1.0 - m.set) * (0.4 + 0.6 * m.amount / m.cap), (m.kind == melt::Hold::Vessel) as i32); n += 1; } }
     s.push_str("],\"vats\":[");
     n = 0;
-    for (k, m) in g.melts.iter().enumerate() { if m.kind == melt::Hold::Vessel && m.liquid() > 0.0 && g.parts[m.part].alive { let _ = write!(s, "{}[{:?},{:.2},{},{}]", if n > 0 { "," } else { "" }, format!("{} {}", g.parts[m.part].name, g.parts[m.part].label).trim_end(), m.set, g.heated(k), (m.amount / melt::TAP - 0.05).ceil()); n += 1; } }
+    for (k, m) in g.melts.iter().enumerate() { if m.kind == melt::Hold::Vessel && m.liquid() > 0.0 && g.parts[m.part].alive { let _ = write!(s, "{}[{:?},{:.2},{},{}]", if n > 0 { "," } else { "" }, format!("{} {}", g.parts[m.part].name, g.parts[m.part].label).trim_end(), m.set, g.heated(k), g.taps(k)); n += 1; } }
     s.push_str("],\"flames\":[");
     n = 0;
     for i in 0..g.parts.len() { if g.flame(i) { let p = g.world(i, g.parts[i].prims[0].pos); let _ = write!(s, "{}[{:.2},{:.2},{:.2},{:.2},{i}]", if n > 0 { "," } else { "" }, p.x, p.y, p.z, g.parts[i].content); n += 1; } }

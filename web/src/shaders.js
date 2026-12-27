@@ -146,7 +146,9 @@ void main(){
  vec4 h0=T(vId,4),h5=T(vId,5);if(!joint){int bits=int(st.x+.5);int nc=int(T(vId,7).z+.5);if(nc>0||bits!=0||h0.x+h0.y+h0.z+h0.w+h5.x+h5.y>.001){vec4 pe=T(vId,8);float z=vL.z/max(hb.z,.01)*.5+.5;float x0=mix(pe.x,pe.z,z),x1=mix(pe.y,pe.w,z);float dd[6]=float[6](vL.x-x0,x1-vL.x,vL.y+hb.y,hb.y-vL.y,vL.z+hb.z,hb.z-vL.z);float hh[6]=float[6](h0.x,h0.y,h0.z,h0.w,h5.x,h5.y);float j=(nz-.5)*.05+(texture(texA,vec3(vU*2.,6.)).r-.5)*.03;for(int i=0;i<6+nc;i++){vec4 pl=i<6?vec4(0):T(vId,4+i);float hi=i<6?hh[i]:pl.w,d=max(0.,(i<6?dd[i]:pl.z-pl.x*vL.x-pl.y*vL.z)+j);if(hi>0.)em+=heat(hi*exp(-d*(30.-10.*hi))*.95);if((i>5||(bits>>i&1)==1)&&m!=${M.CUT}){float s=exp(-d*9.);al=mix(al,vec3(.02,.017,.016),s*.85);float tint=exp(-pow((d-.10)*16.,2.));al=mix(al,vec3(.16,.09,.20)+vec3(.25,.12,0.)*step(.1,d),tint*.35);ro=mix(ro,.8,s);}}}
   // scorched lines left on plates beside a cut
   vec4 cr=T(vId,7);for(int k=0;k<2;k++){float r=k==0?cr.x:cr.y;if(r<-.5)continue;int y=int(r+.5);vec2 a=texelFetch(cutsT,ivec2(0,y),0).rg,b=texelFetch(cutsT,ivec2(1,y),0).rg,e=texelFetch(cutsT,ivec2(2,y),0).rg;float u=vL.z*a.x-vL.x*a.y,end=smoothstep(0.,.12,min(u-e.x,e.y-u));if(end<=0.)continue;float d=abs(vL.x*a.x+vL.z*a.y-b.x)+(texture(texA,vec3(vU*3.,6.)).r-.5)*.012,wd=.009*end,sl=smoothstep(wd+.004,wd,d)*end;al=mix(al,vec3(.015),max(sl,exp(-d*26.)*.5*end));ro=mix(ro,.9,sl);me*=1.-sl;em+=heat(b.y*end*exp(-max(d-wd,0.)*42.)*1.05);}
-  em+=heat(h5.w*.75)*.5+vec3(1.,.35,.1)*h5.z*.25;}
+  em+=heat(h5.w*.75)*.5+vec3(1.,.35,.1)*h5.z*.25;
+  // a full vessel soaks heat into its shell; it fades as the metal drains or sets
+  if(int(T(vId,9).y+.5)==14&&st.y>.012&&m!=${M.MELT}&&m!=${M.DECAL}){float q=S(3.,vU,.55,.4).r;em+=heat(st.y*(.07+.30*smoothstep(.25,.75,q)*nz+.30*exp(-min(min(vE.x,vE.y),min(vE.z,vE.w))*13.)));}}
  else{float hj=T(vId,7).w>.5?T(vId,7).y*.75:h0.x;em+=heat(hj*exp(-abs(vL.z)*26.)*.95)*(m==${M.SEAM}?0.:1.);}
  if(hb.w>-.5)em+=vec3(1.,.55,.2)*exp(-clipd*9.)*1.5;
  // surface frame from how the pattern lies on screen
@@ -214,6 +216,7 @@ void main(){int t=int(k.x+.5);vec2 p=q;p.x=max(0.,abs(q.x)-len);float r=length(p
  else if(t==5){float a=exp(-r*r*16.)+exp(-r*3.)*.25*(1.-r);o=vec4(c*max(a,0.),0.);} // arc
  else if(t==6){if(r>1.)discard;float a=smoothstep(1.,.86,r)*smoothstep(.72,.86,r);o=vec4(c*a*soft,0.);} // ring
  else if(t==8){float x=q.x/max(len,.01)*.5+.5,y=1.-abs(q.y);if(y<0.)discard;o=vec4(c*y*y*pow(sat(1.-x),1.6)*smoothstep(0.,.02,x),0.);} // shaft of light
+ else if(t==9){if(k.z<.5)r*=1.05+.07*sin(atan(p.y,p.x*sign(q.x)+1e-4)*3.+k.y*9.+time*7.);if(r>1.)discard;float n=sqrt(1.-r*r),x=q.x*.55+k.y*7.;vec3 u=vec3(x,q.y*.8,n*.8+k.y);float s=fbm(u*1.5,3),sk=smoothstep(.40,.62,s)*(k.z>.5?0.:1.);vec3 h=c*mix(1.,.16,sk)*(.42+.58*n);h+=vec3(1.,.9,.75)*c.r*.10*pow(sat(dot(normalize(vec3(p.x*sign(q.x),q.y,n)),normalize(vec3(.35,.6,.7)))),24.);o=vec4(h,1.);} // a lump of liquid metal, with skin on it as it cools
  else{if(r>1.)discard;float n=fbm(vec3(q*1.4+vec2(0.,-time*2.5),k.y+time),4);float a=sat((1.-r)*2.2*(n*1.6-.25))*soft;o=vec4(mix(c*vec3(1.,.25,.05),c*vec3(1.,.75,.4)*2.,a)*a,a*.25);} // fire
 }`;
 // motes of dust that hang round the player and only show where light falls on them

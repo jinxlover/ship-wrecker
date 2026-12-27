@@ -415,7 +415,8 @@ impl Game {
             let j = &self.joints[k];
             match j.line {
                 Line::Power if self.powered(j.a) && self.powered(j.b) => 2,
-                _ if self.wet_seam(k) => 4,
+                // a casting can only be left alone; a full vessel can be drained
+                _ if self.wet_seam(k) => if [j.a, j.b].iter().any(|&i| self.parts[i].role == Role::Vessel && self.liquid(i) > 0.3) { 4 } else { 5 },
                 _ if self.charge(j.a).max(self.charge(j.b)) > 0.05 => 3,
                 Line::Fuel if !self.cut_state(k).fuel.is_empty() => 1,
                 _ => 0,
@@ -456,10 +457,13 @@ impl Game {
                 else { self.purge = 2.8; self.port = i; self.emit("vent", at, 1.0); self.say("Purging the lines.", 0); }
             }
             Role::Breaker => {
+                let hot = |g: &Game| (0..g.melts.len()).filter(|&k| g.melts[k].kind == crate::melt::Hold::Vessel && g.melts[k].liquid() > 0.0 && g.heated(k)).count();
+                let was = hot(self);
                 self.parts[i].on = !on;
                 self.nets();
+                let now = hot(self);
                 self.emit("breaker", at, 1.0);
-                self.say(if on { if self.parts.iter().any(|p| p.alive && p.role == Role::Coil && p.content > 0.0) { "Supply off. The coils still hold charge. Wait for them to drain." } else { "Breaker open. That circuit is dead." } } else { "Breaker closed. That circuit is live." }, if on { 3 } else { 1 });
+                self.say(if on { if self.parts.iter().any(|p| p.alive && p.role == Role::Coil && p.content > 0.0) { "Supply off. The coils still hold charge. Wait for them to drain." } else if now < was { "Breaker open. The metal it kept hot is now setting." } else { "Breaker open. That circuit is dead." } } else { "Breaker closed. That circuit is live." }, if on { 3 } else { 1 });
             }
             Role::Feed => {
                 self.parts[i].on = !on;

@@ -191,6 +191,7 @@ That is what was found, not a promise that nothing exists. No word is shared wit
 | `src/ships/mod.rs` | Ship list, par, jobs, new styles at the end of the list |
 | `src/sim.rs`, `src/lib.rs` | One more ship in the arrays and the save; opened by 750 on Unrung Bell; flames and furnace numbers in the page data; notes on what to do about a full pipe |
 | `src/burner.rs` (new) | This ship's own rule and nearly all of its advice text |
+| `web/src/shaders.js` | **On every ship:** painted text on a hot vessel does not glow with it, so numbers stay readable |
 | `src/render.rs` | Fuel arms glow less when hot, so the number stays readable |
 | `src/melt.rs` | A burner counts as heat; the aim line and a landing stream ask the burner rule about fuel. Only on a ship with burners: free drops, loose moulds that take nothing, and 20 for a full furnace cut loose |
 | `src/systems.rs` | Burner step, valve and curtain text and sound, a valve wheel that winds down, purge starts at the port that was pressed. **On every ship:** the blade's warning colour (`risk`) goes by what the cut would really set alight |
@@ -202,7 +203,7 @@ That is what was found, not a promise that nothing exists. No word is shared wit
 | `tests/`, `tools/`, `examples/` | One more ship; the scripted player can wait for a flame, and pours the cheapest line first |
 
 ## Lead commit used
-`3d12bc8`, then `4f6aec0` (their review 6) before our review 6. Both merged, nothing of theirs changed.
+`3d12bc8`, then `4f6aec0` (their review 6) before our review 6, then `6401588` (their review 7) after our review 7. Where both sides had added to a line, both were kept. Two of their lines are narrowed to ships without burners: the script's rule of aiming only at clamps, and "Will hit a used ..." for a full mould.
 
 ## Numbers
 | | |
@@ -358,4 +359,4 @@ The reviewer said: do not ship until the first five are fixed.
 Found while fixing: the header and front wall also held up the back wall, so the room now stands on the thrust beam as well. The scripted player had to learn to leave the beams under a full furnace alone. It twice cut them away and lost the metal, and once clipped the full header while cutting an empty pipe beside it. A careless player can do the same; the blade turns red first.
 
 ## Pictures
-`docs/shots/ships/crooked-kettle/`: menu, outside from the bow and the stern, picking room, burner room (the last mould is on the left), a pour, and the valves with the warning. Taken at 1080p on High, in software rendering.
+`docs/shots/ships/crooked-kettle/`: menu, outside from the bow and the stern, picking room, burner room (the last mould is on the left), a pour, a full fuel arm between two furnaces, and the valves with the warning. Taken at 1080p on High, in software rendering.
