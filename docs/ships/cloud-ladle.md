@@ -21,7 +21,7 @@ It skims below orbital speed, so it has weight, and "down" is the planet. Acid f
 
 **What it teaches:** look at what crosses your blade. One shot cuts every clamp on its line, and here full pipes run across the outside of the hull, so the plate you want often has something live in front of it. **The trade it comes from:** pipefitters, who prove a line empty before they open it.
 
-**Menu text.** "Swallows the top of a gas giant and boils it down to fuel." Warning: "Shut the red valves and purge. Blow the acid out with the roof levers, then vent. Dead legs stay full until the seal goes: look where the spout points."
+**Menu text.** "Swallows the top of a gas giant and boils it down to fuel." Warning: "Shut the red valves and purge first: a dead leg over FUEL 2 lets go in three minutes. Then blow the pipes out from the roof levers, and vent."
 
 ## The corporation
 **Dunmarrow Fuel**, a fuel company that runs its ships like a plant. Seen only in how things are built:
@@ -66,7 +66,7 @@ Not like the others: Mudlark is a stub with a crane, Paper Heron has wings, Tin 
 A keel in lengths under 5 m runs from throat to stern. Two chin beams carry the lower lip back to the throat, and two cheek beams carry the sides. Anything outside clamps to the plate it stands on, over a frame, with a wide foot. So a tower always comes off before the roof under it.
 
 ### Rooms
-The last crew left it open to space, so no room holds air. Air is not a hazard here. Every lane is at least 1.2 m clear.
+The pump room holds air, which is what blows the acid pipes clear. The other two are open to space. Every lane is at least 1.2 m clear.
 
 | Room | Inside | Lining |
 |---|---|---|
@@ -119,7 +119,7 @@ A blow takes 35 kPa of the 101 in the pump room. A spare flask on the roof fills
 
 `no_slot_marker_lies` in `tests/ladle.rs` opens every leg with none, one and two of these taken away, and checks that only the marked part is spoiled.
 
-**The last job.** The catalyst bed is the dearest thing on the ship. It lies in the bilge under the pump room deck, out of reach from outside. Blow the acid, vent the room, clear the deck, then cut two clamps with a full dead leg beside each. Turn the blade so it misses them.
+**The last job.** The catalyst bed is the dearest thing on the ship. It lies in the bilge under the pump room deck, out of reach from outside. It lies in a box: a floor on the keel, and skirts that hang from the deck. `the_bed_is_reached_from_the_deck` holds that no shot from outside reaches its clamps, with every belly, bilge and side plate gone. Blow the acid, vent the room, lift the deck, then cut two clamps with a full dead leg beside each. Turn the blade so it misses them.
 
 Four legs hang on vessels worth real money, not on cheap pipe. Sending a vessel with a full leg on it is a mishap, so leaving the legs shut costs more than opening them well.
 
@@ -170,7 +170,7 @@ Searched the open web, 27 December 2026. Search results only show what was index
 ## Lead's rule
 Branch `claude/fervent-gauss-sy493v`. Merged at `ed03b6d`, `8504c11` (acid spoils good parts), `4c9dbc4` (their drawing, sounds, lever and dead leg models) and `abb3e24` (seals that give out, spouts, soda that hangs). Parts with the same name on both ships use the lead's words.
 
-With `abb3e24` every dead leg here has a spout and a seal with its own time, 5:00 to 18:00, set in the list in `ladle.rs`. A leg over a fuel line lets go by itself, so fuel left in the lines past the sixth minute can burn. Their Iron Laundry finishes again at this commit.
+With `abb3e24` every dead leg here has a spout and a seal with its own time, 3:00 to 18:00, set in the list in `ladle.rs`. The leg over fuel valve 2 goes first, at 3:00. If the fuel is still in the lines then, three tanks can go up. If it was shut and purged, only the valve is spoiled. Their Iron Laundry finishes again at this commit.
 
 Merged again at `24dc44d`, their review 4, before Review 6 here: a shot dead leg now empties through its spout. Eight shifts after it: 95 to 100%, 618 to 901 s, 779 to 971 points, so par is 1235.
 
@@ -222,7 +222,7 @@ Not changed, because the rule is the lead's:
 - Cutting a dead leg first and then blowing sprays from the stub with no warning on the lever.
 - A pipe that moves while it drips throws acid where the slot did not point.
 
-Not accepted in full: skipping the acid altogether still scores about 705, just over the 700 that opens a later ship. Safety is worth 200 and is all lost. More would need a change to the shared scoring.
+Not accepted in full: skipping the acid altogether still scores about 705, just over the 700 that opens a later ship. Safety is worth 250 and is all lost. More would need a change to the shared scoring.
 
 **Review 4 of 7, whole shift.** Nine faults. All parts could be reached with no upgrades, level 2 and level 4. Changed:
 - A dead leg said "clear" and then spoiled a fuel sphere, 531 marks. Re-aimed. A new test found three more that were a little off, also re-aimed.
@@ -295,3 +295,28 @@ One scripted shift in eight kept taking twice as long as the rest, up to 1425 s.
 The seam test opens dead legs last, among loose parts it never delivers. With the keel held, that litter hid two of them. The test now requires a clear view of each leg in the whole ship, then moves its litter.
 
 Means of four: by the book 894, no looking 710, legs last 704, never opened 691, sent off wet 674, cut wet 648.
+
+### Review 7, cold look as first-time player and owner
+
+Its verdict was: not as it stands; keep it if the first three are fixed. All three are.
+
+| Fault | Done |
+|---|---|
+| The "last job" could be the first. Vent, take one bilge plate off, cut both bed clamps from outside, all in under a minute | The bed lies in a box that is part of the deck and the keel, so it can only be reached once the deck is lifted. Tested with every plate below and beside it gone |
+| The door from the wash room throws away the air that clears the acid, and nothing says so | The door says so, as the air valve already did. One line in `systems.rs`, so it holds on Iron Laundry too |
+| Acid opening a fuel line, the thing only this ship has, came at 6:30, long after a careful player had purged | The leg over fuel valve 2 goes at 3:00. The menu says so, the display counts it down, and the seal spits for 20 s first. Left alone it blew all three tanks at 3:06 to 3:14 |
+| "Next goes in 5:00" does not say which leg | The menu names the first one and what it hangs over. The line on the display is the lead's and is unchanged |
+| The purge port had no name | A PURGE plate on two sides |
+| Saddles and belly looked unfinished | Webs, a knee, bolts and an edge band on the saddles; rubbing strips and drains on the belly |
+| Five lines in this file were wrong | Corrected |
+
+Not changed, and why:
+
+- **Nothing says that full legs are fined, or when you are done.** True. It is shared by every acid ship and belongs on the pause card, which is not this ship's.
+- **The flask can still be spent into a room with a door open.** The lead's rule counts holes and not open doors. Reported.
+- **The middle has little to decide.** Partly true and still so. The scripted player opens most legs in the first five minutes, then cuts for some minutes. Legs aimed at the brow would guard cheap plate. The bed now has to come after the deck, which gives the end more to do.
+- **Start with the planet behind the mouth.** Not possible. The planet is on the bow side of the sky and the mouth faces it, so anyone who looks into the mouth has the planet behind them.
+
+The seam test needed care. Its player now looks at what a spout faces with the loose parts put aside, clears loose parts to reach a safe leg before it opens an unsafe one, and cuts the bed free between its two full legs without touching either. Iron Laundry had failed since `bda37ed`; both ships now pass with no mishap allowed.
+
+Eight shifts at the end: 98 to 100%, 556 to 821 s, 842 to 998 points, so par is 1110. Means of four: by the book 964, legs last 711, no looking 694, never opened 691, cut wet 671, sent off wet 661.

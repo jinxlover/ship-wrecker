@@ -392,7 +392,11 @@ impl Game {
                 // name the side the player is not on
                 let near = self.room_at(self.eye).map_or(NOROOM, |r| r as u8);
                 let far = if p.rooms[0] == near { p.rooms[1] } else { p.rooms[0] };
-                if p.rooms == [NOROOM; 2] { "Open the door".into() } else { name(far) }
+                if p.rooms == [NOROOM; 2] { "Open the door".into() } else {
+                    // on a ship with acid pipes, the air behind this door is what blows them clear
+                    let air = &self.rooms[0];
+                    name(far) + &if p.rooms.contains(&0) && air.p > 0.3 && self.wet_pipes(0) + self.wet_pipes(1) > 0 { format!(". The {}'s air clears the acid pipes", air.name) } else { String::new() }
+                }
             },
             Role::FuelValve => if p.on { "Close the fuel valve".into() } else { "Open the fuel valve".into() },
             Role::Purge if self.purge <= 0.0 && self.parts.iter().any(|q| q.alive && q.role == Role::FuelLine && q.content > 0.05) => "Purge the fuel lines".into(),

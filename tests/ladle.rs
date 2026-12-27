@@ -77,3 +77,27 @@ fn open_onto_fuel(safe: bool) -> (usize, usize, u32) {
     }
     assert!(n > 40, "{n}");
 }
+
+/// No line from outside the hull reaches the clamps of the catalyst bed while the deck over it is there, whichever bilge and belly plates are gone.
+#[test] fn the_bed_is_reached_from_the_deck() {
+    let mut g = fresh(6, 4);
+    let bed = (0..g.parts.len()).find(|&i| g.parts[i].name == "Catalyst bed").unwrap();
+    let ks: Vec<usize> = (0..g.joints.len()).filter(|&k| g.joints[k].a == bed || g.joints[k].b == bed).collect();
+    assert_eq!(ks.len(), 2);
+    let sees = |g: &Game| -> usize { let mut r = Rng(9); let mut n = 0; for &k in &ks { let t = g.jpos(k); for _ in 0..60000 { let d = r.dir(); let e = t + d * r.r(1.0, 9.0); if g.cast(e, -d, 20.0, false).hit == Hit::Joint(k) && sdf(g, e) > 0.45 && !(e.x.abs() < 1.5 && e.y > -1.95 && e.y < -0.7) { n += 1; } } } n };
+    assert_eq!(sees(&g), 0, "seen in the whole ship");
+    for i in 0..g.parts.len() { let p = &g.parts[i]; if ["Bilge plate", "Belly plate", "Side plate"].contains(&p.name) || p.name == "Fuel sphere" || p.name == "Sphere saddle" { g.parts[i].alive = false; } }
+    assert_eq!(sees(&g), 0, "seen from below or beside with the plates gone");
+    let deck = (0..g.parts.len()).filter(|&i| g.parts[i].name == "Deck plate" && g.parts[i].pos.z.abs() < 0.5).collect::<Vec<_>>();
+    for i in deck { g.parts[i].alive = false; }
+    assert!(sees(&g) > 0, "in view once the deck is gone");
+}
+/// The door to the pump room says that its air is what clears the acid pipes, and stops saying so once they are clear.
+#[test] fn the_pump_room_door_warns() {
+    let mut g = fresh(6, 0);
+    let i = g.parts.iter().position(|p| p.name == "Pump room door").unwrap();
+    let look = |g: &mut Game| { let t = g.ppos(i); g.eye = t + v(0.0, 0.0, -1.6); g.vel = ZERO; aim_at(g, t); g.step(); g.usable().map(|u| u.1).unwrap_or_default() };
+    assert!(look(&mut g).ends_with("The pump room's air clears the acid pipes"), "{}", look(&mut g));
+    for p in g.parts.iter_mut().filter(|p| p.role == Role::Acid) { p.content = 0.0; }
+    assert!(look(&mut g).ends_with("kPa"), "{}", look(&mut g));
+}

@@ -308,7 +308,7 @@ fn ladle(care: Care) -> (u32, Vec<(&'static str, u32)>) {
     let all = std::thread::scope(|t| [1, 2, 3, 5].map(|s| t.spawn(move || one(s))).map(|h| h.join().unwrap()));
     (all.iter().map(|x| x.0).sum::<u32>() / 4, all.into_iter().flat_map(|x| x.1).collect())
 }
-#[test] fn ladle_by_the_book_pays() { let (s, _) = ladle(Care::Book); println!("MEAN book {s}"); assert!(s >= 840, "{s}"); }
+#[test] fn ladle_by_the_book_pays() { let (s, _) = ladle(Care::Book); println!("MEAN book {s}"); assert!(s >= 900, "{s}"); }
 /// Each short cut has to cost about as much as it does today, and be fined for the thing it is named after.
 fn short_cut(care: Care, most: u32, fined: &str) { let (s, slips) = ladle(care); let n: u32 = slips.iter().filter(|x| x.0 == fined).map(|x| x.1).sum(); println!("MEAN {care:?} {s}, fines {n}"); assert!(s < most && n >= 50, "{care:?}: mean {s}, {n} points in fines for {fined:?}"); }
 #[test] fn ladle_never_opening_legs_costs() { short_cut(Care::Never, 740, "A dead leg let go by itself") }

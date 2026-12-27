@@ -102,7 +102,10 @@ pub fn build(mut b: Builder) -> Ship {
 
     // ---- keel and decks ----
     let kb = |b: &mut Builder, z0: f32, z1: f32| b.bx("Keel beam", Style::Beam, Bay::Press, Mat::Paint, dark, v(0.0, -1.8, (z0 + z1) * 0.5), v(0.28, 0.17, (z1 - z0) * 0.5));
-    let (k0, k1, keel) = (kb(&mut b, -6.5, -2.29), kb(&mut b, -2.11, 2.31), kb(&mut b, 2.49, 6.9));
+    let k0 = kb(&mut b, -6.5, -2.29);
+    // the catalyst bed lies in a box: a floor on the keel, and skirts that hang from the pump room deck, so its clamps can only be reached from above
+    let k1 = b.part("Keel beam", Style::Beam, Bay::Press, Mat::Paint, dark, vec![Prim::new(Form::Box, v(0.28, 0.17, 2.21)), Prim::new(Form::Plate([-1.43, 1.43, -1.43, 1.43]), v(1.43, 0.03, 2.19)).at(v(0.0, -0.17, 0.0), QI)], v(0.0, -1.8, 0.1), QI);
+    let keel = kb(&mut b, 2.49, 6.9);
     // the yard grips every length of keel, so what is left stays put when the hull comes apart in the middle
     for k in [k0, k1, keel] { b.parts[k].anchor = true; }
     for (k, f, z, s) in [(k0, w2, -5.9, 1.0f32), (k0, w3, -2.9, -1.0), (k1, w3, -1.5, 1.0), (k1, w4, 1.7, -1.0), (keel, w4, 3.1, 1.0), (keel, stern, 6.3, -1.0)] { b.join(k, f, v(0.95 * s, -1.8, z)); }
@@ -110,7 +113,9 @@ pub fn build(mut b: Builder) -> Ship {
     let cd = 0.4f32;
     let mut deck = vec![];
     for (y, z0, z1, fa, fb) in [(fl, -6.5f32, -2.29f32, w2, w3), (fl, -2.11, 2.31, w3, w4)] {
-        let d = b.bx("Deck plate", Style::Deck, Bay::Press, Mat::Steel, primer, v(0.0, y - 0.05, (z0 + z1) * 0.5), v(1.9, 0.05, (z1 - z0) * 0.5));
+        let mut prims = vec![Prim::new(Form::Box, v(1.9, 0.05, (z1 - z0) * 0.5))];
+        if fa == w3 { for x in [-1.465f32, 1.465] { prims.push(Prim::new(Form::Box, v(0.025, 0.635, 2.19)).at(v(x, -0.665, 0.0), QI)); } }
+        let d = b.part("Deck plate", Style::Deck, Bay::Press, Mat::Steel, primer, prims, v(0.0, y - 0.05, (z0 + z1) * 0.5), QI);
         for x in [-1.0f32, 1.0] { b.join(d, fa, v(1.3 * x, y + 0.7, z0 + 0.7)); b.join(d, fb, v(1.3 * x, y + 0.7, z1 - 0.7)); }
         deck.push(d);
     }
@@ -353,7 +358,7 @@ pub fn build(mut b: Builder) -> Ship {
     let waste = b.run("Drain pipe", Role::Plain, &[v(-1.4, 0.99, 1.5), v(-1.4, 1.5, 1.5), v(-1.4, 1.5, -1.8)], 0.12, pale);
     for (pipe, p, at, hang, secs) in [
         (p0, v(0.6, 2.75, -2.1), v(0.95, 3.1, -0.4), Y, 420.0f32),
-        (p0, v(2.33, 2.35, -2.3), v(4.0, 0.5, 0.1), v(0.7, 0.7, 0.0), 480.0),
+        (p0, v(2.33, 2.35, -2.3), v(4.0, 0.5, 0.1), v(0.7, 0.7, 0.0), 180.0),
         (drums[0], v(3.53, -0.6, -5.5), v(3.54, -0.95, -8.6), X, 300.0),
         (towers[1], v(1.36, 3.5, -3.09), v(0.95, 3.0, -0.4), v(1.0, 0.0, 1.0), 540.0),
         (towers[0], v(-1.53, 3.7, -4.9), v(-0.75, 4.6, 0.1), -X, 660.0),
@@ -369,10 +374,10 @@ pub fn build(mut b: Builder) -> Ship {
     let bed = b.rod("Catalyst bed", Style::Tank, Bay::Vault, Mat::Steel, cream, v(-0.1, -1.2, -1.75), v(-0.1, -1.2, 1.95), 0.4, 0.4);
     b.label(bed, "CATALYST");
     for z in [-0.9f32, 1.1] { b.join(bed, k1, v(0.8, -1.55, z)); }
-    let wash_line = b.run("Drain pipe", Role::Plain, &[v(0.95, -2.02, -2.08), v(0.95, -2.02, 2.28)], 0.12, pale);
-    b.join(wash_line, w3, v(1.3, -1.8, -1.95));
-    b.join(wash_line, w4, v(1.3, -1.8, 2.15));
-    for (z, secs) in [(-1.55f32, 1020.0f32), (1.78, 1080.0)] { dead_leg(&mut b, wash_line, v(0.95, -2.02, z), v(-0.1, -1.2, z), Y, pale, secs); }
+    let wash_line = b.run("Drain pipe", Role::Plain, &[v(0.95, -1.66, -2.08), v(0.95, -1.66, 2.28)], 0.12, pale);
+    b.join(wash_line, w3, v(1.3, -1.5, -1.95));
+    b.join(wash_line, w4, v(1.3, -1.5, 2.15));
+    for (z, secs) in [(-1.55f32, 1020.0f32), (1.78, 1080.0)] { dead_leg(&mut b, wash_line, v(0.95, -1.66, z), v(-0.1, -1.2, z), Y, pale, secs); }
 
     // ---- soda drums, within reach of the pipes ----
     for (x, y, z, k) in [(1.0f32, 0.3f32, -5.6f32, sk[0][1]), (-1.0, 0.1, -5.6, sk[0][5]), (1.0, -0.6, 1.8, sk[1][1]), (-1.0, -0.6, 1.8, sk[1][5])] {
