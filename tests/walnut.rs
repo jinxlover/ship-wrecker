@@ -40,8 +40,8 @@ fn deep(g: &Game, i: usize, k: usize) -> f32 {
 /// The arms cannot be made safe from the door: nothing that stops or feeds them can be used or shot from the door, the front of the aisle or the gap between the racks.
 #[test] fn arm_controls_are_hidden_from_the_front() {
     let g = quiet();
-    let hidden: Vec<usize> = ["Arm 1 stop", "Arm 2 stop", "Breaker", "Battery bank", "Pressure pump"].iter().flat_map(|n| (0..g.parts.len()).filter(|&i| g.parts[i].name == *n).collect::<Vec<_>>()).collect();
-    assert_eq!(hidden.len(), 6);
+    let hidden: Vec<usize> = ["First arm stop", "Second arm stop", "Breaker", "Battery bank", "Pressure pump"].iter().flat_map(|n| (0..g.parts.len()).filter(|&i| g.parts[i].name == *n).collect::<Vec<_>>()).collect();
+    assert_eq!(hidden.len(), 7);
     let mut rng = Rng(5);
     let mut seen = 0;
     for _ in 0..9000 {
@@ -56,6 +56,24 @@ fn deep(g: &Game, i: usize, k: usize) -> f32 {
     }
     assert!(seen > 500, "only {seen} places tried");
 }
+/// Nor can the arms' own pressure lines be shot from the hall, where nobody is at risk.
+#[test] fn arm_lines_cannot_be_shot_from_the_hall() {
+    let mut rng = Rng(6);
+    for beat in 0..24 {
+        let mut g = quiet();
+        for m in &mut g.machines { m.t = (m.t + beat as f32 * 0.5) % 12.0; }
+        g.step();
+        let arm = [machine(&g, "first arm"), machine(&g, "second arm")];
+        let bottle = find(&g, "Arm bottle");
+        let near: Vec<V3> = g.joints.iter().filter(|j| j.line == Line::Gas && j.pos.z > 2.0 && j.pos.x < 0.9 || j.a == bottle || j.b == bottle).map(|j| j.pos).collect();
+        assert!(near.len() >= 5 && arm[0] != arm[1]);
+        for _ in 0..3000 {
+            let e = v(rng.r(-1.6, 1.9), rng.r(-3.2, 2.6), rng.r(-8.2, -4.3));
+            let t = near[(rng.r(0.0, 0.999) * near.len() as f32) as usize] + v(rng.r(-0.25, 0.25), rng.r(-0.2, 0.2), rng.r(-0.15, 0.15));
+            if let Hit::Joint(k) = g.cast(e, (t - e).norm(), 14.0, false).hit { let j = &g.joints[k]; assert!(j.line != Line::Gas || j.pos.z < 2.0, "{:?} can be shot from {e:?} at beat {beat}", j.pos); }
+        }
+    }
+}
 /// With both arms pinned at the far end a player can still get from either alcove to the gate.
 #[test] fn pinned_arms_leave_a_way_out() {
     let mut g = quiet();
@@ -63,7 +81,7 @@ fn deep(g: &Game, i: usize, k: usize) -> f32 {
     g.step();
     for m in &mut g.machines { m.run = Run::Pinned; }
     for x in [-1.1f32, 1.1] {
-        let way = [v(x, 0.6, 3.3), v(0.0, 0.6, 3.1), v(0.0, 0.0, 0.0), v(0.0, -2.3, -2.5), v(0.0, -2.3, -5.2)];
+        let way = [v(x, 0.6, 3.3), v(0.0, 0.6, 3.1), v(0.0, 0.0, 0.0), v(0.35, -2.25, -2.5), v(0.35, -2.25, -5.2)];
         for w in way.windows(2) { for k in 0..=40 {
             let e = w[0].lerp(w[1], k as f32 / 40.0);
             for p in &g.parts { let d = p.sdf(e).0; assert!(d > 0.42, "{} is {d:.2} m from the way out at {e:?}", p.name); }
@@ -85,4 +103,51 @@ fn deep(g: &Game, i: usize, k: usize) -> f32 {
     for n in ["Gate bottle", "Bridge bottle"] { let i = find(&g, n); assert!(g.parts[i].content > 0.9, "{n} emptied too"); }
     let (a, c) = (machine(&g, "first arm"), machine(&g, "day gate"));
     assert!(g.dead(a) && !g.dead(c));
+}
+
+/// Coming in from the open stern walk is no short cut: every way to lift an aft wall or low panel tears an arm loose while it runs.
+#[test] fn the_back_way_in_is_not_free() {
+    let g = quiet();
+    let shell = |i: usize| ["Strongroom panel", "Back wall", "Strongroom frame"].contains(&g.parts[i].name);
+    let owned = |i: usize| g.machine_of(i).is_some();
+    for i in 0..g.parts.len() {
+        let p = &g.parts[i];
+        if !["Strongroom panel", "Back wall"].contains(&p.name) || p.pos.z < 1.0 || p.pos.x.abs() < 1.0 && p.name == "Strongroom panel" { continue; }
+        let seams: Vec<&Joint> = g.joints.iter().filter(|j| (j.a == i || j.b == i) && shell(j.a) && shell(j.b)).collect();
+        assert!(seams.iter().any(|j| owned(j.a) || owned(j.b)), "{} {} comes off for nothing", p.name, p.label);
+    }
+    // and it really does tear
+    let mut g = quiet();
+    let i = g.parts.iter().position(|p| p.label == "PANEL 02").unwrap();
+    let k = g.joints.iter().position(|j| j.a == i || j.b == i).unwrap();
+    g.cut_joint(k);
+    let m = machine(&g, "first arm");
+    assert!(g.machines[m].run == Run::Wrecked && g.score()[2] < 250);
+}
+/// Once the arms are dead, nothing still live sits close enough to be caught by the widest blade aimed at their lines.
+#[test] fn dead_lines_keep_away_from_live_ones() {
+    let mut g = quiet();
+    let gas: Vec<(V3, bool)> = { let b = find(&g, "Arm bottle"); for i in 0..g.parts.len() { if g.parts[i].role == Role::Bottle && i != b { g.parts[i].content = 0.0; } }
+        g.joints.iter().filter(|j| j.line == Line::Gas).map(|j| (j.pos, g.charged(j.a).is_some() || g.charged(j.b).is_some())).collect() };
+    for (p, arm) in &gas { for (q, other) in &gas { if *arm && !other { assert!((*p - *q).len() > 2.2, "{p:?} is {:.2} from {q:?}", (*p - *q).len()); } } }
+}
+/// The arms' pins hang on the frame, which comes off last, not on a wall that may go first.
+#[test] fn arm_pins_hang_on_the_frame() {
+    let g = quiet();
+    for n in ["First arm pin", "Second arm pin"] { let i = find(&g, n); for j in g.joints.iter().filter(|j| j.a == i || j.b == i) { let o = if j.a == i { j.b } else { j.a }; assert_eq!(g.parts[o].name, "Strongroom frame"); } }
+}
+/// No clamp inside the strongroom can be hit through its walls.
+#[test] fn inside_clamps_stay_inside() {
+    let g = quiet();
+    let mut rng = Rng(9);
+    for (k, j) in g.joints.iter().enumerate() {
+        let inside = |i: usize| { let p = &g.parts[i]; p.style != Style::Frame && p.pos.x.abs() < 1.79 && p.pos.y.abs() < 3.39 && p.pos.z > -3.5 && p.pos.z < 4.49 };
+        if !(inside(j.a) || inside(j.b)) || j.line == Line::Gas && j.pos.x > 1.7 { continue; }
+        for _ in 0..200 {
+            let d = rng.dir();
+            let e = j.pos + d * rng.r(1.0, 5.0);
+            if e.x.abs() < 2.1 && e.y.abs() < 3.7 && e.z > -3.8 && e.z < 4.8 || e.z < 0.0 && e.z < -3.4 { continue; }
+            assert!(g.cast(e, -d, 14.0, false).hit != Hit::Joint(k), "{} / {} at {:?} shows outside, seen from {e:?}", g.parts[j.a].name, g.parts[j.b].name, (j.pos, j.rot, j.half));
+        }
+    }
 }

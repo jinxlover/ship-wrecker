@@ -6,7 +6,7 @@ Branch `claude/nice-bardeen-7zap5r`, from `claude/beautiful-rubin-hh42kg`. Statu
 ## The job
 Some things cannot be sent as a message, because only the original counts: deeds, seals, wills, keys, samples, stones. Banks keep them in deposit boxes. The Plain Walnut is a bank strongroom that flies. It calls at stations too small for a bank. A customer comes aboard, sits at the counter, and an arm fetches their box.
 
-**Menu text.** Kind: Deposit ship. Blurb: "Carries locked deposit boxes to stations too small for a bank." Warning: "Its machines still run, and the arms run on live power. Stop, pin, open the breaker, bleed. In that order."
+**Menu text.** Kind: Deposit ship. Blurb: "Carries locked deposit boxes to stations too small for a bank." Warning: "Its machines run on stored pressure, so the breaker will not stop them. Stop, pin, open the breaker, then bleed."
 
 ## What it teaches
 **One machine can hold two dangers, and two machines can share one space.** The arms move, and the bar they draw power from is live. Pinning an arm does not make the bar safe. Opening the breaker does not hold the arm, or empty the bottle that drives it. And while you pin the first arm, the second still runs through the same aisle. Real lockout rules say the same: list every source, isolate each one, then work.
@@ -16,7 +16,7 @@ A bank that wants nobody to look twice at its ship.
 - **Outside:** drab stone grey and dun primer, no company name, only a hull number, `41`. No windows but one slit. No bells sticking out.
 - **Inside:** green and white marble, polished steel, a little brass. The name is over the counter and on the round door, nowhere else.
 - **Building habits.** *Two of everything, because no one is let near the boxes alone:* seats in pairs, two keyholes on each lock, a stop handle and a pin on every machine. Panels, racks and boxes are numbered in one run, so a missing one shows.
-- Lettering: `41`, `DUNMARROW DEPOSIT`, `TWO KEYS`, `PANEL 07`, `BOXES 001-120`, `STAND CLEAR`.
+- Lettering: `41`, `DUNMARROW DEPOSIT`, `TWO KEYS`, `PANEL 07`, `BOXES 001-120`, `STAND CLEAR`, `KEEP LEFT`, `ARM CONTROLS BEHIND RACKS`.
 
 ## Drive, and why it is this shape
 - **Tall.** Box stores on Earth are one aisle with racks on both sides and a machine that runs along it. To hold more boxes you go up. Hull 6.9 m wide, 10.8 m high.
@@ -50,7 +50,7 @@ Section: vertical sides, flat top and bottom, cut corners (0.75, 0.75). Sides sp
 - Beside a running arm there is 0.7 m. A player is 0.84 across. There is no squeezing past; use the gap.
 - Both arms parked fill z 3.85 to 4.45. That leaves 1.35 m to get out of the alcoves.
 
-**Front wall openings.** Gate: x 0.65 each way, y -3.0 to -1.5, grille on the hall face, rises to 0. Counter: y 1.0 to 1.9, shutter rises to 2.8. Round door: radius 1.1, hinged at x 1.2, stands open in the hall and reaches back to z -6.1.
+**Front wall openings.** Gate: 1.3 wide, centred 0.35 to starboard so it opens on the clear side of the aisle, y -3.0 to -1.5, grille on the hall face, rises to 0. Box slot: y 1.0 to 1.6, too low for a person on purpose. Round door: radius 1.1, hinged at x 1.2, stands open in the hall and reaches back to z -6.1.
 
 ## The machines
 They run a stock count that never ends: the arms go along the racks, stop 1 m short of the front wall, and start again. That metre is a safe place to stand just inside the gate and watch. The rule is the lead ship's, unchanged: **stop, pin, bleed.** The red handle stops a machine, but it creeps on. The pin goes in from outside the reach while the pointer is in the notch. With the breaker open and every machine on a bottle pinned, the bottle can be bled. Only DEAD is safe to cut.
@@ -61,18 +61,18 @@ Bottles: one for both arms, one for gate and shutter, one for the bridge.
 |---|---|---|---|---|
 | Boarding bridge | Bow, outside | Slides out 2 m and back | in | The easy one, in the open, first thing you meet |
 | Day gate | In the strongroom doorway | A steel grille rises and drops on a timer, so nobody can wedge it open | up | Go through on time, or stop it |
-| Counter shutter | Counter room to strongroom | Rises and drops | up | Second way in, smaller |
+| Counter shutter | Counter room to strongroom | Rises and drops | up | A slot for boxes, not a way in |
 | Arm 1 | Port lane of the aisle | Full-height mast, end to end and back | far end | Pin it while arm 2 still comes through |
 | Arm 2 | Starboard lane, half a cycle behind | the same | far end | Easier once arm 1 is held |
 
 The **round door** does not move. It stands swung open in the hall, as a bank leaves it in business hours. The day gate does the work by day; that is real practice.
 
-**Not skippable.** The arms' stop handles, breaker, batteries, pump and arm bottle hang on the *back faces* of the last racks, facing aft. A thing on the side wall could be seen across the aisle from the opposite rack gap; a thing behind the rack cannot. No spot forward of z 2.5 may see any of them (a test checks this, for the switch and for the laser). The arms' pins are in the aft frame, outside the reach.
+**What a short cut costs.** The arms' stop handles, breaker, batteries, pumps and arm bottle hang on the *back faces* of the last racks, facing aft, and the arms' pressure line runs behind the racks and across the back wall. None can be reached from the front, nor the line shot from the hall (tests). The walk opens to the stern, so a player can cut in through the aft panels instead. That is allowed, but it is not free: each arm track is tied to the low side panel and stopped by a buffer on the back wall, and the other panels hang on those. Cutting any of them loose while the arms run tears an arm (20 safety, most of its value). The arms' pins hang on the aft frame, which comes off last.
 
 **Way out.** A test walks from the alcove to the gate with both arms pinned.
 
 ## Live power
-Two batteries, one breaker and the pump on the back of the port rack. They feed the **pickup bar**, a bare copper bar along the aisle ceiling that lights and works the arms' grippers, and the pump that keeps the bottles full.
+Two batteries, one breaker and the arms' pump on the back of the port rack; a second pump for the front bottles on the back of the starboard rack, over 2.2 m from any arm line, wider than the widest blade. They feed the **pickup bar**, a bare copper bar along the aisle ceiling that lights and works the arms' grippers, and the pump that keeps the bottles full.
 - Cutting the bar or a run while live shocks, as on Quiet Thunder.
 - The batteries plug straight into the breaker, so nothing is live behind an open breaker.
 - Opening the breaker stops the pump. It stops no machine.
@@ -87,7 +87,7 @@ Two batteries, one breaker and the pump on the back of the port rack. They feed 
 7. Thrust beams, standing to one side: they spring. They are still under load when everything else feels finished.
 8. Strongroom frames, hull frames, keel last.
 
-Cutting in through hull and panel is always possible. The alcove walls are flanges of the back wall, one piece with it, with the tanks standing behind.
+Cutting in through hull and panel is always possible, at the price above.
 
 **Work orders:** deliver 8 box blocks; deliver both arms; lose nothing at 75%.
 
@@ -166,3 +166,24 @@ Twelve faults, with arithmetic. All were real:
 | Weak silhouette, big blank plates, cab not a room | Axe bow, open bands, daylight behind the beams, open stern, sides split, cab given height, hatch and fittings. Start moved to the bow |
 
 Changed from the advice: the bands are open all round, not only at the sides, and the beams start at the front mounts, since nothing forward of them needs pushing.
+
+### Review 3, first playable
+Twelve faults, found with scripted flights. Verdict: not good enough yet.
+
+| Fault | What changed |
+|---|---|
+| The aisle could be skipped for free by cutting in from the stern | Tracks tied to the low side panels and buffered on the back wall; every aft panel now costs an arm if it is cut while they run. New test |
+| "Safe to cut" beside a live line: 99% of shots at the dead collar burst the live one | Second pump across the aisle; dead and live lines at least 2.2 m apart. New test |
+| Arm pins came off with the back wall, and then no safe way was left | Pins hang on the aft frame. New test |
+| Flying straight in was always a hit, 48 of 48 | Gate moved over to the clear side, KEEP LEFT on it |
+| The menu said the arms run on power. They run on pressure | Text corrected, also on the pickup bar |
+| An arm stopped at the wrong time cannot be pinned for minutes | Notch doubled to 0.5 m; the handle's own text says when to pull it |
+| Clamps could be hit through the strongroom walls | Clamps moved in, 2 cm slits between panels closed. New test |
+| No word on where the arm controls are | Notice by the gate |
+| The arms' line could be shot from the hall | Line moved behind the racks, with pipe guards. New test, 24 moments of the beat |
+| Two names for each arm | FIRST ARM and SECOND ARM everywhere |
+| Counter shutter was a way in that hardly worked | Lower slot, plainly for boxes |
+
+Not changed here: **both arms stopped side by side block the aisle.** It clears when one handle is pushed back, and pulling at the back wall avoids it. A better message belongs in the shared rule.
+
+For the lead's rule, left alone as told: the throw can carry a player through a wall; it does not look at other machines, so one hit may bring a second; a pin that has come loose still works; the bleed prompt shows while the valve is locked; two messages are vague.

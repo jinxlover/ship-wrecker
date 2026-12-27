@@ -230,7 +230,7 @@ impl Bot {
         for (m, e, a, z) in [(4usize, v(1.15, -1.2, 3.4), 5.1, 6.4), (3, v(-1.1, 1.2, 3.4), 11.1, 11.9)] {
             if self.over() { return; }
             // through the gate, wait in the pocket behind it, then follow the second arm down the starboard side
-            if m == 4 { self.go(v(0.1, -2.3, -4.9)); self.dash(&[v(0.1, -2.3, -3.1), v(0.6, -2.3, -3.08)]); let l = v(0.6, -2.3, 0.0); self.look_at(v(0.6, -2.3, -3.08), |_| l); self.beat(2.6, 2.9); self.dash(&[v(0.68, -2.3, 2.4), v(0.8, -2.0, 3.1), e]); }
+            if m == 4 { self.go(v(0.35, -2.25, -4.9)); self.dash(&[v(0.35, -2.25, -3.1), v(0.6, -2.3, -3.08)]); let l = v(0.6, -2.3, 0.0); self.look_at(v(0.6, -2.3, -3.08), |_| l); self.beat(2.6, 2.9); self.dash(&[v(0.68, -2.3, 2.4), v(0.8, -2.0, 3.1), e]); }
             else { self.beat(3.2, 3.6); self.dash(&[v(0.9, 0.9, 3.1), v(-0.9, 1.2, 3.1), e]); }
             for _ in 0..4 {
                 if self.g.machines[m].run == Run::Pinned || self.over() { break; }
