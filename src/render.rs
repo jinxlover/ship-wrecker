@@ -4,6 +4,8 @@
 //!  0 rotation | 1 position, visible | 2 pattern offset, seed | 3 half size, bay it is being fed into or -1
 //!  4 heat of cut faces -x +x -y +y | 5 heat -z +z, glow, laser heat | 6 burnt faces (bits), lit, aimed at, bay
 //!  7 scorch rows (or -1), progress, state | 8 plate edges | 9 contents, role, open, spare
+//! For a seam: 8 which cells are still whole (low 24, next 24), how many cells, unused | 9 -, kind, line, 1 for a weld |
+//!  10 the stretch the next shot takes: middle and half length along the seam, both 0 to 1 of its length
 //!  10-13 slanted cuts: line x, z, distance, heat (7.z says how many)
 use crate::math::*;
 use crate::shape::*;
@@ -36,15 +38,17 @@ impl Frame {
         let mut put = |x: [[f32; 4]; TEXELS]| for t in x { e.extend_from_slice(&t); };
         for (i, j) in g.joints.iter().enumerate() {
             let on = play && g.marked.contains(&i);
+            let of = play && g.aim.t < 30.0 && g.aim.part.is_some_and(|p| j.a == p || j.b == p);
+            let bite = g.focus.filter(|f| on && f.0 == i).map_or([0.0; 4], |f| [f.1 / j.half.x * 0.5 + 0.5, f.2 / j.half.x * 0.5, 0.0, 0.0]);
             for (s, o) in j.on.iter().enumerate() {
                 let p = &g.parts[o.0];
                 let f = feeding(p.body);
-                let seen = p.alive || f.is_some();
+                let seen = (p.alive || f.is_some()) && j.half.x > 0.0;
                 let (pp, pq) = g.pose(o.0);
                 let (w, q) = (pp + pq.rot(o.1), pq.mul(o.2));
                 put([[q.x, q.y, q.z, q.w], [w.x, w.y, w.z, seen as i32 as f32], [0.0, 0.0, 0.0, (i as f32 * 3.7 + s as f32) % 10.0], [j.half.x, j.half.y, j.half.z, f.unwrap_or(-1.0)],
-                    [j.hot, 0.0, 0.0, 0.0], [0.0, 0.0, p.glow, 0.0], [0.0, j.alive as i32 as f32, on as i32 as f32, if g.scan { p.bay as i32 as f32 } else { -1.0 }],
-                    [-1.0, -1.0, if j.alive { j.heat.min(1.0) } else { 1.0 }, j.alive as i32 as f32], [0.0; 4], [0.0, j.kind as i32 as f32, j.line as i32 as f32, 0.0], [0.0; 4], [0.0; 4], [0.0; 4], [0.0; 4]]);
+                    [j.hot, 0.0, 0.0, 0.0], [0.0, 0.0, p.glow, 0.0], [0.0, j.alive as i32 as f32, if on { 1.0 } else if of { 0.3 } else { 0.0 }, if g.scan { p.bay as i32 as f32 } else { -1.0 }],
+                    [-1.0, -1.0, if j.alive { j.heat.min(1.0) } else { 1.0 }, j.alive as i32 as f32], [(j.left & 0xff_ffff) as f32, (j.left >> 24 & 0xff_ffff) as f32, j.n as f32, 0.0], [0.0, j.kind as i32 as f32, j.line as i32 as f32, (j.kind == Kind::Weld) as i32 as f32], bite, [0.0; 4], [0.0; 4], [0.0; 4]]);
             }
         }
         let aimed = if play && g.aim.t < 30.0 { g.aim.part } else { None };

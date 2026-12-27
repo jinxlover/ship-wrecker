@@ -11,24 +11,18 @@ fn stand(g: &mut Game, e: V3, t: V3) { g.eye = e; g.vel = ZERO; aim_at(g, t); fo
 fn shoot(g: &mut Game) { let e = g.eye; for _ in 0..60 { if g.reload <= 0.0 { break; } g.step(); g.eye = e; } g.key(7, true); g.step(); g.key(7, false); }
 fn on_fuel(g: &Game) -> bool { g.marked.iter().any(|&m| g.joints[m].line == Line::Fuel) }
 
-/// The blade starts level. Level, it has the latch and the fuel collar beside it; upright, the latch alone.
-#[test] fn the_blade_must_be_turned_at_the_side_latches() {
-    for side in 0..2 { for lv in 0..5 {
+/// A fuel collar sits beside each side latch. The blade closes on the latch alone, whichever way up it was.
+#[test] fn the_blade_leaves_the_fuel_beside_a_side_latch_alone() {
+    for side in 0..2 { for lv in 0..5 { for turned in [false, true] {
         let mut g = fresh(LINNET, lv);
         let k = latches(&g)[side];
         let t = g.jpos(k);
-        let x = t.x.signum();
-        stand(&mut g, t + v(x * 2.4, 0.5, 0.0), t);
-        assert!(g.marked.contains(&k), "side {side}, level {lv}: latch not under the blade");
-        assert!(on_fuel(&g), "side {side}, level {lv}, blade level: {:?}", g.marked);
-        { let mut h = fresh(LINNET, lv); stand(&mut h, t + v(x * 2.4, 0.5, 0.0), t); shoot(&mut h); assert!(!h.fires.is_empty() && h.slips.iter().any(|s| s.name == "Cut a full fuel line")); }
-        g.key(14, true); g.key(14, false);
-        for _ in 0..5 { g.step(); }
-        assert!(g.marked.contains(&k) && !on_fuel(&g), "side {side}, level {lv}, blade upright: {:?}", g.marked);
+        g.turned = turned;
+        stand(&mut g, t + v(t.x.signum() * 2.4, 0.5, 0.0), t);
+        assert!(g.marked == [k] && !on_fuel(&g), "side {side}, level {lv}: {:?}", g.marked);
         shoot(&mut g);
-
         assert!(!g.joints[k].alive && g.fires.is_empty() && g.slips.is_empty());
-    } }
+    } } }
 }
 /// With the covers on, nothing in the bay can be seen, so it cannot be used or shot either. No shot opens a cover part way.
 #[test] fn the_covers_hide_the_bay_and_cannot_be_split() {
@@ -161,12 +155,14 @@ fn told(g: &mut Game) -> String { let mut s = String::new(); ship_wrecker::state
     let at = g.ppos(i);
     stand(&mut g, at + v(-1.8, 0.2, 0.0), at);
     assert!(told(&mut g).contains("Purge, once every red valve is shut"), "the port offers a purge it will refuse");
-    // an upright blade at the side latch also crosses the feed line
+    // at a fuel collar the page hears of the fuel, and where the blade has closed
     let mut g = fresh(LINNET, 4);
-    let t = g.jpos(latches(&g)[0]);
-    let mut seen = false;
-    for y in -6..7 { for z in -4..5 { let e = t + v(2.2, y as f32 * 0.2, z as f32 * 0.2); if common::sdf(&g, e) < 0.45 { continue; } stand(&mut g, e, t); for turned in [false, true] { g.turned = turned; g.step(); let s = told(&mut g); let hit = matches!(g.aim.hit, Hit::Joint(k) if g.joints[k].line != Line::Fuel); if hit && on_fuel(&g) { assert!(s.contains("\"turn\":true"), "fuel off the crosshair and no word of turning the blade"); seen = true; } if !on_fuel(&g) { assert!(!s.contains("\"turn\":true")); } } } }
-    assert!(seen, "no view where the blade also crosses fuel");
+    let k = (0..g.joints.len()).find(|&k| g.joints[k].line == Line::Fuel && g.volatile(g.joints[k].a) && vantage(&g, g.jpos(k), Hit::Joint(k), 8).is_some()).unwrap();
+    let t = g.jpos(k);
+    let e = vantage(&g, t, Hit::Joint(k), 8).unwrap();
+    stand(&mut g, e, t);
+    let s = told(&mut g);
+    assert!(s.contains("\"risk\":1") && s.contains("\"on\":["), "{s}");
     // lines that drain show their gas; a stay sounds as a stay and a cover as a cover
     let mut g = fresh(LINNET, 4);
     for i in 0..g.parts.len() { if g.parts[i].role == Role::FuelValve { g.parts[i].on = false; } }
