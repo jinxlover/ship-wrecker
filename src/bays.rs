@@ -191,9 +191,10 @@ impl Game {
         if left.len() > self.parts.len() / 12 || left.iter().any(|&i| self.bodies[self.parts[i].body].fixed || self.held(self.parts[i].body).is_some()) { return; }
         for i in left {
             let (b, k) = (self.parts[i].body, self.parts[i].bay as usize);
-            // it comes to rest instead of tumbling off, so the last cut can be aimed
-            if self.mixed(b, k) { let bd = &mut self.bodies[b]; bd.vel *= 1.0 - 0.8 * DT; bd.w *= 1.0 - DT; continue; }
-            if self.risky(b) || self.bodies[b].sent == Some(k) && self.bodies[b].vel.len() > 3.0 || self.grab.is_some_and(|g| self.parts[g.0].body == b) || self.intake.iter().any(|n| n.body == b) || self.tethers.iter().any(|t| matches!(t.a, End::Part(q, _) if self.parts[q].body == b)) { continue; }
+            let led = self.grab.is_some_and(|g| self.parts[g.0].body == b) || self.tethers.iter().any(|t| matches!(t.a, End::Part(q, _) if self.parts[q].body == b));
+            // it comes to rest instead of tumbling off, so the last cut can be aimed. A piece the player holds or tethers is theirs to move
+            if self.mixed(b, k) { if led { continue; } let bd = &mut self.bodies[b]; bd.vel *= 1.0 - 0.8 * DT; bd.w *= 1.0 - DT; continue; }
+            if self.risky(b) || self.bodies[b].sent == Some(k) && self.bodies[b].vel.len() > 3.0 || led || self.intake.iter().any(|n| n.body == b) { continue; }
             let at = self.bodies[b].pos;
             self.tethers.push(Tether::new(End::Part(i, self.local(i, at)), End::Bay(k)));
             self.bodies[b].sent = Some(k);

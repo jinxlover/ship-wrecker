@@ -608,12 +608,22 @@ impl Bot {
             }
             // cool it again right before letting it go
             if ember(&self.g, k) && self.g.soak < 15.0 { for i in self.all(Role::Coolant) { if self.switch(i) { self.rest(12.0); } } }
+            // the last loose lump is easily nudged round: keep some distance, and look again from elsewhere if the seam is out of sight on arrival
+            let few = self.g.parts.iter().filter(|p| p.alive).count() < 8;
             let t = self.g.jpos(k);
             let here = self.g.cast(e, (t - e).norm(), LASER_RANGE - 1.0, false).hit == Hit::Joint(k);
-            let to = if here { Some(e) } else { self.stand(t, |_, a| a.hit == Hit::Joint(k), 1.2, 6.0) };
-            let Some(to) = to else { *self.skip.entry(k).or_default() += 1; continue };
+            let to = if here { Some(e) } else { self.stand(t, |_, a| a.hit == Hit::Joint(k), if few { 3.0 } else { 1.2 }, 6.0) };
+            let Some(mut to) = to else { *self.skip.entry(k).or_default() += 1; continue };
             if !here && !self.go(to) { *self.skip.entry(k).or_default() += 1; continue; }
             self.look_at(to, |g| g.jpos(k));
+            for _ in 0..3 {
+                if !few || self.g.aim.hit == Hit::Joint(k) || self.over() { break; }
+                let t = self.g.jpos(k);
+                let Some(e) = self.stand(t, |_, a| a.hit == Hit::Joint(k), 3.0, 6.0) else { break };
+                if !self.go(e) { break; }
+                to = e;
+                self.look_at(to, |g| g.jpos(k));
+            }
             if self.g.springing() == 2 && !self.g.icy { *self.skip.entry(k).or_default() += 1; if self.cut_clean(k, |_| true) { return true; } continue; }
             // read the line under the crosshair, and try from somewhere else if it is a bad one
             if !self.g.hinges.is_empty() {
@@ -829,8 +839,8 @@ fn finish(s: usize) {
     if g.rad.dose > 0.0 { println!("  dose {:.0}%", g.rad.dose * 100.0); }
     let (sc, slips) = (g.score(), g.slips.iter().map(|x| (x.name, x.count)).collect::<Vec<_>>());
     println!("  score {sc:?} = {}, clock {:.0} s of a {:.0} s target, mishaps {slips:?}", sc.iter().sum::<u32>(), g.clock, SHIPS[s].par);
-    // par is double the fastest of eight, so it can never be more than double this one. Winter Assembly's par is still from a slower scripted player
-    assert!(s == 4 || SHIPS[s].par <= g.clock * 2.0 + 5.0, "the par of {} s is a gift: this shift took {:.0} s", SHIPS[s].par, g.clock);
+    // par is double the fastest of eight, so it can never be more than double this one.
+    assert!(SHIPS[s].par <= g.clock * 2.0 + 5.0, "the par of {} s is a gift: this shift took {:.0} s", SHIPS[s].par, g.clock);
     assert!(g.pct() >= 95, "{} reached {}%", SHIPS[s].name, g.pct());
     assert!(sc[0] >= 475 && sc[1] >= 200 && g.save.ext.score[s] as u32 >= opens(s).unwrap_or(0), "a good, quick shift scores well: {sc:?}");
 }
