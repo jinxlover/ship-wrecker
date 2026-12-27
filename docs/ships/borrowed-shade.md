@@ -5,7 +5,7 @@ Sixth ship (index 5). A liquid nitrogen carrier. It opens on a score on Winter A
 ## Job
 Stations breathe a mix that is mostly nitrogen, and few places to live have any. Borrowed Shade fills its tanks where nitrogen is frozen on the ground and carries it, as a liquid at -196 C, to stations that need it. The run is slow, so the whole ship is built around one problem: keeping three tanks cold for months without a refrigerator.
 
-**Menu text.** Kind: Nitrogen carrier. Blurb: "Carries liquid nitrogen to stations, which need it to make air." Warning: "Frosted pipes hold liquid. Shut in, it boils, and in sunlight it bursts the pipe. Drain the pipes before you strip the shade."
+**Menu text.** Kind: Nitrogen carrier. Blurb: "Carries liquid nitrogen to stations, which need it to make air." Warning: "Sunlight boils the liquid in the pipes. Open a way out before you open the shade."
 
 ## Drive
 Four "kettle" engines at the stern. Some of the load always boils off. Electric heaters in the engines heat that gas and blow it out of the nozzle, a resistojet. Low push, no fuel tank, nothing to burn. The cells on the sunny side of the shade make the power.
@@ -13,78 +13,89 @@ Four "kettle" engines at the stern. Some of the load always boils off. Electric 
 ## Shape
 | Element | Why it is there | Size |
 |---|---|---|
-| Three bare white balls in a row | A ball has the least surface for its volume, so it takes in the least heat. The same reason Moss gas carriers have them | 1.9 m radius, 4.6 m apart |
-| Low flat barge under them | Holds the tank skirts, the crew's walkway to the bow and the keel | 19 m long, 5.6 m wide, 2.4 m high |
-| A curved hood over the starboard side only, from deck edge to above the crown of the tanks | The shade. Cells outside, foil inside. It hides the tanks and all the deck pipework from the sun, and leaves the dark side open to cold space so the tanks can lose heat | five bowed ribs, twelve panels, 3.4 m from the tank line |
+| Three big balls in a row, sunk to a third in the deck | A ball has the least surface for its volume, so it takes in the least heat. Moss gas carriers have them for the same reason | 2.15 m radius, 4.9 m apart |
+| Low flat barge under them | Holds the tank skirts, the crew's walkway to the bow and the keel | 17 m long, 5.6 m wide, 2.4 m high |
+| A curved hood over the starboard side only, from below the deck edge to past the crown of the tanks | The shade. Cells outside, foil inside. It keeps the sun off the tanks and the deck pipes, and leaves the dark side open so the tanks can lose heat to space | five bowed ribs, four bays of three strips, 3.6 m from the tank line |
 | A taller block at the stern | Control room looking forward along the deck, like a tanker, and the pump room behind it | 6 m long, 5.2 m high |
 | A vent mast at the bow and four small bells at the stern | The two ways gas leaves the ship | |
 
-From the dark side it is three white balls on a tray with a dark wing curling over them. From the sunny side it is one long blue-black hood with a block behind it. No other ship is lopsided, and none has a big round shape.
+From the dark side it is three balls, each wider than a person is tall, on a tray, with a dark wing curling over them. From the sunny side it is one long blue-black hood with a block behind it. No other ship is lopsided and none has a round shape bigger than a person.
 
-The yard's sun is fixed: it comes from starboard, above and astern, (0.70, 0.53, 0.48). So the shadow of a hood panel falls down, to port and **forward**. The panel that shades a tank is not only the one beside it but also the one behind it.
+The yard's sun is fixed: it comes from starboard, above and astern, (0.70, 0.53, 0.48), the same line the picture is lit by. Seen from the bow it stands 37 degrees above the deck. The hood is an arc around the tank line, so each strip shades one thing:
 
-## The new system: liquid shut in
-One thing to learn: **frosted pipe holds liquid. Give it a way out, and keep it out of the sun until it is dry.**
-
-Pipes, tanks and valves form a network, and closed valves divide it into sections. Each pipe section is in one of these states:
-
-| State | How | What happens |
+| Strip | Arc, up from level | Shades |
 |---|---|---|
-| Fed | An open path to a tank | Full and safe. The tank has its own relief valve. It never dries |
-| Draining | No tank, an open path to a vent | Dries in about 12 s through one vent, faster through two or with the service kit. Safe |
-| Shut in, in the shade | Neither | Pressure settles at about 600 kPa and holds. It waits for you |
-| Shut in, in sunlight | Neither, and the sun reaches any pipe of that section | Climbs to 2000 kPa in about 25 s, with creaking from half way, an alarm for the last 8 s, then the pipe bursts |
-| Dry | | No frost. Safe to cut |
+| Low | -36 to 0 degrees | the deck line and the tank valves |
+| Middle | 0 to 36 | the lower half of the tanks |
+| High | 36 to 74 | the upper half of the tanks |
 
-**Sunlight is real.** The rules cast rays from each pipe towards the sun against the same convex pieces the laser uses. What looks sunlit is sunlit. Anything can cast the shadow: a hood panel, a tank, the hull, or a loose plate the player parks there.
+Light also runs forward, about 1.9 m by the time it reaches the deck. So a low panel that comes off lights the pipe beside it and the pipe ahead of it.
+
+## The new system: sunlight and shut-in liquid
+The one rule: **sunlight boils the liquid in a pipe. With a way out, that empties the pipe. With no way out, it bursts it.**
+
+The hood is what makes the pipes dangerous to cut and also what keeps them quiet. In the shade the liquid just sits there, as it has for months. There is no purge button. The only way to dry a pipe is to let the sun on it, and that has to be set up first.
+
+Closed valves divide the pipes into sections. An open end, where a valve or pipe has been cut away, counts as a way out.
+
+| Section is | In the shade | In sunlight |
+|---|---|---|
+| Open to a vent or an open end, no tank | Sits full | Boils dry in about 20 s when fully lit, slower when partly lit. Safe while the vent keeps up |
+| Open to a tank | Sits full | Never dries. The boil-off comes out of that tank: the load is lost, which is money |
+| Shut in | Sits full at 300 kPa | Pressure climbs to 2000 kPa in about 25 s when fully lit. Creaks from half way, alarm for the last 8 s, then it bursts |
+| Dry | Safe to cut | Safe to cut |
+
+**A vent has a limit.** One vent carries off the boil from about one and a half fully lit sections. Light more than that at once and the pressure climbs anyway, slowly. So the hood comes off at the pace the vents can take. Two vents, or cross valves that keep the lines apart, let you go faster. This is the ordinary sizing rule for a blowdown.
+
+**Sunlight is real.** The rules cast rays from points along each pipe and tank towards the sun, against the same convex pieces the laser uses. What looks sunlit is sunlit. Anything casts a shadow: a panel, a tank, the hull, or a loose plate the player holds or parks there. Holding a panel in front of a climbing pipe stops the climb.
+
+**Tanks** have their own working relief valve and thick lagging. They never burst. In sunlight a full tank loses its load over about five minutes, so a half-minute tow to the Vault costs about a tenth of it, and it does so in any order of work. Leaving a tank in the sun for minutes is what costs. The label shows how full it is.
 
 **What goes wrong**
-- *Burst.* Hurts within 5 m in proportion to pressure, destroys that pipe, and splashes.
-- *Cutting a wet pipe or its collars.* The liquid splashes. Under pressure it is also a burst.
-- *Splash.* Carbon steel within 2.5 m frosts over and turns brittle. Cut a brittle plate or its clamps and it **shatters**: the part is lost and the shards hurt within 3 m. It thaws in about 60 s in the shade and 15 s in sunlight. So the sun that is the enemy of the pipes is the friend of the steel.
-- *Opening a vent while a tank feeds it.* The load goes overboard. That is money, not damage. Tank value falls with what is left in it.
-- *A full tank in sunlight.* Its relief valve lifts and the load slowly boils away, about 1% every 2 s. Money again.
+- *Burst.* Hurts within 5 m, by pressure, at most 45 of 100 before armour, and destroys that pipe.
+- *Cutting a wet pipe.* The liquid flashes to gas and jets out: a shove, up to 45 damage by pressure, 12 at the resting 300 kPa, a safety cost, and the rest of that section empties through the cut. If a tank is still open to it, the tank empties too until its valve is shut.
+- *Opening a vent while a tank feeds a sunlit pipe.* The load goes overboard.
 
-Nothing here is random, and nothing starts until the player shuts a valve, opens a vent, cuts, or takes away the shade.
+Nothing is random. Nothing moves until the player lets the sun in.
 
-**As found.** The crew left it half shut down. Tanks 1 and 2 are open to the front of the deck line. Tank 3 is shut and so is the cross valve ahead of it, so the back section is already shut in, sitting at 600 kPa in the shade: the player sees the state before it can hurt them. One of its flanges weeps, and the two deck plates under it are frosted. They stay brittle until that section is dry and they have thawed.
+**The catch at the end.** The loading line crosses the deck between tanks 1 and 2 to a flange on the port side, where stations plug in. It lies in the shadow of the tanks, not of the hood. It was left full with its valve shut. A player who only watches the starboard pipes will take a tank away, and the sun will come through the gap onto it. It has a gauge and a sight glass like the others, and it can be drained with the rest by opening its valve early. This is the real trap called a dead leg.
 
-**How the player sees it.** Frost: white rime on wet pipes, tanks and brittle steel; none when dry. Gauge on each section with a needle. Under the crosshair, in words: "Holds liquid", "Shut in, 600 kPa", "Shut in, 1400 kPa, in the sun". The hazard list shows one line, the worst section. Sound: ticking and creaking that rises with pressure.
+**As found.** Tank valves 1 and 2 open, 3 shut. Both cross valves, both vents and the loading valve shut. Every pipe is full, everything is in the shade, and nothing moves.
 
-**Why it is a new skill.** On the other ships the safe order is to shut everything, wait, then cut. Here shutting everything makes the bomb. The player has to trace a pipe from valve to valve and ask where the liquid goes, and has to look at where the shadows fall before taking a panel down.
+**How the player sees it.** There is no air here, so no frost. Each pipe has a sight glass with the liquid level in it, a gauge with a needle, and a coat of cold paint, a temperature paint that goes from bare grey to white with a crackle pattern when there is liquid behind it. The gas from a working vent is a visible plume, and it stops when the section is dry. Under the crosshair, only when aimed at a pipe: "Full, in the shade", "Boiling off, 40% left", "Shut in, 1400 kPa. Open a way out". In the hazard list at most one line, and only while a pressure is climbing. Sound: ticking and creaking that rises with pressure.
+
+**Prompts.** "Shut tank valve 1", "Open the bow vent", "Open the stern vent, through the engines", "Open the cross valve: joins the front and middle lines", "Open the loading valve: joins the loading line to the front line". The three lines are stencilled FRONT, MIDDLE and AFT.
+
+**The new skill.** On the other ships you make the danger go away and then take the ship apart. Here taking the ship apart is what changes the danger. The player asks two questions before every panel: where will the light land, and where will the gas go?
 
 **With the older systems.**
-- *Air:* the pump room and control room hold air and the engine line runs through the pump room. Liquid that gets out in a closed room becomes gas, about 700 times the volume, and adds 100 kPa or more to the room. Then it is the Paper Heron problem at double pressure.
-- *Loaded steel:* the shade stays are under tension.
-- *Power:* battery, breaker and live runs to the pumps and engine heaters.
+- *Air:* the aft line runs through the pump room, which holds air. A cut or burst inside a closed room adds 60 kPa to it, never past 200 in all, and the room then follows the Paper Heron rules.
+- *Loaded steel:* the hood stays are under tension, so opening the shade means standing to one side.
+- *Power:* the hood's cells and the battery feed the pumps and engine heaters through one breaker.
 
-**How it is not Tin Orchard or Winter Assembly.** Nothing burns, there is no purge button, and closing every valve is the mistake. The load is cargo, not coolant, there is no countdown once it is loose, and the threat is a place (sunlight) the player changes by working.
+**How it is not Tin Orchard or Winter Assembly.** Nothing burns. There is no purge: the thing that empties the pipe is the thing that bursts it. The load is cargo that pays by how full it arrives. The threat is a place, and the player moves its edges with every cut.
 
 ### Pipe plan
 ```
- tank 1        tank 2              tank 3
-   |             |                   |
- [valve 1]     [valve 2]           [valve 3 SHUT]
-   |             |                   |
- drop pipe     drop pipe           drop pipe
-   |             |                   |
- deck line A --[cross valve 1]-- deck line B --[cross valve 2 SHUT]-- deck line C -- bulkhead -- engine line --[kettle valve]-- four kettles
-   |
- [mast valve]
-   |
- vent mast
+      tank 1            tank 2            tank 3
+        |                 |                 |
+    [valve 1]         [valve 2]         [valve 3 SHUT]
+        |                 |                 |
+ +-- FRONT line --[X]-- MIDDLE line --[X]-- AFT line -- wall -- pump room --[stern vent SHUT]-- four engines
+ |      |
+ |   [loading valve SHUT] -- loading line, across the deck to the port flange
+[bow vent SHUT] -- mast                              [X] cross valves, SHUT
 ```
-Vents: the mast at the bow, and the kettle engines at the stern when the kettle valve is open (gas blows out of the nozzles).
 
 ### Real practice
 Read only as search extracts, because this build machine cannot open the pages. Check them before quoting.
-- Liquid must never be shut in between two valves; each such section needs its own relief valve. [CGA PS-28](https://webstore.ansi.org/standards/cga/cgaps282006r2013) is about exactly this. [Argonne National Laboratory](https://www.phy.anl.gov/division/esh/Cryogenic/4%20methods.htm) lists liquid nitrogen trapped in a transfer line by a wrongly operated valve as a failure to plan for. [University of Auckland](https://www.auckland.ac.nz/assets/health-safety-wellbeing/health-safety-topics/safety-in-labs/smou-18-cryogenic-liquid.pdf): never let it sit in a closed system.
-- On this ship the small reliefs on the pipes are iced up and the yard treats them as failed. Tank reliefs are checked before a ship is berthed.
+- Liquid must not be shut in between two valves, and each such section needs its own relief: [Berkeley Lab](https://ehs.lbl.gov/service/cryogenic-liquid-safety/pressurization-and-explosion-hazards/), [Argonne National Laboratory](https://www.phy.anl.gov/division/esh/Cryogenic/4%20methods.htm) (liquid nitrogen trapped in a transfer line by a wrongly operated valve), [CGA PS-28](https://webstore.ansi.org/standards/cga/cgaps282006r2013) on the small relief valves fitted for it.
+- Why this ship has no working pipe reliefs: the tow crew capped them, because a pipe venting to space pushes a towed ship off line. The caps are on the model.
 - One litre of liquid makes about 700 litres of gas ([University of Glasgow](https://www.gla.ac.uk/myglasgow/seps/az/cryogenicsubstances/) gives 750 as a rough figure).
-- Carbon steel goes brittle in the cold. [NTNU](https://ntnuopen.ntnu.no/ntnu-xmlui/handle/11250/2457756) studied a liquid nitrogen spill on ship deck steel; [Sandia](https://www.osti.gov/servlets/purl/1034893) broke ship steel structures with liquid nitrogen. [Malaysia's DOSH](https://intranet.dosh.gov.my/osh-info-2/safety-alert/749-nitrogen-pipeline-ruptured) has an alert on a carbon steel nitrogen pipeline that ruptured from cold.
-- Balls on skirts with a heat break between tank and ship: [Moss-Rosenberg patents](https://patents.google.com/patent/US4220255). That is why the skirts here are not brittle.
-- Gas carriers drain lines and warm tanks before a dry dock ([outline](https://sea-man.org/tank-warming-up.html)).
-- Cold liquid kept for long periods in space behind a sunshade: [NASA depot paper](https://ntrs.nasa.gov/citations/20120010675), [US 8196869](https://patents.google.com/patent/US8196869).
+- Liquid nitrogen let straight out into a vacuum partly freezes. The vents hold back pressure for that reason, and only gas leaves them. A cut pipe does throw some snow.
+- Balls on skirts with a heat break: [Moss-Rosenberg patents](https://patents.google.com/patent/US4220255).
+- Gas carriers drain their lines and warm them before a dry dock ([outline](https://sea-man.org/tank-warming-up.html)). Here the sun does the warming.
+- Cold liquid kept for months in space behind a sunshade: [NASA depot paper](https://ntrs.nasa.gov/citations/20120010675), [US 8196869](https://patents.google.com/patent/US8196869).
 - Engines that heat a waste gas electrically: [resistojets](https://en.wikipedia.org/wiki/Resistojet_rocket), tested on nitrogen at about 190 s ([NASA](https://ntrs.nasa.gov/citations/19890015912)).
 
 ## Rooms
@@ -97,15 +108,17 @@ Read only as search extracts, because this build machine cannot open the pages. 
 
 ## Order of work
 A good shift:
-1. Look along the deck line. Shut tank valves 1 and 2. Open the mast valve: sections A and B drain together.
-2. Open the kettle valve: section C drains through the engines. (Or open cross valve 2 and drain all of it through the mast, slower.)
-3. While they drain, open the breaker and vent the control room and pump room.
-4. Cut out the dry pipework and the mast from under the hood.
-5. Take the tanks out to port, on the dark side, and send them to the Vault full, with the hood still up.
-6. Strip the hood. Stand to one side of the stays.
+1. Shut tank valves 1 and 2. Open the bow vent, the stern vent, and the valves that give the middle and loading lines a way out.
+2. Vent the two rooms and open the breaker.
+3. Take the low hood panels off one bay at a time. Watch the plume and the gauges, and wait or work elsewhere when the pressure starts to climb.
+4. Cut out the dry pipes and valves.
+5. Take the tanks out to port, on the dark side, while the middle and high strips still shade them. Vault, full.
+6. Strip the rest of the hood. Stand to one side of the stays.
 7. Engines, stern block, barge, keel.
 
-A fast shift strips the hood from the bow backwards while the stern drains, one tank at a time, reading which panel shades what.
+A fast shift keeps the front and aft lines apart, one on each vent, and opens the hood from both ends at once.
+
+A greedy shift takes the high strip first, because it is the easiest to reach, and pays for it out of the tanks.
 
 ## Work orders
 Deliver the nitrogen tanks (3). Deliver the kettle engines (4). Lose nothing, salvage 75%.
@@ -117,3 +130,21 @@ Searched on 2026-12-27: general web, Steam, itch.io, BoardGameGeek, DriveThruRPG
 None yet.
 
 ## Reviews
+
+### Review 1: is the idea good enough? (on paper)
+Reviewer saw the design, the rules of the five ships and their pictures. Verdict: not ready. Twelve faults.
+
+| Fault | Answer |
+|---|---|
+| 1. The good shift drained every pipe with four valve presses, so the sun never mattered | **Fixed.** Pipes no longer dry by themselves. Only sunlight dries them, so every player has to let the sun on every pipe, with the valves set right |
+| 2. Leaving a tank open made pipes safe in the sun for free | **Fixed.** Now the boil-off comes out of that tank and the pipe never dries |
+| 3. It was Tin Orchard with a slower purge, and three pale tanks in a row look like it too | **Fixed for the rule** (no purge, the hazard is the tool). **Partly for the look:** balls are now 4.3 m wide and sunk in the deck. Three stays: the silhouette of a ball-tank gas carrier is the point |
+| 4. Frost needs damp air, and there is none in a vacuum. The iced reliefs fail the same way | **Fixed.** Sight glass, gauge and cold paint instead of frost. Reliefs were capped for the tow |
+| 5. Five rules, not one | **Fixed.** Brittle steel, thawing and splash are gone. One rule with a way out or without |
+| 6. A weeping flange in a shut-in section contradicts the rule | **Fixed.** Gone |
+| 7. Brittle deck plates were an unannounced trap | **Fixed.** Gone |
+| 8. Towing a full tank through sunlight punishes the right order | **Fixed.** Loss is over five minutes, shown on the label, and the same in any order |
+| 9. A splash in the pump room was close to losing the shift | **Fixed.** Damage and room pressure are capped |
+| 10. Open ends, reopened valves and jets were undefined | **Fixed.** Stated above |
+| 11. No prompts were written, vents were not named as vents, too many gauges on the display | **Fixed.** Prompts written, valves renamed, gauges are on the pipes and not on the display |
+| 12. Brittle frozen steel is already in Hardspace: Shipbreaker | **Fixed.** Removed |
