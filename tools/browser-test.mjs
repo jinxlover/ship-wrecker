@@ -51,7 +51,7 @@ if (job === 'flow' || job === 'zip') {
     // corners in points, far above the plain boxes a missing model falls back to
     for (const [name, least] of [['Bed meter', 900], ['Corner plate', 300], ['Surgery lamp', 900], ['Collar seal', 500]]) { const c = await p.evaluate(n => SW.points(n), name); check(c >= least, `${name} is modelled (${c} points)`) }
     const at = (v, until) => p.evaluate(([v, until]) => { SW.X.debug_view(...v); for (let i = 0; i < 400; i++) { SW.X.tick(1 / 60, 0); SW.X.debug_view(...v); if (i > 8 && (!until || SW.json()[until])) break } SW.go(.001, performance.now()); const t = i => document.getElementById(i)?.innerText || ''; return { hz: t('hz'), warn: t('warn'), aim: t('aim'), hum: SW.S.hum?.length, cage: (SW.S.cage || []).filter(Boolean).length } }, [v, until]);
-    let s = await at([-.35, -.4, 3.8, .5, -.4, 3.8], 'arc'); check(/stay clear/i.test(s.warn), `coil warning beside the scanner: "${s.warn}"`); check(s.hum === 3 && s.cage === 2, `${s.hum} supplies hum, ${s.cage} coils shut in`);
+    let s = await at([-.35, -.4, 3.1, .5, -.4, 3.1], 'arc'); check(/stay clear/i.test(s.warn), `coil warning beside the scanner: "${s.warn}"`); check(s.hum === 3 && s.cage === 2, `${s.hum} supplies hum, ${s.cage} coils shut in`);
     s = await at([0, 0, -7.4, 0, -.4, -10], 'arc'); check(!/stay clear/i.test(s.warn), 'no coil warning in the cab');
     s = await at([-.2, -.5, 8.5, 1.6, -1, 8.9]); check(/breaker, mains/i.test(s.aim), `prompt: "${s.aim}"`);
     await p.evaluate(() => { SW.X.key(13, 1); SW.X.tick(1 / 60, 0); SW.X.key(13, 0) }); s = await at([-.2, -.5, 8.5, 1.6, -1, 8.9]); check(/1 of 3 breakers open/i.test(s.hz) && s.hum === 2, `after one breaker: "${s.hz}"`);

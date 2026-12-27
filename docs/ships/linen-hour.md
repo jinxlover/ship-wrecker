@@ -6,14 +6,14 @@ Ship index 5. File `src/ships/linen.rs`. Opened by a score of 700 on Winter Asse
 **Job.** An ambulance. It goes to ships and stations that cannot dock anywhere, backs up to them, and takes the sick in through its stern. It treats them on the way home.
 
 **Corporation.** Ostrey Vale, a private hospital group. It bills by the minute. That shows in what it builds, never in a story:
-- A time meter at the treatment room, a meter on every bed and a supply meter on each breaker. The breakers are lettered MAINS, STANDBY and RESERVE UNDER FLOOR.
+- A time meter at the treatment room, a meter on every bed and a supply meter on each breaker. The breakers are lettered MAINS, STANDBY and RESERVE.
 - White and pale green panels, a plum stripe and doors, corners rounded with two narrow plates instead of one.
-- Lettering: OSTREY VALE, LINEN HOUR, BED 1, METERED. No cross, no crescent, no other medical sign.
+- Lettering: OSTREY VALE, LINEN HOUR, BED 1, METERED, BILLED BY THE MINUTE. The treatment room has smooth white panels with a plum bump rail. No cross, no crescent, no other medical sign.
 - Two of every supply, because a bed that goes dark stops earning.
 
 **Drive.** Two engines on swept spars, wholly ahead of the nose, level with the ship's middle so it does not tumble. Bells turn 20 degrees out, which costs 6% of the push and keeps the plumes 10 m clear of the stern. They pull the ship, so heat and noise are far from the beds. Main engines are off for the approach. Four cold gas thrusters do the docking.
 
-**Silhouette.** A slab-sided van with rounded corners and a lower, narrower glass cab, two engines held out in front like a pair of lamps, two coils slung low like skids, tanks on the roof and a fat docking collar on a flat stern. The player starts off the bow, where the shape shows.
+**Silhouette.** A slab-sided van with rounded corners and a lower, narrower glass cab, two engines held out in front like a pair of lamps, two coils slung low like skids, tanks on the roof and a fat docking collar on a flat stern. The player starts off the stern quarter, facing the collar with the planet behind.
 
 **What it teaches.** A switch you opened is not a dead line. One line can have two supplies, a third can hide under a floor, and each hazard sits in the way of the other's switch. The trade it comes from is lockout: find and open every supply before you touch the work.
 
@@ -23,8 +23,8 @@ z runs along the hull, bow negative. The hull is 4.4 wide and 4.7 high. Four fla
 | Room | z | At the start | What is in it |
 |---|---|---|---|
 | Cab | -9.6 to -6.0 | 101 kPa | Flight desk, two seats, big windows and one in the nose |
-| Ward | -6.0 to 0.4 | 101 kPa | Left: two beds, blood chest. Right: one bed, linen locker, standby bank, **standby breaker**. A meter on each bed |
-| Treatment room | 0.4 to 7.2 | 101 kPa | Right: table between two **scan coils** on a gantry, at x 1.2, z 3.8. Left: scrub sink, wall locker, drug cabinet, gas rail, scan console and viewer. Surgery lamp over the head of the table |
+| Ward | -6.0 to -0.05 | 101 kPa | Left: two beds, blood chest. Right: one bed, linen locker, standby bank, **standby breaker**. A meter on each bed |
+| Treatment room | -0.05 to 7.2 | 101 kPa | Right: table between two **scan coils** on a gantry, at z 3.1. Behind the entry a **lead screen**, 3 m wide, that hides the scanner. Left: scrub sink, wall locker, drug cabinet, gas rail, scan console and viewer. Surgery lamp over the head of the table |
 | Stretcher lock | 7.2 to 10.7 | Closed and empty | Mains bank, **mains breaker**, stretchers, oxygen, the treatment room's vent |
 
 All four doors stand in one line, x -1.07 to 0.37, so a stretcher goes straight from stern to ward.
@@ -33,7 +33,7 @@ Outside:
 - Spars leave the hull through thick roots welded to the cab bulkhead. Path of the push: engine, spar, root, bulkhead, keel.
 - Ward coils at x 4.6, y -4.6, z -2.8, each on two arms. They bend radiation away from the beds.
 - Two water tanks on the ward roof. The engines boil the water and throw it out. It shields the beds until it is used. One pipe runs from each tank to its spar.
-- The power run: lock breaker, out through the right side, along the right side at y 1.45, in again to the scan coils and the standby breaker, down to the right ward coil, under the belly to the left one. Every pass through the skin is two pieces with a plug.
+- The power run: lock breaker, out through the right side, along the right side at y 1.3, in again to the scan coils and the standby breaker, down to the right ward coil, under the belly to the left one. Every pass through the skin is two pieces with a plug.
 
 ## The two hazards
 **Power.** One run with two supplies feeds the four coils. The beds have a third supply of their own, the reserve, under the ward floor. The mains bank feeds it from the lock, the standby bank from the ward. The standby is always on the line, so a bed never blinks. Opening one breaker changes nothing, and the game says so and names the room the other is in. The run is dead only when both are open; then the coils drain.
@@ -46,13 +46,13 @@ The coils are magnets that lost their coolant in lay-up. They cannot hold the cu
 
 **How they act on each other**
 - The breaker that ends the job is in a full room, beyond live coils.
-- The scan coils reach nearly all of the treatment room and nothing outside it. The room is longer than an arm's reach, so the far door has to be opened on the way across. That fills most of the 3.6 s gap.
-- Measured with starting kit: cross at the right moment and it costs nothing, at a bad one up to 28 suit. With the ward still full, wind through its door eats half a second, and only one moment in ten is free. Air first makes the coils easier.
+- The scan coils reach nearly all of the treatment room and nothing outside it. A lead screen stands across the entry end. From behind it neither the scanner nor the ward door can be seen, so the way on bends round it, and the ward door can only be opened from inside the coils' reach. A test tries 12,000 safe spots and none opens it.
+- Measured with starting kit and a quick hand: 2.2 s from screen to ward. About 7 starts in 20 are free, a bad one costs up to 28 suit. A slow, careful crossing takes about 5 s and always costs some. With full service kit the worst is 8.
 - A full room opened into an empty one fills it again, and the game says so. Its walls then burst if cut.
 
 **Ways through**
 1. *Short.* Lock, mains breaker, treatment vent, ward vent, then through the treatment room in the gap to the standby breaker.
-2. *Long.* Vent cab and ward from outside, cut out a cab window, go in through the cab door to the standby breaker, then back round to the lock for the mains. No coil to pass. It costs about five seconds more, so it is a fair choice, not a trick.
+2. *Long.* Vent cab and ward from outside, cut out a cab window, go in through the cab door to the standby breaker, then back round to the lock for the mains. No coil to pass. On the layout of review 3 it cost about five seconds more. It was not timed again after the lead screen went in.
 3. *Paying.* Cut a live plug from beyond 7 m. It costs 20 safety each time, as on every ship.
 
 ## Order of work
@@ -125,7 +125,7 @@ Measured by a reviewer who drove the game in code.
 | Fault found | What was done |
 |---|---|
 | Doors alone empty all three rooms, no valve needed | Rejected as a fault, claim corrected. It takes as long as the vents (45 s against 49 s) and is how doors work on every ship. An interlock would be a new system |
-| Crossing took 1.3 s of a 3.6 s gap, so it hardly mattered | Real. Room made longer so the far door is out of reach from the first. Measured again: 4.8 s, free at 2 starts in 10, up to 28 suit at the rest |
+| Crossing took 1.3 s of a 3.6 s gap, so it hardly mattered | Real. Room made longer. **This fix did not hold:** the 4.8 s was my own slow script, and review 7 crossed in 1.25 s. See review 7 |
 | "Supply off" could still be said with coils live | Real. The message now looks at the whole run |
 | Nothing showed progress or where the second breaker is | Real. "1 of 2 breakers open" on screen, the message names the room, the prompt reads the breaker's lettering |
 | Warnings said "the breaker" and gave wrong advice on a cut-off coil | Real. "Both breakers", and drain shown for the coil itself |
@@ -194,3 +194,22 @@ A reviewer ran the old scripted player on both builds. Every score and message o
 | Budget table not updated | Real. Updated |
 
 Small changes the other ships do see: coil warnings only when a coil is close, drain shown while power is live, and doors that name the room they fill.
+
+### 7. Cold look, as a first-time player and as the owner
+| Fault found | What was done |
+|---|---|
+| Message for the third breaker sent the player into the ward, where it cannot be opened | Real. It now says to reach it from below, behind the plate marked RESERVE. The live line warning names that breaker too |
+| Coil crossing still took 1.25 s. The far door could be opened from safety | Real, and my claim after review 3 was wrong. Lead screen added, ward wall and scanner moved. No safe spot opens the door now, and a test proves it |
+| Danger ends early in the shift | Rejected after measuring every ship with the same scripted player. Last live power: Quiet Thunder 7 s, Winter Assembly 37 s, this ship 54 s. Only the fuel ships stay dangerous longer |
+| Third supply is mostly a chore | Partly. Ignoring it costs 90 to 240 points by the reviewer's own runs, so it matters. It is still a step rather than a hard choice |
+| "Vent it first" never said where | Real. Ward and cab doors are lettered VENT ON ROOF. Water pipes are no longer blue, only valves are |
+| Outside does not say ambulance, opening view weak | Partly. The shift now opens on the stern quarter, collar first, planet behind. With no cross allowed, the outside still reads as a van that docks |
+| Tank called drinking water | Real. It is a Reaction tank with its own scanner line |
+| Design table named the ward floor | Real. Corrected |
+| Meters on breakers were claimed but not built | Real. Built |
+| "Vent it first" while already venting | Real. Says "Venting" while air is leaving. Shown on every ship |
+| MIND THE SILL cut by a rib, door names too long, METER RUNS unclear | Real. Sill text gone on this ship, short door words, stern door reads BILLED BY THE MINUTE |
+| Rooms look alike | Real for the treatment room, now in smooth white panels. Clamps by the beds stay where they can be reached |
+
+Times after this layout, eight scripted shifts: 421 to 686 s, all 100%. Par 840 s.
+Real counts at 1920 x 1080 on High: 39 draws, 1.15 M triangles in the last test run, 1.56 M in the busiest view a reviewer found. Nothing was trimmed to meet a limit.

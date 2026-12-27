@@ -160,16 +160,19 @@ impl Bot {
         for _ in 0..40 { if self.g.rooms.iter().all(|r| r.p < 0.03) { break; } self.rest(0.25); }
         let (x, y) = (-0.35, -0.4);
         self.go(v(x, y, 8.8));
-        for (n, z) in [("Treatment room door", 7.5f32), ("Ward door", 0.0)] {
-            let i = door(&self.g, n);
-            let e = self.g.eye;
-            self.look_at(e, |g| g.ppos(i));
-            // the ward door is out of reach from here: it has to be opened on the way across
-            if self.g.usable().is_some_and(|u| u.0 == i) && !self.g.parts[i].on { self.tap(13); self.rest(0.8); }
-            // the scan coils strike for 1.4 s in every 5
-            if n == "Ward door" { while self.g.time % 5.0 > 0.3 { self.hold(e); self.step(); } }
-            self.go(v(x, y, z - if n == "Ward door" { 0.8 } else { 0.0 }));
-        }
+        let i = door(&self.g, "Treatment room door");
+        let e = self.g.eye;
+        self.look_at(e, |g| g.ppos(i));
+        if self.g.usable().is_some_and(|u| u.0 == i) && !self.g.parts[i].on { self.tap(13); self.rest(0.8); }
+        // wait behind the screen: the scan coils strike for 1.4 s in every 5. Then round it, and open the ward door on the run
+        self.go(v(x, y, 6.5));
+        let e = self.g.eye;
+        while self.g.time % 5.0 > 0.1 { self.hold(e); self.step(); }
+        let i = door(&self.g, "Ward door");
+        self.go(v(x, y, 2.4));
+        for _ in 0..40 { let t = self.g.ppos(i); self.turn(t); if self.g.usable().is_some_and(|u| u.0 == i) { break; } self.g.key(0, true); self.step(); self.g.key(0, false); }
+        if self.g.usable().is_some_and(|u| u.0 == i) && !self.g.parts[i].on { self.tap(13); }
+        for _ in 0..8 { if self.go(v(x, y, -0.9)) { break; } self.rest(0.1); }
         let i = named(&self.g, "STANDBY"); press(self, i);
         while self.all(Role::Coil).iter().any(|&i| self.g.charge(i) > 0.0) && !self.over() && self.secs < 200.0 { self.rest(0.25); }
     }
@@ -224,7 +227,7 @@ impl Bot {
         // Linen Hour: get at the reserve through the belly first, and leave its live line alone until then
         let spare = self.all(Role::Breaker).into_iter().find(|&i| self.g.which == 5 && self.g.parts[i].on);
         if let Some(i) = spare { if self.switch(i) { println!("  reserve open at {:.0} s", self.secs); return true; } }
-        let floor = |g: &Game, k: usize| spare.is_some() && [g.joints[k].a, g.joints[k].b].iter().any(|&i| g.parts[i].label == "RESERVE");
+        let floor = |g: &Game, k: usize| spare.is_some() && [g.joints[k].a, g.joints[k].b].iter().any(|&i| g.parts[i].name == "Belly plate" && g.parts[i].label == "RESERVE");
         // the scanner says to cut the wall the yard holds last
         let last = |g: &Game, k: usize| g.which == 5 && (g.parts[g.joints[k].a].anchor || g.parts[g.joints[k].b].anchor);
         let live = |g: &Game, k: usize| g.which == 5 && g.joints[k].line == Line::Power && g.powered(g.joints[k].a) && g.powered(g.joints[k].b);

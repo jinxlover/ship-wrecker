@@ -87,6 +87,8 @@ const T = {
   'Spar root': 'Carries the push of an engine through the side of the hull. Welded to the bulkhead behind it',
   'Engine spar': 'Holds an engine out ahead, far from the beds',
   'Ambulance engine': 'Boils water and throws it out. Mounted in front, so it pulls',
+  'Lead screen': 'Stops the rays of the scanner. It does not stop an arc. Slides on the floor for a stretcher',
+  'Reaction tank': 'Water for the engines, which boil it and throw it out. It shields the beds until it is used',
   'Water line': 'Feeds water from a roof tank to an engine. Drained',
   'Radiator foot': 'Stands a radiator clear of the roof',
   'Ward coil': 'Superconducting coil. Bends radiation away from the beds. Its coolant is gone, so it builds charge and dumps it',

@@ -39,7 +39,7 @@ pub fn build(mut b: Builder) -> Ship {
     let o = soft();
     // ---- hull: lock, treatment room, ward ----
     let full = |z: f32| Station(z, 2.2, 2.35, 0.0);
-    let (z_cab, z_mid, z_ward, z_lock, z_stern) = (-6.0f32, -2.8f32, 0.4f32, 7.2f32, 10.7f32);
+    let (z_cab, z_mid, z_ward, z_lock, z_stern) = (-6.0f32, -2.8f32, -0.05f32, 7.2f32, 10.7f32);
     let ward = b.room("ward", v(-2.05, -2.2, z_cab + 0.08), v(2.05, 2.2, z_ward - 0.08), 1.0);
     let treat = b.room("treatment room", v(-2.05, -2.2, z_ward + 0.08), v(2.05, 2.2, z_lock - 0.08), 1.0);
     let lock = b.room("stretcher lock", v(-2.05, -2.2, z_lock + 0.08), v(2.05, 2.2, z_stern - 0.08), 0.0);
@@ -95,10 +95,13 @@ pub fn build(mut b: Builder) -> Ship {
 
     // doors stand in one line from the stern to the cab
     let d1 = b.door("Lock door", stern, way, -1.0, 1.0, [lock, NOROOM], plum);
-    b.label(d1, "METER RUNS");
-    b.door("Treatment room door", w_lock, way, 1.0, 1.0, [treat, lock], plum);
-    b.door("Ward door", w_ward, way, 1.0, 1.0, [ward, treat], plum);
-    b.door("Cab door", w_cab, way, 1.0, 1.0, [cab, ward], plum);
+    b.label(d1, "BILLED BY THE MINUTE");
+    let d2 = b.door("Treatment room door", w_lock, way, 1.0, 1.0, [treat, lock], plum);
+    b.label(d2, "TREATMENT");
+    let d3 = b.door("Ward door", w_ward, way, 1.0, 1.0, [ward, treat], plum);
+    b.label(d3, "VENT ON ROOF");
+    let d4 = b.door("Cab door", w_cab, way, 1.0, 1.0, [cab, ward], plum);
+    b.label(d4, "VENT ON ROOF");
 
     // ---- keel and decks ----
     let kb = |b: &mut Builder, z0: f32, z1: f32| b.bx("Keel beam", Style::Beam, Bay::Press, Mat::Paint, ink, v(0.0, -1.95, (z0 + z1) * 0.5), v(0.26, 0.12, (z1 - z0) * 0.5));
@@ -143,13 +146,13 @@ pub fn build(mut b: Builder) -> Ship {
     // ---- roof: reaction water, radiators ----
     for &(x, _, spar) in &roots {
         let m = |p: V3| v(p.x * x, p.y, p.z);
-        let t = b.rod("Water tank", Style::Tank, Bay::Workshop, Mat::Steel, steel, m(v(0.68, 3.12, -5.5)), m(v(0.68, 3.12, -0.1)), 0.58, 0.58);
+        let t = b.rod("Reaction tank", Style::Tank, Bay::Workshop, Mat::Steel, steel, m(v(0.68, 3.12, -5.5)), m(v(0.68, 3.12, -0.1)), 0.58, 0.58);
         for (z, s) in [(-4.6f32, 0usize), (-1.0, 1)] {
             let sd = b.bx("Tank saddle", Style::Pylon, Bay::Press, Mat::Paint, plum, m(v(0.68, 2.455, z)), v(0.44, 0.1, 0.16));
             b.join(sd, sk[s][11].unwrap(), m(v(1.3, 2.6, z)));
             b.join(t, sd, m(v(1.4, 2.7, z)));
         }
-        let p = b.run("Water line", Role::Plain, &[m(v(0.68, 3.12, -5.6)), m(v(0.68, 3.12, -6.1)), m(v(2.45, 1.4, -6.5)), m(v(2.45, 0.45, -7.4))], 0.09, c(0x4d6f86));
+        let p = b.run("Water line", Role::Plain, &[m(v(0.68, 3.12, -5.6)), m(v(0.68, 3.12, -6.1)), m(v(2.45, 1.4, -6.5)), m(v(2.45, 0.45, -7.4))], 0.09, c(0xb9bfb8));
         b.join_as(p, t, m(v(0.68, 3.9, -5.6)), Kind::Collar, Line::None);
         b.join_as(p, spar, m(v(2.9, 0.7, -7.5)), Kind::Collar, Line::None);
         let r = b.bx("Radiator", Style::Radiator, Bay::Press, Mat::Dark, ink, m(v(0.85, 2.86, 3.8)), v(0.72, 0.05, 1.9));
@@ -176,18 +179,18 @@ pub fn build(mut b: Builder) -> Ship {
     }
 
     // ---- scanner: two drums above and below the table ----
-    let zs = 3.8f32;
-    let low = b.rod("Scan coil", Style::Coil, Bay::Workshop, Mat::Copper, white, v(1.2, fl + 0.01, zs), v(1.2, fl + 0.61, zs), 0.62, 0.62);
-    let top = b.rod("Scan coil", Style::Coil, Bay::Workshop, Mat::Copper, white, v(1.2, 0.95, zs), v(1.2, 1.55, zs), 0.62, 0.62);
+    let zs = 3.1f32;
+    let low = b.rod("Scan coil", Style::Coil, Bay::Workshop, Mat::Copper, white, v(1.11, fl + 0.01, zs), v(1.11, fl + 0.61, zs), 0.62, 0.62);
+    let top = b.rod("Scan coil", Style::Coil, Bay::Workshop, Mat::Copper, white, v(1.11, 0.95, zs), v(1.11, 1.55, zs), 0.62, 0.62);
     for k in [low, top] { b.role(k, Role::Coil); }
     b.join(low, d_treat, v(0.3, fl + 0.3, zs));
-    let gm = v(1.2, 0.05, zs + 0.95);
+    let gm = v(1.2, 0.05, zs + 0.86);
     let gan = b.part("Scan gantry", Style::Pylon, Bay::Press, Mat::Paint, mint, vec![
         Prim::new(Form::Box, v(0.08, 1.75, 0.15)).at(v(-0.25, 0.0, 0.0), QI), Prim::new(Form::Box, v(0.08, 1.75, 0.15)).at(v(0.25, 0.0, 0.0), QI),
         Prim::new(Form::Box, v(0.17, 0.05, 0.09)).at(v(0.0, -0.45, 0.0), QI), Prim::new(Form::Box, v(0.17, 0.05, 0.09)).at(v(0.0, 0.55, 0.0), QI),
-        Prim::new(Form::Box, v(0.42, 0.09, 0.32)).at(v(0.0, -1.66, 0.0), QI), Prim::new(Form::Box, v(0.24, 0.18, 0.68)).at(v(0.0, 1.69, -0.77), QI),
+        Prim::new(Form::Box, v(0.42, 0.09, 0.32)).at(v(0.0, -1.66, 0.0), QI), Prim::new(Form::Box, v(0.24, 0.18, 0.68)).at(v(0.0, 1.69, -0.68), QI),
     ], gm, QI);
-    b.join(gan, d_treat, v(0.6, fl + 0.3, zs + 1.3));
+    b.join(gan, d_treat, v(0.6, fl + 0.3, zs + 1.2));
     b.join(top, gan, v(0.3, 1.6, zs));
     let table = b.bx("Treatment table", Style::Bunk, Bay::Workshop, Mat::Dark, white, v(1.2, -0.45, zs - 0.25), v(0.36, 0.14, 0.95));
     let post = b.bx("Table post", Style::Pylon, Bay::Press, Mat::Steel, steel, v(1.2, -1.16, zs - 1.0), v(0.16, 0.555, 0.16));
@@ -295,28 +298,32 @@ pub fn build(mut b: Builder) -> Ship {
 
     // ---- treatment room ----
     let meter = |b: &mut Builder, name, p: V3, h: V3| b.bx(name, Style::Meter, Bay::Workshop, Mat::Paint, white, p, h);
-    let sink = b.bx("Scrub sink", Style::Locker, Bay::Workshop, Mat::Steel, steel, v(-1.45, fl + 0.45, 6.0), v(0.35, 0.45, 0.6));
-    b.join(sink, d_treat, v(-0.7, fl + 0.3, 6.0));
+    let sink = b.bx("Scrub sink", Style::Locker, Bay::Workshop, Mat::Steel, steel, v(-1.45, fl + 0.45, 6.32), v(0.35, 0.45, 0.6));
+    b.join(sink, d_treat, v(-0.7, fl + 0.3, 6.32));
     let drug = b.bx("Drug cabinet", Style::Locker, Bay::Vault, Mat::Paint, mint, v(-1.45, fl + 0.95, 4.3), v(0.35, 0.95, 0.5));
     b.label(drug, "METERED");
     b.join(drug, d_treat, v(-0.7, fl + 0.3, 4.3));
     let con = b.bx("Scan console", Style::Console, Bay::Workshop, Mat::Dark, plum, v(-1.42, fl + 0.55, 1.75), v(0.42, 0.55, 0.62));
     b.join(con, d_treat, v(-0.6, fl + 0.3, 1.75));
-    let lampb = b.rod("Surgery lamp", Style::Gauge, Bay::Workshop, Mat::Paint, white, v(1.15, 2.1, 2.45), v(1.15, 1.5, 2.45), 0.2, 0.46);
-    b.join(lampb, sk[2][11].unwrap(), v(1.15, 2.0, 1.7));
+    // a lead screen hides the scanner and the ward door from the waiting end; the way on bends round it, through the coils' reach
+    let screen = b.bx("Lead screen", Style::Pylon, Bay::Press, Mat::Paint, white, v(-0.48, 0.18, 5.55), v(1.48, 1.85, 0.05));
+    b.label(screen, "WAIT BEHIND SCREEN");
+    for x in [-1.45f32, 0.3] { b.join(screen, d_treat, v(x, fl + 0.3, 5.2)); }
+    let lampb = b.rod("Surgery lamp", Style::Gauge, Bay::Workshop, Mat::Paint, white, v(1.15, 2.1, 1.45), v(1.15, 1.5, 1.45), 0.2, 0.46);
+    b.join(lampb, sk[2][11].unwrap(), v(1.15, 2.0, 0.8));
     let wall = sk[2][8].unwrap();
     let view = b.bx("Scan viewer", Style::Meter, Bay::Workshop, Mat::Dark, plum, v(-1.95, 0.42, 1.75), v(0.09, 0.36, 0.62));
     b.join(view, wall, v(-1.95, 1.3, 1.75));
-    let cup = b.bx("Wall locker", Style::Locker, Bay::Press, Mat::Paint, mint, v(-1.82, 0.72, 6.0), v(0.22, 0.34, 0.66));
-    b.join(cup, wall, v(-1.85, 1.6, 6.0));
+    let cup = b.bx("Wall locker", Style::Locker, Bay::Press, Mat::Paint, mint, v(-1.82, 0.72, 6.32), v(0.22, 0.34, 0.66));
+    b.join(cup, wall, v(-1.85, 1.6, 6.25));
     let rail = b.rod("Gas rail", Style::Pipe, Bay::Press, Mat::Steel, steel, v(-1.93, 0.86, 2.75), v(-1.93, 0.86, 5.1), 0.06, 0.06);
     for z in [3.0f32, 4.85] { b.join(rail, wall, v(-1.93, 1.6, z)); }
     for z in [3.55f32, 4.35] {
         let jar = b.rod("Suction jar", Style::Pod, Bay::Workshop, Mat::Paint, white, v(-1.9, 0.38, z), v(-1.9, 0.8, z), 0.13, 0.13);
         b.join(jar, rail, v(-1.5, 0.85, z));
     }
-    let tm = meter(&mut b, "Time meter", v(-1.45, fl + 1.16, 5.9), v(0.12, 0.25, 0.3));
-    b.join(tm, sink, v(-1.45, fl + 1.1, 7.0));
+    let tm = meter(&mut b, "Time meter", v(-1.45, fl + 1.16, 6.2), v(0.12, 0.25, 0.3));
+    b.join(tm, sink, v(-1.45, fl + 1.1, 7.1));
 
     // ---- ward ----
     let bed = |b: &mut Builder, x: f32, z: f32, bed_no: &'static str| {
@@ -329,9 +336,9 @@ pub fn build(mut b: Builder) -> Ship {
         b.join(k2, k, v(x * 1.76, fl + 1.0, z - 1.5));
         k2
     };
-    let m1 = bed(&mut b, -1.0, -0.95, "BED 2");
+    let m1 = bed(&mut b, -1.0, -1.15, "BED 2");
     let m2 = bed(&mut b, -1.0, -3.2, "BED 1");
-    bed(&mut b, 1.0, -0.95, "BED 3");
+    bed(&mut b, 1.0, -1.15, "BED 3");
     // the beds have a reserve of their own under the floor, wired straight to them
     let (xr, yr) = (-0.95f32, -2.0f32);
     let bank = b.bx("Battery bank", Style::Battery, Bay::Workshop, Mat::Dark, green, v(xr, yr, -0.85), v(0.4, 0.15, 0.55));
@@ -339,7 +346,7 @@ pub fn build(mut b: Builder) -> Ship {
     b.join(bank, d_ward, v(-0.42, -2.0, -0.85));
     let spare = b.bx("Breaker", Style::Breaker, Bay::Workshop, Mat::Paint, c(0xc08a2c), v(xr, yr, -1.75), v(0.28, 0.14, 0.28));
     b.role(spare, Role::Breaker);
-    b.label(spare, "RESERVE UNDER FLOOR");
+    b.label(spare, "RESERVE");
     b.join(spare, d_ward, v(-0.45, -2.0, -1.75));
     b.join_as(spare, bank, v(xr, -2.5, -1.43), Kind::Plug, Line::Power);
     let riser = b.run("Power run", Role::Wire, &[v(-1.3, yr, -1.75), v(-1.68, yr, -1.75), v(-1.92, -1.78, -1.85), v(-1.92, -0.42, -2.05)], 0.06, wt);
@@ -348,9 +355,9 @@ pub fn build(mut b: Builder) -> Ship {
     b.join_as(rail, riser, v(-1.5, -0.2, -2.1), Kind::Plug, Line::Power);
     b.join_as(rail, m2, v(-1.4, 0.0, -3.8), Kind::Plug, Line::Power);
     b.join_as(rail, m1, v(-1.4, 0.0, -1.8), Kind::Plug, Line::Power);
-    let linen = b.bx("Linen locker", Style::Locker, Bay::Vault, Mat::Paint, mint, v(1.45, fl + 0.95, -2.42), v(0.38, 0.95, 0.32));
+    let linen = b.bx("Linen locker", Style::Locker, Bay::Vault, Mat::Paint, mint, v(1.45, fl + 0.95, -2.46), v(0.38, 0.95, 0.32));
     b.label(linen, "LINEN");
-    b.join(linen, d_ward, v(0.7, fl + 0.3, -2.42));
+    b.join(linen, d_ward, v(0.7, fl + 0.3, -2.46));
     let chest = b.crate_("Blood chest", plum, v(-1.45, fl + 0.4, -5.1), v(0.4, 0.4, 0.5));
     b.label(chest, "KEEP COLD");
     b.join(chest, d_ward, v(-0.7, fl + 0.3, -5.1));
@@ -369,10 +376,10 @@ pub fn build(mut b: Builder) -> Ship {
     l(w_lock, v(0.0, 1.95, z_lock + 0.2), v(0.0, -0.8, 0.6), clean, lock);
     l(w_lock, v(0.0, 1.95, z_lock - 0.2), v(0.0, -0.8, -0.6), clean, treat);
     l(w_ward, v(0.0, 1.95, z_ward + 0.2), v(0.0, -0.8, 0.6), clean, treat);
-    l(lampb, v(1.15, 1.42, 2.45), v(-0.1, -1.0, 0.25), v(1.0, 0.95, 0.85) * 4.0, treat);
+    l(lampb, v(1.15, 1.42, 1.45), v(-0.1, -1.0, 0.25), v(1.0, 0.95, 0.85) * 4.0, treat);
     l(sk[2][11].unwrap(), v(-0.8, 2.0, 4.0), v(-0.75, -0.65, 0.0), clean * 0.7, treat);
     l(w_ward, v(0.0, 1.95, z_ward - 0.2), v(0.0, -0.8, -0.6), soft_, ward);
     l(w_cab, v(0.0, 1.95, z_cab + 0.2), v(0.0, -0.8, 0.6), soft_, ward);
     l(w_cab, v(0.0, 1.2, z_cab - 0.2), v(0.0, -0.7, -0.6), soft_, cab);
-    b.finish(5, v(14.0, 6.0, -21.0))
+    b.finish(5, v(10.0, 4.0, 14.0))
 }

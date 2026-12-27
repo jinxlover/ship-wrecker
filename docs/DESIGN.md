@@ -42,7 +42,7 @@ People live around many stars. Nothing carries a message faster than a ship, and
 | Tin Orchard | Feeds dry stations with live trees | Slow engines on a fuel that holds its own oxygen | Isolate, purge, then hot work | Gas fitters, shipbreakers |
 | Quiet Thunder | Reads storms on gas giants for fuel skimmers | Superconducting coils bend charged dust away | Lock out the supply, then wait for stored charge to drain | Electricians |
 | Winter Assembly | Carried passengers between stars for forty years | One reactor core, the ember, cooled by the spires | Shut the feed, run the coolant, move the core cold | Nuclear decommissioning |
-| Linen Hour | Backs up to a ship in trouble and treats the sick on the way home | Two steam rockets on side spars, fed from water tanks on the roof | Open every supply, cross the scan coils in the gap, take the ward floor off for the last one | Lockout of several supplies |
+| Linen Hour | Backs up to a ship in trouble and treats the sick on the way home | Two steam rockets on side spars, fed from water tanks on the roof | Open every supply, cross the scan coils in the gap, take the belly plate marked RESERVE off for the last one | Lockout of several supplies |
 
 ### Real practice behind each hazard
 - **Stored charge.** Lockout rules treat residual energy as live until it is released and checked. Opening the breaker stops the supply; the coils take 14 seconds to drain, and the display counts it down.
@@ -65,7 +65,7 @@ Salvage 500, speed 250, safety 250. The clock only counts toward the score. It n
 | Tin Orchard | 6:08 | 12:15 | 600 |
 | Quiet Thunder | 7:06 | 14:10 | 650 |
 | Winter Assembly | 19:34 | 39:10 | 700 |
-| Linen Hour | 7:38 | 15:15 | |
+| Linen Hour | 7:01 | 14:00 | |
 
 - **Par** is double the fastest of eight scripted shifts, rounded to 5 seconds. The scripted player carries one more upgrade level on each later ship. All six pars are in one line, `PAR` in `src/ships/mod.rs`, ready for the owner's own times.
 - **Speed** is full at half of par, two thirds at par and gone at twice par.

@@ -63,6 +63,8 @@ impl Game {
     /// Air pressure around the player, from 0 to 1.
     pub fn atmos(&self) -> f32 { self.room_at(self.eye).map_or(0.0, |r| self.rooms[r].p) }
     pub fn room_at(&self, p: V3) -> Option<usize> { if !self.bodies[0].alive { return None; } self.rooms.iter().position(|r| r.has(p)) }
+    /// Is the room that holds this much air on its way to empty?
+    pub fn emptying(&self, kpa: f32) -> bool { self.rooms.iter().zip(&self.venting).any(|(r, &v)| v && r.p > 0.02 && (r.p * KPA - kpa).abs() < 0.01) }
     pub fn seals(p: &Part) -> bool { p.rooms[0] != NOROOM && p.role != Role::AirValve }
 
     // ---- what cutting sets off ----
@@ -463,7 +465,7 @@ impl Game {
                 if on && (fed(self, Role::Coil) || fed(self, Role::Wire)) {
                     // the next breaker to find, on the coils if they are still fed
                     let next = (0..self.parts.len()).find(|&k| self.parts[k].alive && self.parts[k].role == Role::Breaker && self.powered(k));
-                    let at = next.map_or("Find its breaker.".to_string(), |k| { let r = self.room_at(self.ppos(k)).map_or("ship", |r| self.rooms[r].name); if self.parts[k].label.is_empty() { format!("Its breaker is in the {r}.") } else { format!("Its breaker, {}, is in the {r}.", self.parts[k].label.to_lowercase()) } });
+                    let at = next.map_or("Find its breaker.".to_string(), |k| { let r = self.room_at(self.ppos(k)).map_or("ship", |r| self.rooms[r].name); if self.parts[k].label == "RESERVE" { format!("Its breaker is under the floor of the {r}. Get at it from below, behind the plate marked RESERVE.") } else if self.parts[k].label.is_empty() { format!("Its breaker is in the {r}.") } else { format!("Its breaker, {}, is in the {r}.", self.parts[k].label.to_lowercase()) } });
                     let held = self.parts.iter().any(|p| p.alive && p.role == Role::Coil && p.content > 0.0);
                     self.say(if fed(self, Role::Coil) { format!("Breaker open, but another supply still feeds the coils. {at}") } else if held { format!("Coils are off and draining. One more supply is live. {at}") } else { format!("Breaker open. One more supply is live. {at}") }, 1);
                     return;

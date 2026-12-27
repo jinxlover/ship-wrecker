@@ -150,7 +150,7 @@ fn run(g: &mut Game, secs: f32) { for _ in 0..(secs * 60.0) as usize { g.eye = v
         assert!(roles(&g, Role::Coil).iter().all(|&i| g.powered(i) && g.charge(i) == 1.0));
         g.msgs.clear();
         use_part(&mut g, second);
-        assert!(said(&g, "draining") && said(&g, "reserve under floor, is in the ward"), "{:?}", g.msgs);
+        assert!(said(&g, "draining") && said(&g, "under the floor of the ward. Get at it from below"), "{:?}", g.msgs);
         run(&mut g, systems::DRAIN + 1.0);
         assert!(!roles(&g, Role::Coil).iter().any(|&i| g.powered(i) || g.charge(i) > 0.0));
         assert!(bed(&g) && said(&g, "still live"), "the beds must stay live: {:?}", g.msgs);
@@ -176,9 +176,9 @@ fn run(g: &mut Game, secs: f32) { for _ in 0..(secs * 60.0) as usize { g.eye = v
     let hurt = |e: V3| { let mut g = fresh(5, 0); for r in &mut g.rooms { r.p = 0.0; } for _ in 0..330 { g.eye = e; g.vel = ZERO; g.step(); } g.suit < 99.0 };
     let ship = build(5);
     let coils: Vec<V3> = ship.parts.iter().filter(|p| p.role == Role::Coil).map(|p| p.pos).collect();
-    assert!(hurt(v(-0.35, -0.4, 3.8)), "the scan coils must guard the way through");
-    for z in [7.45, 0.1] { assert!(!hurt(v(-0.35, -0.4, z)), "hit in the doorway at z {z}"); }
-    for e in [v(2.7, 0.0, 3.8), v(1.2, 3.0, 3.8), v(1.2, -3.0, 3.8)] { assert!(!hurt(e), "hit through the hull at {e:?}"); }
+    assert!(hurt(v(-0.35, -0.4, 3.1)), "the scan coils must guard the way through");
+    for z in [7.45, -0.25, 6.4] { assert!(!hurt(v(-0.35, -0.4, z)), "hit in the doorway at z {z}"); }
+    for e in [v(2.7, 0.0, 3.1), v(1.2, 3.0, 3.1), v(1.2, -3.0, 3.1)] { assert!(!hurt(e), "hit through the hull at {e:?}"); }
     let mut w = 0;
     for x in -3..=3 { for y in -3..=3 { for z in 0..10 {
         let e = v(x as f32 * 0.5, y as f32 * 0.55, -5.4 + z as f32 * 0.6);
@@ -189,7 +189,7 @@ fn run(g: &mut Game, secs: f32) { for _ in 0..(secs * 60.0) as usize { g.eye = v
     let mut g = fresh(5, 0);
     for r in &mut g.rooms { r.p = 0.0; }
     for i in 0..g.parts.len() { if g.parts[i].name == "Roof plate" { g.parts[i].alive = false; } }
-    for _ in 0..330 { g.eye = v(0.4, 3.0, 3.8); g.vel = ZERO; g.step(); }
+    for _ in 0..330 { g.eye = v(0.4, 3.0, 3.1); g.vel = ZERO; g.step(); }
     assert!(g.suit < 99.0, "an open roof does not stop an arc");
     // no spot from which the ward can be vented is a trap
     let g = fresh(5, 0);
@@ -365,7 +365,7 @@ fn latches(g: &Game) -> Vec<usize> { (0..g.joints.len()).filter(|&k| g.joints[k]
     let told = |g: &mut Game| { let mut s = String::new(); ship_wrecker::state(g, &mut s); s };
     let at = |g: &mut Game, p: V3| { while g.time % 5.0 < 4.0 { g.eye = p; g.vel = ZERO; g.step(); } g.eye = p; };
     // beside a scan coil the warning shows, behind a standing wall or far off it does not
-    for (p, near) in [(v(-0.35, -0.4, 3.8), true), (v(-0.35, -0.4, -4.4), false), (v(0.0, 0.0, 9.0), false), (v(4.6, -7.0, -2.8), true), (v(14.0, 6.0, -21.0), false)] {
+    for (p, near) in [(v(-0.35, -0.4, 3.1), true), (v(-0.35, -0.4, -4.4), false), (v(0.0, 0.0, 9.0), false), (v(4.6, -7.0, -2.8), true), (v(14.0, 6.0, -21.0), false)] {
         let mut g = fresh(5, 0);
         at(&mut g, p);
         assert!(g.arcing());
@@ -380,6 +380,22 @@ fn latches(g: &Game) -> Vec<usize> { (0..g.joints.len()).filter(|&k| g.joints[k]
     let roof = (0..g.parts.len()).find(|&i| g.parts[i].name == "Roof plate" && g.parts[i].rooms[0] == 1).unwrap();
     g.parts[roof].alive = false;
     assert_eq!(g.cage(scan), None);
+    // a room says it is venting only while its own air leaves, and with one breaker left the page can name it
+    let mut g = fresh(5, 0);
+    let full = g.rooms[0].p * ship_wrecker::systems::KPA;
+    assert!(!g.emptying(full) && told(&mut g).contains("\"last\":\"\""));
+    let k = roles(&g, Role::AirValve)[0];
+    let r = g.parts[k].rooms[0] as usize;
+    use_part(&mut g, k);
+    run(&mut g, 0.3);
+    let kpa = |g: &Game, r: usize| g.rooms[r].p * ship_wrecker::systems::KPA;
+    assert!(g.emptying(kpa(&g, r)), "its air is leaving");
+    let other = (0..g.rooms.len()).find(|&o| o != r && g.rooms[o].p > 0.5).unwrap();
+    assert!(!g.emptying(kpa(&g, other)), "the next room is still full");
+    run(&mut g, 20.0);
+    assert!(!g.emptying(kpa(&g, r)), "an empty room no longer counts as venting");
+    for i in roles(&g, Role::Breaker) { if g.parts[i].label != "RESERVE" { g.parts[i].on = false; } }
+    assert!(told(&mut g).contains("\"last\":\"RESERVE\""));
     // breakers: how many are open, what the prompt calls them, and what a shock says
     let mut g = fresh(5, 0);
     assert!(told(&mut g).contains("\"brk\":[0,3]") && told(&mut g).contains("\"hum\":[["));
@@ -419,4 +435,21 @@ fn latches(g: &Game) -> Vec<usize> { (0..g.joints.len()).filter(|&k| g.joints[k]
     let new: Vec<&str> = block.lines().filter_map(|l| l.trim().strip_prefix('\'')).flat_map(|l| l.split("':").next().unwrap().split('|')).collect();
     assert!(new.len() > 25, "{new:?}");
     for s in 0..5 { for p in &fresh(s, 0).parts { assert!(!new.contains(&p.name), "{} is already on {}", p.name, SHIPS[s].name); } }
+}
+
+/// The ward door can only be opened from inside the reach of the scan coils: no safe spot on the stern side sees it within arm's length.
+#[test] fn no_safe_spot_opens_the_ward_door() {
+    let mut g = fresh(5, 0);
+    for i in 0..g.parts.len() { if g.parts[i].name == "Treatment room door" { g.parts[i].on = true; } }
+    run(&mut g, 1.5);
+    let d = (0..g.parts.len()).find(|&i| g.parts[i].name == "Ward door").unwrap();
+    let coils: Vec<(V3, f32)> = (0..g.parts.len()).filter(|&i| g.parts[i].name == "Scan coil").map(|i| (g.ppos(i), 3.0 + 0.6 * g.parts[i].radius)).collect();
+    let (mut r, c, mut spots, mut bad) = (Rng(11), g.ppos(d), 0, vec![]);
+    while spots < 12000 {
+        let e = v(r.r(-1.7, 1.7), r.r(-1.7, 1.9), r.r(5.0, 9.5));
+        if sdf(&g, e) < 0.42 || coils.iter().any(|(p, reach)| (*p - e).len() < *reach) { continue; }
+        spots += 1;
+        for _ in 0..12 { let t = c + v(r.r(-0.7, 0.7), r.r(-1.05, 1.05), 0.0); if g.cast(e, (t - e).norm(), 6.0, false).part == Some(d) { bad.push(e); break; } }
+    }
+    assert!(bad.is_empty(), "{} of {spots} safe spots open it, such as {:?}", bad.len(), &bad[..bad.len().min(6)]);
 }
