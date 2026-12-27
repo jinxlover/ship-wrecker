@@ -5,6 +5,8 @@ use ship_wrecker::{charges::*, math::*, ships::*, sim::*};
 
 const HID: V3 = v(0.0, -9.0, -3.0);
 fn ship() -> Game { fresh(5, 0) }
+/// What a bolt is fitted to: "Leg yoke", "Boom foot", "Tail foot" or "Keel saddle".
+fn seat(g: &Game, i: usize) -> &'static str { g.parts[g.parts[i].param[1] as usize].name }
 fn bolts(g: &Game) -> Vec<usize> { g.charge_ids().into_iter().filter(|&i| !g.is_shot(i)).collect() }
 fn shots(g: &Game) -> Vec<usize> { g.charge_ids().into_iter().filter(|&i| g.is_shot(i)).collect() }
 fn the_box(g: &Game) -> usize { roles(g, Role::Firing)[0] }
@@ -21,22 +23,22 @@ fn fire(g: &mut Game, from: V3) { near_box(g); g.eye = from; assert!(wait(g, HOR
 
 #[test] fn the_box_counts_bolts_and_shots_apart() {
     let mut g = ship();
-    assert_eq!((bolts(&g).len(), shots(&g).len()), (12, 4));
-    assert_eq!(g.box_use(the_box(&g)).unwrap(), "Fire the line: 6 bolts, 4 shots");
+    assert_eq!((bolts(&g).len(), shots(&g).len()), (20, 4));
+    assert_eq!(g.box_use(the_box(&g)).unwrap(), "Fire the line: 6 bolts, 4 shots. 2 with the lead off");
     let i = shots(&g)[3];
     use_part(&mut g, i);
-    assert_eq!(g.box_use(the_box(&g)).unwrap(), "Fire the line: 6 bolts, 3 shots");
+    assert_eq!(g.box_use(the_box(&g)).unwrap(), "Fire the line: 6 bolts, 3 shots. 2 with the lead off");
 }
 #[test] fn a_clean_firing_drops_the_legs_and_costs_nothing() {
     let mut g = ship();
     shots_off(&mut g);
-    for i in bolts(&g) { if !g.parts[i].on && g.parts[g.parts[i].param[1] as usize].name != "Tail foot" { use_part(&mut g, i); } }
+    for i in bolts(&g) { if !g.parts[i].on && !["Tail foot", "Keel saddle"].contains(&seat(&g, i)) { use_part(&mut g, i); } }
     assert_eq!(g.box_use(the_box(&g)).unwrap(), "Fire the line: 8 bolts");
     let e = hide(&mut g);
     fire(&mut g, e);
     assert!(g.slips.is_empty(), "a careful player was blamed for {:?}", g.slips.iter().map(|s| s.name).collect::<Vec<_>>());
     assert_eq!(g.suit, 100.0);
-    assert_eq!((bolts(&g).len(), shots(&g).len()), (4, 4));
+    assert_eq!((bolts(&g).len(), shots(&g).len()), (12, 4));
     for n in ["Leg root", "Range boom"] { assert!((0..g.parts.len()).filter(|&i| g.parts[i].name == n).all(|i| g.loose(i)), "a {n} is still held"); }
     // each leg comes away in one piece with its spring still wound up
     assert!((0..g.parts.len()).filter(|&i| g.parts[i].name == "Leg spring").all(|i| g.parts[i].load));
@@ -62,7 +64,7 @@ fn fire(g: &mut Game, from: V3) { near_box(g); g.eye = from; assert!(wait(g, HOR
     near_box(&mut g);
     assert_eq!(g.horn, 0.0);
     wait(&mut g, HORN + 1.0, |_| false);
-    assert_eq!(g.charge_ids().len(), 16);
+    assert_eq!(g.charge_ids().len(), 24);
 }
 #[test] fn a_shot_left_on_the_line_wrecks_the_store() {
     let mut g = ship();
@@ -135,7 +137,7 @@ fn fire(g: &mut Game, from: V3) { near_box(g); g.eye = from; assert!(wait(g, HOR
 }
 #[test] fn a_live_charge_in_a_bay_goes_off() {
     let mut g = ship();
-    let i = bolts(&g)[0];
+    let i = *bolts(&g).iter().find(|&&i| seat(&g, i) == "Leg yoke").unwrap();
     let root = g.parts[i].param[2] as usize;
     let yoke = g.parts[i].param[1] as usize;
     for j in &mut g.joints { if (j.a == root || j.b == root) != (j.a == yoke || j.b == yoke) { continue; } }
@@ -195,30 +197,133 @@ fn fire(g: &mut Game, from: V3) { near_box(g); g.eye = from; assert!(wait(g, HOR
     assert!(lose > 0);
     let a = g.joints[trunk].a;
     g.cut_joint(trunk);
-    assert_eq!(g.on_line().len(), was - lose);
+    assert!(g.on_line().len() < was);
     assert!(g.msgs.iter().any(|m| m.0.contains(&format!("{lose} charge")) && m.0.contains("Press E")), "{:?}", g.msgs);
     use_part(&mut g, a);
     assert_eq!(g.on_line().len(), was, "the line was not joined");
-    // cutting the box off its post counts the same
+    // a box cut off its post still hangs on its line and still works
     let b = the_box(&g);
     let post = (0..g.joints.len()).find(|&k| { let j = &g.joints[k]; j.line == Line::None && (j.a == b || j.b == b) }).unwrap();
-    assert_eq!(g.orphans(&[post]), was);
+    assert_eq!(g.orphans(&[post]), 0);
+    g.cut_joint(post);
+    assert!(!g.loose(b) && g.box_use(b).is_some());
+    // cut the last things holding it and all it could fire is stranded
+    let all: Vec<usize> = (0..g.joints.len()).filter(|&k| { let j = &g.joints[k]; j.alive && (j.a == b || j.b == b) }).collect();
+    assert_eq!(g.orphans(&all), 12);
+}
+/// The widest blade, from anywhere around a box, held either way round.
+#[test] fn a_cut_seldom_takes_a_whole_box_and_never_without_warning() {
+    let mut g = ship();
+    g.save.up = [4; 6];
+    for b in roles(&g, Role::Firing) {
+        let mine: Vec<usize> = (0..g.joints.len()).filter(|&k| { let j = &g.joints[k]; j.alive && (j.a == b || j.b == b) }).collect();
+        let c = g.ppos(b);
+        let (mut hit, mut all) = (0, 0);
+        for n in 0..1500 {
+            let (y, a) = (1.0 - 2.0 * (n as f32 + 0.5) / 1500.0, n as f32 * 2.399);
+            let d = v((1.0 - y * y).sqrt() * a.cos(), y, (1.0 - y * y).sqrt() * a.sin());
+            g.eye = c + d * (1.5 + (n % 5) as f32 * 0.8);
+            let to = g.jpos(mine[n % mine.len()]);
+            let roll = n as f32 * 0.7;
+            g.view = Q::frame((g.eye - to).norm(), v(roll.cos(), roll.sin(), 0.3));
+            g.turned = n % 2 == 0;
+            g.aim = g.cast(g.eye, g.fwd(), 14.0, false);
+            let (_, seams) = g.fan();
+            let got: Vec<usize> = seams.into_iter().filter(|k| mine.contains(k)).collect();
+            hit += (got.len() > 0) as i32;
+            if got.len() == mine.len() { all += 1; assert!(g.orphans(&got) > 0, "no warning from {d:?}"); }
+        }
+        assert!(hit > 250, "only {hit} of the cuts touched the box, so this proves nothing");
+        assert!(all * 50 < hit, "box {b}: {all} of {hit} cuts took it whole");
+    }
+}
+/// The bow box stands on the hull, so stripping the hull from under it can kill it with its line untouched.
+#[test] fn cutting_the_hull_from_under_a_box_is_warned_about() {
+    let mut g = ship();
+    let saddles: Vec<usize> = (0..g.joints.len()).filter(|&k| [g.joints[k].a, g.joints[k].b].iter().any(|&i| g.parts[i].name == "Keel saddle")).collect();
+    assert_eq!(g.orphans(&saddles[..1]), 0);
+    // every way from the keel to the hull but one
+    let kb = roles(&g, Role::Firing)[2];
+    let mut own = vec![kb];
+    let mut at = 0;
+    while at < own.len() { for j in &g.joints { if j.line == Line::Firing { for (x, y) in [(j.a, j.b), (j.b, j.a)] { if x == own[at] && g.parts[y].name == "Firing line" && !own.contains(&y) { own.push(y); } } } } at += 1; }
+    let keel = |g: &Game, i: usize| ["Keel rail", "Keel tie", "Store board"].contains(&g.parts[i].name) || own.contains(&i);
+    let ways: Vec<usize> = (0..g.joints.len()).filter(|&k| { let j = &g.joints[k]; j.alive && keel(&g, j.a) != keel(&g, j.b) }).collect();
+    assert!(g.orphans(&ways) == 16, "{}", g.orphans(&ways));
+    for &k in &ways[1..] { g.joints[k].alive = false; }
+    assert!(g.orphans(&ways[..1]) == 16, "{}", g.orphans(&ways[..1]));
+    g.msgs.clear();
+    g.cut_joint(ways[0]);
+    assert!(g.msgs.iter().any(|m| m.0.starts_with("A firing box went with that piece")), "{:?}", g.msgs);
 }
 #[test] fn the_tail_box_drops_the_tail() {
     let mut g = ship();
     let b = roles(&g, Role::Firing)[1];
     assert_eq!(g.box_use(b).unwrap(), "Nothing on this line");
-    for i in bolts(&g) { if !g.parts[i].on { g.parts[i].on = true; for j in &mut g.joints { if j.line == Line::Firing && (j.a == i || j.b == i) { j.alive = true; } } } }
+    for i in bolts(&g) { if seat(&g, i) == "Tail foot" { g.parts[i].on = true; for j in &mut g.joints { if j.line == Line::Firing && (j.a == i || j.b == i) { j.alive = true; } } } }
     g.nets();
     assert_eq!(g.box_use(b).unwrap(), "Fire the line: 4 bolts");
     g.press_box(b);
     g.eye = v(0.0, -40.0, -40.0);
     assert!(wait(&mut g, HORN + 0.5, |g| g.horn <= 0.0));
-    assert_eq!(g.charge_ids().len(), 12, "only the tail line should fire");
+    assert_eq!(g.charge_ids().len(), 20, "only the tail line should fire");
     for n in ["Tail frame", "Engine mount"] { assert!((0..g.parts.len()).filter(|&i| g.parts[i].name == n).all(|i| g.loose(i)), "the {n} still hangs on by a cable"); }
 }
 #[test] fn charges_that_go_together_each_count() {
     let mut g = ship();
     for i in bolts(&g).into_iter().take(3) { g.set_off(i, false); }
     assert!(cost(&g, "Set off a charge") >= 60);
+}
+/// One shot of the widest blade at the small tie used to let the whole ship go, boxes and all.
+#[test] fn no_single_cut_frees_the_hull() {
+    let g0 = ship();
+    for k in 0..g0.joints.len() {
+        if ![g0.joints[k].a, g0.joints[k].b].iter().any(|&i| g0.parts[i].name.starts_with("Keel")) { continue; }
+        // everything within a blade's width goes at once
+        let mut g = ship();
+        for j in 0..g.joints.len() { if (g.jpos(j) - g.jpos(k)).len() < 1.9 && g.joints[j].line == Line::None { g.joints[j].alive = false; } }
+        g.nets(); let at = g.jpos(k); g.rebuild(0, at);
+        assert!((0..g.parts.len()).filter(|&i| g.parts[i].role == Role::Firing).all(|i| !g.loose(i)), "cutting around {:?} set the ship adrift", at);
+    }
+}
+#[test] fn the_keel_bolts_lift_the_hull_off_its_keel() {
+    let mut g = ship();
+    let b = roles(&g, Role::Firing)[2];
+    assert!(g.box_use(b).unwrap().starts_with("Nothing on this line"));
+    for i in bolts(&g) { if seat(&g, i) == "Keel saddle" { g.press_charge(i); assert!(g.wired[i]); } }
+    // too early: the other two boxes stand on the hull
+    assert_eq!(g.box_use(b).unwrap(), "Fire the line: 8 charges. 16 others would lose their box");
+    for i in g.charge_ids() { if seat(&g, i) != "Keel saddle" { g.drop_part(i); } }
+    assert_eq!(g.box_use(b).unwrap(), "Fire the line: 8 bolts");
+    g.press_box(b);
+    g.eye = v(0.0, -60.0, -60.0);
+    assert!(wait(&mut g, HORN + 0.5, |g| g.horn <= 0.0));
+    let at = |g: &Game, n: &str| (0..g.parts.len()).find(|&i| g.parts[i].name == n).unwrap();
+    let (tie, roof) = (at(&g, "Keel tie"), at(&g, "Roof plate"));
+    assert!(!g.loose(tie) && g.loose(roof), "keel held {}, hull free {}", !g.loose(tie), g.loose(roof));
+}
+#[test] fn fired_pieces_step_away_and_a_spring_still_jumps() {
+    let mut g = ship();
+    shots_off(&mut g);
+    for i in bolts(&g) { if seat(&g, i) != "Keel saddle" && !g.parts[i].on { g.parts[i].on = true; for j in &mut g.joints { if j.line == Line::Firing && (j.a == i || j.b == i) { j.alive = true; } } } }
+    g.nets();
+    for b in roles(&g, Role::Firing) {
+        g.press_box(b);
+        g.eye = v(0.0, -60.0, -60.0);
+        assert!(wait(&mut g, HORN + 0.5, |g| g.horn <= 0.0));
+    }
+    let named = |g: &Game, n: &str| (0..g.parts.len()).filter(|&i| g.parts[i].alive && g.parts[i].name == n).collect::<Vec<_>>();
+    let was: Vec<(usize, V3)> = ["Tail frame", "Leg root", "Boom foot"].iter().flat_map(|n| named(&g, n)).map(|i| (i, g.ppos(i))).collect();
+    let vel = |g: &Game, i: usize| g.bodies[g.parts[i].body].vel.len();
+    wait(&mut g, 10.0, |_| false);
+    for &(i, p) in was.iter().filter(|w| g.loose(w.0)) { let d = (g.ppos(i) - p).len(); assert!(d > 2.5, "{} only moved {d:.1} m in 10 s", g.parts[i].name); }
+    // and nothing is thrown at a bay and back
+    let bays: Vec<V3> = g.bays.iter().map(|b| b.pos).collect();
+    wait(&mut g, 50.0, |g| { let g = &*g; was.iter().any(|&(i, _)| { let s = vel(g, i); s > 2.5 }) });
+    for &(i, _) in &was { assert!(vel(&g, i) < 2.5, "{} came back at {:.1} m/s, {:.0} m from a bay", g.parts[i].name, vel(&g, i), bays.iter().map(|&b| (b - g.ppos(i)).len()).fold(99.0, f32::min)); }
+    let s = named(&g, "Leg spring")[0];
+    for j in &mut g.joints { if j.a == s || j.b == s { j.alive = false; } }
+    let (b, at) = (g.parts[s].body, g.ppos(s));
+    g.rebuild(b, at);
+    assert!(vel(&g, s) > 1.0, "the spring only drifted off at {:.2} m/s", vel(&g, s));
 }

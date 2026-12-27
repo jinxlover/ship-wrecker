@@ -13,7 +13,7 @@ pub struct Fire { pub part: usize, pub a: V3, pub b: V3, pub t: f32, pub dur: f3
 #[derive(Clone, Copy, Debug)]
 pub struct Arc { pub part: usize, pub at: V3 }
 /// What was live just before a seam was cut.
-pub struct Before { powered: bool, coil: f32, fuel: Vec<usize> }
+pub struct Before { powered: bool, coil: f32, fuel: Vec<usize>, off: usize }
 
 /// How fast air leaves through a hole of one square metre, in cubic metres a second.
 const FLOW: f32 = 57.0;
@@ -72,13 +72,14 @@ impl Game {
         let coil = [j.a, j.b].iter().map(|&i| self.charge(i)).fold(0.0, f32::max);
         let line = j.line == Line::Power && self.powered(j.a) && self.powered(j.b);
         Before {
+            off: self.orphans(&[k]),
             powered: line, coil: if coil > 0.05 { coil } else { 0.0 },
             fuel: if j.line == Line::Fuel { [j.a, j.b].into_iter().filter(|&i| self.volatile(i) || (self.parts[i].role == Role::FuelValve && self.parts[i].on && self.fed[i])).collect() } else { vec![] },
         }
     }
     pub fn seam_cut(&mut self, k: usize, at: V3, was: Before) {
         let (a, b, line, kind) = (self.joints[k].a, self.joints[k].b, self.joints[k].line, self.joints[k].kind);
-        self.line_cut(k);
+        self.line_cut(k, was.off);
         if was.coil > 0.0 && !was.powered {
             // the breaker may be open, but the coil has not emptied yet
             self.slip("Cut a charged coil", 20);

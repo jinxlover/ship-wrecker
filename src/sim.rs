@@ -433,7 +433,8 @@ impl Game {
             self.bodies.push(Body { pos, rot: old.rot, vel, w, mass, inertia: inertia.max(1.0), radius, fixed: false, alive: true });
             for j in &mut self.joints { if j.alive && set.contains(&j.a) { j.pos -= com; } }
             for &i in &set { self.parts[i].pos -= com; self.parts[i].body = n; }
-            if old.fixed { self.detached(&set, n); }
+            // a spring cut out of a leg that is already off the ship is still wound up
+            if old.fixed || (set.len() <= 4 && set.iter().any(|&i| self.parts[i].load)) { self.detached(&set, n); }
         }
         if !kept { self.bodies[b].alive = false; }
     }
