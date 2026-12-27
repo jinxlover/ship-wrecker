@@ -193,6 +193,7 @@ fn state(g: &mut Game, s: &mut String) {
                 if j.seal { for i in [j.a, j.b] { let r = g.parts[i].rooms[0]; if r != ships::NOROOM { kpa = kpa.max(g.rooms[r as usize].p * systems::KPA); } } }
                 let _ = write!(s, ",\"aim\":{{\"kind\":\"seam\",\"name\":{:?},\"far\":{},\"line\":{},\"kpa\":{:.0}}}", format!("{} / {}", g.parts[j.a].name, g.parts[j.b].name), g.aim.t > LASER_RANGE, if coil { 4 } else { line }, kpa);
                 s.pop();
+                if let (true, Some(&m)) = ([j.a, j.b].iter().any(|&i| g.parts[i].role == ships::Role::Shield), [j.a, j.b].iter().find(|&&i| g.parts[i].role == ships::Role::Magnet)) { let _ = write!(s, ",\"opens\":{:?}", g.magnet_name(m)); }
                 // the smaller side is the one that comes away
                 let mut i = [j.a, j.b];
                 if g.parts[i[1]].anchor || g.parts[i[0]].mass <= g.parts[i[1]].mass { i.swap(0, 1); }
@@ -210,7 +211,7 @@ fn state(g: &mut Game, s: &mut String) {
                     p.name, p.bay as i32, p.value.round().max(1.0), if loose { g.bodies[p.body].mass } else { p.mass } as u32, g.split_at(i, g.aim.n, g.aim.p).is_some(), g.volatile(i), p.load);
                 // what the magnets make of it
                 s.pop();
-                if p.role == ships::Role::Magnet { let _ = write!(s, ",\"poles\":{}", if p.content <= 0.0 { 0 } else if g.closed(i) { 1 } else if g.blocked(i) { 2 } else { 3 }); if let Some((k, f)) = g.sends(i) { fated(g, s, k, f); } }
+                if p.role == ships::Role::Magnet { let _ = write!(s, ",\"poles\":{}", if p.content <= 0.0 { 0 } else if g.shielded(i) { 4 } else if g.closed(i) { 1 } else if g.blocked(i) { 2 } else { 3 }); if let Some((k, f)) = g.sends(i) { fated(g, s, k, f); } }
                 else if let Some(h) = g.held(p.body) { let _ = write!(s, ",\"held\":{:?},\"seat\":{}", g.magnet_name(h.magnet), h.seat); pulled(g, s, i); }
                 else { pulled(g, s, i); }
                 s.push('}');

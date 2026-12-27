@@ -31,7 +31,7 @@ export function hangar(S, info, sel) {
 export function jobs(s) { html('jobs', `<h3>Work orders</h3>` + s.jobs.map(([t, a, n, p]) => `<div class="${a >= n ? 'ok' : ''}"><span>${t}</span><span class="num">${a >= n ? 'Done' : n > 1 ? `${a} of ${n}, +${fmt(p)}` : '+' + fmt(p)}</span></div>`).join('')) }
 const thrown = (A, t) => `<div class="${A.hard ? 'k2' : 'k1'}">Closing it throws ${t} at the ${A.to}</div>`;
 const pull = (A, t) => `<div class="${A.hard ? 'k2' : 'k1'}">${t}. The ${A.to} will take it${A.hard ? ', hard enough to crack' : A.seats ? ' and close' : ''}</div>${A.way ? '<div class="k2">You are in its way. Move aside</div>' : ''}`;
-const POLES = ['<div>No field left</div>', '<div class="k3">Closed. Safe to send</div>', '<div class="k2">Open. Drag the steel off the poles sideways</div>', '<div class="k2">Open. Lay a keeper from the stern racks across the poles</div>'];
+const POLES = ['<div>No field left</div>', '<div class="k3">Closed. Safe to send</div>', '<div class="k2">Open. Drag the steel off the poles sideways</div>', '<div class="k2">Open. Lay a keeper from the stern racks across the poles</div>', '<div class="k1">Shut in by its shield. Take that off and it pulls</div>'];
 let tutN = -1, tutAt = 0, held = null, began = 0;
 export const fresh = now => { began = now; tutN = -1 };
 export function hud(s, info, vp, now, keys, showKeys, fov) {
@@ -44,7 +44,7 @@ export function hud(s, info, vp, now, keys, showKeys, fov) {
   let h = ''; const B = s.blade || { seams: 0 }; if (A) {
     const kpa = A.kpa > 2 ? `<div class="k2">${A.kpa} kPa inside. Vent it first</div>` : '';
     const risk = B.risk === 3 ? s.live ? 'Charged coil. Open the breaker, then let it drain' : `Coil still holds ${Math.ceil(s.drain * 100)}%. Wait for it to drain` : B.risk === 2 ? 'Live power on this line. Open the breaker' : B.risk === 1 ? 'Fuel on this line. Shut the valves and purge' : B.kpa > 2 ? `${B.kpa} kPa behind it. Vent it first` : '';
-    if (risk && !A.far) h = `<div class="k2">${risk}</div>`; else if (A.kind === 'seam') h = A.far ? '<div>Too far to cut</div>' : A.to ? pull(A, A.what + ': steel') : '';
+    if (risk && !A.far) h = `<div class="k2">${risk}</div>`; else if (A.kind === 'seam') h = A.far ? '<div>Too far to cut</div>' : A.opens ? `<div class="k2">Cutting this opens the ${A.opens}. Have a keeper ready</div>` : A.to ? pull(A, A.what + ': steel') : '';
     else if (A.kind === 'bay') h = `<div>${icon(A.bay, 14)} ${s.pending ? 'F to tether here' : BAY[A.bay].name}</div>`;
     else h = `<div>${icon(A.bay, 12)} <b>${A.name}</b>${A.loose || s.scan ? ` <span class="num">&nbsp;${fmt(A.value)}</span>` : ''}</div>${A.fuel ? '<div class="k2">Holds fuel. Do not cut</div>' : kpa || (A.mixed ? '<div class="k1">Still joined to a part for another bay</div>' : A.load ? '<div class="k1">Under load. Stand to one side</div>' : '')}${A.poles !== undefined ? POLES[A.poles] + (A.to ? thrown(A, A.what.toLowerCase()) : '') : A.held ? A.seat ? '' : `<div class="k1">Held by the ${A.held}. Drag it off sideways</div>${A.to ? thrown(A, 'this') : ''}` : A.to ? pull(A, A.iron ? 'Steel' : 'Steel on it') : ''}${s.scan && about(A.name) ? `<div class="info">${about(A.name)}</div>` : ''}` }
   if (s.use) h = `<div class="use"><kbd>E</kbd> ${s.use}</div>`; html('aim', h);

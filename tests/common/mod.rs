@@ -67,6 +67,13 @@ pub fn make_safe(g: &mut Game) {
 /// Clear every magnet's poles and set a keeper on them, gently. Takes the short way: pieces are placed, not flown.
 pub fn close_magnets(g: &mut Game) {
     for m in g.magnets() {
+        // the engine magnet's own shield comes off first and is put out of the way
+        if g.shielded(m) {
+            let s = g.parts.iter().position(|p| p.alive && p.role == Role::Shield).unwrap();
+            while let Some(k) = (0..g.joints.len()).find(|&k| g.joints[k].alive && (g.joints[k].a == s || g.joints[k].b == s)) { g.cut_joint(k); }
+            let b = g.parts[s].body;
+            g.bodies[b].pos = v(6.0, 25.0, -30.0);
+        }
         for k in 0..g.joints.len() { if g.joints[k].alive && [g.joints[k].a, g.joints[k].b].iter().any(|&i| g.parts[i].role == Role::Keeper) && (g.jpos(k) - g.ppos(m)).len() < 4.0 { g.cut_joint(k); } }
         if g.blocked(m) { for b in g.mag.holds.iter().filter(|h| h.magnet == m).map(|h| h.body).collect::<Vec<_>>() { if g.blocked(m) { g.mag.holds.retain(|h| h.body != b); g.bodies[b].pos = v(0.0, 25.0, -30.0); } } }
         let free = |g: &Game, i: usize| g.parts[i].role == Role::Keeper && g.held(g.parts[i].body).is_none();

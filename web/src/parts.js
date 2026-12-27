@@ -98,6 +98,8 @@ const T = {
   'Lane plotter': 'Chart of the lanes and what has been reported lost in them',
   'Lane radar|Radar bar': 'Finds scrap down to the size of a bolt',
   'Slow engine': 'One big arc jet that runs on argon. Little push, for weeks on end',
+  'Engine magnet': 'Holds the hot argon off the walls of the engine. Permanent, so it never switches off',
+  'Field shield': 'Thick steel bolted across the engine magnet. It keeps the field in',
   'Argon tank': 'Argon gas. It does not burn',
   'Argon pump': 'Feeds the engine. Drained by the last crew',
   'Power plant': 'Sealed unit. Run down and cold',
