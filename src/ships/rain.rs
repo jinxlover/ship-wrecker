@@ -1,5 +1,5 @@
 //! Ordinary Rain, a water carrier: two great drums lying across a flat frame, a bare berth where the third one was,
-//! a cab in front and one steam engine behind. The only way to the breaker is through a drum that is live and full of air.
+//! a cab in front and one steam engine behind. The quick way to the breaker is through a drum that is live and full of air.
 use super::*;
 
 /// Half the width of a drum across its flats, half the length between its end rings, and where the inner rings stand.
@@ -27,7 +27,7 @@ fn fuse(b: &mut Builder, from: usize, name: &'static str, style: Style, tint: V3
     let prims = old.iter().flat_map(|p| p.prims.iter().map(move |q| q.at(p.pos + p.rot.rot(q.pos) - mid, p.rot.mul(q.rot)))).collect();
     b.part(name, style, Bay::Press, Mat::Paint, tint, prims, mid, QI)
 }
-struct Drum { rings: [usize; 4], top: usize, baffle: usize, belly: [usize; 3], outer: [[usize; 4]; 2] }
+struct Drum { rings: [usize; 4], baffle: usize, belly: [usize; 3], outer: [[usize; 4]; 2] }
 
 /// One drum: four rings, single plates round the middle, bent plates over two flats each side, a dished end on four welds.
 fn drum(b: &mut Builder, n: usize, room: u8, open: [bool; 2], tint: [V3; 4]) -> Drum {
@@ -74,7 +74,7 @@ fn drum(b: &mut Builder, n: usize, room: u8, open: [bool; 2], tint: [V3; 4]) -> 
     for (x0, x1) in [(-4.3, -HEAT - hole), (-HEAT + hole, HEAT - hole), (HEAT + hole, 2.7)] { wall(x0, x1, -hole, hole); }
     let baffle = b.part("Baffle", Style::Bulkhead, Bay::Press, Mat::Paint, c(0xb9bdb0), prims, v(0.0, 0.0, BERTH[n]), QI);
     for (r, x) in [(1usize, -MID), (2, MID)] { for s in [1.0f32, -1.0] { b.join(baffle, rings[r], v(x + 0.1, s * 2.5, BERTH[n] - 0.9)); } }
-    Drum { rings, top: mid[0][7].unwrap(), baffle, belly: [outer[0][2], mid[0][3].unwrap(), outer[1][2]], outer }
+    Drum { rings, baffle, belly: [outer[0][2], mid[0][3].unwrap(), outer[1][2]], outer }
 }
 
 pub fn build(mut b: Builder) -> Ship {
@@ -89,9 +89,9 @@ pub fn build(mut b: Builder) -> Ship {
     // ---- rooms ----
     let (zc, zp, zq) = (z1 - R - 0.38, z1 + R + 0.58, z2 - R - 0.38);
     let cab = b.room("cab", v(-2.15, -2.4, -17.1), v(2.15, 1.3, z1 - R - 0.1), 1.0);
-    let d1 = b.room("first drum", v(-4.8, -2.8, z1 - R - 0.08), v(4.8, 2.8, z1 + R + 0.08), 1.6);
-    let pump = b.room("pump room", v(-2.55, -2.4, z1 + R + 0.1), v(2.55, 1.3, z2 - R - 0.1), 2.0);
-    let d2 = b.room("second drum", v(-4.8, -2.8, z2 - R - 0.08), v(4.8, 2.8, z2 + R + 0.08), 1.6);
+    let d1 = b.room("first drum", v(-4.8, -2.8, z1 - R - 0.08), v(4.8, 2.8, z1 + R + 0.08), 1.4);
+    let pump = b.room("pump room", v(-2.55, -2.4, z1 + R + 0.1), v(2.55, 1.3, z2 - R - 0.1), 1.5);
+    let d2 = b.room("second drum", v(-4.8, -2.8, z2 - R - 0.08), v(4.8, 2.8, z2 + R + 0.08), 1.5);
     for r in [d1, d2] { b.rooms[r as usize].chop = R * std::f32::consts::SQRT_2 + 0.15; }
 
     // ---- frame ----
@@ -194,7 +194,6 @@ pub fn build(mut b: Builder) -> Ship {
     b.join(kit, floor, v(-1.2, -1.8, -13.3));
     let roof = sk[1][7].unwrap();
     let valve = |b: &mut Builder, r: u8, p: V3| { let i = b.bx("Air valve", Style::Valve, Bay::Workshop, Mat::Paint, blue, p, v(0.24, 0.17, 0.24)); b.role(i, Role::AirValve); b.parts[i].rooms = [r, NOROOM]; i };
-    for (n, r) in [(0usize, d1), (1, d2)] { let i = valve(&mut b, r, v(-0.5, R + 0.17, BERTH[n])); b.join(i, drums[n].top, v(-1.5, R + 0.2, BERTH[n])); }
     let av = valve(&mut b, cab, v(0.9, 1.62, -13.2));
     b.join(av, roof, v(1.7, 1.8, -13.2));
     let dish = b.rod("Radio dish", Style::Dish, Bay::Workshop, Mat::Steel, steel, v(-0.9, 1.45, -13.9), v(-0.9, 2.2, -14.2), 0.16, 0.6);
@@ -214,7 +213,9 @@ pub fn build(mut b: Builder) -> Ship {
         _ => skin("Bilge plate", green),
     });
     b.door("Pump room hatch", fore, WAY, 1.0, -1.0, [pump, d1], pale);
-    b.door("Drum hatch", aft, WAY, -1.0, -1.0, [pump, d2], pale);
+    // left open, it slides back as the shift starts: the pump room and the second drum are one big body of air behind the first hatch
+    let i = b.door("Drum hatch", aft, WAY, -1.0, -1.0, [pump, d2], pale);
+    b.parts[i].on = true;
     neck(&mut b, z1 + R + 0.25, fore, plates[1]);
     neck(&mut b, z2 - R - 0.15, aft, plates[2]);
     for (z, k, up) in [(-15.1f32, 0usize, sk[1][3].unwrap()), (-13.1, 0, sk[1][3].unwrap()), (-4.9, 0, pk[0][3].unwrap()), (-1.7, 1, pk[0][3].unwrap())] {
@@ -236,11 +237,10 @@ pub fn build(mut b: Builder) -> Ship {
     let cable = b.run("Power run", Role::Wire, &[v(2.38, 0.36, zm), v(2.38, 0.75, zm), v(2.38, 0.75, zp + 0.4), v(1.2, 0.75, zp + 0.4), v(1.2, 0.75, z1 + 2.25)], 0.07, ink);
     b.join_as(cable, brk, v(2.0, 0.45, zm), Kind::Plug, Line::Power);
     b.join(cable, fore, v(1.2, 1.4, zp + 0.5));
-    // this room can only be vented from inside
+    // the drums and this room can only be vented from inside
     let stand = b.bx("Valve stand", Style::Tank, Bay::Workshop, Mat::Paint, old, v(-2.05, -1.42, zm), v(0.3, 0.5, 0.95));
     b.join(stand, deck, v(-1.2, -1.8, zm));
-    let i = valve(&mut b, pump, v(-2.05, -0.75, zm));
-    b.join_as(i, stand, v(-1.2, -0.8, zm), Kind::Collar, Line::None);
+    for (r, z) in [(d1, zm - 0.62), (pump, zm), (d2, zm + 0.62)] { let i = valve(&mut b, r, v(-2.05, -0.75, z)); b.join_as(i, stand, v(-2.05, -0.6, z - 0.75), Kind::Collar, Line::None); }
     // pumps, and the meters on their risers
     let mut meters = vec![];
     for z in [zp + 0.62, zq - 0.62] {
@@ -352,7 +352,7 @@ pub fn build(mut b: Builder) -> Ship {
     for s in [1.0f32, -1.0] { b.join(engine, boiler, v(s * 1.4, -0.7, 15.75)); }
     let bell = b.bell("Engine bell", v(0.0, -1.0, 17.2), v(0.0, -1.0, 19.0), 0.5, 1.5);
     b.join(bell, engine, v(1.2, -0.2, 17.3));
-    let feed = b.run("Feed pipe", Role::Plain, &[v(2.1, low + 0.26, z3 - 0.8), v(2.1, -2.35, z3 - 0.8), v(2.1, -2.35, 14.0), v(1.25, -1.75, 14.0)], 0.12, green);
+    let feed = b.run("Boiler pipe", Role::Plain, &[v(2.1, low + 0.26, z3 - 0.8), v(2.1, -2.35, z3 - 0.8), v(2.1, -2.35, 14.0), v(1.25, -1.75, 14.0)], 0.12, green);
     b.join_as(feed, boiler, v(1.9, -1.4, 14.1), Kind::Collar, Line::None);
     b.join(feed, third, v(2.6, -2.9, z3 - 0.8));
     let gauge = |b: &mut Builder, to: usize, p: V3, h: V3| { let i = b.bx("Water meter", Style::Gauge, Bay::Vault, Mat::Paint, pale, p, v(0.2, 0.2, 0.17)); b.join_as(i, to, h, Kind::Collar, Line::None); };

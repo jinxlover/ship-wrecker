@@ -6,10 +6,10 @@ Ship index 5. Opens on a score of 700 on Winter Assembly. Status: **paper design
 A water carrier. It brings water to stations that have none, and it has run the same round for a century. Water travels in big steel drums that lie **across** the ship, like barrels on a wagon.
 
 - **Why the drums lie across.** A crane can lift one drum out without touching the next. The short way of the drum also lies along the push of the engine, so less water sloshes fore and aft.
-- **How the water gets out.** One path: drum, outlet under the drum, pump, loading arm, station. A rubber sheet across each drum keeps the water on the low side and air at 162 kPa on the high side. Now the drums are empty, the air has pressed the sheet flat against the floor. Without that air behind the water, a pump in space sucks vapour and stops.
+- **How the water gets out.** One path: drum, outlet under the drum, pump, loading arm, station. A rubber sheet across each drum keeps the water on the low side and air above it. Now the drums are empty, the air has pressed the sheet flat against the floor. Without that air behind the water, a pump in space sucks vapour and stops.
 - **Why the crew go through a drum.** The air side is always dry. It is the crew's way from the cab to the pump room.
 - **Why there is a baffle.** Water that sloshes can turn a ship over. A steel wall across the middle of each drum stops it, open at one end only.
-- **Why the pump room is kept at 202 kPa.** Higher than the drums, so a leaking hatch lets air out and never water in.
+- **Why the pump room is above the first drum.** So a leaking hatch lets air out and never water in.
 - **Why it has power.** Induction heaters stand in the baffle of drum 1 and keep the water from freezing. They have capacitors, which really do hold a lethal charge after the supply is off.
 - **What is left aboard.** The heaters in drum 2 failed. The last of its water froze to the shell, and clean ice is worth carrying out whole.
 - **What drives it.** Steam. A boiler takes a little of the cargo, boils it and blows it out of one fat nozzle. No fuel aboard, so no fuel hazard. The heat core was taken out before the ship came to the yard.
@@ -36,35 +36,35 @@ The shift starts out to the front right, where the drum ends, the arms and the g
 | Room | Air at the start | Lining | In it |
 |---|---|---|---|
 | Cab | 101 kPa | Painted board, two-tone | Desk, seat, lockers |
-| First drum | 162 kPa | White enamel, rust runs, black rubber floor | The baffle with two live heater coils in it, ladder rails, level gauge |
-| Pump room | 202 kPa | Bare green paint, pipes | Two pumps, battery banks, the one **breaker**, its own **air valve**, meters |
-| Second drum | 162 kPa | The same under frost | Baffle, ice frozen to the shell, a burnt heater. No power |
+| First drum | 142 kPa | White enamel, rust runs, black rubber floor | The baffle with two live heater coils in it, ladder rails, level gauge |
+| Pump room | 152 kPa | Bare green paint, pipes | Two pumps, battery banks, the one **breaker**, **air valves** for this room and both drums, meters |
+| Second drum | 152 kPa | The same under frost | Baffle, ice frozen to the shell, a burnt heater. No power |
 
-Doors slide on the inner faces of the cab and the pump room, never on a drum. Valves for the cab and both drums are outside, on top. The pump room's valve is inside.
+Doors slide on the inner faces of the cab and the pump room, never on a drum. The hatch between the pump room and the second drum was left open. The cab's valve is outside, on its roof. The other three are in the pump room.
 
 ## How the two hazards affect each other
-**The air in the drum is your cushion, and the power is why you need it.** The breaker is in the pump room. The way there is through the first drum, round the open end of the baffle, inside the reach of two live coils.
+**The air decides how long you spend beside the coils.** The breaker is in the pump room. The way there is through the first drum, round the open end of the baffle, inside the reach of two live coils.
 - Coils arc for 1.4 s in every 5 s, after a 1.2 s hum. The arcs reach nearly all of the drum. That leaves 3.6 s to get through.
-- The far hatch is more than 6 m from anywhere safe, so it cannot be opened ahead. Behind it is 202 kPa. It blows at you, back towards the coils.
-- The more air is left in the drum, the softer that blow. The blue valve for the drum is on top, in plain sight. Vent it first, as every other ship teaches, and the blow is at its worst.
-- Leave the outside door open and the drum empties through the cab while you are in it. The wind drags you back all the way.
+- The far hatch is more than 6 m from anywhere safe, so it cannot be opened ahead.
+- Shut the cab door behind you and the air on both sides of the first hatch evens out. You cross in still air.
+- Leave it open and the drum blows out through the cab with you in it. The wind drags you back beside the coils for about ten seconds. This is the mistake the ship punishes.
+- Let the drum empty and shut the door too late, and 430 m3 of air at 152 kPa waits behind the far hatch. The pump room and the second drum are one body of air, because the hatch between them was left open.
+- The valves for the pump room and both drums stand inside, in the pump room. The screen says so.
 
-Worked out from the real push formula (`FLOW`, `DT`, 7 m/s top speed) on a clean line round the baffle:
-| What the player did | Time to the pump room | Result |
-|---|---|---|
-| Shut the outside door, kept the air | 2.6 s, slower hand 3.2 s | Through in one quiet spell |
-| Vented the drum first | 2.9 s, slower hand 3.6 s | No room for a mistake |
-| Left the outside door open | 4.5 s | Arced every time |
-| Opened the far hatch, went back, waited one round | About 9 s | Safe and slow |
-| Bled the pump room through its clamps and went in through the wall | To be timed with the scripted player | Safe, no arcs |
+Measured with the scripted player in `tests/play.rs`, breaker off, stock gear, best of three. The test fails if any other way comes within twice the time without costing safety points:
+| Way | Time | Suit left | Safety |
+|---|---|---|---|
+| Cab door shut, through the drum | 20 s | 100 | 100 |
+| Drum emptied first, then the door shut | 54 s | 100 | 100 |
+| Cab door left open | 43 s | 72 | 90 |
+| Pump room and second drum bled through cut clamps, in through the wall | 50 to 55 s | 90 to 100 | 90 to 100 |
+| The same, in through the second drum | 53 to 57 s | 90 to 100 | 80 to 100 |
 
-With the best thrusters all of this is easier. That is what they are for.
+Going in through a wall is allowed. It is the patient way, and it costs time.
 
 A safety rule with its own test: **no arc may reach a player who cannot see a coil**, because arcs in the rules pass through steel. That is why the coils stand in holes in the baffle, seen from both sides.
 
-Quiet Thunder asks "is the power off?" with its breaker behind an ordinary door. This ship asks "which way will the air throw me, and what is behind me when it does?"
-
-After the breaker there is still air. The second drum has a valve on top, or its hatch can be opened to blow it through the pump room.
+Quiet Thunder asks "is the power off?" with its breaker behind an ordinary door. This ship asks "what will the air do to me in there?"
 
 ## Engineering
 Metres. x is to the right, y up, z towards the engine. Drum middles are at y 0. Half sizes are given as (x, y, z).
@@ -100,7 +100,7 @@ Berth 3 runs from z 5.6 to 11.6, clear of drum 2 and of the thrust frame.
 ## Order of work
 1. Cab: open the door, let it empty, go in, shut the door.
 2. Open the drum hatch from beside it. Wait for the wind and for an arc to end. Round the baffle, far hatch, through.
-3. Breaker. Valve. Coils drain in 14 s.
+3. Breaker, then the three valves. Coils drain in 14 s.
 4. Straps, standing clear. Coils, wires, ice, arms.
 5. Outer thirds of the drums whole, then the middles.
 6. Pump room, cab, boiler and engine, then the frame.
@@ -126,7 +126,8 @@ No match found is not proof that a name is unused.
 ## Shared lines touched
 - `src/ships/mod.rs`: one entry added to `mod`, `PAR`, `SHIPS`, `JOBS`, `LOADED` and `build`. `Room` has a new `chop`, zero for every other ship, so a round drum's room does not stick out through its sloping sides.
 - `src/sim.rs`: `OPENS`, and three arrays one longer. Two fixed "4"s now follow the number of ships.
-- `src/systems.rs`: a loaded part that states a direction springs that way. No other ship states one.
+- `src/systems.rs`: a loaded part that states a direction springs that way. No other ship states one. A nearly empty room is rounded to zero only when it is not filling: the old rule destroyed air flowing into a very large room. A door cut loose bursts on the difference between its two rooms, not on the higher one. This changes doors on every ship.
+- `src/lib.rs` and `web/src/ui.js`: the pressure warning also shows on a door's bracket, and says so when a room's only valve is inside the ship.
 - `src/lib.rs`: ship six is saved at the end of `lw-ext`, and only once it has been worked. `lw-save` is unchanged.
 - `web/src`: one entry each in `main.js` and `parts.js`, a lining and two small model additions in `models.js`.
 
@@ -169,3 +170,20 @@ Kept: a careful player can bleed a room by cutting single clamps from outside. T
 | "Arcs reach every corner" | Now "nearly all" |
 
 Rejected: rings directly under the straps. The strap would cover the end welds and bury them. The strap sits 0.5 m from the end ring instead.
+
+### 3. First playable: clear, fair, cannot be cheated or get stuck
+| Fault | What was done |
+|---|---|
+| Second drum is a free back door to the breaker | Pump room and second drum are one body of air, 430 m3. Their valves are inside. Bleeding it takes over 30 s |
+| Through the pump room wall is free | The same change. Now 50 s against 20. The test demands twice the time or lost safety points |
+| "Air left in the drum softens the blow" makes no real difference | True: about half a second. Claim and text dropped. The rule is now "shut the cab door", which costs 23 s and 28 suit if ignored |
+| One shot on a hatch bracket cost 59 to 96 suit, with equal air on both sides and no warning | A door now feels the difference only. The bracket shows the pressure. New test |
+| 202 kPa brings back the near-kill | 152 kPa at most. The worst burst is 61, from a full suit of 100 |
+| The screen says "Vent it first" while the advice says keep the air | The advice is gone. Where the valve is inside, the screen says so |
+| Nothing says where the pump room's valve is | "Its valve is inside too" |
+| "Feed pipe" had the ember's description | Renamed "Boiler pipe" |
+| Hatch note reads backwards and replaced Tin Orchard's cab door note | Both fixed |
+| Start warning long, and silent about the rhythm | Shorter, names the 5 seconds and the door |
+| Estimates in this paper do not hold | Replaced by measurements |
+
+Rejected: a painted line where the arcs stop. The hatch mouth is safe for anyone who gets there, the coils are in plain sight, and one more marking would be clutter.

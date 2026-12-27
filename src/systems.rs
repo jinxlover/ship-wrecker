@@ -63,6 +63,17 @@ impl Game {
     /// Air pressure around the player, from 0 to 1.
     pub fn atmos(&self) -> f32 { self.room_at(self.eye).map_or(0.0, |r| self.rooms[r].p) }
     pub fn room_at(&self, p: V3) -> Option<usize> { if !self.bodies[0].alive { return None; } self.rooms.iter().position(|r| r.has(p)) }
+    /// What a part holds back, in atmospheres. A door between two rooms only feels the difference.
+    pub fn behind(&self, i: usize) -> f32 {
+        let of = |r: u8| if r == NOROOM { 0.0 } else { self.rooms[r as usize].p };
+        let p = &self.parts[i];
+        if p.role == Role::Door { (of(p.rooms[0]) - of(p.rooms[1])).abs() } else { of(p.rooms[0]).max(of(p.rooms[1])) }
+    }
+    /// The only valve for this room stands inside the ship, so nobody can vent it from outside.
+    pub fn valve_inside(&self, r: u8) -> bool {
+        let mut v = (0..self.parts.len()).filter(|&i| self.parts[i].alive && self.parts[i].role == Role::AirValve && self.parts[i].rooms[0] == r).peekable();
+        v.peek().is_some() && v.all(|i| self.room_at(self.ppos(i)).is_some())
+    }
     pub fn seals(p: &Part) -> bool { p.rooms[0] != NOROOM && p.role != Role::AirValve }
 
     // ---- what cutting sets off ----
@@ -164,7 +175,7 @@ impl Game {
             if self.parts[i].role == Role::Ember && !self.latched(i) { self.free_ember(); }
             if !Self::seals(&self.parts[i]) { continue; }
             let (r, to) = (self.parts[i].rooms[0], self.parts[i].rooms[1]);
-            let p = self.rooms[r as usize].p.max(if to == NOROOM { 0.0 } else { self.rooms[to as usize].p });
+            let p = self.behind(i);
             let h = self.parts[i].half;
             let area = (h.x * h.y).max(h.y * h.z).max(h.x * h.z) * 3.0;
             let at = self.ppos(i);

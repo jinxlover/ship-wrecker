@@ -11,10 +11,10 @@ fn cell(p: V3) -> Cell { ((p.x / CELL).round() as i32, (p.y / CELL).round() as i
 fn spot(c: Cell) -> V3 { v(c.0 as f32 * CELL, c.1 as f32 * CELL, c.2 as f32 * CELL) }
 
 #[derive(Clone, Copy, PartialEq, Debug)]
-enum Way { Kept, Vented, Open, Wall }
-struct Bot { g: Game, secs: f32, skip: HashMap<usize, u32>, rng: Rng, why: Vec<String> }
+enum Way { Kept, Emptied, Open, Wall, Back }
+struct Bot { g: Game, secs: f32, skip: HashMap<usize, u32>, rng: Rng, why: Vec<String>, pace: f32 }
 impl Bot {
-    fn new(s: usize) -> Bot { let mut g = Game::new(); g.save.ext.open = 62; g.save.up = [s.min(4) as u8; 6]; g.start(s); Bot { g, secs: 0.0, skip: HashMap::new(), rng: Rng(std::env::var("SEED").ok().and_then(|s| s.parse().ok()).unwrap_or(99)), why: vec![] } }
+    fn new(s: usize) -> Bot { let mut g = Game::new(); g.save.ext.open = 62; g.save.up = [s.min(4) as u8; 6]; g.start(s); Bot { g, pace: 6.6, secs: 0.0, skip: HashMap::new(), rng: Rng(std::env::var("SEED").ok().and_then(|s| s.parse().ok()).unwrap_or(99)), why: vec![] } }
     fn over(&self) -> bool { self.g.phase != Phase::Play }
     fn step(&mut self) { self.g.step(); self.secs += DT; self.g.ev.clear(); for (m, k) in std::mem::take(&mut self.g.msgs) { if k == 2 { self.why.push(format!("{:.0}s {m}", self.secs)); } } }
     fn tap(&mut self, k: u32) { self.g.key(k, true); self.step(); self.g.key(k, false); }
@@ -157,7 +157,7 @@ impl Bot {
         while k < pts.len() && self.secs - t < 12.0 && !self.over() {
             let d = pts[k] - self.g.eye;
             if d.len() < if k + 1 == pts.len() { 0.4 } else { 0.55 } { k += 1; continue; }
-            self.drive(d.norm() * (d.len() * 13.0).sqrt().clamp(1.5, 6.6));
+            self.drive(d.norm() * (d.len() * 13.0).sqrt().clamp(1.5, self.pace));
             self.turn(look);
             if !self.g.parts[press].on && self.g.usable().is_some_and(|u| u.0 == press) { self.tap(13); } else { self.step(); }
         }
@@ -167,17 +167,26 @@ impl Bot {
     fn cross_the_drum(&mut self, way: Way) {
         let named = |g: &Game, n: &str| (0..g.parts.len()).find(|&i| g.parts[i].name == n).unwrap();
         let (cab, hatch, far) = (named(&self.g, "Cab door"), named(&self.g, "Drum hatch"), named(&self.g, "Pump room hatch"));
-        if way == Way::Vented { let i = self.all(Role::AirValve).into_iter().find(|&i| self.g.parts[i].rooms[0] == 1).unwrap(); self.switch(i); }
         let mid = self.g.rooms[1].mid().z;
         let (hz, fz) = (self.g.ppos(hatch).z, self.g.ppos(far).z);
         let wait = v(1.0, -0.2, hz - 0.95);
         for _ in 0..4 { if self.go(wait) || self.over() { break; } }
-        if way != Way::Open {
-            self.look_at(wait, |g| g.ppos(cab));
-            if self.g.parts[cab].on && self.g.usable().is_some_and(|u| u.0 == cab) { self.tap(13); }
-        }
+        let shut = |b: &mut Bot| {
+            let i = cab;
+            b.look_at(wait, |g| g.ppos(i));
+            if b.g.parts[i].on && b.g.usable().is_some_and(|u| u.0 == i) { b.tap(13); }
+        };
+        if way == Way::Kept { shut(self); }
         self.look_at(wait, |g| g.ppos(hatch));
         if self.g.usable().is_some_and(|u| u.0 == hatch) { self.tap(13); }
+        if way == Way::Emptied {
+            // let the whole drum blow out through the cab, then shut the door too late
+            let out = v(6.0, -0.6, hz - 1.0);
+            self.go(out);
+            for _ in 0..200 { if self.g.rooms[1].p < 0.02 || self.over() { break; } self.rest(0.2); }
+            for _ in 0..4 { if self.go(wait) || self.over() { break; } }
+            shut(self);
+        }
         let line = v(0.0, 0.0, hz - 0.7);
         for _ in 0..600 { self.hold(line); self.turn(v(0.0, 0.0, mid)); self.step(); if (way == Way::Open || (self.g.rooms[0].p - self.g.rooms[1].p).abs() < 0.03 && (self.g.eye - line).len() < 0.4) && self.g.time % 5.0 < 0.05 || self.over() { break; } }
         let (t, was) = (self.secs, self.g.suit);
@@ -185,10 +194,11 @@ impl Bot {
         self.why.push(format!("{way:?}: crossed in {:.1} s, suit -{:.0}", self.secs - t, was - self.g.suit));
     }
     /// The other way: cut clamps on the pump room until it is empty, take a side plate off and reach in.
-    fn through_the_wall(&mut self) {
+    fn through_the_wall(&mut self, back: bool) {
         let g = &self.g;
-        let sheets: Vec<usize> = (0..g.parts.len()).filter(|&i| g.parts[i].rooms[0] == 2 && g.parts[i].style == Style::Skin).collect();
-        let side = *sheets.iter().min_by(|&&a, &&b| g.parts[a].pos.x.total_cmp(&g.parts[b].pos.x)).unwrap();
+        let sheets: Vec<usize> = (0..g.parts.len()).filter(|&i| g.parts[i].rooms[0] >= 2 && g.parts[i].rooms[0] != NOROOM && g.parts[i].style == Style::Skin).collect();
+        // the pump room's left side, or the plate of the second drum that slopes up towards the front
+        let side = *sheets.iter().filter(|&&i| if back { g.parts[i].name == "Drum plate" && g.parts[i].pos.y > 1.0 && g.parts[i].pos.z < g.rooms[3].mid().z - 1.0 } else { g.parts[i].rooms[0] == 2 }).min_by(|&&a, &&b| g.parts[a].pos.x.total_cmp(&g.parts[b].pos.x)).unwrap();
         let of = |g: &Game, i: usize| (0..g.joints.len()).filter(|&k| g.joints[k].alive && g.joints[k].seal && (g.joints[k].a == i || g.joints[k].b == i)).collect::<Vec<_>>();
         let mut list: Vec<usize> = sheets.iter().filter_map(|&i| of(g, i).first().copied()).collect();
         let from = g.eye;
@@ -312,21 +322,25 @@ fn finish(s: usize) {
 #[test] fn plays_the_winter_assembly() { finish(4) }
 #[test] fn plays_the_ordinary_rain() { finish(5) }
 
-/// The four ways to Ordinary Rain's breaker, timed. Going through the drum with its air left in must be the quickest and must not hurt.
+/// The five ways to Ordinary Rain's breaker, timed. Going through the drum with its air left in must be the quickest and must not hurt.
 #[test] fn the_right_way_to_the_breaker_is_the_quick_one() {
     let lv: u8 = std::env::var("LEVEL").ok().and_then(|s| s.parse().ok()).unwrap_or(4);
+    let pace: f32 = std::env::var("PACE").ok().and_then(|s| s.parse().ok()).unwrap_or(6.6);
     let time = |way: Way, seed: u32| {
         let mut b = Bot::new(5);
         b.g.save.up = [lv; 6];
         b.rng = Rng(seed);
-        if way == Way::Wall { b.through_the_wall(); } else { b.cross_the_drum(way); }
+        b.pace = pace;
+        if way == Way::Wall || way == Way::Back { b.through_the_wall(way == Way::Back); } else { b.cross_the_drum(way); }
         let i = b.all(Role::Breaker)[0];
         let mut ok = false;
         for _ in 0..4 { if b.switch(i) { ok = true; break; } }
         println!("  {way:?}: breaker {} after {:.0} s, suit {:.0}, safety {}, {:?}", if ok { "off" } else { "NOT REACHED" }, b.secs, b.g.suit, b.g.safety(), b.why.first());
         (ok, b.secs, b.g.suit, b.g.safety())
     };
-    let r: Vec<_> = [Way::Kept, Way::Vented, Way::Open, Way::Wall].into_iter().map(|w| std::thread::scope(|sc| { let time = &time; let h: Vec<_> = [3u32, 21, 99].into_iter().map(|s| sc.spawn(move || time(w, s))).collect(); h.into_iter().map(|h| h.join().unwrap()).min_by(|a, b| a.1.total_cmp(&b.1)).unwrap() })).collect();
+    let r: Vec<_> = [Way::Kept, Way::Emptied, Way::Open, Way::Wall, Way::Back].into_iter().map(|w| std::thread::scope(|sc| { let time = &time; let h: Vec<_> = [3u32, 21, 99].into_iter().map(|s| sc.spawn(move || time(w, s))).collect(); h.into_iter().map(|h| h.join().unwrap()).min_by(|a, b| a.1.total_cmp(&b.1)).unwrap() })).collect();
     assert!(r[0].0 && r[0].2 > 99.0 && r[0].3 == 100, "the proper way hurts: {:?}", r[0]);
-    assert!(r[1..].iter().all(|x| !x.0 || x.1 > r[0].1 || x.3 < 100), "a shortcut beats the proper way: {r:?}");
+    // every other way must cost twice the time or safety points, and leaving the door open must hurt
+    assert!(r[1..].iter().all(|x| !x.0 || x.1 > r[0].1 * 2.0 || x.3 < 100), "a shortcut is nearly as good as the proper way: {r:?}");
+    assert!(r[2].1 > r[0].1 * 1.5 && r[2].2 < 95.0, "leaving the cab door open is harmless: {:?}", r[2]);
 }

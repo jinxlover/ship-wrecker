@@ -58,7 +58,7 @@ fn blow(emptied: bool) -> f32 {
     for _ in 0..240 { g.eye = e; g.vel = ZERO; g.step(); push += (-g.vel.z).max(0.0); }
     push
 }
-#[test] fn air_left_in_the_drum_softens_the_blow() {
+#[test] fn an_empty_drum_is_blown_into_harder() {
     let (kept, emptied) = (blow(false), blow(true));
     println!("pushed back by {kept:.1} m/s with the air kept, {emptied:.1} m/s without");
     assert!(kept > 1.0 && emptied > kept * 1.6);
@@ -67,8 +67,8 @@ fn blow(emptied: bool) -> f32 {
     let g = fresh(RAIN, 0);
     let out: Vec<_> = roles(&g, Role::Door).into_iter().filter(|&i| g.parts[i].rooms.contains(&NOROOM)).map(|i| g.parts[i].name).collect();
     assert_eq!(out, ["Cab door"]);
-    let v = roles(&g, Role::AirValve).into_iter().find(|&i| g.parts[i].rooms[0] == 2).unwrap();
-    assert_eq!(g.room_at(g.ppos(v)), Some(2), "the pump room's valve is inside it");
+    for r in 1..4 { assert!(g.valve_inside(r), "room {r} can be vented from outside"); }
+    assert!(!g.valve_inside(0));
 }
 /// The skill in the second half: a few cuts free a whole third of a drum, and the Press takes it.
 /// The left one flies straight in. The right one has to be hauled clear of the baffle before it is tethered.
