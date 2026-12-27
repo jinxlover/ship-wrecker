@@ -10,9 +10,9 @@ type Cell = (i32, i32, i32);
 fn cell(p: V3) -> Cell { ((p.x / CELL).round() as i32, (p.y / CELL).round() as i32, (p.z / CELL).round() as i32) }
 fn spot(c: Cell) -> V3 { v(c.0 as f32 * CELL, c.1 as f32 * CELL, c.2 as f32 * CELL) }
 
-struct Bot { g: Game, secs: f32, skip: HashMap<usize, u32>, rng: Rng, why: Vec<String> }
+struct Bot { g: Game, secs: f32, skip: HashMap<usize, u32>, rng: Rng, why: Vec<String>, dodge: Option<(V3, V3)> }
 impl Bot {
-    fn new(s: usize) -> Bot { let mut g = Game::new(); g.save.ext.open = 62; g.save.up = [s.min(4) as u8; 6]; g.start(s); Bot { g, secs: 0.0, skip: HashMap::new(), rng: Rng(std::env::var("SEED").ok().and_then(|s| s.parse().ok()).unwrap_or(99)), why: vec![] } }
+    fn new(s: usize) -> Bot { let mut g = Game::new(); g.save.ext.open = 62; g.save.up = [s.min(4) as u8; 6]; g.start(s); Bot { g, secs: 0.0, skip: HashMap::new(), rng: Rng(std::env::var("SEED").ok().and_then(|s| s.parse().ok()).unwrap_or(99)), why: vec![], dodge: None } }
     fn over(&self) -> bool { self.g.phase != Phase::Play }
     fn step(&mut self) { self.g.step(); self.secs += DT; self.g.ev.clear(); for (m, k) in std::mem::take(&mut self.g.msgs) { if k == 2 { self.why.push(format!("{:.0}s {m}", self.secs)); } } }
     fn tap(&mut self, k: u32) { self.g.key(k, true); self.step(); self.g.key(k, false); }
@@ -70,8 +70,8 @@ impl Bot {
                 let n = (c.0 + x, c.1 + y, c.2 + w);
                 if n == c || done.contains(&n) { continue; }
                 let room = self.clear(spot(n), &mut seen);
-                if room < 0.47 && n != z && (spot(n) - self.g.eye).len() > 0.9 { continue; }
-                let step = (spot(n) - spot(c)).len() * if room < 0.8 { 2.2 } else { 1.0 } * if shy && self.flash(spot(n)) { 2.5 } else { 1.0 };
+                if room < 0.47 && n != z && ((spot(n) - self.g.eye).len() > 0.9 || shy && room < 0.36) { continue; }
+                let step = (spot(n) - spot(c)).len() * if room < 0.8 { 2.2 } else { 1.0 } * if shy && self.flash(spot(n)) { 3.0 } else { 1.0 };
                 if cost.get(&n).is_none_or(|o| base + step < o.0 - 1e-4) { cost.insert(n, (base + step, c)); heap.push((std::cmp::Reverse(((base + step + est(n) * 1.3) * 1000.0) as i64), n)); }
             } } }
         }
@@ -80,7 +80,9 @@ impl Bot {
     fn sight(&self, a: V3, b: V3) -> bool {
         let d = b - a;
         let n = (d.len() / 0.25).ceil() as i32;
-        (1..n).all(|k| { let p = a + d * (k as f32 / n as f32); sdf_fixed(&self.g, p) > 0.5 && (!self.flash(p) || self.flash(a)) })
+        // out of a flash by the short way is fine, on into the next one is not
+        let mut hot = self.flash(a);
+        (1..n).all(|k| { let p = a + d * (k as f32 / n as f32); let f = self.flash(p); hot &= f && k < 12; sdf_fixed(&self.g, p) > 0.5 && (!f || hot) })
     }
     /// Inside the flash of a live coil. Only minded on ships where the coils stay live while there is work to do among them.
     fn flash(&self, p: V3) -> bool {
@@ -121,6 +123,8 @@ impl Bot {
                 stuck += 1; if stuck > 6 { return false; }
                 continue;
             } }
+            // into a live flash only at the start of its dark spell
+            if self.flash(way[0]) && !self.flash(self.g.eye) && self.g.time % 5.0 > 0.6 { let e = self.g.eye; self.hold(e); self.step(); limit += DT; mark = (self.secs, self.g.eye); continue; }
             let top = if way.len() == 1 || sdf_fixed(&self.g, self.g.eye) < 1.0 { (d.len() * 9.0).sqrt().min(3.2) } else { (d.len() * 9.0).sqrt().min(6.0) };
             self.drive(d.norm() * top);
             let p = self.g.eye + d;
@@ -138,7 +142,7 @@ impl Bot {
             let d = self.rng.dir();
             let e = t + d * self.rng.r(near, far);
             let a = self.g.cast(e, -d, 20.0, false);
-            if want(&self.g, &a) && sdf_fixed(&self.g, e) > 0.6 && !self.flash(e) && !self.g.bays.iter().any(|b| (e - b.pos).len() < 9.0) { found.push(e); if found.len() > 7 { break; } }
+            if want(&self.g, &a) && sdf_fixed(&self.g, e) > 0.6 && !self.flash(e) && !self.dodge.is_some_and(|(at, out)| (e - at).len() < 4.1 && (e - at).norm().dot(out) > 0.56) && !self.g.bays.iter().any(|b| (e - b.pos).len() < 9.0) { found.push(e); if found.len() > 7 { break; } }
         }
         found.sort_by(|a, b| (*a - from).len().total_cmp(&(*b - from).len()));
         found.into_iter().take(3).find(|e| self.path(*e).is_some())
@@ -157,24 +161,40 @@ impl Bot {
     /// Shoot the bar off a hatch, standing well back or to one side of where it will spring.
     fn unbar(&mut self) {
         for _ in 0..12 {
-            let Some(k) = (0..self.g.joints.len()).find(|&k| { let j = &self.g.joints[k]; j.alive && j.kind == Kind::Latch && [j.a, j.b].iter().any(|&i| self.g.parts[i].name == "Storm bar") }) else { return };
+            // the latch at the fore end is the last to go, from the dark end of the porch
+            let Some(k) = (0..self.g.joints.len()).filter(|&k| { let j = &self.g.joints[k]; j.alive && j.kind == Kind::Latch && [j.a, j.b].iter().any(|&i| self.g.parts[i].name == "Storm bar") }).max_by(|&a, &b| self.g.jpos(a).z.total_cmp(&self.g.jpos(b).z)) else { break };
             let t = self.g.jpos(k);
-            let Some(e) = self.stand(t, |_, a| a.hit == Hit::Joint(k), 5.0, 10.0) else { continue };
+            let last = (0..self.g.joints.len()).filter(|&n| self.g.joints[n].alive && [self.g.joints[n].a, self.g.joints[n].b].iter().any(|&i| self.g.parts[i].name == "Storm bar") && self.g.joints[n].kind == Kind::Latch).count() == 1;
+            let (near, far) = if last { (0.8, 3.0) } else { (7.0, 11.0) };
+            self.dodge = self.spring(k);
+            let e = self.stand(t, |_, a| a.hit == Hit::Joint(k), near, far);
+            self.dodge = None;
+            let Some(e) = e else { continue };
             if !self.go(e) { continue; }
             self.look_at(e, |_| t);
             // the display marks every seam on the blade's line: turn the blade, or stand elsewhere, rather than clip a live lamp
-            if self.bites() { self.tap(14); self.rest(0.1); self.look_at(e, |_| t); if self.bites() { continue; } }
+            let calm = |b: &mut Bot| (0..12).all(|_| { b.hold(e); b.turn(t); b.step(); !b.bites() });
+            if !calm(self) { self.tap(14); if !calm(self) { continue; } }
             for _ in 0..90 { if !self.g.joints[k].alive || self.over() || self.bites() { break; } self.hold(e); if self.turn(t) { self.g.key(7, true); } self.step(); self.g.key(7, false); }
         }
         if self.g.parts.iter().any(|p| p.alive && p.name == "Storm bar") { self.rest(1.5); }
+    }
+    /// Where a member under load will spring from, and which way, if this seam is the last to hold it.
+    fn spring(&self, k: usize) -> Option<(V3, V3)> {
+        let g = &self.g;
+        if g.breakers()[1] < 2 { return None; }
+        g.springs(&[k]).map(|i| { let at = g.ppos(i); (at, v(at.x, at.y, 0.0).norm()) })
     }
     /// The blade's line crosses a seam that would shock.
     fn bites(&self) -> bool { let g = &self.g; g.marked.iter().any(|&k| g.joints[k].alive && (g.joints[k].line == Line::Power && g.live_seam(k) || g.charge(g.joints[k].a).max(g.charge(g.joints[k].b)) > 0.05)) }
     fn make_safe(&mut self) {
         for (r, wait) in [(Role::FuelValve, 0.2), (Role::Purge, 4.0), (Role::Breaker, DRAIN + 1.0), (Role::Feed, 0.2), (Role::AirValve, 0.2), (Role::Coolant, 13.0)] {
-            let last = self.all(r).last().copied();
             if r == Role::Breaker { self.unbar(); }
-            for i in self.all(r) { let mut ok = false; for _ in 0..4 { if self.switch(i) { ok = true; break; } } if !ok { self.why.push(format!("could not reach {}", self.g.parts[i].name)); } // with a second breaker still to open there is nothing to wait for, and then only until the coils read empty
+            let mut list = self.all(r);
+            // the nearest of several breakers first
+            if self.g.breakers()[1] > 1 { list.sort_by(|&a, &b| (self.g.ppos(a) - self.g.eye).len().total_cmp(&(self.g.ppos(b) - self.g.eye).len())); }
+            let last = list.last().copied();
+            for i in list { let mut ok = false; for _ in 0..4 { if self.switch(i) { ok = true; break; } } if !ok { self.why.push(format!("could not reach {}", self.g.parts[i].name)); } // with a second breaker still to open there is nothing to wait for, and then only until the coils read empty
                 if self.g.breakers()[1] > 1 { while Some(i) == last && self.secs < 600.0 && self.all(Role::Coil).iter().any(|&c| self.g.charge(c) > 0.0) { self.rest(0.25); } } else { self.rest(wait); }
                 if self.over() { return; } }
         }
@@ -207,7 +227,9 @@ impl Bot {
             let mut aim = open(&self.g, self.g.eye);
             for _ in 0..12 {
                 if aim.is_some() || self.over() { break; }
-                let to = self.g.eye.norm() * (self.g.bodies[0].radius + 3.0) + self.rng.dir() * 5.0;
+                // from far out, come back in hops
+                let (e, home) = (self.g.eye, self.g.bodies[0].radius + 3.0);
+                let to = e.norm() * home.max(e.len() - 12.0) + self.rng.dir() * 5.0;
                 self.go(to);
                 aim = open(&self.g, self.g.eye);
             }
@@ -232,8 +254,10 @@ impl Bot {
             // cool it again right before letting it go
             if ember(&self.g, k) && self.g.soak < 15.0 { for i in self.all(Role::Coolant) { if self.switch(i) { self.rest(12.0); } } }
             let t = self.g.jpos(k);
-            let here = self.g.cast(e, (t - e).norm(), LASER_RANGE - 1.0, false).hit == Hit::Joint(k);
+            self.dodge = self.spring(k);
+            let here = self.g.cast(e, (t - e).norm(), LASER_RANGE - 1.0, false).hit == Hit::Joint(k) && !self.dodge.is_some_and(|(at, out)| (e - at).len() < 4.1 && (e - at).norm().dot(out) > 0.56);
             let to = if here { Some(e) } else { self.stand(t, |_, a| a.hit == Hit::Joint(k), 1.2, 6.0) };
+            self.dodge = None;
             let Some(to) = to else { *self.skip.entry(k).or_default() += 1; continue };
             if !here && !self.go(to) { *self.skip.entry(k).or_default() += 1; continue; }
             self.look_at(to, |g| g.jpos(k));
@@ -247,7 +271,6 @@ impl Bot {
         self.make_safe();
         let mut idle = 0;
         while !self.over() && self.secs < 3600.0 && idle < 60 {
-           
             if self.send() || self.cut() { idle = 0; continue; }
             idle += 1;
             // tethers in flight: wait a little, then free any that never arrive

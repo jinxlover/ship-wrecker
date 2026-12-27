@@ -31,9 +31,9 @@ Searched 2026-12-27 with a general web search. This shows only what those search
 
 ## What the player reads
 - Kind: **Buoy tender**. Blurb: "Sets marker lamps in open space and brings dead ones home for repair."
-- Warning: "Two breakers feed the lamps, one at each end. Open both, then let the coils drain. Rails, stays and the bow hatch are under load."
+- Warning: "Two breakers feed the lamps: one in the workshop, one in the bow house. Open both, then let the coils drain. Rails, stays and the bar on the bow hatch are under load."
 - Work orders: deliver the lamp lenses (6), deliver the flash coils (6), lose nothing with 75% salvaged.
-- Stencils: BOTH ENDS LIVE, RAILS UNDER LOAD, KEEP LAMPS LIT.
+- Stencils: BOTH ENDS LIVE, STAYS UNDER LOAD, KEEP LAMPS LIT, and BOW BREAKER on the porch, readable from the start.
 - The word "lighthouse" is not used anywhere a player can see. Lamps are cargo. They have nothing to do with score or unlocking.
 - Worth about 14,000 (a medium ship, but opened after Winter Assembly). Target for the scripted player: 8 to 11 minutes.
 
@@ -46,8 +46,9 @@ Bow is -z, up is +y, metres. About 38 long, 10 wide, 13 high.
 2. **Launch track** on trestles above the walkway, from the workshop wall over the bow house and out past the bow, tilted up. Two
    rails in three lengths each. A lamp **lies** on a sled between them, lens forward. It has no coil yet: that one is on the bench.
    Lamps go in and out of the workshop in four pieces (weight, coil, frame, lens), never whole.
-3. **Bow house**, a small blunt hull at the front, on a stem that rises from the keel. Bow battery and bow breaker inside, against the
-   port side. Its hatch is a plain plate in the **starboard** side, held only by a storm bar.
+3. **Bow house**, a small blunt hull at the front, on a stem that rises from the keel. A fore peak in front with the line drum, then an
+   inner bulkhead, then the battery room with the bow battery and bow breaker. Its hatch is a plain plate in the **starboard** side,
+   held only by a storm bar. A covered porch over the hatch keeps loose gear off it. It is open only at the after end.
 4. **Workshop hull**, z 3 to 14.6, tumblehome sides: lamp workshop, crew cabin, engine room. All already empty of air.
 5. **Wheelhouse**, eight-sided glass on top of the workshop, windows leaning out, open to the workshop below by a ladder hole.
 6. **Post crane** in the after port rack. The boom is high enough to lift a standing lamp clear of the deck. Forestay to the boom,
@@ -63,6 +64,7 @@ The lamps, coils, weights and rails get their own models. Quiet Thunder's coil, 
 ## Rooms
 | Room | Lining | In it |
 |---|---|---|
+| Fore peak | bare steel in red lead | line drum |
 | Bow house | bare steel in red lead | bow battery, bow breaker |
 | Lamp workshop | cream boards over dark green, windows to port | main battery, main breaker, lamp bench with a live coil on test, hoist with a half-stripped lamp, lens rack, polishing wheel |
 | Crew cabin | wood | bunks, table, stove, log chest |
@@ -87,11 +89,12 @@ Each battery plugs straight into its breaker, so with both open nothing on the s
 ## How the two hazards affect each other
 1. **Power hides behind power.** Open the main breaker and nothing stops. The bow battery still feeds every lamp through the rails.
    The bench coil keeps flashing, and the message counts the breakers still closed.
-2. **Both hazards cross at the bow hatch.** The storm bar springs straight out to starboard, at whoever stands in front of the hatch.
-   Close to the hatch you are also inside the flash of the foremost starboard lamp. So: free the bar from well back or from one
-   side, then go in during the dark part of the flash. Inside the bow house is out of reach of the flash. There is a patient way
-   too: come round the bow and keep close to the hull, ahead of the flash.
-3. **Another way in.** Any other plate of the bow house can be cut off, clear of bar and lamps. Slower. Meant.
+2. **Both hazards cross at the bow hatch.** The bar has three latches. Two can be shot from a distance. The third, at the fore end, can
+   only be seen from inside the porch, and the way into the porch lies through the flash of the foremost starboard lamp. So: go in
+   while the coils are dark, wait in the dark pocket at the fore end, and shoot the last latch from one side, because the bar then
+   springs out across the porch. Then get to the bow breaker inside the battery room. A small part of that room is still in reach of the flash.
+3. **Another way in.** The battery room's plates and the porch can be cut off instead. The port side plate has six welds against the
+   bar's three latches, and that side has its own live lamp. It is a fair second way. It has not been timed against the first.
 4. **Power guards the steel.** The rails are loaded *and* live. Dead first, then aside. A rail can also be left hanging by its cable:
    then cutting the plug is what makes it spring.
 5. **The money sits on the charge.** Each lens is bolted to the frame on top of the coil.
@@ -100,8 +103,8 @@ A freed member springs away from the ship's centre line. Rails sit above it, so 
 backstay up and to port, the storm bar to starboard.
 
 ## Order of work (one good way)
-1. Workshop: main breaker, on the starboard side by the door, out of the bench coil's reach.
-2. Bow: storm bar from a distance, then in between flashes, then the bow breaker. Now the coils drain (14 s with no service kit, 5 s with the best).
+1. Bow, nearest the start: the storm bar's after latches from a distance, in while the coils are dark, the last latch from one side, then the bow breaker.
+2. Workshop, flying outside the row of lamps: main breaker, on the starboard side by the door. The bench coil's flash covers about two thirds of this room, so time it. Now the coils drain (14 s with no service kit, 5 s with the best).
 3. Forward rails first, or they trap the bow house roof. Then lenses, starboard coils and port weights, which have a clear way out,
    then the port coils and starboard weights through the gap they leave.
 4. Trestles, crane stays, boom and post.
@@ -115,14 +118,16 @@ All changes to files the other ships use. Everything is generic or added at the 
 | `src/ships/mod.rs` | `mod lantern`, seven styles at the end of `Style`, a sixth entry in `PAR`, `SHIPS` and `JOBS`, three names at the end of `LOADED`, one arm in `build` |
 | `src/sim.rs` | lists sized by `SHIPS.len()`, a fifth entry in `OPENS` (Winter Assembly, 700) |
 | `src/lib.rs` | a tail on `lw-ext` for ships after the fifth, written only when it holds something. `lw-save` keeps its 12 numbers. `breakers` in the page state |
-| `src/systems.rs` | `live_seam`, `breakers`, the message for a circuit fed from the other end, breaker names in the prompt when there is more than one |
+| `src/systems.rs` | `live_seam`, `breakers`, the message for a circuit fed from the other end, breaker names in the prompt when there is more than one, `springs` (which loaded part the next shot would free), a push for a part named `HATCH` |
 | `src/render.rs` | a lens glows with the coil under it (only the new `Lens` style) |
-| `web/src/models.js`, `web/src/parts.js` | seven models, one lining case, lines for the new part names, a sixth set of stencils |
-| `web/src/ui.js`, `web/src/main.js` | breaker count when there is more than one, a sixth accent colour, the menu picks the furthest open ship |
+| `web/src/models.js`, `web/src/parts.js` | seven models, one lining case, lines for the new part names, a sixth set of stencils. Bulkheads, doors and trusses now paint the label they were given, so KEEP CLEAR on Mudlark and Quiet Thunder and the ember signs on Winter Assembly show if they were set. Hazard bands on stays and rails |
+| `web/src/ui.js`, `web/src/main.js` | breaker count when there is more than one, a sixth accent colour, the menu picks the furthest open ship. **All ships:** a warning under the crosshair when the next shot takes the last seam of a loaded part |
 | `tests/`, `tools/`, `examples/` | loops over all ships, the scripted player frees a barred hatch and keeps out of live coils, a sixth camera view |
 
 ## Measured
-Eight scripted shifts, all 100% salvaged: 527, 529, 592, 753, 765, 846, 860, 915 s. Par 1055 s. Scores 889 to 966.
+Eight scripted shifts after Review 3, all 100% salvaged: 582, 622, 634, 646, 659, 756, 774, 839 s. Par 1165 s. Scores 959 to 979.
+None flew into an arc and two had no mishap at all, so both hazards can be beaten cleanly.
+The other five ships score the same as before: 1000, 993, 1000, 965, 956.
 The scripted Winter Assembly shift scores 956, so its gate of 700 can be reached.
 
 ## Review log
@@ -157,3 +162,21 @@ The scripted Winter Assembly shift scores 956, so its gate of 700 can be reached
 | Loose parts will jam | Order of work rewritten. To be measured on the first scripted run |
 | Workshop is a big empty box | Fixed: roof lowered, hoist, lens rack and polishing wheel added |
 | Wheelhouse has no way in, backstay lands on nothing | Fixed: ladder hole, backstay lands on the after roof |
+
+### Review 3: first playable (clear, fair, cannot be cheated, cannot get stuck)
+| Fault | Answer |
+|---|---|
+| One safe click from a distance beat the storm bar | Fixed: porch and latch guard. The last latch can be shot from no sampled place outside the porch. Tested |
+| The freed hatch stayed in its frame | Fixed: it is pushed clear, tested for every order of cutting |
+| Cutting the front plate was just as quick | Fixed for the front: an inner bulkhead. The sides can still be cut, on purpose |
+| Breakers faced their batteries and both read MAIN | Fixed: turned to the room, each with its own name. **Not done:** a handle that moves. The lamp on the breaker shows open or closed, as on the other ships |
+| Labels were set but never painted | Fixed in the models |
+| The first view gives no first step | Fixed: new start, the warning names both places, BOW BREAKER on the porch |
+| Loaded steel hardly mattered | Fixed: the bar must be freed at close range while the lamps are live |
+| Nothing says which seam lets a loaded part go | Fixed for all ships: a warning at the last seam, tested against what really springs |
+| Wrong messages with two breakers | Fixed and tested |
+| The scripted shift failed at the default seed and the doc's scores were wrong | Fixed: the scripted player had two route faults. No limit was lowered. New numbers above |
+| "The bow house is out of reach of the flash" was false, and the bench coil covers most of the workshop | Text corrected. The bench coil stays |
+| A power plug on the roof can be cut from outside for 50 points | **Rejected:** that is what the mishap price is for. It costs more than doing it properly |
+
+Found while fixing: the scripted player flew straight down the row of live lamps, and could not find its way back from far outside the yard. Both were faults in the player, not the ship.

@@ -75,6 +75,26 @@ impl Game {
     pub fn seals(p: &Part) -> bool { p.rooms[0] != NOROOM && p.role != Role::AirValve }
 
     // ---- what cutting sets off ----
+    /// The member under load that would spring if these seams were cut: it comes away from the ship with no more than three others.
+    pub fn springs(&self, cut: &[usize]) -> Option<usize> {
+        cut.iter().flat_map(|&k| [self.joints[k].a, self.joints[k].b]).filter(|&i| self.parts[i].alive).find_map(|from| {
+            let mut set = vec![from];
+            let mut n = 0;
+            while n < set.len() {
+                for (k, j) in self.joints.iter().enumerate() {
+                    if !j.alive || cut.contains(&k) { continue; }
+                    let to = if j.a == set[n] { j.b } else if j.b == set[n] { j.a } else { continue };
+                    if !set.contains(&to) { set.push(to); }
+                }
+                if set.len() > 4 || self.parts[set[n]].anchor { return None; }
+                n += 1;
+            }
+            set.into_iter().find(|&i| self.parts[i].load)
+        })
+    }
+    /// What the messages tell the player to open: one breaker, or all of them where a circuit has more than one supply.
+    fn supply(&self) -> &'static str { if self.breakers()[1] > 1 { "every breaker" } else { "the breaker" } }
+    fn live_wire(&self) -> bool { (0..self.parts.len()).any(|i| self.parts[i].alive && matches!(self.parts[i].role, Role::Wire | Role::Coil) && self.powered(i)) }
     pub fn cut_state(&self, k: usize) -> Before {
         let j = &self.joints[k];
         let coil = [j.a, j.b].iter().map(|&i| self.charge(i)).fold(0.0, f32::max);
@@ -91,7 +111,7 @@ impl Game {
             self.slip("Cut a charged coil", 20);
             self.emit("zap", at, was.coil);
             if (self.eye - at).len() < 7.0 && self.shocked <= 0.0 { self.shocked = 0.4; self.hit(8.0 + 18.0 * was.coil, "A charged coil shocked you and the suit failed. Open the breaker and wait for the coils to drain."); }
-            self.say("That coil still held charge. Open the breaker, then wait for it to drain.", 2);
+            self.say(format!("That coil still held charge. Open {}, then wait for it to drain.", self.supply()), 2);
         }
         if was.powered {
             self.slip("Cut live power", 20);
@@ -99,7 +119,7 @@ impl Game {
             if (self.eye - at).len() < 7.0 {
                 // one shot can part several live seams, but it is one shock
                 if self.shocked <= 0.0 { self.shocked = 0.4; self.hit(26.0, "A live cable shocked you and the suit failed. Open the breaker before you cut power."); }
-                self.say("Shock! That run was still live. Open the breaker first.", 2);
+                self.say(format!("Shock! That run was still live. Open {} first.", self.supply()), 2);
             } else { self.say("That run was live. The cut end is arcing.", 2); }
             if line == Line::Power { for i in [a, b] { if self.parts[i].alive && self.powered(i) { let l = self.local(i, at); self.arcs.push(Arc { part: i, at: l }); } } }
         }
@@ -171,6 +191,8 @@ impl Game {
         }
         for &i in set {
             if self.parts[i].role == Role::Ember && !self.latched(i) { self.free_ember(); }
+            // a hatch sits on a thick rubber seal, which pushes it out of its frame once the bar is off
+            if self.parts[i].name == HATCH { let out = v(self.ppos(i).x, 0.0, 0.0).norm(); self.bodies[b].vel += out * 1.5; }
             if !Self::seals(&self.parts[i]) { continue; }
             let (r, to) = (self.parts[i].rooms[0], self.parts[i].rooms[1]);
             let p = self.rooms[r as usize].p.max(if to == NOROOM { 0.0 } else { self.rooms[to as usize].p });
@@ -347,7 +369,7 @@ impl Game {
             if t > 3.6 && t < 3.6 + DT * 1.5 { self.emit("arc", p, 1.0); }
             if t > 3.6 && (p - self.eye).len() < 3.0 + self.parts[i].radius * 0.6 { near = true; }
         }
-        if was > 0.0 && now <= 0.0 { self.say("Coils drained. Safe to cut.", 3); let p = self.eye; self.emit("done", p, 1.0); }
+        if was > 0.0 && now <= 0.0 { if self.breakers()[1] > 1 && self.live_wire() { self.say("Coils drained, but the cables are still live.", 1); } else { self.say("Coils drained. Safe to cut.", 3); } let p = self.eye; self.emit("done", p, 1.0); }
         self.arcs.retain(|a| self.parts[a.part].alive && self.live.get(a.part).copied().unwrap_or(false));
         for a in self.arcs.clone() {
             let p = self.world(a.part, a.at);
@@ -441,11 +463,11 @@ impl Game {
                 self.parts[i].on = !on;
                 self.nets();
                 self.emit("breaker", at, 1.0);
-                if on && (0..self.parts.len()).any(|i| self.parts[i].alive && self.parts[i].role == Role::Coil && self.powered(i)) {
-                    self.say(format!("Breaker open, but the coils are still fed from the other end. Breakers still closed: {}.", self.breakers()[0]), 1);
+                if on && self.breakers()[1] > 1 && self.live_wire() {
+                    self.say(format!("Breaker open, but the circuit is still fed from the other end. Breakers still closed: {}.", self.breakers()[0]), 1);
                     return;
                 }
-                self.say(if on { if self.parts.iter().any(|p| p.alive && p.role == Role::Coil && p.content > 0.0) { "Supply off. The coils still hold charge. Wait for them to drain." } else { "Breaker open. That circuit is dead." } } else { "Breaker closed. That circuit is live." }, if on { 3 } else { 1 });
+                self.say(if on { if self.parts.iter().any(|p| p.alive && p.role == Role::Coil && p.content > 0.0) { "Supply off. The coils still hold charge. Wait for them to drain." } else { "Breaker open. That circuit is dead." } } else if self.live_wire() { "Breaker closed. That circuit is live." } else { "Breaker closed. Nothing feeds it." }, if on { 3 } else { 1 });
             }
             Role::Feed => {
                 self.parts[i].on = !on;

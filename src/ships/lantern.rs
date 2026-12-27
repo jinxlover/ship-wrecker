@@ -14,11 +14,12 @@ pub fn build(mut b: Builder) -> Ship {
     let shop = b.room("lamp workshop", v(-3.1, -2.0, 3.28), v(3.1, 2.3, 9.12), 0.0);
     let cabin = b.room("crew cabin", v(-3.1, -2.0, 9.28), v(3.1, 2.3, 11.82), 0.0);
     let eng = b.room("engine room", v(-3.0, -2.0, 11.98), v(3.0, 2.3, 14.5), 0.0);
+    let wall = c(0x55604f);
     let (d_front, d_in) = ((1.55f32, 0.65f32, -0.1f32, 1.8f32), (0.0f32, 0.65f32, -1.5f32, 0.45f32));
     let w0 = b.bulkhead("Workshop bulkhead", st[0], &o, 0.0, 0.14, buff, Some(d_front));
     let f1 = b.ring(st[1], &o, 0.15, slate);
-    let w2 = b.bulkhead("Bulkhead", st[2], &o, 0.15, 0.14, green, Some(d_in));
-    let w3 = b.bulkhead("Bulkhead", st[3], &o, 0.15, 0.14, green, Some(d_in));
+    let w2 = b.bulkhead("Bulkhead", st[2], &o, 0.15, 0.14, wall, Some(d_in));
+    let w3 = b.bulkhead("Bulkhead", st[3], &o, 0.15, 0.14, wall, Some(d_in));
     let w4 = b.bulkhead("Stern plate", st[4], &o, 0.0, 0.16, buff, None);
     b.label(w0, "KEEP LAMPS LIT");
     b.parts[w0].rooms = [shop, NOROOM];
@@ -126,41 +127,70 @@ pub fn build(mut b: Builder) -> Ship {
     for d in [-1.0f32, 1.0] { b.join(w, spare, v(xr, 0.1, 0.7 + d)); }
     let step = collar(&mut b, &beams[3], -1.0, 0.7);
 
-    // ---- bow house, on a stem that rises from the keel ----
+    // ---- bow house, on a stem that rises from the keel: a battery room, and a fore peak ahead of it ----
     let oh = chamfered(0.7, 0.7);
-    let sh = [Station(-17.2, 1.1, 0.8, 0.1), Station(-14.7, 2.25, 1.2, 0.2), Station(-13.1, 2.4, 1.25, 0.25)];
-    let bow = b.room("bow house", v(-2.3, -0.95, -17.1), v(2.3, 1.45, -13.18), 0.0);
+    let sh = [Station(-17.4, 1.35, 0.8, 0.1), Station(-15.0, 2.2, 1.2, 0.2), Station(-13.1, 2.4, 1.25, 0.25)];
+    let peak = b.room("fore peak", v(-2.1, -0.95, -17.3), v(2.1, 1.35, -15.08), 0.0);
+    let bow = b.room("bow house", v(-2.3, -0.95, -14.92), v(2.3, 1.45, -13.18), 0.0);
     let nose = b.bulkhead("Nose plate", sh[0], &oh, 0.0, 0.16, lead, None);
-    let hr = b.ring(sh[1], &oh, 0.15, ox);
+    let hr = b.bulkhead("Inner bulkhead", sh[1], &oh, 0.12, 0.14, c(0x7a3524), None);
     let hw = b.bulkhead("Bow house bulkhead", sh[2], &oh, 0.0, 0.14, lead, None);
     b.label(hw, "BOTH ENDS LIVE");
-    b.parts[nose].rooms = [bow, NOROOM];
+    b.parts[nose].rooms = [peak, NOROOM];
+    b.parts[hr].rooms = [bow, peak];
     b.parts[hw].rooms = [bow, NOROOM];
-    let hs = b.loft(&sh, &oh, &[nose, hr, hw], &[bow, bow], |s, i| match (s, i) {
+    let hs = b.loft(&sh, &oh, &[nose, hr, hw], &[peak, bow], |s, i| match (s, i) {
         (1, 1) => None,
-        (0, 1) | (0, 5) => skin("Shoulder plate", lead),
+        (0, 1) | (0, 5) => skin("Side plate", lead),
         (_, 5) => Some(Skin { label: "ORROW", ..skin("Side plate", lead).unwrap() }),
         (_, 7) => skin("Roof plate", buff),
         (_, 0) | (_, 6) => skin("Shoulder plate", buff),
         (_, 3) => skin("Belly plate", ink),
         _ => skin("Bilge plate", ink),
     });
+    // the battery room is welded along every edge, not only at its ends
+    for i in 2..8usize { let (p, q) = (hs[1][i].unwrap(), hs[1][(i + 1) % 8].unwrap()); let u = oh[(i + 1) % 8]; for z in [-14.5f32, -13.6] { b.join_as(p, q, v(u.0 * 3.0, 0.2 + u.1 * 1.7, z), Kind::Weld, Line::None); } }
     for s in [1.0f32, -1.0] { b.join_as(hw, fr[0], v(s * 1.7, 0.5, -12.8), Kind::Weld, Line::None); }
     let stem = b.beam("Stem post", Style::Beam, Bay::Press, Mat::Paint, ink, v(0.0, ky, -13.0), v(0.0, -0.93, -17.05), 0.2, 0.13);
     b.join_as(stem, k[0], v(0.0, -1.2, -12.8), Kind::Weld, Line::None);
     b.join(stem, hs[0][3].unwrap(), v(0.9, -1.2, -16.4));
-    // the hatch: a plain plate held shut by one bar across it, pulled tight at both ends
+    // the hatch: a plain plate held shut by one bar across it, pulled tight at both ends. Its fore latch
+    // can only be seen from the fore end of the porch
     let hp = |s: &Station, u: (f32, f32)| v(u.0 * s.1, s.3 + u.1 * s.2, s.0);
     let q = [hp(&sh[1], oh[1]), hp(&sh[1], oh[2]), hp(&sh[2], oh[2]), hp(&sh[2], oh[1])];
-    let hatch = b.panel(Skin { label: "UNDER LOAD", ..skin("Bow hatch", ox).unwrap() }, q, X, 0.12, 0.05);
+    let hatch = b.panel(skin("Bow hatch", ox).unwrap(), q, X, 0.12, 0.05);
+    b.label(hatch, "UNDER LOAD");
     b.parts[hatch].rooms = [bow, NOROOM];
-    let bar = b.beam("Storm bar", Style::Beam, Bay::Press, Mat::Steel, brass, v(2.52, 0.22, -12.98), v(2.29, 0.22, -15.15), 0.1, 0.13);
+    let (ba, bz) = (v(2.54, 0.22, -12.98), v(2.27, 0.22, -15.52));
+    let (bm, br) = ((ba + bz) * 0.5, Q::frame(bz - ba, Y));
+    let bar = b.part("Storm bar", Style::Beam, Bay::Press, Mat::Steel, brass, vec![Prim::new(Form::Box, v(0.1, 0.13, (bz - ba).len() * 0.5)), Prim::new(Form::Box, v(0.28, 0.14, 0.05)).at(br.inv(v(2.66, 0.22, -15.24) - bm), QI)], bm, br);
+    // two cheeks on the hull cover the fore latch from aft. The bar lies in the slot between them
+    let ck = v(2.5, 0.22, -15.24);
+    let cheek = b.part("Latch guard", Style::Frame, Bay::Press, Mat::Steel, ox, vec![Prim::new(Form::Box, v(0.42, 0.3, 0.06)).at(v(0.0, 0.42, 0.0), QI), Prim::new(Form::Box, v(0.42, 0.3, 0.06)).at(v(0.0, -0.42, 0.0), QI)], ck, QI);
+    for u in [0.5f32, -0.5] { b.join_as(cheek, hs[0][1].unwrap(), v(2.1, 0.22 + u, -14.9), Kind::Weld, Line::None); }
     b.join_as(bar, hw, v(2.7, 0.5, -12.9), Kind::Latch, Line::None);
-    b.join_as(bar, hs[0][1].unwrap(), v(2.6, 0.5, -15.05), Kind::Latch, Line::None);
-    b.join(bar, hatch, v(2.6, 0.75, -13.9));
-    let hf = b.bx("Bow house floor", Style::Deck, Bay::Press, Mat::Steel, ox, v(0.0, -0.7, -14.4), v(1.25, 0.04, 1.18));
+    b.seam(bar, hs[0][1].unwrap(), v(2.12, 0.22, -15.52), Y, -Z, X, v(0.28, 0.17, 0.17), Kind::Latch, Line::None, false);
+    b.join(bar, hatch, v(2.6, 0.75, -13.7));
+    // the porch over it: open only aft, beside the foremost lamp
+    let ph = |z: f32, up: f32| { let (a, c, k) = if z < -15.0 { (&sh[0], &sh[1], (z + 17.4) / 2.4) } else { (&sh[1], &sh[2], (z + 15.0) / 1.9) }; v(mix(a.1, c.1, k) + 0.06, mix(a.3 + up * 0.7 * a.2, c.3 + up * 0.7 * c.2, k) + up * 0.16, z) };
+    let (px, pt, pb, pf, pa) = (4.6f32, 1.62f32, -0.86f32, -16.6f32, -13.12f32);
+    let porch = |b: &mut Builder, label, tint, q: [V3; 4], out: V3| { let i = b.panel(skin("Porch plate", tint).unwrap(), q, out, 0.1, 0.03); b.label(i, label); i };
+    let side = porch(&mut b, "BOW BREAKER", green, [v(px, pt, pf - 0.12), v(px, pb, pf - 0.12), v(px, pb, pa), v(px, pt, pa)], X);
+    let top = porch(&mut b, "", lead, [ph(-17.15, 1.0), v(px - 0.1, pt, pf), v(px - 0.1, pt, pa), ph(pa, 1.0)], Y);
+    let foot = porch(&mut b, "", ink, [v(px - 0.1, pb, pf), ph(-17.15, -1.0), ph(pa, -1.0), v(px - 0.1, pb, pa)], -Y);
+    let end = porch(&mut b, "", lead, [ph(-17.32, 1.0) + v(-0.16, 0.42, 0.0), ph(-17.32, -1.0) - v(0.16, 0.42, 0.0), v(px + 0.05, pb - 0.12, pf - 0.18), v(px + 0.05, pt + 0.12, pf - 0.18)], -Z);
+    for z in [-15.5f32, -13.7] { b.join(side, top, v(4.9, 1.8, z)); b.join(side, foot, v(4.9, -1.2, z)); }
+    b.join(side, end, v(4.9, 0.7, -16.7));
+    b.join(side, end, v(4.9, -0.1, -16.7));
+    b.join(top, hs[1][0].unwrap(), v(2.3, 1.7, -13.9));
+    b.join(top, hs[0][0].unwrap(), v(2.1, 1.7, -15.8));
+    b.join(foot, hs[1][2].unwrap(), v(2.3, -1.4, -13.9));
+    b.join(foot, hs[0][2].unwrap(), v(2.1, -1.4, -15.8));
+    let hf = b.bx("Bow house floor", Style::Deck, Bay::Press, Mat::Steel, ox, v(0.0, -0.7, -14.05), v(1.8, 0.04, 0.82));
     b.join(hf, hw, v(0.6, -0.2, -13.4));
-    b.join(hf, hr, v(-0.1, -0.2, -14.7));
+    b.join(hf, hr, v(0.6, -0.2, -14.7));
+    let ld = b.rod("Line drum", Style::Winch, Bay::Workshop, Mat::Paint, brass, v(-0.55, 0.1, -15.6), v(0.55, 0.1, -15.6), 0.42, 0.42);
+    b.join(ld, hr, v(0.0, 0.7, -15.2));
 
     // ---- launch track ----
     let (tx, ty) = (0.75f32, 1.9f32);
@@ -193,12 +223,12 @@ pub fn build(mut b: Builder) -> Ship {
         i
     };
     for (z, f, n) in [(-9.1f32, 1usize, 1usize), (-5.3, 2, 1), (-1.5, 3, 0)] { trestle(&mut b, z, ry + 0.12, [fr[f]; 2], [rails[0][n], rails[1][n]]); }
-    let roof_y = |z: f32| if z > -14.7 { mix(1.4, 1.5, (z + 14.7) / 1.6) } else { mix(0.9, 1.4, (z + 17.2) / 2.5) };
+    let roof_y = |z: f32| if z > -15.0 { mix(1.4, 1.5, (z + 15.0) / 1.9) } else { mix(0.9, 1.4, (z + 17.4) / 2.4) };
     trestle(&mut b, -13.6, roof_y(-13.6), [hs[1][7].unwrap(); 2], [rails[0][2], rails[1][2]]);
     trestle(&mut b, -15.7, roof_y(-15.7), [hs[0][7].unwrap(); 2], [rails[0][2], rails[1][2]]);
     for (n, s) in [1.0f32, -1.0].into_iter().enumerate() {
-        let i = b.beam("Track strut", Style::Truss, Bay::Press, Mat::Paint, ox, v(s * 0.45, 0.35, -17.33), v(s * tx, ry_at(-18.4) - 0.2, -18.4), 0.07, 0.07);
-        b.join(i, nose, v(s * 0.9, 0.7, -17.4));
+        let i = b.beam("Track strut", Style::Truss, Bay::Press, Mat::Paint, ox, v(s * 0.45, 0.35, -17.53), v(s * tx, ry_at(-18.4) - 0.2, -18.4), 0.07, 0.07);
+        b.join(i, nose, v(s * 0.9, 0.7, -17.6));
         b.join(i, rails[n][2], v(s * 1.4, 2.8, -18.5));
     }
     // the sled, with a lamp lying on it, lens forward; its coil is still on the bench
@@ -230,27 +260,27 @@ pub fn build(mut b: Builder) -> Ship {
     let bank = |b: &mut Builder, name, p: V3, h: V3| { let i = b.bx(name, Style::Battery, Bay::Workshop, Mat::Dark, green, p, h); b.role(i, Role::Source); i };
     let brk = |b: &mut Builder, name, p: V3, h: V3| { let i = b.bx(name, Style::Breaker, Bay::Workshop, Mat::Paint, brass, p, h); b.role(i, Role::Breaker); i };
     let mb = bank(&mut b, "Main battery", v(1.9, yd + 0.55, 5.32), v(0.42, 0.55, 0.6));
-    let mk = brk(&mut b, "Main breaker", v(1.9, yd + 0.62, 4.5), v(0.4, 0.62, 0.2));
+    let mk = brk(&mut b, "Main breaker", v(2.02, yd + 0.62, 4.33), v(0.2, 0.62, 0.36));
     b.join(mb, deck[0], v(1.1, yd + 0.3, 5.4));
     b.join(mk, deck[0], v(1.1, yd + 0.3, 4.4));
     b.join_as(mb, mk, v(1.7, -0.1, 4.7), Kind::Plug, Line::Power);
-    let min = run(&mut b, "Power run", &[v(1.9, yd + 1.32, 4.5), v(2.25, 0.2, 4.4), v(2.25, 1.35, 3.6), v(1.6, 2.02, 3.55), v(0.3, 2.02, 3.42)]);
+    let min = run(&mut b, "Power run", &[v(2.02, yd + 1.32, 4.33), v(2.3, 0.2, 4.3), v(2.25, 1.35, 3.6), v(1.6, 2.02, 3.55), v(0.3, 2.02, 3.42)]);
     b.join_as(min, mk, v(1.5, 0.0, 4.5), Kind::Plug, Line::Power);
     let mout = run(&mut b, "Power run", &[v(0.3, 2.02, 3.0), v(0.3, 1.66, 2.98), v(-0.7, 1.66, 2.98), v(0.7, 1.66, 2.98)]);
     b.join_as(min, mout, v(0.3, 2.3, 3.2), Kind::Plug, Line::Power);
     for (n, s) in [1.0f32, -1.0].into_iter().enumerate() { b.join_as(mout, rails[n][0], v(s * 0.9, 1.4, 2.7), Kind::Plug, Line::Power); }
     let yh = -0.66f32;
-    let bb = bank(&mut b, "Bow battery", v(-1.15, yh + 0.5, -14.45), v(0.4, 0.5, 0.55));
-    let bk = brk(&mut b, "Bow breaker", v(-1.12, yh + 0.6, -15.25), v(0.38, 0.58, 0.2));
+    let bb = bank(&mut b, "Bow battery", v(-1.35, yh + 0.5, -14.42), v(0.4, 0.5, 0.42));
+    let bk = brk(&mut b, "Bow breaker", v(-1.4, yh + 0.6, -13.62), v(0.2, 0.58, 0.34));
     b.join(bb, hf, v(-0.4, yh + 0.3, -14.4));
-    b.join(bk, hf, v(-0.4, yh + 0.3, -15.2));
-    b.join_as(bb, bk, v(-0.8, 0.8, -15.0), Kind::Plug, Line::Power);
-    let bin = run(&mut b, "Power run", &[v(-1.12, yh + 1.24, -15.25), v(-0.4, 0.95, -15.1), v(-0.4, 1.1, -15.05)]);
-    b.join_as(bin, bk, v(-0.7, 0.8, -15.4), Kind::Plug, Line::Power);
-    let fy = ry_at(-15.05) - 0.24;
-    let bout = run(&mut b, "Power run", &[v(-0.4, roof_y(-15.05) + 0.08, -15.05), v(-0.4, fy, -15.05), v(-0.7, fy, -15.05), v(0.7, fy, -15.05)]);
-    b.join_as(bin, bout, v(0.2, roof_y(-15.05) + 0.2, -14.9), Kind::Plug, Line::Power);
-    for (n, s) in [1.0f32, -1.0].into_iter().enumerate() { b.join_as(bout, rails[n][2], v(s * 1.2, fy, -14.8), Kind::Plug, Line::Power); }
+    b.join(bk, hf, v(-0.8, yh + 0.3, -13.6));
+    b.join_as(bb, bk, v(-1.0, 0.6, -14.0), Kind::Plug, Line::Power);
+    let bin = run(&mut b, "Power run", &[v(-1.4, yh + 1.24, -13.62), v(-0.5, 0.95, -13.9), v(-0.4, 1.12, -14.35)]);
+    b.join_as(bin, bk, v(-1.0, 0.8, -13.4), Kind::Plug, Line::Power);
+    let fy = ry_at(-14.35) - 0.24;
+    let bout = run(&mut b, "Power run", &[v(-0.4, roof_y(-14.35) + 0.08, -14.35), v(-0.4, fy, -14.35), v(-0.7, fy, -14.35), v(0.7, fy, -14.35)]);
+    b.join_as(bin, bout, v(0.2, roof_y(-14.35) + 0.2, -14.2), Kind::Plug, Line::Power);
+    for (n, s) in [1.0f32, -1.0].into_iter().enumerate() { b.join_as(bout, rails[n][2], v(s * 1.2, fy, -14.1), Kind::Plug, Line::Power); }
     for (q, s, z, n) in coils {
         let l = run(&mut b, "Lamp lead", &[v(s * 0.9, 1.86, z), v(s * 1.7, 1.86, z), v(s * 2.45, 0.95, z)]);
         b.join_as(l, rails[(s < 0.0) as usize][(n < 2) as usize], v(s * 1.1, 2.3, z + 0.3), Kind::Plug, Line::Power);
@@ -316,8 +346,8 @@ pub fn build(mut b: Builder) -> Ship {
         for z in [12.6f32, 13.8] { b.join(r, sk[3][f].unwrap(), v(s * 3.2, 0.7, z)); }
         let t = b.bx("Holding thruster", Style::Pod, Bay::Workshop, Mat::Dark, slate, v(s * 3.55, -0.2, 10.5), v(0.3, 0.3, 0.45));
         b.join(t, sk[2][f].unwrap(), v(s * 3.4, 0.5, 10.5));
-        let t = b.bx("Holding thruster", Style::Pod, Bay::Workshop, Mat::Dark, slate, v(s * 4.53, ry, -12.9), v(0.3, 0.3, 0.45));
-        b.join(t, fr[0], v(s * 4.2, 0.4, -12.9));
+        let t = b.bx("Holding thruster", Style::Pod, Bay::Workshop, Mat::Dark, slate, v(s * 4.53, ry - 0.1, -12.3), v(0.3, 0.3, 0.45));
+        b.join(t, fr[0], v(s * 4.4, 0.4, -12.8));
     }
 
     // ---- wheelhouse: eight sides of glass leaning out, over the ladder hole ----
@@ -399,5 +429,5 @@ pub fn build(mut b: Builder) -> Ship {
     b.lamp(w3, v(1.2, 1.7, 12.1), v(0.0, -0.8, 0.6), v(1.0, 0.5, 0.28) * 4.0, lo, hi);
     let (lo, hi) = l(&b, bow);
     b.lamp(hw, v(0.8, 1.2, -13.4), v(0.0, -0.8, -0.6), cold, lo, hi);
-    b.finish(5, v(15.0, 6.5, -17.0))
+    b.finish(5, v(10.0, 4.2, -25.0))
 }

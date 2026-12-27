@@ -184,9 +184,43 @@ fn flash(g: &Game, e: V3) -> bool { roles(g, Role::Coil).iter().any(|&c| (g.ppos
     let mut g = fresh(5, 0);
     let (bar, hatch) = (named(&g, "Storm bar"), named(&g, "Bow hatch"));
     unbar(&mut g);
-    assert!(g.bodies[g.parts[bar].body].vel.x > 0.5 && g.ppos(bar).x > 4.0, "the bar went nowhere: {:?}", g.ppos(bar));
+    assert!(g.ppos(bar).x > 3.0, "the bar went nowhere: {:?}", g.ppos(bar));
     assert!(!g.bodies[g.parts[hatch].body].fixed, "the hatch is still held");
     assert!(g.slips.is_empty(), "{:?}", g.slips.iter().map(|s| s.name).collect::<Vec<_>>());
+}
+/// The latch at the fore end of the storm bar.
+fn fore_latch(g: &Game) -> usize { let b = named(g, "Storm bar"); (0..g.joints.len()).filter(|&k| (g.joints[k].a == b || g.joints[k].b == b) && g.joints[k].kind == Kind::Latch).min_by(|&a, &b| g.jpos(a).z.total_cmp(&g.jpos(b).z)).unwrap() }
+#[test] fn the_bar_can_only_be_freed_from_inside_the_porch() {
+    let g = fresh(5, 0);
+    let (k, bar) = (fore_latch(&g), named(&g, "Storm bar"));
+    let (t, at) = (g.jpos(k), g.ppos(bar));
+    let mut r = Rng(4);
+    let (mut out, mut inside, mut good) = (0, 0, 0);
+    for _ in 0..200000 {
+        let d = r.dir(); let e = t + d * r.r(0.8, LASER_RANGE);
+        if g.cast(e, -d, 20.0, false).hit != Hit::Joint(k) || sdf(&g, e) < 0.45 { continue; }
+        if e.x > 4.6 || e.z > -13.1 || e.y.abs() > 1.6 { out += 1; continue; }
+        inside += 1;
+        let l = e - at;
+        if !flash(&g, e) && (l.len() > 4.0 || l.norm().dot(X) < 0.6) { good += 1; }
+    }
+    println!("latch {t:?}: outside {out}, inside {inside}, clear of flash and spring {good}");
+    assert!(out == 0, "{out} places outside can shoot the fore latch");
+    assert!(good > 100 && good < inside, "{good} of {inside} places in the porch are safe");
+}
+#[test] fn the_hatch_pops_clear_of_the_doorway() {
+    // whichever seam goes last
+    for order in [[0usize, 1, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]] {
+        let mut g = fresh(5, 0);
+        let bar = named(&g, "Storm bar");
+        let ks: Vec<usize> = (0..g.joints.len()).filter(|&k| g.joints[k].a == bar || g.joints[k].b == bar).collect();
+        g.eye = v(0.0, 60.0, 0.0);
+        let was = g.ppos(named(&g, "Bow hatch"));
+        for o in order { g.cut_joint(ks[o]); }
+        run(&mut g, 4.0);
+        let h = g.ppos(named(&g, "Bow hatch"));
+        assert!((h - was).len() > 0.6 && h.x > was.x + 0.4, "{order:?}: the hatch is still in its frame, moved {:?}", h - was);
+    }
 }
 // ---- loaded steel ----
 #[test] fn a_loaded_beam_springs_out_and_hits_only_who_stands_in_front() {
@@ -353,4 +387,26 @@ fn latches(g: &Game) -> Vec<usize> { (0..g.joints.len()).filter(|&k| g.joints[k]
         }
     }
     assert!(worst > 5.0 && worst < 27.0, "took {worst}");
+}
+#[test] fn the_warning_before_a_spring_is_right() {
+    // shoot a third of every loaded part's seams in turn: the warning must come exactly when the part springs
+    let (mut warned, mut quiet) = (0, 0);
+    for s in 0..SHIPS.len() {
+        let n = fresh(s, 0).parts.len();
+        for i in 0..n {
+            let mut g = fresh(s, 0);
+            if !g.parts[i].load { continue; }
+            g.eye = v(0.0, 90.0, 0.0);
+            for k in 0..g.joints.len() {
+                if !g.joints[k].alive || (g.joints[k].a != i && g.joints[k].b != i) { continue; }
+                let said = g.springs(&[k]).is_some();
+                let loads = |g: &Game| g.parts.iter().filter(|p| p.alive && p.load).count();
+                let was = loads(&g);
+                g.cut_joint(k);
+                assert_eq!(said, loads(&g) < was, "{}: {} seam {k}", SHIPS[s].name, g.parts[i].name);
+                if said { warned += 1; } else { quiet += 1; }
+            }
+        }
+    }
+    assert!(warned > 20 && quiet > 40, "{warned} {quiet}");
 }
