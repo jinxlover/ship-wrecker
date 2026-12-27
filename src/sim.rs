@@ -74,7 +74,7 @@ pub struct Ext { pub shifts: u32, pub earned: u32, pub orders: [u8; 6], pub taug
     /// One bit for each ship that is open. Once open, a ship stays open.
     pub open: u8 }
 /// Something done unsafely: what it was, the safety it costs each time, and how often.
-pub struct Slip { pub name: &'static str, pub cost: u32, pub count: u32, last: f32 }
+pub struct Slip { pub name: &'static str, pub cost: u32, pub count: u32, pub(crate) last: f32 }
 
 pub struct Game {
     pub save: Save, pub phase: Phase, pub which: usize, pub time: f32, acc: f32,
@@ -83,6 +83,8 @@ pub struct Game {
     pub fires: Vec<Fire>, pub live: Vec<bool>, pub fed: Vec<bool>, pub arcs: Vec<Arc>, pub shocked: f32, pub purge: f32,
     pub core: f32, pub core_loose: bool, pub quench: f32, pub coolant: f32, pub soak: f32,
     pub melts: Vec<Melt>, pub streams: Vec<Stream>, pub upright: bool,
+    /// Metal wasted so far, by mishap; and whether this press of the trigger has already tapped something.
+    pub waste: Vec<(&'static str, f32)>, pub tapped: bool,
     pub eye: V3, pub vel: V3, pub view: Q, pub roll: f32, pub thrust: f32, pub pushing: V3, pub input: Input,
     pub suit: f32, pub hurt: f32, pub shake: f32, pub why: &'static str,
     pub aim: Aim, pub cuts: Vec<Slice>, pub shot: Shot, pub reload: f32, pub turned: bool, pub marked: Vec<usize>, pub scan: bool, pub tool: f32,
@@ -100,7 +102,7 @@ impl Game {
             parts: vec![], joints: vec![], bodies: vec![], bays: [bay(), bay(), bay()], yard: vec![],
             rooms: vec![], lamps: vec![], leaks: vec![], venting: vec![], fires: vec![], live: vec![], fed: vec![], arcs: vec![], shocked: 0.0, purge: 0.0,
             core: 0.0, core_loose: false, quench: 0.0, coolant: 0.0, soak: 0.0,
-            melts: vec![], streams: vec![], upright: false,
+            melts: vec![], streams: vec![], upright: false, waste: vec![], tapped: false,
             eye: ZERO, vel: ZERO, view: QI, roll: 0.0, thrust: 0.0, pushing: ZERO, input: Input::default(), suit: 100.0, hurt: 0.0, shake: 0.0, why: "",
             aim: NOAIM, cuts: vec![], shot: Shot::default(), reload: 0.0, turned: false, marked: vec![], scan: false, tool: 0.0,
             grab: None, tethers: vec![], pending: None, intake: vec![],
@@ -169,7 +171,7 @@ impl Game {
         self.parts = s.parts;
         self.joints = s.joints;
         self.rooms = s.rooms;
-        self.melts = s.melts; self.streams.clear(); self.upright = s.upright;
+        self.melts = s.melts; self.streams.clear(); self.waste.clear(); self.tapped = false; self.upright = s.upright;
         self.lamps = s.lamps;
         self.venting = vec![false; self.rooms.len()];
         self.leaks.clear(); self.fires.clear(); self.arcs.clear(); self.shocked = 0.0; self.purge = 0.0;
@@ -767,7 +769,10 @@ impl Game {
         // what a shot would sever, refreshed often enough to feel live
         self.frame = self.frame.wrapping_add(1);
         if self.frame % 4 == 0 { self.marked = self.fan().1; }
-        if self.input.laser && self.grab.is_none() && self.reload <= 0.0 { self.fire(); }
+        if !self.input.laser { self.tapped = false; }
+        // one press lets out one tap, however fast the cutter reloads
+        let again = self.tapped && matches!(self.aim.hit, Hit::Part(i) if self.parts[i].role == Role::Vessel && self.liquid(i) > 0.0);
+        if self.input.laser && !again && self.grab.is_none() && self.reload <= 0.0 { self.fire(); }
         self.grapple();
     }
     /// Follow the blade out from the eye: every place it lands, and the seams it would sever.
@@ -798,7 +803,7 @@ impl Game {
         // aiming close to a seam means the seam, so a careful cut never takes the plate with it
         let near = hits.iter().any(|(a, x)| x.abs() < 0.22 && matches!(a.hit, Hit::Joint(_)));
         let centre = self.aim;
-        if let Hit::Part(i) = centre.hit { if centre.t < LASER_RANGE && self.tap(i, centre.p, centre.n) { return; } }
+        if let Hit::Part(i) = centre.hit { if centre.t < LASER_RANGE && self.tap(i, centre.p, centre.n) { self.tapped = true; return; } }
         let mut split = None;
         let mut seen: Vec<usize> = vec![];
         for (a, _) in &hits {
@@ -1012,6 +1017,7 @@ impl Game {
                 self.bodies[b].vel = self.bays[k].dir * 6.0;
                 continue;
             }
+            self.sell_liquid(b);
             let (mut good, mut bad, mut name, mut got) = (0.0, 0.0, "", vec![]);
             for i in 0..self.parts.len() {
                 let p = &self.parts[i];

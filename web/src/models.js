@@ -86,14 +86,12 @@ const T8 = Math.tan(Math.PI / 8);
 const make = {
   /** Eight-sided steel shell on a brick lining. The shell joints glow while the metal inside is liquid. */
   Furnace(g, p, ctx) {
-    const h = P(p.prims[0]).h, r = h[2], H = h[1], w = r * T8, big = H > 1, marks = big ? [[0, NZ, -.6], [2, X, -.6], [4, Z, .6], [6, NX, .6]] : [[0, NZ, .2], [4, Z, .2]];
+    const h = P(p.prims[0]).h, r = h[2], H = h[1], w = r * T8;
     for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2, n = [Math.sin(a), 0, -Math.cos(a)]; g.with(vmul(n, r), qlook(n), () => {
       g.set(M.PAINT, shade(p.tint, i % 2 ? .92 : 1.06), .8, F.RIVET | F.LINES).with([0, 0, -.03], null, () => g.box([w - .022, H - .07, .03], .012));
       g.set(M.MELT, C.copper, .4, F.LIT); for (const s of [-1, 1]) g.with([s * w, 0, -.028], null, () => g.box([.016, H - .1, .012], .002, { flat: true }));
       g.detail(() => { g.set(M.DARK, C.dark, .8); for (let y = -H + .3; y < H - .2; y += .42) for (const s of [-1, 1]) g.with([s * (w - .02), y, 0], null, () => g.box([.045, .035, .014], .006)) }) }) }
-    g.set(M.SOIL, srgb(0x7d6a56), .8).with([0, 0, 0], qlook(Y), () => g.with([0, 0, 0], qaxis(Z, Math.PI / 8), () => { g.lathe([[r * .5, -H + .02], [r * 1.02, -H + .02], [r * 1.02, H - .02], [r * .5, H - .02]], 8, { crease: 2 }); g.set(M.DARK, C.dark, .8); for (const z of [-H, H - .09]) g.lathe([[r * .5, z], [r * 1.07, z], [r * 1.07, z + .09], [r * .5, z + .09]], 8, { crease: 2 }); g.set(M.MELT, C.copper, .4, F.LIT).lathe([[0, H - .06], [r * .5, H - .06]], 16) }));
-    // painted tap points, one on each side that faces a mould
-    g.set(M.PAINT, C.bone, .5); const k = ctx.st.text('TAP'); for (const [, n, y] of marks) { const at = vadd(vmul(n, r), [0, y, 0]); g.with(at, qlook(n), () => g.lathe([[.15, .001], [.15, .006], [.175, .006], [.175, .001]], 28, { crease: 2 })); g.mark(k, vadd(vadd(at, vmul(n, .004)), [0, 0, 0]), cross(Y, n), n, .1, C.bone) } },
+    g.set(M.SOIL, srgb(0x7d6a56), .8).with([0, 0, 0], qlook(Y), () => g.with([0, 0, 0], qaxis(Z, Math.PI / 8), () => { g.lathe([[r * .5, -H + .02], [r * 1.02, -H + .02], [r * 1.02, H - .02], [r * .5, H - .02]], 8, { crease: 2 }); g.set(M.DARK, C.dark, .8); for (const z of [-H, H - .09]) g.lathe([[r * .5, z], [r * 1.07, z], [r * 1.07, z + .09], [r * .5, z + .09]], 8, { crease: 2 }); g.set(M.MELT, C.copper, .4, F.LIT).lathe([[0, H - .06], [r * .5, H - .06]], 16) })); },
   /** Water-cooled copper turns clamped between insulating bars. */
   Winding(g, p) { each(g, p, q => { const [w, h, t] = q.h, n = Math.max(3, Math.round(h * 2 / .1)); g.set(M.RUBBER, C.black, .6).with([0, 0, -t * .7], null, () => g.box([w - .004, h, t * .28], .006)); g.set(M.COPPER, p.tint, .7); for (let i = 0; i < n; i++) g.with([0, -h + (i + .5) * h * 2 / n, t * .1], null, () => g.box([w, h / n * .78, t * .68], .014));
     g.set(M.WOOD, srgb(0x4a2f1e), .5); if (w > .3) for (const x of [-.55, .55]) g.with([x * w, 0, t * .72], null, () => g.box([.045, h + .01, t * .3], .01)); g.detail(() => { if (w > .3) for (const x of [-.55, .55]) for (const y of [-.8, .8]) { g.set(M.STEEL, C.steel, .7).bolt([x * w, y * h, t], Z, .016) } g.set(M.TELL, C.orange, .4, F.LIT).with([0, h * .02, t * .8], null, () => g.box([.03, .03, .012], .006)) }) }) },

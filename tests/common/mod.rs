@@ -102,7 +102,7 @@ pub fn pour_all(g: &mut Game) {
         if g.powered(i) { for b in roles(g, Role::Breaker) { if g.parts[b].on { use_part(g, b); } } }
         while let Some(k) = (0..g.joints.len()).find(|&k| g.joints[k].alive && (g.joints[k].a == i || g.joints[k].b == i)) {
             let t = g.jpos(k);
-            // a clean cut: nothing else on the blade's line
+            // a clean cut: nothing live, liquid or holding a mould on the blade's line
             let clean = (1..90).any(|s| {
                 g.turned = s % 2 == 0;
                 let Some(e) = vantage(g, t, Hit::Joint(k), s * 77) else { panic!("cannot reach the seams of the {}", g.parts[i].name) };
@@ -110,7 +110,7 @@ pub fn pour_all(g: &mut Game) {
                 g.vel = ZERO;
                 aim_at(g, t);
                 for _ in 0..5 { g.step(); }
-                g.aim.hit == Hit::Joint(k) && g.marked.iter().all(|&m| g.joints[m].a == i || g.joints[m].b == i)
+                g.aim.hit == Hit::Joint(k) && g.marked.iter().all(|&m| { let j = &g.joints[m]; j.a == i || j.b == i || !(g.wet_seam(m) || g.powered(j.a) && g.powered(j.b) || [j.a, j.b].iter().any(|&q| g.parts[q].role == Role::Mould || g.parts[q].name == "Mould hanger")) })
             });
             assert!(clean, "no clean cut on the {}: {:?}", g.parts[i].name, g.marked.iter().map(|&m| (g.parts[g.joints[m].a].name, g.parts[g.joints[m].b].name)).collect::<Vec<_>>());
             g.input.laser = true;

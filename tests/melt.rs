@@ -112,7 +112,7 @@ fn open_breaker(g: &mut Game) { for b in roles(g, Role::Breaker) { use_part(g, b
     open_breaker(&mut g);
     assert!(wait(&mut g, 100.0, |g| g.liquid(pot) <= 0.0) && g.liquid(f) > 0.0, "the small pot freezes first");
     assert!(wait(&mut g, 120.0, |g| g.liquid(f) <= 0.0));
-    assert!(slips(&g, "Let metal freeze in a furnace") == 2 && g.lost > 1000.0);
+    assert!(slips(&g, "Let metal freeze in a furnace") == 6 && g.lost > 1000.0);
     assert!(!g.wet_seam((0..g.joints.len()).find(|&k| g.joints[k].a == f || g.joints[k].b == f).unwrap()), "frozen is safe to cut");
 }
 #[test] fn the_pot_never_warms_again_once_its_feeder_is_cut() {
@@ -150,4 +150,85 @@ fn open_breaker(g: &mut Game) { for b in roles(g, Role::Breaker) { use_part(g, b
     pour_all(&mut g);
     assert!(g.slips.is_empty(), "{:?}", g.slips.iter().map(|s| s.name).collect::<Vec<_>>());
     assert!((worth(&g) - all).abs() < 1.0 && g.melts.iter().filter(|m| m.kind == Hold::Mould).all(|m| (m.amount - TAP).abs() < 0.5));
+}
+/// Every spot on the vessel wall, 5 cm apart, that pours into the given mould.
+fn clean_spots(g: &Game, vessel: &str, n: V3, r: f32, hy: f32) -> usize {
+    let i = named(g, vessel);
+    let (c, s) = (g.ppos(i), v(-n.z, 0.0, n.x));
+    let h = (hy / 0.05) as i32;
+    (-h..=h).flat_map(|y| (-6..=6).map(move |x| (x, y))).filter(|&(x, y)| matches!(g.lands(i, c + n * r + s * (x as f32 * 0.05) + v(0.0, y as f32 * 0.05, 0.0), n).0, Lands::Mould(_))).count()
+}
+#[test] fn the_blocked_moulds_stay_blocked_until_the_way_is_cleared() {
+    let mut g = bell();
+    g.eye = v(12.0, 14.0, -12.0);
+    let front = v(0.0, 0.0, -1.0);
+    let gone = |g: &mut Game, n: &str| { let i = named(g, n); g.parts[i].alive = false; };
+    assert_eq!(clean_spots(&g, "Furnace", v(-1.0, 0.0, 0.0), 0.9, 1.6), 0, "past the slag pan");
+    assert_eq!(clean_spots(&g, "Holding pot", front, 0.75, 0.6), 0, "past the splash screen");
+    gone(&mut g, "Splash screen");
+    assert_eq!(clean_spots(&g, "Holding pot", front, 0.75, 0.6), 0, "past the pot feeder");
+    gone(&mut g, "Pot feeder");
+    assert!(clean_spots(&g, "Holding pot", front, 0.75, 0.6) > 50);
+    gone(&mut g, "Slag pan");
+    assert!(clean_spots(&g, "Furnace", v(-1.0, 0.0, 0.0), 0.9, 1.6) > 50);
+}
+#[test] fn holding_the_trigger_makes_one_hole() {
+    let mut g = fresh(5, 4);
+    let (i, p, _, _) = clear_shot(&g);
+    g.eye = (1..40).find_map(|s| vantage(&g, p, Hit::Part(i), s * 77).filter(|e| { let a = g.cast(*e, (p - *e).norm(), 20.0, false); matches!(g.lands(i, a.p, a.n).0, Lands::Mould(_)) })).unwrap();
+    let e = g.eye;
+    g.vel = ZERO;
+    aim_at(&mut g, p);
+    g.step();
+    g.input.laser = true;
+    for _ in 0..300 { g.eye = e; g.vel = ZERO; g.step(); if g.streams.is_empty() { break; } }
+    assert!(g.streams.len() <= 1 && g.slips.is_empty() && g.lost < 1.0, "{} streams, lost {}", g.streams.len(), g.lost);
+}
+#[test] fn dumping_the_metal_costs_the_same_fast_or_slow() {
+    let cost = |gap: f32| {
+        let mut g = bell();
+        let f = named(&g, "Furnace");
+        let p = g.ppos(f) + v(0.0, 0.6, -0.9);
+        away(&mut g);
+        for _ in 0..4 { g.tap(f, p, v(0.0, 0.0, -1.0)); wait(&mut g, gap, |_| false); }
+        wait(&mut g, 30.0, |g| g.streams.is_empty());
+        (slips(&g, "Spilled metal"), g.lost)
+    };
+    let (a, b) = (cost(0.5), cost(8.0));
+    assert!(a.0 == 4 && b.0 == 4 && (a.1 - b.1).abs() < 20.0, "{a:?} {b:?}");
+}
+#[test] fn a_bay_does_not_pay_for_liquid_metal() {
+    let mut g = bell();
+    away(&mut g);
+    let f = named(&g, "Furnace");
+    let full = g.parts[f].value;
+    // free the furnace with its cradle and lid still on, so that nothing opens it
+    let keep: Vec<usize> = (0..g.parts.len()).filter(|&i| ["Furnace", "Furnace cradle", "Furnace lid"].contains(&g.parts[i].name)).collect();
+    for k in 0..g.joints.len() { let j = &g.joints[k]; if j.alive && keep.contains(&j.a) != keep.contains(&j.b) { g.cut_joint(k); } }
+    assert!(g.loose(f) && g.slips.iter().all(|s| s.name != "Cut a full furnace loose"));
+    g.step();
+    assert!(g.msgs.iter().any(|m| m.0.contains("still full")), "nobody was told: {:?}", g.msgs);
+    let b = g.parts[f].body;
+    g.tethers.push(Tether::new(End::Part(f, ZERO), End::Bay(1)));
+    g.bodies[b].pos = g.bays[1].pos;
+    g.step();
+    assert!(!g.parts[f].alive && slips(&g, "Sent liquid metal to a bay") == 4 && g.paid < full - 3000.0, "paid {}", g.paid);
+}
+#[test] fn wasting_it_all_costs_more_than_a_third_of_the_score() {
+    // leave the power off and walk away: the laziest way round the rule
+    let mut g = bell();
+    open_breaker(&mut g);
+    wait(&mut g, 250.0, |_| false);
+    let safety: u32 = g.slips.iter().map(|s| s.cost * s.count).sum();
+    assert!(safety >= 60 && g.lost > g.total * 0.13, "{safety} safety, {} of {}", g.lost, g.total);
+}
+#[test] fn a_burst_seam_burns_whoever_is_next_to_it() {
+    for (far, safe) in [(2.0, false), (9.0, true)] {
+        let mut g = bell();
+        let f = named(&g, "Furnace");
+        let k = (0..g.joints.len()).find(|&k| g.joints[k].a == f || g.joints[k].b == f).unwrap();
+        g.eye = g.jpos(k) + v(1.0, 0.0, 1.0).norm() * far;
+        g.cut_joint(k);
+        assert_eq!(g.suit == 100.0, safe, "at {far} m: {}", g.suit);
+    }
 }

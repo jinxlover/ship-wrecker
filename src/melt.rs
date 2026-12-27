@@ -18,7 +18,7 @@ const CHVORINOV: f32 = 7000.0;
 /// Seconds of heat that melt a nearly frozen vessel all the way back.
 const REMELT: f32 = 25.0;
 /// Share of the metal's worth lost when it freezes to the lining.
-const FROZEN: f32 = 0.7;
+const FROZEN: f32 = 0.8;
 
 /// Seconds to set, from the volume and surface of the metal.
 pub fn set_time(volume: f32, surface: f32) -> f32 { CHVORINOV * (volume / surface).powi(2) }
@@ -57,7 +57,7 @@ impl Melt {
 pub struct Stream { pub melt: usize, pub at: V3, pub dir: V3, pub left: f32, pub flood: bool, pub t: f32, pub len: f32, hurt: bool }
 /// Where metal leaving a hole would land.
 #[derive(Clone, Copy, PartialEq, Debug)]
-pub enum Lands { Mould(usize), Spent(usize), Part(usize), Player, Space }
+pub enum Lands { Mould(usize), Filling(usize), Spent(usize), Part(usize), Player, Space }
 
 impl Game {
     pub fn melt_in(&self, i: usize) -> Option<usize> { self.melts.iter().position(|m| m.body() == i && m.amount > 0.0) }
@@ -92,7 +92,7 @@ impl Game {
         if self.beside(p, n, t) { return (Lands::Player, t); }
         let Some(i) = hit else { return (Lands::Space, t) };
         match self.melts.iter().find(|m| m.kind == Hold::Mould && (m.part == i || m.pig == i)) {
-            Some(m) if self.pose(m.part).1.rot(m.face).dot(n) < -0.85 => (if !m.open() || m.cap - m.amount < 1.0 || self.pouring(m.part) { Lands::Spent(m.part) } else { Lands::Mould(m.part) }, t),
+            Some(m) if self.pose(m.part).1.rot(m.face).dot(n) < -0.85 => (if self.pouring(m.part) { Lands::Filling(m.part) } else if !m.open() || m.cap - m.amount < 1.0 { Lands::Spent(m.part) } else { Lands::Mould(m.part) }, t),
             _ => (Lands::Part(i), t),
         }
     }
@@ -103,6 +103,7 @@ impl Game {
         let name = |i: usize| self.parts[i].name.to_lowercase();
         match self.lands(i, p, n).0 {
             Lands::Mould(k) => (format!("Runs into the {}", name(k)), true),
+            Lands::Filling(k) => (format!("Already filling the {}", name(k)), false),
             Lands::Spent(k) => (format!("Will hit a used {}", name(k)), false),
             Lands::Part(k) => (format!("Will hit the {}", name(k)), false),
             Lands::Player => ("Will hit you. Move aside".into(), false),
@@ -134,13 +135,39 @@ impl Game {
             let s = Stream { melt: m, at: self.local(i, at), dir: self.pose(i).1.inv(out), left: self.melts[m].liquid(), flood: true, t: 0.0, len: 0.0, hurt: false };
             self.streams.push(s);
             self.emit("pierce", at, 2.0);
+            // it bursts out all round the seam, not only straight ahead
+            if (self.eye - at).len() < 5.0 {
+                self.hit(8.0 + 0.2 * self.melts[m].liquid(), "Molten metal burst from a seam you cut. Drain it or let it set first.");
+                self.emit("sizzle", at, 1.0);
+            }
             if self.melts[m].kind == Hold::Vessel {
-                self.slip("Cut a full furnace loose", 25);
+                self.slip(if self.parts[i].name == "Furnace" { "Cut a full furnace loose" } else { "Cut a full pot loose" }, 20);
                 self.say(format!("The {} was still full. Shoot its side to drain it before you cut a seam.", self.parts[i].name.to_lowercase()), 2);
             } else {
                 self.slip("Cut a casting before it set", 15);
                 self.say("That casting was still liquid inside. Leave it until no cracks glow.", 2);
             }
+        }
+    }
+    /// Wasted metal is charged by the tap, not by how often or how fast it was wasted.
+    fn waste(&mut self, name: &'static str, cost: u32, units: f32) {
+        let k = self.waste.iter().position(|w| w.0 == name).unwrap_or_else(|| { self.waste.push((name, 0.0)); self.waste.len() - 1 });
+        self.waste[k].1 += units;
+        let n = (self.waste[k].1 / TAP - 0.02).ceil().max(1.0) as u32;
+        match self.slips.iter_mut().find(|s| s.name == name) { Some(s) => s.count = n, None => self.slips.push(Slip { name, cost, count: n, last: self.time }) }
+    }
+    /// A bay takes solid pieces only. Anything still liquid runs out on its floor and is not paid for.
+    pub fn sell_liquid(&mut self, body: usize) {
+        for k in 0..self.melts.len() {
+            let i = self.melts[k].body();
+            if !self.parts[i].alive || self.parts[i].body != body || self.liquid(i) < 0.3 { continue; }
+            let (units, amount) = (self.liquid(i), self.melts[k].amount);
+            let l = if self.melts[k].kind == Hold::Vessel { self.melts[k].worth * amount } else { self.parts[i].value * units / amount };
+            self.parts[i].value -= l;
+            self.lost += l;
+            self.melts[k].amount = 0.0;
+            self.waste("Sent liquid metal to a bay", 15, units);
+            self.say(format!("The {} was still liquid inside. The bay pays for solid metal only.", self.parts[i].name.to_lowercase()), 2);
         }
     }
     /// The metal reaches an empty mould and a casting starts to form.
@@ -183,7 +210,8 @@ impl Game {
     }
     fn spill(&mut self, s: &Stream, units: f32, worth: f32, at: V3, hit: Option<usize>) {
         self.lost += worth;
-        if !s.flood { self.slip("Spilled metal", 15); }
+        // a casting that bleeds has been charged for already
+        if self.melts[s.melt].kind == Hold::Vessel { self.waste("Spilled metal", 15, units); }
         if let Some(i) = hit {
             // whatever stands in a stream is spoilt a little at a time, 15 percent for a whole tap
             let l = self.parts[i].value * 0.15 * units / TAP;
@@ -226,6 +254,13 @@ impl Game {
             if s.left <= 0.0 && !s.flood { self.emit("plug", o, 1.0); }
         }
         self.streams.retain(|s| s.left > 0.0);
+        // a vessel that floats free takes its metal with it, and has no heat any more
+        for k in 0..self.melts.len() {
+            let i = self.melts[k].part;
+            if self.melts[k].kind != Hold::Vessel || self.melts[k].spent || self.liquid(i.min(self.parts.len() - 1)) < 0.5 || !self.loose(i) { continue; }
+            self.melts[k].spent = true;
+            self.say(format!("The {} is loose and still full. It has no heat now. Drain it before it sets.", self.parts[i].name.to_lowercase()), 2);
+        }
         for k in 0..self.melts.len() {
             // the last skin of metal on the lining does not count
             if self.melts[k].kind == Hold::Vessel && self.melts[k].amount < 0.5 { self.melts[k].amount = 0.0; }
@@ -242,7 +277,8 @@ impl Game {
             if kind == Hold::Vessel {
                 self.parts[i].value -= l;
                 self.lost += l;
-                self.slip("Let metal freeze in a furnace", 15);
+                let units = self.melts[k].amount;
+                self.waste("Let metal freeze in a furnace", 10, units);
                 self.say(format!("The {} froze solid. It is safe to cut, but most of the metal is ruined.", self.parts[i].name.to_lowercase()), 2);
             }
         }

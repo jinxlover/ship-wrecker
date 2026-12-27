@@ -183,5 +183,23 @@ Rejected: "cut wide and it floods, cut small and it drains cleanly". The blade i
 
 Rejected: a pot that sets in 40 s. A new player has to cut two plugs, move a cable and find a place to stand. 80 s is short but fair. To be tested in review 3.
 
+### Review 3, first playable build: clear, fair, cannot be cheated or ignored
+| Fault found | What was done |
+|---|---|
+| The pot feeder was a thin cable: aim 13 cm higher and the pour went past it, power on, no mishap | Fixed. The feeder is now a stack of bare copper bars as high as the mould mouth. A test tries every 5 cm of the wall and finds no way round any of the three blocks |
+| Six quick spills counted as one mishap, slow ones as six | Fixed. Wasted metal is charged by the tap, however fast it goes. Same for metal left to freeze and metal sent to a bay liquid |
+| Holding the trigger opened more holes and ruined a good pour, worse with a better cutter | Fixed. One press makes one hole |
+| Ignoring the metal scored 784 against 937 | Fixed. The intended gap is 250 points or more: a careful shift scores 890 to 1000, a lazy one about 700, with 64 of 250 for safety. A test plays the lazy shift |
+| Par was a guess, far too long | Fixed. Double the fastest of the eight scripted shifts, 527 s: 1055 s |
+| Furnace, cradle and lid could float off full and be sold full | Fixed. It warns when it comes loose, it has no heat any more, and a bay does not pay for liquid metal |
+| The aim line called the mould "used" during a good pour | Fixed. "Already filling the pig mould" |
+| "TAP" painted on the answer; little thought needed | Fixed. The paint is gone, and three of the six taps now need work first |
+| Opening a full furnace never hurt anyone | Fixed. It bursts from the whole seam and burns anyone within 5 m |
+| The pot was logged as a furnace | Fixed |
+
+Rejected: "`dist/` is stale". The built page is left out of commits on purpose; it is built locally for every test.
+
+Held up: the value adds up to the mark in every odd case tried, nothing got stuck, the aim line was right at every spot fired at, and seams warn before they burst.
+
 ## Status
-Built and playable: `src/melt.rs` (the rule), `src/ships/unrung.rs` (the ship), `tests/melt.rs`. The scripted player finishes it. Next: review 3.
+Built, after review 3. Next: review 4, a whole shift.

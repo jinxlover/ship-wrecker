@@ -250,7 +250,11 @@ pub fn build(mut b: Builder) -> Ship {
     let w2 = b.run("Power run", Role::Wire, &[v(cx, -0.3, cz), v(cx, 0.95, cz), v(1.24, 1.4, -0.5)], 0.07, wt);
     b.join_as(w2, w1, v(1.4, -0.4, -2.3), Kind::Plug, Line::Power);
     b.join_as(w2, coil[0][1], v(1.5, 1.7, -0.5), Kind::Plug, Line::Power);
-    let feed = b.run("Pot feeder", Role::Wire, &[v(cx - 0.05, jet, -1.62), v(-0.95, jet, -1.62), v(-0.62, py - 0.36, -0.92)], 0.075, wt);
+    // the pot's own supply: a stack of bare copper bars as high as the mouth of the mould behind it
+    let (fa, fb_) = (v(-0.58, jet - 0.3, -1.6), v(-0.6, py - 0.36, -0.98));
+    let mid = v(0.5, jet, -1.62);
+    let feed = b.part("Pot feeder", Style::Winding, Bay::Workshop, Mat::Copper, copper, vec![Prim::new(Form::Box, v(1.17, 0.4, 0.045)).at(ZERO, Q::frame(-Z, Y)), Prim::new(Form::Box, v(0.09, 0.05, (fb_ - fa).len() * 0.5)).at((fa + fb_) * 0.5 - mid, Q::frame(fb_ - fa, Y))], mid, QI);
+    b.role(feed, Role::Wire);
     b.join_as(feed, w1, v(1.5, jet + 0.6, -1.7), Kind::Plug, Line::Power);
     b.join_as(feed, ph[0], v(-1.1, py - 0.4, -1.3), Kind::Plug, Line::Power);
     b.join(feed, pf, v(0.55, jet - 0.2, -1.8));
