@@ -12,8 +12,10 @@ pub const COSTS: [[u32; 4]; 6] = [
     [160, 450, 1100, 2400], // thrusters
     [180, 500, 1250, 2700], // suit
 ];
-/// The score that opens the next ship. Everything delivered with no speed or safety is 500, so later ships ask for clean, quick work.
-pub const OPENS: [u32; 4] = [500, 550, 600, 650];
+/// The score that opens the next ship, by place in `ORDER`. Everything delivered with no speed or safety is 500, so later ships ask for clean, quick work.
+pub const OPENS: [u32; SHIPS.len() - 1] = [500, 500, 550, 600, 650];
+/// The score on this ship that opens the next one, or nothing for the last ship.
+pub fn opens(ship: usize) -> Option<u32> { OPENS.get(place(ship)).copied() }
 /// What a perfect shift is worth: salvage, speed, safety.
 pub const POINTS: [f32; 3] = [500.0, 250.0, 250.0];
 pub const LASER_RANGE: f32 = 14.0;
@@ -66,12 +68,12 @@ pub struct Input { pub f: bool, pub b: bool, pub l: bool, pub r: bool, pub up: b
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum Phase { Menu, Play, Done }
 
-pub struct Save { pub money: u32, pub up: [u8; 6], pub best: [u8; 5], pub ext: Ext }
+pub struct Save { pub money: u32, pub up: [u8; 6], pub best: [u8; SHIPS.len()], pub ext: Ext }
 /// Progress added since the first version. Kept under its own key, so an old save still loads and an old build still reads the rest.
 #[derive(Default, Clone, Copy, PartialEq, Debug)]
-pub struct Ext { pub shifts: u32, pub earned: u32, pub orders: [u8; 5], pub taught: u8, pub score: [u16; 5],
+pub struct Ext { pub shifts: u32, pub earned: u32, pub orders: [u8; SHIPS.len()], pub taught: u8, pub score: [u16; SHIPS.len()],
     /// One bit for each ship that is open. Once open, a ship stays open.
-    pub open: u8 }
+    pub open: u32 }
 /// Something done unsafely: what it was, the safety it costs each time, and how often.
 pub struct Slip { pub name: &'static str, pub cost: u32, pub count: u32, last: f32 }
 
@@ -80,12 +82,12 @@ pub struct Game {
     pub parts: Vec<Part>, pub joints: Vec<Joint>, pub bodies: Vec<Body>, pub bays: [BayBox; 3], pub yard: Vec<(V3, V3)>,
     pub rooms: Vec<Room>, pub lamps: Vec<Lamp>, pub leaks: Vec<Leak>, pub venting: Vec<bool>,
     pub fires: Vec<Fire>, pub live: Vec<bool>, pub fed: Vec<bool>, pub arcs: Vec<Arc>, pub shocked: f32, pub purge: f32,
-    pub core: f32, pub core_loose: bool, pub quench: f32, pub coolant: f32, pub soak: f32,
+    pub blown: bool, pub drip: Vec<usize>, pub dry: Vec<usize>, pub core: f32, pub core_loose: bool, pub quench: f32, pub coolant: f32, pub soak: f32,
     pub eye: V3, pub vel: V3, pub view: Q, pub roll: f32, pub thrust: f32, pub pushing: V3, pub input: Input,
     pub suit: f32, pub hurt: f32, pub shake: f32, pub why: &'static str,
     pub aim: Aim, pub cuts: Vec<Slice>, pub shot: Shot, pub reload: f32, pub turned: bool, pub marked: Vec<usize>, pub scan: bool, pub tool: f32,
     pub grab: Option<(usize, V3, f32)>, pub tethers: Vec<Tether>, pub pending: Option<End>, pub intake: Vec<Intake>,
-    pub total: f32, pub paid: f32, pub lost: f32, pub fee: u32, pub old_open: u8, pub old_score: u16, pub clock: f32, pub slips: Vec<Slip>, pub towed: &'static str,
+    pub total: f32, pub paid: f32, pub lost: f32, pub fee: u32, pub old_open: u32, pub old_score: u16, pub clock: f32, pub slips: Vec<Slip>, pub towed: &'static str,
     pub ev: Vec<Ev>, pub msgs: Vec<(String, u8)>, pub rng: Rng, pub jobs: [u32; 3], pub tut: u8, pub has: [bool; 4], pub dirty: Vec<usize>, pub changed: u32, frame: u32, scratch: Vec<V3>,
 }
 
@@ -94,10 +96,10 @@ impl Game {
     pub fn new() -> Game {
         let bay = || BayBox { pos: ZERO, dir: ZERO };
         let mut g = Game {
-            save: Save { money: 0, up: [0; 6], best: [0; 5], ext: Ext::default() }, phase: Phase::Menu, which: 0, time: 0.0, acc: 0.0,
+            save: Save { money: 0, up: [0; 6], best: [0; SHIPS.len()], ext: Ext::default() }, phase: Phase::Menu, which: 0, time: 0.0, acc: 0.0,
             parts: vec![], joints: vec![], bodies: vec![], bays: [bay(), bay(), bay()], yard: vec![],
             rooms: vec![], lamps: vec![], leaks: vec![], venting: vec![], fires: vec![], live: vec![], fed: vec![], arcs: vec![], shocked: 0.0, purge: 0.0,
-            core: 0.0, core_loose: false, quench: 0.0, coolant: 0.0, soak: 0.0,
+            blown: false, drip: vec![], dry: vec![], core: 0.0, core_loose: false, quench: 0.0, coolant: 0.0, soak: 0.0,
             eye: ZERO, vel: ZERO, view: QI, roll: 0.0, thrust: 0.0, pushing: ZERO, input: Input::default(), suit: 100.0, hurt: 0.0, shake: 0.0, why: "",
             aim: NOAIM, cuts: vec![], shot: Shot::default(), reload: 0.0, turned: false, marked: vec![], scan: false, tool: 0.0,
             grab: None, tethers: vec![], pending: None, intake: vec![],
@@ -115,6 +117,12 @@ impl Game {
     pub fn grip(&self) -> f32 { [1700.0, 2700.0, 4200.0, 6500.0, 10000.0][self.save.up[1] as usize] }
     pub fn tug(&self) -> f32 { [1000.0, 1500.0, 2300.0, 3500.0, 5200.0][self.save.up[2] as usize] }
     pub fn armour(&self) -> f32 { ARMOUR[self.save.up[5] as usize] }
+    /// Open every ship a kept score has earned, and every ship that stands before an open one: a ship put into the order later never locks anyone out of it.
+    pub fn open_ships(&mut self) {
+        let e = &mut self.save.ext;
+        let last = (0..ORDER.len()).rev().find(|&k| e.open >> ORDER[k] & 1 == 1 || k > 0 && e.score[ORDER[k - 1]] as u32 >= OPENS[k - 1]).unwrap_or(0);
+        for &s in &ORDER[1..=last] { e.open |= 1 << s; }
+    }
     pub fn unlocked(&self, i: usize) -> bool { i == 0 || self.save.ext.open >> i & 1 == 1 }
     pub fn pct(&self) -> u8 { (self.paid / self.total * 100.0 + 0.01).floor().min(100.0) as u8 }
     /// Points for salvage, speed and safety. Speed is full at half of par, two thirds at par and gone at twice par.
@@ -175,7 +183,7 @@ impl Game {
         self.look(d.x.atan2(-d.z), -d.y.asin());
         self.core = 0.45; self.core_loose = false; self.quench = 0.0; self.coolant = 0.0; self.soak = 0.0;
         self.paid = 0.0; self.lost = 0.0; self.fee = 0; self.clock = 0.0; self.slips.clear(); self.jobs = [0; 3]; self.towed = ""; self.why = "";
-        self.grab = None; self.tethers.clear(); self.pending = None; self.intake.clear(); self.cuts.clear(); self.marked.clear(); self.reload = 0.0; self.shot.age = 99.0; self.scan = false; self.tool = 0.0;
+        self.grab = None; self.tethers.clear(); self.pending = None; self.intake.clear(); self.cuts.clear(); self.marked.clear(); self.drip.clear(); self.dry.clear(); self.reload = 0.0; self.shot.age = 99.0; self.scan = false; self.tool = 0.0;
         self.aim = NOAIM; self.dirty.clear(); self.changed += 1;
         self.input = Input::default(); self.hurt = 0.0; self.shake = 0.0; self.suit = 100.0;
         self.build_yard();
@@ -212,7 +220,7 @@ impl Game {
         }
     }
     pub fn start(&mut self, i: usize) {
-        if i > 4 || !self.unlocked(i) { return; }
+        if i >= SHIPS.len() || !self.unlocked(i) { return; }
         self.load_ship(i);
         self.phase = Phase::Play;
         self.tut = if i == 0 { 1 } else { 0 };
@@ -220,7 +228,7 @@ impl Game {
         self.old_score = self.save.ext.score[i];
         if i > 0 { self.say(SHIPS[i].warn, 1); }
     }
-    pub fn menu(&mut self, i: usize) { self.phase = Phase::Menu; self.load_ship(i.min(4)); }
+    pub fn menu(&mut self, i: usize) { self.phase = Phase::Menu; self.load_ship(i.min(SHIPS.len() - 1)); }
     pub fn buy(&mut self, i: usize) -> bool {
         if i > 5 { return false; }
         let l = self.save.up[i] as usize;
@@ -241,7 +249,7 @@ impl Game {
         if pc > self.save.best[self.which] { self.save.best[self.which] = pc; }
         let sc = self.score().iter().sum::<u32>() as u16;
         if sc > self.save.ext.score[self.which] { self.save.ext.score[self.which] = sc; }
-        if self.which < 4 && sc as u32 >= OPENS[self.which] { self.save.ext.open |= 2 << self.which; }
+        self.open_ships();
         self.save.ext.shifts += 1;
         self.save.ext.earned = self.save.ext.earned.saturating_add(self.paid.round() as u32);
         self.input = Input::default();
@@ -429,7 +437,7 @@ impl Game {
             self.bodies.push(Body { pos, rot: old.rot, vel, w, mass, inertia: inertia.max(1.0), radius, fixed: false, alive: true });
             for j in &mut self.joints { if j.alive && set.contains(&j.a) { j.pos -= com; } }
             for &i in &set { self.parts[i].pos -= com; self.parts[i].body = n; }
-            if old.fixed { self.detached(&set, n); }
+            self.detached(&set, n, if old.fixed { None } else { Some(old.pos) });
         }
         if !kept { self.bodies[b].alive = false; }
     }
@@ -591,7 +599,7 @@ impl Game {
     pub fn explode(&mut self, i: usize, why: &'static str) {
         if !self.parts[i].alive { return; }
         if self.parts[i].role == Role::Ember { self.slip("Let the ember burn out", 40); } else { self.slip("Blew up a fuel tank", 30); }
-        let (at, body) = (self.ppos(i), self.parts[i].body);
+        let (at, body, was) = (self.ppos(i), self.parts[i].body, std::mem::replace(&mut self.blown, true));
         self.lost += self.parts[i].value;
         self.drop_part(i);
         self.nets();
@@ -600,6 +608,7 @@ impl Game {
         for k in 0..self.parts.len() {
             if self.parts[k].alive && self.parts[k].role == Role::Tank && (self.ppos(k) - at).len() < 4.5 { self.explode(k, why); }
         }
+        self.blown = was;
     }
 
     // ---- player actions ----
@@ -899,11 +908,13 @@ impl Game {
         if stuck { self.say("A tether is snagged. Grab the piece and guide it out.", 1); }
         let edge = 60.0f32.max(self.bodies[0].radius + 32.0);
         let bays = [self.bays[0].pos, self.bays[1].pos, self.bays[2].pos];
+        // thin rods vanish against the dark, so on the skiff nothing drifts more than about 14 m
+        let slow = if self.tight() { 0.22 } else { 0.06 };
         for b in self.bodies.iter_mut().filter(|b| b.alive && !b.fixed) {
             for p in bays { let d = p - b.pos; if d.len() < 8.0 { b.vel += d.norm() * (3.0 * DT); } }
             let l = b.pos.len();
             if l > edge { b.vel -= b.pos * ((l - edge) * 0.004 * DT); }
-            b.vel *= 1.0 - 0.06 * DT;
+            b.vel *= 1.0 - slow * DT;
             b.w *= 1.0 - 0.25 * DT;
             b.vel = b.vel.limit(14.0);
             b.pos += b.vel * DT;

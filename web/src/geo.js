@@ -2,7 +2,7 @@
 // real-size texture coordinates, distances to its panel edges, a material and an owner.
 export const M = { PAINT: 0, STEEL: 1, DARK: 2, RUST: 3, COPPER: 4, RUBBER: 5, FOIL: 6, GLASS: 7, LEAF: 8, WOOD: 9, GLOW: 10, TREAD: 11, CUT: 12, LAMP: 13, DECAL: 14, HAZARD: 15, SCREEN: 16, SEAM: 17, SOIL: 18, ROCK: 19, HOLE: 20, EMBER: 21, TELL: 22, SKINDECAL: 23, CLOTH: 24 };
 // flags: rivets along the edges, panel lines, streaks run along v, faces its owner's lit state
-export const F = { RIVET: 1, LINES: 2, TURN: 4, LIT: 8 };
+export const F = { RIVET: 1, LINES: 2, TURN: 4, LIT: 8, CLEAN: 16, QUILT: 32 };
 export const vadd = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]], vsub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], vmul = (a, k) => [a[0] * k, a[1] * k, a[2] * k];
 export const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 export const len = a => Math.hypot(a[0], a[1], a[2]), unit = a => { const l = len(a) || 1; return [a[0] / l, a[1] / l, a[2] / l] }, mix = (a, b, t) => a + (b - a) * t, vmix = (a, b, t) => [mix(a[0], b[0], t), mix(a[1], b[1], t), mix(a[2], b[2], t)];
@@ -20,7 +20,7 @@ export const rng = s => { s = (s * 2654435761 >>> 0) || 7; const f = () => { s ^
 const FAR = 9;
 
 export class Geo {
-  constructor() { this.pos = []; this.nrm = []; this.uv = []; this.edge = []; this.info = []; this.tint = []; this.idx = [[], [], []]; this.lod = 0; this.q = [0, 0, 0, 1]; this.p = [0, 0, 0]; this.stack = []; this.shift = [0, 0, 0]; this.set(M.PAINT, [.5, .5, .5]) }
+  constructor() { this.pos = []; this.nrm = []; this.uv = []; this.edge = []; this.info = []; this.tint = []; this.idx = [[], [], []]; this.lod = 0; this.q = [0, 0, 0, 1]; this.p = [0, 0, 0]; this.stack = []; this.shift = [0, 0, 0]; /* share of the wear that shows: below 1 on a ship that was looked after */ this.keep = 1; this.set(M.PAINT, [.5, .5, .5]) }
   get count() { return this.pos.length / 3 }
   /** Material, colour (linear), wear 0-1, flags and baked shade 0-1 for what follows. */
   set(mat, tint, wear = .5, flags = 0, ao = 1) { this.mat = mat; if (tint) this.col = tint; this.wear = wear; this.flags = flags; this.ao = ao; return this }
@@ -32,7 +32,7 @@ export class Geo {
   vert(p, n, uv, e) {
     const w = vadd(this.p, qrot(this.q, p)), m = qrot(this.q, n);
     this.pos.push(w[0], w[1], w[2]); this.nrm.push(m[0], m[1], m[2]); this.uv.push(uv[0], uv[1]); this.edge.push(e ? e[0] : FAR, e ? e[1] : FAR, e ? e[2] : FAR, e ? e[3] : FAR);
-    this.info.push(this.mat, this.wear * 255, this.ao * 255, this.flags); const c = this.col; this.tint.push(Math.sqrt(c[0]) * 255, Math.sqrt(c[1]) * 255, Math.sqrt(c[2]) * 255, 255); return this.count - 1
+    this.info.push(this.mat, this.wear * this.keep * 255, this.ao * 255, this.flags | (this.keep < 1 ? F.CLEAN : 0)); const c = this.col; this.tint.push(Math.sqrt(c[0]) * 255, Math.sqrt(c[1]) * 255, Math.sqrt(c[2]) * 255, 255); return this.count - 1
   }
   tri(a, b, c) { this.idx[this.lod].push(a, b, c) }
   /** Flat four-sided face, corners in order. `edges` turns on distances to its sides; `uv` overrides the pattern. */
@@ -97,13 +97,15 @@ export class Geo {
   bolt(p, n, r = .018) { return this.with(p, qlook(n), () => this.lathe([[r * 1.5, 0], [r * 1.5, r * .25], [r, r * .25], [r, r], [0, r]], 6, { crease: 2 })) }
   /** Text or a mark from the stencil sheet, laid flat on a surface. `along` is the reading direction, `n` the face. */
   mark(r, p, along, n, h, tint, on = M.DECAL) { if (!r) return this; const w = h * r.aspect, x = unit(along), y = cross(n, x), o = vadd(p, vmul(n, .004)), P = (a, b) => vadd(o, vadd(vmul(x, a * w / 2), vmul(y, b * h / 2))); const s = [this.mat, this.col, this.wear, this.flags, this.ao]; this.set(on, tint || [.8, .8, .78], .6); this.quad(P(-1, -1), P(1, -1), P(1, 1), P(-1, 1), false, [[r.u0, r.v0], [r.u1, r.v0], [r.u1, r.v1], [r.u0, r.v1]]);[this.mat, this.col, this.wear, this.flags, this.ao] = s; return this }
+  /** The same on a ball of radius R: s is the side (1 or -1 along x), y how far up its middle sits. */
+  markBall(r, R, s, y, h, tint) { if (!r) return this; const w = h * r.aspect, N = 12, V = 4, lat = Math.asin(y / R), q = (i, k) => { const a = (i / N - .5) * w / (R * Math.cos(lat)) * -s, b = lat + (k / V - .5) * h / R, d = R + .004; return [s * Math.cos(b) * Math.cos(a) * d, Math.sin(b) * d, Math.cos(b) * Math.sin(a) * d] }, uv = (i, k) => [r.u0 + (r.u1 - r.u0) * i / N, r.v0 + (r.v1 - r.v0) * k / V]; const o = [this.mat, this.col, this.wear, this.flags, this.ao]; this.set(M.DECAL, tint, .6); for (let i = 0; i < N; i++) for (let k = 0; k < V; k++) this.quad(q(i, k), q(i + 1, k), q(i + 1, k + 1), q(i, k + 1), false, [uv(i, k), uv(i + 1, k), uv(i + 1, k + 1), uv(i, k + 1)]);[this.mat, this.col, this.wear, this.flags, this.ao] = o; return this }
 }
 
 /** Stencil sheet: every word the ships need, drawn once into one texture. */
 export class Stencils {
   constructor(size = 1024) { this.c = document.createElement('canvas'); this.c.width = this.c.height = size; this.x = this.c.getContext('2d', { willReadFrequently: true }); this.x.fillStyle = '#000'; this.x.fillRect(0, 0, size, size); this.at = [4, 4]; this.row = 0; this.map = {}; this.size = size; this.changed = true; this.symbols() }
   put(key, w, h, draw) { const s = this.size; if (this.at[0] + w + 8 > s) { this.at = [4, this.at[1] + this.row + 8]; this.row = 0 } if (this.at[1] + h > s) return null; const [x, y] = this.at; this.x.save(); this.x.translate(x, y); this.x.fillStyle = this.x.strokeStyle = '#fff'; draw(this.x, w, h); this.x.restore(); this.at[0] += w + 8; this.row = Math.max(this.row, h); this.changed = true; return this.map[key] = { u0: x / s, u1: (x + w) / s, v0: 1 - (y + h) / s, v1: 1 - y / s, aspect: w / h } }
-  text(t, px = 56) { const k = t + '|' + px; if (k in this.map) return this.map[k]; const f = `800 ${px}px "Bahnschrift","DIN Alternate","Roboto Condensed","Arial Narrow","Liberation Sans Narrow",Impact,sans-serif`; this.x.font = f; const w = Math.min(Math.ceil(this.x.measureText(t).width) + 12, this.size - 12); return this.put(k, w, Math.round(px * 1.05), (x, w, h) => { x.font = f; x.textBaseline = 'middle'; x.textAlign = 'center'; x.fillText(t, w / 2, h / 2 + px * .04, w - 8); x.fillStyle = '#000'; for (let i = px * .55; i < w; i += px * 1.02) x.fillRect(i, 0, Math.max(1.5, px * .035), h) }) } // stencil bridges
+  text(t, px = 56) { const plain = this.plain, k = t + '|' + px + (plain ? '|p' : ''); if (k in this.map) return this.map[k]; const f = `800 ${px}px "Bahnschrift","DIN Alternate","Roboto Condensed","Arial Narrow","Liberation Sans Narrow",Impact,sans-serif`; this.x.font = f; const w = Math.min(Math.ceil(this.x.measureText(t).width) + 12, this.size - 12); return this.put(k, w, Math.round(px * 1.05), (x, w, h) => { x.font = f; x.textBaseline = 'middle'; x.textAlign = 'center'; x.fillText(t, w / 2, h / 2 + px * .04, w - 8); if (plain) return; x.fillStyle = '#000'; for (let i = px * .55; i < w; i += px * 1.02) x.fillRect(i, 0, Math.max(1.5, px * .035), h) }) } // stencil bridges
   symbols() {
     this.put('arrow', 64, 64, (x) => { x.beginPath(); x.moveTo(32, 4); x.lineTo(60, 34); x.lineTo(42, 34); x.lineTo(42, 60); x.lineTo(22, 60); x.lineTo(22, 34); x.lineTo(4, 34); x.fill() });
     this.put('volt', 64, 64, (x) => { x.lineWidth = 5; x.beginPath(); x.moveTo(32, 5); x.lineTo(60, 58); x.lineTo(4, 58); x.closePath(); x.stroke(); x.beginPath(); x.moveTo(35, 20); x.lineTo(22, 42); x.lineTo(31, 42); x.lineTo(28, 54); x.lineTo(42, 35); x.lineTo(33, 35); x.fill() });

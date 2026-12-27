@@ -16,7 +16,7 @@ Goal: the same game, rebuilt to look, sound and work like a real breaking yard. 
 - Each ship has its own lining inside: foil, quilted cloth, white panels, or wood and cloth by room.
 - Plates follow their own taper when split, and both halves keep the surface pattern of the original.
 
-## Systems, one new one per ship
+## Systems: one new one per ship for the first five
 | Ship | New |
 |---|---|
 | Mudlark | Cutting, tethers, bays |
@@ -24,9 +24,12 @@ Goal: the same game, rebuilt to look, sound and work like a real breaking yard. 
 | Tin Orchard | Fuel: tanks, valves, purge, line fires |
 | Quiet Thunder | Power: breaker, live runs, coils |
 | Winter Assembly | Ember: feed, coolant, latches, extraction |
+| Quick Linnet | No new system: fuel and loaded steel, locked together until the lines are purged |
 
 - Air leaves through real holes: a cut seam leaks slowly, a missing panel empties a room at once. Doors equalise. The prompt on a door or valve gives the pressure on the other side.
-- Fuel burns along the line at 1.6 m/s towards the tank. A closed valve or a cut ahead of the fire stops it. Full lines stay dangerous until purged.
+- Fuel burns along the line at 1.6 m/s towards the tank. A closed valve ahead of the fire stops it. So does a cut that parts the line there, but cutting a full line lights it too, so the game only advises the valve. If the fire is under two seconds from a tank there is no time for that, and the game says to get clear instead. Full lines stay dangerous until purged. A line cut off from both the tanks and the purge port empties itself in about 10 seconds, with a hiss and gas at the line, and the game says when it is done.
+- A freed loaded part leaves at 3 m/s at most, even when several are on one piece. When the blade is about to free one, the line under the crosshair says whether you stand in its path. On Quick Linnet a big loose piece stays under load; on the other ships it goes slack. Loose pieces of Quick Linnet slow down sooner, because its thin rods vanish against the dark.
+- If the blade crosses fuel that the crosshair is not on, the game says so and names the key that turns the blade.
 - Power reaches whatever is connected to a source through closed breakers. A cut live end keeps arcing until the breaker opens.
 - The ember starts to heat only when its own latches are cut, not when the hull around it comes away.
 - Ember mistakes cost heat and some suit, not the shift.
@@ -41,10 +44,11 @@ People live around many stars. Nothing carries a message faster than a ship, and
 | Tin Orchard | Feeds dry stations with live trees | Slow engines on a fuel that holds its own oxygen | Isolate, purge, then hot work | Gas fitters, shipbreakers |
 | Quiet Thunder | Reads storms on gas giants for fuel skimmers | Superconducting coils bend charged dust away | Lock out the supply, then wait for stored charge to drain | Electricians |
 | Winter Assembly | Carried passengers between stars for forty years | One reactor core, the ember, cooled by the spires | Shut the feed, run the coolant, move the core cold | Nuclear decommissioning |
+| Quick Linnet | Races round marker buoys | One engine behind a ball of fuel, steered by small jets on long arms | A valve you cannot see may still be open. Look at everything the blade crosses, not only what you aim at | Isolation work, race engineering |
 
 ### Real practice behind each hazard
 - **Stored charge.** Lockout rules treat residual energy as live until it is released and checked. Opening the breaker stops the supply; the coils take 14 seconds to drain, and the display counts it down.
-- **Loaded steel.** Crane legs, wing spars, truss braces, ring sections and hull stringers were fitted under tension. They carry a yellow and black band and spring outward when the last seam goes.
+- **Loaded steel.** Crane legs, wing spars, truss braces, ring sections, hull stringers, pump covers and stays were fitted under tension. They carry a yellow and black band and spring outward when the last seam goes.
 - **Fuel.** Real hot-work rules isolate, drain, purge with nitrogen, then cut. The fuel here is ready mixed with oxygen, which is why it can burn in a vacuum.
 - **Pressure.** Vent through a valve. Cutting a full room throws the plate, the air and you.
 - **Decay heat.** A real reactor still makes about 6% of its power at the moment it shuts down, so it needs cooling after it is off. The ember behaves the same way, faster.
@@ -62,9 +66,10 @@ Salvage 500, speed 250, safety 250. The clock only counts toward the score. It n
 | Paper Heron | 5:03 | 10:05 | 550 |
 | Tin Orchard | 6:08 | 12:15 | 600 |
 | Quiet Thunder | 7:06 | 14:10 | 650 |
-| Winter Assembly | 19:34 | 39:10 | |
+| Winter Assembly | 19:34 | 39:10 | 700 |
+| Quick Linnet | 1:30 | 3:00 | |
 
-- **Par** is double the fastest of eight scripted shifts, rounded to 5 seconds. The scripted player carries one more upgrade level on each later ship. All five pars are in one line, `PAR` in `src/ships/mod.rs`, ready for the owner's own times.
+- **Par** is double the fastest of eight scripted shifts, rounded to 5 seconds. The scripted player carries one more upgrade level on each later ship, up to four. All six pars are in one line, `PAR` in `src/ships/mod.rs`, ready for the owner's own times. The first five were timed with an earlier, slower scripted player and are kept so that earned scores stay fair.
 - **Speed** is full at half of par, two thirds at par and gone at twice par.
 - **Unlocking** is by score (`OPENS` in `src/sim.rs`). A whole ship with no speed and no safety is 500, so each later ship asks for cleaner, quicker work. The ships are the tutorial: each one proves the skill the next one needs. Ships already open in an old save stay open.
 - **Suit** damage lasts for the whole shift. At zero the shift is lost: it scores nothing and costs 15% of what was earned. There is no air meter.
@@ -82,14 +87,16 @@ Screen print: torn slabs in three inks with heavy condensed capitals. The owner 
 - Materials are generated by our own scripts, so there is nothing to license and nothing to tile badly: triplanar at two scales with wear driven by distance to panel edges.
 
 ## Saves
-`lw-save` keeps its 12 numbers unchanged, so old saves load here and an old build still reads new ones. Extra progress is in `lw-ext`.
+`lw-save` keeps its 12 numbers unchanged, so old saves load here and an old build still reads new ones. Extra progress is in `lw-ext`. The sixth ship's best score, best salvage and work orders are three more numbers at its end: playing once in a build from before that ship drops those three, and nothing else.
+
+Ships open from an old save if the one before was at least half salvaged when saves held no scores, and Quick Linnet opens for any save with 700 or more on Winter Assembly.
 
 ## Budgets
 Set for 60 fps at 1080p on an RTX 3060 at High, and integrated graphics at Low. Real frame rate has not been measured: the tests run on a software renderer.
 
 | | Measured | Budget | Checked by |
 |---|---|---|---|
-| Draw calls | 39 at most | 150 | `browser-test.mjs ship0` to `ship4` |
+| Draw calls | 39 at most | 150 | `browser-test.mjs ship0` to `ship5` |
 | Triangles a frame, High, heaviest ship | 2.5 M | 3 M | the same |
 | Triangles a frame on that ship: Low, Medium, High, Ultra | 1.1, 1.4, 2.1, 2.1 M on average | 1.2, 1.8, 2.5, 3 M | `browser-test.mjs presets` |
 | Texture memory: Low, Medium, High, Ultra | 56, 146, 188, 248 MB at 720p. High at 1080p: 269 MB | none set | the same |

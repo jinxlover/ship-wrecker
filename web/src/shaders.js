@@ -97,7 +97,7 @@ void main(){
  vec3 al=vT,em=vec3(0);float ro=.6,me=0.,cav=1.,alpha=1.;bump=vec3(0,0,1);bool joint=vId<baseJ;
  float e=min(min(vE.x,vE.y),min(vE.z,vE.w));vec2 u=vU;if((fl&${F.TURN})!=0)u=vU.yx;
  float nz=texture(texA,vec3(vU*.11+seed,3.)).r;
- bool paint=m==${M.PAINT}||m==${M.HAZARD}||m==${M.TREAD};
+ bool cln=(fl&${F.CLEAN})!=0;bool paint=m==${M.PAINT}||m==${M.HAZARD}||m==${M.TREAD};
  if(paint){
   vec4 p,s;if(m==${M.TREAD}){p=S(7.,vU,.9,1.3);al=mix(vT,vec3(.34),smoothstep(.35,.8,p.b));}else p=S(0.,u,.5,.55);
   if(m==${M.HAZARD}){float f=fract((vU.x+vU.y)*4.2);float w=fwidth((vU.x+vU.y)*4.2);al=mix(al,vec3(.017),smoothstep(.5-w,.5+w,f)*smoothstep(1.+.001,1.-w*2.,f));}
@@ -111,14 +111,15 @@ void main(){
   // rust bleeding out of the chips, and dirt that ran before the yard stripped the ship of air
   float near=smoothstep(-.16,0.,c)*(1.-chip);al=mix(al,rc,near*.45*rust);
   float run=g.b*g.b;al=mix(al,al*vec3(.36,.32,.28),run*(.35+.5*wear));ro=mix(ro,.85,run*.6);float dirt=smoothstep(.35,.95,g.r+.35*(1.-bao))*(.22+.35*wear);al=mix(al,vec3(.055,.048,.04),dirt*.75);ro=mix(ro,.9,dirt*.6);
-  float spot=smoothstep(.5,.9,g.g);al*=1.-.55*spot;
+  float spot=smoothstep(.5,.9,g.g);if(cln)spot*=.2;al*=1.-.55*spot;
  }else if(m==${M.STEEL}||m==${M.DARK}||m==${M.RUST}||m==${M.COPPER}){
   vec4 s=S(1.,u,.7,.5),r=texture(texA,vec3(vU*.55+seed,2.)),g=texture(texA,vec3(vU*.5+seed,3.));me=1.;ro=mix(.24,.62,s.g);al=vT*mix(.6,1.3,s.r);
   if(m==${M.DARK}){me=.75;ro=mix(.42,.78,s.g);al=vT*mix(.55,1.35,s.r);float k=smoothstep(.03,0.,e)*wear;al=mix(al,vec3(.42),k*smoothstep(.35,.6,s.b)*.8);me=mix(me,1.,k);}
   float rust=smoothstep(.62,.82,r.b+(wear-.5)*.45+(nz-.5)*.5+(m==${M.RUST}?.5:0.));vec3 rc=mix(vec3(.09,.032,.013),vec3(.32,.12,.04),r.r);
+  if(cln)rust*=.12;
   if(m==${M.COPPER}){rust=smoothstep(.68,.95,g.r+(wear-.5)*.3+.25*(1.-bao))*.75;rc=mix(vec3(.09,.17,.14),vec3(.20,.36,.29),r.r);al*=mix(vec3(1),vec3(.62,.5,.55),smoothstep(.4,.7,r.b)*.7);}
   al=mix(al,rc,rust);me*=1.-rust*.95;ro=mix(ro,.88,rust);float d=smoothstep(.4,.95,g.r+.4*(1.-bao))*.55;al=mix(al,vec3(.04,.035,.03),d*.7);me*=1.-d*.7;ro=mix(ro,.85,d*.7);al*=1.-.4*g.b*g.b;
- }else if(m==${M.RUBBER}||m==${M.CLOTH}){vec4 s=S(5.,u,m==${M.CLOTH}?2.4:1.3,.8);al=vT*mix(.6,1.5,s.r);ro=mix(.6,.95,s.g);if(m==${M.CLOTH}){float w=.5+.25*sin(vU.x*900.)*sin(vU.y*900.);al*=.8+.3*w;ro=.95;}al=mix(al,vec3(.09,.085,.075),smoothstep(.5,1.,nz)*.4);}
+ }else if(m==${M.RUBBER}||m==${M.CLOTH}){vec4 s=S(5.,u,m==${M.CLOTH}?2.4:1.3,.8);al=vT*mix(.6,1.5,s.r);ro=mix(.6,.95,s.g);if((fl&${F.QUILT})!=0){vec2 q=vec2(vU.x+vU.y,vU.x-vU.y)/.2,f=fract(q)-.5;float ln=smoothstep(.40,.49,max(abs(f.x),abs(f.y)));al*=1.12-.62*ln-.5*dot(f,f);bump.xy+=vec2(f.x+f.y,f.x-f.y)*.75*(1.-ln);}if(m==${M.CLOTH}){float w=.5+.25*sin(vU.x*900.)*sin(vU.y*900.);al*=.8+.3*w;ro=.95;}al=mix(al,vec3(.09,.085,.075),smoothstep(.5,1.,nz)*.4);}
  else if(m==${M.FOIL}){vec4 s=S(4.,u,.8,1.5);me=.95;al=vT*mix(.55,1.25,s.r);ro=mix(.16,.42,s.g);cav=mix(1.,.55,s.b*s.b);}
  else if(m==${M.LEAF}){vec2 q=vU*2.-1.;float sh=q.x*q.x*(1.6+q.y)+q.y*q.y;if(sh>1.)discard;al=vT*(.75+.5*nz);al=mix(al,vec3(.28,.17,.05),smoothstep(.55,.8,nz)*.6);al*=1.-.3*band(q.x,.06);ro=.55;}
  else if(m==${M.WOOD}){vec4 s=S(1.,u,.8,.6);al=vT*mix(.5,1.4,s.r);ro=mix(.4,.7,s.g);float k=smoothstep(.03,0.,e);al=mix(al,vT*1.7,k*.5);}

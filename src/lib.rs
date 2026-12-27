@@ -7,7 +7,7 @@ pub mod ships;
 pub mod sim;
 pub mod systems;
 
-use ships::SHIPS;
+use ships::{ORDER, SHIPS};
 use sim::*;
 use std::cell::RefCell;
 use std::fmt::Write;
@@ -17,24 +17,47 @@ thread_local!(static APP: RefCell<Option<App>> = const { RefCell::new(None) });
 fn with<R>(f: impl FnOnce(&mut App) -> R) -> R { APP.with(|a| f(a.borrow_mut().as_mut().expect("init first"))) }
 
 #[no_mangle] pub extern "C" fn init() {
-    let app = App { g: Game::new(), f: Default::default(), vol: Default::default(), cam: [0.0; 16], json: String::new(), inbuf: vec![0; 256] };
+    let app = App { g: Game::new(), f: Default::default(), vol: Default::default(), cam: [0.0; 16], json: String::new(), inbuf: vec![0; SAVE_ROOM] };
     APP.with(|a| *a.borrow_mut() = Some(app));
 }
 #[no_mangle] pub extern "C" fn in_ptr() -> *const u8 { with(|a| a.inbuf.as_ptr()) }
 #[no_mangle] pub extern "C" fn load_save(n: usize) {
-    with(|a| { let s = String::from_utf8_lossy(&a.inbuf[..n.min(256)]).to_string(); apply_save(&mut a.g, &s); })
+    with(|a| { let s = String::from_utf8_lossy(&a.inbuf[..n.min(SAVE_ROOM)]).to_string(); apply_save(&mut a.g, &s); })
 }
 #[no_mangle] pub extern "C" fn load_ext(n: usize) {
-    with(|a| { let s = String::from_utf8_lossy(&a.inbuf[..n.min(256)]).to_string(); apply_ext(&mut a.g, &s); })
+    with(|a| { let s = String::from_utf8_lossy(&a.inbuf[..n.min(SAVE_ROOM)]).to_string(); apply_ext(&mut a.g, &s); })
 }
-/// Later additions, under their own key: version, shifts, marks earned, five work order marks, hints seen, five best scores, which ships are open.
+/// How much text a save may be: twenty ships need about 400 characters.
+const SAVE_ROOM: usize = 1024;
+/// Later additions, under their own key: version, shifts, marks earned, five work order marks, hints seen, five best scores, which of the first five ships are open, then four numbers for each ship after the fifth: work orders, best score, best salvage, open.
 pub fn apply_ext(g: &mut Game, s: &str) {
     let n: Vec<u32> = s.split(',').filter_map(|x| x.trim().parse().ok()).collect();
     if n.len() < 9 || n[0] < 1 { return; }
-    g.save.ext = Ext { shifts: n[1], earned: n[2], orders: [3, 4, 5, 6, 7].map(|i| (n[i] & 7) as u8), taught: (n[8] & 255) as u8, score: [9, 10, 11, 12, 13].map(|i| n.get(i).copied().unwrap_or(0).min(1000) as u16), open: n.get(14).map_or(g.save.ext.open, |&o| (o & 31) as u8) };
+    let at = |i: usize| n.get(i).copied().unwrap_or(0);
+    // four numbers a ship, all of them or none: a save cut off halfway counts as from before that ship
+    let late = |i: usize, k: usize| if n.len() >= 19 + (i - 5) * 4 { at(15 + (i - 5) * 4 + k) } else { 0 };
+    g.save.ext = Ext {
+        shifts: n[1], earned: n[2], taught: (n[8] & 255) as u8,
+        orders: std::array::from_fn(|i| (if i < 5 { n[3 + i] } else { late(i, 0) } & 7) as u8),
+        score: std::array::from_fn(|i| if i < 5 { at(9 + i) } else { late(i, 1) }.min(1000) as u16),
+        open: n.get(14).map_or(g.save.ext.open, |&o| o & 31) | (5..SHIPS.len()).fold(0, |o, i| o | late(i, 3).min(1) << i),
+    };
+    for i in 5..SHIPS.len() { g.save.best[i] = late(i, 2).min(100) as u8; }
+    g.open_ships();
 }
-pub fn save_ext(g: &Game) -> String { let e = &g.save.ext; let mut s = format!("1,{},{},{},{},{},{},{},{}", e.shifts, e.earned, e.orders[0], e.orders[1], e.orders[2], e.orders[3], e.orders[4], e.taught); for x in e.score { let _ = write!(s, ",{x}"); } let _ = write!(s, ",{}", e.open); s }
-pub fn save_text(g: &Game) -> String { let mut s = g.save.money.to_string(); for x in g.save.up.iter().chain(g.save.best.iter()) { let _ = write!(s, ",{x}"); } s }
+pub fn save_ext(g: &Game) -> String {
+    let e = &g.save.ext;
+    let mut s = format!("1,{},{}", e.shifts, e.earned);
+    for x in &e.orders[..5] { let _ = write!(s, ",{x}"); }
+    let _ = write!(s, ",{}", e.taught);
+    for x in &e.score[..5] { let _ = write!(s, ",{x}"); }
+    let _ = write!(s, ",{}", e.open & 31);
+    // ships with nothing to keep yet are left off the end, so older saves come back the same
+    let last = (5..SHIPS.len()).rev().find(|&i| e.open >> i & 1 == 1 || e.score[i] > 0 || g.save.best[i] > 0 || e.orders[i] > 0).unwrap_or(4);
+    for i in 5..=last { let _ = write!(s, ",{},{},{},{}", e.orders[i], e.score[i], g.save.best[i], e.open >> i & 1); }
+    s
+}
+pub fn save_text(g: &Game) -> String { let mut s = g.save.money.to_string(); for x in g.save.up.iter().chain(g.save.best[..5].iter()) { let _ = write!(s, ",{x}"); } s }
 /// Save format: money, six upgrade levels, five best salvage percentages, comma separated. Never changed, so old and new builds share it.
 pub fn apply_save(g: &mut Game, s: &str) {
     let n: Vec<u32> = s.split(',').filter_map(|x| x.trim().parse().ok()).collect();
@@ -44,6 +67,7 @@ pub fn apply_save(g: &mut Game, s: &str) {
     for i in 0..5 { g.save.best[i] = n[7 + i].min(100) as u8; }
     // ships used to open at half of the one before; a save from then keeps them. `apply_ext` runs next and has the last word.
     g.save.ext.open = (0..4).filter(|&i| g.save.best[i] >= 50).fold(0, |a, i| a | 2 << i);
+    g.open_ships();
 }
 #[no_mangle] pub extern "C" fn key(k: u32, down: u32) { with(|a| a.g.key(k, down != 0)) }
 #[no_mangle] pub extern "C" fn release_all() { with(|a| a.g.input = Input::default()) }
@@ -128,11 +152,12 @@ fn list(s: &mut String, name: &str, it: impl Iterator<Item = math::V3>) {
     s.push(']');
 }
 fn vec3(s: &mut String, name: &str, p: math::V3) { let _ = write!(s, ",\"{name}\":[{:.3},{:.3},{:.3}]", p.x, p.y, p.z); }
-fn state(g: &mut Game, s: &mut String) {
+/// Everything the page is told after each step.
+pub fn state(g: &mut Game, s: &mut String) {
     let sv = &g.save;
     let play = g.phase == Phase::Play;
     let _ = write!(s, "{{\"phase\":{},\"ship\":{},\"time\":{:.3},\"money\":{},\"up\":{:?},\"best\":{:?},\"open\":{:?},\"suit\":{:.1},\"pct\":{}",
-        g.phase as i32, g.which, g.time, sv.money, sv.up, sv.best, [0, 1, 2, 3, 4].map(|i| g.unlocked(i)), g.suit, g.pct());
+        g.phase as i32, g.which, g.time, sv.money, sv.up, sv.best, (0..SHIPS.len()).map(|i| g.unlocked(i)).collect::<Vec<_>>(), g.suit, g.pct());
     let _ = write!(s, ",\"paid\":{},\"lost\":{},\"total\":{},\"fee\":{},\"old\":{},\"towed\":{:?},\"tut\":{},\"tethers\":[{},{}],\"pending\":{},\"scan\":{},\"left\":{}",
         g.paid.round() as u32, g.lost.round() as u32, g.total.round() as u32, g.fee, g.old_open, g.towed, g.tut, g.tethers.len(), g.tether_max(), g.pending.is_some(), g.scan, g.parts.iter().filter(|p| p.alive).count());
     let _ = write!(s, ",\"has\":{:?},\"core\":{:.3},\"loose\":{},\"soak\":{:.1},\"arc\":{},\"charge\":{},\"laser\":{},\"tool\":{:.3},\"speed\":{:.2},\"brake\":{},\"purge\":{},\"drain\":{:.2},\"changed\":{},\"ext\":{{\"shifts\":{},\"earned\":{},\"orders\":{:?},\"taught\":{}}}",
@@ -154,6 +179,8 @@ fn state(g: &mut Game, s: &mut String) {
     s.push(']');
     list(s, "bays", g.bays.iter().map(|b| b.pos + math::v(0.0, 7.4, 0.0)));
     list(s, "fires", g.fires.iter().map(|f| g.fire_pos(f)));
+    let _ = write!(s, ",\"near\":{}", g.fire_near());
+    let _ = write!(s, ",\"cook\":{}", g.fires.iter().any(|f| g.parts[f.part].role == ships::Role::Tank));
     list(s, "sparks", g.arcs.iter().map(|a| g.world(a.part, a.at)));
     if play {
         list(s, "coils", g.parts.iter().enumerate().filter(|(i, p)| p.alive && p.role == ships::Role::Coil && g.powered(*i)).map(|(i, _)| g.ppos(i)));
@@ -161,6 +188,8 @@ fn state(g: &mut Game, s: &mut String) {
         s.push_str(",\"leaks\":[");
         let mut n = 0;
         for l in &g.leaks { let r = &g.rooms[l.room as usize]; let o = if l.to == ships::NOROOM { 0.0 } else { g.rooms[l.to as usize].p }; let f = (r.p - o).abs() * l.area.min(2.0); if f > 0.002 { let d = (l.pos - r.mid()).norm(); let _ = write!(s, "{}[{:.2},{:.2},{:.2},{:.3},{:.2},{:.2},{:.2}]", if n > 0 { "," } else { "" }, l.pos.x, l.pos.y, l.pos.z, f, d.x, d.y, d.z); n += 1; } }
+        // lines emptying through a cut end
+        for &i in &g.drip { let (p, f) = (g.world(i, g.parts[i].prims[0].pos), g.parts[i].content * 0.3); let _ = write!(s, "{}[{:.2},{:.2},{:.2},{f:.3},0,1,0]", if n > 0 { "," } else { "" }, p.x, p.y, p.z); n += 1; }
         s.push(']');
         vec3(s, "vel", g.vel);
         vec3(s, "push", g.pushing);
@@ -192,7 +221,7 @@ fn state(g: &mut Game, s: &mut String) {
         // anything on the blade's line that would bite back
         let risk = g.marked.iter().filter(|&&k| g.joints[k].alive).map(|&k| { let j = &g.joints[k]; let coil = g.charge(j.a).max(g.charge(j.b)) > 0.05; match j.line { ships::Line::Power if g.powered(j.a) && g.powered(j.b) => 2, _ if coil => 3, ships::Line::Fuel if g.volatile(j.a) || g.volatile(j.b) => 1, _ => 0 } }).max().unwrap_or(0);
         let kpa = g.marked.iter().filter(|&&k| g.joints[k].alive && g.joints[k].seal).flat_map(|&k| [g.joints[k].a, g.joints[k].b]).filter_map(|i| g.rooms.get(g.parts[i].rooms[0] as usize)).map(|r| r.p * systems::KPA).fold(0.0f32, f32::max);
-        let _ = write!(s, ",\"blade\":{{\"half\":{:.2},\"turned\":{},\"seams\":{},\"risk\":{risk},\"kpa\":{kpa:.0},\"load\":{:.2}}}", g.blade(), g.turned, g.marked.len(), 1.0 - g.reload / sim::RELOAD[sv.up[0] as usize]);
+        let _ = write!(s, ",\"blade\":{{\"half\":{:.2},\"turned\":{},\"seams\":{},\"risk\":{risk},\"kpa\":{kpa:.0},\"load\":{:.2},\"spring\":{},\"turn\":{}}}", g.blade(), g.turned, g.marked.len(), 1.0 - g.reload / sim::RELOAD[sv.up[0] as usize], g.springing(), risk == 1 && !match g.aim.hit { Hit::Joint(k) => { let j = &g.joints[k]; j.line == ships::Line::Fuel && (g.volatile(j.a) || g.volatile(j.b)) } Hit::Part(i) => g.volatile(i), _ => false });
         let _ = write!(s, ",\"shot\":{}", g.shot.n);
         if g.shot.age < 0.1 { list(s, "line", g.shot.line.iter().copied()); }
         if let Some((i, l, d)) = g.grab { vec3(s, "grab", g.end_pos(End::Part(i, l))); let _ = write!(s, ",\"reach\":{d:.2}"); }
@@ -226,9 +255,8 @@ fn state(g: &mut Game, s: &mut String) {
         let s = &mut a.json;
         s.push_str("{\"ships\":[");
         for (i, x) in SHIPS.iter().enumerate() {
-            let n = ships::build(i).parts.len();
-            let _ = write!(s, "{}{{\"name\":{:?},\"kind\":{:?},\"blurb\":{:?},\"warn\":{:?},\"worth\":{},\"parts\":{n},\"par\":{},\"opens\":{}}}", if i > 0 { "," } else { "" }, x.name, x.kind, x.blurb, x.warn, x.worth, x.par, sim::OPENS.get(i).copied().unwrap_or(0));
+            let _ = write!(s, "{}{{\"name\":{:?},\"kind\":{:?},\"blurb\":{:?},\"warn\":{:?},\"worth\":{},\"par\":{},\"opens\":{}}}", if i > 0 { "," } else { "" }, x.name, x.kind, x.blurb, x.warn, x.worth, x.par, sim::opens(i).unwrap_or(0));
         }
-        let _ = write!(s, "],\"costs\":{COSTS:?}}}");
+        let _ = write!(s, "],\"order\":{ORDER:?},\"costs\":{COSTS:?}}}");
     })
 }

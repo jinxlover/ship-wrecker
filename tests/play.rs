@@ -12,7 +12,7 @@ fn spot(c: Cell) -> V3 { v(c.0 as f32 * CELL, c.1 as f32 * CELL, c.2 as f32 * CE
 
 struct Bot { g: Game, secs: f32, skip: HashMap<usize, u32>, rng: Rng, why: Vec<String> }
 impl Bot {
-    fn new(s: usize) -> Bot { let mut g = Game::new(); g.save.ext.open = 30; g.save.up = [s.min(4) as u8; 6]; g.start(s); Bot { g, secs: 0.0, skip: HashMap::new(), rng: Rng(std::env::var("SEED").ok().and_then(|s| s.parse().ok()).unwrap_or(99)), why: vec![] } }
+    fn new(s: usize) -> Bot { let mut g = Game::new(); g.save.ext.open = (1 << SHIPS.len()) - 1; g.save.up = [s.min(4) as u8; 6]; g.start(s); Bot { g, secs: 0.0, skip: HashMap::new(), rng: Rng(std::env::var("SEED").ok().and_then(|s| s.parse().ok()).unwrap_or(99)), why: vec![] } }
     fn over(&self) -> bool { self.g.phase != Phase::Play }
     fn step(&mut self) { self.g.step(); self.secs += DT; self.g.ev.clear(); for (m, k) in std::mem::take(&mut self.g.msgs) { if k == 2 { self.why.push(format!("{:.0}s {m}", self.secs)); } } }
     fn tap(&mut self, k: u32) { self.g.key(k, true); self.step(); self.g.key(k, false); }
@@ -148,9 +148,46 @@ impl Bot {
     }
     fn rest(&mut self, secs: f32) { let e = self.g.eye; for _ in 0..(secs * 60.0) as i32 { self.hold(e); self.step(); if self.over() { return; } } }
     fn all(&self, r: Role) -> Vec<usize> { (0..self.g.parts.len()).filter(|&i| self.g.parts[i].alive && self.g.parts[i].role == r).collect() }
+    /// Cut one seam with no fuel seam under the blade, turning it if need be, from a spot `ok` accepts.
+    fn cut_clean(&mut self, k: usize, ok: impl Fn(V3) -> bool) -> bool {
+        for _ in 0..12 {
+            let t = self.g.jpos(k);
+            let from = self.g.eye;
+            let mut found: Vec<V3> = (0..500).map(|_| { let d = self.rng.dir(); (d, t + d * self.rng.r(1.4, 4.0)) })
+                .filter(|(d, e)| ok(*e) && self.g.cast(*e, -*d, 20.0, false).hit == Hit::Joint(k) && sdf_fixed(&self.g, *e) > 0.6).map(|x| x.1).collect();
+            // square to the seam, not from the bow or stern where everything beside the ship lines up
+            let far = |e: V3| (e - from).len() + (e - t).norm().z.abs() * 6.0;
+            found.sort_by(|a, b| far(*a).total_cmp(&far(*b)));
+            let Some(to) = found.into_iter().take(3).find(|e| self.path(*e).is_some()) else { continue };
+            if !self.go(to) { continue; }
+            for _ in 0..2 {
+                self.look_at(to, |g| g.jpos(k));
+                for _ in 0..8 { let t = self.g.jpos(k); self.hold(to); self.turn(t); self.step(); }
+                // heed the words under the crosshair: move if they say the part would hit
+                if self.g.springing() < 2 && self.g.marked.contains(&k) && !self.g.marked.iter().any(|&m| self.g.joints[m].line == Line::Fuel) {
+                    for _ in 0..90 { if !self.g.joints[k].alive || self.over() { break; } let t = self.g.jpos(k); self.hold(to); self.turn(t); self.g.key(7, true); self.step(); self.g.key(7, false); }
+                    if !self.g.joints[k].alive { return true; }
+                }
+                self.tap(14);
+            }
+        }
+        false
+    }
+    /// The Quick Linnet's second fuel valve is under a sprung cover: side latch, then the top latch from the far side.
+    fn open_bay(&mut self) {
+        for (a, b, far) in [("Pump cover", "Side rail", false), ("Pump cover", "Pump cover", true)] {
+            let k = common::seam_of(&self.g, a, b).into_iter().find(|&k| far || self.g.jpos(k).x > 0.0);
+            if let Some(k) = k { if !self.cut_clean(k, |e| !far || e.x < 0.0) { self.why.push(format!("could not free {a}")); } }
+        }
+        self.rest(1.0);
+    }
     fn make_safe(&mut self) {
+        if self.g.which == LINNET {
+            for i in self.all(Role::FuelValve) { if self.g.parts[i].name == "Tank valve" { self.switch(i); } }
+            self.open_bay();
+        }
         for (r, wait) in [(Role::FuelValve, 0.2), (Role::Purge, 4.0), (Role::Breaker, DRAIN + 1.0), (Role::Feed, 0.2), (Role::AirValve, 0.2), (Role::Coolant, 13.0)] {
-            for i in self.all(r) { let mut ok = false; for _ in 0..4 { if self.switch(i) { ok = true; break; } } if !ok { self.why.push(format!("could not reach {}", self.g.parts[i].name)); } self.rest(wait); if self.over() { return; } }
+            for i in self.all(r) { if r == Role::FuelValve && !self.g.parts[i].on { continue; } let mut ok = false; for _ in 0..4 { if self.switch(i) { ok = true; break; } self.rest(1.0); } if !ok { self.why.push(format!("could not reach {}", self.g.parts[i].name)); } self.rest(wait); if self.over() { return; } }
         }
         for _ in 0..40 { if self.g.rooms.iter().all(|r| r.p < 0.03) { break; } self.rest(0.5); }
     }
@@ -211,6 +248,7 @@ impl Bot {
             let Some(to) = to else { *self.skip.entry(k).or_default() += 1; continue };
             if !here && !self.go(to) { *self.skip.entry(k).or_default() += 1; continue; }
             self.look_at(to, |g| g.jpos(k));
+            if self.g.which == LINNET && self.g.springing() == 2 { *self.skip.entry(k).or_default() += 1; if self.cut_clean(k, |_| true) { return true; } continue; }
             for _ in 0..90 { if !self.g.joints[k].alive || self.over() { break; } let t = self.g.jpos(k); self.hold(to); self.turn(t); self.g.key(7, true); self.step(); self.g.key(7, false); }
             if !self.g.joints[k].alive { return true; }
             *self.skip.entry(k).or_default() += 1;
@@ -241,11 +279,30 @@ fn finish(s: usize) {
     println!("{}: {}% in {:.0} s of play, {} shots, suit {:.0}, lost {:.0}, {:?}, left {left:?}\n  {:?} {}", SHIPS[s].name, g.pct(), b.secs, g.shot.n, g.suit, g.lost, g.phase, b.why, g.towed);
     let (sc, slips) = (g.score(), g.slips.iter().map(|x| (x.name, x.count)).collect::<Vec<_>>());
     println!("  score {sc:?} = {}, clock {:.0} s of a {:.0} s target, mishaps {slips:?}", sc.iter().sum::<u32>(), g.clock, SHIPS[s].par);
+    // par is double the fastest of eight, so it can never be more than double this one. The first five pars were timed with a slower scripted player and stand as they are
+    assert!(s < 5 || SHIPS[s].par <= g.clock * 2.0 + 5.0, "the par of {} s is a gift: this shift took {:.0} s", SHIPS[s].par, g.clock);
     assert!(g.pct() >= 95, "{} reached {}%", SHIPS[s].name, g.pct());
-    assert!(sc[0] >= 475 && sc[1] >= 200 && g.save.ext.score[s] as u32 >= OPENS.get(s).copied().unwrap_or(0), "a good, quick shift scores well: {sc:?}");
+    assert!(sc[0] >= 475 && sc[1] >= 200 && g.save.ext.score[s] as u32 >= opens(s).unwrap_or(0), "a good, quick shift scores well: {sc:?}");
+}
+/// Blowing the Quick Linnet's tanks from out of range opens the bay, but must pay worse than doing the job.
+#[test] fn blowing_the_skiff_open_pays_worse() {
+    let mut b = Bot::new(LINNET);
+    let k = common::seam_of(&b.g, "Feed line", "Feed line")[0];
+    let t = b.g.jpos(k);
+    let e = b.stand(t, |_, a| a.hit == Hit::Joint(k), 11.0, 12.8).expect("no far view of the collar");
+    b.go(e);
+    b.look_at(e, |g| g.jpos(k));
+    for _ in 0..90 { if !b.g.joints[k].alive { break; } let t = b.g.jpos(k); b.hold(e); b.turn(t); b.g.key(7, true); b.step(); b.g.key(7, false); }
+    b.rest(9.0);
+    assert!(b.all(Role::Tank).is_empty(), "the tanks did not go");
+    b.play();
+    let (g, sc) = (&b.g, b.g.score());
+    println!("blown open: {}% in {:.0} s, score {sc:?}", g.pct(), b.secs);
+    assert!(sc.iter().sum::<u32>() < 700, "a cheat scored {sc:?}");
 }
 #[test] fn plays_the_mudlark() { finish(0) }
 #[test] fn plays_the_paper_heron() { finish(1) }
 #[test] fn plays_the_tin_orchard() { finish(2) }
 #[test] fn plays_the_quiet_thunder() { finish(3) }
 #[test] fn plays_the_winter_assembly() { finish(4) }
+#[test] fn plays_the_quick_linnet() { finish(LINNET) }

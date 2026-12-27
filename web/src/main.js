@@ -1,11 +1,12 @@
 // Starts the game, carries input to the core and its results to the picture, the sound and the menus.
+import { LINNET } from './ships.js';
 import { Engine, PRESETS } from './engine.js';
 import { Geo, Stencils, qrot, qlook, cross, unit, vadd, vmul } from './geo.js';
 import { slant, model, seam } from './models.js';
 import { Yard } from './yard.js';
 import { Fx } from './fx.js';
 import { Sound } from './audio.js';
-import { $, show, hangar, hud, log, done, jobs, fresh, buildKeys, buildSets } from './ui.js';
+import { $, show, hangar, hud, log, done, jobs, fresh, nextShip, buildKeys, buildSets } from './ui.js';
 const Q = new URLSearchParams(location.search), PACK = globalThis.SW_PACK ||= {};
 const store = { get(k, d) { try { return localStorage.getItem(k) ?? d } catch { return d } }, set(k, v) { try { localStorage.setItem(k, v) } catch { /* private window */ } } };
 const NAMES = { vol: ['lw-vol', .7], music: ['lw-mus', .8], effects: ['lw-sfx', 1], ambience: ['lw-amb', .9], interface: ['lw-ui', .9], gfx: ['lw-gfx', -1], qual: ['lw-qual', 1], dyn: ['lw-dyn', 1], sens: ['lw-sens', 1], fov: ['lw-fov', 66], shake: ['lw-shake', 1], calm: ['lw-calm', 0], ui: ['lw-size', 2] };
@@ -19,11 +20,11 @@ const held = new Set(), KEYS = { KeyW: 0, KeyS: 1, KeyA: 2, KeyD: 3, Space: 4, K
 
 // ---- the ship as models ----
 const lum = t => .2126 * t[0] + .7152 * t[1] + .0722 * t[2], origins = new Map(), homes = new Map(), ctx = { st: null, which: 0, home: p => homes.get(p.src) || p.pos, glass: null, accent: [.3, .1, .05], origin: p => origins.get(p.src) || { h: p.half, e: [-p.half[0], p.half[0], -p.half[0], p.half[0]] }, up: p => qrot(p.rot, [-1, 0, 0])[1] >= -.001 ? 1 : -1, tall: p => { const a = qrot(p.rot, [1, 0, 0])[1], b = qrot(p.rot, [0, 0, 1])[1]; return Math.abs(b) > Math.abs(a) + .15 ? Math.sign(b) : 0 }, light: t => lum(t) < .22 ? [.72, .70, .64] : [.035, .035, .04] };
-const ACCENTS = [[.42, .19, .03], [.33, .05, .035], [.30, .17, .04], [.05, .13, .26], [.35, .27, .12]];
+const ACCENTS = [[.42, .19, .03], [.33, .05, .035], [.30, .17, .04], [.05, .13, .26], [.35, .27, .12], [.17, .08, .30]];
 function part(i, p) { const g = new Geo(), c = new Geo(); ctx.glass = c; if (!origins.has(p.src)) { const q = p.prims[0]; homes.set(p.src, p.pos); origins.set(p.src, { h: q.slice(8, 11), e: q[0] === 1 ? q.slice(11, 15) : [-q[8], q[8], -q[8], q[8]] }) } model(g, p, ctx); slant(p, g, c); return [[i, g], [i, c]] }
 async function loadShip(slow = true) {
   X.ship_json(); ship = json(); origins.clear(); homes.clear(); ctx.which = S.ship; fx.reset(); ctx.accent = ACCENTS[S.ship]; const B = E.ship, G = E.glass, nj = ship.joints.length * 2; B.clear(); G.clear(); let a = [], c = [], t = performance.now(); const push = () => { B.add(a); G.add(c.filter(x => x[1].count)); a = []; c = [] }; const kinds = new Map();
-  ship.joints.forEach((j, i) => { for (const s of [0, 1]) { const key = [j[0], j[1], j[3], j[4], j[5], s].join(); let g = kinds.get(key); if (!g) { g = new Geo(); seam(g, j, s ? -1 : 1); kinds.set(key, g) } a.push([i * 2 + s, g]) } }); push();
+  ship.joints.forEach((j, i) => { for (const s of [0, 1]) { const key = [j[0], j[1], j[3], j[4], j[5], s].join(); let g = kinds.get(key); if (!g) { g = new Geo(); g.keep = ctx.which === LINNET ? .1 : 1; seam(g, j, s ? -1 : 1); kinds.set(key, g) } a.push([i * 2 + s, g]) } }); push();
   for (let i = 0; i < ship.parts.length; i++) { const [x, y] = part(nj + i, ship.parts[i]); a.push(x); c.push(y); if (performance.now() - t > 40) { push(); if (slow) await wait(); t = performance.now() } } push(); if (st.changed) { E.setInk(st.c); st.changed = false }
   E.setVolume(ship.vol); volN = -1; yard.load(ship); if (st.changed) { E.setInk(st.c); st.changed = false } yardL = yard.lights(); yard.glows = [...yard.floods.map(p => ({ p: [p[0], p[1] + .1, p[2]], d: unit([-p[0] * .85, -p[1], -p[2] * .4]), r: 2.2, c: [2.6, 2.3, 1.9] })), ...yard.bays.flatMap(b => [-4.9, 4.9].map(x => ({ p: vadd(b.p, qrot(b.q, [x, 7.35, 3.75])), d: qrot(b.q, unit([-x * .08, -.35, 1])), r: 2, c: [2.6, 2, 1.2] })))]; snap = 3 }
 
@@ -56,15 +57,15 @@ function sound(dt) {
 const cover = (t, on) => { $('lt').textContent = t; $('load').classList.toggle('off', !on) };
 async function swap(i, start) { hold = true; $('load').classList.add('thin'); $('lb').style.width = '100%'; cover(`Bringing in ${info.ships[i].name}`, true); await new Promise(r => setTimeout(r, 30)); sel = i; start ? X.start(i) : X.menu(i); X.tick(0, 1); S = json(); await loadShip(); frames = 0; hold = false; cover('', false) }
 function toHangar() { playing = false; paused = false; show('pause', 0); show('hud', 0); show('done', 0); show('shop', 0); show('hangar', 1); hangar(S, info, sel); snd.mode('menu') }
-async function pick(i) { await swap(i, false); hangar(S, info, sel); $('berths').children[sel].focus() }
+async function pick(i) { await swap(i, false); hangar(S, info, sel); $('berths').querySelector(`[data-i="${sel}"]`).focus() }
 async function begin(i) { snd.unlock(); capture(); show('hangar', 0); show('done', 0); await swap(i, true); playing = true; shownDone = false; $('log').innerHTML = ''; fresh(performance.now() / 1000); show('hud', 1); snd.mode('play'); for (const [t, k] of S.msgs) log(t, k); if (paused) show('pause', 1) }
-function finished() { shownDone = true; if (document.pointerLockElement) document.exitPointerLock(); snd.mode('done'); done(S, info, async o => { const n = o ? S.ship + 1 : S.ship; show('done', 0); await swap(n, false); toHangar() }, () => begin(S.ship)) }
+function finished() { shownDone = true; if (document.pointerLockElement) document.exitPointerLock(); snd.mode('done'); done(S, info, async o => { const n = o ? nextShip(info, S.ship) : S.ship; show('done', 0); await swap(n, false); toHangar() }, () => begin(S.ship)) }
 function capture() { setPause(false); if (noLock || document.pointerLockElement) return; try { const r = cv.requestPointerLock(); r && r.catch && r.catch(lockFail) } catch { lockFail() } }
 function lockFail() { if (everLocked) { setPause(true); $('ptitle').textContent = 'Paused. Press Resume again in a second' } else noLock = true }
 function setPause(p) { paused = p; X.release_all(); show('pause', p); show('endshift', playing); show('wipe', !playing); $('resume').textContent = playing ? 'Resume' : 'Close'; $('ptitle').textContent = playing ? 'Paused' : 'Controls and settings'; snd.pause(p && playing); if (playing) jobs(S); show('jobs', playing); if (p) $('resume').focus() }
 function setting(k, v) { cfg[k] = v; store.set(NAMES[k][0], v); if (k === 'gfx') { E.setQuality(v); snap = 3 } if (k === 'calm') fx.calm = !!v; if (k === 'ui') fit(); if (k === 'dyn' && !v) E.dyn = 1; vols() }
 const vols = () => snd.volumes({ master: cfg.vol, music: cfg.music, effects: cfg.effects, ambience: cfg.ambience, interface: cfg.interface });
-function sendText(k, f) { const b = new TextEncoder().encode(store.get(k, '')).slice(0, 256); new Uint8Array(X.memory.buffer, X.in_ptr(), 256).set(b); f(b.length) }
+function sendText(k, f) { const b = new TextEncoder().encode(store.get(k, '')).slice(0, 1024); new Uint8Array(X.memory.buffer, X.in_ptr(), 1024).set(b); f(b.length) }
 function loadSave() { sendText('lw-save', X.load_save); sendText('lw-ext', X.load_ext) }
 const fit = () => document.documentElement.style.setProperty('--z', (Math.max(.6, Math.min(2.6, innerWidth / 1280, innerHeight / 720)) * [.55, .72, .88, 1.08][cfg.ui]).toFixed(3));
 function wire() {
@@ -84,7 +85,7 @@ const guess = gl => { const x = gl.getExtension('WEBGL_debug_renderer_info'), n 
     let n = 0; const total = 14, tell = t => { n++; $('lb').style.width = Math.min(100, n / total * 100) + '%'; if (t) $('lt').textContent = t }; if (location.protocol === 'file:' || true) await script('data'); tell('Starting the graphics'); await wait();
     E = new Engine(cv); E.onlost = () => fail('The graphics card stopped responding. Reload the page to carry on. Your progress is saved.'); if (!(cfg.gfx >= 0 && cfg.gfx < PRESETS.length)) cfg.gfx = guess(E.g.gl); E.setQuality(cfg.gfx); await E.init(async k => createImageBitmap(new Blob([b64(PACK.data['tex/' + k])], { type: 'image/webp' }), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }), () => tell('Loading surfaces')); tell('Building the yard'); await wait();
     st = new Stencils(2048); ctx.st = st; yard = new Yard(E, st); fx = new Fx(E); fx.calm = !!cfg.calm; X = (await WebAssembly.instantiate(b64(PACK.data.wasm), {})).instance.exports; X.init(); X.info(); info = json(); tell(); let au; snd = new Sound(async k => { au = au || script('sound'); await au; const d = PACK.sound[k]; if (!d) throw new Error('no sound ' + k); return b64(d).buffer }); vols();
-    loadSave(); X.tick(0, 1); S = json(); while (sel < 4 && S.open[sel + 1]) sel++; if (Q.has('ship')) sel = +Q.get('ship'); X.menu(sel); X.tick(0, 1); S = json(); await loadShip(); tell(); buildKeys(); buildSets(cfg, setting, PRESETS); wire(); toHangar(); PACK.data = 1; cover('', false); requestAnimationFrame(t => { last = t; frame(t) })
+    loadSave(); X.tick(0, 1); S = json(); sel = info.order.filter(i => S.open[i]).pop(); if (Q.has('ship')) sel = +Q.get('ship'); X.menu(sel); X.tick(0, 1); S = json(); await loadShip(); tell(); buildKeys(); buildSets(cfg, setting, PRESETS); wire(); toHangar(); PACK.data = 1; cover('', false); requestAnimationFrame(t => { last = t; frame(t) })
   } catch (e) { console.error(e); fail(e.message) } })();
 /** Handles for the browser tests and for taking pictures. */
 globalThis.SW = { get S() { return S }, get X() { return X }, get E() { return E }, get cam() { return cam }, get ship() { return ship }, get yard() { return yard }, get fx() { return fx }, get snd() { return snd }, cfg, setting, begin, swap, toHangar, hangar: () => hangar(S, info, sel), set hold(v) { hold = v }, get hold() { return hold }, go, fix(e, t) { fixed = e ? { eye: e, fwd: unit([t[0] - e[0], t[1] - e[1], t[2] - e[2]]) } : null }, get perf() { return { ...E.stats(), stepMs, frameMs: ms, dyn: E.dyn } }, hud(on) { show('hud', on) }, json };

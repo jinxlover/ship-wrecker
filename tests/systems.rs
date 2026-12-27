@@ -137,8 +137,28 @@ fn run(g: &mut Game, secs: f32) { for _ in 0..(secs * 60.0) as usize { g.eye = v
     }
 }
 // ---- loaded steel ----
+/// Two crane legs on one piece fly no faster than one: the cap on spring speed, on the ship that needs it.
+#[test] fn legs_that_leave_together_fly_no_faster_than_one() {
+    let mut pairs = 0;
+    for seed in 0..40usize {
+        let mut g = fresh(0, 4);
+        g.eye = v(0.0, 60.0, 0.0);
+        let n = g.joints.len();
+        for i in 0..n {
+            let k = (i * 37 + seed * 101) % n;
+            if !g.joints[k].alive { continue; }
+            let was: Vec<usize> = (0..g.parts.len()).filter(|&i| g.parts[i].alive && g.parts[i].load).collect();
+            g.cut_joint(k);
+            let gone: Vec<usize> = was.into_iter().filter(|&i| !g.parts[i].load).collect();
+            if gone.len() > 1 && gone.iter().all(|&i| g.parts[i].body == g.parts[gone[0]].body) { pairs += 1; }
+            for &i in &gone { let s = g.bodies[g.parts[i].body].vel.len(); assert!(s < 3.3, "sprang at {s} m/s"); }
+            g.eye = v(0.0, 60.0, 0.0);
+        }
+    }
+    assert!(pairs > 0, "no order freed two at once");
+}
 #[test] fn a_loaded_beam_springs_out_and_hits_only_who_stands_in_front() {
-    for (s, name) in [(0, "Crane leg"), (1, "Wing spar"), (2, "Truss brace"), (3, "Ring section"), (4, "Side stringer")] {
+    for (s, name) in [(0, "Crane leg"), (1, "Wing spar"), (2, "Truss brace"), (3, "Ring section"), (4, "Side stringer"), (LINNET, "Stay"), (LINNET, "Pump cover")] {
         for front in [true, false] {
             let mut g = fresh(s, 0);
             let i = g.parts.iter().position(|p| p.name == name).unwrap();
@@ -155,7 +175,7 @@ fn run(g: &mut Game, secs: f32) { for _ in 0..(secs * 60.0) as usize { g.eye = v
             let b = g.parts[i].body;
             assert!(!g.bodies[b].fixed && g.bodies[b].vel.dot(out) > 0.5, "{name} did not spring out");
             assert!(!g.parts[i].load, "{name} is still under load");
-            assert_eq!(g.slips.iter().any(|s| s.name == "Stood in front of a loaded beam"), front, "{name}, in front: {front}");
+            assert_eq!(g.slips.iter().any(|s| s.name == "Stood in front of a loaded part"), front, "{name}, in front: {front}");
         }
     }
 }
@@ -224,35 +244,60 @@ fn latches(g: &Game) -> Vec<usize> { (0..g.joints.len()).filter(|&k| g.joints[k]
     for s in ["", "junk", "1,2,3", "1,2,3,4,5,6,7,8,9,10,11,12,13", "-5,a"] { let was = save_text(&g); apply_save(&mut g, s); assert_eq!(save_text(&g), was, "{s:?} changed the save"); }
     apply_save(&mut g, "99999999,9,9,9,9,9,9,200,200,0,0,0");
     assert_eq!(save_text(&g), "9999999,4,4,4,4,4,4,100,100,0,0,0");
-    let e = "1,7,12000,1,3,7,0,2,5,900,0,1000,0,12,3";
+    // nothing earned yet: the text comes back as it was
+    let e = "1,7,12000,1,3,7,0,2,5,400,0,0,0,12,0";
     apply_ext(&mut g, e);
     assert_eq!(save_ext(&g), e);
     apply_ext(&mut g, "nonsense");
     assert_eq!(save_ext(&g), e);
+    // a save from the five ship game keeps every number, and gains only the ships that stand before one it had open
+    apply_ext(&mut g, "1,7,12000,1,3,7,0,2,5,900,560,1000,0,12,15");
+    let x = g.save.ext;
+    assert_eq!((x.shifts, x.earned, x.taught, &x.orders[..5], &x.score[..5]), (7, 12000, 5, &[1, 3, 7, 0, 2][..], &[900, 560, 1000, 0, 12][..]));
+    for k in 0..ORDER.len() { assert_eq!(g.unlocked(ORDER[k]), k <= place(3), "{}", SHIPS[ORDER[k]].name); }
+    assert!((5..SHIPS.len()).all(|i| x.score[i] == 0 && x.orders[i] == 0));
+    // a full save of every ship at its longest survives the trip through the page, and one cut off halfway loses only the ships at the end
+    g.save.ext = Ext { shifts: 99999, earned: u32::MAX, orders: [7; SHIPS.len()], taught: 255, score: [1000; SHIPS.len()], open: (1 << SHIPS.len()) - 1 };
+    g.save.best = [100; SHIPS.len()];
+    let (full, want) = (save_ext(&g), g.save.ext);
+    assert!(full.len() < 1024, "{} characters", full.len());
+    let mut h = Game::new();
+    apply_save(&mut h, &save_text(&g)); apply_ext(&mut h, &full);
+    assert_eq!((h.save.ext, h.save.best), (want, g.save.best));
+    let mut h = Game::new();
+    apply_ext(&mut h, &full[..full.len() - 4]);
+    assert_eq!((h.save.ext.score[4], h.save.ext.score[5], h.save.ext.score[SHIPS.len() - 1]), (1000, if SHIPS.len() > 6 { 1000 } else { 0 }, 0));
+}
+#[test] fn every_ship_has_one_place_in_the_order() {
+    let mut o = ORDER.to_vec();
+    assert_eq!(o[0], 0, "Mudlark teaches the game");
+    o.sort();
+    assert_eq!(o, (0..SHIPS.len()).collect::<Vec<_>>());
 }
 #[test] fn ships_unlock_upgrades_cost_and_failure_costs() {
     let mut g = Game::new();
-    assert!(g.unlocked(0) && !g.unlocked(1));
+    assert!(g.unlocked(0) && !(1..SHIPS.len()).any(|i| g.unlocked(i)));
     // a ship opens on the score of the one before it, and stays open
-    for s in 0..4 {
+    for k in 0..ORDER.len() - 1 {
+        let s = ORDER[k];
         for (over, opens) in [(-0.02, false), (0.02, true)] {
             let mut g = fresh(s, 0);
             g.save.ext.open = 1 << s; g.clock = 9e4;
             // full salvage and no speed: safety alone makes up the rest
-            let need = OPENS[s] as f32 / 1000.0 + over;
+            let need = OPENS[k] as f32 / 1000.0 + over;
             g.paid = g.total * need / 0.75;
             g.finish("");
-            assert_eq!(g.unlocked(s + 1), opens, "ship {s}, {:?}", g.score());
-            assert!(!(s + 2..5).any(|i| g.unlocked(i)));
+            assert_eq!(g.unlocked(ORDER[k + 1]), opens, "ship {s}, {:?}", g.score());
+            assert!(!ORDER[k + 2..].iter().any(|&i| g.unlocked(i)));
             g.start(s); g.finish("");
-            assert_eq!(g.unlocked(s + 1), opens, "a bad shift closed a ship");
+            assert_eq!(g.unlocked(ORDER[k + 1]), opens, "a bad shift closed a ship");
         }
     }
-    // saves from when half of a ship opened the next keep what they had, and new ones do not gain any
+    // saves from when half of a ship opened the next keep what they had. Everything before the last open ship is open too
     apply_save(&mut g, "0,0,0,0,0,0,0,60,49,50,0,0");
-    assert_eq!([1, 2, 3, 4].map(|i| g.unlocked(i)), [true, false, true, false]);
+    for k in 0..ORDER.len() { assert_eq!(g.unlocked(ORDER[k]), k <= place(3)); }
     apply_ext(&mut g, "1,7,12000,1,3,7,0,2,5,400,0,0,0,0,0");
-    assert_eq!([1, 2, 3, 4].map(|i| g.unlocked(i)), [false; 4]);
+    assert!(!(1..SHIPS.len()).any(|i| g.unlocked(i)));
     g.save.money = 259; assert!(!g.buy(0));
     g.save.money = 260; assert!(g.buy(0) && g.save.money == 0 && g.save.up[0] == 1);
     for u in 0..6 { for l in 0..4 { g.save.money = COSTS[u][l]; g.save.up[u] = l as u8; assert!(g.buy(u) && g.save.money == 0); } g.save.money = 9_999_999; assert!(!g.buy(u)); }

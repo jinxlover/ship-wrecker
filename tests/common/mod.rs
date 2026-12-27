@@ -2,7 +2,7 @@
 //! Helpers shared by the native tests.
 use ship_wrecker::{math::*, ships::*, sim::*};
 
-pub fn fresh(s: usize, lv: u8) -> Game { let mut g = Game::new(); g.save.ext.open = 30; g.save.up = [lv; 6]; g.start(s); g }
+pub fn fresh(s: usize, lv: u8) -> Game { let mut g = Game::new(); g.save.ext.open = (1 << SHIPS.len()) - 1; g.save.up = [lv; 6]; g.start(s); g }
 pub fn aim_at(g: &mut Game, p: V3) {
     // turn the shortest way from where the player is already facing
     let d = (p - g.eye).norm();
@@ -51,9 +51,44 @@ pub fn wait(g: &mut Game, secs: f32, done: impl Fn(&Game) -> bool) -> bool {
     for _ in 0..(secs * 60.0) as usize { if done(g) { return true; } g.eye = e; g.vel = ZERO; g.step(); }
     done(g)
 }
+/// The seam between two named parts, still whole.
+pub fn seam_of(g: &Game, a: &str, b: &str) -> Vec<usize> { (0..g.joints.len()).filter(|&k| { let j = &g.joints[k]; let n = (g.parts[j.a].name, g.parts[j.b].name); j.alive && (n == (a, b) || n == (b, a)) }).collect() }
+/// Cut one seam with real key presses from a spot that `ok` accepts, turning the blade so that no fuel seam is under it.
+pub fn cut_clean(g: &mut Game, k: usize, ok: impl Fn(V3) -> bool) {
+    let t = g.jpos(k);
+    for seed in 0..60 {
+        let Some(e) = vantage(g, t, Hit::Joint(k), 400 + seed) else { continue };
+        if !ok(e) { continue; }
+        for _ in 0..2 {
+            g.eye = e; g.vel = ZERO;
+            aim_at(g, t);
+            for _ in 0..5 { g.eye = e; g.vel = ZERO; g.step(); }
+            if g.marked.contains(&k) && !g.marked.iter().any(|&m| g.joints[m].line == Line::Fuel) {
+                for _ in 0..90 { if !g.joints[k].alive { break; } g.eye = e; g.vel = ZERO; g.key(7, true); g.step(); g.key(7, false); }
+                assert!(!g.joints[k].alive, "the shot missed");
+                return;
+            }
+            g.key(14, true); g.key(14, false); g.step();
+        }
+    }
+    panic!("{}: no clean shot at {} / {}", SHIPS[g.which].name, g.parts[g.joints[k].a].name, g.parts[g.joints[k].b].name);
+}
+/// The Quick Linnet hides a fuel valve under a sprung cover: side latch first, then the top latch from straight above.
+pub fn open_bay(g: &mut Game) {
+    let side = seam_of(g, "Pump cover", "Side rail").into_iter().find(|&k| g.jpos(k).x > 0.0).expect("no side latch");
+    cut_clean(g, side, |_| true);
+    // an upright blade near the ship can take the top latch in the same shot
+    if let Some(&top) = seam_of(g, "Pump cover", "Pump cover").first() { cut_clean(g, top, |e| e.x < 0.0); }
+    for _ in 0..240 { let e = g.eye; g.step(); g.eye = e; g.vel = ZERO; }
+}
 /// Follow the safe procedure for everything the ship carries.
 pub fn make_safe(g: &mut Game) {
-    for i in roles(g, Role::FuelValve) { use_part(g, i); }
+    if g.which == LINNET {
+        let i = roles(g, Role::FuelValve).into_iter().find(|&i| g.parts[i].name == "Tank valve").unwrap();
+        use_part(g, i);
+        open_bay(g);
+    }
+    for i in roles(g, Role::FuelValve) { if g.parts[i].on { use_part(g, i); } }
     for i in roles(g, Role::Purge) { use_part(g, i); assert!(wait(g, 5.0, |g| g.purge <= 0.0), "purge never ended"); }
     for i in roles(g, Role::Breaker) { use_part(g, i); }
     for i in roles(g, Role::AirValve) { use_part(g, i); }

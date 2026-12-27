@@ -104,7 +104,7 @@ async function rules() {
     const silent = [], unknown = [], wait = ms => new Promise(r => setTimeout(r, ms));
     for (const n of names) {
       if (!EVENTS[n]) { unknown.push(n); continue; }
-      for (const at of [0, 1]) for (let k = 0; k < (n === 'intake' ? 3 : /clank|bump|slice|grab/.test(n) ? 11 : n === 'cut' ? 5 : 1); k++) {
+      for (const at of [0, 1]) for (let k = 0; k < (n === 'intake' ? 3 : /clank|bump|slice|grab/.test(n) ? 11 : n === 'cut' ? 5 : n === 'spring' ? 2 : 1); k++) {
         S.frame({ eye: [0, 0, 0], atmos: at, room: at ? 80 : 0 }, .016);
         const before = S.voices.length; S.recent = {}; S.blow = null; S.voices.forEach(v => S.end(v, .001)); await wait(12); S.sweep(S.ctx.currentTime + 1);
         S.event(n, [1, 0, -4], n === 'clank' ? 40 : 1, k); if (!S.voices.some(v => !v.dying)) silent.push(`${n}/${k}/${at}`);
