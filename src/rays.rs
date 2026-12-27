@@ -257,7 +257,8 @@ impl Game {
         || self.rad.part.is_some() && !self.rad.home && matches!((self.parts[j.a].role, self.parts[j.b].role), (Role::GuideTube, Role::GuideTube) | (Role::GuideTube, Role::Flask) | (Role::Flask, Role::GuideTube)) }
     /// The shift is ending. A source still bare on the ship is somebody else's dose.
     pub fn left_out(&mut self) {
-        if self.rad.part.is_none() || self.rad.home { return; }
+        if self.rad.part.is_none() { return; }
+        if self.rad.home { if !self.plugged() { self.slip("Left an open flask aboard", 20); } return; }
         self.slip("Left the source out", BARE);
         let l = self.parts.iter().filter(|p| p.role == Role::Flask && p.name == "Flask").map(|p| p.value).sum::<f32>();
         self.lost += l;

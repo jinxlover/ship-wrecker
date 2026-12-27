@@ -73,6 +73,7 @@ fn hold(g: &mut Game, at: V3, secs: f32) { for _ in 0..(secs * 60.0) as usize { 
     hold(&mut g, lit, t * 0.6);
     assert!(g.phase == Phase::Play && (g.rad.dose - 0.6).abs() < 0.05, "{}", g.rad.dose);
     assert_eq!((g.slips.len(), g.slips[0].count), (1, (g.rad.dose * 20.0) as u32), "dose costs safety one for one");
+    assert_eq!(g.safety(), 100 - g.slips[0].count * 5, "{:?}", g.score());
     let had = g.rad.dose;
     hold(&mut g, DESK, 5.0);
     assert!(g.rad.dose - had < 0.002, "dose behind the wall");
@@ -183,6 +184,96 @@ const JAMS: [&str; 5] = ["Broken block", "Torn plate", "Keel floor", "Squeezed f
     let mut rings = 0;
     for _ in 0..240 { g.eye = e; g.vel = ZERO; aim_at(&mut g, t); g.step(); for m in g.rad.motes.clone() { let now = g.dose_at(m.p, NONE); if m.ghost { rings += 1; assert!(m.rate > now * 4.0); } else { assert!(now > 0.001); } } }
     assert!(rings > 0, "nothing showed what the slab holds back");
+    assert_eq!(g.rad.shade, 1);
+}
+/// Aim at a named part from any clear spot and hold it there for a while.
+fn stare(g: &mut Game, i: usize, seed: u32) -> bool {
+    let t = g.ppos(i);
+    let Some(e) = vantage(g, t, Hit::Part(i), seed) else { return false };
+    for _ in 0..60 { g.eye = e; g.vel = ZERO; aim_at(g, t); g.step(); }
+    g.aim.part == Some(i)
+}
+#[test] fn the_label_on_a_shield_tells_the_truth() {
+    // the slab on the tube: with the keel in front of it, cutting it lights nothing yet; with the keel gone it lights the film
+    let (mut a, mut b) = (fresh(5, 4), fresh(5, 4));
+    let i = named(&a, "Slipped slab");
+    for n in KEEL { clear(&mut b, n); }
+    let mut seen = 0;
+    for seed in 1..6 {
+        a.rad.dose = 0.0; b.rad.dose = 0.0;
+        if stare(&mut a, i, seed) { seen += 1; assert!(!a.rad.film, "the keel still covers the film"); }
+        if stare(&mut b, i, seed) { seen += 1; assert!(b.rad.film && b.rad.shade == 1, "film {} shade {}", b.rad.film, b.rad.shade); }
+    }
+    assert!(seen > 4, "{seen}");
+    // every shield in view, checked against a fuller look behind it than the game takes
+    let mut g = fresh(5, 4);
+    let s = g.source().unwrap();
+    let mut told = [0; 3];
+    for i in 0..g.parts.len() {
+        if !matches!(g.parts[i].name, "Wall slab" | "Keel frame" | "Keel plate" | "Torn plate") || !stare(&mut g, i, 5) { continue; }
+        g.rad.dose = 0.0;
+        let (r, u, mut lit) = (g.right(), g.up(), 0);
+        let mut rng = Rng(9);
+        for _ in 0..400 {
+            let on = g.aim.p + r * rng.r(-1.1, 1.1) + u * rng.r(-1.1, 1.1);
+            let p = on + (on - s).norm() * rng.r(0.3, 6.0);
+            let then = g.dose_at(p, i);
+            if then > g.dose_at(p, NONE) * 4.0 && then > 0.0012 { lit += 1; }
+        }
+        told[g.rad.shade as usize] += 1;
+        match g.rad.shade { 1 => assert!(lit > 0, "{i} {}", g.parts[i].name), 2 => assert!(lit < 40, "{i} {}: {lit} of 400 would light", g.parts[i].name), _ => panic!("no word on {i} {}", g.parts[i].name) }
+    }
+    assert!(told[1] > 3 && told[2] > 3, "{told:?}");
+}
+#[test] fn light_is_drawn_and_runs_away_from_the_source() {
+    let mut g = fresh(5, 4);
+    let s = g.source().unwrap();
+    let e = s + v(-9.0, 5.0, -9.0);
+    let mut n = 0;
+    for _ in 0..120 { g.eye = e; g.vel = ZERO; aim_at(&mut g, s); g.step(); for m in &g.rad.motes { if !m.ghost { n += 1; assert!(m.d.dot((m.p - s).norm()) > 0.99); } } }
+    assert!(n > 60, "{n} streaks in two seconds, looking straight at the source");
+}
+#[test] fn film_gives_a_warning_before_a_box_is_lost() {
+    let mut g = fresh(5, 0);
+    for n in KEEL { clear(&mut g, n); }
+    clear(&mut g, "Slipped slab");
+    g.msgs.clear();
+    let mut warned = false;
+    for _ in 0..600 {
+        g.ev.clear(); hold(&mut g, v(0.0, 70.0, 0.0), 1.0); g.rad.dose = 0.0;
+        if g.msgs.iter().any(|m| m.0.contains("film is fogging")) && !warned { warned = true; assert!(g.ev.iter().any(|e| e.name == "dose"), "in silence"); }
+        if g.parts.iter().any(|p| p.name == "Fogged film") { assert!(warned, "lost without a word"); return; }
+    }
+    panic!("nothing fogged");
+}
+#[test] fn the_source_shines_from_where_it_is_and_winds_both_ways_only_with_its_gear() {
+    let mut g = fresh(5, 0);
+    for n in JAMS { clear(&mut g, n); }
+    let start = g.source().unwrap();
+    let (i, o) = (roles(&g, Role::WindIn)[0], roles(&g, Role::WindOut)[0]);
+    use_part(&mut g, i);
+    let mut last = 0.0;
+    for _ in 0..3 { hold(&mut g, v(0.0, 60.0, 0.0), 0.5); let gone = (g.source().unwrap() - start).len(); assert!(gone > last + 0.1, "it did not move: {gone}"); last = gone; }
+    while g.rad.goal.is_some() { hold(&mut g, v(0.0, 60.0, 0.0), 0.1); }
+    assert!((g.source().unwrap() - PATH[STOPS[1]]).len() < 0.05);
+    use_part(&mut g, o);
+    while g.rad.goal.is_some() { hold(&mut g, v(0.0, 60.0, 0.0), 0.1); }
+    assert!((g.source().unwrap() - start).len() < 0.05, "the way out goes nowhere");
+    let w = roles(&g, Role::Winder)[0];
+    use_part(&mut g, i);
+    cut_off(&mut g, w); g.parts[w].alive = false;
+    let at = g.rad.s;
+    hold(&mut g, DESK, 2.0);
+    assert!((g.rad.s - at).abs() < 1e-3, "wound without its gear");
+}
+#[test] fn an_open_flask_costs_the_same_left_aboard_or_sent_in() {
+    let end = |send: bool| {
+        let mut g = fresh(5, 4); g.rad = Rad { part: Some(roles(&g, Role::Flask)[0]), ..home() };
+        let p = named(&g, "Flask plug"); cut_off(&mut g, p);
+        if send { let f = roles(&g, Role::Flask)[0]; cut_off(&mut g, f); let (b, k) = (g.parts[f].body, g.parts[f].bay as usize); g.bodies[b].pos = g.bays[k].pos; for _ in 0..240 { g.eye = v(0.0, 80.0, 0.0); g.vel = ZERO; g.step(); } }
+        g.finish(""); g.safety()
+    };
+    assert_eq!((end(true), end(false)), (80, 80));
 }
 #[test] fn the_sixth_ship_saves_without_disturbing_older_saves() {
     let old = "1,7,12000,1,3,7,0,2,5,400,500,600,700,650,31";
