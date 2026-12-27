@@ -102,6 +102,7 @@ const T = {
   'Patch plate': 'Riveted over a hole. The number is its line in the repair book',
   'Hatch cover': 'Cover for the core hatch. Boxes go out this way',
   'Cab frame|Cab back': 'Roll cage of the driller\'s cab. It has been hit by rock more than once',
+  'Cab floor': 'Grating bolted across the cab frame, over the open core room',
   'Drill console': 'Feed, speed and grip. Gold contacts, worth the Workshop',
   'Driller\'s seat': 'Faces the bit. Worn through on the left side',
   'Core room deck|Cabin deck': 'Ribbed steel deck. Magnetic boots need steel',

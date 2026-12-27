@@ -20,7 +20,7 @@ export const EVENTS = {
     [`hit_${MATS[e.k] || 'steel'}_l`, { touch: 1, gain: Math.min(.9, e.m / 9), rate: .85 * (MATRATE[e.k] || 1) }]],
   shot: (e, S) => ['shot', { touch: 1, tone: 6500, gain: S.rapid() * (e.m > 0 ? Math.min(1.25, 1.1 + .03 * e.m) : .92), rate: e.m > 0 ? .95 : 1.03 }],
   // one blade can part many seams at once: three are heard, a few hundredths apart and each quieter; the rest are the same crash
-  cut: (e, S) => { const n = S.nth(e.pos); return n > 2 ? [] : [e.k >= 2 ? 'cut_plug' : 'cut_weld', { touch: 1, tinks: [4, 2, 1][n], duck: n ? 0 : .25, gain: [1, .62, .42][n], at: n ? .03 * n + S.random() * .03 : .012, creak: !n }]; },
+  cut: (e, S) => { const n = S.nth(e.pos); return n > 2 ? [] : [e.k === 4 ? 'latch' : e.k >= 2 ? 'cut_plug' : 'cut_weld', { touch: 1, tinks: [4, 2, 1][n], duck: n ? 0 : .25, gain: [1, .62, .42][n], at: n ? .03 * n + S.random() * .03 : .012, creak: !n }]; },
   slice: (e) => [e.m > 260 ? 'slice_h' : 'slice_l', { touch: 1, tinks: 6, at: .02, creak: 1, gain: Math.min(1.25, .7 + e.m / 1500), rate: MATRATE[e.k] || 1, duck: .35 }],
   grab: (e) => [['grab', { touch: 1 }], [`hit_${MATS[e.k] || 'steel'}_l`, { gain: Math.min(.8, .25 + e.m / 4000) }]],
   tether: () => ['tether', { touch: 1 }],
@@ -41,6 +41,7 @@ export const EVENTS = {
   valve: () => ['valve', { touch: .8 }],
   breaker: () => ['breaker', { touch: .8 }],
   door: () => ['door', { touch: .6, size: 1.5 }],
+  spring: () => [['groan', { size: 3, touch: .8, gain: 1, rate: .8 }], ['latch', { touch: .8, gain: 1.1, rate: .6 }]],   // a loaded member lets go
   latch: () => ['latch', { touch: .8 }],
   alarm: (e, S) => [S.near(e.pos, S.s.emberPos, 6) ? 'alarm_ember' : S.s.fires && S.s.fires.length ? 'alarm_fire' : 'alarm_heat', { suit: 1, gain: .4 + .6 * Math.min(1, e.m), duck: .35 }],
   low: () => ['alarm_low', { suit: 1, duck: .4 }],

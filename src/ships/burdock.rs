@@ -10,6 +10,32 @@ fn stick(p: V3, q: V3, w: f32, m: V3) -> Prim { Prim::new(Form::Box, v(w, w, (q 
 fn cone(p: V3, q: V3, r0: f32, r1: f32, m: V3) -> Prim { Prim::new(Form::Cone(r0, r1), v(r0.max(r1), r0.max(r1), (q - p).len() * 0.5)).at((p + q) * 0.5 - m, Q::frame(q - p, Y)) }
 /// Six short bars round the axis.
 fn hoop(r: f32, z: f32, w: f32, m: V3) -> Vec<Prim> { (0..6).map(|k| stick(at(k as f32 * 60.0, r, z), at(k as f32 * 60.0 + 60.0, r, z), w, m)).collect() }
+/// A collar that sits round the pipe it joins: `join_as` finds the place, this puts it on the pipe's own axis.
+fn ring_on(b: &mut Builder, i: usize, j: usize, hint: V3, line: Line) {
+    let k = b.join_as(i, j, hint, Kind::Collar, line);
+    let at = b.joints[k].pos;
+    let mut best: Option<(f32, V3, V3)> = None;
+    for (n, s) in [(i, 1.0f32), (j, -1.0)] {
+        let p = &b.parts[n];
+        for g in &p.prims {
+            let Form::Cone(r, _) = g.form else { continue };
+            let (mid, axis) = (p.pos + p.rot.rot(g.pos), p.rot.rot(g.rot.rot(Z)));
+            let t = (at - mid).dot(axis).clamp(-g.half.z, g.half.z);
+            let q = mid + axis * t;
+            // thin pipe first, then a tank or a drum
+            let cost = (at - q).len() + if r > 0.2 { 1.0 } else { 0.0 };
+            if best.is_none_or(|x| cost < x.0) { best = Some((cost, q, axis * if t > 0.0 { -s } else { s })); }
+        }
+    }
+    let Some((_, q, z)) = best else { return };
+    let mut y = (hint - q).off(z);
+    if y.len() < 0.05 { y = Y.off(z); }
+    let y = y.norm();
+    let rot = Q::axes(y.cross(z), y, z);
+    let on = [i, j].map(|n| { let p = &b.parts[n]; (n, p.rot.inv(q - p.pos), p.rot.conj().mul(rot)) });
+    let s = &mut b.joints[k];
+    (s.pos, s.rot, s.on) = (q, rot, on);
+}
 
 const LEGS: [f32; 3] = [0.0, 120.0, 240.0];
 const R: f32 = 1.9;
@@ -93,7 +119,7 @@ pub fn build(mut b: Builder) -> Ship {
     let ice = c(0xbfd9e6);
     wall(&mut b, "Cab window", true, ice, -Z, v(0.0, 0.0, -h.z), 0.98, 0.76, v(0.6, 1.4, -1.9));
     for x in [-1.0f32, 1.0] {
-        wall(&mut b, "Cab window", true, ice, X * x, v(x * h.x, 0.2, -0.45), 0.78, 0.58, v(x * 1.7, 1.2, -0.9));
+        wall(&mut b, "Cab window", true, ice, X * x, v(x * h.x, 0.0, -0.45), 0.78, 0.76, v(x * 1.7, 1.2, -0.9));
         wall(&mut b, "Cab side", false, if x < 0.0 { putty } else { olive }, X * x, v(x * h.x, 0.0, 0.81), 0.44, 0.78, v(x * 1.7, -0.4, 1.4));
     }
     wall(&mut b, "Cab back", false, putty, Z, v(0.0, 0.0, h.z), 0.98, 0.78, v(-0.6, 1.3, 1.9));
@@ -102,8 +128,10 @@ pub fn build(mut b: Builder) -> Ship {
     b.label(roof, "31");
     let desk = b.part("Drill console", Style::Console, Bay::Workshop, Mat::Dark, slate, vec![Prim::new(Form::Box, v(0.62, 0.34, 0.22))], place(v(-0.22, -0.38, -0.95)), q);
     b.join(desk, cage, place(v(-0.3, -1.0, -0.6)));
+    let floor = b.part("Cab floor", Style::Deck, Bay::Press, Mat::Steel, slate, vec![Prim::new(Form::Box, v(0.93, 0.03, 0.5))], place(v(0.0, -0.775, 0.35)), q);
+    for x in [-1.0f32, 1.0] { b.join(floor, cage, place(v(x * 0.7, -1.2, 0.9))); }
     let seat = b.part("Driller's seat", Style::Seat, Bay::Workshop, Mat::Rubber, ink, vec![Prim::new(Form::Box, v(0.3, 0.46, 0.32))], place(v(0.55, -0.28, 0.35)), q);
-    b.join(seat, cage, place(v(0.93, -1.2, 0.35)));
+    b.join(seat, floor, place(v(-0.2, -0.4, 0.35)));
     let light = b.rod("Search light", Style::Gauge, Bay::Workshop, Mat::Dark, ink, place(v(-0.6, 1.1, -0.9)), place(v(-0.6, 1.1, -1.4)), 0.2, 0.25);
     b.join(light, roof, place(v(-0.6, 0.9, -1.8)));
     let mast = b.rod("Radio mast", Style::Mast, Bay::Workshop, Mat::Steel, steel, place(v(0.6, 0.89, 0.9)), place(v(0.6, 2.5, 0.9)), 0.08, 0.04);
@@ -121,23 +149,23 @@ pub fn build(mut b: Builder) -> Ship {
     let muz = b.part("Muzzle ring", Style::Truss, Bay::Press, Mat::Steel, steel, hoop(0.66, 0.0, 0.1, ZERO), v(0.0, 0.0, -7.48), QI);
     for a in [60.0f32, 300.0] { b.join_as(muz, sect[1], at(a, 1.4, -7.3), Kind::Weld, Line::None); }
     let m = v(0.0, 0.0, -3.5);
-    let head = b.part("Drill head", Style::Engine, Bay::Workshop, Mat::Paint, yellow, vec![
+    let head = b.part("Drill head", Style::Engine, Bay::Workshop, Mat::Steel, yellow, vec![
         cone(v(0.0, 0.0, -3.98), v(0.0, 0.0, -3.0), 0.34, 0.34, m), cone(v(0.0, 0.0, -4.28), v(0.0, 0.0, -3.98), 0.15, 0.2, m), cone(v(0.0, 0.0, -3.0), v(0.0, 0.0, -2.74), 0.16, 0.16, m),
         Prim::new(Form::Box, v(0.1, 0.1, 0.4)).at(at(60.0, 0.42, 0.0), on(60.0)), Prim::new(Form::Box, v(0.1, 0.1, 0.4)).at(at(300.0, 0.42, 0.0), on(300.0))], m, QI);
     for a in [60.0f32, 300.0] { b.join(head, sect[0], at(a - 14.0, 1.3, -3.4)); }
     let rod = |b: &mut Builder, z0: f32, z1: f32, x: V3| b.rod("Drill rod", Style::Mast, Bay::Workshop, Mat::Steel, steel, x + Z * z1, x + Z * z0, 0.1, 0.1);
     let r1 = rod(&mut b, -5.9, -4.3, ZERO);
     let r2 = rod(&mut b, -7.5, -5.92, ZERO);
-    b.join_as(r1, head, v(1.0, 0.6, -4.3), Kind::Collar, Line::None);
-    b.join_as(r1, r2, v(1.0, 0.6, -5.91), Kind::Collar, Line::None);
+    ring_on(&mut b, r1, head, v(1.0, 0.6, -4.3), Line::None);
+    ring_on(&mut b, r1, r2, v(1.0, 0.6, -5.91), Line::None);
     let m = v(0.0, 0.0, -7.75);
     let bit = b.part("Core bit", Style::Truss, Bay::Workshop, Mat::Steel, brass, vec![cone(v(0.0, 0.0, -7.78), v(0.0, 0.0, -7.52), 0.21, 0.13, m), cone(v(0.0, 0.0, -7.95), v(0.0, 0.0, -7.78), 0.17, 0.21, m)], m, QI);
-    b.join_as(bit, r2, v(1.0, 0.8, -7.5), Kind::Collar, Line::None);
+    ring_on(&mut b, bit, r2, v(1.0, 0.8, -7.5), Line::None);
     let screw = b.rod("Feed screw", Style::Mast, Bay::Workshop, Mat::Steel, steel, at(0.0, 0.44, -2.62), at(0.0, 0.44, -4.95), 0.05, 0.05);
     b.join(screw, sect[0], at(8.0, 1.2, -4.9));
     b.join(screw, front, at(20.0, 0.9, -2.8));
     let tube = b.rod("Core tube", Style::Mast, Bay::Workshop, Mat::Steel, steel, v(0.0, 0.0, -2.72), v(0.0, 0.0, -1.2), 0.13, 0.13);
-    b.join_as(tube, head, v(0.4, 0.8, -2.73), Kind::Collar, Line::None);
+    ring_on(&mut b, tube, head, v(0.4, 0.8, -2.73), Line::None);
     b.join(tube, front, v(0.5, 0.5, -1.8));
     // spare rods ride beside the string they feed
     let q = on(60.0);
@@ -153,7 +181,7 @@ pub fn build(mut b: Builder) -> Ship {
     let m = v(0.0, 0.0, -9.4);
     let mut p: Vec<Prim> = tri.iter().map(|&a| stick(at(a, 0.64, -7.62), at(a, 0.22, -10.2), 0.06, m)).collect();
     p.push(cone(v(0.0, 0.0, -10.55), v(0.0, 0.0, -10.12), 0.2, 0.28, m));
-    let stand = b.part("Transit stand", Style::Truss, Bay::Press, Mat::Paint, yellow, p, m, QI);
+    let stand = b.part("Transit stand", Style::Truss, Bay::Press, Mat::Steel, yellow, p, m, QI);
     for a in tri { b.join_as(stand, muz, at(a, 1.5, -7.7), Kind::Weld, Line::None); }
     let mut legs = vec![];
     let mut hips = vec![];
@@ -166,8 +194,8 @@ pub fn build(mut b: Builder) -> Ship {
         let m = at(a, 3.0, -4.15);
         let (h, kn, wr, cl, tip) = (at(a, 2.0, -3.12), at(a, 4.0, -5.2), at(a, 3.4, -8.3), at(a, 2.1, -9.7), at(a, 0.44, -10.34));
         let pin = |p: V3, r: f32, w: f32| cone(p - t * w, p + t * w, r, r, m);
-        let leg = b.part("Grab leg", Style::Truss, Bay::Workshop, Mat::Paint, [putty, plum, primer][k], vec![
-            stick(h, kn, 0.26, m), stick(kn, wr, 0.22, m), cone(wr, cl, 0.24, 0.19, m), cone(cl, tip, 0.19, 0.06, m), pin(h, 0.24, 0.36), pin(kn, 0.38, 0.34), pin(wr, 0.29, 0.3)], m, QI);
+        let leg = b.part("Grab leg", Style::Truss, Bay::Workshop, Mat::Steel, [putty, plum, primer][k], vec![
+            stick(h, kn, 0.26, m), stick(kn, wr, 0.22, m), cone(wr, cl, 0.24, 0.19, m), cone(cl, tip, 0.19, 0.06, m), pin(h, 0.24, 0.6), pin(kn, 0.38, 0.34), pin(wr, 0.29, 0.3)], m, QI);
         b.join(leg, hip, at(a, 3.2, -2.9));
         b.join_as(leg, stand, at(a, 1.2, -10.9), Kind::Latch, Line::None);
         b.label(leg, ["LEG 1", "LEG 2", "LEG 3"][k]);
@@ -181,7 +209,7 @@ pub fn build(mut b: Builder) -> Ship {
 
     // ---- fuel ----
     let run = |b: &mut Builder, pts: &[V3]| b.run("Fuel line", Role::FuelLine, pts, 0.08, brass);
-    let collar = |b: &mut Builder, i, j, h: V3| b.join_as(i, j, h, Kind::Collar, Line::Fuel);
+    let collar = |b: &mut Builder, i, j, h: V3| ring_on(b, i, j, h, Line::Fuel);
     let (lz, lr) = (-2.75f32, 1.46f32);
     let side = v(2.33, 0.0, 0.0);
     let la = run(&mut b, &[side - Z * 2.2, side + Z * lz, v(1.42, 0.0, lz), at(120.0, lr, lz), at(150.0, 1.4, lz), at(178.0, lr, lz)]);
@@ -203,7 +231,7 @@ pub fn build(mut b: Builder) -> Ship {
     collar(&mut b, feed, head, at(0.0, 0.8, -3.9));
     // drill tank, inside the legs
     let ty = -1.25f32;
-    let tank = b.rod("Drill tank", Style::Tank, Bay::Workshop, Mat::Paint, sky, v(0.0, ty, -7.1), v(0.0, ty, -5.3), 0.45, 0.45);
+    let tank = b.rod("Drill tank", Style::Tank, Bay::Workshop, Mat::Copper, sky, v(0.0, ty, -7.1), v(0.0, ty, -5.3), 0.45, 0.45);
     b.role(tank, Role::Tank);
     b.label(tank, "DRILL TANK");
     for z in [-6.8f32, -5.6] { b.join(tank, sect[1], v(0.7, -0.7, z)); }
@@ -257,7 +285,7 @@ pub fn build(mut b: Builder) -> Ship {
     let bell = b.bell("Engine bell", v(0.0, 0.0, 7.1), v(0.0, 0.0, 8.9), 0.45, 1.2);
     b.join(bell, engine, v(1.0, 0.7, 7.4));
     for s in [1.0f32, -1.0] {
-        let t = b.ball("Ball tank", Style::Tank, Bay::Workshop, Mat::Paint, if s > 0.0 { putty } else { primer }, v(s * 1.95, 0.0, 4.7), v(0.85, 0.85, 0.85));
+        let t = b.ball("Ball tank", Style::Tank, Bay::Workshop, Mat::Copper, if s > 0.0 { putty } else { primer }, v(s * 1.95, 0.0, 4.7), v(0.85, 0.85, 0.85));
         b.role(t, Role::Tank);
         let m = v(s * 1.7, 0.0, 3.5);
         let end = v(s * 1.75, 0.0, 3.84);
@@ -286,7 +314,7 @@ pub fn build(mut b: Builder) -> Ship {
         let (p, r) = (b.parts[k].pos, b.parts[k].rot);
         let i = b.part("Patch plate", Style::Skin, Bay::Press, Mat::Paint, tint, vec![Prim::new(Form::Plate([-w, w, -w, w]), v(w, 0.03, l))], p + r.rot(v(x, 0.1, z)), r);
         b.label(i, n);
-        b.join_as(i, k, p + r.rot(v(x + w * 0.5, 0.5, z + l + 0.25)), Kind::Weld, Line::None);
+        b.join_as(i, k, p + r.rot(v(x + w * 0.5, 0.5, if n == "R19" { z - l - 0.25 } else { z + l + 0.25 })), Kind::Weld, Line::None);
     }
 
     // ---- core room ----

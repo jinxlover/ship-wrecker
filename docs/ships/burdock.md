@@ -123,11 +123,14 @@ Searched on 2026-12-27 with a general web search. A search that finds nothing do
 - `src/sim.rs`: `OPENS`, the sizes of `best`, `orders` and `score`, and three checks that assumed five ships.
 - `src/lib.rs`: the `lw-ext` save reads and writes three more numbers at the end (best salvage, work orders, score), only once this ship has been worked; `lw-save` is untouched. A menu view that starts at the bow for this ship.
 - `src/systems.rs`: four messages, listed under Messages. They change what other ships say only where a valve has no fuel behind it.
+- `web/src/burdock.js`: new, this ship's own part models. `models.js` calls it for this ship only, and draws a plain ring round its core tube hole.
 - `web/src/main.js`, `models.js`, `parts.js`: accent colour, lining, stencils, part text.
+- `web/src/audio.js`: a cut latch sounds like a latch, and loaded steel that lets go has its own sound. Heard on every ship.
+- `web/src/geo.js`: labels that are only a number (or R and a number) have no stencil gaps, which used to slice through the digits. Seen on every ship.
 - `tests/`, `examples/`, `tools/`: ship lists. The scripted routines leave a valve open if it is not on a tank. New file `tests/burdock.rs`.
 
 ## Numbers
-Scripted shifts, seeds 1 2 3 5 8 13 21 99: 187, 212, 319, 180, 232, 255, 217, 219 s. All eight delivered 100%; four were hit by loaded steel, because the script does not look where it stands. Fastest 180 s, so par is 360 s. With the first kit it takes 348 s. Worth 3,400 marks. It opens on a score of 700 on the Winter Assembly.
+Scripted shifts, seeds 1 2 3 5 8 13 21 99: 177, 198, 247, 176, 201, 215, 240, 223 s. All eight delivered 100%; five were hit by loaded steel, because the script does not look where it stands. Fastest 176 s, so par is 352 s. With the first kit it takes 348 s. Worth 3,400 marks. It opens on a score of 700 on the Winter Assembly.
 
 ## Review log
 ### Review 1: idea, job, corporation, hazards (paper)
@@ -189,3 +192,20 @@ Not taken:
 - Open the ship earlier. The place after the Winter Assembly is the owner's choice.
 - A harder work order for the boxes. On every ship here the orders are met by doing the job well.
 - Fewer small parts at the end. The cab fix takes away the worst of it.
+
+### Review 5: pictures and sound
+Eighteen points. Changed:
+- The drill rods, feed screw, core tube and barrel were drawn as radio aerials, with cross-bars and red lamps. They are now drill steel with tool joints and an open bore, a screw with a thread, and a lifting barrel.
+- Most pipe collars sat beside their pipe or at right angles to it. They now go round it, on its own axis.
+- The claws were smooth cones. They are now tapered box fingers with ribs, bolts, teeth on the gripping side and a tip worn to bare steel.
+- Nothing on a leg looked sprung. Each hip pin now has a wound spring at both ends, in lugs on the hip block, and the ram has a bright rod.
+- A leg letting go sounded like a tin lid. It now sounds like steel, with a groan and a clack. Latches no longer sound like cable plugs. Heavy frames and tanks are steel and tank to the ear.
+- The hour meter was a breaker with a volt sign. It is now a counter in a window.
+- "MIND THE SILL" and a door frame round a 60 cm hole: now a bolted ring.
+- Labels that were in the data but never drawn: valve tags, the drill tank, a number on each knee.
+- Patches overlapped hull fittings and covered nothing. Fittings keep clear of them, and there is a torn hole under each.
+- The drill head looked like a jet engine and the bit was a solid lump. Now a ribbed gearbox with motors and a chuck, and a crown with teeth and an open bore.
+- The driller's seat hung in the air. It stands on a floor plate, which is one more part to cut.
+- The cab side windows left a slot. The rock shield and splint were bare slabs. Short numbers were cut through by stencil gaps.
+
+Checked and not a fault: the drill console faces the driller.

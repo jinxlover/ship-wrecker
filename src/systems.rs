@@ -181,7 +181,8 @@ impl Game {
             let out = v(at.x, at.y, 0.0).norm();
             let kick = (700.0 / self.bodies[b].mass).clamp(0.9, 3.0);
             self.bodies[b].vel += out * kick;
-            self.emit("clank", at, 60.0);
+            self.emit_k("clank", at, 60.0, self.parts[i].mat as u8);
+            self.emit("spring", at, 1.0);
             let d = self.eye - at;
             // a jointed member reaches past its own middle: all along its outer side counts
             let gap = |e: V3| { let q = &self.bodies[b]; self.parts[i].sdf(q.rot.inv(e - q.pos)).0 };
