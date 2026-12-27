@@ -1,93 +1,123 @@
 # Slow Avalanche
 
 An ore carrier. Very large. New hazard: **machines still running** (the rule belongs to the lead ship, Patient Hammer). Original hazard: **power**.
-Branch `claude/peaceful-fermi-xw7q4l`, from `claude/beautiful-rubin-hh42kg`. Status is at the bottom.
+Branch `claude/peaceful-fermi-xw7q4l`, from `claude/beautiful-rubin-hh42kg`. State: on paper, two reviews done.
 
 ## The job
-Raw ore is mostly waste rock. Hauling waste is dear, so this ship works through its load on the way home. It crushes the rock, picks out the ore, grinds what is left to sand and **throws the sand out of the back to push itself along**. The waste is the fuel. That is why the crusher never stops: with no waste to throw, there is no engine.
+Raw ore is mostly waste rock. Hauling waste is dear, so this ship works through its load on the way home. It crushes the rock, picks out the ore, grinds what is left to sand and **throws the sand out of the back to push itself along**. The waste is the fuel. That is why the line never stops: with no waste to throw, there is no engine.
 
-It starts a trip with a full rock hold and empty ore bins, and ends with an empty hold and full bins. That is how it came to the yard. About a quarter of the rock is ore, so the hold is four times the size of the bins.
-
-| Step | Where | What does it |
-|---|---|---|
-| 1 Hold | Rock hold: the big blunt funnel that makes up the front third. Loaded through a hatch in the bow lid | The push of the engine makes rock settle aft, down the funnel |
-| 2 Crush | Jaw house, behind the funnel | **Swing jaw** closes on the fixed jaw. Lumps go in up to 1.2 m and come out the size of a loaf |
-| 3 Sort | Sloping gallery over the ore bins | **Drag plate** pushes the rock along in one heap. Each of three **kickers** swings as the heap passes it and knocks the ore out of it, sideways down a chute, into its own bin |
-| 4 Grind and throw | Stern house | What is left drops off the head of the gallery into the **mill rolls**. The **loader ram** packs sand into two throwers |
+It starts a trip with a full rock hold and empty cribs, and ends with an empty hold and full cribs. That is how it came to the yard.
 
 Menu text
 - Kind: Ore carrier
 - Blurb: Crushes its load on the way home and throws the waste out of the back to push itself along.
-- Warning: The line is still running. Stop each machine on its mark, then pin it. Open the breaker before you go near the coils.
+- Warning: Every machine is still running. Stop it, pin it, then bleed it. The coils stay live until the breaker is open.
 
-## The drive, and why it is this shape
-- **Two long coil barrels at the stern** (mass drivers), not bells. No flame and no nozzle anywhere. They sit level with the middle of the load, so the push does not turn the ship.
-- **The push makes a faint weight that points aft.** Loose rock creeps aft and nothing else happens by itself. So the hold is a funnel with its point aft, and the bin floors slope aft.
-- **The hold is the biggest thing on the ship**, because at the start of a trip all the rock is in it. It is shut at the front, or the rock would leave whenever the engine stopped.
-- **The gallery slopes** because it joins two things at different heights. The hold and jaw have to be on the middle line, or a full hold would pull the ship round. The sorting, grinding and throwing are stacked across the stern house, one over the other, so the ship is not half as long again. The line has to come in at the top of that stack. The space under the slope is filled by the bins, so each is deeper than the one before.
-- **The crew tower** stands on the jaw house, just high enough to see over the hold to the mine's loading chute.
-- **The power plant is gone.** It was lifted out before the tow. Its empty cradle and capped pipes are still on the stern house roof. Batteries keep the line, the pumps and the coils alive.
+## How the rock moves
+The drive gives a faint weight that points **aft**. Nothing falls down. Every hand-over is either aft, or pushed.
 
-Silhouette: a huge blunt eight-sided funnel, a narrow neck with a small cab on it, a long straight slope, a tall block, two thin barrels. It is the only ship that is widest at the bow, the only one whose longest line is a slope, and the only one with no engine bells. Unlike Patient Hammer it is closed at the bow and even on both sides.
+| Step | From | To | What moves it |
+|---|---|---|---|
+| 1 | Rock hold | Throat, z -11.6, y 0.4 | Weight aft, down the funnel. The **sweep** arm turns round the hold and scrapes the walls so rock does not hang up |
+| 2 | Throat | Foot of the gallery, z -7 | The **swing jaw** hangs over a fixed jaw. The gap narrows aft, so rock works its way through as it breaks. It leaves over the top edge of the drag plate |
+| 3 | Foot, y 1.5 | Head, z 6.5, y 5.6 | The **drag plate**, a low blade in the bottom of the trough, shoves the bed of rock up the slope a stroke at a time |
+| 4 | Top of the bed | Three cribs | The **kicker bar**, outside on the port side, drives three heads through the port wall, over the top of the plate. Each head knocks ore off the top of the bed into a chute on the starboard side, and the chute turns it down into a crib |
+| 5 | Head | Mill, then a bent chute to the loader wheel | The mill is a drum in a closed casing. It runs off the breaker and nothing outside it moves |
+| 6 | Mill chute, y 3.6 | Breech, y 0.4 | The **loader wheel**, a thick disc with one pocket. It takes sand at the top, turns half round and gives it to the breech at the bottom |
+| 7 | Breech | Out | The thrower: four rails through three coil hoops |
 
-## Layout (metres, bow at -z, y up)
+The plate works in the bottom 1.1 m of the trough and the kicker heads never come lower than 1.3 m. The sweep, the jaw and the wheel are each in a room of their own. So no machine can touch another, wherever either is stopped. A test walks every pair through every position.
+
+## Shape
+Side view, bow to the left:
+
+```
+     ______      [cab]                      ____mill
+  __/      \__   [   ]              ___---===|    |
+ |   rock     \__|jaw |     ___---===         |    |___
+ |   hold      __|house|---===   |   ore  ore  |stern|===O====O====O=|
+  \__      __/  |____|  [ore][ore] |  [ore]   |house|
+     \____/ =====================keel=========|=====|
+```
+
+- A huge blunt eight-sided hold, a small two-storey cab behind it, then **one long conveyor climbing over a level row of ore cribs** to a tall mill house. Sky shows through the wedge between the conveyor and the cribs.
+- The ore is in plain sight. The cribs are open ribs with rough set ore bulging between them.
+- The kicker bar, 11 m long, heaves in and out on the outside of the port side. This is the first motion a player sees.
+- The thrower is an open frame with hoops round it. You can see through it and fly through it. No bells, and not a closed barrel.
+- No existing ship is widest at the bow, has a slope for its longest line, or carries its load in the open.
+
+## Why it is this shape
+- The hold, throat, jaw, breech and thrower share one line at y 0.4, so the push goes through the middle of the load.
+- The line has to pass over the cribs to fill them, so it climbs. The wheel brings the sand back down to the thrower.
+- The cab is just high enough to see over the hold to the mine's loading chute.
+- The power plant was lifted out before the tow. An empty cradle and capped pipes are left on the stern house roof. Batteries and bottles still run the line.
+
+## Layout (metres, bow at -z, y up, outside sizes)
 | z | What | Size |
 |---|---|---|
-| -22 to -12 | Rock hold. Lid at -22 with a 2.6 m loading hatch | Half width and height 3.9 at -22, 4.6 from -19.5 to -15.5, 2.5 at -12. About 640 m3 |
-| -12 to -6.5 | Jaw house, on the middle line. Side door to port | Half width and height 2.5 |
-| -11.4 to -8.8 | Crew tower: a 1.2 m trunk, then a cab, 0.9 to starboard | Cab y 4.2 to 6.6 |
-| -6.5 to 6 | Gallery on three pairs of legs | Half width and height 1.6. Centre y 0.9 at the foot, 4.2 at the head. 15 degrees |
-| -6 to 6 | Three ore bins on the keel, 4 m each. Tops follow the slope, 1 m under the gallery | Half width 2.6. Floors slope from y -2.2 to -4.0 aft. About 165 m3 together |
-| 6 to 12.5 | Stern house. Upper level: gallery head and mill rolls. Lower level: pumps, bottles, batteries. Aft: breech bay | Half width 2.6, y -3.6 to 6.2 |
-| 12.5 to 21 | Two throwers, three coils each, tied by yokes. Coils at z 16.3, 18.1, 19.9 | x 1.4 and -1.4, y -0.6 |
+| -21.5 to -11.6 | Rock hold. Eight-sided. Loading hatch 2.6 m, open, in the bow lid | Centre y 0.4. Radius 3.9 at the lid, 4.4 from -19.5 to -15.5, 2.4 at the throat |
+| -11.6 to -6.4 | Jaw house. Open side door to port, 1.5 by 2.2 | Half width 2.4, y -2.4 to 3.2 |
+| -10.9 to -7.9 | Crew cab on the jaw house roof, two storeys, 0.9 to starboard. Door aft. 1.4 m opening in the floor between | Half width 1.4, y 3.3 to 7.7 |
+| -6.4 to 6.4 | Gallery. 17 degrees. Clear inside 2.4 wide, 2.5 high. The port side is open between the ribs above the trough wall | Centre y 1.5 at the foot, 5.6 at the head |
+| -5.6 to 5.4 | Three cribs, 3.4 m long each, with gaps | Half width 2.3, y -2.4 to 0.1 |
+| 6.4 to 12.5 | Stern house. Pump room, then the wheel and its wall at z 9.2, then the breech bay | Half width 2.7, y -2.4 to 4.4 |
+| 6.4 to 10.6 | Mill house on top of it | Half width 1.9, y 4.4 to 7.6 |
+| 12.5 to 21.5 | Thrower. Four rails, hoops at z 14.9, 17.6 and 20.3 | Hoops 1.9 m radius, on the middle line |
 
-The first coil is 3.8 m behind the stern wall. An arc reaches about 3.5 m, so no arc reaches indoors.
+**Keel.** One straight box keel at y -3.1, z -13.5 to 13.5, in butted lengths. The jaw house, cribs and stern house stand on saddles on it. Its front end goes under the narrowing funnel and carries it on a saddle; four long struts tie the widest hold frame back to the jaw house. Its back end carries a thrust post under the breech. The length under the middle crib is the anchor and goes last.
 
-## Gallery cross-section
-Inside: 2.9 wide, 2.9 high. The drag plate is 2.7 by 2.7, so **there is no way past it**: not over, not beside. Each kicker has a pocket in the port wall, 1.3 m deep, 1.8 long, 2.2 high. The kicker is a thin arm hinged at the aft edge of its pocket and folded flat on the pocket's outer wall. A person fits in front of it. When it swings it sweeps the pocket and then the trough. So the pocket hides you from the plate, but not from the kicker, until the kicker is pinned. Opposite each pocket is the chute to that bin.
+**Gallery ends.** The jaw house and mill house walls each have a square opening. A frame closes the gap where the slope meets the upright wall.
 
-Each pocket has an open service hole in its forward end, so it can be reached from outside too.
+**Gallery legs.** Pairs of legs splay round the cribs to the keel saddles, not on to the ore.
+
+## Ways in
+Each is at least 1.4 m clear.
+
+| Way | Where | What guards it |
+|---|---|---|
+| Loading hatch | Bow lid into the hold | The sweep, 1.5 m inside |
+| Throat | Hold to jaw house | The swing jaw |
+| Side door | Port side of the jaw house | Nothing |
+| Cab door | Aft face of the cab, on the roof | Nothing |
+| Gallery | Any opening between ribs on the port side | Kicker heads high, drag plate low |
+| Pump room door | Port side of the stern house | Nothing |
+| Mill hatch | Opening in the mill house floor from the pump room | Nothing |
+| The wheel's pocket | Pump room to breech bay, 1.4 m, open to you only while the pocket waits at the bottom | The wheel |
+| Stern hatch | Above the thrower into the breech bay | The first hoop's arc |
 
 ## Machines
-All follow the lead's rule as it is: a beat of 14 seconds, a mark, a stop handle outside the reach, 15 seconds, a pin inside the reach.
+Stop, pin, bleed, as the lead ship has it. Beat 12 seconds. Pins go in from outside the reach while the pointer is in the notch; a stopped machine creeps; only DEAD is safe to cut.
 
-| Machine | Over the beat | Mark | Stop handle | Pin |
-|---|---|---|---|---|
-| Swing jaw | 0 to 1 shuts, 1 to 3 shut, 3 to 9 opens, 9 to 14 open | Open | Jaw house, on the port wall by the side door | On the jaw's own face, inside the gap |
-| Drag plate | 0 to 5 runs aft, 5 to 7 waits at the head, 7 to 12 back, 12 to 14 waits at the foot. Its lower half is a flap that trails on the way back, so it passes over the next heap | At the **foot** | At the **head**, on the stern house wall | On the plate, at the foot |
-| Kicker 1, 2, 3 | Swings across just ahead of the plate, at 0.9, 2.5 and 4.0 seconds, and folds again in 1 second | Folded | Outside, beside its service hole | On the hinge, in the pocket |
-| Loader ram | 5 to 7 slides across the breech bay doorway into the breech, 7 to 10 holds, 10 to 12 back | Back | Stern house, lower level | On the ram, in the doorway |
+| Machine | Over the beat | Mark | Handle | Pin | What it asks |
+|---|---|---|---|---|---|
+| Kicker bar | rests out 0-7, in 7-7.6, rests in to 8.4, out 8.4-10, rests out | out | port side, foot of the gallery | beside the handle | The plain one, out in the open. A good first |
+| Sweep | one full turn in 12 seconds, never rests | arm straight up | bow lid, beside the hatch | on the hub, from in front | It passes its mark once a beat. Pull early |
+| Swing jaw | shuts 0-1, shut to 2, opens 2-7, open to 12 | open | jaw house port wall | jaw house roof beam, starboard side | Heavy. It runs on the longest and creeps fastest |
+| Drag plate | aft 0-4, waits to 5.5, back 5.5-9.5, waits at the foot | foot | mill house, at the **head** | jaw house, at the **foot** | 13 metres apart. Fly the outside, or ride down behind the plate |
+| Loader wheel | half turn 0-2.5, waits to 6, half turn 6-8.5, waits | pocket at the bottom | pump room | breech bay, on the **far side** | It is a door. Stopped short, it shuts you out |
 
-**What this ship asks that Patient Hammer does not**
-- **One machine whose reach is 12 m long.** Its handle is at one end and its pin at the other. Pull at the head, then get down the whole gallery to the foot in 15 seconds, past every kicker that is still swinging.
-- **Reaches that overlap.** Every kicker pin is inside the drag plate's run. Pin a kicker while the plate runs, or face the kicker while you race for the plate's pin.
-- **Riding behind a machine.** The plate leaves the gallery clear behind it for as long as it takes to come back.
+Bottles stand in the pump room: bow bottle (sweep and jaw), line bottle (drag plate and kicker bar), stern bottle (wheel).
 
-Worst easy route, by the numbers: fly to the stern house, stop the plate at its mark, fly 13 m down the gallery at 5 to 7 m/s, about 3 seconds, and pin it. With all three kickers running, each sweeps for 1 second in 14. A player who looks gets through. One who does not is hit about once in five tries. That is easy on purpose for someone who has read the line, and it is still a run through three moving arms.
-
-## Cutting your way in
-There is no air here, so a hole costs nothing by itself, and that is fair: breakers cut access holes. What it does not do is save a pin. Every pin is inside its machine's reach, whichever way you came. And the plates that are quickest to open carry something: each kicker hangs from its pocket wall, the plate runs on the gallery floor, the jaw hangs from the jaw house roof. Cutting those loose before the machine is pinned is the lead rule's 20-point mishap. Roof plates are free to take. They also let the light in.
-
-## Power, and why it belongs with the machines
-- Batteries and pumps are in the lower stern house. **The breaker is in the breech bay**, a cramped space against the stern wall.
-- There are two ways to it. The doorway from the stern house is crossed by the **loader ram**. The stern hatch opens between the throwers, inside the reach of **live coils**, which arc for 1.4 seconds in every 5 with a hum before. One is timed against the 14 second beat, the other against the 5 second one.
-- With the breaker open the coils drain in 14 seconds, the pumps stop and the machines run at half speed. That doubles every wait for a mark, and the lights go to dim red. So breaker first is the calm way and machines first is the quick way. Both are right.
-- The throwers run empty. There has been no sand since the hold ran out.
-- The bottles, four of them, stand along the walls of the lower stern house. They empty when every machine is pinned and the breaker is open.
+## Power
+- The breaker is in the breech bay, on the aft face of the wheel's wall, so you have to be in the bay to see it.
+- Two ways: through the wheel's pocket (12 second beat) or in at the stern hatch, inside the reach of the first hoop (arcs for 1.4 seconds in every 5, hum first). The arc reaches about 4 m, so it covers the hatch and the aft half of the bay but stops about a metre short of the breaker.
+- Nothing stays bled until the breaker is open. The hoops then drain for 14 seconds.
 
 ## Rooms
 None has air. The last crew let it down before the tow.
 
-| Room | Lining |
-|---|---|
-| Rock hold | Bolted wear plates, scraped bright on the aft slope, black in the corners. Almost no light. The biggest room in the game |
-| Jaw house | Bare steel, grease round the bearings, one work light on the jaw |
-| Gallery | Ribs and thin sheet, dust in every corner, a steel trough. Lamps only at the pockets |
-| Stern house | Black sound matting below, grey sheet above |
-| Crew tower | Cheap cream enamel panels, two bunks, a desk, one window |
+| Room | Lining | What is in it, what you do there |
+|---|---|---|
+| Rock hold | Bolted wear plates, scraped bright in rings by the sweep, black in the corners | Sweep, hub on a three-legged spider, last lumps of rock wedged above the throat. Stop and pin the sweep; take the biggest space on the ship apart from inside |
+| Jaw house | Bare steel, grease round the bearings | Fixed jaw, swing jaw, motor, plate pin. Pin the jaw and the plate |
+| Gallery | Ribs, thin sheet, a steel trough worn bright, dust in the corners | Drag plate, three chute mouths |
+| Pump room | Black sound matting | Two pumps, three bottles, two battery banks, wheel handle. Bleed the bottles |
+| Mill house | Grey sheet, dust | Mill drum, bent chute, plate handle |
+| Breech bay | Black sound matting, scorched near the breech | Breech, breaker, wheel pin |
+| Crew cab | Cheap cream enamel | Down: two bunks, locker. Up: desk and seat at the one big window |
 
 ## Ore
-Broken ore would drift, so each load is sprayed with a binder in the bin and **sets hard**, one layer on another. The yard finds two blocks of **set ore** in each bin, shaped by the bin. They fill it. They are held by straps to the bin walls. In port the bin gate opens at the low corner and the blocks slide out. They go to the Vault.
+Broken ore would drift, so each load is sprayed with a binder and **sets hard**. That is why the cribs need no walls. Each crib holds two blocks of set ore, port and starboard, about 1.9 wide, 2.1 high and 3 long, strapped to the crib ribs. Cut the straps and the side rail and a block goes straight out **sideways**, with nothing in its way. They go to the Vault. A block cannot be split, so a test sends one from each side home.
 
 ## The corporation
 **Skarnholt Extraction.** Its ships are made to be worn out. It shows only in how the ship is built:
@@ -100,14 +130,34 @@ Broken ore would drift, so each load is sprayed with a binder in the bin and **s
 - Ore dust on everything, thickest on faces that look aft or stand in a corner.
 
 ## Order of work
-1. Read the line. Go in at the jaw house side door. Stop and pin the jaw.
-2. Along the outside of the gallery: stop each kicker at its service hole, then slip in and pin it between passes of the plate.
-3. In at the stern house. Stop the drag plate from the head, down the gallery, pin it at the foot.
-4. Stop and pin the ram. Open the breaker behind it. Wait for coils and bottles.
-5. Strip. The hold is far from everything but the jaw, so a player who wants to start cutting there at once can. Its plates are the largest in the game and have to be split. The gallery comes off in one long line from the head down, then the bins open from above and the ore can go. Barrels, tower and stern house in any order. Keel last.
+1. Along the port side: stop and pin the kicker bar.
+2. In at the jaw house side door: jaw. Back out and forward to the bow lid: sweep.
+3. Aft to the pump room and up into the mill house: stop the drag plate, race it to the foot, pin it in the jaw house.
+4. Stop the wheel on its mark, go through, pin it from the far side, open the breaker. Or come in past the hoops.
+5. Back to the pump room and bleed the three bottles.
+6. Strip, in any order. The ore can go first, as it hangs off nothing that moves. Conveyor from the head down, chutes, mill house, cab, thrower, stern house, hold from the lid aft, jaw house, keel.
+
+Bottles are grouped, so a player who wants to start on the bow can pin two machines and bleed one bottle once the breaker is open.
 
 ## Where the money is
-Set ore to the Vault: six heavy blocks. Coils, pumps, motors, mill rolls, bottles and bearings to the Workshop. The rest is Press metal, and a lot of it.
+Set ore to the Vault: six heavy blocks. Coils, pumps, mill drum, motor, bottles and machines to the Workshop. The rest is Press metal.
+
+## Part budget
+The drawing batch holds 1200 (two for each seam, one for each part, and the pieces the player cuts). Winter Assembly uses 969. The aim is 950 or less.
+
+| Section | Hangs from | Parts | Seams |
+|---|---|---|---|
+| Hold, lid, spider, sweep, rock | Keel saddle, four struts, jaw house front wall | 38 | 66 |
+| Jaw house, jaws, motor | Keel saddles | 20 | 36 |
+| Cab | Jaw house roof | 14 | 26 |
+| Gallery, legs, chutes, plate, kicker bar | Legs to keel saddles, both end walls | 38 | 68 |
+| Cribs and ore | Keel saddles | 24 | 48 |
+| Stern house, wheel, breech | Keel saddles | 26 | 44 |
+| Mill house, mill | Stern house roof | 14 | 24 |
+| Thrower | Stern wall, thrust post on the keel | 14 | 28 |
+| Keel, saddles | Yard clamps | 12 | 18 |
+| Handles, pins, bottles, pipes, power | Whatever they stand on | 30 | 38 |
+| Total | | 230 | 396, so about 1022: trim while building |
 
 ## Sources
 - Machines that hold or push ore, for lines where it will not lie on a belt by itself: [high-angle conveying study](https://stacks.cdc.gov/view/cdc/206598/cdc_206598_DS1.pdf).
@@ -126,7 +176,7 @@ These were read as search summaries, not in full.
 That is what the searches showed. It is not a clearance.
 
 ## Lead's rule
-Branch `claude/serene-lovelace-ojwjct`. Read on paper at commit `4a822a5`. Not merged yet.
+Branch `claude/serene-lovelace-ojwjct`. Read on paper at commit `0598f08`. Not merged yet.
 
 ## Shared lines touched
 (filled in while building)
@@ -150,3 +200,22 @@ Fixed:
 Rejected, with reasons:
 - "Stripping needs a danger of its own after everything is locked." The brief allows one original hazard. Every ship is calm once made safe, and that is the reward. Instead the hold can be stripped while the line still runs, which is the player's own choice of risk.
 - "Coils are already taught by Quiet Thunder." True, and that is what "one original hazard" means. What is new is that they guard the breaker.
+
+### Review 2 of 7: engineering, silhouette, rooms, order of work (paper)
+Fixed:
+1. The lead's rule had changed. Machines, handles, pins, bottles and order rewritten against `0598f08`.
+2. Kickers could not reach across the trough. Now one bar outside with three heads that slide straight through.
+3. Plate and kickers collided. They now work at different heights and can never meet.
+4. The coils did not guard the breaker. One thrower on the middle line, first hoop moved in, breaker placed where it can only be seen from inside the bay.
+5. The stern house had no door. Every way in is now listed with its place and guard.
+6. No keel line. One straight keel, saddles, hold struts, thrust post, anchor named.
+7. Set ore could not get out. Open cribs, blocks side by side, out sideways.
+8. "No way past the plate" was false. The claim is gone: over the plate and between the heads is a way through.
+9. The line did not connect. A table gives every hand-over and what moves it. The wheel brings the sand down.
+10. The gallery did not fit the jaw house. Taller jaw house, closing frames at both ends.
+11. The outline did not say ore carrier. Ore in the open, conveyor clear of the cribs, motion outside, open hoops for barrels.
+12. Two rooms were boxes. The sweep gives the hold a machine and a task; the stern house is now three rooms with contents. The wrong "largest plates" claim is gone.
+13. Tight places. Every way in is at least 1.4 m; the trunk is gone.
+14. Supports and part count. Table above.
+
+Rejected: nothing. A plan drawing to scale was asked for; the numbers above stand in for it until the hull can be drawn by the game itself.
