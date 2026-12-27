@@ -266,7 +266,7 @@ pub fn state(g: &mut Game, s: &mut String) {
     }
     list(s, "fires", g.fires.iter().map(|f| g.fire_pos(f)));
     let _ = write!(s, ",\"near\":{}", g.fire_near());
-    let _ = write!(s, ",\"cook\":{}", g.fires.iter().any(|f| g.parts[f.part].role == ships::Role::Tank));
+    list(s, "cook", g.fires.iter().filter(|f| g.parts[f.part].role == ships::Role::Tank).map(|f| g.ppos(f.part)));
     // charges still aboard or adrift, how many of them are loose, and how many are warm
     let live = g.charge_ids();
     if !live.is_empty() { let _ = write!(s, ",\"charges\":[{},{},{}]", live.len(), live.iter().filter(|&&i| !g.fitted(i)).count(), live.iter().filter(|&&i| g.parts[i].open > 0.5).count()); }
