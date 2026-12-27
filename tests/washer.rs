@@ -53,16 +53,19 @@ fn traps(g: &Game) -> Vec<usize> { (0..g.joints.len()).filter(|&k| { let j = &g.
         assert_eq!(g.jobs[0], !spoiled as u32);
     }
 }
-/// The flask fills the room once, so it covers one mistake or one blow. Venting first and then using it leaves air for both.
-#[test] fn the_flask_gives_the_air_back() {
+/// The flask holds one blow and no more. Vent the room first and only one line of the two can be cleared.
+#[test] fn the_flask_is_good_for_one_blow() {
     let mut g = washer();
     let v = roles(&g, Role::AirValve).into_iter().find(|&i| g.parts[i].rooms[0] == 0).unwrap();
     use_part(&mut g, v);
     assert!(wait(&mut g, 14.0, |g| g.rooms[0].p < 0.02));
     let f = roles(&g, Role::Flask)[0];
     use_part(&mut g, f);
-    blow(&mut g);
-    assert_eq!((g.wet_pipes(0), g.wet_pipes(1)), (0, 0));
+    let l = roles(&g, Role::Lever);
+    assert!(g.rooms[0].p >= BLOW && g.rooms[0].p < 2.0 * BLOW);
+    use_part(&mut g, l[0]);
+    assert!(wait(&mut g, 14.0, |g| g.acid.blow == [None; 2]));
+    assert!(g.wet_pipes(0) == 0 && g.wet_pipes(1) > 0 && g.rooms[0].p < BLOW);
 }
 /// Where the dead ends point is the puzzle, so it is pinned: eight at good parts, five at scrap that can take it.
 #[test] fn dead_ends_point_where_they_were_meant_to() {
@@ -77,14 +80,22 @@ fn traps(g: &Game) -> Vec<usize> { (0..g.joints.len()).filter(|&k| { let j = &g.
     g.eye = v(0.0, 90.0, 0.0);
     let mut t: Vec<_> = traps(&g).into_iter().map(|k| (g.seal(k).unwrap() as u32, k)).collect();
     t.sort();
-    assert_eq!(t.iter().map(|x| x.0).collect::<Vec<_>>(), [210, 260, 300, 350, 400, 440, 480, 520, 560, 610, 660, 700, 740]);
+    assert_eq!(t.iter().map(|x| x.0).collect::<Vec<_>>(), [270, 320, 360, 410, 460, 500, 540, 580, 620, 670, 720, 760, 800]);
+    // a newcomer needs time: the first three land on scrap, and the window is safe for ten minutes
+    let name = |k: usize| { let (i, _) = g.lands(k).unwrap(); (g.spoils(i), g.parts[i].name) };
+    assert!(t[..3].iter().all(|x| !name(x.1).0), "{:?}", t[..3].iter().map(|x| name(x.1)).collect::<Vec<_>>());
+    assert!(t.iter().all(|x| x.0 >= 600 || name(x.1).1 != "Hood window"));
     // the first one, right through: it spits, it goes, it costs, and what it faces is marked
     let k = t[0].1;
     let hit = g.lands(k).unwrap().0;
-    for _ in 0..(209.0 / DT) as usize { g.eye = v(0.0, 90.0, 0.0); g.vel = ZERO; g.step(); }
+    for _ in 0..(269.0 / DT) as usize { g.eye = v(0.0, 90.0, 0.0); g.vel = ZERO; g.step(); }
     assert!(g.seal(k).is_some() && g.slips.is_empty() && g.parts[hit].eaten == 0.0, "{:?}", g.slips.iter().map(|s| s.name).collect::<Vec<_>>());
     for _ in 0..(12.0 / DT) as usize { g.eye = v(0.0, 90.0, 0.0); g.vel = ZERO; g.step(); }
     assert!(g.seal(k).is_none() && g.dead_legs() == 12 && g.parts[hit].eaten > 0.0 && g.safety() < 100);
+    assert!(!g.job_spoiled(0));
+    let w = (0..g.parts.len()).find(|&i| g.parts[i].name == "Hood window").unwrap();
+    g.parts[w].eaten = 0.4;
+    assert!(g.job_spoiled(0) && !g.job_spoiled(1), "the order list still offers a window nobody can deliver clean");
 }
 /// What a spill on a good part costs in safety, on this ship.
 #[test] fn acid_on_the_window_costs_safety_too() {
@@ -105,7 +116,7 @@ fn traps(g: &Game) -> Vec<usize> { (0..g.joints.len()).filter(|&k| { let j = &g.
         let run = g.parts[i].param[0] as usize;
         assert_eq!(g.parts[i].label.to_lowercase(), runs(S)[run]);
         let near = |g: &Game, name: &str| g.parts.iter().filter(|p| p.name == name).map(|p| (p.pos - g.parts[i].pos).len()).fold(99.0, f32::min);
-        assert!(lever_at(S)[run] == if near(&g, "Acid tank") < near(&g, "Catch grille") { "by the acid tanks" } else { "inside the hood" });
+        assert!(lever_at(S)[run] == if near(&g, "Acid tank") < near(&g, "Catch grille") { "opposite the hood, by the acid tanks" } else { "inside the hood" });
         for k in 0..g.joints.len() { let j = &g.joints[k]; if j.line == Line::Acid && [j.a, j.b].iter().all(|&x| g.parts[x].role == Role::Acid && g.parts[x].param[0] as usize == run) { assert_eq!(g.acid_hint(k), lever_at(S)[run]); } }
     }
     blow(&mut g);
@@ -121,7 +132,7 @@ fn traps(g: &Game) -> Vec<usize> { (0..g.joints.len()).filter(|&k| { let j = &g.
     assert!(JOBS[S].iter().all(|j| j.pay >= 1000));
     for (name, bay) in [("Hood plate", Bay::Press), ("Spray head", Bay::Vault), ("Acid tank", Bay::Workshop), ("Drive engine", Bay::Workshop), ("Flight desk", Bay::Workshop)] { assert!(g.parts.iter().filter(|p| p.name == name).all(|p| p.bay == bay), "{name}"); }
     // par came from shifts of 599 s and longer
-    assert_eq!(SHIPS[S].par, 2.0 * 600.0);
+    assert_eq!(SHIPS[S].par, 2.0 * 650.0);
 }
 /// Nobody starts the shift inside acid, and no drop hangs in steel or in front of a lever.
 #[test] fn hanging_drops_are_fair() {

@@ -112,7 +112,7 @@ pub struct Lamp { pub pos: V3, pub dir: V3, pub col: V3, pub part: usize, pub at
 /// Par for each ship, in seconds: double the fastest shift of the scripted player in `tests/play.rs`. Change these to retune the speed score.
 /// The Carbolic Sunday by name, so its place in the list can change.
 pub fn is_washer(ship: usize) -> bool { SHIPS[ship].name == "Carbolic Sunday" }
-pub const PAR: [f32; 7] = [255.0, 605.0, 735.0, 850.0, 2350.0, 2105.0, 1200.0];
+pub const PAR: [f32; 7] = [255.0, 605.0, 735.0, 850.0, 2350.0, 2105.0, 1300.0];
 pub struct ShipInfo { pub name: &'static str, pub kind: &'static str, pub blurb: &'static str, pub warn: &'static str, pub worth: f32, pub tough: f32, /** Target time for a full speed score, in seconds. */ pub par: f32 }
 pub const SHIPS: [ShipInfo; 7] = [
     ShipInfo { name: "Mudlark", kind: "Harbour tug", blurb: "Pushes dead hulls into dock and lifts the heavy parts off them.", warn: "The crane legs are under load. Stand to one side when you free them.", worth: 1400.0, tough: 1.0, par: PAR[0] },

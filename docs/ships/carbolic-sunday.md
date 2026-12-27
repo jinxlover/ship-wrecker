@@ -1,7 +1,7 @@
 # Carbolic Sunday, a hull washer
 
 Branch `claude/gallant-pascal-3afp6c`, from `claude/beautiful-rubin-hh42kg`. Lane: corrosive chemicals (rule built by a lead agent), with air pressure.
-Status: playable on the lead's acid rule.
+Status: seven reviews done, playable start to finish on the lead's acid rule. No person has played it yet and nobody has listened to it.
 
 ## Job
 Old hulls carry layers of paint and a hard crust of oxide. Both hide cracks, so a hull is stripped before it is inspected. The Carbolic Sunday comes alongside a round hull, presses an open hood over one side of it and creeps along, washing one strip at a time.
@@ -23,7 +23,7 @@ A cross seen from above. x is starboard, y is up, z is aft, metres. Three rooms 
 | **Hood** | port, eight-sided, on three hoops: root (2.1 m out, against the pump room), middle (4.4), lip (7.0, 7.8 high, 11.8 long). Hoops outside, in quarters | Covers one strip. The hull wall is the back of it |
 | **Eaves and cheeks** | from the lip to 9.2 m out, bent inward, with the two ends cut to a curve | Reach round a hull 9 to 12 m across. Brush along the eaves |
 | **Stays** | four, from the lip to frames standing 2.6 m above and below the hull | Carry the lip as a real triangle |
-| **Two gantries** | inside the hood at z -3.6 and +3.6, bent to follow a round hull | Front one sprays acid, back one rinses |
+| **Two gantries** | inside the hood at z -3.6 and +1.4, bent to follow a round hull | Front one sprays acid, back one rinses |
 | **Acid tanks** | starboard, two, one above the other, z -2.2 to 2.2, on two saddles | Far from the work and out of the customer's sight |
 | **Rinse tank** | starboard, beside the cab | Water based, harmless |
 | **Spent tank** | tucked under the root of the hood | Next to the sump it is filled from |
@@ -45,7 +45,7 @@ No story text and no jokes.
 |---|---|---|---|---|
 | Control cab | -12.5 to -7.6 | 101 kPa | White enamel panels, the only clean room: customers sign for the work here | Flight desk facing forward, wash console with a window that looks along the hull into the hood, two seats, test plate case |
 | Wash lock | -7.4 to -4.4 | 101 kPa | Green painted sheet | Outer door to starboard, suit locker, hose reel, nozzle case |
-| Pump room | -4.2 to 4.2 | 101 kPa | Black rubber sheet, because acid eats the rest | Acid pump, strainer, soda drum, paste crates, acid pipe overhead |
+| Pump room | -4.2 to 4.2 | 61 kPa | Grey rubber sheet, because acid eats the rest | Acid pump, strainer, nozzle rack, soda drum, paste crates, acid pipe overhead |
 | Hood | | open | Etched bare steel | Grille, sump, two gantries, spray pipe |
 
 The outer door is in the wash lock, so the lock is a real lock. The pump room is the far end: one way in. Vent valves for all three rooms are outside on the starboard shoulder.
@@ -59,9 +59,9 @@ Each lever clears its own run and no other. The rinse duct is flat with square c
 ## The two hazards together: acid and air
 The acid rule belongs to the lead agent and is used as it comes: acid leaves by the slot in the collar and goes the way the slot faces, a lever blows a run clear with pump room air, dead legs keep theirs until their seal goes and then empty by their spout, scrap plate stops acid and good parts are spoiled by it.
 
-The original hazard it is paired with is **air pressure**. The pump room has leaked down to 61 kPa and each blow takes 35. That is one blow, and there are two lines. The rest has to come from somewhere: a spare flask on the starboard belly fills the room once, or the pump room door lets the wash lock's air in, enough for the second blow if the lock has not been vented. Vent too early, or let acid through the wall, and that way is gone. All of it is the game's own air rule: rooms, doors, valves.
+The original hazard it is paired with is **air pressure**. The pump room has leaked down to 61 kPa and each blow takes 35. That is one blow, and there are two lines. The rest has to come from somewhere: a small spare flask on the starboard belly adds 36 kPa, once, or the pump room door lets the wash lock's air in, enough for the second blow if the lock has not been vented. The flask is good for one blow and no more, so venting the pump room first leaves air for one line of the two. Cutting that room open too early loses it all. All of it is the game's own air rule: rooms, doors, valves.
 
-Thirteen dead legs keep their acid after both blows: four spray heads and nine blank stubs. Each seal has its own fixed time, from 3:30 for a spray head to 12:20 for the last stub under the hood. `cargo run --release --example washer` lists where each one points. What this ship adds is the choice: some face scrap plate and can be opened at once, others face the hood window, the paste crates, the strainer, a pressing engine or the grille. Take the good part away first, or lose it.
+Thirteen dead legs keep their acid after both blows: four spray heads and nine blank stubs. Each seal has its own fixed time, from 4:30 to 13:20. The first three to go face scrap, so a newcomer loses a little and learns, and the two that face the hood window last past 10:00. `cargo run --release --example washer` lists where each one points. What this ship adds is the choice: some face scrap plate and can be opened at once, others face the hood window, the paste crates, the strainer, a pressing engine or the grille. Take the good part away first, or lose it.
 
 ## Order of work
 1. Starboard outside: pull the feed lever by the tanks. Get air for the second blow, from the flask under the hull or by opening the pump room door to the lock. Then the spent lever inside the hood, then vent.
@@ -70,14 +70,14 @@ Thirteen dead legs keep their acid after both blows: four spray heads and nine b
 4. Pump room: paste crates and strainer out through the lock or the opened port wall, then the overhead stubs.
 5. Lock, cab, engines, tanks, frames. Keel last.
 
-Any order works. Opening every dead end first is the slow way and costs the most: open one once its target is gone. Emptying a pipe out in open space also works, takes longer, and is a fair trade. Eight careful scripted shifts: 99 to 100% salvage, three of them with no mishap at all, the others one or two.
+Any order works. Opening every dead end first is the slow way and costs the most: open one once its target is gone. Emptying a pipe out in open space also works, takes longer, and is a fair trade. Eight careful scripted shifts: 99 to 100% salvage, two of them with no mishap at all, the others one to four.
 
 ## Build
-217 parts and 347 seams, more than the 135 planned: the hood needed quarters and strips to be liftable.
+218 parts and 349 seams, more than the 135 planned: the hood needed quarters and strips to be liftable.
 
 ## Par
-Eight scripted shifts, seeds 1, 2, 3, 5, 8, 13, 21, 99: 599, 850, 885, 754, 993, 719, 635, 754 s. Double the fastest is **1200 s**. They scored 895 to 989 against 1265 s, the par before this one. The spread is the scripted player's: on slow shifts it drifts up to 40 m off to fetch loose pieces and flies back. Seed 8 is the slowest and gets about 195 for speed; `tests/play.rs` asks for 200, so that one seed would fail it.
-From the last run of the care test, before the lead's Review 5: by the book averaged 912; not looking at the spouts, cutting wet and never opening a dead leg averaged 720 to 735.
+Eight scripted shifts, seeds 1, 2, 3, 5, 8, 13, 21, 99: 810, 1125, 933, 709, 705, 650, 879, 759 s. Double the fastest is **1300 s**. They scored 861 to 978 against 1200 s, the par before this one. The spread is the scripted player's: on slow shifts it drifts up to 40 m off to fetch loose pieces and flies back. `tests/play.rs` asks for 200 for speed, and seed 2, the slowest, gets 188 against this par, so that one seed would fail it.
+Care test on this build, three players each: by the book averaged 912; not looking at the spouts 745, cutting wet 709, never opening a dead leg 697.
 
 ## Names searched
 All searches on 27 December 2026. "Nothing found" means these searches found nothing. It does not mean a name is free.
@@ -97,7 +97,8 @@ All searches on 27 December 2026. "Nothing found" means these searches found not
 On top of the lead's branch:
 - `src/ships/mod.rs`: `mod`, one line in `PAR`, `SHIPS`, `JOBS` and `build`.
 - `src/ships/laundry.rs`: `acid`, `flange` and `dead_leg` made `pub(super)`, and the spout split out as `spout`, so this ship builds pipe the same way.
-- `src/acid.rs`: which drops hang loose at the start, and what the two runs are called, now depend on the ship (`left_hanging`, `runs`). The rule itself is untouched. One read-only helper, `acid_hint`, says where the lever is.
+- `src/acid.rs`: which drops hang loose at the start, and what the two runs are called, now depend on the ship (`left_hanging`, `runs`). The rule itself is untouched. Read-only helpers: `acid_hint` says where the lever is, `job_spoiled` says an order can no longer be done. A flask now gives as much air as it holds; the lead's holds a full room, so theirs is unchanged. The spitting message names what the leg faces.
+- `src/lib.rs`, `web/src/ui.js`: orders show "Spoiled", a dead leg shows its time when looked at, "Blow the pipes, then vent" while pipes are full. These help the lead's ship too.
 - `src/sim.rs` (deliveries): a work order whose text ends in "clean" is not paid for a part acid has marked. Only this ship has one.
 - `src/sim.rs`: one more score in `OPENS`; save arrays sized for seven ships; two limits read `SHIPS.len()`.
 - `src/lib.rs`: `lw-ext` has three numbers at its end for each ship after the fifth, in the lead's order. `lw-save` still has 12 numbers.
@@ -161,3 +162,19 @@ On top of the lead's branch:
 - Not changed: older commits here use a no-reply address that is not GitHub's. It names nobody. Later ones use GitHub's.
 - After this review the lead's `bda37ed` came in: their acid sounds replace mine, except the fizz of drops left hanging.
 - For the lead: one bad number in `lw-ext` shifts all the later ones.
+
+**Review 7, a cold look as a first-time player and as the owner.** Thirteen faults. The reviewer's answer for the owner was "no, not yet".
+- Fixed: a player who did nothing had no safety left at 6:00 and could lose the hood window order at 4:20. Seals start a minute later, the first three to go face scrap, and the window is safe past 10:00. The same idle player now has 70 at 6:00. An order that can no longer be done says "Spoiled".
+- Fixed: the spare flask filled the whole room, so air was never short. It now holds one blow.
+- Fixed: the first instruction pointed at tanks nobody could see. It now says "opposite the hood, by the acid tanks".
+- Fixed: a spitting leg now names what it faces, and looking at a leg shows its time and that acid leaves by the spout.
+- Fixed: "35 of 61 kPa" read like progress. Now "Uses 35 of 61 kPa". The display told the player to vent the room whose air they need. Now "Blow the pipes, then vent".
+- Fixed: the company name on the hood was upside down from every place it can be seen.
+- Fixed: clamp backs stood in the pump room. The earlier fix had moved the clamp's place but not the copy that is drawn. A nozzle rack fills the bare port wall.
+- Fixed: the spray heads carried strips in the acid's own green. Now the dull lamp the other legs have. Three wrong lines in this paper.
+- Not fixed, true: with both levers and the flask known, clearing the pipes is still three short trips. The air limit now bites only if the player vents or cuts too early.
+- Not fixed, true: it shares its acid rule and its display lines with the Iron Laundry and is a shorter, smaller shift. It is a medium ship and its place after the lead's was given. The owner may want it before the Iron Laundry instead.
+- Not fixed: three stubs stand close together over the pump room deck. Each now tells its own time, but the drops there are still hard to match to a spout.
+- For the lead: loose acid is clean, glossy green balls and could look dirtier. It is drawn by their code.
+- Rejected: the door sill lettering partly under a clamp. It is shared by every ship's doors and still reads.
+- After the changes: structure, acid, washer, systems, score, cutting, deliver, the care test, the Iron Laundry's shift and the browser's `ship6` and `flow` jobs pass.

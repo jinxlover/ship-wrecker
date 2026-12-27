@@ -32,7 +32,7 @@ fn left_hanging(ship: usize) -> &'static [(f32, f32, f32, f32)] {
 /// What the two runs are called aboard, by the levers that blow them.
 pub fn runs(ship: usize) -> [&'static str; 2] { if is_washer(ship) { ["feed", "spent"] } else { ["top", "bottom"] } }
 /// Where to look for the lever of each run.
-pub fn lever_at(ship: usize) -> [&'static str; 2] { if is_washer(ship) { ["by the acid tanks", "inside the hood"] } else { ["above the cab"; 2] } }
+pub fn lever_at(ship: usize) -> [&'static str; 2] { if is_washer(ship) { ["opposite the hood, by the acid tanks", "inside the hood"] } else { ["above the cab"; 2] } }
 /// The last bead goes dead straight and the ones before it a little wide, the same every time, so it can be learned.
 fn fan(dir: V3, n: u32) -> V3 {
     let side = dir.cross(v(0.31, 0.77, 0.55)).norm();
@@ -92,6 +92,8 @@ impl Game {
     pub fn slot(&self, k: usize) -> (V3, V3) { let o = self.joints[k].on[0]; let d = self.pose(o.0).1.mul(o.2).rot(Y); (self.world(o.0, o.1) + d * if self.parts[self.joints[k].a].role == Role::Trap { SPOUT } else { 0.2 }, d) }
     /// The time a dead leg's seal has left, if this joint is one and still holds acid.
     pub fn seal(&self, k: usize) -> Option<f32> { let j = &self.joints[k]; [j.a, j.b].into_iter().find(|&i| self.parts[i].role == Role::Trap && self.wet(i)).map(|i| self.parts[i].param[2]) }
+    /// An order for a clean part, and no clean part left to send.
+    pub fn job_spoiled(&self, i: usize) -> bool { let j = &JOBS[self.which][i]; j.text.ends_with("clean") && self.jobs[i] < j.need && !self.parts.iter().any(|p| p.alive && p.name == j.part && p.eaten < 0.02) }
     /// The next seal to go.
     pub fn next_seal(&self) -> Option<f32> { self.parts.iter().filter(|p| p.alive && p.role == Role::Trap && p.content > 0.05).map(|p| p.param[2]).reduce(f32::min) }
     /// The acid has been eating the seals since the pumps stopped. One by one they let go, whatever is in front of them.
@@ -103,7 +105,7 @@ impl Game {
             self.parts[i].param[2] = now;
             let Some(k) = self.joints.iter().position(|j| j.line == Line::Acid && (j.a == i || j.b == i)) else { continue };
             let at = self.slot(k).0;
-            if was > SPITS && now <= SPITS { self.say("A dead leg is spitting. Its seal is about to go.", 1); }
+            if was > SPITS && now <= SPITS { let faces = self.lands(k).map_or(String::new(), |(i, _)| format!(" at the {}", self.parts[i].name.to_lowercase())); self.say(format!("A dead leg is spitting{faces}. Its seal is about to go."), 1); }
             if now < SPITS && (was / 2.5).floor() != (now / 2.5).floor() { self.emit("spit", at, 1.0 - now / SPITS); }
             if now <= 0.0 {
                 self.slip_each("A dead leg let go by itself", 10);
@@ -257,9 +259,9 @@ impl Game {
                 if left == 0 { return Some(format!("Shut off the {} pipes. The line is cut, there is nothing left to blow", name(run))); }
                 if !self.on_air(i) { return p.on.then(|| format!("Shut off the {} pipes. The air main is cut, so nothing blows them", name(run))); }
                 if self.pump_room() < BLOW { return p.on.then(|| format!("Shut off the {} pipes. {kpa:.0} kPa is too little to blow them", name(run))); }
-                Some(format!("Blow the {} pipes clear{}, {:.0} of {kpa:.0} kPa", name(run), if left < self.wet_pipes(run as usize) { " as far as the cut" } else { "" }, BLOW * KPA))
+                Some(format!("Blow the {} pipes clear{}. Uses {:.0} of {kpa:.0} kPa", name(run), if left < self.wet_pipes(run as usize) { " as far as the cut" } else { "" }, BLOW * KPA))
             }
-            Role::Flask if p.content > 0.0 && self.pump_room() < 0.9 => Some(if self.leaky() { "The pump room leaks. This air would be lost" } else if !self.on_air(i) { "The air main is cut. This air goes nowhere" } else { "Refill the pump room, once" }.into()),
+            Role::Flask if p.content > 0.0 && self.pump_room() < 0.9 => Some(if self.leaky() { "The pump room leaks. This air would be lost" } else if !self.on_air(i) { "The air main is cut. This air goes nowhere" } else if p.content < 1.0 { return Some(format!("Let {:.0} kPa into the pump room, once", p.content * KPA)) } else { "Refill the pump room, once" }.into()),
             _ => None,
         }
     }
@@ -267,11 +269,12 @@ impl Game {
         let at = self.ppos(i);
         if self.parts[i].role == Role::Flask {
             if self.leaky() || !self.on_air(i) { self.emit("deny", at, 1.0); return; }
+            let part = self.parts[i].content;
             self.parts[i].content = 0.0;
-            self.rooms[0].p = 1.0;
+            self.rooms[0].p = (self.rooms[0].p + part).min(1.0);
             self.venting[0] = false;
             self.emit("air", at, 1.0);
-            self.say("The pump room is full again. The flask is empty.", 0);
+            self.say(if part < 1.0 { "The flask is empty. The pump room has its air." } else { "The pump room is full again. The flask is empty." }, 0);
             return;
         }
         let run = self.parts[i].param[0] as usize;
