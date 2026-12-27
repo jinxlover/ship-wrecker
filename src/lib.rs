@@ -36,7 +36,7 @@ pub fn apply_ext(g: &mut Game, s: &str) {
     g.save.ext = Ext { shifts: n[1], earned: n[2], orders: std::array::from_fn(|i| (at(i, 3 + i, 0) & 7) as u8), taught: (n[8] & 255) as u8, score: std::array::from_fn(|i| at(i, 9 + i, 1).min(1000) as u16), open: n.get(14).map_or(g.save.ext.open, |&o| (o & ((1 << SHIPS.len()) - 1)) as u8) };
     for i in 5..SHIPS.len() { g.save.best[i] = at(i, 0, 2).min(100) as u8; }
 }
-pub fn save_ext(g: &Game) -> String { let e = &g.save.ext; let mut s = format!("1,{},{},{},{},{},{},{},{}", e.shifts, e.earned, e.orders[0], e.orders[1], e.orders[2], e.orders[3], e.orders[4], e.taught); for x in &e.score[..5] { let _ = write!(s, ",{x}"); } let _ = write!(s, ",{}", e.open); for i in 5..SHIPS.len() { let _ = write!(s, ",{},{},{}", e.orders[i], e.score[i], g.save.best[i]); } s }
+pub fn save_ext(g: &Game) -> String { let e = &g.save.ext; let mut s = format!("1,{},{},{},{},{},{},{},{}", e.shifts, e.earned, e.orders[0], e.orders[1], e.orders[2], e.orders[3], e.orders[4], e.taught); for x in &e.score[..5] { let _ = write!(s, ",{x}"); } let _ = write!(s, ",{}", e.open); if (5..SHIPS.len()).any(|i| e.orders[i] > 0 || e.score[i] > 0 || g.save.best[i] > 0) { for i in 5..SHIPS.len() { let _ = write!(s, ",{},{},{}", e.orders[i], e.score[i], g.save.best[i]); } } s }
 pub fn save_text(g: &Game) -> String { let mut s = g.save.money.to_string(); for x in g.save.up.iter().chain(g.save.best[..5].iter()) { let _ = write!(s, ",{x}"); } s }
 /// Save format: money, six upgrade levels, five best salvage percentages, comma separated. Never changed, so old and new builds share it.
 pub fn apply_save(g: &mut Game, s: &str) {

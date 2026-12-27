@@ -218,6 +218,19 @@ fn latches(g: &Game) -> Vec<usize> { (0..g.joints.len()).filter(|&k| g.joints[k]
     assert!(g.core < hot * 0.4 && g.procedure().unwrap()[1] == 1);
 }
 // ---- saves ----
+/// Ships after the fifth keep their numbers at the end of the second save, where an older build does not look.
+#[test] fn later_ships_are_saved_too() {
+    let mut g = Game::new();
+    let last = SHIPS.len() - 1;
+    (g.save.best[last], g.save.ext.score[last], g.save.ext.orders[last], g.save.ext.score[2]) = (83, 640, 5, 710);
+    g.save.ext.open = (1 << SHIPS.len()) - 2;
+    let (a, b) = (save_text(&g), save_ext(&g));
+    assert_eq!(a.split(',').count(), 12);
+    let mut h = Game::new();
+    apply_save(&mut h, &a);
+    apply_ext(&mut h, &b);
+    assert_eq!((h.save.best, h.save.ext), (g.save.best, g.save.ext));
+}
 #[test] fn old_saves_load_and_come_back_the_same() {
     let mut g = Game::new();
     for s in ["1234,1,2,3,4,0,1,95,80,50,12,0", "0,0,0,0,0,0,0,0,0,0,0,0", "9999999,4,4,4,4,4,4,100,100,100,100,100"] { apply_save(&mut g, s); assert_eq!(save_text(&g), s); }
@@ -234,7 +247,7 @@ fn latches(g: &Game) -> Vec<usize> { (0..g.joints.len()).filter(|&k| g.joints[k]
     let mut g = Game::new();
     assert!(g.unlocked(0) && !g.unlocked(1));
     // a ship opens on the score of the one before it, and stays open
-    for s in 0..4 {
+    for s in 0..OPENS.len() {
         for (over, opens) in [(-0.02, false), (0.02, true)] {
             let mut g = fresh(s, 0);
             g.save.ext.open = 1 << s; g.clock = 9e4;
@@ -243,7 +256,7 @@ fn latches(g: &Game) -> Vec<usize> { (0..g.joints.len()).filter(|&k| g.joints[k]
             g.paid = g.total * need / 0.75;
             g.finish("");
             assert_eq!(g.unlocked(s + 1), opens, "ship {s}, {:?}", g.score());
-            assert!(!(s + 2..5).any(|i| g.unlocked(i)));
+            assert!(!(s + 2..SHIPS.len()).any(|i| g.unlocked(i)));
             g.start(s); g.finish("");
             assert_eq!(g.unlocked(s + 1), opens, "a bad shift closed a ship");
         }
