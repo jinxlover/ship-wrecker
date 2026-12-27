@@ -205,7 +205,7 @@ pub fn build(mut b: Builder) -> Ship {
             b.parts[i].prims = vec![Prim::new(Form::Box, v(0.13, 0.12, 0.13)).at(v(0.0, 0.03, 0.0), QI), Prim::new(Form::Box, v(0.13, 0.05, 0.16)).at(v(0.0, -0.06, 0.26), QI)];
             b.parts[i].rot = q.mul(Q::axis(Y, 0.35));
             b.role(i, Role::Jam);
-            b.parts[i].param[0] = 3.9;
+            b.parts[i].param[0] = 4.7; // how far along the tube it lies; `both_jams_have_to_go` holds it to that
         } else { b.join(i, k, c0 + n * 0.5 + Z * 0.45); }
         b.join(i, t, c0 + n * 0.1 - Z * 0.5 + q.rot(X) * 0.2);
     }

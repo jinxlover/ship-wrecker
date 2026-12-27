@@ -264,3 +264,29 @@ A fresh reviewer compared pictures of all six ships and listened to the new soun
 | Name crossed by the fuel line, stencils under ribs, repeated film numbers, film boxes blank on the room side | Moved, centred, numbered as one wall, labelled |
 
 Checked: eight scripted shifts finish at 100% salvage in 957 to 1247 s, scoring 817 to 955. Par is 1910 s. The sound rules check passes.
+
+### Review 6, damage elsewhere
+
+A fresh reviewer compared this branch with its base and broke the rule on purpose more than thirty ways. The rules and models of the first five ships came out the same, seed for seed, and sixteen kinds of old, short and damaged save all loaded with nothing lost.
+
+| Fault | What changed |
+|---|---|
+| With the menu set to Big, the red name band covered the sixth ship in the list | The band and the list shrink a little when the window is short for the size chosen. `flow` now measures that every ship name can be clicked at all four sizes |
+| Over the triangle budget on Low (1.27M against 1.2M), and `presets` only looked at the fifth ship | Torn edges and film ribs are cheaper from afar: 1.14M. A `presets5` job watches this ship |
+| A score that ignored the dose passed every test | The safety score is checked after a known dose |
+| Loaded frames in the keel never showed "Under load", because the jam label hid it | Both lines show |
+| An open flask left aboard was free, though sending one in costs 20 | It costs 20 too |
+| Labels, streaks, the dose line, warnings, winding out and winding without the gear had no test | Five new native tests and three browser checks. The breaks were made again in a copy: thirteen of fourteen are caught. The last, winding "with" the wrong part when the gear is gone, still did not wind, so there was nothing to catch |
+| Two shared tests kept their old counts after gaining a ship | Raised to match six ships |
+| `examples/bench.rs` timed the first ship every time | It opens every ship first |
+
+Rejected:
+- "The committed `dist/` has no sixth ship." True and on purpose: built files are not committed on ship branches.
+- "An old build drops the sixth ship's scores when it saves." Only if someone goes back to an older game after playing this one. Going forward loses nothing.
+- "DESIGN.md still says five ships." It is shared by every ship branch, so it should be brought up to date once, when ships are chosen.
+
+Seen but left alone: `T.pos` in `tools/scenes.js` reads a part's rotation in place of its position. It is older than this branch and the tests that use it still pass.
+
+Triangles a frame, menu view: Low 1.14M, Medium 1.28M, High 1.95M, Ultra 1.96M. The heaviest view found in play on High was 2.85M before this trim. The 3M figure is a guide on High and Ultra.
+
+Checked: `rays` 19, `structure` 9, `cutting` 9, `score` 7; browser `flow`, `zip`, `presets`, `presets5` and all six ships.

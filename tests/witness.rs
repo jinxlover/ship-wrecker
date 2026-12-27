@@ -158,3 +158,87 @@ fn clamps(g: &Game) -> Vec<usize> { (0..g.joints.len()).filter(|&k| { let j = &g
     assert!(far(c, turn(&g, "Source crank")) > 0.1, "the crank stands still");
     assert!(far(d, turn(&g, "Crank desk")) < 1e-5, "the desk turns");
 }
+/// Take a piece out of the world, seams and all.
+fn clear(g: &mut Game, n: &str) {
+    for i in named(g, n) { g.parts[i].alive = false; for j in &mut g.joints { if j.a == i || j.b == i { j.alive = false; } } }
+}
+fn said(g: &Game, s: &str) -> bool { g.msgs.iter().any(|m| m.0.contains(s)) }
+/// Stand at the crank for a while and keep what was heard. The dose is another test's business.
+fn crank(g: &mut Game, secs: f32) -> Vec<&'static str> {
+    let at = g.ppos(roles(g, Role::Winder)[0]);
+    let mut heard = vec![];
+    for _ in 0..(secs * 60.0) as usize { g.ev.clear(); g.eye = at + v(0.0, 0.3, 1.0); g.vel = ZERO; g.rad.dose = 0.0; g.step(); heard.extend(g.ev.iter().map(|e| e.name)); if g.rad.home { break; } }
+    heard
+}
+/// Turn the handle inward and keep what was heard at once.
+fn turn_in(g: &mut Game) -> Vec<&'static str> { g.ev.clear(); g.msgs.clear(); let p = g.eye; g.wind(true, p); g.ev.iter().map(|e| e.name).collect() }
+/// The puzzle: the source will not move until both things on its tube are gone, each says so, and then the hand crank takes it home.
+#[test] fn both_jams_have_to_go_before_the_source_comes_home() {
+    let mut g = fresh(WHICH, 0);
+    for (n, word) in [("Fallen stay", "stay"), ("Bent bracket", "bracket")] {
+        assert_eq!(turn_in(&mut g), ["snag"], "{n} does not stop it");
+        assert!(g.rad.goal.is_none() && said(&g, word), "{:?}", g.msgs);
+        clear(&mut g, n);
+    }
+    assert!(g.wind_prompt(true).unwrap().contains("home"));
+    assert_eq!(turn_in(&mut g), ["latch"]);
+    let heard = crank(&mut g, 90.0);
+    assert!(g.rad.home, "it stopped at {}", g.rad.s);
+    assert!(heard.contains(&"crank") && !heard.contains(&"wind") && heard.contains(&"done"), "{heard:?}");
+    // each of them stops it alone as well
+    for n in ["Fallen stay", "Bent bracket"] { let mut g = fresh(WHICH, 0); clear(&mut g, n); assert_eq!(turn_in(&mut g), ["snag"], "without the {n}"); }
+}
+#[test] fn the_handle_stops_when_you_leave_it() {
+    let mut g = fresh(WHICH, 0);
+    for n in ["Fallen stay", "Bent bracket"] { clear(&mut g, n); }
+    turn_in(&mut g);
+    crank(&mut g, 2.0);
+    let s = g.rad.s;
+    assert!(s > 0.1 && !g.rad.home);
+    for _ in 0..120 { g.eye = v(0.0, 40.0, 40.0); g.vel = ZERO; g.step(); }
+    assert_eq!(g.rad.s, s);
+    assert!(said(&g, "crank has stopped"));
+}
+/// A flask without its source is worth a tenth, and a source left out loses the flask's worth as well.
+#[test] fn the_flask_pays_only_with_its_source() {
+    let mut g = fresh(WHICH, 0);
+    let f = roles(&g, Role::Flask)[0];
+    let (worth, lost) = (g.parts[f].value, g.lost);
+    g.left_out();
+    assert!((g.lost - lost - worth).abs() < 1.0 && g.slips.iter().any(|s| s.name == "Left the source out"));
+    let mut g = fresh(WHICH, 0);
+    g.banked(f);
+    assert_eq!(g.parts[f].name, "Empty flask");
+    assert!((g.parts[f].value - worth * 0.1).abs() < 1.0);
+}
+/// The tube cut on the way home, ahead of the source, with the source's own piece still fixed.
+#[test] fn a_cut_ahead_of_the_source_strands_it_and_a_cleared_jam_does_not() {
+    let mut g = fresh(WHICH, 0);
+    assert!(!g.stranded());
+    let on = g.rad.part.unwrap();
+    let ahead = roles(&g, Role::GuideTube).into_iter().find(|&i| i != on).unwrap();
+    for n in ["Fallen stay", "Bent bracket"] { clear(&mut g, n); }
+    assert!(!g.stranded());
+    for k in 0..g.joints.len() { if g.joints[k].alive && (g.joints[k].a == ahead || g.joints[k].b == ahead) { g.cut_joint(k); } }
+    assert!(g.stranded());
+    assert_eq!(turn_in(&mut g), ["snag"]);
+}
+#[test] fn film_in_the_light_is_warned_about_first() {
+    let mut g = fresh(WHICH, 0);
+    clear(&mut g, "Lead slab");
+    g.msgs.clear();
+    for _ in 0..60 * 240 {
+        g.eye = v(0.0, 60.0, 60.0); g.vel = ZERO; g.rad.dose = 0.0; g.step();
+        if g.parts.iter().any(|p| p.name == "Fogged film") { assert!(g.rad.told[0] && said(&g, "film"), "{:?}", g.msgs); return; }
+    }
+    panic!("nothing fogged");
+}
+#[test] fn what_springs_says_so_and_the_door_is_worked_by_hand() {
+    let g = fresh(WHICH, 0);
+    for n in ["Tray stay", "Fallen stay"] { println!("{n}: {:?}", named(&g, n).iter().map(|&i| g.parts[i].load).collect::<Vec<_>>()); }
+    assert!(named(&g, "Tray stay").iter().all(|&i| g.parts[i].load) && !named(&g, "Tray stay").is_empty());
+    let heard = |s: usize| { let mut g = fresh(s, 0); for r in &mut g.rooms { r.p = 0.0; } let d = roles(&g, Role::Door)[0]; g.ev.clear(); use_part(&mut g, d); g.ev.iter().map(|e| e.name).collect::<Vec<_>>() };
+    assert!(heard(WHICH).contains(&"hatch"));
+    let s = (0..5).find(|&s| !roles(&fresh(s, 0), Role::Door).is_empty()).unwrap();
+    assert!(heard(s).contains(&"door") && !heard(s).contains(&"hatch"));
+}

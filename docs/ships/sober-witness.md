@@ -150,10 +150,10 @@ Done 2026-12-27 by web search. No name is claimed to be free.
 | `tools/`, `tests/`, `examples/` | Loops follow the ship list. The jam helper looks before it cuts on this ship |
 
 ## Lead's rule
-Taken from `claude/modest-mayer-a1j0zp`: 7425843 (rule), 4d9ec31 (meter, streaks, clicks), then 67c2151 (dose costs safety by the twentieth, what is cut free must be hauled off the tube, a closed flask does not leak, leaving the source out costs 60, slower winding), 6feea3e (light you can see, its own dose warning and quieter clicks at a trace). Used as it is. Its words say "flask" and "film", so this ship's parts do too.
+Taken from `claude/modest-mayer-a1j0zp`: 7425843 (rule), 4d9ec31 (meter, streaks, clicks), then 67c2151 (dose costs safety by the twentieth, what is cut free must be hauled off the tube, a closed flask does not leak, leaving the source out costs 60, slower winding), 6feea3e (light you can see, its own dose warning and quieter clicks at a trace), d2812d3 (menu at Big, an open flask left aboard costs 20, more tests). Used as it is. Its words say "flask" and "film", so this ship's parts do too.
 
 ## Par
-Double the fastest of eight scripted shifts: 216 s, so 430 s. The eight took 216 to 326 s, scored 915 to 994, and all pass the same bar as the other ships. No person has been timed.
+Double the fastest of eight scripted shifts: 228 s, so 455 s. The eight took 228 to 326 s, scored 917 to 995, and all pass the same bar as the other ships. No person has been timed.
 
 ## Review log
 ### Review 1: the idea
@@ -181,7 +181,7 @@ Reviewed as "Honest Shadow", a C-shaped arm with film on the far side. The fixes
 | The clamps could not be seen from shadow | Fixed with the reviewer's numbers: tube further out, clamps raised. A test checks it |
 | The fallen tray could not reach the tube, and a crushed tube stays crushed | Fixed. A short stay on a pin, and the tube is held shut |
 | No room for the slew ring; slot too tight | Fixed. Trusses moved out to 2.75. The slot is 1 m, and not offered as a way in: it is 1 m from the source |
-| The boom would hit the engine and store | Fixed. Arms droop below them. A test turns the boom all the way round |
+| The boom would hit the engine and store | Fixed. Arms droop below them. A test turns the boom all the way round, and lets the gate guard touch the ship within 50 degrees of straight back, where the source never points. Nothing in the game turns the boom, so no player can meet it |
 | No load path | Fixed. Stern post from floor to sill ring to spine |
 | Yard clamp touches the floor, not the held beam | Left. Every ship has it: the clamps are drawn where they first touch the hull |
 | Store door did not fit | Fixed. Opening moved off centre, store widened to 3.2, joint closed with a collar |
@@ -242,3 +242,24 @@ About 40 pictures of this ship beside 14 of older ones. Verdict: did not match t
 | Borrowed sounds | New: hand crank, cable snag, hand hatch, and a cabin with nothing running. Synthesised by `tools/audio`, nobody has listened to them yet |
 
 Shared lines touched here: one event each in `src/rays.rs` and `src/systems.rs`, the crank's turn in `src/render.rs`, the menu's first angle in `src/lib.rs`, two in `web/src/shaders.js`, two each in `web/src/main.js` and `web/src/audio.js`, four sounds in `tools/audio`. Honest Shadow is touched too: winding by hand there now plays the latch, crank and snag instead of the breaker, motor and refusal sounds. Its motor sounds as before. Triangles in view at 1280 by 720: 0.8 to 1.7 million, 39 draws.
+
+### Review 6, damage elsewhere
+The lead's d2812d3 (its own review 6) was merged first. The reviewer broke the code on purpose 28 ways and compared ships one to six with the lead's build: same shifts, shot for shot, and the same pictures.
+
+| Fault | What was done |
+|---|---|
+| With the menu at Big, this ship could not be clicked | The lead's smaller name band was enough for six rows, not seven: 32% of the last name could be clicked. The rows shrink a little more at Big (one number in `web/style.css`). Every name is now at least 89% clear |
+| Deleting the puzzle left every test green | A test now needs both jams gone before the source comes home. Writing it showed that **the bent bracket had never jammed anything**: it was marked 3.9 m along the tube and lies at 4.7. Fixed. The scripted player always cleared both, so it hid this from every check so far |
+| One damaged number in a save moved every number after it | It counts as 0 and keeps its place |
+| Pay, sounds, hatch, warnings, saves: breaks that no test noticed | Nine new tests. Thirteen breaks made again, all thirteen turn a test red |
+| A jam under the motor on Honest Shadow played the hand crank's sound | Back to the old one |
+| The boom test left out a collision without saying so | Said above |
+| The scripted shift had no opening score for the last ship | Uses 700, like the one before |
+| Sound file count out of date | 358 in `CREDITS.md` and `docs/AUDIO.md` |
+
+Rejected:
+- "Going back to an older build erases the later ships' scores." True. It cannot be fixed in builds already out, and a second copy of the save would hand this ship the scores of whichever other ship once sat in seventh place. Going forward loses nothing.
+- "README says five ships." Shared by every ship branch, so it should change once, when ships are chosen.
+- The menu's first camera angle has no test. It is a view, checked by picture.
+
+Triangles, menu view: Low 0.71M, Medium 1.02M, High 1.02M, Ultra 1.03M. Draws: 39 at most. Zip 17.3 MB.

@@ -221,7 +221,7 @@ impl Game {
     }
     fn wind_on(&mut self) {
         let Some(goal) = self.rad.goal else { return };
-        if let Some(why) = self.stuck(goal) { self.rad.goal = None; self.say(why, 2); let e = self.eye; self.emit("snag", e, 1.0); return; }
+        if let Some(why) = self.stuck(goal) { self.rad.goal = None; self.say(why, 2); let (e, m) = (self.eye, self.piece(Role::Winder).is_some_and(|i| self.powered(i))); self.emit(if m { "deny" } else { "snag" }, e, 1.0); return; }
         let Some(w) = self.piece(Role::Winder) else { return };
         let at = self.ppos(w);
         let motor = self.powered(w);
@@ -296,7 +296,8 @@ impl Game {
         || self.rad.part.is_some() && !self.rad.home && matches!((self.parts[j.a].role, self.parts[j.b].role), (Role::GuideTube, Role::GuideTube) | (Role::GuideTube, Role::Flask) | (Role::Flask, Role::GuideTube)) }
     /// The shift is ending. A source still bare on the ship is somebody else's dose.
     pub fn left_out(&mut self) {
-        if self.rad.part.is_none() || self.rad.home { return; }
+        if self.rad.part.is_none() { return; }
+        if self.rad.home { if !self.plugged() { self.slip("Left an open flask aboard", 20); } return; }
         self.slip("Left the source out", BARE);
         let l = self.parts.iter().filter(|p| p.role == Role::Flask && p.name != "Empty flask").map(|p| p.value).sum::<f32>();
         self.lost += l;

@@ -239,6 +239,26 @@ fn latches(g: &Game) -> Vec<usize> { (0..g.joints.len()).filter(|&k| g.joints[k]
     assert_eq!((g.save.ext.orders[6], g.save.ext.score[6], g.save.best[6], g.unlocked(6)), (2, 640, 55, true));
     apply_ext(&mut g, "nonsense");
     assert_eq!(save_ext(&g), e);
+    // one damaged number spoils itself and nothing after it
+    apply_ext(&mut g, &e.replace(",900,", ",9x0,"));
+    assert_eq!(save_ext(&g), e.replace(",900,", ",0,"));
+    // scores and salvage from outside the rules are cut down to them
+    apply_ext(&mut g, "1,7,12000,1,3,7,0,2,5,900,0,1000,0,12,3,9,5000,900,7,2,9999,555,1");
+    assert_eq!((g.save.ext.score[5], g.save.best[5], g.save.ext.score[6], g.save.best[6]), (1000, 100, 1000, 100));
+    // a score on the sixth ship from before there was a seventh opens it, a lower one does not
+    for (sc, opens) in [(OPENS[5], true), (OPENS[5] - 1, false)] {
+        let mut g = Game::new();
+        apply_ext(&mut g, &format!("1,7,12000,1,3,7,0,2,5,900,0,1000,0,12,3,1,{sc},81,1"));
+        assert_eq!(g.unlocked(6), opens, "{sc}");
+    }
+}
+#[test] fn only_a_hatch_built_that_way_is_held_shut_by_air() {
+    let (mut free, mut shut) = (0, 0);
+    for s in 0..SHIPS.len() {
+        let g = fresh(s, 0);
+        for i in roles(&g, Role::Door) { if s == 6 { shut += (g.held(i) > 0.0) as u32; } else { free += 1; assert_eq!(g.held(i), 0.0, "{} on {}", g.parts[i].name, SHIPS[s].name); } }
+    }
+    assert!(free > 3 && shut == 1, "{free} {shut}");
 }
 #[test] fn ships_unlock_upgrades_cost_and_failure_costs() {
     let mut g = Game::new();

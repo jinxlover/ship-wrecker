@@ -30,7 +30,7 @@ fn with<R>(f: impl FnOnce(&mut App) -> R) -> R { APP.with(|a| f(a.borrow_mut().a
 }
 /// Later additions, under their own key: version, shifts, marks earned, five work order marks, hints seen, five best scores, which of those are open; then for each later ship: work orders, best score, best salvage, open.
 pub fn apply_ext(g: &mut Game, s: &str) {
-    let n: Vec<u32> = s.split(',').filter_map(|x| x.trim().parse().ok()).collect();
+    let n: Vec<u32> = s.split(',').map(|x| x.trim().parse().unwrap_or(0)).collect(); // a damaged number counts as 0 and keeps its place
     if n.len() < 9 || n[0] < 1 { return; }
     let at = |i: usize| n.get(i).copied().unwrap_or(0);
     let mut e = Ext { shifts: n[1], earned: n[2], taught: (n[8] & 255) as u8, open: n.get(14).map_or(g.save.ext.open, |&o| (o & 31) as u8), ..Ext::default() };
