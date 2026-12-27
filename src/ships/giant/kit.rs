@@ -15,7 +15,7 @@ pub const HIGH: f32 = 3.0;
 const TILE: f32 = 0.1;
 const BEAM: f32 = 0.24;
 
-#[derive(Clone, Copy, PartialEq, Debug)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
 pub struct Cell { pub deck: usize, pub lane: usize, pub seg: usize }
 /// One doorway: the wall it is in, where its middle is, the way through it and the cells on both sides.
 #[derive(Clone, Copy, Debug)]
@@ -56,6 +56,8 @@ pub struct Kit {
     plan: Vec<Vec<Vec<u8>>>, pub names: Vec<(usize, &'static str)>,
     pub rings: Vec<Ring>, pub skins: Vec<usize>, pub tiles: HashMap<(usize, usize, usize), usize>, pub beams: HashMap<(usize, usize, i32), usize>,
     pub walls: HashMap<(usize, usize, usize, bool), usize>, pub ways: Vec<Way>, pub spaces: Vec<Space>,
+    /// Passages that lie open along a hall, each with the cell of the hall beside it, and the cells that a story has closed.
+    pub galleries: Vec<(Cell, Cell)>, pub closed: Vec<Cell>,
 }
 use std::collections::HashMap;
 
@@ -64,7 +66,7 @@ impl Kit {
         let plan: Vec<Vec<Vec<u8>>> = plan.iter().map(|d| d.lines().filter(|l| l.contains('|')).map(|l| l.trim().bytes().filter(|&c| c != b'|').collect()).collect()).collect();
         let segs = plan[0][0].len();
         for (d, p) in plan.iter().enumerate() { assert_eq!(p.len(), 5, "deck {d}"); for (l, r) in p.iter().enumerate() { assert_eq!(r.len(), segs, "deck {d} row {l}"); } }
-        Kit { b, bars, z0, segs, floors: floors.to_vec(), plan, names: names.to_vec(), rings: vec![], skins: vec![], tiles: HashMap::new(), beams: HashMap::new(), walls: HashMap::new(), ways: vec![], spaces: vec![] }
+        Kit { b, bars, z0, segs, floors: floors.to_vec(), plan, names: names.to_vec(), rings: vec![], skins: vec![], tiles: HashMap::new(), beams: HashMap::new(), walls: HashMap::new(), ways: vec![], spaces: vec![], galleries: vec![], closed: vec![] }
     }
     pub fn z(&self, f: usize) -> f32 { self.z0 + f as f32 * SEG }
     /// The letter in a cell; blank outside the plan.
@@ -344,6 +346,8 @@ impl Kit {
                 let tall = |c: Cell| self.of(c).is_ascii_uppercase();
                 // a hall runs out to the hull, and a shaft beside a hall is part of it
                 if long && (tall(a) && matches!(self.of(e), b' ' | b'^') || tall(e) && matches!(self.of(a), b' ' | b'^') || matches!((self.of(a), self.of(e)), (b' ', b'^') | (b'^', b' '))) { continue; }
+                // a passage along the side of a hall is a gallery, open to it
+                if long && (l == 0 && self.of(a) == b'.' && tall(e) || l == 3 && self.of(e) == b'.' && tall(a)) { self.galleries.push(if l == 0 { (a, e) } else { (e, a) }); continue; }
                 let (y, blank) = (self.floors[d], self.of(a) == b' ' || self.of(e) == b' ');
                 if long && (LINES[l].abs() > self.clear(y, s).min(self.clear(y + 2.0, s)) - 0.05 || LINES[l].abs() > 3.0 && self.narrow(d, s)) { continue; }
                 if !long && blank && !std::ptr::eq(self.bar(s), self.bar(s + 1)) { let (p, q) = (self.span(d, l, s), self.span(d, l, s + 1)); if p.0.max(q.0) + 0.7 > p.1.min(q.1) { continue; } }
@@ -511,6 +515,62 @@ impl Kit {
         for mut j in s.joints { if j.half.x == 0.0 { continue; } j.a += first; j.b += first; j.pos = at + turn.rot(j.pos); j.rot = turn.mul(j.rot); j.seal = false; for o in &mut j.on { o.0 += first; } self.b.joints.push(j); }
         for l in s.lamps { let p = l.part + first; self.b.lamps.push(Lamp { pos: at + turn.rot(l.pos), dir: turn.rot(l.dir), part: p, lo: at + v(-9.0, -5.0, -9.0), hi: at + v(9.0, 6.0, 9.0), ..l }); }
         (first, self.b.parts.len())
+    }
+    /// Words on a wall: a board on the first thing that a line from `from` meets, moved along until it lies flat. Lines are
+    /// parted by a line break, and a line that begins with `~` is struck out. `big` is the height of a line in metres.
+    pub fn hang(&mut self, name: &'static str, label: &'static str, tint: V3, from: V3, dir: V3, big: f32) -> Option<usize> {
+        let wide = label.lines().map(|l| l.chars().count()).max().unwrap_or(0).max(6) as f32;
+        let h = v(wide * big * 0.27 + 0.07, label.lines().count().max(1) as f32 * big * 0.62 + 0.06, 0.02);
+        let (n, x) = (-dir, Y.cross(-dir));
+        let near: Vec<usize> = (0..self.b.parts.len()).filter(|&i| (self.b.parts[i].pos - from).len() < self.b.parts[i].radius + 7.0).collect();
+        let first = |p: V3| near.iter().map(|&i| (self.b.parts[i].sdf(p).0, i)).fold((9.0f32, 0), |a, b| if b.0 < a.0 { b } else { a });
+        for (o, up) in [0.0f32, 0.62, -0.62, 0.95, -0.95, 1.4, -1.4, 1.9, -1.9, 2.4, -2.4].into_iter().flat_map(|o| [(o, 0.0f32), (o, 0.35)]) {
+            let p = from + x * o + Y * up;
+            let (mut t, mut k) = (0.0f32, first(p));
+            while t < 6.0 && k.0 > 0.004 { t += k.0.max(0.004); k = first(p + dir * t); }
+            if t >= 6.0 || t < 0.2 || self.b.parts[k.1].role != Role::Plain || self.b.parts[k.1].name.ends_with("oard") { continue; }
+            let at = p + dir * (t - 0.05);
+            let flat = [(-1.0f32, -1.0f32), (-1.0, 0.0), (-1.0, 1.0), (0.0, -1.0), (0.0, 1.0), (1.0, -1.0), (1.0, 0.0), (1.0, 1.0), (0.5, 0.0), (-0.5, 0.0)].iter().all(|&(a, b)| { let q = at + x * (a * h.x) + Y * (b * h.y); self.b.parts[k.1].sdf(q + dir * 0.05).0.abs() < 0.03 && first(q).0 > 0.015 && first(q + n * 0.12).0 > 0.02 });
+            if !flat { continue; }
+            let sec = self.b.parts[k.1].sec as usize;
+            let sec = self.b.sections[sec].name;
+            self.b.section(sec);
+            let q = self.b.part(name, Style::Gauge, Bay::Workshop, Mat::Wood, tint, vec![Prim::new(Form::Box, h)], at, Q::axes(x, Y, n));
+            self.b.label(q, label);
+            self.b.join(q, k.1, at + Y * (h.y + 0.3) + dir * 0.03);
+            return Some(q);
+        }
+        None
+    }
+    /// How many cells it is from each cell to the nearest of `outs`, by open ways only.
+    pub fn way_out(&self, outs: &[Cell]) -> HashMap<Cell, (u32, Cell)> {
+        let mut next: HashMap<Cell, Vec<Cell>> = HashMap::new();
+        let mut link = |a: Cell, b: Cell| { next.entry(a).or_default().push(b); next.entry(b).or_default().push(a); };
+        for w in &self.ways { link(w.from, w.to); }
+        for g in &self.galleries { link(g.0, g.1); }
+        for s in &self.spaces { for (n, a) in s.cells.iter().enumerate() { for b in &s.cells[n + 1..] { if a.deck.abs_diff(b.deck) + a.lane.abs_diff(b.lane) + a.seg.abs_diff(b.seg) == 1 { link(*a, *b); } } } }
+        let mut far: HashMap<Cell, (u32, Cell)> = outs.iter().map(|&c| (c, (0, c))).collect();
+        let mut row = std::collections::VecDeque::from(outs.to_vec());
+        while let Some(c) = row.pop_front() {
+            let d = far[&c].0;
+            for &e in next.get(&c).into_iter().flatten() { if !far.contains_key(&e) && !self.closed.contains(&e) { far.insert(e, (d + 1, c)); row.push_back(e); } }
+        }
+        far
+    }
+    /// The deck, the section and the way out, painted on the wall beside every shaft. The numbers are read by the wall's model.
+    pub fn signs(&mut self, outs: &[Cell], half: usize) {
+        let far = self.way_out(outs);
+        for w in self.ways.clone() {
+            let (hall, shaft) = if self.of(w.from) == b'.' { (w.from, w.to) } else { (w.to, w.from) };
+            if self.of(shaft) != b'^' || self.of(hall) != b'.' { continue; }
+            let Some(&(_, mut to)) = far.get(&hall) else { continue };
+            let mut c = hall;
+            if to == shaft { c = shaft; to = far[&shaft].1; }
+            let dir = if to.deck < c.deck { 5.0 } else if to.deck > c.deck { 6.0 } else if to.seg < c.seg { 1.0 } else if to.seg > c.seg { 2.0 } else if to.lane < c.lane { 3.0 } else if to.lane > c.lane { 4.0 } else { 0.0 };
+            let name = self.names.iter().rev().find(|n| n.0 <= hall.seg).unwrap().1;
+            let p = &mut self.b.parts[w.wall];
+            (p.label, p.param) = (name, [hall.deck as f32 + 1.0, dir, (hall.seg >= half) as i32 as f32, 7.0]);
+        }
     }
 }
 fn y_under(top: f32) -> f32 { top - 0.9 }

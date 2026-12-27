@@ -6,6 +6,7 @@
 import { Batch, PER_ROW, TEXELS } from './gl.js';
 import { M, F, Geo, qrot } from './geo.js';
 import { model, seam, slant } from './models.js';
+import { lit } from './pilgrim.js';
 
 const W = TEXELS * 4, BLOCK = [9, 6, 9], NEAR = 8, WELD = '0weld';
 
@@ -71,7 +72,7 @@ export class Stream extends Batch {
 
 /** The part's bare pieces in one colour, for when it is only a few dozen pixels across. */
 function plain(p) {
-  const g = new Geo(), pane = p.mat === 7, m = [M.PAINT, M.STEEL, M.DARK, M.RUST, M.COPPER, M.RUBBER, M.FOIL, M.GLASS, M.LEAF, M.WOOD, M.GLOW][p.mat] ?? M.PAINT; g.set(p.role === 11 ? M.EMBER : pane ? M.DARK : m, pane ? [.05, .07, .09] : p.tint, pane ? .1 : .5, p.role === 11 ? F.LIT : 0);
+  const g = new Geo(), lamp = lit(p), pane = p.mat === 7, m = [M.PAINT, M.STEEL, M.DARK, M.RUST, M.COPPER, M.RUBBER, M.FOIL, M.GLASS, M.LEAF, M.WOOD, M.GLOW][p.mat] ?? M.PAINT; g.set(p.role === 11 ? M.EMBER : lamp ? M.LAMP : pane ? M.DARK : m, lamp ? [.16, .1, .045] : pane ? [.05, .07, .09] : p.tint, pane ? .1 : .5, p.role === 11 ? F.LIT : 0);
   for (const q of p.prims) { const h = q.slice(8, 11), e = q.slice(11, 15); g.with(q.slice(1, 4), q.slice(4, 8), () => { if (q[0] === 1) g.plate(e, h, 0, { flat: true }); else if (q[0] === 2) g.lathe([[0, -h[2]], [e[0], -h[2]], [e[1], h[2]], [0, h[2]]], 12, { crease: 1 }); else if (q[0] === 3) g.ball(h, 12); else g.box(h, 0, { flat: true }) }) } return g }
 
 /** Which lining each section has, by where that lining is on the ship's present size. */

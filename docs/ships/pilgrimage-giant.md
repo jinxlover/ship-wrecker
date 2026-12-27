@@ -42,7 +42,7 @@ Decks are numbered from the top, 1 to 7, three metres apart. The main deck is 4.
 | Section | Decks | Rooms, and what they are for |
 |---|---|---|
 | Bow watch | 3 to 5 | Helm, chart room with the voyage logs, anchor winches, chain lockers, a shaft up to the lantern tower |
-| Berths | 2 to 7 | Family cabins, the children's room, the school room, the young people's berth, wash rooms, sick bay, water tanks |
+| Berths | 2 to 7 | Family cabins on decks 2 to 4, trunks, stores and a wash room on deck 5, the children's room, the school room, the young people's berth, wash rooms, sick bay, water tanks |
 | Long table | 2 to 6 | The table (two decks high, port side), galley and bakery, wall of names, grain store below |
 | Chapel | 1 to 6 | The nave, one room six decks high with the ember in its hearth at the foot. A gallery on every deck, benches round the hearth. Singers' loft forward |
 | Waist | 3 to 5 | Spine passage with pipe trunks on both sides, upper gangway, lower pipe way |
@@ -87,8 +87,8 @@ Nobody dies. The player comes aboard after event 10.
 ### What goes wrong: three versions
 The seed picks one whole version for a wreck. Everything in a version belongs together. The vote is held three days after.
 
-**A. The spill. Day 201.** The stokers are casting scrap brass into feed bars. Tilting a crucible to pour takes four people. With 11 stokers left there are two on the watch. It tips too far. Brass runs across the melting hall and out into the deck 5 passage, where it sets. On its way it breaks the ember's cooling line beside the melting hall, and the ember runs too hot for a day before the line is patched. Fourteen people are burned. On the run in, the two boats make four trips each, with the hurt and the children.
-- Aboard: a crucible tipped off its stand, a slab of brass that closes the deck 5 passage in the stokers' deck, a patched cooling line beside the melting hall, cradles two and four empty.
+**A. The spill. Day 201.** The stokers are casting scrap brass into feed bars. Tilting a crucible to pour takes four people. With 11 stokers left there are two on the watch. It tips too far. Brass runs across the floor of the melting hall and under the doors of the passage to the engine hall, on deck 6, where it sets. On its way it breaks the ember's cooling line beside the melting hall, and the ember runs too hot for a day before the line is patched. Fourteen people are burned. On the run in, the two boats make four trips each, with the hurt and the children.
+- Aboard: a crucible tipped off its stand, the deck 6 passage between the melting hall and the engine hall with brass on its floor and both doors set fast in it, a patched cooling line beside the melting hall, cradles two and four empty.
 
 **B. The bad bins. Day 206.** To make the good grain last they open six bins left over from the voyage before. Sixty-one people fall ill, 57 of them grown, nine of them stokers. Nobody knows what it is, so the deck 5 passage in the berths is closed off with the sick behind it. Two stokers cannot keep the ember fed, and it burns too low until day 215. Then the cook finds it was the grain, and it was never catching. The sick stay where they are, because their beds are there, and do not vote. The vote is on day 218.
 - Aboard: a barrier across the deck 5 passage in the berths, sick bay beds standing in the wash room behind it, six open bins marked as bad in the grain store, cradles two and four empty.

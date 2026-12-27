@@ -537,6 +537,7 @@ impl Game {
         if self.parts[m].content <= 0.0 || self.mag.hot.iter().any(|h| h.0 == m) { return; }
         self.mag.hot.push((m, SOAK));
         self.parts[m].heat += 0.53;
+        self.warm(m);
         if self.parts[m].heat <= 1.0 {
             self.emit("alarm", at, 0.8);
             if self.mag.told <= 0.0 { self.mag.told = 1.0; self.say(if self.parts[m].heat < 0.6 { "Heat kills a magnet for good, and most of its pay with it." } else { "Stop. One more shot and this magnet is dead." }, 1); }

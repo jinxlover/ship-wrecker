@@ -90,6 +90,8 @@ pub fn apply_save(g: &mut Game, s: &str) {
 #[no_mangle] pub extern "C" fn release() { with(|a| a.g.release()) }
 /// Which section of a giant the shift stands beside.
 #[no_mangle] pub extern "C" fn front(k: u32) { with(|a| a.g.set_front(k.min(200) as u8)) }
+/// A number that picks the story of the next whole giant.
+#[no_mangle] pub extern "C" fn fate(n: u32) { with(|a| a.g.fate = n & 0xff_ffff) }
 /// Room for the record of a wreck, and handing it over before the ship is loaded.
 #[no_mangle] pub extern "C" fn wreck_room(n: usize) -> *const u8 { with(|a| { a.inbuf.resize(n.clamp(SAVE_ROOM, 4 << 20), 0); a.inbuf.as_ptr() }) }
 #[no_mangle] pub extern "C" fn load_wreck(n: usize) { with(|a| a.g.kept = String::from_utf8_lossy(&a.inbuf[..n.min(a.inbuf.len())]).to_string()) }

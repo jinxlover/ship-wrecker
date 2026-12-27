@@ -2,10 +2,13 @@
 //! sits inside another, and every space inside can be reached from outside without cutting.
 use ship_wrecker::{math::*, ships::*};
 
+/// Every giant with each of its stories.
+fn all() -> Vec<(usize, u8)> { GIANTS.into_iter().flat_map(|w| (0..STORIES).map(move |s| (w, s))).collect() }
+
 #[test]
 fn seams_touch_both_parts() {
-    for which in GIANTS {
-        let s = build_big(which);
+    for (which, story) in all() {
+        let s = build_big(which, story);
         let mut bad = vec![];
         for j in s.joints.iter().filter(|j| j.alive) {
             for i in [j.a, j.b] { let d = s.parts[i].sdf(j.pos).0; if d > 0.17 { bad.push(format!("{} / {}: {} is {d:.2} m away at {:?}", s.parts[j.a].name, s.parts[j.b].name, s.parts[i].name, j.pos)); } }
@@ -16,8 +19,8 @@ fn seams_touch_both_parts() {
 
 #[test]
 fn nothing_starts_loose() {
-    for which in GIANTS {
-        let s = build_big(which);
+    for (which, story) in all() {
+        let s = build_big(which, story);
         let mut by = vec![vec![]; s.parts.len()];
         for j in s.joints.iter().filter(|j| j.alive) { by[j.a].push(j.b); by[j.b].push(j.a); }
         // from one anchor alone: the whole ship is one piece
@@ -49,8 +52,8 @@ impl Near {
 
 #[test]
 fn no_part_sits_inside_another() {
-    for which in GIANTS {
-        let s = build_big(which);
+    for (which, story) in all() {
+        let s = build_big(which, story);
         let near = Near::new(&s);
         let mut bad = std::collections::BTreeMap::new();
         let mut pts = vec![];
@@ -62,13 +65,15 @@ fn no_part_sits_inside_another() {
     }
 }
 
+/// What a story shuts a passage with.
+const SHUT: [&str; 2] = ["Door set in brass", "Barrier"];
 /// A player 0.7 m across floats in from outside through whatever stands open or has a door. Nothing big enough to stand
 /// in may stay out of reach.
 #[test]
 fn every_space_can_be_reached() {
     const C: f32 = 0.4;
-    for which in GIANTS {
-        let s = build_big(which);
+    for (which, story) in all() {
+        let s = build_big(which, story);
         let near = Near::new(&s);
         let (lo, hi) = (v(-17.0, -14.0, -128.0), v(17.0, 24.0, 118.0));
         let n = [((hi.x - lo.x) / C) as usize, ((hi.y - lo.y) / C) as usize, ((hi.z - lo.z) / C) as usize];
@@ -98,9 +103,38 @@ fn every_space_can_be_reached() {
             let m = g.iter().fold(ZERO, |a, &k| a + v((k % n[0]) as f32, (k / n[0] % n[1]) as f32, (k / n[0] / n[1]) as f32)) * (1.0 / g.len() as f32);
             // a hollow under a roof is no room: count only what a player could stand up in
             let tall = g.iter().filter(|&&k| k / n[0] % n[1] + 2 < n[1] && g.contains(&(k + n[0] * 2))).count();
+            // a place the story has shut is no trap: a player who is in it has cut a way in
+            let c = lo + (m + v(0.5, 0.5, 0.5)) * C;
+            if s.parts.iter().filter(|p| SHUT.contains(&p.name) && (p.pos - c).len() < 7.0).count() > 1 && g.len() < 700 { continue; }
             if tall > 12 { shut.push((g.len(), lo + (m + v(0.5, 0.5, 0.5)) * C)); }
         } }
         shut.sort_by_key(|x| std::cmp::Reverse(x.0));
         assert!(shut.is_empty(), "{} spaces with no way in: {:?}", shut.len(), &shut[..shut.len().min(40)]);
+    }
+}
+
+/// The words on the boards are the words in the plan: each version has all of its own and none of another's.
+#[test]
+fn each_story_has_its_own_words() {
+    let plan = include_str!("../docs/ships/pilgrimage-giant.md");
+    let plan = &plan[plan.find("### Clues").unwrap()..plan.find("## Hazards by place").unwrap()];
+    let (always, each) = plan.split_once("One version each:").unwrap();
+    let quoted = |s: &str| s.split('"').skip(1).step_by(2).map(|x| x.to_string()).collect::<Vec<_>>();
+    let mut want: [Vec<String>; 3] = Default::default();
+    for row in always.lines().filter(|l| l.starts_with("| ")) {
+        // the vote was counted differently in one version
+        if let Some((a, b)) = row.split_once(" B: ") { for (n, w) in want.iter_mut().enumerate() { w.extend(quoted(if n == 1 { b } else { a })); } } else { for w in &mut want { w.extend(quoted(row)); } }
+    }
+    for row in each.lines().filter(|l| l.starts_with("| ")) { for (n, cell) in row.split('|').skip(2).take(3).enumerate() { want[n].extend(quoted(cell)); } }
+    assert!(want.iter().all(|w| w.len() > 18), "the plan was not read: {want:?}");
+    for story in 0..STORIES {
+        let s = build_big(4, story);
+        let boards: Vec<String> = s.parts.iter().filter(|p| p.style == Style::Gauge && !p.label.is_empty()).map(|p| p.label.replace('~', "").replace('\n', " ")).collect();
+        let mine = &want[story as usize];
+        for w in mine { assert!(boards.iter().any(|b| b.contains(w.as_str())), "story {story} has no board that says {w:?}"); }
+        for b in &boards { let left = mine.iter().fold(b.clone(), |b, w| b.replace(w.as_str(), "")); assert!(left.trim().is_empty(), "story {story} has a board of its own making: {b:?}"); }
+        for (n, other) in want.iter().enumerate() { for w in other { if n != story as usize && !mine.contains(w) { assert!(!boards.iter().any(|b| b.contains(w.as_str())), "story {story} shows {w:?}, which belongs to story {n}"); } } }
+        // a board at each end of the closed passage, and one on each empty cradle
+        for name in ["Door board", "Cradle board"] { assert_eq!(s.parts.iter().filter(|p| p.name == name).count(), 2, "story {story}: {name}"); }
     }
 }

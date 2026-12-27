@@ -1,6 +1,7 @@
 //! Pilgrimage of the Last Ember: 240 metres of the Keepers' last great pilgrim ship. The plan, the routes and the story
 //! are in docs/ships/pilgrimage-giant.md; the letters below are its map.
 use super::kit::*;
+use super::voyage;
 use super::super::*;
 
 const FLOORS: [f32; 7] = [9.0, 6.0, 3.0, 0.0, -3.0, -6.0, -9.0];
@@ -11,7 +12,7 @@ const Z0: f32 = -114.0;
 //  a anchor gear   b berths   c children    d stores, grain   e switches   f door engines   g galley   h singers' loft
 //  i wall of names j charts   k workshop    l lamp room       m gauges     n nets           o mess     p pumps
 //  q sick bay      r pipes    s stores      t trunks          u stokers' bunks  v helm  w wash  x water  y empty berths  z moulds
-//  C chapel  H boat hall  K stokers' hall  M engine hall  T long table
+//  1 school room  C chapel  H boat hall  K stokers' hall  M engine hall  T long table
 const PLAN: [&str; 7] = [
 "|    |        |   |CCCC|    |       |     |   |
  |    |        |   |CCCC|    |  ^    |     |   |
@@ -28,19 +29,19 @@ const PLAN: [&str; 7] = [
  |vv..|........|...|CCCC|....|.......|.....|.. |
  |vvvv|yyyyyybb|TTT|CCCC|    |ss^ssss|pppp^|mm |
  |    |yyyyyybw|TTT|....|    |sssssss|ppppp|   |",
-"|    |bbbbbbbw|ggg|....|    |HHHHHHH|^zzzz|   |
- |jj^j|b^bbbb^b|g^g|CCCC|rrrr|HHHHHHH|KKKKK|MM |
+"|    |111bbbbw|ggg|....|    |HHHHHHH|^zzzz|   |
+ |jj^j|1^bbbb^b|g^g|CCCC|rrrr|HHHHHHH|KKKKK|MM |
  |....|........|...|CCCC|....|HHHHHHH|KKKKK|MM |
  |jjjj|yyqqbbbb|TTT|CCCC|rrrr|HHHHHHH|KKKKK|MM |
  |    |yyqqbbbw|TTT|....|    |HHHHHHH|eeeee|   |",
 "|    |ssstttts|ddd|....|    |HHHHHHH|^zzzz|   |
  |aa^a|s^tttt^s|d^d|CCCC|    |HHHHHHH|KKKKK|MM |
  |....|........|...|CCCC|....|HHHHHHH|KKKKK|MM |
- |aaaa|ssttttss|ddd|CCCC|    |HHHHHHH|KKKKK|MM |
- |    |ssttttss|ddd|....|    |HHHHHHH|eeeee|   |",
+ |aaaa|sttwwtss|ddd|CCCC|    |HHHHHHH|KKKKK|MM |
+ |    |sttwwtss|ddd|....|    |HHHHHHH|eeeee|   |",
 "|    |        |ddd|....|    |HHHHHHH|^zzzz|   |
  |    |x^xxxx^x|d^d|CCCC|    |HHHHHHH|KKKKK|MM |
- |    |........|...|CCCC|    |HHHHHHH|KKKKK|MM |
+ |    |........|...|CCCC|    |HHHHHHH|KKKK.|MM |
  |    |xxxxxxxx|ddd|CCCC|    |HHHHHHH|KKKKK|MM |
  |    |        |ddd|....|    |HHHHHHH|ppppp|   |",
 "|    |        |   |    |    |       |     |   |
@@ -69,9 +70,9 @@ fn barrels() -> Vec<Barrel> {
     ]
 }
 
-struct Ink { black: V3, ivory: V3, oxide: V3, grey: V3, gold: V3, steel: V3, green: V3, wood: V3, red: V3, blue: V3, cloth: V3 }
+pub(super) struct Ink { pub black: V3, pub ivory: V3, pub oxide: V3, pub grey: V3, pub gold: V3, pub steel: V3, pub green: V3, pub wood: V3, pub red: V3, pub blue: V3, pub cloth: V3 }
 
-pub fn build(b: Builder) -> Ship {
+pub fn build(b: Builder, story: u8) -> Ship {
     let k = Ink { black: c(0x23272e), ivory: c(0xc2baa6), oxide: c(0x6d2f27), grey: c(0x646b72), gold: c(0xa9843f), steel: c(0x8f959b), green: c(0x31493f), wood: c(0x6b4128), red: c(0xa33a2a), blue: c(0x2f6fb0), cloth: c(0x4a5560) };
     let mut t = Kit::new(b, barrels(), Z0, &FLOORS, &PLAN, &NAMES);
     let segs = t.segs;
@@ -130,12 +131,18 @@ pub fn build(b: Builder) -> Ship {
     }
 
     t.decks(&|t: &Kit, c: Cell| paint(&k, t.of(c), c));
-    furnish(&mut t, &k);
+    furnish(&mut t, &k, story);
     boats(&mut t, &k);
     chapel(&mut t, &k);
-    stokers(&mut t, &k);
-    outside(&mut t, &k);
+    nave(&mut t, &k);
+    stokers(&mut t, &k, story);
+    outside(&mut t, &k, story);
+    voyage::close(&mut t, &k, story);
     doors(&mut t, &k);
+    voyage::tell(&mut t, &k, story);
+    // the plates the yard took off, and the mouth of the boat hall
+    let outs: Vec<Cell> = [(2, 1, 2), (1, 1, 7), (5, 1, 13), (3, 1, 36)].into_iter().chain((24..29).flat_map(|s| [3, 4, 5].map(|d| (d, 3, s)))).map(|(deck, lane, seg)| Cell { deck, lane, seg }).collect();
+    t.signs(&outs, 12);
     lights(&mut t);
     let mut s = t.b.finish(4, v(46.0, 7.0, 40.0));
     for p in &mut s.parts { p.value *= WORTH; }
@@ -167,7 +174,8 @@ fn c2(h: u32) -> V3 { c(h) }
 fn t_z(s: usize) -> f32 { Z0 + s as f32 * SEG }
 
 /// Fill the rooms, each for what it is for.
-fn furnish(t: &mut Kit, k: &Ink) {
+fn furnish(t: &mut Kit, k: &Ink, story: u8) {
+    let mut bins = 0;
     let spaces = t.spaces.clone();
     let (ws, va) = (Bay::Workshop, Bay::Vault);
     for s in &spaces { for (n, &c) in s.cells.iter().enumerate() {
@@ -190,6 +198,10 @@ fn furnish(t: &mut Kit, k: &Ink) {
                 if n % 3 == 1 { put("Low table", Style::Table, ws, Mat::Wood, k.wood, 0.0, 0.0, 0.0, v(0.6, 0.24, 0.6)); }
                 if n % 3 == 2 { put("Toy chest", Style::Crate, va, Mat::Wood, k.gold, -out, 1.0, 0.0, v(0.32, 0.25, 0.5)); }
             }
+            b'1' => {
+                for z in [-1.0f32, 0.0, 1.0] { put("School desk", Style::Table, ws, Mat::Wood, k.wood, 0.1 * out, z, 0.0, v(0.42, 0.3, 0.26)); put("School bench", Style::Seat, ws, Mat::Wood, k.wood, 0.75 * out, z, 0.0, v(0.16, 0.18, 0.26)); }
+                if n == 0 { put("Book locker", Style::Locker, va, Mat::Wood, k.wood, -out, -1.0, 0.0, v(0.3, 0.8, 0.5)); }
+            }
             b'y' => {
                 for z in [-1.0, 1.0] { put("Stripped bunk", Style::Tray, ws, Mat::Dark, k.cloth, out, z, 0.0, v(0.5, 0.2, 1.0)); }
                 put("Empty locker", Style::Locker, ws, Mat::Dark, k.cloth, -out, w, 0.0, v(0.32, 0.9, 0.45));
@@ -200,15 +212,15 @@ fn furnish(t: &mut Kit, k: &Ink) {
                 if n % 2 == 0 { put("Galley range", Style::Console, ws, Mat::Steel, k.steel, out, 0.0, 0.0, v(0.45, 0.5, 1.3)); } else { put("Bread oven", Style::Battery, ws, Mat::Dark, k.oxide, out, 0.6, 0.0, v(0.6, 0.85, 0.7)); }
                 if r % 2 == 0 { put("Pot locker", Style::Locker, va, Mat::Copper, k.gold, -out, -1.0, 0.0, v(0.3, 0.9, 0.5)); }
             }
-            b'd' => { let empty = r % 3 != 0; for z in [-1.0f32, 1.0] { put(if empty { "Empty grain bin" } else { "Grain bin" }, if empty { Style::Tray } else { Style::Crate }, if empty { ws } else { va }, Mat::Paint, k.gold, out, z, 0.0, v(0.8, 0.7, 0.9)); } }
+            b'd' => { let empty = r % 3 != 0; for z in [-1.0f32, 1.0] { bins += 1; let bad = story == 1 && (4..10).contains(&bins); let empty = empty || bad; put(if bad { "Bad grain bin" } else if empty { "Empty grain bin" } else { "Grain bin" }, if empty { Style::Tray } else { Style::Crate }, if empty { ws } else { va }, Mat::Paint, k.gold, out, z, 0.0, v(0.8, 0.7, 0.9)); } }
             b's' => { put("Linen locker", Style::Locker, ws, Mat::Dark, k.ivory, out, w, 0.0, v(0.35, 0.95, 0.9)); if r % 2 == 0 { put("Blanket bale", Style::Crate, va, Mat::Wood, k.cloth, out, -w, 0.0, v(0.45, 0.35, 0.6)); } }
             b'i' => { put("Wall of names", Style::Gauge, va, Mat::Copper, k.gold, out, 0.0, 0.0, v(0.08, 1.1, 1.7)); }
             b'j' => { if n % 2 == 0 { put("Chart table", Style::Table, ws, Mat::Wood, k.wood, 0.3 * out, 0.0, 0.0, v(0.7, 0.45, 1.0)); } else { put("Voyage logs", Style::Locker, va, Mat::Wood, k.wood, out, w, 0.0, v(0.35, 1.0, 0.9)); } }
-            b'h' => { put("Singers' bench", Style::Seat, ws, Mat::Wood, k.wood, 0.2 * out, -0.6, 0.0, v(0.8, 0.45, 0.4)); put("Singers' bench", Style::Seat, ws, Mat::Wood, k.wood, 0.2 * out, 0.6, 0.0, v(0.8, 0.45, 0.4)); if n == 1 { put("Choir organ", Style::Organ, va, Mat::Wood, k.wood, out, 0.0, 0.0, v(0.5, 1.2, 1.0)); } }
+            b'h' => { put("Singers' bench", Style::Seat, ws, Mat::Wood, k.wood, 0.2 * out, -0.6, 0.0, v(0.8, 0.45, 0.4)); put("Singers' bench", Style::Seat, ws, Mat::Wood, k.wood, 0.2 * out, 0.6, 0.0, v(0.8, 0.45, 0.4)); if n == 1 { let bare = story == 2; put(if bare { "Stripped organ" } else { "Choir organ" }, Style::Organ, if bare { ws } else { va }, Mat::Wood, k.wood, out, 0.0, 0.0, v(0.5, 1.2, 1.0)); } }
             b'n' => { put("Rope reel", Style::Winch, ws, Mat::Steel, k.steel, out * 0.8, w * 0.8, 0.0, v(0.6, 0.5, 0.6)); if r % 2 == 0 { put("Net crate", Style::Crate, va, Mat::Paint, k.green, -out, -w, 0.0, v(0.5, 0.4, 0.6)); } }
             b'k' => { put("Work bench", Style::Table, ws, Mat::Steel, k.steel, out, w * 0.6, 0.0, v(0.4, 0.45, 1.1)); if r % 2 == 0 { put("Tool crate", Style::Crate, va, Mat::Paint, k.red, -out, -1.0, 0.0, v(0.4, 0.35, 0.5)); } else { put("Boat spares", Style::Crate, va, Mat::Paint, k.oxide, -out, 1.0, 0.0, v(0.5, 0.5, 0.7)); } }
             b't' => { for (z, u) in [(-1.0f32, out), (0.0, out), (1.0, out)] { put("Travel trunk", Style::Crate, va, Mat::Wood, [k.wood, k.green, k.oxide][(r + (z + 1.0) as usize) % 3], u, z, 0.0, v(0.55, 0.36, 0.5)); } }
-            b'l' => { put("Lamp rack", Style::Locker, va, Mat::Copper, k.gold, out, w, 0.0, v(0.35, 0.9, 0.8)); if n % 2 == 0 { put("Oil drum", Style::Crate, ws, Mat::Paint, k.oxide, -out, -w, 0.0, v(0.35, 0.5, 0.35)); } }
+            b'l' => { let bare = story == 2; put(if bare { "Empty lamp rack" } else { "Lamp rack" }, if bare { Style::Tray } else { Style::Locker }, if bare { ws } else { va }, if bare { Mat::Dark } else { Mat::Copper }, if bare { k.black } else { k.gold }, out, w, 0.0, v(0.35, 0.9, 0.8)); if n % 2 == 0 { put("Oil drum", Style::Crate, ws, Mat::Paint, k.oxide, -out, -w, 0.0, v(0.35, 0.5, 0.35)); } }
             b'o' => { if n % 2 == 0 { put("Mess table", Style::Table, ws, Mat::Wood, k.wood, 0.2, 0.0, 0.0, v(0.5, 0.42, 1.2)); } else { put("Mess bench", Style::Seat, ws, Mat::Wood, k.wood, out, 0.0, 0.0, v(0.35, 0.42, 1.0)); } }
             b'u' => { for z in [-1.0, 1.0] { put("Stoker's bunk", Style::Bunk, ws, Mat::Dark, k.oxide, out, z, 0.0, v(0.45, 0.4, 1.0)); } if n % 2 == 1 { put("Coat locker", Style::Locker, ws, Mat::Dark, k.cloth, -out, w, 0.0, v(0.3, 0.9, 0.5)); } }
             b'r' => { put("Heat pipe trunk", Style::Battery, ws, Mat::Copper, k.gold, out, 0.0, 0.0, v(0.6, 0.9, 2.6)); }
@@ -216,7 +228,7 @@ fn furnish(t: &mut Kit, k: &Ink) {
             b'v' if c.lane != 2 => { put("Watch bench", Style::Seat, ws, Mat::Wood, k.wood, out, 0.0, 0.0, v(0.4, 0.42, 1.0)); if r % 2 == 0 { put("Star clock", Style::Gauge, va, Mat::Copper, k.gold, out, 1.0, 0.0, v(0.4, 0.7, 0.3)); } }
             b'a' if c.lane != 2 => { if n % 2 == 0 { put("Anchor winch", Style::Winch, ws, Mat::Steel, k.steel, 0.4 * out, 0.0, 0.0, v(1.1, 0.7, 0.8)); } else { put("Chain locker", Style::Battery, ws, Mat::Dark, k.grey, out, 0.0, 0.0, v(0.8, 0.8, 1.2)); } }
             b'e' => { put("Switch locker", Style::Locker, ws, Mat::Dark, k.green, out, w, 0.0, v(0.35, 1.0, 0.9)); }
-            b'z' => { put("Ingot mould", Style::Tray, ws, Mat::Steel, k.steel, out * 0.6, w * 0.6, 0.0, v(0.7, 0.3, 1.0)); if r % 2 == 0 { put("Ingot stack", Style::Crate, va, Mat::Copper, k.gold, -out, -w, 0.0, v(0.4, 0.3, 0.6)); } }
+            b'z' if (c.deck, c.seg) != (3, 32) => { put("Ingot mould", Style::Tray, ws, Mat::Steel, k.steel, out * 0.6, w * 0.6, 0.0, v(0.7, 0.3, 1.0)); if r % 2 == 0 { put("Ingot stack", Style::Crate, va, Mat::Copper, k.gold, -out, -w, 0.0, v(0.4, 0.3, 0.6)); } }
             b'p' => { if r % 2 == 0 { put("Bilge pump", Style::Pump, ws, Mat::Paint, k.blue, out * 0.8, 0.0, 0.0, v(0.5, 0.5, 0.6)); } else { put("Cooling tank", Style::Battery, ws, Mat::Dark, k.steel, out, 0.0, 0.0, v(0.6, 0.8, 1.2)); } }
             b'x' => { put("Water tank", Style::Battery, ws, Mat::Dark, k.blue, out * 0.8, 0.0, 0.0, v(1.1, 0.95, 1.9)); }
             b'f' => { put("Door engine", Style::Pump, ws, Mat::Paint, k.oxide, out * 0.6, 0.0, 0.0, v(0.7, 0.6, 1.1)); }
@@ -303,19 +315,47 @@ fn chapel(t: &mut Kit, k: &Ink) {
     t.b.join_as(l, pump, p + v(0.1, 0.5, -0.6), Kind::Collar, Line::Coolant);
     t.b.join_as(l, cradle, v(-0.6, y + 0.9, z + 1.4), Kind::Collar, Line::Coolant);
     // pews face the hearth from both ends
-    for (s, l) in [(15usize, 1usize), (15, 3), (16, 1), (16, 3), (18, 1), (18, 3)] {
+    for (s, l) in [(15usize, 1usize), (15, 3), (16, 1), (16, 3)] {
         for w in [-0.7f32, 0.0, 0.7] { t.put(Cell { deck: 5, lane: l, seg: s }, "Pew", Style::Seat, Bay::Workshop, Mat::Wood, k.wood, 0.0, w, 0.0, v(1.5, 0.45, 0.3)); }
     }
 }
 
+/// What makes the nave a nave: galleries on three decks behind rails, columns under them, and a banner for each family line.
+fn nave(t: &mut Kit, k: &Ink) {
+    for s in [-1.0f32, 1.0] {
+        let lane = if s < 0.0 { 0 } else { 4 };
+        for d in 2..5usize {
+            for seg in 15..19usize {
+                t.enter(seg);
+                let (y, z) = (FLOORS[d], t.z(seg) + 3.0);
+                let Some(&f) = t.tiles.get(&(d, seg, lane)) else { continue };
+                let q = t.b.bx("Gallery rail", Style::Rail, Bay::Workshop, Mat::Copper, k.gold, v(s * 6.12, y + 0.502, z + 0.15), v(0.05, 0.5, 2.7));
+                t.b.join(q, f, v(s * 6.6, y + 0.1, z));
+                if d == 2 {
+                    let b = t.b.bx("Family banner", Style::Fender, Bay::Workshop, Mat::Rubber, [k.oxide, k.green, c(0x8a6a2c), k.blue * 0.5][(seg + lane) % 4], v(s * 5.93, y - 2.3, z), v(0.03, 2.2, 0.95));
+                    t.b.join(b, f, v(s * 5.7, y + 0.2, z));
+                }
+                let Some(&g) = t.tiles.get(&(d + 1, seg, lane)) else { continue };
+                if seg == 15 { continue; }
+                let (x, z) = (s * 6.32, t.z(seg) + 0.26);
+                let p = t.b.rod("Gallery column", Style::Mast, Bay::Press, Mat::Wood, k.wood, v(x, FLOORS[d + 1] + 0.004, z), v(x, y - 0.104, z), 0.13, 0.13);
+                t.b.join(p, f, v(x + s * 0.6, y - 0.1, z));
+                t.b.join(p, g, v(x + s * 0.6, FLOORS[d + 1] + 0.1, z));
+            }
+        }
+    }
+}
+
 /// The stokers' hall: two crucibles on their stands, the machines that fed the engines, and the power room beside it.
-fn stokers(t: &mut Kit, k: &Ink) {
+fn stokers(t: &mut Kit, k: &Ink, story: u8) {
     let y = FLOORS[5];
     for (s, l) in [(30usize, 1usize), (32, 3), (33, 1)] {
         let cell = Cell { deck: 5, lane: l, seg: s };
         let Some((f, p)) = t.spot(cell, 0.0, 0.0, 0.0, v(1.4, 0.5, 1.4)) else { continue };
         let stand = t.b.part("Crucible stand", Style::Pylon, Bay::Press, Mat::Steel, k.grey, vec![Prim::new(Form::Box, v(1.4, 0.5, 1.4))], p, QI);
         t.b.join(stand, f, v(p.x + 2.0, y + 0.3, p.z));
+        // the one that tipped too far lies on the floor in front of its stand
+        if story == 0 && s == 33 { voyage::spill(t, k); continue; }
         let pot = t.b.part("Crucible", Style::Spire, Bay::Workshop, Mat::Dark, k.black, vec![Prim::new(Form::Cone(0.9, 1.5), v(1.5, 1.5, 1.2))], p + v(0.0, 1.71, 0.0), Q::frame(Y, Z));
         t.b.join_as(pot, stand, p + v(1.6, 0.6, 0.0), Kind::Clamp, Line::None);
     }
@@ -347,9 +387,10 @@ fn stokers(t: &mut Kit, k: &Ink) {
 }
 
 /// What stands on the hull: spires, radiators, stacks, docking arms, tanks and engines.
-fn outside(t: &mut Kit, k: &Ink) {
+fn outside(t: &mut Kit, k: &Ink, story: u8) {
     stem(t, k);
-    spires(t, k);
+    spires(t, k, story);
+    flanks(t, k);
     waist(t, k);
     fittings(t, k);
     engines(t, k);
@@ -374,7 +415,7 @@ fn stem(t: &mut Kit, k: &Ink) {
     t.b.join(l, under, v(1.4, y + 0.1, z));
 }
 /// Five chimneys of the ember, close together over the nave, the tallest in the middle.
-fn spires(t: &mut Kit, k: &Ink) {
+fn spires(t: &mut Kit, k: &Ink, story: u8) {
     let zc = -12.0f32;
     for (x, dz, h) in [(0.0f32, 0.0f32, 19.0f32), (0.0, -7.6, 12.0), (0.0, 7.6, 12.0), (-9.6, 0.0, 10.0), (9.6, 0.0, 10.0)] {
         let z = zc + dz + if dz == 0.0 { 3.0 } else { 0.0 };
@@ -397,9 +438,34 @@ fn spires(t: &mut Kit, k: &Ink) {
         let y1 = top;
         let (rad, m) = (w * 0.9, h * 0.5);
         let ring = |r0: f32, r1: f32, a: f32, c: f32| Prim::new(Form::Cone(r0, r1), v(r0.max(r1), r0.max(r1), (c - a) * 0.5)).at(v(0.0, 0.0, (a + c) * 0.5 - m), QI);
-        let s = t.b.part("Spire", Style::Spire, Bay::Workshop, Mat::Copper, k.gold, vec![ring(rad, rad * 0.8, 0.0, h * 0.2), Prim::new(Form::Box, v(rad * 0.92, rad * 0.92, h * 0.0125)).at(v(0.0, 0.0, h * 0.2125 - m), QI), ring(rad * 0.76, 0.04, h * 0.225, h)], v(x, y1 + 0.01 + m, z), Q::frame(Y, Z));
+        let s = t.b.part("Spire", Style::Spire, Bay::Workshop, Mat::Copper, k.gold, vec![ring(rad, rad * 0.8, 0.0, h * 0.2), Prim::new(Form::Box, v(rad * 0.92, rad * 0.92, h * 0.0125)).at(v(0.0, 0.0, h * 0.2125 - m), QI), ring(rad * 0.76, rad * 0.2, h * 0.225, h * 0.9)], v(x, y1 + 0.01 + m, z), Q::frame(Y, Z));
         t.b.join(s, q, v(x + w + 0.4, y1 + 0.2, z));
+        // the brass tips, unless they went into the hearth
+        if story != 2 {
+            let f = |a: f32, b: f32, r0: f32, r1: f32| Prim::new(Form::Cone(r0, r1), v(r0.max(r1), r0.max(r1), (b - a) * 0.5)).at(v(0.0, 0.0, (a + b) * 0.5), QI);
+            let l = h * 0.1;
+            let tip = t.b.part("Spire finial", Style::Bell, Bay::Vault, Mat::Copper, c2(0xd9a441), vec![f(0.0, l * 0.3, rad * 0.24, rad * 0.5), f(l * 0.3, l * 0.6, rad * 0.5, rad * 0.16), f(l * 0.6, l * 1.5, rad * 0.16, 0.03)], v(x, y1 + 0.02 + h * 0.9, z), Q::frame(Y, Z));
+            t.b.join(tip, s, v(x + rad * 0.6, y1 + 0.02 + h * 0.9, z));
+        }
     }
+}
+/// Things on the sides that a person used: locks with a door to walk through, and rails to go along the hull by.
+fn flanks(t: &mut Kit, k: &Ink) {
+    for (x, y, z) in [(-1.0f32, -1.8f32, -87.0f32), (1.0, -1.8, -87.0), (-1.0, -1.8, -63.0), (1.0, -1.8, -63.0), (-1.0, -1.8, -39.0), (1.0, -1.8, -39.0), (1.0, -1.8, -3.0), (-1.0, -1.8, -3.0), (-1.0, -1.8, 33.0), (-1.0, -1.8, 57.0), (-1.0, 4.2, 45.0)] {
+        t.enter(((z - Z0) / SEG) as usize);
+        let hw = t.bar(((z - Z0) / SEG) as usize).wide(y);
+        let p = t.plate(v(x * hw, y, z));
+        let q = t.b.part("Side lock", Style::Door, Bay::Workshop, Mat::Paint, k.gold, vec![Prim::new(Form::Box, v(0.72, 1.2, 0.09))], v(x * (hw + 0.11), y, z), Q::axes(Y.cross(X * x), Y, X * x));
+        for e in [-1.0f32, 1.0] { t.b.join(q, p, v(x * (hw + 0.1), y + e * 1.6, z)); }
+    }
+    for (y, a, b) in [(-1.2f32, -84.0f32, -66.0f32), (-1.2, -60.0, -42.0), (3.0, 24.0, 66.0)] { for x in [-1.0f32, 1.0] { if y > 0.0 && x > 0.0 { continue; } let mut z = a + 3.0; while z < b {
+        t.enter(((z - Z0) / SEG) as usize);
+        let hw = t.bar(((z - Z0) / SEG) as usize).wide(y);
+        let p = t.plate(v(x * hw, y, z));
+        let q = t.b.bx("Side rail", Style::Rail, Bay::Press, Mat::Paint, c(0xc98f1e), v(x * (hw + 0.115), y, z), v(0.1, 0.05, 2.6));
+        t.b.join(q, p, v(x * (hw + 0.1), y + 0.5, z));
+        z += 6.0;
+    } } }
 }
 /// The waist: long braces from the chapel to the boat hall, and radiators for the ember's heat.
 fn waist(t: &mut Kit, k: &Ink) {

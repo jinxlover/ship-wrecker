@@ -151,4 +151,4 @@ impl Frame {
     }
 }
 /// Roles whose look follows a switch, a pressure or a charge.
-const LIT: [Role; 13] = [Role::AirValve, Role::FuelValve, Role::Breaker, Role::Feed, Role::Coil, Role::Wire, Role::Source, Role::Ember, Role::Coolant, Role::FuelLine, Role::Tank, Role::Purge, Role::Door];
+const LIT: [Role; 19] = [Role::AirValve, Role::FuelValve, Role::Breaker, Role::Feed, Role::Coil, Role::Wire, Role::Source, Role::Ember, Role::Coolant, Role::FuelLine, Role::Tank, Role::Purge, Role::Door, Role::Magnet, Role::TankValve, Role::ColdValve, Role::ColdVent, Role::ColdLine, Role::ColdTank];

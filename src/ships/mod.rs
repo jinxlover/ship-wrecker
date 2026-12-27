@@ -477,13 +477,16 @@ impl Builder {
 
 /// The ship numbers that also have a giant version.
 pub const GIANTS: [usize; 1] = [4];
+/// How many whole stories a giant has. The seed of a wreck picks one.
+pub const STORIES: u8 = 3;
 /// Seconds of work, over all shifts, that a giant is meant to take.
 pub const BIG_PAR: f32 = 14400.0;
-thread_local! { static SLIP: std::cell::RefCell<Option<(usize, Ship)>> = const { std::cell::RefCell::new(None) }; }
-pub fn build_big(which: usize) -> Ship {
+thread_local! { static SLIP: std::cell::RefCell<Option<(usize, u8, Ship)>> = const { std::cell::RefCell::new(None) }; }
+/// The giant version of a ship, as one of its stories left it.
+pub fn build_big(which: usize, story: u8) -> Ship {
     SLIP.with_borrow_mut(|y| {
-        if y.as_ref().is_none_or(|y| y.0 != which) { let mut s = giant::pilgrimage(Builder::new(which)); crate::weld::fit(&mut s); *y = Some((which, s)); }
-        y.as_ref().unwrap().1.clone()
+        if y.as_ref().is_none_or(|y| (y.0, y.1) != (which, story)) { let mut s = giant::pilgrimage(Builder::new(which), story); crate::weld::fit(&mut s); *y = Some((which, story, s)); }
+        y.as_ref().unwrap().2.clone()
     })
 }
 thread_local! { static YARD: std::cell::RefCell<Vec<Option<Ship>>> = const { std::cell::RefCell::new(vec![]) }; }

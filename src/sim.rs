@@ -102,7 +102,7 @@ pub struct Game {
     /// The player asked for the giant version where a ship has one.
     pub giant: bool, pub loads: u32,
     /// The shift on a giant, and the record of its wreck between shifts. See `wreck.rs`.
-    pub wreck: crate::wreck::Wreck, pub kept: String, pub beside: Option<u8>, pub mag: Magnets,
+    pub wreck: crate::wreck::Wreck, pub kept: String, /** A number from the page that picks the story of the next whole giant. */ pub fate: u32, pub beside: Option<u8>, pub mag: Magnets,
 }
 
 impl Game {
@@ -119,7 +119,7 @@ impl Game {
             eye: ZERO, vel: ZERO, view: QI, roll: 0.0, thrust: 0.0, pushing: ZERO, input: Input::default(), suit: 100.0, hurt: 0.0, shake: 0.0, why: "",
             aim: NOAIM, cuts: vec![], shot: Shot::default(), reload: 0.0, turned: false, marked: vec![], scan: false, tool: 0.0,
             grab: None, tethers: vec![], pending: None, intake: vec![],
-            total: 1.0, paid: 0.0, lost: 0.0, burned: 0.0, focus: None, strain: vec![], fee: 0, old_open: 0, old_score: 0, clock: 0.0, slips: vec![], towed: "", ev: vec![], msgs: vec![], rng: Rng(0x1234567), jobs: [0; 3], tut: 0, has: [false; 4], dirty: vec![], changed: 0, rad: Rad::default(), frame: 0, scratch: vec![], grid: Grid::default(), big: false, giant: false, loads: 0, wreck: Default::default(), kept: String::new(), beside: None, mag: Magnets::default(),
+            total: 1.0, paid: 0.0, lost: 0.0, burned: 0.0, focus: None, strain: vec![], fee: 0, old_open: 0, old_score: 0, clock: 0.0, slips: vec![], towed: "", ev: vec![], msgs: vec![], rng: Rng(0x1234567), jobs: [0; 3], tut: 0, has: [false; 4], dirty: vec![], changed: 0, rad: Rad::default(), frame: 0, scratch: vec![], grid: Grid::default(), big: false, giant: false, loads: 0, wreck: Default::default(), kept: String::new(), fate: 0, beside: None, mag: Magnets::default(),
         };
         g.load_ship(0);
         g
@@ -178,7 +178,8 @@ impl Game {
 
     pub fn load_ship(&mut self, i: usize) {
         self.big = self.giant && GIANTS.contains(&i);
-        self.take_ship(i, if self.big { build_big(i) } else { build(i) });
+        let s = if self.big { self.which = i; self.pick(); build_big(i, self.story()) } else { build(i) };
+        self.take_ship(i, s);
         if self.big { self.begin_wreck(); }
     }
     /// Put a finished ship in the yard.
@@ -1034,11 +1035,12 @@ impl Game {
                 if a == b || self.together(a, b) || (self.bodies[a].fixed && self.bodies[b].fixed) { continue; }
                 if (self.bodies[a].pos - self.bodies[b].pos).len() > self.bodies[a].radius + self.bodies[b].radius { continue; }
                 for i in around(self, a, self.bodies[b].pos, self.bodies[b].radius) {
+                    if !self.parts[i].alive { continue; }
                     let pi = self.ppos(i);
                     let ri = self.parts[i].radius;
                     if (pi - self.bodies[b].pos).len() > ri + self.bodies[b].radius { continue; }
                     for k in around(self, b, pi, ri) {
-                        if (pi - self.ppos(k)).len() < ri + self.parts[k].radius { self.touch(a, i, b, k); }
+                        if self.parts[k].alive && (pi - self.ppos(k)).len() < ri + self.parts[k].radius { self.touch(a, i, b, k); }
                     }
                 }
             }

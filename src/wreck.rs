@@ -66,7 +66,7 @@ fn mark(s: &Ship) -> u32 {
 fn home(p: &Part, whole: &[Part]) -> V3 { let w = &whole[p.src]; w.pos + p.rot.rot(p.tex) + p.slide * (p.open - w.open) }
 
 pub fn save(g: &Game) -> String {
-    let whole = build_big(g.which);
+    let whole = build_big(g.which, g.story());
     let (n, m) = (whole.parts.len(), whole.joints.len());
     let mut o = Out(vec![VERSION, g.which as u8]);
     o.0.extend(mark(&whole).to_le_bytes());
@@ -122,10 +122,17 @@ pub fn save(g: &Game) -> String {
 
 /// Turn a whole ship, already in the yard, into the wreck the text tells of. Nothing is changed if the text is no good.
 pub fn load(g: &mut Game, text: &str) -> bool {
-    let whole = build_big(g.which);
+    let whole = build_big(g.which, g.story());
     let Some(w) = from_text(text).and_then(|b| read(&b, g, &whole)) else { return false };
     w.put(g, &whole);
     true
+}
+fn seed_of(text: &str, which: usize) -> Option<u32> {
+    let b = from_text(text)?;
+    if b.len() < 12 || b[0] != VERSION || b[1] as usize != which { return None; }
+    let mut r = In(&b, 6);
+    (r.n()?, r.b()?);
+    Some(r.n()? as u32)
 }
 struct Loose { pos: V3, rot: Q, parts: Vec<usize> }
 struct Read { wreck: Wreck, nums: [f32; 8], jobs: [u32; 3], rooms: Vec<f32>, parts: Vec<Part>, joints: Vec<Joint>, free: Vec<Loose> }
@@ -225,9 +232,13 @@ impl Read {
 }
 
 impl Game {
+    /// Which of its stories the wreck tells.
+    pub fn story(&self) -> u8 { (self.wreck.seed % STORIES as u32) as u8 }
+    /// The seed of the wreck being kept, or else the one drawn for the next whole ship.
+    pub(crate) fn pick(&mut self) { self.wreck.seed = seed_of(&self.kept, self.which).unwrap_or(self.fate) & 0xff_ffff; }
     /// Begin a shift on a giant, on the wreck as it was left if there is one.
     pub(crate) fn begin_wreck(&mut self) {
-        self.wreck = Wreck { front: 4, ..Default::default() };
+        self.wreck = Wreck { front: 3, seed: self.wreck.seed, ..Default::default() };
         let text = std::mem::take(&mut self.kept);
         if !text.is_empty() && !load(self, &text) { self.say("The record of this wreck could not be read. The ship is whole again.", 1); } else { self.kept = text; }
         if let Some(k) = self.beside { self.wreck.front = k; }
@@ -244,9 +255,12 @@ impl Game {
         let (z, wide) = ((s.lo.z + s.hi.z) * 0.5, s.hi.x.max(12.0));
         let far = wide + 48.0;
         self.bays = [(-far, 0.0, 1.0), (far, -26.0, -1.0), (far, 26.0, -1.0)].map(|(x, dz, d)| BayBox { pos: v(x, 1.0, z + dz), dir: v(d, 0.0, 0.0), size: 1.8 });
-        self.eye = v(wide + 22.0, 4.0, z);
+        // close to the side, looking along the greater length of the hull, so that it fills the view
+        let (a, b) = (self.sections[0].lo.z, self.sections[n - 1].hi.z);
+        let (way, side) = (if z - a > b - z { -1.0 } else { 1.0 }, s.hi.x.clamp(8.0, 14.5));
+        self.eye = v(side + 7.5, 3.4, z - way * 9.0);
         self.view = QI;
-        let d = (v(0.0, 0.0, z) - self.eye).norm();
+        let d = (v(side * 0.45, 2.2, z + way * 14.0) - self.eye).norm();
         self.look(d.x.atan2(-d.z), -d.y.asin());
     }
     /// Choose where the next shift stands.
@@ -264,7 +278,7 @@ impl Game {
     pub fn wrecked(&self) -> bool { self.paid + self.lost >= self.total * FINISHED }
     /// The shift is over: keep the wreck, or let it go when little is left of it. True when it is finished.
     pub(crate) fn end_wreck(&mut self, release: bool) -> bool {
-        if release || self.wrecked() { self.kept.clear(); return true; }
+        if release || self.wrecked() { self.kept.clear(); self.fate = self.wreck.seed.wrapping_mul(5).wrapping_add(7919) & 0xff_ffff; return true; }
         self.kept = self.record();
         false
     }

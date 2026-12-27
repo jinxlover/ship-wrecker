@@ -3,7 +3,7 @@ use ship_wrecker::{math::*, ships::*, sim::*};
 use std::collections::BTreeMap;
 fn main() {
     let t = std::time::Instant::now();
-    let s = build_big(4);
+    let s = build_big(4, std::env::args().nth(1).and_then(|x| x.parse().ok()).unwrap_or(0));
     println!("{} parts, {} seams, {} lamps, laid in {:.2} s; wide {:.1} rear {:.1}", s.parts.len(), s.joints.iter().filter(|j| j.alive).count(), s.lamps.len(), t.elapsed().as_secs_f32(), s.wide, s.rear);
     for (n, x) in s.sections.iter().enumerate() { println!("  {:14} {:4} parts  z {:.0} to {:.0}", x.name, s.parts.iter().filter(|p| p.sec as usize == n).count(), x.lo.z, x.hi.z); }
     // is everything joined to an anchor?

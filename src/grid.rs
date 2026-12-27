@@ -198,6 +198,6 @@ impl Game {
     /// True if a tether or the hand has hold of a body.
     fn kept_awake(&self, b: usize) -> bool {
         let on = |e: &End| matches!(e, End::Part(i, _) if self.parts[*i].body == b);
-        self.tethers.iter().any(|t| on(&t.a) || on(&t.b)) || self.grab.is_some_and(|g| self.parts[g.0].body == b)
+        self.tethers.iter().any(|t| on(&t.a) || on(&t.b)) || self.grab.is_some_and(|g| self.parts[g.0].body == b) || self.held(b).is_some()
     }
 }
