@@ -247,13 +247,39 @@ fn latches(g: &Game) -> Vec<usize> { (0..g.joints.len()).filter(|&k| g.joints[k]
     let mut h = Game::new();
     apply_save(&mut h, &a);
     apply_ext(&mut h, &b);
+    // 812 is also enough to open the ship after it, which was built later still
+    g.save.ext.open |= 64;
     assert_eq!((h.save.ext.clone(), h.save.best), (g.save.ext.clone(), g.save.best));
+}
+/// The seventh ship's numbers follow the sixth's, and a save without them loads as it was.
+#[test] fn the_seventh_ship_is_saved_after_the_sixth() {
+    let mut g = Game::new();
+    let old = "1,7,12000,1,3,7,0,2,5,900,0,1000,0,700,63,5,749,97";
+    apply_ext(&mut g, old);
+    assert_eq!(save_ext(&g), old);
+    assert!(g.unlocked(5) && !g.unlocked(6));
+    apply_ext(&mut g, "1,7,12000,1,3,7,0,2,5,900,0,1000,0,700,63,5,750,97");
+    assert!(g.unlocked(6), "a score from before it was built opens it");
+    (g.save.ext.orders[6], g.save.ext.score[6], g.save.best[6]) = (3, 644, 88);
+    let b = save_ext(&g);
+    assert_eq!(b, "1,7,12000,1,3,7,0,2,5,900,0,1000,0,700,127,5,750,97,3,644,88");
+    assert_eq!(save_text(&g).split(',').count(), 12);
+    let mut h = Game::new();
+    apply_save(&mut h, &save_text(&g));
+    apply_ext(&mut h, &b);
+    assert_eq!((h.save.ext.clone(), h.save.best), (g.save.ext.clone(), g.save.best));
+    // played before the sixth ever was: the sixth's zeros hold the place
+    let mut k = Game::new();
+    k.save.ext.score[6] = 10;
+    let mut l = Game::new();
+    apply_ext(&mut l, &save_ext(&k));
+    assert_eq!((l.save.ext.score[5], l.save.ext.score[6]), (0, 10));
 }
 #[test] fn ships_unlock_upgrades_cost_and_failure_costs() {
     let mut g = Game::new();
     assert!(g.unlocked(0) && !g.unlocked(1));
     // a ship opens on the score of the one before it, and stays open
-    for s in 0..5 {
+    for s in 0..6 {
         for (over, opens) in [(-0.02, false), (0.02, true)] {
             let mut g = fresh(s, 0);
             g.save.ext.open = 1 << s; g.clock = 9e4;
@@ -262,7 +288,7 @@ fn latches(g: &Game) -> Vec<usize> { (0..g.joints.len()).filter(|&k| g.joints[k]
             g.paid = g.total * need / 0.75;
             g.finish("");
             assert_eq!(g.unlocked(s + 1), opens, "ship {s}, {:?}", g.score());
-            assert!(!(s + 2..6).any(|i| g.unlocked(i)));
+            assert!(!(s + 2..7).any(|i| g.unlocked(i)));
             g.start(s); g.finish("");
             assert_eq!(g.unlocked(s + 1), opens, "a bad shift closed a ship");
         }

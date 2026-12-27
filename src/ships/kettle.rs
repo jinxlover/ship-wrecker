@@ -19,7 +19,7 @@ fn drum(r: f32, hy: f32) -> Vec<Prim> {
 }
 /// An ingot mould open towards `face`, and the ingot that will form in it.
 fn mould(b: &mut Builder, mouth: V3, face: V3, metal: &'static str, glow: V3, tint: V3) -> usize {
-    let size = v(0.7, 0.5, 0.26);
+    let size = v(0.7, 0.5, 0.18);
     let (h, t, q) = (size * 0.5, 0.05, Q::frame(face, Y));
     let mid = mouth - face * h.z;
     let mut p = vec![block(v(h.x + 2.0 * t, h.y + 2.0 * t, t), v(0.0, 0.0, -h.z - t))];
@@ -368,7 +368,7 @@ pub fn build(mut b: Builder) -> Ship {
 
     // ---- furnaces ----
     // middle to flat, and the bath inside: across, deep, taps
-    let shell = [(0.82f32, 0.62f32, 0.92f32, 3.0f32), (0.74, 0.52, 0.88, 2.0), (0.70, 0.50, 0.94, 2.0), (0.66, 0.48, 1.02, 2.0), (0.80, 0.60, 0.98, 3.0)];
+    let shell = [(0.82f32, 0.42f32, 1.38f32, 3.0f32), (0.74, 0.36, 1.26, 2.0), (0.70, 0.35, 1.34, 2.0), (0.66, 0.34, 1.40, 2.0), (0.80, 0.44, 1.25, 3.0)];
     let metal = ["ALUMINIUM", "COPPER", "ALUMINIUM", "STEEL", "NICKEL"];
     let glow = [c(0xb9bdc2), c(0xa8623c), c(0xb9bdc2), c(0x8f959b), c(0xbdb7a4)];
     let digit = ["1", "2", "3", "4", "5"];

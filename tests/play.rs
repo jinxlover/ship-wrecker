@@ -42,6 +42,8 @@ impl Bot {
         *seen.entry(cell(p)).or_insert_with(|| {
             let g = &self.g;
             for (c, h) in &g.yard { let d = p - *c; if d.x.abs() < h.x + 0.7 && d.y.abs() < h.y + 0.7 && d.z.abs() < h.z + 0.7 { return -1.0; } }
+            // metal in flight, on the ship where the player works among the pours
+            if common::burners(g) && g.streams.iter().any(|s| { let (o, d) = g.jet(s); let r = p - o; (r - d * r.dot(d).clamp(0.0, 14.0)).len() < 1.1 }) { return -1.0; }
             for b in &g.bays { let d = p - b.pos; if d.x.abs() < 5.6 && d.y.abs() < 5.6 && d.z.abs() < 5.6 { return -1.0; } }
             let mut m = 9.0f32;
             for q in g.parts.iter().filter(|q| q.alive && !(q.role == Role::Door && !q.on)) { let b = &g.bodies[q.body]; if !b.fixed { continue; } let l = b.rot.inv(p - b.pos); if (l - q.pos).len() - q.radius < m { m = m.min(q.sdf(l).0); } }
@@ -158,8 +160,11 @@ impl Bot {
         self.think();
         let good = |g: &Game, a: &Aim| a.hit == Hit::Part(i) && matches!(g.lands(i, a.p, a.n).0, Lands::Mould(_));
         let (n, e) = (self.g.streams.len(), self.g.eye);
-        let here = good(&self.g, &self.g.cast(e, (p - e).norm(), 12.0, false)) && (p - e).len() < 9.0;
-        let Some(to) = (if here { Some(e) } else { self.stand(p, |g, a| good(g, a), 1.4, 9.0) }) else { return false };
+        // among many pours, stand well to the side of the one about to start
+        let oil = common::burners(&self.g);
+        let side = |g: &Game, e: V3| !oil || { let a = g.cast(e, (p - e).norm(), 12.0, false); let r = e - a.p; (r - a.n * r.dot(a.n).max(0.0)).len() > 1.1 };
+        let here = good(&self.g, &self.g.cast(e, (p - e).norm(), 12.0, false)) && (p - e).len() < 9.0 && side(&self.g, e);
+        let Some(to) = (if here { Some(e) } else { (0..5).find_map(|_| self.stand(p, |g, a| good(g, a), 1.4, 9.0).filter(|&e| side(&self.g, e))) }) else { return false };
         if !here && !self.go(to) { return false; }
         self.look_at(to, |_| p);
         for _ in 0..90 { if self.g.streams.len() > n || self.over() { break; } self.hold(to); let on = self.turn(p); let ok = on && good(&self.g, &self.g.aim); self.g.key(7, ok); self.step(); self.g.key(7, false); }
@@ -199,6 +204,8 @@ impl Bot {
         if self.g.volatile(i) { for k in self.all(Role::Purge) { if self.switch(k) { self.rest(4.0); } } }
         !self.g.volatile(i)
     }
+    /// Shut every fuel valve.
+    fn all_out(&mut self) { for l in ["", "1", "2", "3", "4", "5"] { for k in common::valves(&self.g, l) { for _ in 0..4 { if !self.g.parts[k].on || self.switch(k) { break; } } } } }
     fn open(&mut self, name: &str) { for b in self.all(Role::Breaker) { if self.g.parts[b].on && self.g.parts[b].name == name { for _ in 0..4 { if self.switch(b) { break; } } } } }
     /// The hot top: straight up as soon as the way is clear, then dead, bare and out of both sides.
     fn hot(&mut self) -> bool {
@@ -214,7 +221,7 @@ impl Bot {
     fn needed(&self, cut: &[usize]) -> bool { !self.lazy && common::needed(&self.g, cut) }
     fn make_safe(&mut self) {
         // the shortcut on a ship with burners: put every flame out first, then see what can be saved
-        if self.cold || self.lazy && common::burners(&self.g) { for l in ["", "1", "2", "3", "4", "5"] { for k in common::valves(&self.g, l) { for _ in 0..4 { if !self.g.parts[k].on || self.switch(k) { break; } } } } }
+        if self.cold || self.lazy && common::burners(&self.g) { self.all_out(); }
         if !self.lazy { self.pour(); }
         for (r, wait) in [(Role::FuelValve, 0.2), (Role::Purge, 4.0), (Role::Breaker, DRAIN + 1.0), (Role::Feed, 0.2), (Role::AirValve, 0.2), (Role::Coolant, 13.0)] {
             for i in self.all(r) { if common::burners(&self.g) && (r == Role::FuelValve && !self.g.parts[i].on || r == Role::Purge && !self.g.parts.iter().any(|p| p.alive && p.role == Role::FuelLine && p.content > 0.05)) { continue; } if r == Role::AirValve && self.g.rooms[self.g.parts[i].rooms[0] as usize].p <= 0.0 { continue; } if r == Role::Breaker && (!self.g.parts[i].on || !self.lazy && self.full("Hot top") && self.g.parts[i].name == "Hot top breaker") { continue; } let mut ok = false; for _ in 0..4 { if self.switch(i) { ok = true; break; } } if !ok { self.why.push(format!("could not reach {}", self.g.parts[i].name)); } self.rest(wait); if self.over() { return; } }
@@ -299,7 +306,7 @@ impl Bot {
                     seen.push(self.g.fan().1);
                     if seen.len() > 8 { seen.remove(0); }
                     let all: Vec<usize> = seen.concat();
-                    seen.len() > 5 && !wet(&self.g) && !self.needed(&all)
+                    seen.len() > 5 && !wet(&self.g) && !self.needed(&all) && !(common::burners(&self.g) && all.iter().any(|&m| self.g.joints[m].alive && (self.g.wet_seam(m) || common::full_fuel(&self.g, m))))
                 };
                 self.g.key(7, ok); self.step(); self.g.key(7, false);
             }
@@ -358,4 +365,18 @@ fn finish(s: usize) {
     println!("lazy: {}% {sc:?} in {:.0} s, {:?}", b.g.pct(), b.secs, b.g.slips.iter().map(|x| (x.name, x.count)).collect::<Vec<_>>());
     // a careful shift scores 890 to 1000
     assert!(sc.iter().sum::<u32>() < 750 && sc[2] < 100, "{sc:?}");
+}
+/// A player who thinks for a second and a half before each act: the right order keeps nearly all the metal, and putting every flame out first loses near half.
+#[test] fn putting_every_flame_out_first_loses_metal() {
+    let run = |cold: bool, seed: u32| {
+        let mut b = Bot::new(6);
+        (b.cold, b.pause, b.rng) = (cold, 1.5, Rng(seed));
+        if cold { b.all_out(); }
+        b.pour();
+        for _ in 0..400 { if b.over() || !b.g.streams.is_empty() || b.g.melts.iter().any(|m| m.kind == Hold::Vessel && m.liquid() > 0.5) { b.rest(0.5); } }
+        (b.g.melts.iter().filter(|m| m.kind == Hold::Mould && m.amount > 20.0).count(), b.g.lost.round(), b.taps.last().map(|t| t.round()), b.g.slips.iter().map(|x| (x.name, x.count)).collect::<Vec<_>>())
+    };
+    let four = |cold: bool| { let all: Vec<_> = std::thread::scope(|s| [1u32, 2, 3, 5].map(|k| s.spawn(move || run(cold, k))).map(|t| t.join().unwrap()).into_iter().collect()); println!("cold {cold}: {all:?}"); all.iter().map(|x| x.0).sum::<usize>() };
+    let (right, cold) = (four(false), four(true));
+    assert!(right >= 44 && cold <= 32, "{right} and {cold} of 48");
 }
