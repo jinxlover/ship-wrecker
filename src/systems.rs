@@ -336,14 +336,17 @@ impl Game {
         self.shocked = (self.shocked - DT).max(0.0);
         let t = self.time % 5.0;
         let mut near = false;
-        let (was, mut now) = (self.parts.iter().map(|p| if p.alive && p.role == Role::Coil { p.content } else { 0.0 }).fold(0.0, f32::max), 0.0f32);
+        // coils in one room drain together; coils in another room may be on another breaker
+        let mut held = [[0.0f32; 2]; 9];
         for i in 0..self.parts.len() {
             if self.parts[i].alive && self.parts[i].role == Role::Coil {
                 let on = self.powered(i);
                 let rate = DT / DRAIN * self.kit();
+                let k = self.room_at(self.ppos(i)).map_or(8, |r| r.min(7));
                 let p = &mut self.parts[i];
+                held[k][0] = held[k][0].max(p.content);
                 p.content = if on { 1.0 } else { (p.content - rate).max(0.0) };
-                now = now.max(p.content);
+                held[k][1] = held[k][1].max(p.content);
             }
             if !(self.parts[i].alive && self.parts[i].role == Role::Coil && self.powered(i)) { continue; }
             let p = self.ppos(i);
@@ -351,7 +354,11 @@ impl Game {
             if t > 3.6 && t < 3.6 + DT * 1.5 { self.emit("arc", p, 1.0); }
             if t > 3.6 && (p - self.eye).len() < 3.0 + self.parts[i].radius * 0.6 { near = true; }
         }
-        if was > 0.0 && now <= 0.0 { self.say("Coils drained. Safe to cut.", 3); let p = self.eye; self.emit("done", p, 1.0); }
+        let left = held.iter().any(|h| h[1] > 0.0);
+        for (k, _) in held.iter().enumerate().filter(|(_, h)| h[0] > 0.0 && h[1] <= 0.0) {
+            if left && k < self.rooms.len() { self.say(format!("Coils in the {} drained. Safe to cut.", self.rooms[k].name), 3); } else { self.say("Coils drained. Safe to cut.", 3); }
+            let p = self.eye; self.emit("done", p, 1.0);
+        }
         self.arcs.retain(|a| self.parts[a.part].alive && self.live.get(a.part).copied().unwrap_or(false));
         for a in self.arcs.clone() {
             let p = self.world(a.part, a.at);

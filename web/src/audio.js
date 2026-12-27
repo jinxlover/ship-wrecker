@@ -369,7 +369,7 @@ export class Sound {
     });
     const core = clamp(num(s.core));
     if (vec(s.emberPos)) this.hold('ember', 'ember', .45 + .7 * core, { pos: s.emberPos, size: 3, touch: .25, rate: .86 + .5 * core, tau: .2 });
-    this.nearest(s.coils, 2).forEach(q => this.hold('coil' + q.i, 'coil', .6 + (s.charging ? .5 : 0) + (s.arcing ? .3 : 0), { pos: q.p, size: 2.5, touch: .15, rate: s.charging ? 1.12 : 1, tau: .3 }));
+    this.nearest(s.coils, 2).forEach(q => this.hold('coil' + (q.p[3] ?? q.i), 'coil', .6 + (s.charging ? .5 : 0) + (s.arcing ? .3 : 0), { pos: q.p, size: 2.5, touch: .15, rate: s.charging ? 1.12 : 1, tau: .3 }));
     this.nearest(s.fires, 3).forEach((q, i) => this.hold('fire' + i, 'fire', 1, { pos: q.p, size: 2, touch: .12, tau: .15, rate: 1 - .06 * i }));
     this.nearest(s.leaks, 3).forEach((q, i) => this.hold('leak' + i, 'leak', clamp(num(q.p[3], .5) * 1.2, .1, 1), { pos: q.p, size: 1, touch: .15, tau: .1, rate: .85 + .3 * clamp(num(q.p[3], .5)) }));
     this.tidyLoops(t);

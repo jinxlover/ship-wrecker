@@ -130,6 +130,13 @@ No match found is not proof that a name is unused.
 - `src/sim.rs`: `OPENS`, and three arrays one longer. Two fixed "4"s now follow the number of ships.
 - `src/systems.rs`: a loaded part that states a direction springs that way. No other ship states one. A nearly empty room is rounded to zero only when it is not filling: the old rule destroyed air flowing into a very large room. A door cut loose bursts on the difference between its two rooms, not on the higher one. This changes doors on every ship.
 - `src/sim.rs`: a message when a part sent to the wrong bay ends a work order. Every ship.
+- `src/sim.rs`: a glass crack when a clamp on glass or ice is cut. Every ship.
+- `src/systems.rs`: the "drained" message and chime come per room. One circuit sounds as before.
+- `src/lib.rs`, `web/src/fx.js`: each live coil carries its room. Arcs jump only to coils in the same room and light only that room.
+- `web/src/ui.js`: the drain percentage shows while another circuit is still live.
+- `web/src/audio.js`, `web/src/main.js`: coil hum follows the coil; no engine room noise in the drums.
+- `web/src/geo.js`, `web/src/shaders.js`: materials ICE and FROST. No stencil bridge through a single character.
+- `tools/scenes.js`: `T.pos` read a rotation as a place.
 - `src/lib.rs` and `web/src/ui.js`: the pressure warning also shows on a door's bracket, and says so when a room's only valve is inside the ship.
 - `src/lib.rs`: ship six is saved at the end of `lw-ext`, and only once it has been worked. `lw-save` is unchanged.
 - `web/src`: one entry each in `main.js` and `parts.js`, a lining and two small model additions in `models.js`.
@@ -212,3 +219,24 @@ Rejected:
 For the owner: by the time this ship opens, a careful player can own every upgrade, so its pay has nothing left to buy. That needs a decision about prices, not a change to this ship.
 
 After these changes eight shifts took 702 to 996 s, all 100% salvage. Par went from 1280 to 1405 s.
+
+### 5. Pictures beside the existing ships, and sound
+| Fault | What was done |
+|---|---|
+| Arcs fly through steel from one drum to the other, across the safe pump room and outside the hull | Arcs stay between coils in one room |
+| The flash lights rooms through closed steel | Its light is boxed to the room, like the work lights |
+| Ice looks like grey rock under loose glass sheets | New ice material: glossy and dark where sound, white where cracked. The glass shell is gone |
+| Level gauge is a yellow pole | Glass tube, brass fittings, scale rings, guard rods |
+| Water meters are blank boxes | Brass body, dial facing the room |
+| Loading nozzles are floodlights and cut into the roof | Hose couplings with a red blanking plate, 9 cm clear of the roof |
+| Boiler pipe runs through the berth 3 cap | Pipe moved outboard, a readable 3 on top of the cap |
+| Boiler valve floats off the rounded end | Moved to the straight part of the tank |
+| Engine room rumble in the empty drums, none in the pump room | The other way round |
+| "Safe to cut" waits for both circuits | One message per drum, tested. The drain percentage and the warning on a coil now follow its own circuit too |
+| Coil hum can slide from one drum to the other | Hum is tied to the part |
+| Freeing ice sounds like plate | A glass crack is added |
+| Drum numbers damaged by stencil bridges | No bridge in a single character |
+| Drum floors are black holes | Paler rubber in drum 1 |
+| Both drums look like the same room, no frost | Frost on drum 2's walls, floor, ends and baffle |
+
+Nothing was rejected. One part does not apply: an ice block cannot be split, so it has no slicing sound. Nobody has listened to any of this.

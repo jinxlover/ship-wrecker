@@ -117,3 +117,18 @@ fn blow(emptied: bool) -> f32 {
         assert!(g.cast(e, (t - e).norm(), 6.0, false).part != Some(b), "pressed from {e:?}");
     }
 }
+
+/// Each drum says for itself when it is safe: the second one being live must not hide that the first has drained.
+#[test] fn each_drum_says_when_it_is_safe() {
+    let mut g = fresh(RAIN, 0);
+    let mut said = vec![];
+    for (off, want) in [("Breaker", "Coils in the first drum drained. Safe to cut."), ("Heater breaker", "Coils drained. Safe to cut.")] {
+        let i = named(&g, off);
+        g.parts[i].on = false;
+        g.nets();
+        g.msgs.clear();
+        for _ in 0..60 * 15 { g.eye = v(0.0, 80.0, 0.0); g.vel = ZERO; g.step(); for m in &g.msgs { if m.0.contains("drained") { said.push(m.0.clone()); } } g.msgs.clear(); }
+        assert_eq!(said, [want]);
+        said.clear();
+    }
+}

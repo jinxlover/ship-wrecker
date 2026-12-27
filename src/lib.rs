@@ -160,7 +160,17 @@ fn state(g: &mut Game, s: &mut String) {
     list(s, "fires", g.fires.iter().map(|f| g.fire_pos(f)));
     list(s, "sparks", g.arcs.iter().map(|a| g.world(a.part, a.at)));
     if play {
-        list(s, "coils", g.parts.iter().enumerate().filter(|(i, p)| p.alive && p.role == ships::Role::Coil && g.powered(*i)).map(|(i, _)| g.ppos(i)));
+        // each live coil: where it is, which part it is, and the walls its flash cannot pass
+        s.push_str(",\"coils\":[");
+        let mut n = 0;
+        for i in (0..g.parts.len()).filter(|&i| g.parts[i].alive && g.parts[i].role == ships::Role::Coil && g.powered(i)) {
+            let p = g.ppos(i);
+            let _ = write!(s, "{}[{:.2},{:.2},{:.2},{i}", if n > 0 { "," } else { "" }, p.x, p.y, p.z);
+            if let Some(r) = g.room_at(p) { let (a, b) = (g.rooms[r].lo, g.rooms[r].hi); let _ = write!(s, ",{r},{:.2},{:.2},{:.2},{:.2},{:.2},{:.2}", a.x, a.y, a.z, b.x, b.y, b.z); }
+            s.push(']');
+            n += 1;
+        }
+        s.push(']');
         if let Some(i) = (0..g.parts.len()).find(|&i| g.parts[i].alive && g.parts[i].role == ships::Role::Ember) { vec3(s, "ember", g.ppos(i)); }
         s.push_str(",\"leaks\":[");
         let mut n = 0;
@@ -196,7 +206,7 @@ fn state(g: &mut Game, s: &mut String) {
         let _ = write!(s, ",\"prog\":{prog:.3},\"aimAt\":[{:.3},{:.3},{:.3},{:.3}]", g.aim.p.x, g.aim.p.y, g.aim.p.z, g.aim.t);
         vec3(s, "aimN", g.aim.n);
         // anything on the blade's line that would bite back
-        let risk = g.marked.iter().filter(|&&k| g.joints[k].alive).map(|&k| { let j = &g.joints[k]; let coil = g.charge(j.a).max(g.charge(j.b)) > 0.05; match j.line { ships::Line::Power if g.powered(j.a) && g.powered(j.b) => 2, _ if coil => 3, ships::Line::Fuel if g.volatile(j.a) || g.volatile(j.b) => 1, _ => 0 } }).max().unwrap_or(0);
+        let risk = g.marked.iter().filter(|&&k| g.joints[k].alive).map(|&k| { let j = &g.joints[k]; let coil = g.charge(j.a).max(g.charge(j.b)) > 0.05; match j.line { ships::Line::Power if g.powered(j.a) && g.powered(j.b) => 2, _ if coil => if [j.a, j.b].iter().any(|&i| g.parts[i].role == ships::Role::Coil && g.powered(i)) { 4 } else { 3 }, ships::Line::Fuel if g.volatile(j.a) || g.volatile(j.b) => 1, _ => 0 } }).max().unwrap_or(0);
         let kpa = g.marked.iter().filter(|&&k| g.joints[k].alive && g.joints[k].seal).flat_map(|&k| [g.joints[k].a, g.joints[k].b]).filter_map(|i| g.rooms.get(g.parts[i].rooms[0] as usize)).map(|r| r.p * systems::KPA).fold(0.0f32, f32::max);
         let doors = g.marked.iter().filter(|&&k| g.joints[k].alive).flat_map(|&k| [g.joints[k].a, g.joints[k].b]).filter(|&i| g.parts[i].role == ships::Role::Door).map(|i| g.behind(i) * systems::KPA).fold(0.0f32, f32::max);
         let kpa = kpa.max(doors);

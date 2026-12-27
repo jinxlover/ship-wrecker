@@ -322,7 +322,7 @@ pub fn build(mut b: Builder) -> Ship {
         let upper = b.rod("Loading arm", Style::Pipe, Bay::Workshop, Mat::Paint, pale, p, q, 0.2, 0.2);
         b.join_as(upper, lower, v(x + s * 0.7, 6.4, z), Kind::Collar, Line::None);
         let d = (q - p).norm();
-        let end = b.rod("Loading nozzle", Style::Gauge, Bay::Workshop, Mat::Steel, steel, q + d * 0.01, q + d * 0.75, 0.22, 0.34);
+        let end = b.rod("Loading nozzle", Style::Gauge, Bay::Workshop, Mat::Steel, steel, q + d * 0.01, q + d * 0.55, 0.22, 0.28);
         b.join_as(end, upper, q + v(0.0, 0.8, 0.0), Kind::Collar, Line::None);
         // a rest on the drum's inner ring holds the folded end, so an outer third can leave without it
         let rest = b.beam("Arm rest", Style::Truss, Bay::Press, Mat::Paint, worn, v(x + s * 0.8, R + 0.01, z + f * 5.1), v(x + s * 0.8, 3.55, z + f * 5.1), 0.1, 0.1);
@@ -344,7 +344,7 @@ pub fn build(mut b: Builder) -> Ship {
     let third = b.run("Water pipe", Role::Plain, &[v(2.1, -2.5, z3), v(2.1, low, z3), v(2.1, low, zq - 0.9), v(2.1, -2.5, zq - 0.9)], 0.15, green);
     b.join_as(third, pk[0][3].unwrap(), v(2.6, -2.9, zq - 0.9), Kind::Collar, Line::None);
     let cap = b.rod("Pipe cap", Style::Tank, Bay::Workshop, Mat::Paint, red, v(2.1, -2.42, z3), v(2.1, -2.2, z3), 0.24, 0.24);
-    b.join_as(cap, third, v(2.7, -2.4, z3), Kind::Collar, Line::None);
+    b.join_as(cap, third, v(1.5, -2.4, z3), Kind::Collar, Line::None);
     b.label(cap, "3");
 
     // ---- stern ----
@@ -363,19 +363,19 @@ pub fn build(mut b: Builder) -> Ship {
     b.label(boiler, "F.S.W.B. BOILER");
     // still up to pressure, long after everything forward of it is safe
     b.parts[boiler].rooms = [steam, NOROOM];
-    let bv = valve(&mut b, steam, v(0.0, 0.62, 15.1));
-    b.join_as(bv, boiler, v(0.8, 0.7, 15.1), Kind::Collar, Line::None);
+    let bv = valve(&mut b, steam, v(0.0, 0.62, 14.6));
+    b.join_as(bv, boiler, v(0.8, 0.7, 14.6), Kind::Collar, Line::None);
     for s in [1.0f32, -1.0] { b.join(boiler, mount, v(s * 1.9, -0.6, 12.86)); }
     let engine = b.rod("Steam engine", Style::Engine, Bay::Workshop, Mat::Steel, steel, v(0.0, -1.0, 15.72), v(0.0, -1.0, 17.2), 0.95, 0.75);
     for s in [1.0f32, -1.0] { b.join(engine, boiler, v(s * 1.4, -0.7, 15.75)); }
     let bell = b.bell("Engine bell", v(0.0, -1.0, 17.2), v(0.0, -1.0, 19.0), 0.5, 1.5);
     b.join(bell, engine, v(1.2, -0.2, 17.3));
-    let feed = b.run("Boiler pipe", Role::Plain, &[v(2.1, low + 0.26, z3 - 0.8), v(2.1, -2.35, z3 - 0.8), v(2.1, -2.35, 14.0), v(1.25, -1.75, 14.0)], 0.12, green);
+    let feed = b.run("Boiler pipe", Role::Plain, &[v(2.1, low + 0.26, z3 - 0.8), v(2.1, -2.35, z3 - 0.8), v(2.75, -2.35, z3 - 0.8), v(2.75, -2.35, 14.0), v(1.25, -1.75, 14.0)], 0.12, green);
     b.join_as(feed, boiler, v(1.9, -1.4, 14.1), Kind::Collar, Line::None);
     b.join(feed, third, v(2.6, -2.9, z3 - 0.8));
     let gauge = |b: &mut Builder, to: usize, p: V3, h: V3| { let i = b.bx("Water meter", Style::Gauge, Bay::Vault, Mat::Paint, pale, p, v(0.2, 0.2, 0.17)); b.join_as(i, to, h, Kind::Collar, Line::None); };
     for (r, p) in meters { gauge(&mut b, r, p, p + v(0.0, 0.6, 0.3)); }
-    gauge(&mut b, boiler, v(0.0, 0.64, 14.1), v(0.7, 0.9, 14.1));
+    gauge(&mut b, boiler, v(0.0, 0.64, 13.7), v(0.7, 0.9, 13.7));
 
     // ---- lights ----
     let (white, warm) = (v(0.85, 0.95, 0.9) * 4.5, v(1.0, 0.86, 0.62) * 4.5);
