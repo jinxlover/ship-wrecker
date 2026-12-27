@@ -59,7 +59,7 @@ fn slips(g: &Game, name: &str) -> u32 { g.slips.iter().filter(|s| s.name == name
         let bad = landed.iter().any(|&i| g.spoils(i) && !drum(i));
         assert_eq!(g.slips.len(), bad as usize, "only what the acid lands on is a mishap");
         assert!(want.is_some_and(drum) || landed.iter().all(|i| g0.lands_all(k).contains(i)), "a bead went outside the fan");
-        hit.push(g.parts[want.unwrap()].name);
+        hit.push(g0.parts[want.unwrap()].name);
     }
     // the ones the job turns on
     for (name, n) in [("Splash window", 2), ("Acid drum", 1), ("Slop drum", 1), ("Spare air flask", 1), ("Plate gauge", 2), ("Throat tie", 1), ("Soda drum", 1), ("Dosing meter", 2), ("Bilge plate", 3)] { assert_eq!(hit.iter().filter(|h| **h == name).count(), n, "{name}: {hit:?}"); }

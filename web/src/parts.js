@@ -101,6 +101,7 @@ const T = {
   'Air trunk': 'Carries air from the blowers to the cab',
   'Spare pipe': 'Lined with rubber, never fitted, never wet',
   'Soda drum': 'Washing soda. Shoot it and the dust hangs for half a minute. No acid gets through it',
+  'Empty soda drum': 'The soda is out. Still good steel for the Vault',
   'Soda bin': 'Soda for the rinse water',
   'Dosing meter': 'Reads how strong the acid is, without touching it',
   'Pickler engine': 'Two, set wide, so the exhaust stays off the work',

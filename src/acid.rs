@@ -212,6 +212,7 @@ impl Game {
         let at = self.ppos(i);
         self.parts[i].content = 0.0;
         self.parts[i].eaten = 0.6;
+        self.parts[i].name = "Empty soda drum";
         self.acid.clouds.push((at, SODA_HANGS));
         self.emit("soda", at, 1.0);
         let near: Vec<bool> = self.acid.beads.iter().map(|b| (self.bead_pos(b) - at).len() < SODA_REACH).collect();
