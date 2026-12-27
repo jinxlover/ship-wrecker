@@ -282,3 +282,18 @@ for _ in 0..shots { g.key(7, true); g.step(); g.key(7, false); while g.reload > 
     g.step();
     assert_eq!((g.aim.hit, g.focus), (Hit::Part(i), None));
 }
+/// Every stretch a seam can be left with, under every blade: the blade always lands on it. A rounding error here once stopped the game.
+#[test] fn the_blade_lands_on_any_stretch_that_is_left() {
+    let mut j = fresh(0, 0).joints[0].clone();
+    for len in 1..400 {
+        j.half.x = len as f32 * 0.0123;
+        for n in 1..=24u8 {
+            j.n = n;
+            for from in 0..n { for to in from + 1..=n {
+                j.left = (from..to).fold(0, |m, c| m | 1 << c);
+                let r = j.runs()[0];
+                for blade in [0.42, 0.8, 1.3] { let (at, w) = j.bite(0.1, blade); assert!(at - w > r.0 - 1e-4 && at + w < r.1 + 1e-4 && w > 0.0, "{at} {w} on {r:?}"); }
+            } }
+        }
+    }
+}

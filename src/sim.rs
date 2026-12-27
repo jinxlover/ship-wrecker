@@ -880,7 +880,7 @@ impl Game {
             if self.tut == 6 { self.tut = 7; }
         }
         let l = self.burned - was;
-        if l >= 0.5 { self.say(format!("Burned away {} marks of metal", l.round()), 1); }
+        if l >= 0.5 { let n = l.round(); self.say(format!("Burned away {n} mark{} of metal", if n == 1.0 { "" } else { "s" }), 1); }
         self.cook(cooked);
     }
     /// A shot into something holding fuel. The first is a warning; another before it cools sets it off.
