@@ -13,51 +13,53 @@ The Oskerry Institute lives on grants. A grant pays for an instrument, never for
 - Lettering is stock-keeping and plain orders: `OI 0371`, `OI 0372`, `TEST BY 09`, `HOT SOURCE`, `STAY BEHIND THE LEAD`. The hull sections carry their old owners' numbers, painted out.
 
 ## Drive and shape
-Seen from above it is a **Y**. Each leg ends in something that must be far from the other two.
-- **Stem, aft:** the heat source that powers the ship, on a 7 m boom behind a small lead shield. The shield is close to the source, so a 2.7 m square throws a shadow big enough for the whole ship.
-- **Two arms, forward:** 12 m out each way. The field probe on one tip would only hear the ship's own magnets if it sat on the hull. The ray counter on the other would only count the ship's own heat source.
+Seen from above it is a **Y**, and from ahead a wide **V**. Each leg ends in something that must be far from the other two.
+- **Stem, aft:** the heat source that powers the ship, on a 5 m stem behind a small lead shield. The shield is close to the source, so a 2.7 m square throws a shadow big enough for the whole ship.
+- **Two arms, forward and up:** the tips are 11 m out and 5.7 m up. The field probe on one tip would only hear the ship's own magnets if it sat on the hull. The ray counter on the other would only count the ship's own heat source.
 - **The crotch:** people, in the three hull sections.
-- **The drive:** two ion engines, a gentle push for months. Arms this long would snap under a hard one. The engines sit wide so their exhaust passes either side of the stem.
-- **The king post:** a mast on the roof with three wire stays, one to each leg. That is the cheap way to stiffen long arms.
-- **The drill** hangs under the bow section.
+- **The drive:** two ion engines, a gentle push for months. Arms this long would snap under a hard one. The engines sit wide so their exhaust passes either side of the stem. Two tanks of xenon lie on the store roof.
+- **The king post:** a mast on the living box with a stay to each leg. A second stay runs from each arm down to the hull, so the arms are held from above and below.
+- **The drill** hangs under the bow section, clear of the keel.
 
 None of the other ships is a Y, has unequal hull sections, or is held up by wire.
 
-Bow is -z. Metres.
+Bow is -z. Metres. Everything stands on one keel; every hull stops at its own ring, and the rings bolt to three adapter plates.
 
-| Part | Where |
-|---|---|
-| Counting room, 8 sides, radius 2.3 | z -8.6 to -3.6, centre y 0.4 |
-| Adapter ring | z -3.6 to -3.2 |
-| Living box, 4 sides, 4.4 wide, 3.6 high | z -3.2 to 1.6, centre y -0.1 |
-| Adapter ring | z 1.6 to 2.0 |
-| Core store, 6 sides, radius 1.9 | z 2.0 to 5.6, centre y 0 |
-| Keel beam under all three | y -2.3, z -8 to 5.8 |
-| Arms: inner truss, hinge, outer truss | (2.4, 0.5, -2.2) to (7.7, 1.0, -6.3) to (12, 1.3, -11.2), both sides |
-| Tail boom, two trusses | z 5.8 to 12 |
-| Shadow shield, four lead slabs on a frame, 2.7 by 2.7 by 0.3 | z 12.05 to 12.35 |
-| Heat source housing, a six-sided tube with six cooling fins, open aft | z 12.6 to 15 |
-| Heat source, inside the housing | z 14.2 |
-| Engines on pylons | x 4.6 each side, z 2.2 to 8.6, bells last |
-| King post | z -0.8, top at y 5.4 |
-| Core drill | z -5.5, down to y -7 |
+| Part | Where | Hangs off |
+|---|---|---|
+| Keel, three lengths | top at y -1.98, z -5.6 to 7.8 | the yard clamps |
+| Adapter plates, 5.3 wide, 4.8 high, 0.16 thick, each with a door | z -3.4, 1.8 and 6.9 | keel |
+| Counting room, 8 sides, radius 2.3 | z -8.5 to -3.6, centre y 0.4 | keel, first plate |
+| Living box, 4.4 wide, 3.6 high | z -3.2 to 1.6, centre y -0.1 | keel, both plates |
+| Core store, 6 sides, radius 2.2 | z 2.0 to 6.7, centre y 0.3 | keel, both plates |
+| Stem, two trusses, axis at y 0.45 | z 7.0 to 11.7 | stern plate |
+| End frame, 3 m square | z 11.78 | stem |
+| Lead, two layers of two slabs, the joints crossed | z 11.88 to 12.21 | end frame |
+| Four struts outside the lead, then the housing frame | corners at 1.52 out, z 11.9 to 12.6 | end frame |
+| Heat source housing, three closed sides and three open, six fins, open aft | z 12.7 to 14.9 | housing frame |
+| Heat source | z 13.05 to 14.75 | housing, two latches and one plug |
+| Breaker box | on top of the stem, z 8.5; its cable goes round the lead on the port side | stem, end frame |
+| Arms: foot, inner truss, hinge, outer truss | (2.9, 1.8, -3.4) to (7.1, 3.8, -7.0) to (11.3, 5.8, -10.5), both sides | first plate, stays |
+| Engines, each on four struts | x 4.7 each side, z 3.2 to 8.7, bells last | store plates |
+| King post | z -0.8, top at y 7.9, with a leg inside down to the deck | ring frame, deck |
+| Core drill | z -6.2, down to y -7.5 | counting room belly |
 
-The shadow: from the source to the cold face of the shield is 2.15 m, half the shield is 1.35 m, so the shadow opens 0.63 m sideways per metre. The arm tips need 0.48 and the hull 0.26, so both are dark. The engine bells need 0.82 on their centres, so they stand in the light. They do not mind. The person cutting them does.
+The shadow: from the middle of the source to the cold face of the lead is 2.0 m, half the lead is 1.35 m, so the shadow opens 0.67 m sideways per metre. The arm tips need 0.46, the post top 0.51 and the hull 0.29, so all are dark. The engine bells need 0.86 on their centres, so they stand in the light. They do not mind. The person cutting them does.
 
 The player starts forward of the bow, off to one side, in the shadow. Menu warning: "A hot source on the tail. Stay behind its lead, open the breaker, then cut."
 
 ## Rooms
-All three were pumped down by the yard before the shift: no air hazard here.
-- **Counting room.** White panels, the best room aboard. Window in the bow. A rock tester (two bending magnets with a flight tube between them), a microscope, two desks, and the **counter**: a bench with one bare hot core clipped to it under a lead cover.
-- **Living box.** Old quilted cloth and plywood. Bunks, a table, a locker, notebook cases, and the water tank stood against the aft wall, because water stops radiation and the store is next door.
-- **Core store.** Lead sheet walls. The **neutron oven**, the machine that makes the rock hot: a thick block with a slot for one core. Three floor-standing lead casks with hot cores in them, and trays of cold cores.
+All three were pumped down by the yard before the shift: no air hazard here. A line of sliding doors, never in line with each other, runs from the living box to the stern. Every room is 2.7 m high or more, with a lane at least 0.95 m wide.
+- **Counting room.** White panels, the best room aboard. Window in the bow, a loading hatch in the starboard side. A rock tester (two bending magnets with a flight tube between them), a microscope on a desk, and the **counter**: a bench with one bare hot core clipped to it under a lead cover.
+- **Living box.** Old cloth and plywood. Bunks, a table, a locker, notebook cases, and the water tank stood against the aft wall, because water stops radiation and the store is next door.
+- **Core store.** Lead sheet walls. The **neutron oven**, the machine that makes the rock hot. Three floor-standing lead casks with hot cores in them, and trays of cold cores.
 
 ## The hazards together
 The heat source is the ship's power supply, so the two hazards are one machine: `Role::Source` is the source itself. Take it away and the ship is dead. Take it away while the breaker is closed and you are cutting its live plug, at arm's length, in its light.
 
-1. **Power.** Until the breaker opens, the two bending magnets and the two engine coils arc every few seconds, and the plug on the source is live. Then the coils take 14 s to drain. The breaker box is on the cold side of the shield; its duct goes round the edge to the hot side, as pipes do on real shadow shields. The way there is down the stem, in a shadow that gets narrower as you near the shield.
-2. **The heat source.** Strong. Held in its housing by two latches and the power plug, on three sides of the tube, each seen only through the gap between two fins. So no single spot sees all three, and none is in the shade. Ways to do it: from far out, slowly, moving round the ship; close and quick; or with the **hand shield**, a loose lead plate clipped to the stem, parked in front of you. Then it has to be towed to the Vault, straight aft. While it moves its light sweeps, and the shield stays behind: nothing on the ship is in the shade for those few seconds. Choose where to be before you send it.
-3. **The counter.** The cover stands on the bench on two blocks with a hand's width of gap under it, so light already shows along the bench top. Written on it: `HOT CORE UNDER`. Lift the cover and the core is bare in a small room. Think of the way out first: take the bow window off, uncover the core from outside, cut its clip, pull it straight out forward.
+1. **Power.** Until the breaker opens, the two bending magnets and the two engine coils arc every few seconds, and the plug on the source is live. Then the coils take 14 s to drain. The breaker box is on the cold side of the shield; its cable goes round the edge to the hot side, as pipes do on real shadow shields. Box and cable are one part, so an open breaker makes the plug on the source dead. The way there is down the stem, in a shadow that gets narrower as you near the shield.
+2. **The heat source.** Strong. Held in its housing by two latches and the power plug, on three sides of the tube, each seen only through the gap between two fins. So no single spot sees all three, and none is in the shade. Ways to do it: from far out, slowly, moving round the ship; close and quick; or with the **hand shield**, a loose lead plate clipped to the stem, parked in front of you. Then it has to be towed to the Vault, straight aft. While it moves its light sweeps, and the shield stays behind. Straight ahead of the lead stays dark, the arms and engines light up. Choose where to be before you send it.
+3. **The counter.** The cover stands on the bench on two blocks with a hand's width of gap under it, so light already shows along the bench top. Written on it: `HOT CORE UNDER`. Lift the cover and the core is bare in a small room. Think of the way out first: the loading hatch is right beside the bench. Take it off, uncover the core from outside, cut its clip, and send it out sideways and round, not back through the ship.
 4. **The casks.** Two are shut: cut the floor clamps and send them whole. The third has lost half its lid, and a beam stands up out of it across the store. Work from beside it, not over it. Loose, it turns, and the beam turns with it: tether it so the open end leaves pointing away.
 5. **The shield.** Lead is worth money. Cut a slab while the source is there and there is a lit hole down the length of the ship.
 
@@ -72,7 +74,8 @@ Target: the whole limit is spent after this long in the open. To be fitted to th
 | 12 m | 64 s | |
 | 14 m (cutter's reach) | 87 s | |
 | 24 m (tether's reach) | 4 min | |
-| Behind the lead, or the hand shield | over an hour | over an hour |
+
+Lead lets one part in fifty through, so the hand shield makes any time fifty times longer: 3 minutes at 3 m, 13 minutes at 6 m. The big shield is two layers thick, so behind it there is nothing worth counting.
 
 So the three cuts from 12 m, with the flying between them, cost about half the limit, which is two mishaps. The hand shield makes it nearly free, and costs about 20 s to fetch and place.
 
@@ -116,5 +119,19 @@ Lead branch: `claude/modest-mayer-a1j0zp` (Honest Shadow). On paper only when th
 9. No start position. It is forward, in the shade.
 10. Labels read as a joke about a poor institute. Dropped `GRANT 114`, `ON LOAN`, `RETURN TO STORES`, `CAL DUE`. Plain names for converter, castle and spectrometer.
 
+**Review 2, the engineering.** Ten faults.
+1. Opening the breaker would never have made the source plug safe, because a separate cable stays live. Breaker and cable are now one part.
+2. "Behind the lead: over an hour" was false by the lead agent's own numbers. The big shield is now two layers; the hand shield has true numbers.
+3. Nothing held the housing or the source. Added an end frame, four struts outside the lead and a housing frame. The lead joints cross, so no joint is a line of light.
+4. The three hull shapes did not meet. Each now ends in its own ring on a flat adapter plate.
+5. No doors, and the core left by the bow while the Vault is aft. Doors in all three plates, and a loading hatch in the side.
+6. The core store was too small. Longer and wider.
+7. The arms, post and engines landed on thin plate. Arms now stand on the adapter plate and are held by stays above and below; the post stands on a ring frame with a leg to the deck; four struts to each engine.
+8. Keel, drill and yard clamp clashed. Keel shortened forward, drill moved ahead of it, clamps land on the keel.
+9. The Y did not show from the menu camera. Arms and post raised.
+10. No gas, no thrusters, no dish, and a false claim about shade while towing. All added or corrected.
+
+Not taken: pylons to two store frames were tried as struts to the store plates beside the frames, because a strut to a ring is hidden under the skin and cannot be cut from outside.
+
 ## Status
-Review 1 done. Next: review 2.
+Review 2 done. Hull, rooms and look are being built. Next: the lead's rule.
