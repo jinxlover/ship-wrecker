@@ -127,7 +127,7 @@ pub fn apply_save(g: &mut Game, s: &str) {
         let v = &a.vol;
         let _ = write!(s, "],\"vol\":{{\"dim\":{:?},\"lo\":[{},{},{}],\"cell\":{}}}", v.dim, v.lo.x, v.lo.y, v.lo.z, v.cell);
         let _ = write!(s, ",\"radius\":{:.2},\"bays\":[", g.bodies[0].radius);
-        for (i, b) in g.bays.iter().enumerate() { let _ = write!(s, "{}[{:.3},{:.3},{:.3},{},{},{}]", if i > 0 { "," } else { "" }, b.pos.x, b.pos.y, b.pos.z, b.dir.x, b.dir.y, b.dir.z); }
+        for (i, b) in g.bays.iter().enumerate() { let _ = write!(s, "{}[{:.3},{:.3},{:.3},{},{},{},{:.3}]", if i > 0 { "," } else { "" }, b.pos.x, b.pos.y, b.pos.z, b.dir.x, b.dir.y, b.dir.z, b.size); }
         s.push(']');
         list(s, "yard", g.yard.iter().flat_map(|&(c, h)| [c, h]));
         s.push('}');
@@ -191,7 +191,7 @@ pub fn state(g: &mut Game, s: &mut String) {
     s.push_str(",\"jobs\":[");
     for (i, j) in ships::JOBS[g.which].iter().enumerate() { let _ = write!(s, "{}[{:?},{},{},{}]", if i > 0 { "," } else { "" }, j.text, g.jobs[i], j.need, j.pay); }
     s.push(']');
-    list(s, "bays", g.bays.iter().map(|b| b.pos + math::v(0.0, 15.6, 0.0)));
+    list(s, "bays", g.bays.iter().map(|b| b.pos + math::v(0.0, 15.6 * b.size, 0.0)));
     list(s, "fires", g.fires.iter().map(|f| g.fire_pos(f)));
     let _ = write!(s, ",\"near\":{}", g.fire_near());
     let _ = write!(s, ",\"cook\":{}", g.fires.iter().any(|f| g.parts[f.part].role == ships::Role::Tank));

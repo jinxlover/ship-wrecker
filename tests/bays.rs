@@ -59,7 +59,7 @@ fn plain(g: &Game, k: usize) -> usize { (0..g.parts.len()).filter(|&i| g.parts[i
     } }
 }
 #[test] fn the_pull_is_gentle_far_off_and_hard_close_up() {
-    assert!(draw(21.0) < 0.5 && draw(15.0) < 1.0 && draw(3.0) > 5.0 && draw(REACH) == 0.0);
+    for size in [1.0, 3.0] { let b = BayBox { pos: ZERO, dir: v(1.0, 0.0, 0.0), size }; let d = |x: f32| b.draw(x * size); assert!(d(21.0) < 0.5 && d(15.0) < 1.0 && d(3.0) > 5.0 && d(22.0) == 0.0); }
     // a heavy piece takes longer than a light one
     let secs = |heavy: f32| { let mut g = fresh(0, 0); dead(&mut g); let i = plain(&g, 0); let at = g.bays[0].pos + g.bays[0].dir * 18.0; let b = free(&mut g, i, at); g.bodies[b].mass = heavy; let mut t = 0.0; while g.parts[i].alive && t < 60.0 { park(&mut g); g.step(); t += DT; } t };
     let (a, b) = (secs(80.0), secs(12000.0));
@@ -99,8 +99,8 @@ fn plain(g: &Game, k: usize) -> usize { (0..g.parts.len()).filter(|&i| g.parts[i
 #[test] fn work_at_the_ship_is_not_disturbed() {
     for s in 0..SHIPS.len() {
         let mut g = fresh(s, 0);
-        for i in 0..g.parts.len() { let p = g.ppos(i); for b in &g.bays { assert!(b.gap(p) > REACH, "{}: {} is within reach of a bay", SHIPS[s].name, g.parts[i].name); } }
-        assert!(g.bays.iter().all(|b| b.gap(g.eye) > TOW), "{}: the shift starts in the pull", SHIPS[s].name);
+        for i in 0..g.parts.len() { let p = g.ppos(i); for b in &g.bays { assert!(b.gap(p) > b.reach(), "{}: {} is within reach of a bay", SHIPS[s].name, g.parts[i].name); } }
+        assert!(g.bays.iter().all(|b| b.gap(g.eye) > b.tow_reach()), "{}: the shift starts in the pull", SHIPS[s].name);
         // a piece cut loose where it stands does not move, and nor does the ship
         dead(&mut g);
         let i = plain(&g, 0);
@@ -111,7 +111,7 @@ fn plain(g: &Game, k: usize) -> usize { (0..g.parts.len()).filter(|&i| g.parts[i
         assert!(g.bodies[b].vel == ZERO && g.bodies[0].pos == keel && g.bodies[0].vel == ZERO);
         // everywhere a person works round the hull is free of the pull
         let r = &mut Rng(5);
-        for _ in 0..400 { let i = (r.r(0.0, g.parts.len() as f32) as usize).min(g.parts.len() - 1); if g.loose(i) { continue; } let e = g.ppos(i) + r.dir() * r.r(1.0, 7.0); assert!(g.bays.iter().all(|b| b.gap(e) > TOW), "{}: a spot 7 m from the hull is pulled on", SHIPS[s].name); }
+        for _ in 0..400 { let i = (r.r(0.0, g.parts.len() as f32) as usize).min(g.parts.len() - 1); if g.loose(i) { continue; } let e = g.ppos(i) + r.dir() * r.r(1.0, 7.0); assert!(g.bays.iter().all(|b| b.gap(e) > b.tow_reach()), "{}: a spot 7 m from the hull is pulled on", SHIPS[s].name); }
     }
 }
 /// Fly at a mouth, or drift, in many ways; act 0.7 s after the warning by thrusting straight away; never be swallowed.
@@ -205,4 +205,30 @@ fn plain(g: &Game, k: usize) -> usize { (0..g.parts.len()).filter(|&i| g.parts[i
     let b = free(&mut g, i, at);
     for _ in 0..2400 { park(&mut g); g.step(); }
     assert!(g.parts[i].alive && g.bays[0].place(g.bodies[b].pos).0 > 1.0, "still behind it at {:?}", g.bodies[b].pos - g.bays[0].pos);
+}
+/// Bigger ships will bring bigger bays. The rules must hold at any size.
+fn grown(size: f32, lv: u8) -> Game { let mut g = fresh(0, lv); dead(&mut g); let r = places(6.0, 5.0, v(0.0, 0.0, 10.0), 45.0 * size, 1.0); assert!((r[0].size - size).abs() < 0.01); g.bays = r; g }
+#[test] fn a_bay_three_times_the_size_works_the_same_way() {
+    for k in 0..3 {
+        let mut g = grown(3.0, 0);
+        assert!(g.bays[k].mouth() > 28.0 && g.bays[k].gap(ZERO) > g.bays[k].reach());
+        let i = plain(&g, k);
+        let at = g.bays[k].pos + g.bays[k].dir * 45.0 + v(0.0, 20.0, 0.0);
+        free(&mut g, i, at);
+        let mut t = 0.0;
+        while g.parts[i].alive && t < 60.0 { park(&mut g); g.step(); t += DT; }
+        println!("45 m from a big {}: {t:.1} s", BAY_NAMES[k]);
+        assert!(!g.parts[i].alive);
+        // and a player who heeds the warning still gets out
+        for speed in [0.0, 7.0] {
+            let mut g = grown(3.0, 0);
+            let d = g.bays[k].dir;
+            (g.eye, g.vel) = (g.bays[k].pos + d * 34.0, d * -speed);
+            let p = g.bays[k].pos;
+            aim_at(&mut g, p);
+            let (mut told, mut t) = (None, 0.0);
+            while t < 60.0 && !(told.is_some() && g.vel.dot(d) > 3.0) { if g.pull.warn > 0.0 && told.is_none() { told = Some(t); } let act = told.is_some_and(|w| t > w + 0.7); g.key(1, act); g.step(); t += DT; }
+            assert!(told.is_some() && g.suit == 100.0 && g.vel.dot(d) > 3.0, "{speed} m/s at a big {}", BAY_NAMES[k]);
+        }
+    }
 }

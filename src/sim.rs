@@ -45,7 +45,8 @@ impl Body {
 pub enum End { Part(usize, V3), Bay(usize) }
 pub struct Tether { pub a: End, pub b: End, pub snag: f32, pub detour: f32, pub tries: u32, pub free: bool }
 impl Tether { pub fn new(a: End, b: End) -> Tether { Tether { a, b, snag: 0.0, detour: 0.0, tries: 0, free: false } } }
-pub struct BayBox { pub pos: V3, pub dir: V3 }
+/// A bay: the middle of its mouth, the way it faces, and how big it is. Its rules are in `bays.rs`.
+pub struct BayBox { pub pos: V3, pub dir: V3, pub size: f32 }
 /// A piece the bay machinery is pulling in. It is already paid for.
 pub struct Intake { pub body: usize, pub bay: usize, pub t: f32, pub dur: f32 }
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -97,7 +98,7 @@ pub struct Game {
 impl Game {
     #[allow(clippy::new_without_default)]
     pub fn new() -> Game {
-        let bay = || BayBox { pos: ZERO, dir: ZERO };
+        let bay = || BayBox { pos: ZERO, dir: ZERO, size: 1.0 };
         let mut g = Game {
             save: Save { money: 0, up: [0; 6], best: [0; SHIPS.len()], ext: Ext::default() }, phase: Phase::Menu, which: 0, time: 0.0, acc: 0.0,
             parts: vec![], joints: vec![], bodies: vec![], bays: [bay(), bay(), bay()], pull: Pull::default(), rear: 0.0, yard: vec![],
@@ -167,7 +168,7 @@ impl Game {
     pub fn load_ship(&mut self, i: usize) {
         let s = build(i);
         self.which = i;
-        self.bays = bays::places(s.rear, s.wide, s.start);
+        self.bays = bays::places(s.rear, s.wide, s.start, s.parts.iter().map(|p| p.pos.len() + p.radius).fold(0.0, f32::max), s.parts.iter().map(|p| p.radius).fold(0.0, f32::max));
         self.rear = s.rear;
         self.pull = Pull::default();
         self.total = s.parts.iter().map(|p| p.value).sum();
@@ -200,7 +201,7 @@ impl Game {
     fn build_yard(&mut self) {
         self.yard.clear();
         let low = self.parts.iter().map(|p| p.pos.y - p.radius).fold(0.0, f32::min);
-        let y = (low - 4.0).min(-14.4);
+        let y = (low - 4.0).min(-1.8 - self.bays[0].collar());
         let (x, z) = (self.bays[1].pos.x + 1.6, self.bays[2].pos.z + 1.6);
         self.yard.push((v(0.0, y, 0.0), v(x + 1.9, 0.6, 0.6)));
         // a ship held at several frames has a post under each, and the long beam reaches the first of them
@@ -208,8 +209,8 @@ impl Game {
         let low = held.iter().map(|h| h.1 - 0.9).fold(0.0, f32::min);
         self.yard.push((v(0.0, y, (z + 1.9 + low) * 0.5), v(0.6, 0.6, (z + 1.9 - low) * 0.5)));
         for b in &self.bays {
-            let c = b.pos - b.dir * 2.9;
-            let top = b.pos.y - bays::COLLAR + 0.5;
+            let c = b.pos - b.dir * (2.9 * b.size);
+            let top = b.pos.y - b.collar() + 0.5;
             self.yard.push((v(c.x, (top + y) * 0.5, c.z), v(0.6, (top - y) * 0.5, 0.6)));
         }
         // clamps reach up to the keel wherever it hangs over the long beam
@@ -1017,7 +1018,7 @@ impl Game {
         for b in 0..self.bodies.len() {
             if !self.bodies[b].alive || self.bodies[b].fixed { continue; }
             let pos = self.bodies[b].pos;
-            let inside = |k: &usize| { let (s, o) = self.bays[*k].place(pos); s < 0.3 && s > -bays::DEEP && o.len() < bays::COLLAR };
+            let inside = |k: &usize| { let (s, o) = self.bays[*k].place(pos); s < 0.3 && s > -self.bays[*k].deep() && o.len() < self.bays[*k].collar() };
             let Some(k) = (0..3).find(inside) else { continue };
             // a stray that drifted into the wrong bay is bounced out; only pieces the player sent or carried there count
             let sent = self.bodies[b].sent == Some(k) || matches!(self.grab, Some((i, _, _)) if self.parts[i].body == b);
