@@ -288,6 +288,9 @@ pub fn build(mut b: Builder) -> Ship {
             Prim::new(Form::Box, v(0.46, 0.9, t)).at(v(0.0, 0.0, 0.94), QI),
             Prim::new(Form::Box, v(0.46, 0.9, t)).at(v(0.0, 0.0, -0.94), QI),
             Prim::new(Form::Box, v(0.24, t, 0.9)).at(v(s * 0.24, 0.84, 0.0), QI),
+            // feet down to the plant roof
+            Prim::new(Form::Box, v(0.1, 0.15, 0.12)).at(v(s * 0.44, -1.04, 0.7), QI),
+            Prim::new(Form::Box, v(0.1, 0.15, 0.12)).at(v(s * 0.44, -1.04, -0.7), QI),
         ];
         let f = b.part("Bell mould", Style::Mould, Bay::Press, Mat::Dark, sand, p, v(s * 0.49, -4.1 + 0.09, 0.0), QI);
         let side = pk[1][7].unwrap();

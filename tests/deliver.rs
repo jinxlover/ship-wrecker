@@ -58,6 +58,7 @@ fn park(g: &mut Game) { (g.core, g.eye, g.vel) = (0.0, v(0.0, 80.0, 0.0), ZERO);
         for j in JOBS[s].iter().filter(|j| !j.part.is_empty()) { assert!(g.parts.iter().filter(|p| p.name == j.part).count() as u32 >= j.need, "{}: {} is impossible", SHIPS[s].name, j.text); }
         let m = g.save.money;
         close_magnets(&mut g);
+        pour_all(&mut g);
         dead(&mut g);
         // the order is for magnets that still work
         for m in g.magnets() { g.parts[m].content = 1.0; }
