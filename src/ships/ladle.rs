@@ -484,8 +484,8 @@ pub fn build(mut b: Builder) -> Ship {
     b.lamp(w3, v(0.9, 1.9, -2.0), v(-0.3, -1.0, 0.6), warm, lo, hi);
     b.lamp(w4, v(-0.9, 1.9, 2.2), v(0.3, -1.0, -0.6), warm, lo, hi);
     let (lo, hi) = l(&b, ctrl);
-    b.lamp(f5, v(0.0, 3.0, 3.8), v(0.0, -1.0, 0.5), cold, lo, hi);
-    b.lamp(stern, v(1.0, 3.0, 6.8), v(-0.3, -1.0, -0.6), cold, lo, hi);
+    b.lamp(f5, v(-0.9, 3.0, 3.8), v(0.8, -0.9, 0.7), cold, lo, hi);
+    b.lamp(stern, v(1.0, 3.0, 6.8), v(-0.8, -0.9, -0.7), cold, lo, hi);
     let (lo, hi) = (v(-5.4, -3.8, -13.2), v(5.4, 2.8, -6.6));
     b.lamp(rims[1][2], v(3.2, 1.2, -9.6), v(-0.6, -0.5, -0.5), warm * 1.6, lo, hi);
     b.lamp(rims[1][3], v(-3.2, 1.2, -9.6), v(0.6, -0.5, 0.4), warm * 1.6, lo, hi);
