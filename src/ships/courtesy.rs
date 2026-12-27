@@ -201,8 +201,8 @@ pub fn build(mut b: Builder) -> Ship {
             let t = b.rod("Drum tie", Style::Truss, Bay::Press, Mat::Steel, steel, v(x, -1.36, z), v(x, 1.36, z), 0.09, 0.09);
             b.join_as(t, all_fr[0][f], v(x * 2.0, 1.0, z), Kind::Collar, Line::None);
             b.join_as(t, all_fr[1][f], v(x * 2.0, -1.0, z), Kind::Collar, Line::None);
-            // fore charges near the top, aft ones near the bottom
-            let y = if di == 0 { 0.8 } else { -0.8 };
+            // one near the top and one near the bottom, so the blast of one does not reach both ends of the other tie
+            let y = if (di == 0) == (x > 0.0) { 0.8 } else { -0.8 };
             ties.push((t, v(x + x.signum() * 0.235, y, z)));
         }
     }
@@ -211,12 +211,14 @@ pub fn build(mut b: Builder) -> Ship {
     let top = CY + HY;
     let mut posts = vec![];
     for (z, f) in [(-2.4f32, 3usize), (2.4, 4)] {
-        let k = b.bx("Slab post", Style::Pylon, Bay::Press, Mat::Paint, sage, v(0.0, top + 0.26, z), v(0.6, 0.25, 0.09));
+        let k = b.bx("Slab post", Style::Pylon, Bay::Press, Mat::Paint, sage, v(0.0, top + 0.26, z), v(0.98, 0.25, 0.09));
         b.join(k, all_fr[0][f], v(0.0, top + 0.1, z * 1.6));
         posts.push(k);
     }
     let leaf = |x: f32| Prim::new(Form::Box, v(0.545, 0.12, 2.5)).at(v(x, 0.0, 0.0), QI);
-    let roof = b.part("Roof slab", Style::Wing, Bay::Press, Mat::Paint, sage, vec![leaf(-0.555), leaf(0.555)], v(0.0, top + 0.64, 0.0), QI);
+    // skirts close the long sides, so nothing can reach the charge below until the slab is off
+    let skirt = |x: f32| Prim::new(Form::Box, v(0.045, 0.235, 2.48)).at(v(x, -0.355, 0.0), QI);
+    let roof = b.part("Roof slab", Style::Wing, Bay::Press, Mat::Paint, sage, vec![leaf(-0.545), leaf(0.545), skirt(-1.05), skirt(1.05)], v(0.0, top + 0.64, 0.0), QI);
     b.parts[roof].param = [0.0, 3.0, 2.0, 0.0];
     for (k, z) in [(posts[0], -4.0f32), (posts[1], 4.0)] { b.join(roof, k, v(0.0, top + 0.4, z)); }
 

@@ -79,3 +79,62 @@ fn free(g: &mut Game, i: usize, keep: impl Fn(usize) -> bool) {
     let held = |g: &Game, up: bool| g.parts.iter().enumerate().filter(|(i, p)| p.alive && !g.loose(*i) && (p.pos.y > 1.5) == up && p.pos.y.abs() > 1.5).count();
     assert!(held(&g, true) > 60 && held(&g, false) > 60, "{} {}", held(&g, true), held(&g, false));
 }
+/// Float near a seam, aim at it and shoot it, like a player.
+fn shoot(g: &mut Game, k: usize) {
+    let t = g.jpos(k);
+    let mut r = Rng(5);
+    let e = (0..6000).find_map(|_| { let e = t + r.dir() * r.r(1.5, 5.0); (g.cast(e, (t - e).norm(), 9.0, false).hit == Hit::Joint(k) && sdf(g, e) > 0.6).then_some(e) }).expect("no clear shot");
+    g.eye = e;
+    g.vel = ZERO;
+    aim_at(g, t);
+    g.reload = 0.0;
+    g.step();
+    g.key(7, true);
+    g.step();
+    g.key(7, false);
+}
+/// Real shots on all four ties, lead and charge still on: every time it goes off, once, and takes no second charge with it.
+#[test] fn every_tie_that_springs_with_its_charge_on_sets_off_that_one_charge() {
+    for n in 0..4 {
+        let mut g = ship();
+        let c = g.charge_ids()[n];
+        let (t, at) = (host(&g, c), g.ppos(c));
+        let mut ks: Vec<usize> = (0..g.joints.len()).filter(|&k| { let j = &g.joints[k]; j.kind == Kind::Collar && (j.a == t || j.b == t) }).collect();
+        ks.sort_by(|a, b| (g.jpos(*b) - at).len().total_cmp(&(g.jpos(*a) - at).len()));
+        assert_eq!(ks.len(), 2);
+        shoot(&mut g, ks[0]);
+        assert!(!g.loose(t) && g.parts[c].open < 0.5, "the far end is safe to cut");
+        wait(&mut g, 1.0, |_| false);
+        shoot(&mut g, ks[1]);
+        assert!(g.loose(t), "tie {n} still hangs by its cable");
+        g.eye = v(0.0, 40.0, 0.0);
+        wait(&mut g, 20.0, |_| false);
+        assert!(!g.parts[c].alive, "tie {n} flew off with its charge");
+        assert_eq!((cost(&g, "Set off a charge"), g.charge_ids().len()), (20, 5), "tie {n}");
+    }
+}
+/// A charge set off where it sits costs that charge and no other.
+#[test] fn one_mistake_costs_one_charge() {
+    for n in 0..6 { for from in [v(0.0, 40.0, 0.0), v(0.0, -40.0, 0.0)] {
+        let mut g = ship();
+        g.eye = from;
+        let c = g.charge_ids()[n];
+        g.set_off(c, false);
+        wait(&mut g, 20.0, |_| false);
+        assert_eq!((cost(&g, "Set off a charge"), g.charge_ids().len()), (20, 5), "charge {n}");
+    } }
+}
+#[test] fn the_escape_charge_is_out_of_reach_until_the_roof_slab_goes() {
+    let reach = |g: &Game| {
+        let c = *g.charge_ids().iter().find(|&&i| g.parts[host(g, i)].name == "Escape panel").unwrap();
+        let (t, mut r) = (g.ppos(c), Rng(3));
+        (0..20000).filter(|_| { let e = t + r.dir() * r.r(0.6, 6.0); let to = t + r.dir() * 0.12; sdf(g, e) > 0.3 && g.cast(e, (to - e).norm(), 6.0, true).part == Some(c) }).count()
+    };
+    let mut g = ship();
+    assert_eq!(reach(&g), 0, "it can be drawn with the slab still on");
+    let slab = named(&g, "Roof slab")[0];
+    free(&mut g, slab, |_| false);
+    let b = g.parts[slab].body;
+    g.bodies[b].pos = v(0.0, 80.0, 0.0);
+    assert!(reach(&g) > 500, "and only {} spots see it afterwards", reach(&g));
+}

@@ -168,7 +168,8 @@ fn state(g: &mut Game, s: &mut String) {
     for (i, r) in g.rooms.iter().enumerate() { let _ = write!(s, "{}[{:?},{:.3},{:.1},{}]", if i > 0 { "," } else { "" }, r.name, r.p, r.vol(), g.venting[i]); }
     s.push(']');
     let (on, left, sees) = g.charge_state();
-    if left > 0 || g.horn > 0.0 { let _ = write!(s, ",\"charges\":[{on},{left}],\"horn\":{:.1},\"open_to\":{sees}", g.horn); }
+    let loose = g.charge_ids().into_iter().filter(|&i| !g.seated(i)).count();
+    if left > 0 || g.horn > 0.0 { let _ = write!(s, ",\"charges\":[{on},{left},{loose}],\"horn\":{:.1},\"open_to\":{sees}", g.horn); }
     if let Some(p) = g.procedure() { let _ = write!(s, ",\"steps\":{p:?}"); }
     s.push_str(",\"jobs\":[");
     for (i, j) in ships::JOBS[g.which].iter().enumerate() { let _ = write!(s, "{}[{:?},{},{},{}]", if i > 0 { "," } else { "" }, j.text, g.jobs[i], j.need, j.pay); }

@@ -1,6 +1,6 @@
 # Grave Courtesy
 
-Status: playable by the scripted player; pictures and reviews 3 to 7 to come. This file is kept current so another worker can pick it up. Branch `claude/upbeat-hypatia-7yskhp`, cut from `claude/beautiful-rubin-hh42kg` at `4a85e67`.
+Status: playable; reviews 4 to 7 and pictures to come. This file is kept current so another worker can pick it up. Branch `claude/upbeat-hypatia-7yskhp`, cut from `claude/beautiful-rubin-hh42kg` at `4a85e67`.
 
 ## The ship in one paragraph
 A patrol frigate, sixty years old, sold for scrap with its guns taken out. Two narrow armoured hulls lie one above the other with an open slot between them. The guns stood in the slot on two drums, so each could turn to either side with a hull over it and under it. The drums are still there, empty, and daylight shows through them. Each hull has its own engine and its own control room, so one could be lost and the other would come home.
@@ -8,7 +8,7 @@ A patrol frigate, sixty years old, sold for scrap with its guns taken out. Two n
 The player never fights or fires anything.
 
 **Menu line:** "Stopped smugglers and lay alongside while they were searched. Two hulls, so one could be lost."
-**Warning:** "Its guns are gone but six charges are not. Draw each one and carry it gently, then free the sprung steel."
+**Warning:** "Six charges are still fitted. Draw each one before you free the steel it sits on. One is under the roof slab."
 
 ## Why it is that shape
 - **Job.** It stopped other ships, lay beside them, and sent a search party across. The party left through the slot, with a hull above and below for cover. A short gangway, a search lamp and rubber fenders on the right-hand edges are still there.
@@ -60,20 +60,20 @@ The yard holds the lower hull from below, like the other ships. A second arm sta
 
 ## Hazards
 ### 1. Charges still fitted (new; the rule belongs to Slate Cricket, branch `claude/friendly-thompson-c55xmb`)
-The lead changed the rule on paper after this ship's review 1: no keys. A charge has a lead that comes off with `E`, then it can be drawn with `E` again. Heat within 1.3 m warns once, then sets it off. A loose charge that touches anything at 3 m/s goes off, and sets off others within 3 m. This ship follows that.
+The lead changed the rule on paper after this ship's review 1: no keys. A charge has a lead that comes off with `E`, then it can be drawn with `E` again. Heat within 1.0 m warns once, then sets it off. A loose charge that touches anything at 3 m/s goes off, and sets off others within 3 m. This ship follows that.
 
-The firing box was on the gun desks and left with them, so nothing here can be fired. Six charges are left. A board in the control room says `6 FITTED`, and cables with white bands run to them.
+The firing box was on the gun desks and left with them, so nothing here can be fired. Six charges are left. A board in the control room says `6 FITTED: DRUMS 4, ROOF 1, STORE 1`. Each has a short cable with white bands.
 
 | Charge | What makes it different |
 |---|---|
 | Four on the drum ties | In the open, but on sprung steel. Draw the charge, then free the tie. The straight line from the fore ties to the Vault runs into the aft drum, so carry them out sideways first |
-| Escape panel in the cabin roof | Under the sprung roof slab. The slab has to go first, by its ends, 2.4 m from the charge |
-| Blow-off panel | Inside the shell store. The bare panel outside looks like the easy way in through the armour. A shot there cooks the charge. It has to be drawn in the alley and brought out through a hatch or a door |
+| Escape panel in the cabin roof | Under the sprung roof slab, closed in by its skirts, which say `CHARGE BELOW`. The slab has to go first, by its ends, 2.4 m from the charge |
+| Blow-off panel | Inside the shell store. The bare panel outside looks like the easy way in through the armour. A shot there cooks the charge. Draw it in the alley and bring it out through a hatch or a door, or take the bare side plate below it off first (its welds are 2 m clear) and reach in from outside |
 
 ### 2. Loaded steel (original: Mudlark's)
 The four ties and the roof slab are sprung. They jump outwards when the last seam goes.
 
-**Where the two meet.** A tie carries its charge. Free the tie with the charge still on it and the two leave together at 5 m/s, until they hit something. Cut the end beside the charge and the shot cooks it. The far end is 2.4 m clear.
+**Where the two meet.** A tie carries its charge. Free the tie with the charge still on it and it springs out at 5 m/s, tears its lead off, and the jolt sets the charge off half a second later. The far end is safe to cut; the near end warms the charge.
 
 No air, fuel, live power or ember.
 
@@ -94,15 +94,16 @@ Web search, 27 December 2026. No result is a promise that a name is unused.
 - Passed over: Iron Courtesy (no match found, but sister branches have an Iron Laundry and a Borrowed Iron), Empty Scabbard (no crew would name a working ship that), Second Warning (reads as an alert in the menu). Companies: Marrable (one letter from a real arms firm), Tarrow (one letter from a real shipbuilder), Halvane (no match found).
 
 ## Lead agent
-Slate Cricket, `claude/friendly-thompson-c55xmb`. Merged at `df940ca`: its rule (`src/charges.rs`) is used as it is. This ship comes after it in the list, at index 6. Every charge here is the kind that can be drawn. Only the wording changes with the part's name ("charge" here, "shot" there).
+Slate Cricket, `claude/friendly-thompson-c55xmb`. Merged at `df940ca`, then at `dc3c5cd` with its sounds, words and smoke: its rule (`src/charges.rs`) is used as it is. This ship comes after it in the list, at index 6. Every charge here is the kind that can be drawn. Only the wording changes with the part's name ("charge" here, "shot" there).
 
 ## Shared lines touched
 | File | What |
 |---|---|
 | `src/ships/mod.rs` | `mod`, `COUNT`, one entry each in `PAR`, `SHIPS`, `JOBS`, two names in `LOADED`, one arm in `build` |
 | `src/sim.rs` | array sizes by `COUNT`, one entry in `OPENS`, a second yard arm for a ship with a part called "Clamp lug" |
-| `src/systems.rs` | drum ties kick at 5 m/s; a sliding door's seams move the right way when the door is turned |
+| `src/systems.rs` | a sprung part tears off a charge lead that is all that holds it, and a charge still on it goes off half a second later; doors give no pressure on a ship with no air; drum ties kick at 5 m/s; a sliding door's seams move the right way when the door is turned |
 | `src/lib.rs` | save text for ships after the fifth, three numbers each: best salvage, work orders, best score. A ship added later opens for anyone who had already earned it |
+| `web/src/ui.js` | charge warning shows together with the `E` prompt and with nothing under the crosshair; loose charges counted |
 | `src/charges.rs` | `word`: "charge" in place of "shot" on other ships |
 | `web/src/models.js`, `parts.js`, `main.js` | hooks for `courtesy.js`, part lines, stencils, one accent, menu loop without a fixed count |
 | `tests/`, `examples/`, `tools/` | loops by `COUNT`; the scripted player can draw and carry charges; `shot.mjs` opens every ship |
@@ -112,6 +113,7 @@ Slate Cricket, `claude/friendly-thompson-c55xmb`. Merged at `df940ca`: its rule 
 |---|---|---|---|
 | 1, idea | The A and B pairs changed nothing. Eight identical draws. Air was over in four presses. The hatches could set each other off. Nothing on the ship served boarding. Charges on everyday doors. Same pair of hazards as Folded Parish. 24 dull slabs. Drums with no job in the shift. Plates as clutter. Hard words | Circuits now cover different places. Six charges, four kinds of site. Air swapped for loaded steel. Charges moved to ties, an escape panel and a blow-off panel. Gangway, lamp, fenders, bow armour. 16 big slabs that come off whole. Ties make the drums the main job. Plain room names, menu line and warning written | Rename the ship: "grave" is meant as "serious", ships of this kind are named for manners, and nothing in the game plays on it. A way to fire charges on purpose: the player fires nothing on this ship |
 | 2, engineering | A sprung tie was too slow to set its charge off. Both engine room holes lay behind slabs. No room for hatches between keel, deck and skin. Slab studs 0.6 m from charges. Drums and ties hung on thin skin. Alley too tight. Circuit B could be skipped. Fore charges tow straight into the aft drum. Slot barely visible. Bunks shut the cabin. Yard arm in the slot held only skin | Ties kick at 5 m/s. Holes left bare. Twin keel rails, split decks, machined hatch frames. Studs moved to slab ends on the sharp edge, 3 m clear. Drums and ties now stand on their own frames, and the ties bar the drums. Hull 0.6 m wider, slot 0.6 m higher, alley 1.9 m, furniture on one side. Circuits and keys dropped, because the lead's rule dropped them. Yard arm outside the slot on a lug. Shift starts lower and further to the side | Shorter grapple hold: a rule for all ships, the player can back off down the alley. Detour for tethers: carrying it out sideways is the job |
+| 3, first playable | The roof slab did not guard its charge. A tie freed with its charge on did something different on each side. Menu gave the wrong order. One mistake set off two charges. Charge warning hidden by the `E` prompt. No clue to where the charges are. Drawing one changed nothing on screen. No order for them. Doors quoted 0 kPa. | Skirts and wide posts close the slab in. The lead tears and the charge always goes off, once. Charges on opposite ties sit at opposite ends. New menu line, board with places, `n loose`, work order for the six charges, plain door text, both warnings shown. Drawing now says to carry it into the open first. Tests with real shots for all of it | Reaching the sixth charge from outside by taking a side plate off first: kept, it is work and a fair second way. In the lead's rule, left to it: a fitted charge ignores knocks, ramming one is safe, the first warm cut still cuts |
 
 ## Sources
 - [Queensland regulator](https://www.rshq.qld.gov.au/safety-notices/explosives/decommissioning-disposal-explosives-equipment) and [HSE](https://www.hse.gov.uk/explosives/disposal.htm): things left fitted do turn up at scrap yards.

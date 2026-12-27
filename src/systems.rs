@@ -143,6 +143,20 @@ impl Game {
         self.beep_at_eye("alarm");
     }
     fn beep_at_eye(&mut self, n: &'static str) { let p = self.eye; self.emit(n, p, 1.0); }
+    /// A thin charge cable cannot hold a sprung member: the lead tears off when nothing else is left.
+    pub fn tear_leads(&mut self, b: usize) {
+        for i in 0..self.parts.len() {
+            if !self.parts[i].alive || !self.parts[i].load || self.parts[i].body != b { continue; }
+            let mut set = vec![i];
+            let mut k = 0;
+            while k < set.len() && set.len() < 5 {
+                for j in self.joints.iter().filter(|j| j.alive && j.line != Line::Firing) { let o = if j.a == set[k] { j.b } else if j.b == set[k] { j.a } else { continue }; if !set.contains(&o) { set.push(o); } }
+                k += 1;
+            }
+            if set.len() > 4 || set.iter().any(|&p| self.parts[p].anchor) { continue; }
+            for j in self.joints.iter_mut().filter(|j| j.alive && j.line == Line::Firing) { if set.contains(&j.a) != set.contains(&j.b) { j.alive = false; } }
+        }
+    }
     /// Parts that have just left the ship as body `b`.
     pub fn detached(&mut self, set: &[usize], b: usize) {
         // a member built in under tension lets go of it all at once
@@ -154,6 +168,7 @@ impl Game {
             // the ties of the Grave Courtesy were pulled up to hold two hulls on a gun drum
             let kick = if self.parts[i].name == "Drum tie" { 5.0 } else { kick };
             self.bodies[b].vel += out * kick;
+            for &c in set { if self.parts[c].role == Role::Charge && self.is_shot(c) && self.parts[c].content > 0.0 { self.chain.push((c, 0.5)); self.say("It sprang with its charge still on.", 2); } }
             self.emit("clank", at, 60.0);
             let d = self.eye - at;
             if d.len() < 4.0 && d.norm().dot(out) > 0.6 {
@@ -387,7 +402,7 @@ impl Game {
         let i = self.aim.part?;
         let p = &self.parts[i];
         if self.aim.t > 6.0 || !p.alive { return None; }
-        let name = |r: u8| if r == NOROOM { "Open the outer door".to_string() } else { let r = &self.rooms[r as usize]; format!("Open the door to the {}, {:.0} kPa", r.name, r.p * KPA) };
+        let name = |r: u8| if r == NOROOM { "Open the outer door".to_string() } else { let r = &self.rooms[r as usize]; if self.airless { format!("Open the door to the {}", r.name) } else { format!("Open the door to the {}, {:.0} kPa", r.name, r.p * KPA) } };
         let t = match p.role {
             Role::AirValve if p.rooms[0] != NOROOM && self.rooms[p.rooms[0] as usize].p > 0.0 && !self.venting[p.rooms[0] as usize] => format!("Vent the {}", self.rooms[p.rooms[0] as usize].name),
             Role::Door if !self.loose(i) => if p.on { "Close the door".into() } else {

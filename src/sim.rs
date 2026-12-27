@@ -82,7 +82,7 @@ pub struct Game {
     pub rooms: Vec<Room>, pub lamps: Vec<Lamp>, pub leaks: Vec<Leak>, pub venting: Vec<bool>,
     pub fires: Vec<Fire>, pub live: Vec<bool>, pub fed: Vec<bool>, pub arcs: Vec<Arc>, pub shocked: f32, pub purge: f32,
     pub core: f32, pub core_loose: bool, pub quench: f32, pub coolant: f32, pub soak: f32,
-    pub wired: Vec<bool>, pub horn: f32, pub chain: Vec<(usize, f32)>, pub knocks: Vec<usize>, pub hot_charge: Option<usize>,
+    /** No room on this ship ever held air. */ pub airless: bool, pub wired: Vec<bool>, pub horn: f32, pub chain: Vec<(usize, f32)>, pub knocks: Vec<usize>, pub hot_charge: Option<usize>,
     pub eye: V3, pub vel: V3, pub view: Q, pub roll: f32, pub thrust: f32, pub pushing: V3, pub input: Input,
     pub suit: f32, pub hurt: f32, pub shake: f32, pub why: &'static str,
     pub aim: Aim, pub cuts: Vec<Slice>, pub shot: Shot, pub reload: f32, pub turned: bool, pub marked: Vec<usize>, pub scan: bool, pub tool: f32,
@@ -100,7 +100,7 @@ impl Game {
             parts: vec![], joints: vec![], bodies: vec![], bays: [bay(), bay(), bay()], yard: vec![],
             rooms: vec![], lamps: vec![], leaks: vec![], venting: vec![], fires: vec![], live: vec![], fed: vec![], arcs: vec![], shocked: 0.0, purge: 0.0,
             core: 0.0, core_loose: false, quench: 0.0, coolant: 0.0, soak: 0.0,
-            wired: vec![], horn: 0.0, chain: vec![], knocks: vec![], hot_charge: None,
+            airless: false, wired: vec![], horn: 0.0, chain: vec![], knocks: vec![], hot_charge: None,
             eye: ZERO, vel: ZERO, view: QI, roll: 0.0, thrust: 0.0, pushing: ZERO, input: Input::default(), suit: 100.0, hurt: 0.0, shake: 0.0, why: "",
             aim: NOAIM, cuts: vec![], shot: Shot::default(), reload: 0.0, turned: false, marked: vec![], scan: false, tool: 0.0,
             grab: None, tethers: vec![], pending: None, intake: vec![],
@@ -172,6 +172,7 @@ impl Game {
         self.lamps = s.lamps;
         self.venting = vec![false; self.rooms.len()];
         self.leaks.clear(); self.fires.clear(); self.arcs.clear(); self.shocked = 0.0; self.purge = 0.0;
+        self.airless = self.rooms.iter().all(|r| r.p <= 0.02);
         self.horn = 0.0; self.chain.clear(); self.knocks.clear(); self.hot_charge = None;
         self.vel = ZERO; self.view = QI; self.roll = 0.0; self.thrust = 0.0; self.pushing = ZERO;
         // face the middle of the ship
@@ -412,6 +413,7 @@ impl Game {
     pub fn rebuild(&mut self, b: usize, from: V3) {
         fn root(g: &mut [usize], mut i: usize) -> usize { while g[i] != i { g[i] = g[g[i]]; i = g[i]; } i }
         self.changed += 1;
+        if self.bodies[b].fixed { self.tear_leads(b); }
         let ids: Vec<usize> = (0..self.parts.len()).filter(|&i| self.parts[i].alive && self.parts[i].body == b).collect();
         if ids.is_empty() { self.bodies[b].alive = false; return; }
         let mut grp: Vec<usize> = (0..self.parts.len()).collect();

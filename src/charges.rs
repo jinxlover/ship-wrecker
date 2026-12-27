@@ -114,7 +114,7 @@ impl Game {
             let b = self.parts[i].body;
             self.bodies[b].vel = ZERO;
             self.bodies[b].w = ZERO;
-            let m = self.word(i, "The shot is loose. Carry it softly and let it touch nothing.", "The charge is loose. Carry it softly and let it touch nothing."); self.say(m, 1);
+            let m = self.word(i, "The shot is loose. Carry it softly and let it touch nothing.", "The charge is loose. Carry it slowly into the open, then tether it."); self.say(m, 1);
         }
     }
     pub fn press_box(&mut self, i: usize) {

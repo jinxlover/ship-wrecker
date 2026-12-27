@@ -116,7 +116,7 @@ const T = {
   'Drum wall': 'Turned with the gun. Open on both sides',
   'Drum tie': 'Pulls the two hulls together on the drum, so it is under load. Bars the way out for the drum',
   'Release charge': 'Lets go of what it is fitted to. Nobody took it out. Pull its lead off, then draw it',
-  'Charge board': 'Six charges were fitted. The lamps are dead, so count them yourself',
+  'Charge board': 'Where the six charges are. The lamps are dead, so keep count yourself',
   'Charge cable': 'White bands mean a charge at the end of it. The firing box has gone',
   'Escape panel': 'Way out through the roof if a frame bends. A charge frees it',
   'Blow-off panel': 'Lets a fire in the shell store out, not up. A charge frees it',
