@@ -32,7 +32,7 @@ pub enum Style {
     Wire, Valve, Breaker, Crate, Locker, Console, Seat, Glass, Dome, Dish,
     Mast, Coil, Battery, Radiator, Wing, Tree, Tray, Door, Cradle, Ember,
     Pump, Bunk, Fender, Winch, Gauge, Spire, Pylon, Pod, Organ, Table,
-    Slab, Boxes, Ramp, Burner, Round, Sign,
+    Slab, Boxes, Ramp, Burner, Round, Sign, Arm, Grille, Gangway,
 }
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum Mat { Paint = 0, Steel, Dark, Rust, Copper, Rubber, Foil, Glass, Leaf, Wood, Glow, Marble }

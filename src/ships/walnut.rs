@@ -9,6 +9,8 @@ const ZF: f32 = -3.6;
 const ZA: f32 = 4.55;
 /// Back of the last rack. Everything that controls the arms hangs behind this.
 pub const RACK_END: f32 = 2.5;
+/// Where both arms rest at the far end of their tracks.
+pub const ARM_MARK: f32 = 4.06;
 
 fn bxs(l: &[(V3, V3)]) -> Vec<Prim> { l.iter().map(|&(p, h)| Prim::new(Form::Box, h).at(p, QI)).collect() }
 
@@ -218,6 +220,67 @@ pub fn build(mut b: Builder) -> Ship {
     let sign = b.bx("Name plate", Style::Sign, Bay::Vault, Mat::Copper, brass, v(0.0, 3.08, -3.785), v(1.15, 0.2, 0.03));
     b.label(sign, "DUNMARROW DEPOSIT");
     b.join(sign, w_up, v(0.6, 3.6, -4.2));
+
+    // ---- behind the racks: power for the arms, out of sight from the aisle ----
+    let mut ends = [0; 2];
+    for (s, &x) in SIDES.iter().enumerate() {
+        let i = b.bx("Rack end", Style::Slab, Bay::Workshop, Mat::Steel, polish, v(x * 1.495, 0.0, RACK_END + 0.035), v(0.285, 3.38, 0.03));
+        for (h, &y) in SIDES.iter().enumerate() { b.join(i, flat[h][1], v(x * 1.0, y * 3.2, RACK_END + 0.5)); }
+        b.join(i, side[s][1][1], v(x * 1.6, 1.2, RACK_END + 0.7));
+        ends[s] = i;
+    }
+    let zb = RACK_END + 0.07;
+    let wt = c(0x1c1d20);
+    let brk = b.bx("Breaker", Style::Breaker, Bay::Workshop, Mat::Paint, c(0xc08a2c), v(-1.5, 0.15, zb + 0.15), v(0.25, 0.35, 0.15));
+    b.role(brk, Role::Breaker);
+    b.join(brk, ends[0], v(-1.0, 0.15, zb + 0.1));
+    for y in [0.93f32, -0.63] {
+        let i = b.bx("Battery bank", Style::Battery, Bay::Workshop, Mat::Dark, green, v(-1.5, y, zb + 0.15), v(0.25, 0.41, 0.15));
+        b.role(i, Role::Source);
+        b.join(i, ends[0], v(-1.0, y, zb + 0.1));
+        b.join_as(i, brk, v(-1.5, 0.15 + (y - 0.15) * 0.48, zb + 0.9), Kind::Plug, Line::Power);
+    }
+    let pump = b.bx("Pressure pump", Style::Pump, Bay::Workshop, Mat::Paint, dun, v(-1.5, 1.9, zb + 0.17), v(0.24, 0.32, 0.17));
+    b.join(pump, ends[0], v(-1.0, 1.9, zb + 0.1));
+    let run = b.run("Power run", Role::Wire, &[v(-1.17, 0.15, zb + 0.15), v(-1.17, 3.3, zb + 0.15), v(-0.12, 3.3, zb + 0.15)], 0.06, wt);
+    b.join_as(run, brk, v(-1.0, 0.0, zb + 0.7), Kind::Plug, Line::Power);
+    b.join_as(run, pump, v(-1.0, 1.9, zb + 0.7), Kind::Plug, Line::Power);
+    b.join(run, flat[1][1], v(-0.8, 3.1, zb + 0.7));
+    let bar = b.bx("Pickup bar", Style::Wire, Bay::Workshop, Mat::Copper, c(0x9a5f3a), v(0.0, 3.34, 0.45), v(0.05, 0.05, 3.9));
+    b.parts[bar].role = Role::Wire;
+    b.join_as(bar, run, v(-0.2, 3.0, zb + 0.7), Kind::Plug, Line::Power);
+    for (z, k) in [(-2.6f32, 0usize), (0.0, 0), (3.4, 1)] { b.join(bar, flat[1][k], v(0.5, 3.2, z)); }
+
+    // ---- machines ----
+    for (s, &x) in SIDES.iter().enumerate() {
+        let t = b.bx("Arm track", Style::Beam, Bay::Workshop, Mat::Steel, ink, v(x * 0.3, -3.34, 0.46), v(0.08, 0.055, 3.9));
+        for (z, k) in [(-2.4f32, 0usize), (0.0, 0), (3.2, 1)] { b.join(t, flat[0][k], v(x * 0.8, -3.2, z)); }
+        let y = [-0.6f32, 1.3][s];
+        let a = b.part("Picking arm", Style::Arm, Bay::Workshop, Mat::Paint, c(0xc08a2c), bxs(&[(v(0.0, 0.0, -0.26), v(0.17, 3.1, 0.04)), (v(0.0, 0.0, 0.26), v(0.17, 3.1, 0.04)), (v(0.0, -3.19, 0.0), v(0.2, 0.09, 0.3)), (v(0.0, 3.13, 0.0), v(0.2, 0.09, 0.3)), (v(0.0, y, 0.0), v(0.2, 0.24, 0.3))]), v(x * 0.3, 0.0, ARM_MARK), QI);
+        b.label(a, ["ARM 1", "ARM 2"][s]);
+        b.join(a, t, v(x * 0.8, -3.3, ARM_MARK - 0.7));
+        b.join_as(a, bar, v(x * 0.2, 3.0, ARM_MARK - 0.8), Kind::Plug, Line::Power);
+    }
+    let gt = b.part("Gate track", Style::Truss, Bay::Workshop, Mat::Steel, ink, bxs(&[(v(-0.81, 0.0, 0.0), v(0.045, 1.57, 0.06)), (v(0.81, 0.0, 0.0), v(0.045, 1.57, 0.06)), (v(0.0, 1.62, 0.0), v(0.855, 0.05, 0.06))]), v(0.0, -1.52, -3.82), QI);
+    b.join(gt, w_low, v(-1.3, -0.4, -4.2));
+    b.join(gt, w_low, v(-1.3, -2.8, -4.2));
+    let gate = b.bx("Day gate", Style::Grille, Bay::Workshop, Mat::Steel, polish, v(0.0, -2.25, -3.86), v(0.75, 0.79, 0.045));
+    b.label(gate, "STAND CLEAR");
+    b.join(gate, gt, v(0.7, -2.9, -4.4));
+    b.join(gate, gt, v(-0.7, -1.6, -4.4));
+    let ct = b.part("Shutter track", Style::Truss, Bay::Workshop, Mat::Steel, ink, bxs(&[(v(-1.06, 0.0, 0.0), v(0.045, 0.94, 0.06)), (v(1.06, 0.0, 0.0), v(0.045, 0.94, 0.06))]), v(0.0, 1.88, -3.82), QI);
+    for x in SIDES { b.join(ct, w_up, v(x * 1.5, 2.3, -4.2)); }
+    let shut = b.bx("Counter shutter", Style::Grille, Bay::Workshop, Mat::Steel, polish, v(0.0, 1.45, -3.86), v(1.0, 0.47, 0.045));
+    for x in SIDES { b.join(shut, ct, v(x * 0.95, 1.5, -4.4)); }
+    let mut rails = [0; 2];
+    for (s, &x) in SIDES.iter().enumerate() {
+        rails[s] = b.bx("Bridge rail", Style::Beam, Bay::Workshop, Mat::Paint, ink, v(x * 0.73, -3.52, -9.44), v(0.1, 0.11, 1.15));
+        b.join(rails[s], bow, v(x * 1.3, -3.9, -8.6));
+        b.join(rails[s], bow, v(x * 0.73, -3.1, -8.6));
+    }
+    let bridge = b.bx("Boarding bridge", Style::Gangway, Bay::Workshop, Mat::Steel, polish, v(0.0, -3.51, -9.47), v(0.62, 0.09, 0.95));
+    b.label(bridge, "STAND CLEAR");
+    for (s, &x) in SIDES.iter().enumerate() { b.join(bridge, rails[s], v(x * 0.68, -2.9, -9.0)); }
 
     // ---- lights ----
     let (warm, cold) = (v(1.0, 0.8, 0.55) * 5.0, v(0.8, 0.92, 1.0) * 5.0);

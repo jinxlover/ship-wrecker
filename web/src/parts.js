@@ -97,6 +97,15 @@ const T = {
   'Door hinge': 'Carries two tonnes of door',
   'Counter desk|Signing desk': 'Stone top, brass rail. Papers were signed here',
   'Name plate': 'Solid brass',
+  'Rack end': 'Closes the last rack. The controls for the arms hang on its back',
+  'Pickup bar': 'Bare copper. The arms draw power from it as they slide',
+  'Picking arm': 'Fetches a box and carries it to the counter. Still counting stock',
+  'Arm track': 'Rail that one arm runs along, end to end',
+  'Pressure pump': 'Keeps the bottles full while it has power',
+  'Day gate': 'Rises and drops on a timer, so nobody can hold it open',
+  'Gate track|Shutter track|Bridge rail': 'Guides a machine. Cut it only when the machine is safe',
+  'Counter shutter': 'Opens when a box arrives at the counter',
+  'Boarding bridge': 'Slides out to the station for customers',
 };
 const MAP = new Map(); for (const [k, v] of Object.entries(T)) for (const n of k.split('|')) MAP.set(n, v);
 export const about = n => MAP.get(n) || '';
