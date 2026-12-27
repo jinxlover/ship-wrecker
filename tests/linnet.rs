@@ -39,8 +39,8 @@ fn on_fuel(g: &Game) -> bool { g.marked.iter().any(|&m| g.joints[m].line == Line
         if sdf(&g, e) < 0.05 { continue; }
         let a = g.cast(e, (t - e).norm(), 14.0, false);
         match a.hit {
-            Hit::Part(k) if inside.contains(&k) => seen.push((g.parts[k].name, a.p)),
-            Hit::Joint(j) if inside.contains(&g.joints[j].a) || inside.contains(&g.joints[j].b) => seen.push((g.parts[g.joints[j].b].name, a.p)),
+            Hit::Part(k) if inside.contains(&k) => seen.push((g.parts[k].name, a.p, e)),
+            Hit::Joint(j) if inside.contains(&g.joints[j].a) || inside.contains(&g.joints[j].b) => seen.push((g.parts[g.joints[j].b].name, a.p, e)),
             Hit::Part(k) if g.parts[k].name == "Pump cover" => { covers += 1; assert!(g.split_at(k, a.n, a.p).is_none(), "a shot can split a cover"); }
             _ => {}
         }
