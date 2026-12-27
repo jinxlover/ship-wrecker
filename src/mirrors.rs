@@ -2,9 +2,11 @@
 //! first piece is polished, everything else on it is plain. `param[0]` is the radius it is ground to along z, in metres, or
 //! 0 for flat glass; `param[1]` is the radius along x where that differs.
 //!
-//! The cutter closes on one seam. If that seam sits on glass it does not narrow to it: it stays as wide as it is, because
-//! polish runs on past the ends. A mirror also gives it a second seam: the first one its bounced part lands on, nearest
-//! the middle of the blade.
+//! Aimed at a seam, the cutter closes on that seam and cuts nothing else, as on every ship. Aimed at polish it bounces, and
+//! cuts the first seam its bounced part lands on, nearest the middle of the blade.
+//!
+//! Curved glass is held bent between two clips. Freed at its wide end first, it hangs by the narrow end, bends and creaks,
+//! and cracks after `HANG` seconds unless the other clip is cut too. Freed at the narrow end first it comes to no harm.
 //!
 //! Cut glass cracks: the back and edge of a mirror and any `Role::Lens` lose half their value to the first cut that
 //! lands on them. `param[2]` is 1 once cracked.
@@ -22,6 +24,8 @@ pub const SUIT: f32 = 0.42;
 pub const BITE: f32 = 16.0;
 /// How long a warning about glass or a bounce has to have been up, in seconds, before the cutter will fire through it.
 pub const READ: f32 = 0.25;
+/// How long curved glass hangs by its narrow end before it cracks, in seconds.
+pub const HANG: f32 = 6.0;
 
 /// One ray of the blade: where it ends, and the mirrors it touched on the way.
 #[derive(Clone, Debug)]
@@ -162,16 +166,11 @@ impl Game {
     }
     /// Would the next shot cut this seam?
     fn takes(&self, k: usize) -> bool { self.joints[k].alive && self.marked.contains(&k) }
-    /// How wide the blade stays when it has closed on a seam beside glass, or 0 when it narrows to the seam.
-    pub fn overlap(&self) -> f32 { self.focus.map_or(0.0, |(k, ..)| { let j = &self.joints[k]; if [j.a, j.b].iter().any(|&i| matches!(self.parts[i].role, Role::Mirror | Role::Lens)) { self.blade() } else { 0.0 } }) }
-    /// Every ray of the blade as it lies now. Closed on a seam it follows that seam, and past its ends where the seam sits on glass.
+    /// Every ray of the blade as it lies now. Closed on a seam it is that seam and nothing beside it.
     pub fn trace(&self) -> Vec<Ray> {
         if let Some((k, c, w)) = self.focus {
-            let w = w.max(self.overlap());
-            let l = self.jrot(k).rot(X);
-            let plane = (self.seam_at(k, c) - self.eye).norm().cross(l).norm();
-            let n = (w / 0.055).ceil().max(3.0) as i32;
-            return (-n..=n).map(|i| { let x = w * i as f32 / n as f32; self.beam((self.seam_at(k, c + x) - self.eye).norm(), x, plane) }).collect();
+            let plane = (self.seam_at(k, c) - self.eye).norm().cross(self.jrot(k).rot(X)).norm();
+            return (-6..=6).map(|i| { let x = w * i as f32 / 6.0; let p = self.seam_at(k, c + x); Ray { aim: Aim { hit: Hit::Joint(k), p, t: (p - self.eye).len(), ..self.aim }, x, plane, via: vec![], back: false } }).collect();
         }
         let (half, edge, f) = (self.blade(), self.edge(), self.fwd());
         let far = if self.aim.t < LASER_RANGE { self.aim.t.max(0.6) } else { 7.0 };
@@ -180,7 +179,7 @@ impl Game {
     }
     /// The seam the bounced part of the blade would cut: which one, the middle of the cut, and half its length.
     fn second(&self) -> Option<(usize, f32, f32)> {
-        let (_, k, p) = self.rays.iter().filter(|r| !r.via.is_empty()).filter_map(|r| match r.aim.hit { Hit::Joint(k) if self.joints[k].alive && self.focus.is_none_or(|f| f.0 != k) => Some((r.x.abs(), k, r.aim.p)), _ => None }).min_by(|a, b| a.0.total_cmp(&b.0))?;
+        let (_, k, p) = self.rays.iter().filter(|r| !r.via.is_empty()).filter_map(|r| match r.aim.hit { Hit::Joint(k) if self.joints[k].alive => Some((r.x.abs(), k, r.aim.p)), _ => None }).min_by(|a, b| a.0.total_cmp(&b.0))?;
         let (c, w) = self.joints[k].bite(self.jrot(k).inv(p - self.seam_at(k, 0.0)).x, self.blade());
         Some((k, c, w))
     }
@@ -193,21 +192,21 @@ impl Game {
         self.glint();
     }
     /// Does this shot touch polish or bare glass anywhere?
-    pub fn on_glass(&self) -> bool { self.focus.is_none() && self.aim.part.is_some_and(|i| matches!(self.parts[i].role, Role::Mirror | Role::Lens)) || self.rays.iter().any(|r| !r.via.is_empty() || self.brittle(&r.aim).is_some()) }
+    pub fn on_glass(&self) -> bool { self.focus.is_none() && (self.aim.part.is_some_and(|i| matches!(self.parts[i].role, Role::Mirror | Role::Lens)) || self.rays.iter().any(|r| !r.via.is_empty() || self.brittle(&r.aim).is_some())) }
     /// Fire at glass, doing exactly what the display showed.
     pub fn fire_glass(&mut self) {
         let hits = self.rays.clone();
         let line = hits.iter().filter(|r| !matches!(r.aim.hit, Hit::None | Hit::Bay(_))).map(|r| r.aim.p).collect();
-        self.shot = Shot { n: self.shot.n + 1, age: 0.0, line, on: self.focus.is_some() };
+        self.shot = Shot { n: self.shot.n + 1, age: 0.0, line, on: false };
         let mut rung = vec![];
         for (i, p) in hits.iter().flat_map(|r| r.via.iter().copied()) { if !rung.contains(&i) { rung.push(i); self.emit("ring", p, 1.0); } }
         let back = hits.iter().any(|r| r.back);
         self.shatter(&hits);
-        let (one, two) = (self.focus, self.echo);
+        let two = self.echo;
         // where the middle of the blade lands
         let mid = hits.iter().min_by(|a, b| a.x.abs().total_cmp(&b.x.abs())).cloned();
-        if one.is_none() { if let Some(m) = mid.filter(|m| !matches!(m.aim.hit, Hit::Joint(_))) { self.burn_plates(&hits, &m); } }
-        for (k, c, w) in one.into_iter().chain(two) { if self.joints[k].alive { self.cut_seam(k, c, w); } }
+        if let Some(m) = mid.filter(|m| !matches!(m.aim.hit, Hit::Joint(_))) { self.burn_plates(&hits, &m); }
+        if let Some((k, c, w)) = two { if self.joints[k].alive { self.cut_seam(k, c, w); } }
         if back {
             self.slip("Hit yourself off a mirror", 15);
             self.hit(BITE, "Your own cut came back off a mirror and the suit failed. Follow the dashed line before you fire.");
@@ -246,8 +245,7 @@ impl Game {
             Hit::Joint(k) if self.takes(k) && self.sting(k).is_some() => 1,
             _ if r.back => 2,
             _ if self.brittle(&r.aim).is_some() => 3,
-            // a ray that glances off beside the clip and lands on that same clip is no second cut
-            Hit::Joint(k) if self.takes(k) && (r.via.is_empty() || self.focus.is_none_or(|f| f.0 != k)) => 4,
+            Hit::Joint(k) if self.takes(k) => 4,
             Hit::None => 6,
             _ => 5,
         };
@@ -295,6 +293,7 @@ impl Game {
     /// What a mirror or bare glass on the line would make of this cut, and whether it is bad. The costliest harm speaks,
     /// also when it is a plain live seam beside the glass.
     pub fn bounce_word(&self) -> Option<(String, bool)> {
+        if self.marked.iter().any(|&k| self.wide_end(k)) { return Some(("Narrow end first, or the glass bends and cracks".into(), true)); }
         if let Some((w, f)) = self.marked.iter().find_map(|&k| self.trips(k)) { return Some((format!("Live power. The {w} would fold into the {}", f.to_lowercase()), true)); }
         let b: Vec<&Ray> = self.rays.iter().filter(|r| !r.via.is_empty()).collect();
         let crack = self.rays.iter().find_map(|r| self.brittle(&r.aim)).map(|i| (format!("Cracks {}", self.parts[i].name), true));
@@ -310,11 +309,8 @@ impl Game {
         if w == 2 { return Some(("Comes back at you".into(), true)); }
         if crack.is_some() { return crack; }
         let r = r?;
-        // no harm in it. A seam met head on is named first, so the words never hide what the cut does
-        let direct = self.focus.map(|f| f.0).filter(|&k| self.joints[k].alive);
-        if let (Some(k), true) = (direct, w > 4) { return Some((format!("Cuts {}. The rest bounces", seam(k)), false)); }
         let mid = &self.rays[self.rays.len() / 2];
-        let how = if direct.is_some() { "Also bounces" } else if mid.via.is_empty() && mid.aim.hit != Hit::None { "Part of it bounces" } else { "Bounces" };
+        let how = if mid.via.is_empty() && mid.aim.hit != Hit::None { "Part of it bounces" } else { "Bounces" };
         Some((match r.aim.hit {
             Hit::Joint(k) => format!("{how} to {}", seam(k)),
             Hit::Part(i) => format!("{how} to {}", part(i)),
@@ -340,6 +336,46 @@ impl Game {
         if !self.glinted && self.rays.iter().any(|r| !r.via.is_empty()) { self.glinted = true; self.say("Polished. Your cut will bounce. Follow the dashed line.", 1); }
     }
 
+    // ---- glass that hangs ----
+    /// The clip left at the narrow end (-z) and the one at the wide end of a pane of curved glass.
+    fn clips(&self, i: usize) -> [Option<usize>; 2] {
+        let mut out = [None; 2];
+        for (k, _) in self.joints.iter().enumerate().filter(|(_, j)| j.alive && (j.a == i || j.b == i)) { out[(self.local(i, self.seam_at(k, 0.0)).z > 0.0) as usize] = Some(k); }
+        out
+    }
+    fn bent(&self, i: usize) -> bool { let p = &self.parts[i]; p.alive && p.role == Role::Mirror && p.param[0] > 0.0 && p.param[2] == 0.0 }
+    /// Would cutting this seam leave curved glass hanging by its narrow end?
+    pub fn wide_end(&self, k: usize) -> bool {
+        let j = &self.joints[k];
+        j.alive && [j.a, j.b].iter().any(|&i| self.bent(i) && matches!(self.clips(i), [Some(_), Some(w)] if w == k))
+    }
+    /// The clip a bending pane hangs by.
+    pub fn hangs_by(&self, i: usize) -> Option<usize> { if !self.bent(i) { return None; } match self.clips(i) { [Some(n), None] => Some(n), _ => None } }
+    /// Glass that hangs by its narrow end bends, creaks and at last cracks. It is kept with the overloaded stays, so it is shown the same way.
+    pub fn hang(&mut self) {
+        for i in 0..self.parts.len() {
+            if self.parts[i].role != Role::Mirror || self.parts[i].param[0] <= 0.0 { continue; }
+            let n = self.strain.iter().position(|s| s.0 == i);
+            if self.hangs_by(i).is_none() { if let Some(n) = n { self.strain.swap_remove(n); } continue; }
+            let at = self.ppos(i);
+            let Some(n) = n else {
+                self.strain.push((i, HANG));
+                self.emit("creak", at, 1.0);
+                self.say(format!("Shell mirror {} is bending on one clip. Cut it free before it cracks.", self.parts[i].label), 1);
+                continue;
+            };
+            let was = self.strain[n].1;
+            let t = was - DT;
+            self.strain[n].1 = t;
+            let every = 0.3 + 0.12 * t.max(0.0);
+            if (t / every).floor() != (was / every).floor() { self.emit("creak", at, 1.0 - 0.6 * t / HANG); }
+            if t > 0.0 { continue; }
+            self.strain.swap_remove(n);
+            self.crack(i);
+            self.say(format!("Shell mirror {} cracked. It is worth half. Cut the narrow end first.", self.parts[i].label), 2);
+        }
+    }
+
     // ---- hinges ----
     fn carried(&self, h: usize, i: usize) -> bool { let k = self.parts[i].hinge as usize; k > 0 && (k - 1 == h || self.hinges[k - 1].on == Some(h)) && self.parts[i].alive && !self.loose(i) }
     /// What the leaves held open through this breaker would run into if it were opened now.
@@ -361,6 +397,7 @@ impl Game {
     /// True while a cover is shut. All of them are built shut.
     pub fn covering(&self, i: usize) -> bool { let p = &self.parts[i]; if p.hinge > 0 { !self.hinges[p.hinge as usize - 1].want } else { !p.on } }
     pub fn turn_hinges(&mut self) {
+        self.hang();
         for h in 0..self.hinges.len() {
             if self.hinges[h].drive.is_some() {
                 let on = self.driven(h);

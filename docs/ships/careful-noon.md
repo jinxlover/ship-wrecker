@@ -36,15 +36,17 @@ It shows only in how things are made and marked. It must not read as another whi
 
 - One polished face per mirror. Backs and edges are plain.
 - The cutter keeps its one reach of 14 m, shared by all legs. At most four bounces. Only the cutter bounces; grab, tether, push and use act on what the crosshair touches.
-- The blade is a wide fan of rays and **each ray bounces for itself**, so a blade half on a mirror can cut in two places. The blade closes on the one seam under the crosshair, and on one more where most of its bounced rays land. As before, only the plate under the *middle* of the blade is split (its landing place, if it bounced); plates under the rest are only scored.
+- Aimed at a seam, the cutter closes on that seam and cuts nothing else, as on every ship, clips on glass included. Aimed at the glass it is a wide fan and **each ray bounces for itself**, so a blade half on a mirror can land in two places. It then cuts the seam where most of its bounced rays land. Only the plate under the *middle* of the blade is split (its landing place, if it bounced); plates under the rest are only scored.
 - A ray that comes back through you stops there: suit damage once per shot, and a mishap.
 - Loose mirrors still bounce. The line follows them as they turn.
 - **Cut glass cracks.** Polish throws the cut off. The back and edge of a mirror do not, and nor does a bare lens. Any cut that lands there, straight or bounced, cracks it: half its value gone for good, and a mishap. The words under the crosshair say `Cracks <name>` first. This only concerns parts marked as glass by this rule, so windows on other ships are as they were.
 
+**Curved glass comes off narrow end first.** The five shell mirrors are held bent between two clips. Freed at the wide end first, a mirror hangs by its narrow end: it bends away from its plate, creaks faster and faster, and cracks after six seconds. Cut the last clip in that time and it is saved. Freed at the narrow end first it comes to no harm, however long you wait. The words say `Narrow end first, or the glass bends and cracks` before the shot, the last clip beats and is marked on screen afterwards, and the mirror is narrow at the hub and wide at the tip, so the right end is plain to see. The flat spares in the hold are not bent and may be freed in any order.
+
 **Seen before firing, every time any part of the blade is on polish**, not only when the crosshair is:
 - the stretch where the bounced part lands is drawn on the far surface, joined to the mirror by one dashed line. The line is drawn along the very ray the words speak of, so it ends where they say;
 - seams it would part light up like any other marked seam;
-- one short line of words under the crosshair, in place of the usual one, for the costliest thing that would happen, a plain live seam beside the glass included: `Live power on this line`, `Comes back at you`, `Bounces onto live power`, `Bounces to Furnace / Tower`, `Bounces off into space`, `Bounces out of reach`. A seam met head on is never hidden: `Cuts Back plate / Shell rib. The rest bounces`.
+- one short line of words under the crosshair, in place of the usual one, for the costliest thing that would happen, a plain live seam beside the glass included: `Live power on this line`, `Comes back at you`, `Bounces onto live power`, `Bounces to Furnace / Tower`, `Bounces off into space`, `Bounces out of reach`.
 
 - a red cross on every pane that would crack. Each dashed line is red only if its own landing does harm.
 
@@ -74,7 +76,7 @@ Stripping is what bares the polish and the glass.
 
 1. **Lesson, at the start.** The shift starts off the bow, looking down the deck at the open shell. The nearest thing is a small fixed mirror on a stand at the bow, set at an angle so it cannot send a shot straight back. Its bounce lands on the clamp of the window cover. Nothing live or valuable is near it. The first time any part of the blade touches polish the game says, once: `Polished. Your cut will bounce. Follow the dashed line.` A player who skips the lesson still gets told at the first real mirror.
 2. **The furnace.** The mouth is a funnel of four polished plates looking at each other, on a tower with a live cable, in front of an open shell, with bare lenses on the mast and beside the mouth.
-3. **The shell.** Five big curved mirrors, each clipped to its plate through the front. Shoot a clip face on and the blade also bounces: find the angle where it goes to space, or fold that petal to send it there. Shoot it from the side to dodge the polish and the blade is lined up with the glass edge.
+3. **The shell.** Five big curved mirrors, each clipped to its plate through the front. A shot at a clip takes the clip; a shot that misses it lands on polish and bounces. Free the narrow end first, then the wide one.
 4. **The mirror hold.** Cased spares face each other across the aisle, square on, behind flaps that swing up. A lens rack stands at the end.
 
 ## Why use a bounce
@@ -109,17 +111,9 @@ Ways in: hatchway in the deck at z -6 (1.4 m square) into the control room, anot
 
 **Holding on.** Everything hangs off something: hull plates on frames, frames on keel; tower, post, bin, rack and store on deck plates; petals on hub on post.
 
-**Where bounces go.** Measured on the built ship: 400 shots at the shell's mirror clips, each from a random clear spot 1.2 to 6 m away, blade as first aimed (`tests/careful.rs`, `clip_shots_really_do_bounce`).
+**What the clips cost.** Measured on the built ship (`tests/careful.rs`, `care_keeps_the_glass_and_haste_does_not`): twenty shifts, five shell mirrors each, one clip every few seconds in a random order. A player who does what the words say cracked none of 100. One who takes the clips as they come cut 45 at the wrong end and cracked 27.
 
-| What the words say | Shell open | Shell folded, mast up |
-|---|---|---|
-| Cuts the clip. The rest bounces, harmlessly | 276 | 183 |
-| Also bounces to another seam, for the most common ones | 59 | 123 |
-| Cracks Shell mirror | 12 | 33 |
-| Cracks a sighting lens or a mouth mirror | 9 | 20 |
-| Nothing: neither polish nor glass edge | 8 | 12 |
-
-Measured again with the cutter that closes on one seam. A careless shot at a clip now cracks glass about one time in 20 with the shell open and one in 8 with it folded. With the wide blade it was one in three, so the glass is a milder danger than it was. The rest of each column is spread over single parts.
+An earlier version kept the blade wide beside glass, so that a bad angle cracked the pane. That broke the rule that the cutter closes on the seam you aim at, and it hung on a few centimetres nobody could see. The order of the clips took its place. Sunlight was looked at first: the backs of the shell mirrors are in the sun both open and folded, so a player could not have shaded them.
 
 **Order of work a good player finds**: lesson at the bow, furnace breaker (control room), mast, furnace and foredeck, shell breaker (machine room, in by the stern door), shell, hold, machine room, then hull bow to stern, keel last. The keel is where the yard holds the ship.
 

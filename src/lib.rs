@@ -270,7 +270,7 @@ pub fn state(g: &mut Game, s: &mut String) {
     // charges still aboard or adrift, how many of them are loose, and how many are warm
     let live = g.charge_ids();
     if !live.is_empty() { let _ = write!(s, ",\"charges\":[{},{},{}]", live.len(), live.iter().filter(|&&i| !g.fitted(i)).count(), live.iter().filter(|&&i| g.parts[i].open > 0.5).count()); }
-    if let Some(t) = g.strain.iter().min_by(|a, b| a.1.total_cmp(&b.1)) { let p = g.strained(t.0); let _ = write!(s, ",\"strain\":[{:?},{},{:.2},{:.2},{:.2}]", g.parts[t.0].label, t.1.ceil(), p.x, p.y, p.z); }
+    if let Some(t) = g.strain.iter().min_by(|a, b| a.1.total_cmp(&b.1)) { let p = g.strained(t.0); let _ = write!(s, ",\"strain\":[{:?},{},{:.2},{:.2},{:.2},{}]", g.parts[t.0].label, t.1.ceil(), p.x, p.y, p.z, (g.parts[t.0].role == ships::Role::Mirror) as i32); }
     if !g.rotors.is_empty() { turning(g, s); }
     if !g.melts.is_empty() { molten(g, s); }
     if !g.machines.is_empty() { running(g, s, play); }
@@ -349,7 +349,7 @@ pub fn state(g: &mut Game, s: &mut String) {
         let _ = write!(s, ",\"blade\":{{\"half\":{:.2},\"turned\":{},\"seams\":{},\"risk\":{risk},\"kpa\":{kpa:.0},\"load\":{:.2},\"spring\":{}{}}}", g.blade(), g.turned, g.marked.len(), 1.0 - g.reload / sim::RELOAD[sv.up[0] as usize], g.springing(), if risk == 4 { g.marked.iter().find_map(|&k| g.cold_seam(k)).map_or(String::new(), |n| format!(",\"wet\":{n:?}")) } else { String::new() });
         if !why.is_empty() { s.pop(); let _ = write!(s, ",\"why\":{why:?}}}"); }
         // where the blade has closed on a seam, and how many shots that seam still needs
-        if let Some((k, c, w)) = g.focus { let w = w.max(g.overlap()); s.pop(); let (a, b) = (g.seam_at(k, c - w), g.seam_at(k, c + w)); let _ = write!(s, ",\"on\":[{:.3},{:.3},{:.3},{:.3},{:.3},{:.3}],\"kind\":{},\"shots\":{}}}", a.x, a.y, a.z, b.x, b.y, b.z, g.joints[k].kind as i32, g.joints[k].shots(g.blade())); }
+        if let Some((k, c, w)) = g.focus { s.pop(); let (a, b) = (g.seam_at(k, c - w), g.seam_at(k, c + w)); let _ = write!(s, ",\"on\":[{:.3},{:.3},{:.3},{:.3},{:.3},{:.3}],\"kind\":{},\"shots\":{}}}", a.x, a.y, a.z, b.x, b.y, b.z, g.joints[k].kind as i32, g.joints[k].shots(g.blade())); }
         if let Some(w) = &g.shown {
             let _ = write!(s, ",\"bounce\":{{\"word\":{:?},\"bad\":{},\"paths\":[", w.word, w.bad);
             for (i, b) in w.paths.iter().enumerate() { if i > 0 { s.push(','); } let _ = write!(s, "{{\"bad\":{}", b.bad); list(s, "path", b.path.iter().copied()); list(s, "land", b.land.iter().copied()); s.push('}'); }

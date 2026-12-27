@@ -2,7 +2,6 @@
 mod common;
 use common::*;
 use ship_wrecker::{math::*, ships::*, sim::*};
-use std::collections::BTreeMap;
 
 const S: usize = CAREFUL;
 fn named(g: &Game, n: &str) -> Vec<usize> { (0..g.parts.len()).filter(|&i| g.parts[i].alive && g.parts[i].name == n).collect() }
@@ -101,36 +100,123 @@ fn the_lesson_works_from_the_way_in() {
     assert!(told && hits >= 12, "lit the clamp from {hits} of 20 places on the way in");
 }
 
-/// Prints where cuts at the shell clips end up. Run with --nocapture.
+/// The two clips of each shell mirror, the narrow end first.
+fn clips(g: &Game) -> Vec<(usize, [usize; 2])> {
+    named(g, "Shell mirror").into_iter().map(|m| {
+        let mut c: Vec<usize> = (0..g.joints.len()).filter(|&k| g.joints[k].alive && g.joints[k].a == m).collect();
+        c.sort_by(|&a, &b| g.local(m, g.jpos(a)).z.total_cmp(&g.local(m, g.jpos(b)).z));
+        (m, [c[0], c[1]])
+    }).collect()
+}
+/// Stand somewhere this clip can be seen from and aim at it.
+fn stand(g: &mut Game, k: usize, r: &mut Rng) {
+    let t = g.jpos(k);
+    for _ in 0..4000 {
+        let e = t + r.dir() * r.r(1.5, 7.0);
+        if g.cast(e, (t - e).norm(), 20.0, false).hit != Hit::Joint(k) || sdf(g, e) < 0.5 { continue; }
+        g.eye = e; g.vel = ZERO; g.turned = r.r(0.0, 1.0) < 0.5; aim_at(g, t);
+        see(g);
+        if g.focus.is_some_and(|f| f.0 == k) { return; }
+    }
+    panic!("clip {k} cannot be seen");
+}
+/// Hold the trigger until it fires. Returns how long a warning had been up by then.
+fn fire(g: &mut Game) -> f32 {
+    let (n, mut up) = (g.shot.n, 0.0);
+    wait(g, 1.0, |g| g.reload <= 0.0);
+    g.input.laser = true;
+    for _ in 0..60 { if g.shown.as_ref().is_some_and(|w| w.bad) { up += DT; } g.vel = ZERO; g.step(); if g.shot.n > n { break; } }
+    g.input.laser = false;
+    assert_eq!(g.shot.n, n + 1, "it never fired");
+    up
+}
+
+/// Shots at the shell clips from anywhere take the clip and nothing else, and only the wide end is warned of.
 #[test]
-fn clip_shots_really_do_bounce() {
-    let mut out = BTreeMap::new();
+fn a_clip_shot_takes_the_clip_and_nothing_else() {
     for folded in [false, true] {
         let mut g = fresh(S, 0);
         if folded { let m = named(&g, "Sight mast")[0]; g.parts[m].alive = false; for l in named(&g, "Sighting lens") { g.parts[l].alive = false; } fold(&mut g); }
-        let clips: Vec<usize> = (0..g.joints.len()).filter(|&k| g.joints[k].alive && g.parts[g.joints[k].a].name == "Shell mirror").collect();
-        assert_eq!(clips.len(), 10);
         let mut r = Rng(5);
-        let (mut n, mut clean, mut bounced) = (0, 0, 0);
-        for _ in 0..6000 {
-            if n == 400 { break; }
-            let k = clips[r.r(0.0, 9.99) as usize];
-            let t = g.jpos(k);
-            let e = t + r.dir() * r.r(1.5, 7.0);
-            if g.cast(e, (t - e).norm(), 20.0, false).hit != Hit::Joint(k) || sdf(&g, e) < 0.5 { continue; }
-            n += 1;
-            g.eye = e; g.turned = r.r(0.0, 1.0) < 0.5; aim_at(&mut g, t);
-            see(&mut g);
-            let b = g.rays.iter().any(|r| !r.via.is_empty());
-            let word = g.bounce_word();
-            bounced += b as usize;
-            if !b && !word.as_ref().is_some_and(|w| w.1) { clean += 1; let m = g.joints[k].a; let l = g.parts[m].rot.inv(e - g.parts[m].pos); println!("CLEAN {folded} {} focus {} {:?} rel {:.1} {:.1} {:.1} seam half {:.2} {:?}", g.parts[m].label, g.focus.map(|f| f.0) == Some(k), g.focus.map(|f| (f.1, f.2)), l.x, l.y, l.z, g.joints[k].half.x, g.parts[m].rot.inv(g.jrot(k).rot(X))); }
-            *out.entry((folded, word.map_or("nothing".to_string(), |w| w.0))).or_insert(0) += 1;
+        for n in 0..200 {
+            let (_, c) = clips(&g)[n % 5];
+            let end = n / 5 % 2;
+            stand(&mut g, c[end], &mut r);
+            assert_eq!(g.marked, vec![c[end]]);
+            assert!(g.rays.iter().all(|r| r.via.is_empty()) && g.cracks().is_empty());
+            assert_eq!(g.bounce_word().is_some_and(|w| w.1 && w.0.starts_with("Narrow end first")), end == 1);
         }
-        println!("folded {folded}: {n} shots, {bounced} bounce, {clean} touch neither polish nor glass edge");
-        assert!(n == 400 && clean * 10 < n, "{clean} of {n} shots avoid the glass altogether");
     }
-    for ((f, w), c) in out { if c > 7 { println!("{f:5} {c:4} {w}"); } }
+}
+
+/// Curved glass freed at the wide end first bends, creaks and cracks. Narrow end first is safe for ever, and so is a second cut in time.
+#[test]
+fn the_narrow_end_goes_first() {
+    let mut r = Rng(3);
+    for m in 0..5 {
+        // the right order, with all the time in the world between
+        let mut g = fresh(S, 0);
+        let (p, c) = clips(&g)[m];
+        let worth = g.parts[p].value;
+        stand(&mut g, c[0], &mut r);
+        assert_eq!(fire(&mut g), 0.0, "warned of a safe cut");
+        assert!(!g.joints[c[0]].alive);
+        wait(&mut g, 20.0, |_| false);
+        assert!(g.strain.is_empty() && g.parts[p].value == worth);
+        stand(&mut g, c[1], &mut r);
+        assert_eq!(fire(&mut g), 0.0);
+        wait(&mut g, 8.0, |_| false);
+        assert!(g.parts[p].value == worth && g.slips.is_empty() && g.lost == 0.0);
+        // the wrong order, saved in time or not
+        for late in [false, true] {
+            let mut g = fresh(S, 0);
+            stand(&mut g, c[1], &mut r);
+            let up = fire(&mut g);
+            assert!(up >= 0.25 - 2.0 * DT, "it was warned of for only {up} s");
+            assert!(!g.joints[c[1]].alive);
+            g.step();
+            assert!(g.strain.iter().any(|s| s.0 == p) && g.strained(p) == g.seam_at(c[0], 0.0), "nothing shows that it is bending");
+            assert!(g.msgs.iter().any(|m| m.0.contains("bending on one clip")));
+            wait(&mut g, if late { 5.5 } else { 4.0 }, |_| false);
+            assert_eq!(g.parts[p].value, worth, "it cracked early");
+            if !late { stand(&mut g, c[0], &mut r); fire(&mut g); }
+            wait(&mut g, 8.0, |_| false);
+            assert_eq!(g.parts[p].value, if late { worth * 0.5 } else { worth });
+            assert!(g.strain.is_empty() && g.slips.len() == late as usize);
+        }
+    }
+}
+
+/// A player who does what the words say never cracks a pane. One who takes the clips as they come often does.
+#[test]
+fn care_keeps_the_glass_and_haste_does_not() {
+    // one shift: how many panes cracked, and how many clips were cut at the wrong end
+    let shift = |careful: bool, seed: u8| {
+        let mut g = fresh(S, seed);
+        let mut r = Rng(seed as u32 * 7919);
+        let mut wrong = 0;
+        let mut todo: Vec<usize> = clips(&g).iter().flat_map(|c| c.1).collect();
+        while !todo.is_empty() {
+            let n = r.r(0.0, todo.len() as f32 - 0.01) as usize;
+            stand(&mut g, todo[n], &mut r);
+            if careful && g.shown.as_ref().is_some_and(|w| w.bad) { continue; }
+            let k = todo.swap_remove(n);
+            wrong += (fire(&mut g) > 0.0) as usize;
+            assert!(!g.joints[k].alive);
+            // two seconds to look round for the next one
+            wait(&mut g, 2.0, |_| false);
+        }
+        wait(&mut g, 8.0, |_| false);
+        [g.parts.iter().filter(|p| p.name == "Shell mirror" && p.param[2] > 0.0).count(), wrong]
+    };
+    let all = |careful: bool| std::thread::scope(|s| {
+        let runs: Vec<_> = (0..4u8).map(|t| s.spawn(move || (0..5).map(|n| shift(careful, 1 + t * 5 + n)).fold([0, 0], |a, b| [a[0] + b[0], a[1] + b[1]]))).collect();
+        runs.into_iter().map(|r| r.join().unwrap()).fold([0, 0], |a, b| [a[0] + b[0], a[1] + b[1]])
+    });
+    let (care, haste) = (all(true), all(false));
+    println!("of 100 panes the careful player cracked {}, the careless one {} after {} cuts at the wrong end", care[0], haste[0], haste[1]);
+    assert_eq!(care, [0, 0]);
+    assert!(haste[0] >= 25);
 }
 
 /// The furnace's two hold-down clamps cannot be seen straight on until a shield is off, but the mirror on the deck reaches them.
@@ -243,9 +329,9 @@ fn the_line_ends_where_the_words_say() {
     let glass: Vec<usize> = (0..g.parts.len()).filter(|&i| g.parts[i].role == Role::Mirror).collect();
     let clips: Vec<usize> = (0..g.joints.len()).filter(|&k| g.joints[k].alive && (glass.contains(&g.joints[k].a) || glass.contains(&g.joints[k].b))).collect();
     let mut r = Rng(11);
-    let (mut seams, mut direct) = (0, 0);
+    let mut seams = 0;
     for n in 0..20000 {
-        if seams >= 300 && direct >= 150 { break; }
+        if seams >= 300 { break; }
         let t = if n % 2 == 0 { let p = &g.parts[glass[r.r(0.0, glass.len() as f32 - 0.01) as usize]]; p.pos + p.rot.rot(v(r.r(-0.6, 0.6) * p.half.x, p.half.y, r.r(-0.6, 0.6) * p.half.z)) } else { g.jpos(clips[r.r(0.0, clips.len() as f32 - 0.01) as usize]) };
         let e = t + r.dir() * r.r(2.0, 7.0);
         if sdf(&g, e) < 0.5 { continue; }
@@ -258,11 +344,8 @@ fn the_line_ends_where_the_words_say() {
             assert!(g.marked.iter().any(|&k| name(k) == s && (g.seam_at(k, 0.0) - end).len() < g.joints[k].half.len() + 0.1), "says {word}, line ends at {end:?}");
             seams += 1;
         }
-        if let Some((k, ..)) = g.focus { {
-            assert!(word.contains(&name(k)) || word.starts_with("Also bounces to ") && word.contains(" / "), "crosshair on {}, says {word}", name(k));
-            direct += 1;
-        } }
+        assert!(g.focus.is_none(), "the crosshair is on a seam and the words speak of a bounce");
     }
-    println!("{seams} bounces on to seams, {direct} seams met head on");
-    assert!(seams >= 100 && direct >= 50);
+    println!("{seams} bounces on to seams");
+    assert!(seams >= 100);
 }

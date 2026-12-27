@@ -39,7 +39,7 @@ Evening Ropewalk adds the loops `cage` (its pitch is the speed of the cage), `re
 
 Unrung Bell adds the loop `pour` (at the hole, and lower where the metal lands) and the shots `pierce`, `spatter`, `sizzle`, `plug` and `set`. `frame()` takes `pours`.
 
-Careful Noon adds `glass` (a pane cracks), `ring` (a cut goes off polish), `swing` and `stop` (the shell folds) and `wait` (the cutter holds for a warning). All five use recordings that were already in the game.
+Careful Noon adds `glass` (a pane cracks), `ring` (a cut goes off polish), `swing` and `stop` (the shell folds) and `wait` (the cutter holds for a warning), and uses `creak` for a mirror that hangs by one clip. All use recordings that were already in the game.
 `event()` also knows `latch` and `coolant`, which the game does not send yet. A `vent` within 6 m of the ember plays as coolant, and `alarm` picks its voice from where it is and whether anything burns.
 
 ## Rebuild and check

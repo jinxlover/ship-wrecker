@@ -71,6 +71,6 @@ Evening Ropewalk's first seven reviews were done with a blade that took several 
 
 Unrung Bell was tested with a blade that took everything on its line, so its test player turned the blade to miss full furnaces. The cutter now closes on one seam, so the player only has to pick a seam that is dry and holds up nothing that is still needed.
 
-Careful Noon was built around a wide blade: part of it could land on polish while the rest cut a clamp. The cutter now narrows to one seam once it is on it, so a careless shot at a mirror clip cracks glass far less often than before (12 of 400 against 139). Beside glass the blade stays wide until it closes, and the part that lies on polish still bounces. Its seam test now moves to another spot when part of a seam is hidden, as the test for the other ships does.
+Careful Noon was built around a wide blade: part of it could land on polish or bare glass while the rest cut a clamp. The cutter now closes on the seam it is aimed at, glass or not, so a shot at a clip never bounces and never cracks the pane. Bounces come from shots at the glass itself. In place of the old danger, a curved mirror freed at its wide end first bends, creaks and cracks after six seconds; the words say so before the shot. Its seam test moves to another spot when part of a seam is hidden, as the test for the other ships does.
 
 Untested on all of them: real frame rate, sound by ear, a person playing.

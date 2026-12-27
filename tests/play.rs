@@ -587,7 +587,7 @@ impl Bot {
         // a core in its own cask goes to the Vault in it
         let kept = |g: &Game, k: usize| { let (a, b) = (&g.parts[g.joints[k].a], &g.parts[g.joints[k].b]); ship_wrecker::hot::heat(a) > 0.0 && b.style == Style::Cask };
         let hurry = |g: &Game, k: usize| if g.strain.iter().any(|s| s.0 == g.joints[k].a || s.0 == g.joints[k].b) { -200.0 } else { 0.0 };
-        let mut list: Vec<(f32, usize)> = (0..self.g.joints.len()).filter(|&k| { let j = &self.g.joints[k]; j.alive && !self.waits(k) && self.g.machine_risk(&[k]).is_none() && !kept(&self.g, k) && !(j.line == Line::Cold && (self.g.wet(j.a) || self.g.wet(j.b))) }).map(|k| (hurry(&self.g, k) + shade(&self.g, k) + self.order(k) + (self.g.jpos(k) - e).len() + 40.0 * *self.skip.get(&k).unwrap_or(&0) as f32 + if self.g.cage_risk(k) == 6 { 600.0 } else if ember(&self.g, k) { 500.0 } else if pump(&self.g, k) || holds(&self.g, k) { 900.0 } else { 0.0 }, k)).collect();
+        let mut list: Vec<(f32, usize)> = (0..self.g.joints.len()).filter(|&k| { let j = &self.g.joints[k]; j.alive && !self.waits(k) && !self.g.wide_end(k) && self.g.machine_risk(&[k]).is_none() && !kept(&self.g, k) && !(j.line == Line::Cold && (self.g.wet(j.a) || self.g.wet(j.b))) }).map(|k| (hurry(&self.g, k) + shade(&self.g, k) + self.order(k) + (self.g.jpos(k) - e).len() + 40.0 * *self.skip.get(&k).unwrap_or(&0) as f32 + if self.g.cage_risk(k) == 6 { 600.0 } else if ember(&self.g, k) { 500.0 } else if pump(&self.g, k) || holds(&self.g, k) { 900.0 } else { 0.0 }, k)).collect();
         list.sort_by(|a, b| a.0.total_cmp(&b.0));
         // what sits beside a charge, or would let sprung steel go with one on it, waits until that charge is out
         let live = self.g.charge_ids();

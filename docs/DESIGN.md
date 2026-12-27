@@ -41,7 +41,7 @@ A reviewer must fail a ship if small parts are held by clamps, if clamps repeat 
 | Borrowed Shade | Cold liquid shut in pipes: valves, vents, sunlight |
 | Patient Harrow | Magnets: pull, grip, slams, keepers |
 | Slow Avalanche | Machines still running: stop each on its mark, pin it, then bleed its bottle |
-| Careful Noon | Mirrors: polish bounces the cutter, bare glass cracks, a shell that folds without power |
+| Careful Noon | Mirrors: polish bounces the cutter, bent glass comes off narrow end first, a shell that folds without power |
 | Evening Ropewalk | Spin: brakes, disc heat, the shaking band, lock pins |
 | Grave Courtesy | Charges: lead off, draw, carry slowly. Some sit on sprung steel |
 | Unrung Bell | Molten metal: taps, moulds, setting |
@@ -110,7 +110,7 @@ Salvage 500, speed 250, safety 250. The clock only counts toward the score. It n
 | Borrowed Shade | 18:43 | 37:25 | 650 |
 | Patient Harrow | 15:36 | 31:10 | 700 |
 | Slow Avalanche | 19:06 | 38:10 | 700 |
-| Careful Noon | 16:27 | 32:55 | 700 |
+| Careful Noon | 13:11 | 26:20 | 700 |
 | Evening Ropewalk | 26:40 | 53:20 | 700 |
 | Grave Courtesy | 15:30 | 31:00 | 700 |
 | Unrung Bell | 14:57 | 29:55 | 700 |

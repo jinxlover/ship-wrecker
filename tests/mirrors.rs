@@ -237,16 +237,33 @@ fn older_ships_never_bounce() {
 #[test]
 fn the_costliest_harm_speaks() {
     let mut g = bench();
-    // the clip that holds the glass is a live one: the cutter closes on it and still reaches past its end
-    let b = slab(&mut g, Role::Lens, v(-0.5, 0.0, -4.0), Z, v(0.4, 0.05, 1.5), "Glass");
-    let a = slab(&mut g, Role::Source, v(0.6, 1.0, -4.0), Z, v(0.3, 0.1, 0.5), "Battery");
-    let k = weld(&mut g, a, b, v(0.2, 0.0, -3.9), Line::Power);
+    corner(&mut g);
+    // round the corner the blade lands on a live seam and on the bare glass beside it
+    let b = slab(&mut g, Role::Lens, v(5.0, 0.0, -4.5), -X, v(0.4, 0.05, 1.5), "Glass");
+    let a = slab(&mut g, Role::Source, v(5.0, 0.0, -3.2), -X, v(0.4, 0.05, 0.4), "Battery");
+    let k = weld(&mut g, a, b, v(4.9, 0.0, -4.0), Line::Power);
     look(&mut g);
-    assert!(g.marked.contains(&k) && !g.cracks().is_empty(), "the blade should be on both");
-    assert_eq!(g.bounce_word(), Some(("Live power on this line. Open the breaker".into(), true)));
+    assert!(g.marked.contains(&k) && !g.cracks().is_empty(), "the bounce should be on both: {:?} {:?}", g.marked, g.cracks());
+    assert_eq!(g.bounce_word(), Some(("Bounces onto live power".into(), true)));
     g.joints[k].alive = false; g.nets();
     look(&mut g);
     assert_eq!(g.bounce_word(), Some(("Cracks Glass".into(), true)));
+}
+
+/// Aimed at a seam the cutter takes that seam and nothing beside it, glass or not.
+#[test]
+fn a_clip_on_glass_is_cut_like_any_other_seam() {
+    for role in [Role::Lens, Role::Mirror] {
+        let mut g = bench();
+        let b = slab(&mut g, role, v(0.0, 0.0, -4.0), Z, v(1.5, 0.05, 1.5), "Glass");
+        let a = slab(&mut g, Role::Plain, v(0.0, 0.0, -4.5), Z, v(1.5, 0.05, 1.5), "Back");
+        let k = weld(&mut g, a, b, v(0.0, 0.0, -3.93), Line::None);
+        look(&mut g);
+        assert_eq!((g.focus.map(|f| f.0), g.marked.clone(), g.bounce_word()), (Some(k), vec![k], None));
+        let worth = g.parts[b].value;
+        shoot(&mut g);
+        assert!(!g.joints[k].alive && g.parts[b].value == worth && g.suit == 100.0 && g.slips.is_empty());
+    }
 }
 
 #[test]
