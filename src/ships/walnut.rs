@@ -13,7 +13,7 @@ pub const RACK_END: f32 = 2.5;
 fn bxs(l: &[(V3, V3)]) -> Vec<Prim> { l.iter().map(|&(p, h)| Prim::new(Form::Box, h).at(p, QI)).collect() }
 
 pub fn build(mut b: Builder) -> Ship {
-    let (stone, dun, primer, ink, polish, brass, green, white, red) = (c(0x918c7d), c(0x6c6455), c(0x7b6852), c(0x2b2d2f), c(0xb4babd), c(0xb08d4a), c(0x2c473b), c(0xcdc9bd), c(0x9c2f20));
+    let (stone, dun, primer, ink, polish, brass, green, white, red) = (c(0x918c7d), c(0x6c6455), c(0x7b6852), c(0x2b2d2f), c(0xc6cbcd), c(0xb08d4a), c(0x24332d), c(0xcdc9bd), c(0x9c2f20));
     // corners cut at three quarters; sides split at half height; a slot along the belly for the keel
     let o: Outline = vec![(0.75, 1.0), (1.0, 0.75), (1.0, 0.0), (1.0, -0.75), (0.75, -1.0), (0.1, -1.0), (-0.1, -1.0), (-0.75, -1.0), (-1.0, -0.75), (-1.0, 0.0), (-1.0, 0.75), (-0.75, 1.0)];
     let st = [Station(-8.2, 2.3, 5.4, 0.0), Station(-3.95, 3.45, 5.4, 0.0), Station(-3.25, 3.45, 5.4, 0.0), Station(0.5, 3.45, 5.4, 0.0), Station(4.2, 3.45, 5.4, 0.0)];

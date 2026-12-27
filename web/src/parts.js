@@ -78,10 +78,29 @@ const T = {
   'Coolant pump|Coolant line': 'Carries heat from the ember to the spires. Run it before you cut a latch',
   'Davit|Lifeboat': 'Lifeboat gear. Must work with no power at all',
   'Chart organ|Music box|Silver case|Painting crate|Clock crate|Wine chest': 'Goods from the hold. Handle with care: the Vault pays for whole ones',
+  'Hall floor|Counter floor': 'Polished stone on a steel tray. For customers, not for strength',
+  'Hatch plate': 'Roof under the watch cab, with the way up through it',
+  'Slit window': 'Narrow, and as thick as it is tall',
+  'Watch console': 'Views of every wall of the strongroom. Two people watch',
+  'Strongroom frame': 'Holds one end of the strongroom. The mounts pull on it, so leave it until the panels are off',
+  'Strongroom panel|Gate wall|Counter wall|Back wall': 'Steel over hard concrete, 200 mm. Heavy: use more tethers',
+  'Strongroom mount': 'Carries the strongroom from the thrust beams, through the gap in the hull',
+  'Box block': 'A hundred and twenty deposit boxes. Each opens with two keys',
+  'Rack rail': 'The box blocks sit between two of these',
+  'Thrust beam': 'Pulls the weight of the strongroom along. Stretched when fitted, so it is under load',
+  'Thrust arm|Thrust column': 'Spreads the push of the engine to the four beams',
+  'Tank rail': 'Holds the tanks between the strongroom and the engine',
+  'Dry tank|Dry pipe': 'Emptied and flushed before the tow. Safe to cut',
+  'Plug ramp': 'The flame runs down its sides, so the engine needs no bells. Copper, cooled from inside',
+  'Burner block': 'Six small burners in a row',
+  'Round door': 'Strongroom door. Left open in business hours: the gate does the work by day',
+  'Door hinge': 'Carries two tonnes of door',
+  'Counter desk|Signing desk': 'Stone top, brass rail. Papers were signed here',
+  'Name plate': 'Solid brass',
 };
 const MAP = new Map(); for (const [k, v] of Object.entries(T)) for (const n of k.split('|')) MAP.set(n, v);
 export const about = n => MAP.get(n) || '';
 /** Small stencils on the skins: first the ones every yard hand knows, then the ones for this ship. */
 const ALL = ['NO STEP', 'LIFT HERE', 'INSPECT', 'JACK POINT', 'EARTH POINT', 'KEEP DRY', 'TEST FOR GAS', 'AL-LI 8 MM', 'FRAME 14'];
-const SHIP = [['CRANE SWINGS', 'MAX PUSH 90 KN', 'STAYS UNDER LOAD'], ['CABIN PRESSURE', 'CONFINED SPACE', 'VENT BEFORE CUTTING'], ['NO HOT WORK', 'PURGE WITH NITROGEN', 'MIXED FUEL'], ['LOCK OUT FIRST', 'COILS HOLD CHARGE', 'RING UNDER LOAD'], ['CONFINED SPACE', 'CORE STAYS HOT', 'STRINGER UNDER LOAD', 'NO HOT WORK']];
+const SHIP = [['CRANE SWINGS', 'MAX PUSH 90 KN', 'STAYS UNDER LOAD'], ['CABIN PRESSURE', 'CONFINED SPACE', 'VENT BEFORE CUTTING'], ['NO HOT WORK', 'PURGE WITH NITROGEN', 'MIXED FUEL'], ['LOCK OUT FIRST', 'COILS HOLD CHARGE', 'RING UNDER LOAD'], ['CONFINED SPACE', 'CORE STAYS HOT', 'STRINGER UNDER LOAD', 'NO HOT WORK'], ['STAND CLEAR', 'TWO KEYS', 'NO ENTRY ALONE']];
 export const stencils = which => [...ALL, ...(SHIP[which] || []), ...(SHIP[which] || [])];
