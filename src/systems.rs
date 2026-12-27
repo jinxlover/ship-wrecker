@@ -74,6 +74,7 @@ impl Game {
     pub fn seam_cut(&mut self, k: usize, at: V3, was: Before) {
         let (a, b, line, kind) = (self.joints[k].a, self.joints[k].b, self.joints[k].line, self.joints[k].kind);
         if was.powered {
+            self.slip("Cut live power", 20);
             self.emit("zap", at, 1.0);
             if (self.eye - at).len() < 7.0 {
                 // one shot can part several live seams, but it is one shock
@@ -83,6 +84,7 @@ impl Game {
             if line == Line::Power { for i in [a, b] { if self.parts[i].alive && self.powered(i) { let l = self.local(i, at); self.arcs.push(Arc { part: i, at: l }); } } }
         }
         if !was.fuel.is_empty() {
+            self.slip("Cut a full fuel line", 20);
             self.say("Fuel alight! It is burning towards the tank. Shut a valve in its path or cut the line ahead of it.", 2);
             self.emit("ignite", at, 1.0);
             for i in was.fuel { self.ignite(i, at); }
@@ -90,6 +92,7 @@ impl Game {
         let ember = [a, b].into_iter().find(|&i| self.parts[i].role == Role::Ember);
         if let Some(e) = ember {
             if kind == Kind::Latch && self.feed_open() {
+                self.slip("Cut a latch with the ember feed open", 15);
                 self.core = (self.core + 0.22).min(0.9);
                 self.hit(12.0, "The ember surged while its feed was open and the suit failed. Shut the feed first. The yard towed you home.");
                 self.say("The feed is still open and the ember surged. Shut the feed, then cool it again.", 2);
@@ -146,6 +149,7 @@ impl Game {
             self.bodies[b].vel += out * (p * area * 900.0 / m).min(9.0);
             self.emit("burst", at, p);
             if p > 0.25 {
+                self.slip("Burst a pressurised room", 20);
                 let (name, part) = (self.rooms[r as usize].name, self.parts[i].name);
                 self.say(format!("{part} blew out: the {name} was at {:.0} kPa. Vent it first.", p * KPA), 2);
                 if (self.eye - at).len() < 7.0 {
@@ -180,6 +184,7 @@ impl Game {
         } else {
             let p = self.aim.p;
             self.say("You burned through a full fuel line. Close the valve and purge first.", 2);
+            self.slip("Cut a full fuel line", 20);
             self.emit("ignite", p, 1.0);
             self.ignite(i, p);
         }
@@ -207,6 +212,7 @@ impl Game {
             let Some(f) = self.fires.get(k).copied() else { continue };
             let at = self.fire_pos(&f);
             if (self.eye - at).len() < 1.7 {
+                self.slip("Flew into burning fuel", 10);
                 self.suit -= 16.0 * DT * self.armour();
                 self.hurt = self.hurt.max(0.6);
                 self.why = "Burning fuel destroyed your suit. Close the valves and purge the lines before you cut them. The yard towed you home.";
@@ -302,6 +308,7 @@ impl Game {
             if (p - self.eye).len() < 1.5 { near = true; }
         }
         if near {
+            self.slip("Flew into an arc", 10);
             self.suit -= 20.0 * DT * self.armour();
             self.hurt = self.hurt.max(0.7);
             self.why = "Arcing power destroyed your suit. Open the breaker first. The yard towed you home.";

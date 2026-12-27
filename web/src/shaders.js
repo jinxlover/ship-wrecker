@@ -40,7 +40,7 @@ vec3 sky(vec3 d,bool fine){float cv;vec3 p=planet(d,cv);vec3 band=normalize(vec3
 export const skyV = `precision highp float;out vec2 q;void main(){vec2 u=vec2(gl_VertexID&1,gl_VertexID>>1)*4.-1.;q=u;gl_Position=vec4(u,1.,1.);}`;
 export const skyF = HEAD + SKY + `in vec2 q;uniform mat4 ivp;uniform vec3 eye;out vec4 o;void main(){vec4 a=ivp*vec4(q,1.,1.);vec3 d=normalize(a.xyz/a.w-eye);vec3 c=sky(d,true);float s=dot(d,SUN);float ang=acos(min(s,1.));c+=vec3(1.,.95,.86)*(180.*smoothstep(.0118,.0100,ang)+2.2*exp(-ang*42.)+.10*exp(-ang*9.));o=vec4(min(c,vec3(200.)),1.);}`;
 export const envF = HEAD + SKY + `in vec2 q;uniform vec4 X,Y,Z;out vec4 o;void main(){vec3 d=normalize(X.xyz*q.x+Y.xyz*q.y+Z.xyz);vec3 c=sky(d,false);
- // light from the yard itself: warm flood lamps on the gantry to the sides and behind, cold from the tower
+ // light from the yard itself: warm flood lamps on the gantry to the sides and behind, cold from the far side
  c+=vec3(1.,.72,.42)*(.30*pow(sat(dot(d,normalize(vec3(-.95,.28,.1)))),26.)+.22*pow(sat(dot(d,normalize(vec3(.95,.22,-.1)))),26.))+vec3(.55,.75,1.)*.2*pow(sat(dot(d,normalize(vec3(.1,.35,1.)))),20.);
  c+=vec3(.017,.019,.024)*(.6+.4*d.y);c+=vec3(.05,.045,.04)*pow(sat(dot(d,SUN)*.5+.5),4.);o=vec4(c,1.);}`;
 

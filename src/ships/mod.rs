@@ -96,13 +96,13 @@ impl Room {
 #[derive(Clone, Debug)]
 pub struct Lamp { pub pos: V3, pub dir: V3, pub col: V3, pub part: usize, pub at: V3, pub lo: V3, pub hi: V3 }
 
-pub struct ShipInfo { pub name: &'static str, pub kind: &'static str, pub blurb: &'static str, pub warn: &'static str, pub worth: f32, pub tough: f32 }
+pub struct ShipInfo { pub name: &'static str, pub kind: &'static str, pub blurb: &'static str, pub warn: &'static str, pub worth: f32, pub tough: f32, /** Target time for a full speed score, in seconds. */ pub par: f32 }
 pub const SHIPS: [ShipInfo; 5] = [
-    ShipInfo { name: "Mudlark", kind: "Harbour tug", blurb: "A squat harbour tug, open at the stern. Skins over ring frames on one keel.", warn: "No hazards. A good place to learn.", worth: 1400.0, tough: 1.0 },
-    ShipInfo { name: "Paper Heron", kind: "Mail courier", blurb: "A long, thin mail courier with swept wings and a T tail.", warn: "Two rooms still hold air. Vent them with the blue valves before you cut the skin.", worth: 3000.0, tough: 1.5 },
-    ShipInfo { name: "Tin Orchard", kind: "Greenhouse hauler", blurb: "Four glasshouses hung from an open truss, with fuel tanks along the top.", warn: "Fuel in the lines. Close the red valves, purge, then cut.", worth: 5600.0, tough: 2.1 },
-    ShipInfo { name: "Quiet Thunder", kind: "Storm surveyor", blurb: "A weather ship inside a ring of charged coils.", warn: "Live power runs. Open the breaker before you cut a cable or a coil.", worth: 9800.0, tough: 2.9 },
-    ShipInfo { name: "Winter Assembly", kind: "Ember liner", blurb: "The last great liner. Six spires, stacked decks and an ember still burning aft.", warn: "Air, fuel and power, plus an ember. Shut the feed, cool it, release it, then move fast.", worth: 19000.0, tough: 3.8 },
+    ShipInfo { name: "Mudlark", kind: "Harbour tug", blurb: "A squat harbour tug, open at the stern. Skins over ring frames on one keel.", warn: "No hazards. A good place to learn.", worth: 1400.0, tough: 1.0, par: 150.0 },
+    ShipInfo { name: "Paper Heron", kind: "Mail courier", blurb: "A long, thin mail courier with swept wings and a T tail.", warn: "Two rooms still hold air. Vent them with the blue valves before you cut the skin.", worth: 3000.0, tough: 1.5, par: 230.0 },
+    ShipInfo { name: "Tin Orchard", kind: "Greenhouse hauler", blurb: "Four glasshouses hung from an open truss, with fuel tanks along the top.", warn: "Fuel in the lines. Close the red valves, purge, then cut.", worth: 5600.0, tough: 2.1, par: 380.0 },
+    ShipInfo { name: "Quiet Thunder", kind: "Storm surveyor", blurb: "A weather ship inside a ring of charged coils.", warn: "Live power runs. Open the breaker before you cut a cable or a coil.", worth: 9800.0, tough: 2.9, par: 480.0 },
+    ShipInfo { name: "Winter Assembly", kind: "Ember liner", blurb: "The last great liner. Six spires, stacked decks and an ember still burning aft.", warn: "Air, fuel and power, plus an ember. Shut the feed, cool it, release it, then move fast.", worth: 19000.0, tough: 3.8, par: 1000.0 },
 ];
 
 /// A bonus job: deliver `need` parts called `part` to the right bay. An empty name means lose nothing.

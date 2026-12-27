@@ -232,7 +232,10 @@ fn finish(s: usize) {
     let g = &b.g;
     let left: Vec<_> = g.parts.iter().filter(|p| p.alive).map(|p| p.name).collect();
     println!("{}: {}% in {:.0} s of play, {} shots, suit {:.0}, lost {:.0}, {:?}, left {left:?}\n  {:?} {}", SHIPS[s].name, g.pct(), b.secs, g.shot.n, g.suit, g.lost, g.phase, b.why, g.towed);
+    let (sc, slips) = (g.score(), g.slips.iter().map(|x| (x.name, x.count)).collect::<Vec<_>>());
+    println!("  score {sc:?} = {}, clock {:.0} s of a {:.0} s target, mishaps {slips:?}", sc.iter().sum::<u32>(), g.clock, SHIPS[s].par);
     assert!(g.pct() >= 95, "{} reached {}%", SHIPS[s].name, g.pct());
+    assert!(sc[0] >= 475 && sc[1] >= 200, "a good, quick shift scores well: {sc:?}");
 }
 #[test] fn plays_the_mudlark() { finish(0) }
 #[test] fn plays_the_paper_heron() { finish(1) }

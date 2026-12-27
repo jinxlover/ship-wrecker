@@ -11,6 +11,7 @@
 <canvas id="c"></canvas>
 <div id="load"><div><h1>Ship Wrecker</h1><div class="track"><span id="lb"></span></div><p id="lt">Loading</p></div></div>
 <main id="hangar" class="hide">
+  <svg id="sheet" viewBox="0 0 590 720" preserveAspectRatio="none" aria-hidden="true"></svg>
   <h1>Ship Wrecker</h1>
   <nav id="berths" aria-label="Ships"></nav>
   <section id="detail" aria-live="polite"></section>
@@ -22,7 +23,7 @@
   <svg id="cross" viewBox="-28 -28 56 56" fill="none"><circle r="1.6" fill="#f3efe6"/><circle id="ring0" r="15" stroke="#000" stroke-opacity=".4" stroke-width="4"/><circle id="ring" r="15" stroke="#ffb347" stroke-width="2.6" stroke-dasharray="0 200" transform="rotate(-90)"/></svg>
   <div id="blade"><i></i><i></i></div>
   <div id="aim"></div>
-  <div id="tl"><div class="row num"><b id="pc"></b><span id="ern"></span></div><div class="bar tick"><span id="pb"></span><em style="left:50%"></em><em style="left:75%"></em><em style="left:95%"></em></div><div id="hz"></div></div>
+  <div id="tl"><b id="pc" class="num"></b><span id="ern" class="num"></span><div id="hz"></div></div>
   <div id="bl"><div class="gauge" id="ga"><span>Air</span><div class="bar"><span id="ab"></span></div><b class="num" id="at"></b></div><div class="gauge" id="gs"><span>Suit</span><div class="bar"><span id="sb"></span></div><b class="num" id="st"></b></div></div>
   <div id="stat"></div><div id="keys" class="hide"></div>
   <div id="top"><div id="warn"></div><div id="steps"></div><div id="tip"></div></div>

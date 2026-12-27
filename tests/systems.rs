@@ -162,7 +162,7 @@ fn latches(g: &Game) -> Vec<usize> { (0..g.joints.len()).filter(|&k| g.joints[k]
     for s in ["", "junk", "1,2,3", "1,2,3,4,5,6,7,8,9,10,11,12,13", "-5,a"] { let was = save_text(&g); apply_save(&mut g, s); assert_eq!(save_text(&g), was, "{s:?} changed the save"); }
     apply_save(&mut g, "99999999,9,9,9,9,9,9,200,200,0,0,0");
     assert_eq!(save_text(&g), "9999999,4,4,4,4,4,4,100,100,0,0,0");
-    let e = "1,7,12000,1,3,7,0,2,5";
+    let e = "1,7,12000,1,3,7,0,2,5,900,0,1000,0,12";
     apply_ext(&mut g, e);
     assert_eq!(save_ext(&g), e);
     apply_ext(&mut g, "nonsense");
