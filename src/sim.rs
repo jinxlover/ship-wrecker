@@ -74,7 +74,7 @@ pub struct Ext { pub shifts: u32, pub earned: u32, pub orders: [u8; SHIPS.len()]
     /// One bit for each ship that is open. Once open, a ship stays open.
     pub open: u8 }
 /// Something done unsafely: what it was, the safety it costs each time, and how often.
-pub struct Slip { pub name: &'static str, pub cost: u32, pub count: u32, last: f32 }
+pub struct Slip { pub name: &'static str, pub cost: u32, pub count: u32, pub last: f32 }
 
 pub struct Game {
     pub save: Save, pub phase: Phase, pub which: usize, pub time: f32, acc: f32,
@@ -82,7 +82,7 @@ pub struct Game {
     pub rooms: Vec<Room>, pub lamps: Vec<Lamp>, pub leaks: Vec<Leak>, pub venting: Vec<bool>, pub burst: Vec<bool>,
     pub fires: Vec<Fire>, pub live: Vec<bool>, pub fed: Vec<bool>, pub arcs: Vec<Arc>, pub shocked: f32, pub purge: f32,
     pub core: f32, pub core_loose: bool, pub quench: f32, pub coolant: f32, pub soak: f32,
-    pub wired: Vec<bool>, pub horn: f32, pub chain: Vec<(usize, f32)>, pub knocks: Vec<usize>, pub hot_charge: Option<usize>, pub stranded: usize, pub refused: f32,
+    pub wired: Vec<bool>, pub boxed: Vec<usize>, pub horn: f32, pub horn_at: usize, pub quiet: f32, pub chain: Vec<(usize, f32)>, pub knocks: Vec<usize>, pub hot_charge: Option<usize>, pub refused: f32,
     pub eye: V3, pub vel: V3, pub view: Q, pub roll: f32, pub thrust: f32, pub pushing: V3, pub input: Input,
     pub suit: f32, pub hurt: f32, pub shake: f32, pub why: &'static str,
     pub aim: Aim, pub cuts: Vec<Slice>, pub shot: Shot, pub reload: f32, pub turned: bool, pub marked: Vec<usize>, pub scan: bool, pub tool: f32,
@@ -100,7 +100,7 @@ impl Game {
             parts: vec![], joints: vec![], bodies: vec![], bays: [bay(), bay(), bay()], yard: vec![],
             rooms: vec![], lamps: vec![], leaks: vec![], venting: vec![], burst: vec![], fires: vec![], live: vec![], fed: vec![], arcs: vec![], shocked: 0.0, purge: 0.0,
             core: 0.0, core_loose: false, quench: 0.0, coolant: 0.0, soak: 0.0,
-            wired: vec![], horn: 0.0, chain: vec![], knocks: vec![], hot_charge: None, stranded: 0, refused: -99.0,
+            wired: vec![], boxed: vec![], horn: 0.0, horn_at: 0, quiet: 0.0, chain: vec![], knocks: vec![], hot_charge: None, refused: -99.0,
             eye: ZERO, vel: ZERO, view: QI, roll: 0.0, thrust: 0.0, pushing: ZERO, input: Input::default(), suit: 100.0, hurt: 0.0, shake: 0.0, why: "",
             aim: NOAIM, cuts: vec![], shot: Shot::default(), reload: 0.0, turned: false, marked: vec![], scan: false, tool: 0.0,
             grab: None, tethers: vec![], pending: None, intake: vec![],
@@ -173,7 +173,7 @@ impl Game {
         self.venting = vec![false; self.rooms.len()];
         self.burst = self.venting.clone();
         self.leaks.clear(); self.fires.clear(); self.arcs.clear(); self.shocked = 0.0; self.purge = 0.0;
-        self.horn = 0.0; self.chain.clear(); self.knocks.clear(); self.hot_charge = None; self.stranded = 0; self.refused = -99.0;
+        self.horn = 0.0; self.quiet = 0.0; self.chain.clear(); self.knocks.clear(); self.hot_charge = None; self.refused = -99.0;
         self.vel = ZERO; self.view = QI; self.roll = 0.0; self.thrust = 0.0; self.pushing = ZERO;
         // face the middle of the ship
         let d = (v(0.0, 0.5, 0.0) - self.eye).norm();
@@ -773,7 +773,7 @@ impl Game {
         self.grapple();
     }
     /// Follow the blade out from the eye: every place it lands, and the seams it would sever.
-    fn fan(&self) -> (Vec<(Aim, f32)>, Vec<usize>) {
+    pub fn fan(&self) -> (Vec<(Aim, f32)>, Vec<usize>) {
         let (half, edge, f) = (self.blade(), self.edge(), self.fwd());
         let far = if self.aim.t < LASER_RANGE { self.aim.t.max(0.6) } else { 7.0 };
         let n = (half / 0.055).ceil() as i32;

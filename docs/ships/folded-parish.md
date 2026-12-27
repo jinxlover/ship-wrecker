@@ -154,8 +154,8 @@ Web search, December 2026. This records what was looked for, nothing more.
 | `src/ships/mod.rs` | Ship 7 in the lists. Role `Sleeve`, style `Parish` |
 | `src/sim.rs`, `src/lib.rs` | Lists as long as the ship list. Three save numbers per later ship, in the lead's order |
 | `src/systems.rs` | A room bursts once, and it is the fuller side that bursts. One call to `sleeves()` |
-| `src/sleeve.rs` | New. A sleeve full of air opens when its last bolt goes. Joining a cut line. The hub that is too wide for a bay |
-| `src/sim.rs`, `src/systems.rs` | Two more roles, `Cable` and `Wide`: `E` on a cable, and a bay that refuses a wide piece. No other ship has either |
+| `src/sleeve.rs` | New. A sleeve full of air opens when its last bolt goes. The hub that is too wide for a bay |
+| `src/sim.rs`, `src/systems.rs` | One more role, `Wide`: a bay refuses a piece that is too wide. No other ship has it |
 | `src/lib.rs`, `web/src/ui.js` | What a charge near the blade is called, what a cut takes off the line, air held by a last bolt. A warning now stays above the `E` prompt on every ship |
 | `tests/common`, `structure`, `play`, `bench` | Loops cover every ship. The scripted player fires the line and draws shots |
 | `web/src/models.js` | One import, one style, one lining, one line in `Wire` |
@@ -163,7 +163,7 @@ Web search, December 2026. This records what was looked for, nothing more.
 | `tools/shot.mjs` | Opens every ship |
 
 ## Lead's rule
-Slate Cricket, branch `claude/friendly-thompson-c55xmb`, first taken at `df940ca`, then at `dc3c5cd` (models, sounds, words, scripted shift), 27 December 2026. Rules in `src/charges.rs`, used as they are. To be fetched again before review 6.
+Slate Cricket, branch `claude/friendly-thompson-c55xmb`, first taken at `df940ca`, then at `dc3c5cd` (models, sounds, words, scripted shift), then at `4f76bfe` (its review 3: one box per line, a cut line that can be joined, each charge counted), 27 December 2026. Rules in `src/charges.rs`, used as they are. To be fetched again before review 6.
 
 ## Review log
 ### 1, paper: idea, job, corporation, hazards
@@ -207,12 +207,12 @@ Rejected: 24 rim edges. The rim is 18 edges of 2.9 m, and four more plates a qua
 |---|---|
 | Doing what the menu said, first thing, could end a fresh shift | Menu text names all three steps. The box says when rooms are still full. With shots on the line or air in a sleeve the horn text says "stop the horn", never "behind cover" |
 | Cutting a beam clamp also cut the firing line in up to 12 of 16 views | The line moved to the other side of the beam and its plugs to 1.5 m from any clamp: 4 of 192 cuts now. The crosshair says how many charges a cut takes off the line, and a message follows if it happens |
-| A cut line could not be put right | `E` on any length of the line joins it again while both ends are in place |
+| A cut line could not be put right | `E` on a cut end joins it again while both ends are in place. Built here first; the lead then built the same, so this ship now uses the lead's |
 | Two of the three shots could be unplugged from outside | Their plugs are now inside the rooms. The line comes through the wall as a stub |
 | Cutting outside clamps set off shots nobody could see | Shots, packs and the panel moved apart: no outside clamp is within 1.15 m of a hidden shot. The crosshair names it: "Parachute shot behind this" |
 | 55 of 1500 places in reach of the box were already safe | The box moved onto the carry beam: 5 of 1500 |
 | The whole shield sold in one piece, or jammed on the way | It is held to the cradle by a stay, and a bay turns the hub away until what hangs on it is off. Found while fixing it: a loose shield could be shoved into a bay mouth and block its own clamps, so the bay now pushes it back out |
-| Three fired shots cost the same as one | **Not fixed here.** It is in the lead's rule: `slip_each` moves the clock by the same amount each time, so charges in the same moment count once. Noted for the lead |
+| Three fired shots cost the same as one | It was in the lead's rule, so it was left alone here. The lead's own review 3 fixed it, and that fix is merged |
 | Cutting the last bolt on a full sleeve gave no warning | The crosshair says so and gives the pressure |
 | The `E` prompt hid the charge warning | Both show |
 | Box and valves out of sight from the start | The start moved to the port quarter, below the beam. The box and three valves are in view |

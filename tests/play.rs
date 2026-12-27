@@ -263,25 +263,26 @@ impl Bot {
             if !here && !self.go(to) { *self.skip.entry(k).or_default() += 1; continue; }
             self.look_at(to, |g| g.jpos(k));
             if !self.cool(to, k) { *self.skip.entry(k).or_default() += 1; continue; }
-            for _ in 0..90 { if !self.g.joints[k].alive || self.over() { break; } if self.g.hot_charge.is_some() { break; } let t = self.g.jpos(k); self.hold(to); self.turn(t); self.g.key(7, true); self.step(); self.g.key(7, false); }
+            for _ in 0..90 { if !self.g.joints[k].alive || self.over() { break; } if self.risky(k) { break; } let t = self.g.jpos(k); self.hold(to); self.turn(t); self.g.key(7, true); self.step(); self.g.key(7, false); }
             if !self.g.joints[k].alive { return true; }
             *self.skip.entry(k).or_default() += 1;
         }
         false
     }
+    /// This shot would warm a charge, or cut the firing line on the way to another seam.
+    fn risky(&self, k: usize) -> bool { let (hits, seams) = self.g.fan(); !self.g.charge_ids().is_empty() && (self.g.near_charge(&hits).is_some() || seams.iter().any(|&j| j != k && self.g.joints[j].line == Line::Firing)) }
     /// Would this shot warm a charge? Try the blade the other way round before giving up on it.
     fn cool(&mut self, stay: V3, k: usize) -> bool {
         if self.g.charge_ids().is_empty() { return true; }
         for n in 0..8 {
             for _ in 0..6 { let t = self.g.jpos(k); self.hold(stay); self.turn(t); self.step(); }
-            let line = self.g.marked.iter().any(|&j| j != k && self.g.joints[j].line == Line::Firing);
-            if self.g.hot_charge.is_none() && !line { return true; }
+            if !self.risky(k) { return true; }
             self.tap(14);
             if n % 2 == 1 { self.g.key(16, true); for _ in 0..16 { self.hold(stay); self.step(); } self.g.key(16, false); }
         }
         false
     }
-    fn must(&mut self, i: usize) { for _ in 0..5 { if self.switch(i) { return; } } self.why.push(format!("could not reach {}", self.g.parts[i].name)); }
+    fn must(&mut self, i: usize) { for _ in 0..5 { if self.switch(i) { return; } } let g = &self.g; self.why.push(format!("could not reach {} at {:?}, use {:?}, {} clear spots", g.parts[i].name, g.ppos(i), g.charge_use(i), { let (mut r, t) = (Rng(5), g.ppos(i)); (0..2000).filter(|_| { let d = r.dir(); g.cast(t + d * 3.0, -d, 9.0, false).hit == Hit::Part(i) }).count() })); }
     /// Cut a named part free and send it in.
     fn take(&mut self, i: usize) {
         for _ in 0..12 {
@@ -294,20 +295,19 @@ impl Bot {
                 if !self.go(to) { continue; }
                 self.look_at(to, |g| g.jpos(k));
                 if !self.cool(to, k) { continue; }
-                for _ in 0..90 { if !self.g.joints[k].alive || self.over() || self.g.hot_charge.is_some() { break; } let t = self.g.jpos(k); self.hold(to); self.turn(t); self.g.key(7, true); self.step(); self.g.key(7, false); }
+                for _ in 0..90 { if !self.g.joints[k].alive || self.over() || self.risky(k) { break; } let t = self.g.jpos(k); self.hold(to); self.turn(t); self.g.key(7, true); self.step(); self.g.key(7, false); }
             }
         }
         if !self.g.loose(i) { self.why.push(format!("could not free {} {:?}", self.g.parts[i].name, (0..self.g.joints.len()).filter(|&k| { let j = &self.g.joints[k]; j.alive && (j.a == i || j.b == i) }).map(|k| (self.g.jpos(k), self.g.parts[self.g.joints[k].a].name, self.g.parts[self.g.joints[k].b].name)).collect::<Vec<_>>())); }
         for _ in 0..6 { if !self.send() { break; } }
     }
     /// Pick cover first, press the box, then get there before the horn stops.
-    fn fire(&mut self) { for _ in 0..5 { if self.g.on_line().is_empty() || self.over() || self.press() { return; } } self.why.push("cannot use the box".into()); }
-    fn press(&mut self) -> bool {
-        let b = self.all(Role::Firing)[0];
+    fn fire(&mut self, k: usize) { let b = self.all(Role::Firing)[k]; for _ in 0..5 { if self.g.on_box(b).is_empty() || self.over() || self.press(b) { return; } } self.why.push("cannot use the box".into()); }
+    fn press(&mut self, b: usize) -> bool {
         let at = self.g.ppos(b);
         let Some(e) = self.stand(at, |_, a| a.hit == Hit::Part(b), 1.5, 4.0) else { return false };
         if !self.go(e) { return false; }
-        let on = self.g.on_line();
+        let on = self.g.on_box(b);
         let mut spots: Vec<V3> = (0..6000).map(|_| self.g.eye + self.rng.dir() * self.rng.r(0.0, 13.0)).filter(|&p| sdf_fixed(&self.g, p) > 0.7 && { let mut q = Rng(7); (0..14).all(|k| { let o = q.dir() * (0.03 * k as f32); on.iter().all(|&i| !self.g.exposed(i, p + o)) }) }).collect();
         spots.sort_by(|a, b| (*a - e).len().total_cmp(&(*b - e).len()));
         let long = |p: V3| self.path(p).map(|w| w.iter().fold((0.0, e), |(l, a), &b| (l + (b - a).len(), b)).0);
@@ -335,6 +335,12 @@ impl Bot {
         self.look_at(e, |g| g.ppos(i));
         if !self.g.usable().is_some_and(|u| u.0 == i) { return false; }
         self.tap(13);
+        self.haul(i, way);
+        for _ in 0..4 { if self.send() { break; } }
+        true
+    }
+    /// Take hold of what is in front and fly it slowly by `way`.
+    fn haul(&mut self, i: usize, way: V3) {
         self.g.key(8, true);
         let off = self.g.ppos(i) - self.g.eye;
         let end = self.g.ppos(i) + way;
@@ -350,8 +356,6 @@ impl Bot {
         for _ in 0..40 { let e = self.g.eye; self.hold(e); self.step(); }
         self.g.key(8, false);
         self.step();
-        for _ in 0..4 { if self.send() { break; } }
-        true
     }
     /// The Slate Cricket's own job, in the order the yard would want it done.
     fn charges(&mut self) {
@@ -361,12 +365,28 @@ impl Bot {
         for &i in bolts.iter().filter(|&&i| !self.g.parts[i].on && !tail(&self.g, i)).collect::<Vec<_>>() { self.must(i); }
         self.must(shots[3]);
         for &i in &shots[..3] { self.must(i); }
-        self.fire();
+        self.fire(0);
         self.draw(shots[3], v(-3.0, -1.6, -1.6), v(-2.0, -2.0, 0.0));
-        for i in named(&self.g, "Collar shroud") { self.take(i); }
+        for i in named(&self.g, "Collar shroud") {
+            self.take(i);
+            // it can lie where it was, on top of the bolts: pull it out by hand
+            for _ in 0..5 {
+                self.rest(2.0);
+                if self.over() || !self.g.parts[i].alive || (self.g.ppos(i).x.abs() > 4.0) { break; }
+                self.tap(11);
+                let (t, x) = (self.g.world(i, self.g.parts[i].prims[0].pos), self.g.world(i, self.g.parts[i].prims[0].pos).x.signum());
+                let Some(e) = self.stand(t, |_, a| a.hit == Hit::Part(i), 2.0, 5.0) else { continue };
+                if !self.go(e) { continue; }
+                self.look_at(e, |g| g.world(i, g.parts[i].prims[0].pos));
+                self.haul(i, v(x * 5.0, 0.0, 0.0));
+                self.send();
+            }
+        }
         for _ in 0..3 {
             for &i in &bolts { if self.g.parts[i].alive && !self.g.parts[i].on { self.must(i); } }
-            self.fire();
+            // join up any line a cut has parted
+            for i in named(&self.g, "Firing line") { if self.g.splice(i).is_some() { self.must(i); } }
+            self.fire(1);
         }
         // the wall beside the breeches comes off, then the rack behind it, and the shots come out sideways
         let side = named(&self.g, "Underside plate").into_iter().filter(|&i| self.g.parts[i].pos.x > 0.0).max_by(|&a, &b| self.g.parts[a].pos.z.total_cmp(&self.g.parts[b].pos.z)).unwrap();
@@ -374,7 +394,7 @@ impl Bot {
         self.take(side);
         let rack = named(&self.g, "Core rack").into_iter().find(|&i| self.g.parts[i].pos.x > 0.0).unwrap();
         self.take(rack);
-        for k in [2, 1, 0] { self.draw(shots[k], v(3.3, -0.8, 0.0), v(4.5, -1.0, 0.0)); }
+        for k in [2, 1, 0] { self.draw(shots[k], v(3.3, -0.8, 0.0), v(5.5, -2.0, 0.0)); }
         println!("  charges gone by {:.0} s, left {:?}", self.secs, self.g.charge_ids().iter().map(|&i| self.g.ppos(i).z).collect::<Vec<_>>());
     }
     fn play(&mut self) {
@@ -383,7 +403,7 @@ impl Bot {
         let (mut idle, mut said) = (0, 0.0);
         while !self.over() && self.secs < 3600.0 && idle < 60 {
             if std::env::var("TRACE").is_ok() && self.secs - said > 60.0 { said = self.secs; let g = &self.g; println!("{:.0} s: {}% idle {idle}, {} parts, {} charges, suit {:.0}, {} tethers, {:?}", self.secs, g.pct(), g.parts.iter().filter(|p| p.alive).count(), g.charge_ids().len(), g.suit, g.tethers.len(), self.why.last()); }
-            if self.g.stranded > 0 { if let Some(i) = self.all(Role::Cable).into_iter().find(|&i| self.g.mend_use(i).is_some()) { self.switch(i); } }
+            if let Some(i) = self.all(Role::Plain).into_iter().find(|&i| self.g.parts[i].style == Style::Wire && self.g.splice(i).is_some()) { self.switch(i); }
             if self.clear_shots(idle > 6) || self.send() || self.cut() { idle = 0; continue; }
             idle += 1;
             // tethers in flight: wait a little, then free any that never arrive

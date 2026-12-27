@@ -327,7 +327,7 @@ pub fn build(mut b: Builder) -> Ship {
     // ---- the firing line: one run along the beam, a riser into every waist, a lead to each shot ----
     // it runs down the port side of the beam, and its plugs stay a blade's width from every clamp on the other side
     let lx = -0.33f32;
-    let line = |b: &mut Builder, name: &'static str, p: &[V3]| { let i = b.run(name, Role::Wire, p, 0.065, main); b.role(i, Role::Cable); i };
+    let line = |b: &mut Builder, name: &'static str, p: &[V3]| { let i = b.run(name, Role::Plain, p, 0.065, main); (b.parts[i].style, b.parts[i].mat) = (Style::Wire, Mat::Rubber); i };
     let plug = |b: &mut Builder, a: usize, c: usize, h: V3| { let k = b.join_as(a, c, h, Kind::Plug, Line::Firing); b.joints[k].half = v(0.14, 0.12, 0.11); k };
     let fb = b.bx("Firing box", own, Bay::Workshop, Mat::Paint, c(0xb8901f), v(0.0, by + bh + 0.26, 8.0), v(0.34, 0.27, 0.17));
     b.role(fb, Role::Firing);

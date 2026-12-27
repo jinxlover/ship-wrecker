@@ -29,8 +29,6 @@ pub enum Role {
     Charge, Firing,
     /// A sliding joint between two rooms. Only the bolts beside it hold it shut against the air inside.
     Sleeve,
-    /// A length of firing line. E joins it again where it was cut.
-    Cable,
     /// The middle of something wider than a bay. What hangs on it has to come off first.
     Wide,
 }

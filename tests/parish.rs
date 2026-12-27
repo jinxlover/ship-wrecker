@@ -5,6 +5,7 @@ use ship_wrecker::{charges::*, math::*, ships::*, sim::*};
 
 fn ship() -> Game { fresh(6, 0) }
 fn kind(g: &Game, shot: bool) -> Vec<usize> { g.charge_ids().into_iter().filter(|&i| g.is_shot(i) == shot).collect() }
+fn box_of(g: &Game) -> usize { named(g, "Firing box")[0] }
 fn named(g: &Game, n: &str) -> Vec<usize> { (0..g.parts.len()).filter(|&i| g.parts[i].alive && g.parts[i].name == n).collect() }
 fn cost(g: &Game, name: &str) -> u32 { g.slips.iter().filter(|s| s.name == name).map(|s| s.count * s.cost).sum() }
 fn slips(g: &Game) -> Vec<(&'static str, u32)> { g.slips.iter().map(|s| (s.name, s.count)).collect() }
@@ -20,14 +21,14 @@ fn fire_from(g: &mut Game, e: V3) { let b = roles(g, Role::Firing)[0]; use_part(
 
 #[test] fn the_box_counts_the_whole_ship() {
     let g = ship();
-    assert_eq!(g.box_use().unwrap(), "Fire the line: 16 bolts, 3 shots");
+    assert_eq!(g.box_use(box_of(&g)).unwrap(), "Fire the line: 16 bolts, 3 shots");
     assert!(g.bodies[0].fixed && (0..g.parts.len()).all(|i| !g.loose(i)));
 }
 #[test] fn a_careful_firing_costs_nothing() {
     let mut g = ship();
     vent(&mut g);
     for i in kind(&g, true) { lead(&mut g, i, false); }
-    assert_eq!(g.box_use().unwrap(), "Fire the line: 16 bolts");
+    assert_eq!(g.box_use(box_of(&g)).unwrap(), "Fire the line: 16 bolts");
     let e = covered(&g);
     fire_from(&mut g, e);
     assert!(g.slips.is_empty(), "blamed for {:?}", slips(&g));
@@ -49,7 +50,7 @@ fn fire_from(g: &mut Game, e: V3) { let b = roles(g, Role::Firing)[0]; use_part(
     for i in kind(&g, true) { lead(&mut g, i, false); }
     // the player may fire the two ends while the middle is still full of air
     for i in kind(&g, false) { let z = g.ppos(i).z; if (-7.0..2.0).contains(&z) { lead(&mut g, i, false); } }
-    assert_eq!(g.box_use().unwrap(), "Fire the line: 8 bolts");
+    assert_eq!(g.box_use(box_of(&g)).unwrap(), "Fire the line: 8 bolts");
     let e = covered(&g);
     fire_from(&mut g, e);
     assert!(g.slips.is_empty(), "blamed for {:?}", slips(&g));
@@ -57,7 +58,7 @@ fn fire_from(g: &mut Game, e: V3) { let b = roles(g, Role::Firing)[0]; use_part(
     // and the rest can still go on the line afterwards
     vent(&mut g);
     for i in kind(&g, false) { lead(&mut g, i, true); }
-    assert_eq!(g.box_use().unwrap(), "Fire the line: 8 bolts");
+    assert_eq!(g.box_use(box_of(&g)).unwrap(), "Fire the line: 8 bolts");
     let e = covered(&g);
     fire_from(&mut g, e);
     assert!(g.slips.is_empty() && kind(&g, false).is_empty());
@@ -155,7 +156,7 @@ fn views(g: &mut Game, k: usize, n: usize) -> (usize, usize) {
         let e = at + r.dir() * r.r(1.5, 5.0);
         if sdf(g, e) < 0.6 || g.cast(e, (at - e).norm(), 9.0, false).hit != Hit::Joint(k) { continue; }
         g.eye = e; g.vel = ZERO; aim_at(g, at);
-        for turned in [false, true] { if g.turned != turned { g.key(14, true); g.key(14, false); } for _ in 0..4 { g.step(); } seen += 1; if g.strands(&g.marked) > 0 { bad += 1; } }
+        for turned in [false, true] { if g.turned != turned { g.key(14, true); g.key(14, false); } for _ in 0..4 { g.step(); } seen += 1; if g.orphans(&g.marked) > 0 { bad += 1; } }
     }
     (seen, bad)
 }
@@ -171,14 +172,14 @@ fn views(g: &mut Game, k: usize, n: usize) -> (usize, usize) {
     let mut g = ship();
     let runs = named(&g, "Firing cable");
     let k = (0..g.joints.len()).find(|&k| g.joints[k].line == Line::Firing && [g.joints[k].a, g.joints[k].b].iter().all(|i| runs.contains(i))).unwrap();
-    let off = g.strands(&[k]);
+    let off = g.orphans(&[k]);
     assert!(off > 5);
     g.cut_joint(k);
     g.step();
-    assert_eq!((g.on_line().len(), g.stranded), (19 - off, off));
+    assert_eq!(g.on_line().len(), 19 - off);
     let i = g.joints[k].a;
     use_part(&mut g, i);
-    assert_eq!((g.on_line().len(), g.stranded), (19, 0));
+    assert_eq!(g.on_line().len(), 19);
 }
 #[test] fn shots_behind_walls_are_unplugged_and_warmed_from_inside_only() {
     let g = ship();
