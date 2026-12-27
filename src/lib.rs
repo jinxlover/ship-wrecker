@@ -1,6 +1,7 @@
 //! Ship Wrecker: everything the browser page calls.
 pub mod light;
 pub mod math;
+pub mod melt;
 pub mod render;
 pub mod shape;
 pub mod ships;
@@ -31,10 +32,15 @@ fn with<R>(f: impl FnOnce(&mut App) -> R) -> R { APP.with(|a| f(a.borrow_mut().a
 pub fn apply_ext(g: &mut Game, s: &str) {
     let n: Vec<u32> = s.split(',').filter_map(|x| x.trim().parse().ok()).collect();
     if n.len() < 9 || n[0] < 1 { return; }
-    g.save.ext = Ext { shifts: n[1], earned: n[2], orders: [3, 4, 5, 6, 7].map(|i| (n[i] & 7) as u8), taught: (n[8] & 255) as u8, score: [9, 10, 11, 12, 13].map(|i| n.get(i).copied().unwrap_or(0).min(1000) as u16), open: n.get(14).map_or(g.save.ext.open, |&o| (o & 31) as u8) };
+    g.save.ext = Ext { shifts: n[1], earned: n[2], orders: [3, 4, 5, 6, 7, 15].map(|i| (n.get(i).copied().unwrap_or(0) & 7) as u8), taught: (n[8] & 255) as u8, score: [9, 10, 11, 12, 13, 16].map(|i| n.get(i).copied().unwrap_or(0).min(1000) as u16), open: n.get(14).map_or(g.save.ext.open, |&o| (o & 63) as u8) };
+    g.save.best[5] = n.get(17).copied().unwrap_or(0).min(100) as u8;
+    // a score from before the sixth ship was built still opens it
+    if g.save.ext.score[4] as u32 >= OPENS[4] { g.save.ext.open |= 32; }
 }
-pub fn save_ext(g: &Game) -> String { let e = &g.save.ext; let mut s = format!("1,{},{},{},{},{},{},{},{}", e.shifts, e.earned, e.orders[0], e.orders[1], e.orders[2], e.orders[3], e.orders[4], e.taught); for x in e.score { let _ = write!(s, ",{x}"); } let _ = write!(s, ",{}", e.open); s }
-pub fn save_text(g: &Game) -> String { let mut s = g.save.money.to_string(); for x in g.save.up.iter().chain(g.save.best.iter()) { let _ = write!(s, ",{x}"); } s }
+pub fn save_ext(g: &Game) -> String { let e = &g.save.ext; let mut s = format!("1,{},{},{},{},{},{},{},{}", e.shifts, e.earned, e.orders[0], e.orders[1], e.orders[2], e.orders[3], e.orders[4], e.taught); for x in &e.score[..5] { let _ = write!(s, ",{x}"); } let _ = write!(s, ",{}", e.open);
+    // the sixth ship's order marks, score and best salvage, only once there is something to write
+    if e.orders[5] as u16 + e.score[5] + g.save.best[5] as u16 > 0 { let _ = write!(s, ",{},{},{}", e.orders[5], e.score[5], g.save.best[5]); } s }
+pub fn save_text(g: &Game) -> String { let mut s = g.save.money.to_string(); for x in g.save.up.iter().chain(&g.save.best[..5]) { let _ = write!(s, ",{x}"); } s }
 /// Save format: money, six upgrade levels, five best salvage percentages, comma separated. Never changed, so old and new builds share it.
 pub fn apply_save(g: &mut Game, s: &str) {
     let n: Vec<u32> = s.split(',').filter_map(|x| x.trim().parse().ok()).collect();
@@ -73,7 +79,8 @@ pub fn apply_save(g: &mut Game, s: &str) {
         let g = &mut a.g;
         a.cam = if g.phase == Phase::Menu {
             let t = g.time * 0.05 + 0.85;
-            let d = 7.0 + (g.bays[2].pos.z - 23.0) * 1.5;
+            // a ship on its engines is as tall as others are long
+            let d = 7.0 + (g.bays[2].pos.z - 23.0).max(if g.upright { g.bodies[0].radius * 1.5 } else { 0.0 }) * 1.5;
             let e = math::v(t.sin() * d, d * (0.2 + 0.06 * (g.time * 0.07).sin()), t.cos() * d);
             let f = (math::v(0.0, 0.8, 0.0) - e).norm();
             [e.x, e.y, e.z, f.x, f.y, f.z, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
@@ -119,6 +126,8 @@ fn part(g: &Game, i: usize, s: &mut String) {
         for c in q.clips() { let _ = write!(s, ",{:.5},{:.5},{:.4}", c[0], c[1], c[2]); }
         s.push(']');
     }
+    s.push_str("],\"holes\":[");
+    for (k, h) in p.holes.iter().enumerate() { let _ = write!(s, "{}[{:.3},{:.3},{:.3},{:.3},{:.3},{:.3}]", if k > 0 { "," } else { "" }, h[0].x, h[0].y, h[0].z, h[1].x, h[1].y, h[1].z); }
     s.push_str("]}");
 }
 
@@ -132,7 +141,7 @@ fn state(g: &mut Game, s: &mut String) {
     let sv = &g.save;
     let play = g.phase == Phase::Play;
     let _ = write!(s, "{{\"phase\":{},\"ship\":{},\"time\":{:.3},\"money\":{},\"up\":{:?},\"best\":{:?},\"open\":{:?},\"suit\":{:.1},\"pct\":{}",
-        g.phase as i32, g.which, g.time, sv.money, sv.up, sv.best, [0, 1, 2, 3, 4].map(|i| g.unlocked(i)), g.suit, g.pct());
+        g.phase as i32, g.which, g.time, sv.money, sv.up, sv.best, [0, 1, 2, 3, 4, 5].map(|i| g.unlocked(i)), g.suit, g.pct());
     let _ = write!(s, ",\"paid\":{},\"lost\":{},\"total\":{},\"fee\":{},\"old\":{},\"towed\":{:?},\"tut\":{},\"tethers\":[{},{}],\"pending\":{},\"scan\":{},\"left\":{}",
         g.paid.round() as u32, g.lost.round() as u32, g.total.round() as u32, g.fee, g.old_open, g.towed, g.tut, g.tethers.len(), g.tether_max(), g.pending.is_some(), g.scan, g.parts.iter().filter(|p| p.alive).count());
     let _ = write!(s, ",\"has\":{:?},\"core\":{:.3},\"loose\":{},\"soak\":{:.1},\"arc\":{},\"charge\":{},\"laser\":{},\"tool\":{:.3},\"speed\":{:.2},\"brake\":{},\"purge\":{},\"drain\":{:.2},\"changed\":{},\"ext\":{{\"shifts\":{},\"earned\":{},\"orders\":{:?},\"taught\":{}}}",
@@ -175,13 +184,15 @@ fn state(g: &mut Game, s: &mut String) {
                 let _ = write!(s, ",\"aim\":{{\"kind\":\"seam\",\"name\":{:?},\"far\":{},\"line\":{},\"kpa\":{:.0}}}", format!("{} / {}", g.parts[j.a].name, g.parts[j.b].name), g.aim.t > LASER_RANGE, if coil { 4 } else { line }, kpa);
             }
             Hit::Part(i) if g.aim.t < 40.0 => {
+                let wet = g.liquid(i) > 0.3;
+                let tap = if wet && g.parts[i].role == ships::Role::Vessel { let (t, ok) = g.outlook(i, g.aim.p, g.aim.n); format!(",\"tap\":{t:?},\"tapOk\":{ok}") } else if g.parts[i].role == ships::Role::Vessel { format!(",\"dry\":{:?}", if g.melt_in(i).is_some() { "Set solid. Safe to cut" } else { "Empty. Safe to cut" }) } else { format!(",\"soft\":{wet}") };
                 let p = &g.parts[i];
                 let loose = g.loose(i);
                 let mixed = loose && g.parts.iter().any(|q| q.alive && q.body == p.body && q.bay != p.bay);
                 if g.volatile(i) { prog = p.heat; }
                 let mut kpa = -1.0f32;
                 if Game::seals(p) && !loose { for r in p.rooms { if r != ships::NOROOM { kpa = kpa.max(g.rooms[r as usize].p * systems::KPA); } } }
-                let _ = write!(s, ",\"aim\":{{\"kind\":\"part\",\"name\":{:?},\"bay\":{},\"value\":{},\"mass\":{},\"loose\":{loose},\"mixed\":{mixed},\"cut\":{},\"kpa\":{kpa:.0},\"fuel\":{},\"load\":{}}}",
+                let _ = write!(s, ",\"aim\":{{\"kind\":\"part\",\"name\":{:?},\"bay\":{},\"value\":{},\"mass\":{},\"loose\":{loose},\"mixed\":{mixed},\"cut\":{},\"kpa\":{kpa:.0},\"fuel\":{},\"load\":{}{tap}}}",
                     p.name, p.bay as i32, p.value.round().max(1.0), if loose { g.bodies[p.body].mass } else { p.mass } as u32, g.split_at(i, g.aim.n, g.aim.p).is_some(), g.volatile(i), p.load);
             }
             Hit::Bay(k) => { let _ = write!(s, ",\"aim\":{{\"kind\":\"bay\",\"bay\":{k}}}"); }
@@ -190,7 +201,7 @@ fn state(g: &mut Game, s: &mut String) {
         let _ = write!(s, ",\"prog\":{prog:.3},\"aimAt\":[{:.3},{:.3},{:.3},{:.3}]", g.aim.p.x, g.aim.p.y, g.aim.p.z, g.aim.t);
         vec3(s, "aimN", g.aim.n);
         // anything on the blade's line that would bite back
-        let risk = g.marked.iter().filter(|&&k| g.joints[k].alive).map(|&k| { let j = &g.joints[k]; let coil = g.charge(j.a).max(g.charge(j.b)) > 0.05; match j.line { ships::Line::Power if g.powered(j.a) && g.powered(j.b) => 2, _ if coil => 3, ships::Line::Fuel if g.volatile(j.a) || g.volatile(j.b) => 1, _ => 0 } }).max().unwrap_or(0);
+        let risk = g.marked.iter().filter(|&&k| g.joints[k].alive).map(|&k| { let j = &g.joints[k]; let coil = g.charge(j.a).max(g.charge(j.b)) > 0.05; match j.line { ships::Line::Power if g.powered(j.a) && g.powered(j.b) => 2, _ if g.wet_seam(k) => 4, _ if coil => 3, ships::Line::Fuel if g.volatile(j.a) || g.volatile(j.b) => 1, _ => 0 } }).max().unwrap_or(0);
         let kpa = g.marked.iter().filter(|&&k| g.joints[k].alive && g.joints[k].seal).flat_map(|&k| [g.joints[k].a, g.joints[k].b]).filter_map(|i| g.rooms.get(g.parts[i].rooms[0] as usize)).map(|r| r.p * systems::KPA).fold(0.0f32, f32::max);
         let _ = write!(s, ",\"blade\":{{\"half\":{:.2},\"turned\":{},\"seams\":{},\"risk\":{risk},\"kpa\":{kpa:.0},\"load\":{:.2}}}", g.blade(), g.turned, g.marked.len(), 1.0 - g.reload / sim::RELOAD[sv.up[0] as usize]);
         let _ = write!(s, ",\"shot\":{}", g.shot.n);
@@ -202,6 +213,16 @@ fn state(g: &mut Game, s: &mut String) {
         s.push(']');
         if let Some((_, u)) = g.usable() { let _ = write!(s, ",\"use\":{u:?}"); }
     }
+    // streams: where from, which way, how long, how wide; hot: anything that glows with liquid metal; vats: what the display warns about
+    s.push_str(",\"pours\":[");
+    for (i, x) in g.streams.iter().enumerate() { let (o, d) = g.jet(x); let _ = write!(s, "{}[{:.2},{:.2},{:.2},{:.3},{:.3},{:.3},{:.2},{},{}]", if i > 0 { "," } else { "" }, o.x, o.y, o.z, d.x, d.y, d.z, x.len, x.flood as i32, x.id); }
+    s.push_str("],\"hot\":[");
+    let mut n = 0;
+    for m in &g.melts { let i = m.body(); if m.amount > 0.5 && m.set < 1.0 && g.parts[i].alive { let p = g.world(i, g.parts[i].prims[0].pos); let _ = write!(s, "{}[{:.2},{:.2},{:.2},{:.2},{}]", if n > 0 { "," } else { "" }, p.x, p.y, p.z, (1.0 - m.set) * (0.4 + 0.6 * m.amount / m.cap), (m.kind == melt::Hold::Vessel) as i32); n += 1; } }
+    s.push_str("],\"vats\":[");
+    n = 0;
+    for (k, m) in g.melts.iter().enumerate() { if m.kind == melt::Hold::Vessel && m.liquid() > 0.0 && g.parts[m.part].alive { let _ = write!(s, "{}[{:?},{:.2},{},{}]", if n > 0 { "," } else { "" }, g.parts[m.part].name, m.set, g.heated(k), (m.amount / melt::TAP - 0.05).ceil()); n += 1; } }
+    s.push(']');
     s.push_str(",\"intake\":[");
     for (i, n) in g.intake.iter().enumerate() { let _ = write!(s, "{}[{},{:.3}]", if i > 0 { "," } else { "" }, n.bay, n.t / n.dur); }
     let _ = write!(s, "],\"dirty\":{:?},\"ev\":[", g.dirty);

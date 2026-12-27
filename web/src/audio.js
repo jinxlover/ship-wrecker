@@ -38,6 +38,11 @@ export const EVENTS = {
   charge: () => ['charge', { size: 2.5, touch: .25 }],
   arc: () => ['arc', { size: 3, duck: .3, touch: .25 }],
   surge: () => ['surge', { size: 3, touch: .7, duck: .45 }],
+  pierce: (e) => ['pierce', { touch: .9, size: 2, duck: .25, gain: Math.min(1.25, .8 + .2 * e.m) }],
+  spatter: () => ['spatter', { size: 1.5, touch: .25 }],
+  sizzle: () => ['sizzle', { suit: 1, duck: .35 }],
+  plug: () => ['plug', { size: 1.2, touch: .5 }],
+  set: () => ['set', { size: 2.2, touch: .5 }],
   valve: () => ['valve', { touch: .8 }],
   breaker: () => ['breaker', { touch: .8 }],
   door: () => ['door', { touch: .6, size: 1.5 }],
@@ -370,6 +375,10 @@ export class Sound {
     const core = clamp(num(s.core));
     if (vec(s.emberPos)) this.hold('ember', 'ember', .45 + .7 * core, { pos: s.emberPos, size: 3, touch: .25, rate: .86 + .5 * core, tau: .2 });
     this.nearest(s.coils, 2).forEach(q => this.hold('coil' + q.i, 'coil', .6 + (s.charging ? .5 : 0) + (s.arcing ? .3 : 0), { pos: q.p, size: 2.5, touch: .15, rate: s.charging ? 1.12 : 1, tau: .3 }));
+    // named by the stream, so a loop never jumps to another hole; the second one is where the metal lands
+    this.nearest(s.pours, 3).forEach(({ p: q }) => { const f = q[7], id = q[8];
+      this.hold('pour' + id + f, 'pour', f ? 1.15 : .85, { pos: q, size: 2.5, touch: .3, tau: .08, rate: f ? .82 : .97 + .03 * (id % 4) });
+      if (q[6] < 13.5) this.hold('land' + id + f, 'pour', .6, { pos: [q[0] + q[3] * q[6], q[1] + q[4] * q[6], q[2] + q[5] * q[6]], size: 1.5, touch: .2, tau: .12, rate: .68 }); });
     this.nearest(s.fires, 3).forEach((q, i) => this.hold('fire' + i, 'fire', 1, { pos: q.p, size: 2, touch: .12, tau: .15, rate: 1 - .06 * i }));
     this.nearest(s.leaks, 3).forEach((q, i) => this.hold('leak' + i, 'leak', clamp(num(q.p[3], .5) * 1.2, .1, 1), { pos: q.p, size: 1, touch: .15, tau: .1, rate: .85 + .3 * clamp(num(q.p[3], .5)) }));
     this.tidyLoops(t);

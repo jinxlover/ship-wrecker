@@ -1,6 +1,7 @@
 //! Game rules: bodies, cutting, grapple, tethers and pay. Air, fuel, power and the ember are in `systems.rs`.
 use crate::math::*;
 use crate::shape::*;
+use crate::melt::*;
 use crate::ships::*;
 use crate::systems::*;
 
@@ -13,7 +14,7 @@ pub const COSTS: [[u32; 4]; 6] = [
     [180, 500, 1250, 2700], // suit
 ];
 /// The score that opens the next ship. Everything delivered with no speed or safety is 500, so later ships ask for clean, quick work.
-pub const OPENS: [u32; 4] = [500, 550, 600, 650];
+pub const OPENS: [u32; 5] = [500, 550, 600, 650, 700];
 /// What a perfect shift is worth: salvage, speed, safety.
 pub const POINTS: [f32; 3] = [500.0, 250.0, 250.0];
 pub const LASER_RANGE: f32 = 14.0;
@@ -66,14 +67,14 @@ pub struct Input { pub f: bool, pub b: bool, pub l: bool, pub r: bool, pub up: b
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum Phase { Menu, Play, Done }
 
-pub struct Save { pub money: u32, pub up: [u8; 6], pub best: [u8; 5], pub ext: Ext }
+pub struct Save { pub money: u32, pub up: [u8; 6], pub best: [u8; 6], pub ext: Ext }
 /// Progress added since the first version. Kept under its own key, so an old save still loads and an old build still reads the rest.
 #[derive(Default, Clone, Copy, PartialEq, Debug)]
-pub struct Ext { pub shifts: u32, pub earned: u32, pub orders: [u8; 5], pub taught: u8, pub score: [u16; 5],
+pub struct Ext { pub shifts: u32, pub earned: u32, pub orders: [u8; 6], pub taught: u8, pub score: [u16; 6],
     /// One bit for each ship that is open. Once open, a ship stays open.
     pub open: u8 }
 /// Something done unsafely: what it was, the safety it costs each time, and how often.
-pub struct Slip { pub name: &'static str, pub cost: u32, pub count: u32, last: f32 }
+pub struct Slip { pub name: &'static str, pub cost: u32, pub count: u32, pub(crate) last: f32 }
 
 pub struct Game {
     pub save: Save, pub phase: Phase, pub which: usize, pub time: f32, acc: f32,
@@ -81,6 +82,9 @@ pub struct Game {
     pub rooms: Vec<Room>, pub lamps: Vec<Lamp>, pub leaks: Vec<Leak>, pub venting: Vec<bool>,
     pub fires: Vec<Fire>, pub live: Vec<bool>, pub fed: Vec<bool>, pub arcs: Vec<Arc>, pub shocked: f32, pub purge: f32,
     pub core: f32, pub core_loose: bool, pub quench: f32, pub coolant: f32, pub soak: f32,
+    pub melts: Vec<Melt>, pub streams: Vec<Stream>, pub upright: bool,
+    /// Metal wasted so far, by mishap; and whether this press of the trigger has already tapped something.
+    pub waste: Vec<(&'static str, f32)>, pub tapped: bool,
     pub eye: V3, pub vel: V3, pub view: Q, pub roll: f32, pub thrust: f32, pub pushing: V3, pub input: Input,
     pub suit: f32, pub hurt: f32, pub shake: f32, pub why: &'static str,
     pub aim: Aim, pub cuts: Vec<Slice>, pub shot: Shot, pub reload: f32, pub turned: bool, pub marked: Vec<usize>, pub scan: bool, pub tool: f32,
@@ -94,10 +98,11 @@ impl Game {
     pub fn new() -> Game {
         let bay = || BayBox { pos: ZERO, dir: ZERO };
         let mut g = Game {
-            save: Save { money: 0, up: [0; 6], best: [0; 5], ext: Ext::default() }, phase: Phase::Menu, which: 0, time: 0.0, acc: 0.0,
+            save: Save { money: 0, up: [0; 6], best: [0; 6], ext: Ext::default() }, phase: Phase::Menu, which: 0, time: 0.0, acc: 0.0,
             parts: vec![], joints: vec![], bodies: vec![], bays: [bay(), bay(), bay()], yard: vec![],
             rooms: vec![], lamps: vec![], leaks: vec![], venting: vec![], fires: vec![], live: vec![], fed: vec![], arcs: vec![], shocked: 0.0, purge: 0.0,
             core: 0.0, core_loose: false, quench: 0.0, coolant: 0.0, soak: 0.0,
+            melts: vec![], streams: vec![], upright: false, waste: vec![], tapped: false,
             eye: ZERO, vel: ZERO, view: QI, roll: 0.0, thrust: 0.0, pushing: ZERO, input: Input::default(), suit: 100.0, hurt: 0.0, shake: 0.0, why: "",
             aim: NOAIM, cuts: vec![], shot: Shot::default(), reload: 0.0, turned: false, marked: vec![], scan: false, tool: 0.0,
             grab: None, tethers: vec![], pending: None, intake: vec![],
@@ -166,6 +171,7 @@ impl Game {
         self.parts = s.parts;
         self.joints = s.joints;
         self.rooms = s.rooms;
+        self.melts = s.melts; self.streams.clear(); self.waste.clear(); self.tapped = false; self.upright = s.upright;
         self.lamps = s.lamps;
         self.venting = vec![false; self.rooms.len()];
         self.leaks.clear(); self.fires.clear(); self.arcs.clear(); self.shocked = 0.0; self.purge = 0.0;
@@ -212,7 +218,7 @@ impl Game {
         }
     }
     pub fn start(&mut self, i: usize) {
-        if i > 4 || !self.unlocked(i) { return; }
+        if i >= SHIPS.len() || !self.unlocked(i) { return; }
         self.load_ship(i);
         self.phase = Phase::Play;
         self.tut = if i == 0 { 1 } else { 0 };
@@ -220,7 +226,7 @@ impl Game {
         self.old_score = self.save.ext.score[i];
         if i > 0 { self.say(SHIPS[i].warn, 1); }
     }
-    pub fn menu(&mut self, i: usize) { self.phase = Phase::Menu; self.load_ship(i.min(4)); }
+    pub fn menu(&mut self, i: usize) { self.phase = Phase::Menu; self.load_ship(i.min(SHIPS.len() - 1)); }
     pub fn buy(&mut self, i: usize) -> bool {
         if i > 5 { return false; }
         let l = self.save.up[i] as usize;
@@ -241,7 +247,7 @@ impl Game {
         if pc > self.save.best[self.which] { self.save.best[self.which] = pc; }
         let sc = self.score().iter().sum::<u32>() as u16;
         if sc > self.save.ext.score[self.which] { self.save.ext.score[self.which] = sc; }
-        if self.which < 4 && sc as u32 >= OPENS[self.which] { self.save.ext.open |= 2 << self.which; }
+        if self.which < OPENS.len() && sc as u32 >= OPENS[self.which] { self.save.ext.open |= 2 << self.which; }
         self.save.ext.shifts += 1;
         self.save.ext.earned = self.save.ext.earned.saturating_add(self.paid.round() as u32);
         self.input = Input::default();
@@ -763,11 +769,14 @@ impl Game {
         // what a shot would sever, refreshed often enough to feel live
         self.frame = self.frame.wrapping_add(1);
         if self.frame % 4 == 0 { self.marked = self.fan().1; }
-        if self.input.laser && self.grab.is_none() && self.reload <= 0.0 { self.fire(); }
+        if !self.input.laser { self.tapped = false; }
+        // one press lets out one tap, however fast the cutter reloads
+        let again = self.tapped && matches!(self.aim.hit, Hit::Part(i) if self.parts[i].role == Role::Vessel && self.liquid(i) > 0.0);
+        if self.input.laser && !again && self.grab.is_none() && self.reload <= 0.0 { self.fire(); }
         self.grapple();
     }
     /// Follow the blade out from the eye: every place it lands, and the seams it would sever.
-    fn fan(&self) -> (Vec<(Aim, f32)>, Vec<usize>) {
+    pub fn fan(&self) -> (Vec<(Aim, f32)>, Vec<usize>) {
         let (half, edge, f) = (self.blade(), self.edge(), self.fwd());
         let far = if self.aim.t < LASER_RANGE { self.aim.t.max(0.6) } else { 7.0 };
         let n = (half / 0.055).ceil() as i32;
@@ -778,6 +787,8 @@ impl Game {
             if let Hit::Joint(j) = a.hit { if !seams.contains(&j) { seams.push(j); } }
             hits.push((a, x));
         }
+        // on a full vessel the shot goes into the vessel, so it cuts nothing
+        if let Hit::Part(i) = self.aim.hit { if self.parts[i].role == Role::Vessel && self.liquid(i) > 0.0 { seams.clear(); } }
         (hits, seams)
     }
     /// One shot. Every seam on the line parts at once, and so does the plate under the crosshair.
@@ -792,6 +803,7 @@ impl Game {
         // aiming close to a seam means the seam, so a careful cut never takes the plate with it
         let near = hits.iter().any(|(a, x)| x.abs() < 0.22 && matches!(a.hit, Hit::Joint(_)));
         let centre = self.aim;
+        if let Hit::Part(i) = centre.hit { if centre.t < LASER_RANGE && self.tap(i, centre.p, centre.n) { self.tapped = true; return; } }
         let mut split = None;
         let mut seen: Vec<usize> = vec![];
         for (a, _) in &hits {
@@ -848,7 +860,7 @@ impl Game {
         self.vel -= f * (DT / 900.0) * (m / (m + 300.0));
     }
     fn physics(&mut self) {
-        let tug = self.tug();
+        let (tug, up) = (self.tug(), self.upright);
         let mut stuck = false;
         for t in 0..self.tethers.len() {
             let (a, b) = (self.tethers[t].a, self.tethers[t].b);
@@ -875,8 +887,12 @@ impl Game {
                     if tw.detour > 0.0 {
                         tw.detour -= DT;
                         // first straight off the hull, then around it
-                        let off = v(bd.pos.x, bd.pos.y, 0.0).norm();
-                        let round = [v(0.0, 1.0, 0.0), v(0.0, 0.0, 1.0), v(0.0, -1.0, 0.0), v(0.0, 0.0, -1.0)][(tw.tries as usize + 3) % 4];
+                        let off = if up { v(bd.pos.x, 0.0, bd.pos.z) } else { v(bd.pos.x, bd.pos.y, 0.0) }.norm();
+                        let round = [v(0.0, 1.0, 0.0), v(0.0, 0.0, 1.0), v(0.0, -1.0, 0.0), v(0.0, 0.0, -1.0)];
+                        // a ship standing on its engines is passed sideways, on the side nearer the bay
+                        let t = Y.cross(if off == ZERO { n } else { off });
+                        let t = if t.dot(n) < 0.0 { -t } else { t };
+                        let round = if up { [-t, Y, -Y, t] } else { round }[(tw.tries as usize + 3) % 4];
                         let way = if tw.detour > 1.6 + 0.45 * tw.tries.min(8) as f32 { off } else { round };
                         if bd.vel.dot(way) < 6.5 { bd.vel += way * ((tug / bd.mass).min(12.0) * DT); }
                         bd.vel -= n * (bd.vel.dot(n) * 1.5 * DT);
@@ -1001,6 +1017,7 @@ impl Game {
                 self.bodies[b].vel = self.bays[k].dir * 6.0;
                 continue;
             }
+            self.sell_liquid(b);
             let (mut good, mut bad, mut name, mut got) = (0.0, 0.0, "", vec![]);
             for i in 0..self.parts.len() {
                 let p = &self.parts[i];

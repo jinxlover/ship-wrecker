@@ -3,12 +3,13 @@ mod common;
 use common::*;
 use ship_wrecker::{math::*, ships::*, sim::*};
 
-fn dead(g: &mut Game) { for r in &mut g.rooms { r.p = 0.0; } for p in &mut g.parts { p.on = p.role == Role::Door; if p.role != Role::Tank { p.content = 0.0; } } g.nets(); }
+fn dead(g: &mut Game) { for m in &mut g.melts { if m.amount > 0.0 { m.set = 1.0; } } for r in &mut g.rooms { r.p = 0.0; } for p in &mut g.parts { p.on = p.role == Role::Door; if p.role != Role::Tank { p.content = 0.0; } } g.nets(); }
 fn park(g: &mut Game) { (g.core, g.eye, g.vel) = (0.0, v(0.0, 80.0, 0.0), ZERO); }
 
 #[test] fn tethers_deliver_whole_ships() {
-    std::thread::scope(|sc| for s in 0..5 { sc.spawn(move || {
+    std::thread::scope(|sc| for s in 0..SHIPS.len() { sc.spawn(move || {
         let mut g = fresh(s, s as u8);
+        pour_all(&mut g);
         dead(&mut g);
         while let Some(k) = (0..g.joints.len()).find(|&k| g.joints[k].alive) { g.cut_joint(k); }
         let mut secs = 0.0;
@@ -32,7 +33,7 @@ fn park(g: &mut Game) { (g.core, g.eye, g.vel) = (0.0, v(0.0, 80.0, 0.0), ZERO);
 }
 /// The case that jammed in a real playthrough: pieces pulled towards a bay on the far side of an intact ship.
 #[test] fn tethers_get_pieces_around_the_ship() {
-    std::thread::scope(|sc| for s in 0..5 { sc.spawn(move || {
+    std::thread::scope(|sc| for s in 0..SHIPS.len() { sc.spawn(move || {
         let n = fresh(s, 0).parts.len();
         let (mut tried, mut slow) = (0, vec![]);
         for i in 0..n {
@@ -53,10 +54,11 @@ fn park(g: &mut Game) { (g.core, g.eye, g.vel) = (0.0, v(0.0, 80.0, 0.0), ZERO);
     }); });
 }
 #[test] fn work_orders_can_be_filled() {
-    for s in 0..5 {
+    for s in 0..SHIPS.len() {
         let mut g = fresh(s, 4);
         for j in JOBS[s].iter().filter(|j| !j.part.is_empty()) { assert!(g.parts.iter().filter(|p| p.name == j.part).count() as u32 >= j.need, "{}: {} is impossible", SHIPS[s].name, j.text); }
         let m = g.save.money;
+        pour_all(&mut g);
         dead(&mut g);
         while let Some(k) = (0..g.joints.len()).find(|&k| g.joints[k].alive) { g.cut_joint(k); }
         for i in 0..g.parts.len() {
