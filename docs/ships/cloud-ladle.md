@@ -2,7 +2,7 @@
 
 Gas skimmer. Dunmarrow Fuel. Hazards: corrosive chemicals (new) and fuel (original).
 
-Status: built and playable, seventh in the list, after Iron Laundry. The review log is at the end. Where the paper design and the built ship differ, "As built" is right.
+Status: seven reviews done. Built and playable, seventh in the list, after Iron Laundry. The review log is at the end. Where the paper design and the built ship differ, "As built" is right.
 
 ## The job
 Dives into the top of a gas giant, swallows air at speed, and climbs out with fuel. The catch is light gas with a little ammonia and water in it. Ammonia ruins engines, so the ship washes the gas with acid. A cold tower then splits the catch, takes oxygen out of the water and mixes it into the fuel. That is why this fuel burns in a vacuum, like all fuel in the game.
@@ -160,6 +160,8 @@ Searched the open web, 27 December 2026. Search results only show what was index
 |---|---|
 | `src/ships/mod.rs` | `mod ladle`, one entry each in `PAR`, `SHIPS`, `JOBS`, one arm in `build` |
 | `src/sim.rs` | `N`, the number of ships. Save arrays and limits use it instead of 5 or 6. One entry in `OPENS` |
+| `src/systems.rs` | The prompt on a door to the room whose air clears the acid pipes |
+| `web/src/ui.js`, `web/style.css`, `web/src/geo.js` | The ship list shrinks to fit; a full lettering sheet is reported |
 | `src/lib.rs` | The extra save adds three numbers a ship after the fifth, in the lead's order. The first 15 and the 12 in the main save are unchanged |
 | `src/acid.rs` | `acid_start` only: this ship's six loose beads hang in its own mouth, not where Iron Laundry's throat is |
 | `tests/`, `examples/` | Loops run over `N`. `plays_the_cloud_ladle`, `seams_of_the_cloud_ladle`. The scripted player does not send a piece that still holds acid |
@@ -168,7 +170,7 @@ Searched the open web, 27 December 2026. Search results only show what was index
 | `tools/browser-test.mjs`, `tools/shot.mjs` | Know the new ship |
 
 ## Lead's rule
-Branch `claude/fervent-gauss-sy493v`. Merged at `ed03b6d`, `8504c11` (acid spoils good parts), `4c9dbc4` (their drawing, sounds, lever and dead leg models) and `abb3e24` (seals that give out, spouts, soda that hangs). Parts with the same name on both ships use the lead's words.
+Branch `claude/fervent-gauss-sy493v`. Merged at `ed03b6d`, `8504c11` (acid spoils good parts), `4c9dbc4` (their drawing, sounds, lever and dead leg models), `abb3e24` (seals that give out, spouts, soda that hangs), `24dc44d` and last `bda37ed`. Parts with the same name on both ships use the lead's words.
 
 With `abb3e24` every dead leg here has a spout and a seal with its own time, 3:00 to 18:00, set in the list in `ladle.rs`. The leg over fuel valve 2 goes first, at 3:00. If the fuel is still in the lines then, three tanks can go up. If it was shut and purged, only the valve is spoiled. Their Iron Laundry finishes again at this commit.
 
@@ -319,4 +321,8 @@ Not changed, and why:
 
 The seam test needed care. Its player now looks at what a spout faces with the loose parts put aside, clears loose parts to reach a safe leg before it opens an unsafe one, and cuts the bed free between its two full legs without touching either. Iron Laundry had failed since `bda37ed`; both ships now pass with no mishap allowed.
 
-Eight shifts at the end: 98 to 100%, 556 to 821 s, 842 to 998 points, so par is 1110. Means of four: by the book 964, legs last 711, no looking 694, never opened 691, cut wet 671, sent off wet 661.
+Eight shifts at the end: 98 to 100%, 556 to 821 s, 831 to 990 points, and par is 1110. Means of four: by the book 955, legs last 705, no looking 688, never opened 680, cut wet 665, sent off wet 650.
+
+Checked at the end: every Rust test, and the browser tests `flow`, `zip`, `presets`, `ship5` and `ship6`. Not checked: nobody has listened to it, and no person has played it. The scripted player reads the rules and not the screen, so how hard three minutes is for a newcomer is not known.
+
+Pictures are in `docs/shots/ships/cloud-ladle/`.
