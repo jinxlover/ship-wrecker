@@ -7,32 +7,40 @@ Engine bells burn out. A ship with a dead bell far from a dock cannot fly to a f
 
 A furnace like this is kept hot between jobs, because cooling cracks its lining. So it came into the yard on its own batteries, still holding metal. **The breaker's job is to drain it before taking it apart,** as in a real furnace demolition. Nobody is asked to finish the dead ship's last casting. The metal goes into plain ingots, "pigs", and to the Vault.
 
-## The drive, and why it is a tower
-Four slow argon engines at the foot push along the length of the ship. Under that gentle push "down" is towards the engines, so the ship is built like a building: decks lie across the thrust, not along it.
+## The drive, and why it stands up
+Four slow argon engines at the foot push along the length of the ship. Under that gentle push "down" is towards the engines, so the ship is built like a blast furnace: levels stacked over each other, each doing one step of the job.
 
-- The furnace hangs in the open middle of the tower, above the casting level, so that metal runs down under way and gas bubbles rise out of it.
-- It is open on four sides because a furnace house has to shed heat and let a spill out, not hold either in.
-- The crew live above the furnace, so nothing that spills can fall on them. A heat shield brim lies between.
+- The furnace hangs in the open upper frame, above the holding pot, so that metal ran down under way.
+- The frame is open on four sides because a furnace house has to shed heat and let a spill out, not hold either in.
+- The crew live above the furnace, so nothing that spills can fall on them. A heat shield lies between.
 - The plant and batteries sit below everything, near the engines.
-- Argon feeds the engines and covers the melt. It does not burn. The cover gas sits over the metal at a little pressure, and **that pressure pushes metal out of any hole**, thrust or no thrust.
+- **Energy.** A sealed core pack drove the generator. It was lifted out at the dock, as it would be before any ship goes to a breaker. What is left is batteries, and they can only hold the heat, not melt a new charge.
+- **Waste heat** goes to four radiator panels beside the plant room.
+- Argon feeds the engines and covers the melt. It does not burn.
+
+**Why metal comes out in free fall.** The windings do not only heat, they stir. The stirred metal is thrown to the wall and the gas gathers in the middle, so a hole in the side meets metal, not gas. About a third of an atmosphere of argon then pushes it out through a hand-sized hole at a few metres a second.
 
 ## Silhouette
-A tall, narrow, upright tower on four splayed legs, like a bell tower with the furnace glowing where the bell should be. A finished engine bell hangs in an A-frame at the top, and an inclined skip track climbs its back like a blast furnace. The five other ships all lie along the ground plane: a stubby tug, a winged plane, a long truss, a cylinder in a ring, a liner with spires.
+A blast furnace that flies. An open square frame with a glowing furnace in it, a skip track slanting up one side from foot to top, a hoist rail with a finished engine bell on the other side, wide radiator fins low down, and a blunt boxy crew house on top with a glazed cab hanging off its front edge. It is lopsided on purpose: each side does a different job. The five other ships all lie along the ground plane: a stubby tug, a winged plane, a long truss, a cylinder in a ring, a liner with spires.
 
 ## Layout
-World heights in metres. The tower is about 5 m square with cut corners, and about 29 m tall.
+World heights in metres, y up. The frame is 4.6 m square and the ship about 26 m tall.
 
 | Height | What | Contents |
 |---|---|---|
-| 11 to 15 | Bell frame | Two A-frames, hoist, sheave, a finished bell on the hook, mast |
-| 7.2 to 10.6 | Crew house, 101 kPa | Bunks, galley, table, lockers, water tank, air scrubber, roof hatch |
-| 7.3 to 9.6, front | Pour cab, 101 kPa | A glazed box that leans out over the arches, so the pourer can see the metal. Desk, seat, door to the crew house |
-| 6.9 to 7.2 | Heat shield | A brim wider than the tower |
-| 0.6 to 6.9 | Furnace level, open | Furnace in its cradle with four live winding bands, lid, four tie rods. A pig mould stands in each of the four arches, mouth towards the furnace |
-| -5.2 to 0.6 | Casting level, open | Holding pot under the furnace, heated runner between them, two more pig moulds, splash screen, the big bell mould with the last bell setting inside, tool racks |
-| -8.7 to -5.2 | Plant room, no air | Battery banks, breaker, argon pump, king post (the yard clamp holds this), stores |
-| -14 to -8.7 | Foot | Four splayed legs, four engines, four bells. Argon tanks stand round the plant room |
-| Back, -9 to 7 | Skip track | Scrap hopper at the foot, inclined track, skip car part way up, charge chute into the furnace |
+| 10 to 13 | Roof | Mast, water tank, hoist winch |
+| 6.9 to 10 | Crew house, 101 kPa | Bunks, table, lockers, air scrubber. Stern door onto the ladder. With no separate airlock, the crew suit up and let the house down |
+| 7 to 9.6, front | Pour cab, 101 kPa | Glazed nose, sides and floor, over the front of the furnace. Desk, seat, door to the crew house |
+| 6.8 | Heat shield | Flush with the frame at the front, so the cab can see past it |
+| 0.6 to 6.6 | Furnace level, open | Furnace, eight flat sides, 0.9 m from middle to side, 3.2 m tall. Three live winding bands with a bare gap 0.6 m high between each. Four tie rods at the corners. One mould on each side, 0.8 m wide, mouth 1.9 m from the middle |
+| -5 to 0.6 | Casting level, open | Holding pot under the furnace, its shut gate and cold runner, two moulds, and below it the bell mould with a new bell in it and a thick feeder head on top |
+| -8.7 to -5.2 | Plant room, no air | Batteries, breaker, generator, argon pump, stores. Door at the back |
+| -9.2 | Thrust frame | Two thrust beams and the thrust block (the yard clamp holds this) |
+| -13.1 to -9.2 | Foot | Four engines and bells on straight arms |
+| Left side, -8.4 to 6.9 | Skip track | Slanting truss, skip car part way up, skip head, charge chute to the lid |
+| Right side, -5 to 6.6 | Hoist rail | Reaches the casting level, so a bell goes from its mould out to the side and up to a customer |
+
+A dead bell is cut up in the shears at the foot of the skip track; pieces fit the furnace mouth, whole bells do not. The ladder runs down the back from the crew house door to the plant room door.
 
 ## The new system: the melt
 Two rules.
@@ -52,33 +60,35 @@ Everything else follows from those two.
 ### Where the cutting decisions are
 | Vessel | Holds | The problem |
 |---|---|---|
-| Furnace, front | one tap | Clear line. This is where the rule is learned |
-| Furnace, both sides | one tap each | Clear, but each mould faces a different gap between the windings. Hit the wrong band and it goes over the top |
-| Furnace, back | one tap | The charge chute stands in the line. Cut it out first |
-| Holding pot, one side | one tap | Clear, low, and close to the big bell mould |
-| Holding pot, other side | one tap | A splash screen and a live power run cross the line. They can only be cut with the breaker open, and with the breaker open the pot starts to set |
-| Big bell mould | the last bell | Already poured, thick, and setting since the ship came in. Leave it alone until its cracks are dark |
+| Furnace, front | one tap | Lower gap. Clear line. This is where the rule is learned |
+| Furnace, right | one tap | Lower gap. Clear, with the hoist rail close behind |
+| Furnace, back | one tap | Upper gap. Wrong gap and it goes under the mould |
+| Furnace, left | one tap | Upper gap. The slag pan hangs in the line. Cut it out and take it away first |
+| Holding pot, back | one tap | Clear, low, above the feeder head |
+| Holding pot, front | one tap | A splash screen and the pot's own power feeder cross the line. The screen can go at any time. The feeder cannot be cut safely while it is live, and once it is cut **the pot has no heat again, ever** |
+| Feeder head | the last bell's | Already poured, over a metre thick, and setting since the ship came in. Leave it alone until its cracks are dark |
 
-The holding pot is the heart of it. The heat keeps the metal safe to work with, and the same power makes the way out deadly to cut. The player has to choose the moment to cut the power, and then has about a minute and a half to clear the line and tap the pot. Doing the four furnace taps first makes that easy. Opening the breaker first, the habit from Quiet Thunder, puts six taps on one clock.
+A mould takes one pour. After that its lining is burnt out, so a clear mould cannot be used again to get round a blocked one.
+
+When the crosshair is on a full vessel the shot goes into the vessel only. It parts no seams, however wide the blade is. Everywhere else the cutter works as it always does.
 
 ### Numbers to start from
-Set time follows Chvorinov's rule on each piece's real shape: a constant times (volume / surface) squared.
+Set time follows Chvorinov's rule on each piece's real shape: a constant times (volume / surface) squared. The metal, not the shell: a furnace is mostly lining.
 
-| | Holds | Sets in, off the heat |
-|---|---|---|
-| Furnace | 100 | about 150 s |
-| Holding pot | 50 | about 90 s |
-| Heated runner | a little | about 10 s |
-| Slab mould (thin) | one tap | about 25 s |
-| Pig mould | one tap | about 45 s |
-| Block mould (thick) | one tap | about 80 s |
-| Big bell mould | the last bell | about 240 s from arrival |
+| | Metal, m | Volume / surface | Sets in, off the heat |
+|---|---|---|---|
+| Furnace, full | 0.84 across, 1.05 deep | 0.150 | about 160 s |
+| Holding pot, full | 1.0 across, 0.37 deep | 0.106 | about 80 s |
+| Slab mould | 0.76 x 1.2 x 0.16 | 0.060 | about 25 s |
+| Pig mould | 0.76 x 0.6 x 0.32 | 0.082 | about 47 s |
+| Block mould | 0.52 x 0.52 x 0.54 | 0.088 | about 54 s |
+| Feeder head | 1.1 cube | 0.183 | about 235 s from arrival |
 
-One tap is 25 and takes about 6 s.
+One tap is 25 of the 150 units on board and takes about 6 s. The new bell itself is thin and set long before the ship came in; the feeder head on top is the slow part, which is what a feeder is for.
 
 ### It cannot be skipped, and it cannot trap you
-- Cutting a full vessel loose empties it into the ship: a slip and the metal is gone.
-- Letting it freeze is allowed. The metal is then one lump grown to its lining, a "salamander". The vessel can be sent off safely, but 70% of the metal's worth is lost. Closing the breaker again before it is solid melts it back.
+- Cutting a full vessel loose empties it out of that seam: a slip and the metal is gone.
+- Letting it freeze is allowed. The metal is then one lump grown to its lining, a "salamander". The vessel can be sent off safely, but 70% of the metal's worth is lost. Closing the breaker again before it is solid melts the furnace back, and the pot too unless its feeder has been cut.
 - Tapping all four sides quickly, one after another, is the best play, not a cheat: each needs its own spot and its own place to stand.
 - Metal in a vessel is never invisible: it is the brightest thing on the ship.
 
@@ -90,12 +100,17 @@ One tap is 25 and takes about 6 s.
 No fuel, no charged coils, no ember. The ember is one object to cool and then rush out. This is a quantity to split up and send somewhere, and the tool is the cutter: where the hole goes, which way it points, what stands in front of it.
 
 ## Order of work
-1. Tap the furnace into the front and side moulds. Cut the charge chute out, tap the back.
-2. Tap the holding pot into its clear mould.
-3. Open the breaker. Cut the splash screen and power run out of the way, tap the pot's other side.
-4. Vent the crew house and pour cab. Strip the skip track, bell frame, crew house and engines while metal sets.
-5. Cut the pigs out as their cracks go dark. The big bell last.
-6. Windings, furnace, tie rods from the side, posts, plant room, king post.
+1. Tap the furnace into the front, right and back moulds. Cut the slag pan out, send it off, tap the left.
+2. Tap the pot into its back mould. Cut the splash screen out, send it off.
+3. Open the breaker. Cut the pot's feeder and get it out of the line. Tap the pot's front before it sets.
+4. Vent the crew house and pour cab. Strip the skip track, hoist, crew house and engines while metal sets.
+5. Cut the pigs out as their cracks go dark. The feeder head last.
+6. Windings, tie rods from the side, furnace, frame, plant room, thrust block.
+
+Doing 3 first is allowed, and it puts six taps on two clocks.
+
+## Size of the job
+About 190 parts. The scripted player needs 7 minutes for Quiet Thunder (131 parts) and 20 for Winter Assembly (231 parts), so about 13 to 16 minutes, and a par near half an hour. Checked in review 4.
 
 ## Real practice behind it
 - **Drain it before you wreck it.** Before a blast furnace is taken down, the metal left below the tap hole (the *salamander*) is let out through a hole made for it while it is still liquid, with some gas pressure kept on to push it. If it freezes in place it has to be broken out in huge lumps. [Salamander tapping, IspatGuru](https://www.ispatguru.com/salamander-tapping-for-capital-repairs-of-blast-furnace/), [Danieli Corus](https://www.danieli-corus.com/services/salamander-tapping-services), [US2810634A, piercing the hearth with a lance](https://patents.google.com/patent/US2810634A/en).
@@ -147,5 +162,26 @@ The first design was a pour: open a tap, open gates to bell moulds in turn, wait
 
 Rejected: "cut wide and it floods, cut small and it drains cleanly". The blade is one width per upgrade level, so the player could not choose. A shot hole and an open seam give the same lesson with tools the player has. Also rejected: moulds the player must carry into place. They can be moved, and the stream will follow the same rule, but needing it would mean holding a loose tray in place in zero g while the cutter is locked, which is fiddly.
 
+### Review 2, on paper: engineering, silhouette, layout, order of work
+| Fault found | What was done |
+|---|---|
+| A bell with a 40 mm wall sets in 2 s, not 240 s; the design broke its own rule | Fixed. The slow piece is the feeder head, a cube 1.1 m on a side. Every set time now comes from a stated size |
+| Cutting the chute would empty the furnace; a hot runner joins furnace and pot into one vessel | Fixed. The chute is not fixed to the furnace. The runner is cold and its gate is shut |
+| The breaker and pot dilemma is side-stepped: close the breaker again and the clock resets; one clear mould takes every tap | Fixed. The thing in the way is the pot's own feeder, so clearing the line ends the heat for good. Moulds take one pour. The screen must be hauled clear |
+| The blade is 1.2 to 3.4 m wide and would cut everything beside the tap | Fixed. A shot aimed at a full vessel only taps |
+| Tethers and springing beams assume a ship lying down | Accepted. A ship can say it stands upright, and both use that |
+| Reads as a lighthouse or belfry; a bell in a bell frame is a pun; splayed legs say rocket | Fixed. No bell frame, no brim, no splayed legs. Blast furnace with a slanting skip track |
+| The hoist cannot reach the bell mould; a dead bell does not fit the furnace | Fixed. Outside hoist rail down to the casting level. Shears at the foot of the skip |
+| No energy source, no heat rejection | Fixed. Core pack lifted out at the dock, generator left, four radiators |
+| Gas pressure alone does not push metal out in free fall | Fixed. The stirring throws metal to the wall |
+| The casting level does not fit side by side | Fixed. Stacked on the axis: runner, pot, feeder head, bell mould |
+| Jet and standing room only work with tight sizes; a round wall needs a 22 cm bullseye | Fixed. Eight flat sides, moulds 0.8 m wide, posts and rods at the corners |
+| The pourer cannot see the furnace | Fixed. The shield stops at the frame and the cab has a glazed floor |
+| Crew cannot get out | Fixed. Stern door, ladder, plant room door |
+| Posts not braced; clamp cannot reach the king post | Fixed. Ring beams at three levels with knees; the clamp holds the thrust block, which is the lowest thing on the middle line |
+| No part count or shift length | Fixed. See above |
+
+Rejected: a pot that sets in 40 s. A new player has to cut two plugs, move a cable and find a place to stand. 80 s is short but fair. To be tested in review 3.
+
 ## Status
-Paper design, after review 1. Next: review 2.
+Paper design, after review 2. Next: build it.
