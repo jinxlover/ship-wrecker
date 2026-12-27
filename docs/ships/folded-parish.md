@@ -8,7 +8,7 @@ A settlement company sells plots on other worlds and delivers the town in one pi
 
 This one is in the yard as built: legs folded, rooms full of air, every separation bolt loaded. The breaker takes it apart without letting it do what it was built to do.
 
-**Menu text.** Kind: Colony lander. Blurb: "Falls to a new world as one ship and lands as three buildings." Warning: written once the lead's rule is known.
+**Menu text.** Kind: Colony lander. Blurb: "Falls to a new world as one ship and lands as three buildings." Warning: "Sixteen bolts are still loaded. Fire them from the box and stay out of line with the gaps."
 
 ## What drives it, and why it looks like this
 It falls. The only push it needs is a few minutes to leave orbit.
@@ -16,15 +16,15 @@ It falls. The only push it needs is a few minutes to leave orbit.
 | Element | Why it is there | Leaves on the way down |
 |---|---|---|
 | Carry cradle: one long beam underneath, saddles up to each building | The stack is built to be squeezed by a landing, not hung by its side. The yard clamps hold this beam | Stays with the carrier |
-| Drop frame at the stern: an open ring with four short engines and two tanks | Slows it out of orbit. Filled by the carrier just before the drop, so these tanks have never held anything. Marked EMPTY | First, waist D |
+| Drop frame at the stern: an open cage with four short engines and two tanks | Slows it out of orbit. Filled by the carrier just before the drop, so these tanks have never held anything. Marked EMPTY | First, waist D |
 | Landing hall: a cone, half of it glass | Narrowest, so it fits the end of the shadow. Settlers ride down here | waist C |
-| Homes: a square drum with cut corners | Flat walls take cots and lockers | waist B |
+| Homes: broad flat walls, tapering underneath | Flat walls take cots and lockers. Pipes and tanks fit the taper | waist B |
 | Works: the widest drum, eight-sided, with a loading ramp for a wall | Carries the heavy things, so it sits next to the shield | waist A |
 | Heat shield, 16.4 m across, at the bow | Everything behind it has to stay inside its shadow, which narrows. So the stack is stepped | with waist A |
 
-Silhouette: a mushroom on its side. One huge dish edge on, twice as wide as anything behind it, then three buildings of three shapes, each smaller. Quiet Thunder's dish is a third of this size and its outline is the ring of coils. From the menu camera, astern and to the right, the back of the dish fills the picture behind the stack.
+Silhouette: a mushroom on its side. One huge dish edge on, twice as wide as anything behind it, then three buildings of three shapes, each about a metre smaller all round. Quiet Thunder's dish is a third of this size and its outline is the ring of coils. From the menu camera, astern and to the right, the back of the dish fills the picture behind the stack.
 
-**The rooms lie on their backs.** Floors face the stern, because "down" is towards the shield. The player comes in through a roof hatch and looks down on the whole floor plan at once. Each room has one floor of tread plate, lights in the roof and all furniture on the floor, so the eye finds "down".
+**The rooms lie on their backs.** Floors face the stern, because "down" is towards the shield. The player comes in through a roof hatch and looks down on the whole floor plan at once. Each room has one floor of tread plate and lights in the roof. Tall things reach up from the floor: cot towers, a water column, a lifting beam.
 
 ## Corporation: Kindacre
 Shows only in paint, lettering and habits:
@@ -35,69 +35,107 @@ Shows only in paint, lettering and habits:
 - Inside: gloss board to shoulder height, bare insulation above.
 
 ## Layout (metres, shield at -z, stack axis at x=0 y=0)
-| z | What | Half width | Structure | Inside |
-|---|---|---|---|---|
-| -14.6 to -11.8 | Heat shield | 8.2 | Rounded cap, 12 tiles, 6 ribs, rim frame | |
-| -11.8 to -10.6 | Waist A | bolts at 3.2 | 5 large bolts | |
-| -10.6 to -5.6 | **Works** | 4.0 | Eight walls on two frames; one is the ramp. Lifting beam across the roof | *Works floor*: plough, seed bank, fence rolls, tool bench, firing box A |
-| -5.6 to -4.4 | Waist B | bolts at 2.9 | 4 bolts, trunk, Homes' four stub feet | |
-| -4.4 to 0.6 | **Homes** | 3.5 | Four broad walls, four narrow corners, two covers. A partition from floor to roof | *Bunk hall*: cots, lockers, table. *Plant room*: water plant, air plant, tanks, firing box B |
-| 0.6 to 1.8 | Waist C | bolts at 2.4 | 4 bolts, trunk | |
-| 1.8 to 6.2 | **Landing hall** | 3.2 to 2.3 | Ten-sided cone, four panes. Three long legs folded over it like petals | *Landing hall*: eight seats, drop desk, firing box C |
-| 6.2 to 7.4 | Waist D | bolts at 2.0 | 3 bolts, main parachute round the outside | |
-| 7.4 to 12 | Drop frame | 2.6 | Open rings and struts, clear 3 m wide down the middle. Firing box D on its outer face | |
-| 11 to 14.5 | Four engines and bells on the outside of the frame | 4.0 | | |
-| -11 to 11, y -6 | Carry beam in four lengths, five saddles | | | |
+| z | What | Half width | Structure |
+|---|---|---|---|
+| -15.1 to -12.3 | Heat shield | 8.2 | Rounded cap, 18 tiles, rim in 6 lengths, 6 ribs, hub |
+| -12.2 to -10.6 | Waist A | | 5 bolts |
+| -10.6 to -6.2 | **Works** | 4.2 | Eight walls. One is the ramp. Floor and roof in two halves, so they fit a bay |
+| -6.2 to -4.6 | Waist B | | 4 bolts, trunk, four stub feet |
+| -4.6 to -0.4 | **Homes** | 3.3 | Eight walls: roof side, two broad sides, a tapered underside. Partition at y -1.05 |
+| -0.4 to 1.2 | Waist C | | 4 bolts, trunk |
+| 1.2 to 4.8 | **Landing hall** | 2.45 to 2.1 | Twelve-sided. Six panes, three walls, three legs folded over the other three |
+| 4.8 to 6.4 | Waist D | | 3 bolts, hall roof hatch |
+| 6.4 to 10.4 | Drop frame | 2.3 | Two rings and four struts, 3.8 m clear down the middle. Firing box on the right side |
+| 8 to 13 | Four engines and bells, two tanks | 3.8 | On the outside of the frame |
+| -10.4 to 10.6, y -5.6 | Carry beam in three lengths | | The middle length is the anchor. It spans z -3.4 to 4.0. The yard clamps meet beam at z 0 and about 6, clear of the joints |
 
-About 29 m long and 16.4 m across. Winter Assembly is 41 m by 7 m.
+28 m long, 16.4 m across. Winter Assembly is 41 m by 7 m. Waists are 1.6 m, so there is room to float between two buildings. Trunks and hatches are 1.3 m square on the centre line, on the half-metre grid the scripted player flies on.
+
+### Round the clock (0 is starboard, 90 is up, 270 is the carry beam)
+| | At |
+|---|---|
+| Waist A, 5 bolts at radius 3.2 | 18, 90, 162, 234, 306 |
+| Waist B, 4 bolts at 2.7. Stub feet at 3.1 | bolts 0, 90, 180, 270. Feet 45, 135, 225, 315 |
+| Waist C, 4 bolts at 2.0 | 45, 135, 225, 315 |
+| Waist D, 3 bolts at 1.8. Hatch slides up | 30, 150, 270 |
+| Works walls | 0 ramp. 45, 135, 225, 315 legs. 90 cover with the name. 180 cover, valve. 270 saddles |
+| Homes walls | 90 and 0 covers. 180 valve. Tapered sides bare |
+| Hall walls | Legs 90, 210, 330. Glass 0, 30, 60, 120, 150, 180. Bare 240, 270, 300 |
+| Parachute packs | Works 67 and 113, Homes 45 and 135, on the walls at the roof end |
+| Engines, tanks | 45, 135, 225, 315. Tanks 0 and 180 |
 
 ### Openings
 | Opening | Closed by | Between |
 |---|---|---|
-| Landing hall roof | Roof hatch | hall and space, down the clear middle of the drop frame |
-| Homes roof, waist C | Hatch on the hall side; the trunk below it is part of the bunk hall's air | hall and bunk hall |
-| Works roof, waist B | The same | bunk hall and works |
-| Homes partition | Plant room door | bunk hall and plant room |
-| Works side | Ramp, bolted, a wall like any other | works and space |
+| Hall roof | Roof hatch, outside | hall and space |
+| Hall floor | Hall floor hatch, inside. The trunk under it holds the bunk hall's air | hall and bunk hall |
+| Homes floor | Homes floor hatch, inside. The trunk under it holds the works' air | bunk hall and works |
+| Partition | Plant room door | bunk hall and plant room |
+| Ramp | A wall like any other, unbolted | works and space |
 
-Four rooms at 101 kPa, a blue valve outside each, on the side away from the bolts.
+Four rooms at 101 kPa. Hall, bunk hall and works have a blue valve outside. The plant room's valve is on the partition, inside the bunk hall.
+
+### Rooms
+| Room | What fills it |
+|---|---|
+| Landing hall | Two rows of seats round a drop desk, hand rails up the walls, six panes |
+| Bunk hall | Cot towers three high, lockers, table, stove |
+| Plant room | Water column, air plant, pump, low roof, pipes. The shot for the Homes' parachute |
+| Works floor | Seed bank by the ramp, plough, fence rolls, tool bench, lifting beam across the roof. The shot for the Works' parachute |
+
+### Parts
+| | Parts |
+|---|---|
+| Shield | 32 |
+| Waists: bolts, line, trunks, feet | about 34 |
+| Works | about 42 |
+| Homes | about 38 |
+| Landing hall | about 36 |
+| Drop frame | 17 |
+| Cradle | 11 |
+| **Total** | **about 210** (Winter Assembly 231) |
+
+Triangle budget: Winter's measured 2.5 M of 3 M. To be measured before review 5.
 
 ## The hazards
-### Where the danger is, and when
-**Each waist has its own circuit, and its firing box is inside the building behind the shield side of that waist.** The three buildings were made in three places and each came with its own box. So nobody can make the whole ship safe from one switch at the start.
+### Charges (Slate Cricket's rule)
+The rule is the lead's: everything joined to the firing line goes when the box is fired. `E` on a charge takes its lead off or puts it back. Heat within 1.3 m sets a charge off. What a bolt can see, it hits. Bolts are fired; shots are drawn and carried out.
 
-| Waist | Bolts | Box | What makes it harder than the last |
-|---|---|---|---|
-| D | 3 | Outside, on the drop frame, in the open | Nothing. This is the lesson |
-| C | 4 | Landing hall, first room in | The box is behind a pressurised hatch. A trunk crosses the waist |
-| B | 4 | Plant room, behind the partition door | Two rooms in. The stub feet leave less room round the bolts |
-| A | 5, larger | Works, next to the seed bank | The seed bank stands right over it. A bolt that fires costs the prize a good part of its value |
-
-A player can crawl in and do all four boxes first, or strip the ship building by building with the next waist still live behind the wall. The first is slower and safer. That is the choice.
+What is different on this ship:
+- **Sixteen release bolts do here what they were made for.** Fire them and the stack is in pieces, held by its cradle.
+- **The gaps aim them.** A bolt sits between two broad walls, so its pieces fly out in a flat ring through the waist. Beside a wall is safe. In line with a waist is not, even 15 m off. That is the skill: read the gaps, not the distance.
+- **Three parachute shots** are on the same line and must not be fired. One is outside on the hall, one in the plant room behind two doors, one in the works beside the seed bank.
 
 ### Why air and bolts matter to each other
-Each drum carries its own air load in its walls. The trunk is different: it is a sleeve that slides, so that the buildings can part. A sleeve cannot pull, so the air in it pushes the two buildings apart. The opening is 1.5 m wide, 1.8 square metres, so at 101 kPa that is 18 tonnes, and **the bolts in that waist are what holds it**. Take the last bolt out with air still in the trunk and the sleeve comes apart.
+Each building carries its own air load in its walls. The trunk is different: it is a sleeve that slides, so that the buildings can part. A sleeve cannot pull, so the air in it pushes the two buildings apart. At 1.7 square metres and 101 kPa that is 17 tonnes, and **the bolts in that waist are what holds it**.
 
-In the game's present rules that is: a trunk seals the room in front of it, and freeing it at pressure bursts that room.
+| Fire waist B or C | |
+|---|---|
+| Trunk vented | The buildings stay in their saddles |
+| Trunk full | The sleeve comes apart and the room in front of it bursts |
+
+So a player who fires at once loses rooms. A player who vents first loses a few seconds. A player who takes the leads off B and C can fire A and D while the rooms are still venting.
 
 ### Limits I hold it to
-- Works if the lead's rule is only "a live bolt that is cut fires and shoves". Anything more is a bonus.
-- One mistake never ends a shift from full suit, with no upgrades. A burst is 40 at most, for one room, because a trunk seals one room and the hatch behind it the other.
-- Every bolt can be reached from outside the stack, off to the side of the line it moves along.
-- Harmless lookalikes are marked in words: EMPTY on the tanks. The firing boxes carry their own small cells, not a battery bank.
-- Bolts are not banded yellow and black: that means loaded steel. Shape and marking follow the lead's.
+- One mistake never ends a shift from full suit with no upgrades. Today's rules break that: freeing a full room with ten walls hits the player ten times. One burst has to be one hit. That is a fault in the shared code and is fixed there, with a test.
+- Each building stands on two saddles four metres apart, so no single shot sets one adrift.
+- Every bolt is reached from outside. Every seam is checked by test.
+- The tanks are marked EMPTY, because they are.
 
 ### The prize
-The **seed bank** in the works: a cold box the size of a car, the most valuable part, Vault. It stands over waist A on four brackets, and the way out is the ramp. Every mistake in that room or that waist is taken off its price. Everything else on the ship is quick beside it.
+The **seed bank** in the works: a cold box the size of a car, the most valuable part, Vault. It stands by the ramp, off the centre line, so a tether pulls it straight out once the ramp is gone. The Works' shot sits beside it. A shot that goes off there costs the prize a good part of its value.
 
 ## Order of work
-1. Box D, on the drop frame, in the open. Take the three bolts. Engines and frame come off.
-2. Vent the hall, go in by the roof hatch, box C. Seats, desk, glass, petals.
-3. Bunk hall and plant room: vent both, box B behind the partition.
-4. Works: vent, box A, then the ramp, then the seed bank out through it.
-5. Shield tiles from the rim in, ribs, cap. The carry beam is last.
+1. From the start point: bolts, valves and the firing box are all in view. Vent the hall, bunk hall and works on the way round.
+2. Hall shot: lead off, draw it, send it.
+3. In by the roof hatch, down through the hall and the bunk hall, plant room, its valve and its shot. Out again.
+4. Works shot: down one more trunk, or leave it with its lead off and come back when the ramp is open.
+5. Fire the box. Stand beside a wall.
+6. Drop frame, hall, Homes. The shield stands in the way of work at the front, so its upper tiles are worth taking early.
+7. Works: ramp, shot, seed bank. This is where the last charge and the prize are, two thirds of the way in.
+8. Walls, hub, cap, saddles, beam.
 
-Nothing forces this order. The saddles hold each building when its bolts are out, so no building drifts off by accident.
+Nothing but the rules forces this order.
 
 ## Safety practice behind it
 General rules only: treat every charge as live until its circuit has been isolated and proved dead, stay out of the line it would move in, take it out before hot work near it. Air is as on Paper Heron.
@@ -114,7 +152,7 @@ Web search, December 2026. This records what was looked for, nothing more.
 Filled in as they change.
 
 ## Lead's rule
-No branch covered fitted charges when this was written (27 December 2026, 5 lead branches seen: molten metal, spin, load, sunlight, magnets).
+Slate Cricket, branch `claude/friendly-thompson-c55xmb`. On paper when last looked at (27 December 2026). Not merged yet.
 
 ## Review log
 ### 1, paper: idea, job, corporation, hazards
@@ -135,6 +173,26 @@ No branch covered fitted charges when this was written (27 December 2026, 5 lead
 
 Rejected: a shorter haul for the bolts. The Vault stands off the stern of every ship, and tethers do the hauling.
 
+### 2, paper: engineering, silhouette, rooms, order of work
+| Fault | Answer |
+|---|---|
+| A loose building with air in it hits the player once per wall, about 400 | True of the shared code. One burst becomes one hit, with a test. Two saddles for each building |
+| Freed whole, a building escapes the air rule and mixes bays | Saddles make that slow and deliberate. Mixed pieces are already warned about and cost the player |
+| Yard clamp meets a beam joint | Three lengths, joints at -3.4 and 4.0, anchor named |
+| Waist D blocked by a parachute | Parachute moved. Hall, Homes and Works each have their own pack |
+| Waists too thin, no angles | 1.6 m, and a table of angles |
+| Hatches do not fit open | 1.3 m, on the centre line, checked against each wall |
+| Rim and floors wider than a bay | Rim in 6, Works floor and roof in halves |
+| Shield catches loose parts | Seed bank by the ramp, off the centre line. To be tested by tether alone at review 3 |
+| One tube with a plate on the end | Half widths 4.2, 3.3, 2.45, three different outlines, 18-sided rim |
+| Legs not laid out | Works 4, Homes 4 stubs, hall 3, each on its own wall |
+| Rooms would look empty | Shorter rooms, tall things listed |
+| Flat ending, no counts | Parts counted. The last shot and the prize sit in the last building |
+
+Rejected: 24 rim edges. The rim is 18 edges of 2.9 m, and four more plates a quarter would only add dull cuts. Judge it in pictures at review 5.
+
 ## Status
 - [x] Review 1, paper
-- [ ] Review 2, paper
+- [x] Review 2, paper
+- [ ] Hull, rooms and look
+- [ ] Lead's rule merged
