@@ -262,3 +262,6 @@ Nothing was rejected. One part does not apply: an ice block cannot be split, so 
 | Tin Orchard gets 70 extra crack sounds a shift | Only ice cracks, and without sparks |
 
 Not changed: with every seam on the ship cut at once a step takes 8.9 ms, against 7.6 on Winter Assembly. The 4 ms budget is for normal play, where it is 0.12. The ship's worth is not pinned by a test: it is a number for the owner to change.
+
+## Measured cost
+1.65 M triangles a frame on High at 1080p, 39 draws, 58.8 MB of mesh (Winter Assembly: 2.06 M, 39, 67.8 MB). No detail was trimmed to get under the triangle limit.
