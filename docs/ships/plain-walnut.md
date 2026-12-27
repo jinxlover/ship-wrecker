@@ -20,8 +20,8 @@ A bank that wants nobody to look twice at its ship.
 
 ## Drive, and why it is this shape
 - **Tall.** Box stores on Earth are one aisle with racks on both sides and a machine that runs along it. To hold more boxes you go up. Hull 6.9 m wide, 10.8 m high.
-- **Thrust beams outside.** The strongroom is most of the weight. Two heavy frames, one at each end of it, are held by eight mounts to four beams that run *outside* the skin. A cross-shaped thrust frame at the stern joins the beams to the engine. The skin carries nothing, so it is thin and dull. The beams are stretched when fitted, so they are under load.
-- **Two posts to the keel.** In a yard the beams carry nothing, so the strongroom stands on the keel, one post under each frame. The yard grips two keel lengths. Without these the whole ship drifted off its clamps with four fifths still aboard.
+- **Thrust beams outside.** The strongroom with its boxes is the heaviest single thing aboard. Two heavy frames, one at each end of it, are held by eight mounts to four beams that run *outside* the skin. A cross-shaped thrust frame at the stern joins the beams to the engine. The skin carries nothing, so it is thin and dull. The beams are stretched when fitted, so they are under load.
+- **A squeezed keel and three stays.** Beams under tension need something to push back, and that is the keel. Its three lengths jump when cut, like the beams. Three short stays pull the strongroom down onto it. The yard holds the ship by two keel lengths and by the strongroom's aft frame, the heavy core, so the rest does not wander off while it is worked on.
 - **Two open bands.** The skin stops short at each strongroom frame, all the way round, to let the mounts through. The polished frames show there.
 - **Axe bow.** The hull narrows forward in width only, because in front of the strongroom there is only a counter to cover.
 - **A flat plug engine.** Two upright rows of burners fire along a wedge 8 m high. It is short and leaves no bells standing out behind. Pattern: the XRS-2200 of the 1990s.
@@ -34,29 +34,29 @@ Section: vertical sides, flat top and bottom, cut corners (0.75, 0.75). Sides sp
 
 | z | What | Numbers |
 |---|---|---|
-| -12.3 to -8.4 | Boarding bridge under the outer door | parked -10.3 to -8.4, out to -12.3; top 0.1 below the sill |
+| -12.3 to -8.4 | Boarding bridge under the outer door | parked -10.4 to -8.5, out to -12.4; top 0.1 below the sill |
 | -8.2 to -3.95 | Axe bow | half width 2.3 to 3.45, half height 5.4 |
 | -8.0 to -3.8 | Below: **banking hall**, y -3.4 to -0.1. Above: **counter room**, y 0 to 5 | marble floors at y -3.5 and 0; the upper one stops 0.5 short of the strongroom |
 | -6.6 to -4.2 | **Watch cab** on the roof: slit window, console, two seats, own lining | 1.4 half width, 1.9 high inside, reached by a 1.0 m hatch from the counter room |
 | -3.95 to -3.25 | Open band, front mounts | |
 | -3.75 to 4.7 | **Strongroom**: 0.2 m panels between two frames | outer half width 2.0, y -3.6 to 3.6 |
 | 4.2 to 4.9 | Open band, aft mounts | |
-| 5.1 to 7.5 | Two upright tanks on rails | radius 1.0, 7.6 high |
+| 5.1 to 7.5 | Two upright tanks on rails | radius 1.0, 6.2 high |
 | 7.6 to 8.1 | Thrust frame: a column and four arms | beams at x 4.2, y 3.0, 0.5 square, in two lengths of 5.8 |
 | 8.1 to 10.4 | Plug engine: three wedges, six burner blocks | 8 m high |
-| -8.0 to 7.6 | Keel, y -5.65 to -5.25 | joints at -2.4 and 2.6, clear of the yard clamps at 0 and 4.7 |
+| -8.3 to 8.1 | Keel, y -5.65 to -5.25 | three lengths, joints at -2.4 and 2.6 |
 
 **Strongroom inside** (z): racks -3.5 to -1.1, rack gap -1.1 to 0.1, racks 0.1 to 2.5, alcoves 2.5 to 4.5. Racks fill x 1.2 to 1.8, two high. The arms are 0.4 wide at x -0.3 and 0.3, 0.6 long, so their outside edge is at 0.5.
 - In the rack gap a player at x 1.0 has their edge at 0.58. Clear by 0.08 there, 0.4 pressed to the wall.
 - Beside a running arm there is 0.7 m. A player is 0.84 across. There is no squeezing past; use the gap.
-- Both arms parked fill z 3.85 to 4.45. That leaves 1.35 m to get out of the alcoves.
+- Both arms parked fill z 3.76 to 4.36. That leaves 1.2 m to get out of the alcoves, less beside the batteries.
 
-**Front wall openings.** Gate: 1.3 wide, centred 0.35 to starboard so it opens on the clear side of the aisle, y -3.0 to -1.5, grille on the hall face, rises to 0. Box slot: y 1.0 to 1.6, too low for a person on purpose. Round door: radius 1.1, hinged at x 1.2, stands open in the hall and reaches back to z -6.1.
+**Front wall openings.** Gate: 1.3 wide, centred 0.35 to starboard so it opens on the clear side of the aisle, y -3.0 to -1.5, grille on the hall face, rises to 0. Box slot: y 1.0 to 1.6, too low for a person on purpose. Round door: radius 1.1, 0.9 t, hinged at x 1.42, stands open in the hall and reaches back to z -6.1.
 
 ## The machines
 They run a stock count that never ends: the arms go along the racks, stop 1 m short of the front wall, and start again. That metre is a safe place to stand just inside the gate and watch. The rule is the lead ship's, unchanged: **stop, pin, bleed.** The red handle stops a machine, but it creeps on. The pin goes in from outside the reach while the pointer is in the notch. With the breaker open and every machine on a bottle pinned, the bottle can be bled. Only DEAD is safe to cut.
 
-Bottles: one for both arms, one for gate and shutter, one for the bridge.
+Bottles: one for both arms, one for gate, shutter and bridge.
 
 | Machine | Where | Moves | Mark | What it asks |
 |---|---|---|---|---|
@@ -68,7 +68,7 @@ Bottles: one for both arms, one for gate and shutter, one for the bridge.
 
 The **round door** does not move. It stands swung open in the hall, as a bank leaves it in business hours. The day gate does the work by day; that is real practice.
 
-**What a short cut costs.** The arms' stop handles, breaker, batteries, pumps and arm bottle hang on the *back faces* of the last racks, facing aft, and the arms' pressure line runs behind the racks and across the back wall. None can be reached from the front, nor the line shot from the hall (tests). The walk opens to the stern, so a player can cut in through the aft panels instead. That is allowed, but it is not free: each arm track is tied to the low side panel and stopped by a buffer on the back wall, and the other panels hang on those. Cutting any of them loose while the arms run tears an arm (20 safety, most of its value). The arms' pins hang on the aft frame, which comes off last.
+**What a short cut costs.** The arms' stop handles, breaker, batteries, pumps and arm bottle hang on the *back faces* of the last racks, facing aft, and the arms' pressure line runs behind the racks and across the back wall. None can be reached from the front, nor the line shot from the hall (tests). The walk opens to the stern, so a player can cut in through the aft panels instead. That is allowed, but it is not free: each arm track is tied to the low side panel and stopped by a buffer on the back wall, and the other panels hang on those. Cutting any of them loose while the arms run tears an arm (20 safety, most of its value). The arms' top rail hangs from the aft ceiling panel, so that one tears them too. The arms' pins hang on the aft frame, which the yard holds.
 
 **Way out.** A test walks from the alcove to the gate with both arms pinned.
 
@@ -85,15 +85,17 @@ Two batteries, one breaker and the arms' pump on the back of the port rack; a se
 4. Back to the hall. Stop, pin and bleed gate and shutter, then the bridge.
 5. Strip the strongroom: boxes, arms, tracks, bar.
 6. Skins off. Tanks and engine. Then the strongroom panels, back wall last, once the tanks are out of its way.
-7. Thrust beams, standing to one side: they spring. They are still under load when everything else feels finished.
-8. Strongroom frames, hull frames, keel last.
+7. Thrust beams, standing to one side: they spring.
+8. Strongroom frames, stays, hull frames, keel last. Stays and keel are under load too: the last cuts of the shift still ask where you stand.
 
 Cutting in through hull and panel is always possible, at the price above.
 
-**Work orders:** deliver 8 box blocks; deliver both arms; lose nothing at 75%.
+**Work orders:** deliver 8 box blocks; deliver the round door; lose nothing at 75%.
 
-## Parts, target 150
-Hull 45, cab 12, hall and counter 9, strongroom shell 18, boxes, rails and tracks 15, beams, mounts and thrust frame 21, tanks and engine 13, machines, controls and power about 24.
+**Worth 24,000**, just above Patient Hammer, since it comes last. The boxes, the two arms (about 2,000) and the round door hold the most for the least cutting. The empty tanks are only tin.
+
+## Parts
+184 parts under 72 names, 340 seams. Hull frames and the bow plate come in two halves so they fit the bays; the strongroom has four long side panels, not eight.
 
 ## Real practice
 - Automated deposit stores: a robot fetches the box, a shutter at the counter opens ([one bank's store](https://www.ajc.com/business/suntrust-tries-robotic-safe-deposit-boxes/dwfMWnzDAVoDscRF3UbiJP), [1988 patent](https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/4792270)).
@@ -188,3 +190,26 @@ Twelve faults, found with scripted flights. Verdict: not good enough yet.
 Not changed here: **both arms stopped side by side block the aisle.** It clears when one handle is pushed back, and pulling at the back wall avoids it. A better message belongs in the shared rule.
 
 For the lead's rule, left alone as told. The merge of `29efb8d` answered most of these: a hit no longer throws hard enough to be charged twice, a second machine's blow is glancing, a pin that comes loose tears its machine, and the bleed prompt waits for the pins. Still open: the throw can put a player on the far side of a wall.
+
+### Review 4, the whole shift
+Ten faults, measured over eight scripted shifts and compared with the other ships. Verdict: not good enough yet.
+
+| Fault | What changed |
+|---|---|
+| Danger ended at 54 to 71% of the shift, though these notes said otherwise | The keel and three stays are under load. Last loaded part now goes at 63 to 83% of the shift; shifts log it |
+| Skipping the lockout cost 1.4% of the ship | Arms, gate and bridge are worth what machines are worth, and tear what holds them. It now costs 11% and scores about 665, against 930 and more |
+| The arms' work order paid even for torn arms | Order changed to the round door. The cause is in the shared rule |
+| Pay was upside down: tanks rich, strongroom poor | Values moved to boxes, arms, round door and shell; tanks halved |
+| Too many equal panel cuts | Four long side panels instead of eight |
+| Last in the list, paid like the third | Worth 24,000 |
+| Half the ship could drift off the clamps | Three stays, and the yard holds the strongroom's frame. No lump over 52 parts, was 113 |
+| Gate, shutter and bridge were a chore on two bottles | One bottle for the three. Making safe takes 65 s, was 62 to 222 |
+| Ring frames and bow plate were bigger than the bays | Split in two at the waist |
+| Another free way in, found by the stricter test: the aft ceiling panel | It holds the arms' top rail and tears them |
+| The scripted player pushed at walls for up to 100 s | It no longer plans a path through a wall. No other ship's result changed for the worse |
+| Doc sizes out of date | Corrected above |
+
+Taken in part: **the opening pays slowly.** The round door and the desks, first in the way, are worth more, but the first tenth still takes longer than on other ships: hull skins are cheap everywhere.
+Not taken: something valuable outside on a live machine. The bridge is that already and is now worth six times as much. The thrust column stays 9.2 m long: it is a bar, and Tin Orchard's spine is 15.7 m.
+
+For the lead's rule: a torn machine still counts for its work order.

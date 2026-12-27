@@ -93,14 +93,14 @@ fn deep(g: &Game, i: usize, k: usize) -> f32 {
     let mut g = quiet();
     let (b, brk) = (find(&g, "Arm bottle"), find(&g, "Breaker"));
     for m in &mut g.machines { m.run = Run::Pinned; }
-    for n in ["Arm bottle", "Gate bottle", "Bridge bottle"] { let i = find(&g, n); assert!(g.filling(i), "{n} is not on the pump"); }
+    for n in ["Arm bottle", "Gate bottle"] { let i = find(&g, n); assert!(g.filling(i), "{n} is not on the pump"); }
     g.parts[b].on = true;
     run(&mut g, 20.0);
     assert!(g.parts[b].content >= 0.5);
     g.parts[brk].on = false; g.nets();
     run(&mut g, 6.0);
     assert!(g.parts[b].content <= EMPTY);
-    for n in ["Gate bottle", "Bridge bottle"] { let i = find(&g, n); assert!(g.parts[i].content > 0.9, "{n} emptied too"); }
+    for n in ["Gate bottle"] { let i = find(&g, n); assert!(g.parts[i].content > 0.9, "{n} emptied too"); }
     let (a, c) = (machine(&g, "first arm"), machine(&g, "day gate"));
     assert!(g.dead(a) && !g.dead(c));
 }
@@ -112,13 +112,13 @@ fn deep(g: &Game, i: usize, k: usize) -> f32 {
     let owned = |i: usize| g.machine_of(i).is_some();
     for i in 0..g.parts.len() {
         let p = &g.parts[i];
-        if !["Strongroom panel", "Back wall"].contains(&p.name) || p.pos.z < 1.0 || p.pos.x.abs() < 1.0 && p.name == "Strongroom panel" { continue; }
+        if !["Strongroom panel", "Back wall"].contains(&p.name) || p.pos.x.abs() < 1.0 && p.pos.z < 1.0 { continue; }
         let seams: Vec<&Joint> = g.joints.iter().filter(|j| (j.a == i || j.b == i) && shell(j.a) && shell(j.b)).collect();
         assert!(seams.iter().any(|j| owned(j.a) || owned(j.b)), "{} {} comes off for nothing", p.name, p.label);
     }
     // and it really does tear
     let mut g = quiet();
-    let i = g.parts.iter().position(|p| p.label == "PANEL 02").unwrap();
+    let i = g.parts.iter().position(|p| p.label == "PANEL 01").unwrap();
     let k = g.joints.iter().position(|j| j.a == i || j.b == i).unwrap();
     g.cut_joint(k);
     let m = machine(&g, "first arm");

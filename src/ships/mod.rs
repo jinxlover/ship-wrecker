@@ -105,7 +105,7 @@ impl Room {
 pub struct Lamp { pub pos: V3, pub dir: V3, pub col: V3, pub part: usize, pub at: V3, pub lo: V3, pub hi: V3 }
 
 /// Par for each ship, in seconds: double the fastest shift of the scripted player in `tests/play.rs`. Change these to retune the speed score.
-pub const PAR: [f32; 7] = [255.0, 605.0, 735.0, 850.0, 2350.0, 1305.0, 1460.0];
+pub const PAR: [f32; 7] = [255.0, 605.0, 735.0, 850.0, 2350.0, 1305.0, 1505.0];
 pub struct ShipInfo { pub name: &'static str, pub kind: &'static str, pub blurb: &'static str, pub warn: &'static str, pub worth: f32, pub tough: f32, /** Target time for a full speed score, in seconds. */ pub par: f32 }
 pub const SHIPS: [ShipInfo; 7] = [
     ShipInfo { name: "Mudlark", kind: "Harbour tug", blurb: "Pushes dead hulls into dock and lifts the heavy parts off them.", warn: "The crane legs are under load. Stand to one side when you free them.", worth: 1400.0, tough: 1.0, par: PAR[0] },
@@ -114,14 +114,14 @@ pub const SHIPS: [ShipInfo; 7] = [
     ShipInfo { name: "Quiet Thunder", kind: "Storm surveyor", blurb: "Reads the storms on gas giants, so fuel skimmers know where to fly.", warn: "Open the breaker, then wait. The coils hold their charge after the power is off.", worth: 9800.0, tough: 2.9, par: PAR[3] },
     ShipInfo { name: "Winter Assembly", kind: "Ember liner", blurb: "Carried passengers between stars for forty years on a single ember.", warn: "Air, fuel and power, plus an ember. Shut the feed, cool it, release it, then move fast.", worth: 19000.0, tough: 3.8, par: PAR[4] },
     ShipInfo { name: "Patient Hammer", kind: "Block ship", blurb: "Hammered ring dust into shield blocks for station walls.", warn: "Five machines still run. Stop each one, pin it, then bleed its bottle. Only then cut.", worth: 23000.0, tough: 3.8, par: PAR[5] },
-    ShipInfo { name: "Plain Walnut", kind: "Deposit ship", blurb: "Carries locked deposit boxes to stations too small for a bank.", warn: "Its machines run on stored pressure, so the breaker will not stop them. Stop, pin, open the breaker, then bleed.", worth: 7800.0, tough: 2.5, par: PAR[6] },
+    ShipInfo { name: "Plain Walnut", kind: "Deposit ship", blurb: "Carries locked deposit boxes to stations too small for a bank.", warn: "Its machines run on stored pressure, so the breaker will not stop them. Stop, pin, open the breaker, then bleed.", worth: 24000.0, tough: 2.5, par: PAR[6] },
 ];
 
 /// A bonus job: deliver `need` parts called `part` to the right bay. An empty name means lose nothing.
 pub struct Job { pub text: &'static str, pub part: &'static str, pub need: u32, pub pay: u32 }
 const fn job(text: &'static str, part: &'static str, need: u32, pay: u32) -> Job { Job { text, part, need, pay } }
 /// Members the builders left under tension: crane stays, wing spars, truss braces, the storm ring, hull stringers.
-const LOADED: [&str; 7] = ["Crane leg", "Wing spar", "Truss brace", "Ring section", "Side stringer", "Tower column", "Thrust beam"];
+const LOADED: [&str; 9] = ["Crane leg", "Wing spar", "Truss brace", "Ring section", "Side stringer", "Tower column", "Thrust beam", "Keel girder", "Keel stay"];
 pub const JOBS: [[Job; 3]; 7] = [
     [job("Deliver both tug engines", "Tug engine", 2, 120), job("Deliver the tool crate", "Tool crate", 1, 60), job("Lose nothing, salvage 75%", "", 1, 150)],
     [job("Deliver both courier engines", "Courier engine", 2, 250), job("Deliver the letter crates", "Letter crate", 3, 200), job("Lose nothing, salvage 75%", "", 1, 300)],
@@ -129,7 +129,7 @@ pub const JOBS: [[Job; 3]; 7] = [
     [job("Deliver the storm coils", "Storm coil", 6, 900), job("Deliver the storm glass", "Storm glass", 3, 500), job("Lose nothing, salvage 75%", "", 1, 900)],
     [job("Deliver the ember", "Ember", 1, 2000), job("Deliver the liner engines", "Liner engine", 4, 1200), job("Lose nothing, salvage 75%", "", 1, 1800)],
     [job("Deliver the hammer", "Power hammer", 1, 2000), job("Deliver the shield blocks", "Shield block", 8, 1400), job("Lose nothing, salvage 75%", "", 1, 2200)],
-    [job("Deliver the box blocks", "Box block", 8, 800), job("Deliver both picking arms", "Picking arm", 2, 500), job("Lose nothing, salvage 75%", "", 1, 750)],
+    [job("Deliver the box blocks", "Box block", 8, 1600), job("Deliver the round door", "Round door", 1, 1000), job("Lose nothing, salvage 75%", "", 1, 2300)],
 ];
 
 pub struct Ship {
