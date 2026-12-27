@@ -100,4 +100,4 @@ const own = {
   'Magnet hanger'(g, p) { const h = p.half; g.set(M.STEEL, MILL, .7).with([0, h[1] - .04, 0], null, () => g.box([h[0], .04, h[2]], .01)); g.with([0, -h[1] + .03, 0], null, () => g.box([h[0], .03, h[2]], .01)); for (const s of [-1, 1]) g.rod([s * .12, -h[1], 0], [s * .12, h[1], 0], .035, 10) },
 };
 /** Draw a part in its own way. False when it has none. */
-export function fitted(g, p, ctx, base) { const f = own[p.name]; if (!f) return false; f(g, p, ctx, base); return true }
+export function fitted(g, p, ctx, base) { const f = ctx.which === LINTEL && own[p.name]; if (!f) return false; f(g, p, ctx, base); return true }
