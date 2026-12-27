@@ -288,6 +288,7 @@ pub fn build(mut b: Builder) -> Ship {
         b.role(m, Role::Magnet);
         b.label(m, label);
         b.parts[m].mass = 780.0;
+        b.parts[m].value *= 4.6;
         for h in hints { b.join(m, on, h); }
         m
     };

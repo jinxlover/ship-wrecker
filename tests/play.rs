@@ -278,10 +278,10 @@ impl Bot {
     }
     /// What a magnet lets go of flies to the next open one, unless a tether has it first.
     fn tie_catch(&mut self, m: usize) {
-        if !self.g.magnets().iter().any(|&o| o != m && self.g.pulls(o) && (self.g.ppos(o) - self.g.ppos(m)).len() < 9.0) { return; }
+// the display says when closing this one throws something at another
         let list: Vec<usize> = self.g.mag.holds.iter().filter(|h| h.magnet == m && !h.seat).filter_map(|h| (0..self.g.parts.len()).find(|&i| self.g.parts[i].alive && self.g.parts[i].body == h.body)).collect();
         for i in list {
-            if self.g.tethers.len() >= self.g.tether_max() || self.g.tethers.iter().any(|t| matches!(t.a, End::Part(k, _) if self.g.parts[k].body == self.g.parts[i].body)) { continue; }
+            if self.g.threat(i).is_none() || self.g.tethers.len() >= self.g.tether_max() || self.g.tethers.iter().any(|t| matches!(t.a, End::Part(k, _) if self.g.parts[k].body == self.g.parts[i].body)) { continue; }
             let d = (self.g.ppos(i) - self.g.eye).len();
             self.tie(d, i);
         }
@@ -322,8 +322,8 @@ impl Bot {
     fn close_magnets(&mut self) {
         if self.g.which == LINTEL { return self.lintel(); }
         let mut order = self.g.magnets();
-        // the one with the clearest poles first, the blocked one last
-        order.sort_by_key(|&m| self.g.blocked(m));
+        // from one end to the other, so that no catch is let go between two open magnets
+        order.sort_by_key(|&m| ["HOLD", "PORT", "MIDDLE", "STARBOARD"].iter().position(|l| *l == self.g.parts[m].label));
         for m in order {
             for _ in 0..4 {
                 if self.g.closed(m) || self.over() { break; }

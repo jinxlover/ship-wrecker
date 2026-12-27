@@ -63,16 +63,17 @@ fn close(g: &mut Game, l: &str) {
 }
 #[test] fn every_magnet_can_catch_a_careless_cut() {
     // steel around each magnet that would crack it if cut free now, so each one matters
-    let g = fresh(ship(), 0);
+    let mut g = fresh(ship(), 0);
+    let fates: Vec<_> = (0..g.parts.len()).filter_map(|i| g.threat(i)).collect();
     for l in ["STOCK", "PORTAL", "LONG ARM", "SHORT ARM"] {
-        let n = (0..g.parts.len()).filter(|&i| g.threat(i) == Some((magnet(&g, l), true))).count();
+        let n = fates.iter().filter(|f| f.hard && f.magnet == magnet(&g, l)).count();
         assert!(n >= 2, "only {n} pieces threaten the {l} magnet");
     }
 }
 #[test] fn burning_out_the_magnets_scores_far_less_than_closing_them() {
     let sum = |burn: bool| {
         let mut g = fresh(ship(), 0);
-        if burn { for m in g.magnets() { for _ in 0..4 { let p = g.ppos(m); g.sear(m, p); } g.time += 60.0; } }
+        if burn { for m in g.magnets() { for _ in 0..4 { let p = g.ppos(m); g.sear(m, p); away(&mut g, 1.5); } } }
         // all of it delivered in the same time
         g.paid = g.total - g.lost; g.clock = SHIPS[ship()].par * 0.5;
         g.score().iter().sum::<u32>()

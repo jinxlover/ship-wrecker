@@ -128,7 +128,7 @@ pub const JOBS: [[Job; 3]; 7] = [
     [job("Deliver the lemon trees", "Lemon tree", 2, 350), job("Deliver the fuel tanks", "Fuel tank", 3, 500), job("Lose nothing, salvage 75%", "", 1, 550)],
     [job("Deliver the storm coils", "Storm coil", 6, 900), job("Deliver the storm glass", "Storm glass", 3, 500), job("Lose nothing, salvage 75%", "", 1, 900)],
     [job("Deliver the ember", "Ember", 1, 2000), job("Deliver the liner engines", "Liner engine", 4, 1200), job("Lose nothing, salvage 75%", "", 1, 1800)],
-    [job("Deliver the sweep magnets", "Sweep magnet", 3, 1800), job("Deliver the lost anchor", "Lost anchor", 1, 1000), job("Lose nothing, salvage 75%", "", 1, 2400)],
+    [job("Deliver the sweep magnets closed", "Sweep magnet", 3, 1800), job("Deliver the lost anchor", "Lost anchor", 1, 1000), job("Lose nothing, salvage 75%", "", 1, 2400)],
     [job("Deliver the station node", "Station node", 1, 2400), job("Deliver the weld coils", "Weld coil", 4, 1400), job("Lose nothing, salvage 75%", "", 1, 2200)],
 ];
 
