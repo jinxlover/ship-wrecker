@@ -6,10 +6,10 @@ use crate::systems::KPA;
 
 /// A ball of acid. Once it has landed, `on` is the part it sits on and `p` is where, in that part's frame.
 #[derive(Clone, Copy, Debug)]
-pub struct Bead { pub p: V3, pub v: V3, pub r: f32, pub on: Option<usize>, pub t: f32, from: [usize; 2], bit: bool }
+pub struct Bead { pub p: V3, pub v: V3, pub r: f32, pub on: Option<usize>, pub t: f32, from: [usize; 2], bit: bool, spill: u32 }
 /// Acid still coming out of a hole in part `part`.
 #[derive(Clone, Copy, Debug)]
-struct Spill { part: usize, at: V3, dir: V3, left: u32, speed: f32, wait: f32, other: usize }
+struct Spill { part: usize, at: V3, dir: V3, left: u32, speed: f32, wait: f32, other: usize, id: u32 }
 #[derive(Clone, Debug, Default)]
 pub struct Acid {
     pub beads: Vec<Bead>, spills: Vec<Spill>,
@@ -17,6 +17,8 @@ pub struct Acid {
     pub blow: [Option<f32>; 2],
     /// Seconds of burning left on the suit.
     pub burn: f32,
+    /// Spills so far, and the last one that has been charged for landing on something good.
+    count: u32, blamed: Vec<u32>,
     /// Set while acid, not the player, is taking something apart.
     eating: bool,
 }
@@ -26,10 +28,10 @@ pub const RADIUS: f32 = 0.13;
 /// Beads in a dead leg, and in each full pipe.
 pub const LEG: u32 = 3;
 const PIPE: u32 = 4;
-/// How long a bead eats, when a seam under it lets go, and the share of the ship's worth it can spoil.
+/// How long a bead eats, when a seam under it lets go, and the share of a good part's worth that one bead spoils.
 pub const EATS: f32 = 8.0;
 pub const SEAM_GOES: f32 = 5.0;
-pub const SPOILS: f32 = 0.004;
+pub const SPOILS: f32 = 0.25;
 /// Air a blow takes from the pump room, as a share of full pressure.
 pub const BLOW: f32 = 0.347;
 pub const SODA_REACH: f32 = 2.5;
@@ -41,12 +43,14 @@ impl Game {
         // what the last crew left hanging in the throat
         if self.parts.iter().any(|p| p.role == Role::Trap) {
             for (x, y, z, r) in [(-0.6, 1.3, -11.2, 0.2), (0.9, 1.6, -9.9, 0.13), (0.3, -1.4, -8.0, 0.17), (-1.6, 1.2, -4.4, 0.14), (1.4, -1.5, -3.2, 0.2), (0.1, 1.35, -0.6, 0.15)] {
-                self.acid.beads.push(Bead { p: v(x, y, z), v: ZERO, r, on: None, t: 0.0, from: [usize::MAX; 2], bit: false });
+                self.acid.beads.push(Bead { p: v(x, y, z), v: ZERO, r, on: None, t: 0.0, from: [usize::MAX; 2], bit: false, spill: 0 });
             }
         }
     }
     /// True if cutting into this part lets acid out.
     pub fn wet(&self, i: usize) -> bool { let p = &self.parts[i]; matches!(p.role, Role::Acid | Role::Trap) && p.content > 0.05 }
+    /// True if acid spoils it. Press steel is melted down anyway, so there it only takes the clamps; acid pipes are lined.
+    pub fn spoils(&self, i: usize) -> bool { let p = &self.parts[i]; p.bay != Bay::Press && !matches!(p.role, Role::Acid | Role::Trap) }
     /// Full pipes in a run, and dead legs that still hold acid.
     pub fn wet_pipes(&self, run: usize) -> usize { (0..self.parts.len()).filter(|&i| self.parts[i].alive && self.parts[i].role == Role::Acid && self.parts[i].param[0] as usize == run && self.wet(i)).count() }
     pub fn dead_legs(&self) -> usize { (0..self.parts.len()).filter(|&i| self.parts[i].alive && self.parts[i].role == Role::Trap && self.wet(i)).count() }
@@ -58,8 +62,8 @@ impl Game {
             self.parts.iter().enumerate().find(|(i, q)| { if !q.alive || t < 0.6 && (*i == j.a || *i == j.b) { return false; } let l = self.local(*i, p); l.len() < q.radius + RADIUS && q.sdf_local(l).0 < RADIUS }).map(|(i, _)| (i, t))
         })
     }
-    /// Where a joint's slot is, and the way it faces.
-    pub fn slot(&self, k: usize) -> (V3, V3) { let d = self.jrot(k).rot(Y); (self.jpos(k) + d * 0.2, d) }
+    /// Where a joint's slot is, and the way it faces. Read from the part, so it holds after the joint has parted.
+    pub fn slot(&self, k: usize) -> (V3, V3) { let o = self.joints[k].on[0]; let d = self.pose(o.0).1.mul(o.2).rot(Y); (self.world(o.0, o.1) + d * 0.2, d) }
     /// How close a point is to the path of any acid that could come out of a slot, or that already hangs loose.
     pub fn acid_near(&self, p: V3) -> f32 {
         let mut m = 99.0f32;
@@ -91,7 +95,8 @@ impl Game {
 
     // ---- letting it out ----
     fn spill(&mut self, part: usize, other: usize, at: V3, dir: V3, left: u32, speed: f32) {
-        let s = Spill { part, at: self.local(part, at), dir: self.pose(part).1.inv(dir), left, speed, wait: 0.0, other };
+        self.acid.count += 1;
+        let s = Spill { id: self.acid.count, part, at: self.local(part, at), dir: self.pose(part).1.inv(dir), left, speed, wait: 0.0, other };
         self.acid.spills.push(s);
         self.emit("spray", at, left as f32 / 12.0);
     }
@@ -236,7 +241,7 @@ impl Game {
                 let side = dir.cross(v(0.31, 0.77, 0.55)).norm();
                 let d = (dir + side * ((n * 2.4).sin() * 0.03) + dir.cross(side) * ((n * 2.4).cos() * 0.03)).norm();
                 let vel = self.bodies[self.parts[s.part].body].vel + d * s.speed;
-                if self.acid.beads.len() < 90 { self.acid.beads.push(Bead { p: at + d * 0.1, v: vel, r: RADIUS, on: None, t: 0.0, from: [s.part, s.other], bit: false }); }
+                if self.acid.beads.len() < 90 { self.acid.beads.push(Bead { p: at + d * 0.1, v: vel, r: RADIUS, on: None, t: 0.0, from: [s.part, s.other], bit: false, spill: s.id }); }
             }
             self.acid.spills[k] = s;
         }
@@ -248,7 +253,7 @@ impl Game {
                 b.p += b.v * DT;
                 if (b.p - self.eye).len() < 0.42 + b.r { self.splash(); return false; }
                 if b.v == ZERO { return true; }
-                if b.t > 60.0 || self.bays.iter().any(|y| { let d = b.p - y.pos; d.x.abs() < 5.0 && d.y.abs() < 5.0 && d.z.abs() < 5.0 }) { return false; }
+                if b.t > 40.0 || self.bays.iter().any(|y| { let d = b.p - y.pos; d.x.abs() < 5.0 && d.y.abs() < 5.0 && d.z.abs() < 5.0 }) { return false; }
                 for i in 0..self.parts.len() {
                     if !self.parts[i].alive || b.t < 0.5 && b.from.contains(&i) { continue; }
                     let (pp, pq) = self.pose(i);
@@ -263,12 +268,17 @@ impl Game {
                     b.p = l - n * (gap - b.r * 0.35);
                     b.t = 0.0;
                     self.emit("acid", self.world(i, l), 1.0);
+                    if self.spoils(i) && !self.acid.blamed.contains(&b.spill) {
+                        self.acid.blamed.push(b.spill);
+                        self.slip("Let acid onto a good part", 20);
+                        self.say(format!("Acid is eating the {}.", self.parts[i].name.to_lowercase()), 2);
+                    }
                     break;
                 }
                 return true;
             };
             if !self.parts[i].alive || b.t > EATS { return false; }
-            let loss = (self.total * SPOILS * DT / EATS).min(self.parts[i].value * DT * 0.5);
+            let loss = if self.spoils(i) { self.parts[i].value * SPOILS * DT / EATS } else { 0.0 };
             let p = &mut self.parts[i];
             p.value -= loss;
             p.eaten = (p.eaten + DT / EATS * 0.45).min(1.0);
