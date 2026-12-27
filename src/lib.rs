@@ -142,7 +142,11 @@ fn list(s: &mut String, name: &str, it: impl Iterator<Item = math::V3>) {
 fn vec3(s: &mut String, name: &str, p: math::V3) { let _ = write!(s, ",\"{name}\":[{:.3},{:.3},{:.3}]", p.x, p.y, p.z); }
 /// Which magnet would take this piece if it came loose, where its poles are, and whether it would land hard.
 fn pulled(g: &mut Game, s: &mut String, i: usize) {
-    let Some(f) = g.threat(i) else { return };
+    let Some(f) = g.threat(i) else {
+        // no clear flight worked out, but close enough to be taken
+        if g.which == 6 && !g.parts[i].anchor && g.held(g.parts[i].body).is_none() { if let Some((m, d)) = g.taker(i) { if d < 5.2 { let _ = write!(s, ",\"by\":{:?}", g.magnet_name(m)); } } }
+        return;
+    };
     fated(g, s, i, f);
 }
 fn fated(g: &Game, s: &mut String, i: usize, f: magnets::Fate) {

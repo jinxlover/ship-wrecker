@@ -243,3 +243,22 @@ Verdict: not good enough yet. The outline held up beside the old ships. The pict
 Found while fixing: five of eight scripted players cracked the engine magnet. Traced, not guessed. They swung a 600 kg keeper into the poles at 4 to 6 m/s because they never stopped first. With a stop over the poles, seven of eight finish clean at 100 %. The eighth opened the magnet with loose deck plate beside it, buried the poles and had to burn the magnet out: 93 %. The rule was not changed.
 
 Nobody has listened to the sounds. They are measured only.
+
+### Review 6 of 7, damage elsewhere
+Verdict: the five old ships are untouched and old saves lose nothing. The tests were the weak part. The reviewer broke 51 rules on purpose, and 16 breaks got through.
+
+Held: identical state, draw data and shapes on the old ships over 4 seeds of random input; identical scores in the scripted shifts; 14 kinds of old, short and broken saves; every budget. Winter Assembly stays the heaviest ship.
+
+| Fault | What was done |
+|---|---|
+| 1. The runaway-magnet test passed with the old bug put back, because both magnets weighed the same | Fixed. It now also uses one three times heavier, and watches the whole run. The old bug fails it |
+| 2. `ship5` passed with the ship locked | Fixed for all six ship jobs: the shift has to start |
+| 3. No test saw the words, the dust or the sounds | Fixed for the dust, three kinds of line and the four open magnets on the page. A missing sound was already caught by `audio-check.py`. The look of steel is still checked by eye only |
+| 4. `dist/` is the old game | Rejected. The owner's rule is that `dist/` is never committed here. PROGRESS says so now |
+| 5. An old build that opens a new save drops the sixth ship's score | Not changed, written in DESIGN. Only a rollback in the same browser does this, and the old build cannot be taught a key it does not know |
+| 6. A save from before scores existed does not open the sixth ship | Rejected. A score on Winter Assembly is the rule and that save has none. There is a test for it now |
+| 7. Magnet rules without a test | Fixed: six new tests and three made stricter. Two breaks are still not caught, below |
+| 8. `examples/bench.rs` timed the first ship six times | Fixed. All loose: this ship 4.0 ms, Winter Assembly 6.9 ms |
+| 9. Old numbers in CREDITS and DESIGN | Fixed |
+
+Still not caught, and no harm found in either: taking out only the counter-push between two magnets, since each also pulls the other; and letting pieces on one magnet collide, since a held piece is put back every step.

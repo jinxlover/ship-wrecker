@@ -1,10 +1,10 @@
 // Models for Slow Abacus and its load: one freight box, repeated, and the magnets that hold it.
 // Everything stays inside the convex pieces the game core cuts and collides with.
 import { M, F, rng, mix, vadd, vmul, qlook, qaxis } from './geo.js';
-const srgb = h => [16, 8, 0].map(s => ((h >> s & 255) / 255) ** 2.2), X = [1, 0, 0], Y = [0, 1, 0], Z = [0, 0, 1], NZ = [0, 0, -1], ZINC = srgb(0x9aa0a4), FELT = srgb(0x77797b), PLY = srgb(0x8a6a45);
+const srgb = h => [16, 8, 0].map(s => ((h >> s & 255) / 255) ** 2.2), X = [1, 0, 0], Y = [0, 1, 0], Z = [0, 0, 1], NZ = [0, 0, -1], NX = [-1, 0, 0], ZINC = srgb(0x9aa0a4), FELT = srgb(0x77797b), PLY = srgb(0x8a6a45);
 
 export const freight = ({ C, P, each, handle, shade, LEFT, RIGHT }) => {
-  const hot = [M.CUT, C.steel, 1, 0], number = p => 'CUF ' + String(4100 + (p.src * 137) % 5800);
+  const hot = [M.CUT, C.steel, 1, 0], number = p => 'UUF ' + String(4100 + (p.src * 137) % 5800);
   /** A painted label keeps its colour on bare steel. */
   const sign = (g, t, w) => Object.getPrototypeOf(g).set.call(g, M.PAINT, t, w);
   /** Folded sheet facing +z with its folds upright: half width W, half height H, `d` deep. `flat` lists [centre, half width] left smooth for lettering. */
@@ -54,6 +54,7 @@ export const freight = ({ C, P, each, handle, shade, LEFT, RIGHT }) => {
   function cage(g, p, ctx) {
     each(g, p, q => { const h = q.h; if (Math.max(...h) - Math.min(...h) < .01) { castings(g, h, h[0]); g.set(M.STEEL, shade(ZINC, .7), .9).box(h.map(v => v * .97), .02); return }
       g.set(M.PAINT, p.tint, .5, F.LINES).box(h, .014); const a = h.indexOf(Math.max(...h)); if (h[a] > .6) g.detail(() => { g.set(M.HOLE, C.black, .5, 0, .35); const b = (a + 1) % 3, c = (a + 2) % 3, n = Math.floor(h[a] / .45); for (let i = -n; i <= n; i++) for (const s of [-1, 1]) for (const k of [b, c]) if (h[k === b ? c : b] > .07) { const o = [0, 0, 0], d = [0, 0, 0]; o[a] = i * .45 * h[a] / (n * .45 + .25); o[k] = s * (h[k] + .001); d[k] = s; g.with(o, qlook(d), () => g.lathe([[0, 0], [.032, 0]], 8)) } }) });
+    if (p.name === 'Bow cover') g.mark(ctx.st.text('BOW'), [0, 1.4, -.046], NX, NZ, .8, C.bone);
     if (!p.label) return;
     // the number of the place, on every arm head
     if (p.name === 'Box arm' || p.prims.length > 8) for (const r of p.prims) { const q = P(r); if (Math.abs(q.h[1] - .62) > .01 || Math.abs(q.h[0] - .16) > .01) continue; const one = p.name === 'Box arm', s = Math.sign(one ? p.pos[0] : q.pos[0]); g.with(vadd(q.pos, [s * (q.h[0] + .003), 0, 0]), qlook([s, 0, 0]), () => { const n = +(one ? p.label : s < 0 ? '03' : '04'), up = ((n - 1) >> 1) * 4 + (n - 1) % 2 + 1; for (const e of [1, -1]) g.with([0, e * .36, 0], null, () => { sign(g, C.white, .4).box([.11, .15, .004], .002); g.mark(ctx.st.text(String(e > 0 ? up : up + 2).padStart(2, '0')), [0, .03, .004], X, Z, .17, C.black); g.mark(ctx.st.map.bars, [0, -.1, .004], X, Z, .05, C.black) }) }) }

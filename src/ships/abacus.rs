@@ -259,7 +259,7 @@ pub fn build(mut b: Builder) -> Ship {
             Prim::new(Form::Box, v(BOX.x, BOX.y, 0.07)).at(v(0.0, 0.0, BOX.z - 0.07), QI),
         ], at, QI);
         b.parts[k].mass = 680.0;
-        b.label(k, "CORROW");
+        b.label(k, "UNDRELL");
         k
     };
     let (rust, bark) = (c(0x7d4a35), c(0x5f3b30));
@@ -286,7 +286,7 @@ pub fn build(mut b: Builder) -> Ship {
         for x in [-1.38, 1.38] { for y in [-1.38, 1.38] { prims.push(Prim::new(Form::Box, v(0.12, 0.12, 0.3)).at(v(x, y, 2.05), QI)); } }
         let k = b.part("Cold box", Style::Freight, Bay::Workshop, Mat::Paint, foam, prims, at, QI);
         b.parts[k].mass = 900.0;
-        b.label(k, "CORROW");
+        b.label(k, "UNDRELL");
         pin(&mut b, k, k, &st[i], 1, true, ZS[i]);
         let u = b.bx("Cooling unit", Style::Pump, Bay::Workshop, Mat::Paint, zinc, at + v(0.0, 0.0, 2.04), v(1.2, 1.2, 0.28));
         b.join(u, k, at + v(0.0, 1.6, 1.9));
@@ -351,7 +351,7 @@ pub fn build(mut b: Builder) -> Ship {
     let power_r = b.room("power room", v(-2.24, -4.49, 10.01), v(2.24, -1.71, 12.79), 0.0);
     let sill = |tint| Side::Window(boxed("", tint));
     let bridge = plated(&mut b, v(0.0, 3.1, zt), true, [[w, w], [Side::Open, w], [sill(plum), sill(plum)], [w, sill(plum)], [named("A", plum), named("A", plum)]], zinc, false, bridge_r);
-    let bunk = plated(&mut b, v(0.0, 0.0, zt), true, [[Side::Open, wf], [wf, Side::Open], [Side::Open, Side::Open], [named("CORROW", faded), wf], [named("B", faded), named("B", faded)]], zinc, true, bunk_r);
+    let bunk = plated(&mut b, v(0.0, 0.0, zt), true, [[Side::Open, wf], [wf, Side::Open], [Side::Open, Side::Open], [named("UNDRELL", faded), named("STERN", faded)], [named("B", faded), named("B", faded)]], zinc, true, bunk_r);
     let power = plated(&mut b, v(0.0, -3.1, zt), true, [[w, Side::Open], [w, w], [w, w], [w, w], [named("C", plum), named("C", plum)]], zinc, false, power_r);
     let sq: Outline = vec![(1.0, 1.0), (1.0, -1.0), (-1.0, -1.0), (-1.0, 1.0)];
     let gate = (0.0f32, 0.62f32, -1.0f32, 1.05f32);

@@ -122,7 +122,7 @@ fn close(g: &mut Game, m: usize) -> bool {
     use_part(&mut g, i);
     away(&mut g);
     g.msgs.clear();
-    assert!(run(&mut g, 16.0, |g| g.msgs.iter().any(|m| m.0.contains("The others are still live"))));
+    assert!(run(&mut g, 16.0, |g| g.msgs.iter().any(|m| m.0 == "Station 3 is drained. Safe to cut.")));
     let near = |g: &Game, z: f32| roles(g, Role::Coil).into_iter().filter(|&c| (g.ppos(c).z - z).abs() < 1.0).map(|c| g.charge(c)).fold(0.0, f32::max);
     assert!(near(&g, 6.0) == 0.0 && near(&g, 0.0) == 1.0);
 }
@@ -172,4 +172,31 @@ fn close(g: &mut Game, m: usize) -> bool {
     assert!(g.arcs_near());
     no_power(&mut g);
     assert!(!g.arcs_near());
+}
+/// The banner is for places where the next arc could reach you, not for half the yard.
+#[test] fn the_clamp_warning_keeps_quiet_out_of_reach() {
+    let mut g = fresh(SHIP, 0);
+    let mut r = Rng(5);
+    let (mut all, mut warned) = (0, 0);
+    while all < 2000 {
+        let e = v(r.r(-8.0, 8.0), r.r(-8.0, 8.0), r.r(-14.0, 16.0));
+        let d = sdf(&g, e);
+        if !(0.5..3.0).contains(&d) { continue; }
+        g.eye = e;
+        all += 1;
+        warned += g.arcs_near() as u32;
+    }
+    assert!(warned * 100 / all < 35 && warned > 100, "{warned} of {all}");
+}
+/// Steel beside an open magnet is named as such, and a bolted box says why it stays.
+#[test] fn a_bolted_box_says_why_it_stays() {
+    let mut g = fresh(SHIP, 0);
+    let i = (0..g.parts.len()).find(|&i| g.parts[i].name == "Steel box" && g.held(g.parts[i].body).is_none()).unwrap();
+    let c = g.ppos(i);
+    g.pending = Some(End::Part(i, ZERO));
+    let b = g.bays[g.parts[i].bay as usize].pos;
+    g.eye = b + (c - b).norm() * 9.0;
+    aim_at(&mut g, b);
+    g.press_tether();
+    assert!(g.msgs.iter().any(|m| m.0.starts_with("Still bolted on by 3 seams")), "{:?}", g.msgs);
 }

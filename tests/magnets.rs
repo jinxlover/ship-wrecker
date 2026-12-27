@@ -251,6 +251,15 @@ fn count(g: &Game, n: &str) -> u32 { g.slips.iter().filter(|s| s.name == n).map(
     apply_ext(&mut h, &save_ext(&g));
     assert_eq!((h.save.ext.score, h.save.best, h.save.ext.orders), (g.save.ext.score, g.save.best, g.save.ext.orders));
     assert!(h.save.ext.score[5] >= 990 && h.save.best[5] == 100 && h.unlocked(5), "{:?} {:?}", h.save.ext, h.save.best);
+    // once open it stays open, whatever the scores say
+    let mut h = Game::new();
+    apply_ext(&mut h, "1,1,0,0,0,0,0,0,0,0,0,0,0,0,63,0,0,0");
+    assert!(h.unlocked(5));
+    // a save from before there were scores holds only salvage. It keeps the old five and has to earn the sixth
+    let mut h = Game::new();
+    apply_save(&mut h, "900,0,0,0,0,0,0,95,95,95,95,95");
+    apply_ext(&mut h, "");
+    assert!((0..5).all(|i| h.unlocked(i)) && !h.unlocked(5));
 }
 /// The display says where each loose piece of steel will go. Every one on the ship is cut free to see.
 #[test] fn the_display_tells_the_truth_about_every_piece_of_steel() {
@@ -326,21 +335,25 @@ fn count(g: &Game, n: &str) -> u32 { g.slips.iter().filter(|s| s.name == n).map(
     assert!(g.slips.is_empty() && g.threat(tank).is_some());
 }
 /// Pull and be pulled. Two loose magnets, and a loose magnet with loose steel, must not carry each other off.
+/// One of the pair is three times as heavy: between equals, a one-sided pull cancels out and hides.
 #[test] fn loose_magnets_do_not_fly_off_by_themselves() {
-    for other in ["STARBOARD", "steel"] {
+    for other in ["STARBOARD", "steel"] { for heavy in [1.0f32, 3.0] {
         let mut g = fresh(SHIP, 4);
         g.eye = v(0.0, 80.0, 0.0);
         g.mag.holds.clear();
         let a = magnet(&g, "PORT");
         let c = if other == "steel" { named(&g, "Hold floor") } else { magnet(&g, other) };
         let (x, y) = (free(&mut g, a, v(0.0, 30.0, 0.0)), free(&mut g, c, v(0.8, 30.5, 3.5)));
+        g.bodies[y].mass *= heavy;
+        g.bodies[y].inertia *= heavy;
         let mid = |g: &Game| (g.bodies[x].pos * g.bodies[x].mass + g.bodies[y].pos * g.bodies[y].mass) * (1.0 / (g.bodies[x].mass + g.bodies[y].mass));
         let was = mid(&g);
-        run(&mut g, 40.0, |_| false);
+        let mut far = 0.0f32;
+        for _ in 0..(40.0 / DT) as usize { (g.eye, g.vel) = (v(0.0, 80.0, 0.0), ZERO); g.step(); far = far.max((mid(&g) - was).len()); }
         assert!((g.bodies[x].pos - g.bodies[y].pos).len() < 3.4, "they never met");
         // a stuck pair may swing about its middle, but it stays where it met
-        assert!((mid(&g) - was).len() < 4.0, "{other}: carried {:.1} m", (mid(&g) - was).len());
-    }
+        assert!(far < 4.0, "{other}, {heavy} to 1: carried {far:.1} m");
+    } }
 }
 /// Five magnets, five keepers. Sending one off before every magnet is closed gets a warning, and one sent with its magnet does not.
 #[test] fn the_game_says_when_a_keeper_is_still_needed() {
@@ -350,4 +363,128 @@ fn count(g: &Game, n: &str) -> u32 { g.slips.iter().filter(|s| s.name == n).map(
     g.eye = v(0.0, 40.0, 0.0);
     close_magnets(&mut g);
     assert_eq!(need(&g), 0);
+    // one magnet burned out: five keepers for four magnets, so one is to spare and nothing is said
+    let mut g = fresh(SHIP, 4);
+    let m = magnet(&g, "STARBOARD");
+    g.parts[m].content = 0.0;
+    assert_eq!(need(&g), 0);
+    // and it is said out loud when the last one goes on a tether to a bay
+    for spare in [false, true] {
+        let mut g = fresh(SHIP, 4);
+        if spare { let m = magnet(&g, "STARBOARD"); g.parts[m].content = 0.0; }
+        let i = named(&g, "Keeper");
+        let t = g.ppos(i);
+        g.eye = vantage(&g, t, Hit::Part(i), 5).expect("no view of a keeper");
+        aim_at(&mut g, t);
+        g.press_tether();
+        assert!(matches!(g.pending, Some(End::Part(k, _)) if k == i));
+        g.eye = g.bays[0].pos + v(0.0, 3.0, 14.0).norm() * 14.0;
+        let c = g.bays[0].pos;
+        aim_at(&mut g, c);
+        for d in [v(-14.0, 1.0, 0.0), v(14.0, 1.0, 0.0), v(0.0, 1.0, -14.0), v(0.0, 14.0, 0.0)] { if matches!(g.cast(g.eye, g.fwd(), 80.0, true).hit, Hit::Bay(0)) { break; } g.eye = c + d; aim_at(&mut g, c); }
+        g.press_tether();
+        assert_eq!(g.tethers.len(), 1, "the tether did not take");
+        assert_eq!(g.msgs.iter().any(|x| x.0.contains("No keeper to spare")), !spare);
+    }
+}
+/// A tether on a seated keeper takes the magnet with it, not the keeper off it.
+#[test] fn a_tether_on_a_seated_keeper_goes_to_its_magnet() {
+    let mut g = fresh(SHIP, 4);
+    close_magnets(&mut g);
+    let m = magnet(&g, "STARBOARD");
+    let b = g.mag.holds.iter().find(|h| h.seat && h.magnet == m).unwrap().body;
+    let i = g.parts.iter().position(|p| p.alive && p.body == b).unwrap();
+    run(&mut g, 1.0, |_| false);
+    let t = g.ppos(i);
+    g.eye = vantage(&g, t, Hit::Part(i), 5).expect("no view of the keeper");
+    aim_at(&mut g, t);
+    g.press_tether();
+    assert!(matches!(g.pending, Some(End::Part(k, _)) if k == m), "{:?}", g.pending.map(|e| if let End::Part(k, _) = e { g.parts[k].name } else { "a bay" }));
+}
+/// One crash is one mishap at 15 points, however long the pieces grind. Small steel is no crash at all.
+#[test] fn a_crash_is_charged_once_and_only_for_heavy_steel() {
+    for (kg, n) in [(200.0, 1), (25.0, 0)] {
+        let (mut g, m) = bare("STARBOARD");
+        let (o, f) = g.poles(m);
+        let i = named(&g, "Wear plate");
+        let b = free(&mut g, i, o + (f + v(0.0, 1.6, 0.0)).norm() * 5.6);
+        g.bodies[b].inertia *= kg / g.bodies[b].mass;
+        g.bodies[b].mass = kg;
+        assert!(run(&mut g, 8.0, |g| g.held(b).is_some()), "never landed");
+        assert_eq!((count(&g, "Slammed steel into a magnet"), g.safety()), (n, 100 - 15 * n), "{kg} kg");
+        // the same piece knocked against the same magnet again at once
+        let lost = g.lost;
+        for _ in 0..30 { let at = g.poles(m).0; g.mag.holds.retain(|h| h.body != b); g.mag.hits.push((i, m, 6.0, at)); g.step(); }
+        assert_eq!(count(&g, "Slammed steel into a magnet"), n, "{kg} kg, grinding");
+        assert_eq!(g.lost, lost, "{kg} kg, grinding");
+    }
+}
+/// What the display says to whoever floats between loose steel and the poles, and that it says nothing to whoever does not.
+#[test] fn the_display_warns_whoever_is_in_the_way() {
+    for aside in [false, true] {
+        let (mut g, m) = bare("STARBOARD");
+        let (o, f) = g.poles(m);
+        let up = (f + v(0.0, 0.8, 0.0)).norm();
+        let i = named(&g, "Wear plate");
+        free(&mut g, i, o + up * 6.6);
+        g.eye = o + up * 1.9 + if aside { v(4.0, 1.0, 0.0) } else { ZERO };
+        let f = g.threat(i).expect("no warning at all");
+        assert_eq!((f.magnet, f.way), (m, !aside));
+    }
+}
+/// "Closing it throws ..." is said when a catch would crack the next magnet, and it is true.
+#[test] fn closing_a_magnet_says_where_its_catch_will_go() {
+    let mut throws = 0;
+    for l in ["HOLD", "PORT", "MIDDLE", "STARBOARD"] {
+        let mut g = fresh(SHIP, 4);
+        g.eye = v(0.0, 40.0, 0.0);
+        let m = magnet(&g, l);
+        let said = g.sends(m);
+        let on: Vec<usize> = g.mag.holds.iter().filter(|h| h.magnet == m).map(|h| h.body).collect();
+        // the field ends; what it held is let go
+        g.parts[m].content = 0.0;
+        run(&mut g, 30.0, |g| on.iter().all(|&b| g.held(b).is_some_and(|h| h.magnet != m)));
+        let real = on.iter().filter_map(|&b| g.held(b)).any(|h| h.magnet != m);
+        assert_eq!(said.is_some(), real, "{l}: said {:?}", said.map(|s| (g.parts[s.0].name, s.1)));
+        throws += said.is_some() as u32;
+    }
+    assert!(throws > 0, "no magnet on the ship throws its catch, so this proved nothing");
+}
+#[test] fn a_piece_too_heavy_to_slide_stays_until_it_is_smaller() {
+    let mut g = fresh(SHIP, 0);
+    let i = named(&g, "Lost anchor");
+    let b = g.parts[i].body;
+    g.bodies[b].mass = g.grip() / (PULL * 0.35) * 1.1;
+    g.eye = g.ppos(i) + v(0.0, 0.6, 4.0);
+    g.vel = ZERO;
+    let t = g.ppos(i);
+    aim_at(&mut g, t);
+    g.step();
+    g.key(8, true);
+    let mut told = false;
+    for _ in 0..260 { g.eye += v(0.0, 1.0, 0.15) * (2.2 * DT); g.vel = ZERO; g.step(); told |= g.msgs.iter().any(|x| x.0.starts_with("Too heavy to slide")); }
+    assert!(g.held(b).is_some() && told);
+}
+/// Bronze and aluminium are not pulled, but a field slows them. Titanium drifts through.
+#[test] fn a_field_brakes_bronze_and_draws_the_player() {
+    let speed = |mat: Mat| {
+        let (mut g, m) = bare("STARBOARD");
+        let (o, f) = g.poles(m);
+        let i = named(&g, "Mess table");
+        g.parts[i].mat = mat;
+        let b = free(&mut g, i, o + f * 3.0 + v(0.0, 2.0, 0.0));
+        g.bodies[b].vel = v(0.0, 0.3, 0.0);
+        run(&mut g, 2.0, |_| false);
+        g.bodies[b].vel.len()
+    };
+    let (bronze, titanium) = (speed(Mat::Copper), speed(Mat::Dark));
+    assert!(bronze < titanium * 0.8, "bronze {bronze:.2}, titanium {titanium:.2}");
+    for (d, near) in [(1.2, true), (REACH + 2.0, false)] {
+        let (mut g, m) = bare("STARBOARD");
+        let (o, f) = g.poles(m);
+        g.eye = o + f * d;
+        g.vel = ZERO;
+        for _ in 0..30 { g.step(); }
+        assert_eq!((g.mag.field > 0.6, g.vel.dot(f) < -0.1), (near, near), "at {d} m: field {}, {:?}", g.mag.field, g.vel);
+    }
 }

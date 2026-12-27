@@ -640,6 +640,10 @@ impl Game {
                 if same { self.say("Both ends are on the same piece.", 0); return; }
                 if let Some(m) = body(a).and_then(|b| self.held(b)).filter(|h| !h.seat).map(|h| h.magnet) { let n = self.magnet_name(m); self.say(format!("The {n} has it. It leaves when the field closes."), 0); }
                 if let (End::Part(i, _), End::Bay(_)) = (a, e) { if let Some(m) = self.last_keeper(i) { let n = self.magnet_name(m); self.say(format!("No keeper to spare. The {n} still needs one."), 2); self.beep("deny"); } }
+                if let (6, End::Part(i, _), End::Bay(_)) = (self.which, a, e) {
+                    let n = self.joints.iter().filter(|j| j.alive && (j.a == i || j.b == i)).count();
+                    if n > 0 && self.bodies[self.parts[i].body].fixed { self.say(format!("Still bolted on by {n} seam{}. It leaves when they are cut.", if n > 1 { "s" } else { "" }), 0); }
+                }
                 self.tethers.push(Tether::new(a, e));
                 let p = self.end_pos(a);
                 self.emit("tether", p, 1.0);

@@ -2,7 +2,7 @@
 
 A container hauler, about Quiet Thunder's size. New hazard: strong magnets. Original hazard: power. Nothing else on board can hurt you: no air, fuel, loaded steel or ember.
 
-State: playable from start to finish. At full tools the scripted player finished 16 seeds out of 16 with 99 or 100% delivered; nine of those shifts had one or two mishaps. With the starting tools it lost one shift in four to arcs. No person has played it yet.
+State: all seven reviews done. Playable from start to finish. At full tools the scripted player finished 16 seeds out of 16 with 99 or 100% delivered; nine of those shifts had one or two mishaps. With the starting tools it lost one shift in four to arcs (measured at Review 4, not since). No person has played it yet.
 
 ## The job
 Boxes of freight go from a hub to stations that have no crane. A box is floated up to an empty place, a guide magnet pulls it into line, and a clamp magnet and two pins hold it. At the other end one place is let go and the rest stay. So every place has its own clamp.
@@ -11,9 +11,9 @@ Boxes of freight go from a hub to stations that have no crane. A box is floated 
 - **The engines are in front and pull.** They sit on a wide yoke at the bow and fire backwards past the load, turned 6 degrees outward so the exhaust misses it. A frame that is pulled straight can be lighter than one that is pushed and can buckle. The owner pays for steel once and for fuel every trip.
 - **The crew are at the tail**, as far from the engines as the ship allows, with the whole load between.
 - **Side view:** an abacus frame. A tall upright at each end, two rods between them, and boxes hung on the rods like beads, with gaps where beads are missing.
-- The front upright carries one engine at its top and one at its foot, 15 m apart, so both exhausts pass over and under the load instead of beside it. That is why it is tall. A slanted stay on each arm takes the pull into the beam.
+- The front upright carries one engine at its top and one at its foot, 13 m apart, so both exhausts pass over and under the load instead of beside it. That is why it is tall. A slanted stay on each arm takes the pull into the beam.
 - The rear upright is three freight boxes laid crosswise and stacked. The bridge is the top one, so the pilot sees forward over the load.
-- **Unlike the five:** none pulls from the front, none has its engines one above the other, none has an upright at each end. Tin Orchard is also a frame with things on it, but it is low and level, its cab leads and its engines push side by side.
+- **Unlike the older ships:** none is a frame with an upright at each end, one engine at the top of the front one and one at its foot. Winter Assembly also has bells above and below each other, but in pairs at its sides. Tin Orchard is also a frame with things on it, but it is low and level, its cab leads and its engines push side by side.
 
 Metres. Bow is -z, stern +z, x is across, y up. The standard box is 3.0 x 3.0 x 4.7, and there is only one size.
 
@@ -22,7 +22,7 @@ Metres. Bow is -z, stern +z, x is across, y up. The standard box is 3.0 x 3.0 x 
 | Drive tank, empty | 2 | x +-1.2, z -13.2 to -10.4, radius 1.1 | saddle |
 | Tank saddle | 1 | z -10.4 to -9.9 | bow frame, 2 brackets |
 | Bow frame | 1 | an upright portal, 2.5 wide, 4.8 high, z -9.8 to -8.8 | both beams |
-| Bow plate | 1 | fills the bow frame | bow frame |
+| Bow cover | 1 | fills the bow frame | bow frame |
 | Thrust arm | 2 | from the bow frame up and down to y +-5.8, tapered | bow frame |
 | Stay | 2 | arm tip to beam, on the centre line | arm, beam |
 | Engine and bell | 2 + 2 | y +-6.6, z -11 to -5.4, turned 6 degrees out | arm; engine |
@@ -51,7 +51,7 @@ Metres. Bow is -z, stern +z, x is across, y up. The standard box is 3.0 x 3.0 x 
 - **The gaps** between stations are 1.3, wide enough to fly through, and lead into the walk. So the breakers of B and C are open to anyone who flies into the gap ahead of them.
 - **Station A was parked hard against the bow frame.** The gap there is 0.45, clearly shut. Its breaker cannot be seen or reached at the start.
 
-145 parts, 260 seams, 35 t (Quiet Thunder: 131 parts, 207 seams).
+145 parts, 260 seams, 34 t (Quiet Thunder: 131 parts, 207 seams).
 
 ### Places, loads and ways out
 A box slides out sideways between its arm heads. The Press is off the port side and the Workshop off the starboard side, and each side carries only what its bay takes. So a tether pulls a box straight off its clamp.
@@ -76,13 +76,13 @@ A box slides out sideways between its arm heads. The Press is off the port side 
 
 The first length of each beam is doubled inside, for the pull of the engines, and does not split. So there is no way through the floor or the roof.
 
-## The corporation: Corrow Unit Freight
+## The corporation: Undrell Unit Freight
 A freight giant. What a player sees of it:
 - **One box size for everything.** The crew live in a freight box with windows cut in it. The machine room is another. Same corners, same number plate in the same place.
 - **One station, built three times.** Same frame, arms, clamps, guide magnet, battery, breaker and cable runs at the same pitch, plated STATION 1, 2, 3.
 - **Every place is numbered.** The number is on the arm, so an empty place still reads its number.
 - **Nothing spare.** Galvanised frames, no fairings. Freight boxes are bare weathering steel, never painted. Only the crew boxes and the cold boxes wear paint, one plum and one white.
-- **Barcodes** on every box and arm, always at the same corner. CORROW once on each side, no emblem.
+- **Barcodes** on every box and arm, always at the same corner. UNDRELL once on each side, no emblem.
 
 ## Two hazards
 **Strong magnets.** The rule is the one of Patient Harrow (`src/magnets.rs`), used as it is: magnets that never switch off, reach 8 m, pull only bare steel, crack if heavy steel lands fast, and are closed by a keeper laid over the poles. See `docs/ships/patient-harrow.md` for its numbers.
@@ -147,8 +147,10 @@ Searched on 2026-12-27 with a web search engine, US results. "No match found" is
 | "Slow Abacus" tabletop RPG, starship, band, album, novel | no match |
 | Abacus, spaceship, Steam, cargo ship | one unrelated 2D platform game called "Abacus" |
 | "Iron Abacus", "Counted Geese" (not used) | no match |
-| "Corrow" freight, shipping, logistics, container | no match |
-| "Corrow" game, tabletop, Steam, corporation | no company or game in the results |
+| "Corrow" freight, shipping, logistics, container (dropped at Review 7) | no Corrow, but it is one letter pattern from Farrow, a real freight forwarder |
+| "Undrell" freight, logistics, shipping, container company | no match |
+| "Undrell" game, tabletop, Steam, corporation | no match |
+| "Tolmarsh", "Ombrick" freight; "Tolmarsh" game (not used) | no match |
 | "Tarewell" freight, game, brand (dropped, reads as a pun) | no match |
 
 ## Shared lines touched
@@ -166,7 +168,7 @@ Searched on 2026-12-27 with a web search engine, US results. "No match found" is
 | `tools/shot.mjs`, `tests/`, `examples/` | Loops run over every ship |
 
 ## Lead commit used
-`759b1a8` on `claude/wonderful-tesla-4in1ux`, merged during Review 3, then `045f3dc`, merged during Review 5. Before that `db78800`, merged after Review 2.
+`759b1a8` on `claude/wonderful-tesla-4in1ux`, merged during Review 3, then `045f3dc`, merged during Review 5, then `13234ba`, merged during Review 7. Before that `db78800`, merged after Review 2.
 
 ## Review log
 
@@ -254,7 +256,7 @@ Lead commit `045f3dc` merged first: its bare-steel finish, magnet dust and sound
 | Steel painted like aluminium | Steel is bare, dark and rusty here too. Paint means it does not fly. The two end frames, which are painted, are plum |
 | Box frame described as aluminium | Own line. The open box's frame has its own name |
 | FE stamps cut by ribs, floating or missing | Set on flat patches of the folded sheet, on the long sides too, and on slanted plates |
-| Lettering behind latches and keepers | CORROW smaller on the bunk room and gone from the power room. MAGNET and the shock sign at both ends of a clamp. The station's name on its battery |
+| Lettering behind latches and keepers | The owner's name smaller on the bunk room and gone from the power room. MAGNET and the shock sign at both ends of a clamp. The station's name on its battery |
 | Bolts jumped between stations | They only join clamps under 3 m apart |
 | Warnings said "coils" | "Clamps" on this ship |
 | Six numbers for twelve places | 01 to 12, two on each arm head. The crew's boxes are A, B and C |
@@ -290,3 +292,37 @@ Rejected:
 - Turn the breakers of ships 3 and 4 towards the aisle. Their look belongs to those ships.
 - Mark shielding parts with a flag instead of a name. No other ship uses those names, and a flag would touch every part.
 - Rebuild `dist`. It must not be committed here.
+
+### Review 7 of 7: a cold look, as player and owner
+The verdict was "not ready to show the owner". Merged the lead's Review 6 (`13234ba`) first: tests and docs only, the magnet rule is the same.
+
+| Fault | What changed |
+|---|---|
+| "Clamps charging" was shown in 93% of open spots near the hull, though the arc reached 10%. Review 3 had claimed this fixed, and it was not | Shown within 0.8 m of an arc's reach, and never behind a box or beam that takes the arc. A new test samples 2000 spots and fails above 35%; at a margin of 1.5 m it gave 40%. This ship only |
+| A tether on a bolted box said nothing | "Still bolted on by 3 seams. It leaves when they are cut." This ship only |
+| Some steel flew with no warning, the box tank 4.4 m | Steel within 5.2 m of an open guide says "Steel. Watch the second guide magnet" when no clear flight can be worked out |
+| Bow and stern were words with nothing on the ship to match. Guides had no readable number | BOW on the bow cover, STERN on the bunk room, a white plate with 1, 2 or 3 on each guide |
+| "Coils" was still said in messages | Clamps here, and the message names the station: "Station 2 is drained. Safe to cut." |
+| Menu card five lines long and off its panel | Two short sentences. It now says what is new here: each station has its own breaker |
+| "Closing it throws this at ..." was a riddle | "Slide this off before you close the magnet" |
+| Beams, arms and frames were one dark mass | Galvanised grey. Rust is left to boxes, racks and engines |
+| Corrow is too near Farrow, a real freight company | Renamed Undrell |
+| Hint lines for the keeper and the steel plates | Say what to do with it; own line |
+| Wrong statements in this document | Corrected: 13 m between engines, 34 t, Winter Assembly's bells, Bow cover |
+
+Known and not fixed:
+- One box arm at station 3 was told a soft landing and cracked its magnet when all its seams went at once. The forecast is the lead's rule.
+- FE stamps can be read upside down from some sides, as on any sheet.
+- Nothing points at a first job. The owner dislikes extra text, so none was added.
+
+Rejected:
+- Stacks three high. More loose bodies, and the worst step is already over its budget.
+- It is close to Patient Harrow. The magnet rule is meant to be shared. The three circuits and the boxes that shut their own clamps are this ship's.
+
+Eight shifts at full tools take the same seconds as at Review 6, so par stays 1265.
+
+## Triangles
+A frame on average, Low to Ultra: 0.85, 1.52, 1.61, 1.62 million. Most: 0.98, 1.60, 1.68, 1.69 million. Nothing was cut to fit a limit.
+
+## Pictures
+In [shots/ships/slow-abacus](../shots/ships/slow-abacus): two outside, two inside, a guide magnet with the door on it, and the menu.
