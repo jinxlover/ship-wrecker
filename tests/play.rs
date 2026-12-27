@@ -238,8 +238,10 @@ impl Bot {
         // out from the hull, along above everything, then down to the poles from behind and above
         let side = if c.x >= 0.0 { 1.0 } else { -1.0 };
         let x = at.x + n.x;
-        let way = if n.y > 0.5 { vec![v(side * 9.0, 4.0, c.z), at + v(side * 5.0, 7.0, 0.0), at + n * 6.0] } else { vec![v(side * 9.0, 4.0, c.z), v(side * 9.0, 7.0, -2.0), at + v((x - at.x) * 0.5, 6.0, 5.0)] };
+        let way = if n.y > 0.5 && (c - at).len() > 7.0 && c.y > at.y + 3.0 { vec![at + n * 6.0] } else if n.y > 0.5 { vec![v(side * 9.0, 4.0, c.z), at + v(side * 5.0, 7.0, 0.0), at + n * 6.0] } else { vec![v(side * 9.0, 4.0, c.z), v(side * 9.0, 7.0, -2.0), at + v((x - at.x) * 0.5, 6.0, 5.0)] };
         if !self.haul(i, &way, |e| e + v(0.0, -0.1, -1.0) * 5.0, 4.5) { self.g.key(8, false); return false; }
+        // over the poles: stop, look down and let the bar stop swinging before it goes any closer
+        if n.y > 0.5 { let stay = at + n * 6.8; for _ in 0..110 { if self.g.grab.is_none() || self.over() { break; } self.hold(stay); self.turn(at); self.step(); } }
         let end = self.secs + 20.0;
         while !self.g.closed(m) && self.secs < end && !self.over() && self.g.grab.is_some() {
             let to = at + n * 0.3;
@@ -320,9 +322,32 @@ impl Bot {
         }
         false
     }
+    /// "Have a keeper ready": a keeper cut off its rack beside an open magnet flies at it, so one comes off first and waits out of reach.
+    fn ready(&mut self, m: usize) {
+        let at = self.g.poles(m).0;
+        for _ in 0..3 {
+            let mut free: Vec<usize> = self.all(Role::Keeper).into_iter().filter(|&i| self.g.held(self.g.parts[i].body).is_none_or(|h| !h.seat)).collect();
+            free.sort_by(|&a, &b| (self.g.ppos(a) - at).len().total_cmp(&(self.g.ppos(b) - at).len()));
+            let Some(&i) = free.first() else { return };
+            if self.g.loose(i) && (self.g.ppos(i) - at).len() > 8.5 { return; }
+            while let Some(k) = (0..self.g.joints.len()).find(|&k| self.g.joints[k].alive && (self.g.joints[k].a == i || self.g.joints[k].b == i)) {
+                let t = self.g.jpos(k);
+                let Some(e) = self.stand(t, |_, a| a.hit == Hit::Joint(k), 2.0, 6.0) else { return };
+                if !self.go(e) { return; }
+                self.look_at(e, |g| g.jpos(k));
+                for _ in 0..120 { if !self.g.joints[k].alive || self.over() { break; } let t = self.g.jpos(k); self.hold(e); self.turn(t); self.g.key(7, true); self.step(); self.g.key(7, false); }
+            }
+            let c = self.g.ppos(i);
+            let side = if c.x >= 0.0 { 1.0 } else { -1.0 };
+            let Some(e) = self.stand(c, |g, a| matches!(a.hit, Hit::Part(k) if g.parts[k].body == g.parts[i].body), 2.6, 4.0) else { continue };
+            if self.go(e) && self.take(i, e) { self.haul(i, &[v(side * 9.0, 4.0, c.z), at + v(side * 7.0, 9.0, 0.0)], |e| e + v(side, 0.3, 0.0) * 5.0, 3.0); let stay = self.g.eye; for _ in 0..90 { self.hold(stay); self.step(); } }
+            self.g.key(8, false);
+        }
+    }
     /// The engine magnet, once most of the ship is gone: cut its shield, tether that, slide it off and lay the last keeper.
     fn engine(&mut self) {
         let Some(m) = self.g.magnets().into_iter().find(|&m| self.g.shielded(m)) else { return };
+        self.ready(m);
         for k in (0..self.g.joints.len()).filter(|&k| { let j = &self.g.joints[k]; j.alive && [j.a, j.b].iter().any(|&i| self.g.parts[i].role == Role::Shield) }).collect::<Vec<_>>() {
             let t = self.g.jpos(k);
             let Some(e) = self.stand(t, |_, a| a.hit == Hit::Joint(k), 1.5, 6.0) else { continue };

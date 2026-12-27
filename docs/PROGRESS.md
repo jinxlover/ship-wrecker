@@ -10,7 +10,7 @@
 
 ## Patient Harrow (sixth ship, on its own branch)
 - [x] Ship, magnets, sounds, native and browser tests. Design, sources and review log: [ships/patient-harrow.md](ships/patient-harrow.md)
-- [ ] Reviews 5 to 7
+- [ ] Reviews 6 and 7
 - [ ] The owner decides whether it joins the game
 
 ## Tests
