@@ -33,6 +33,8 @@ pub struct Rad {
     pub dose: f32, pub rate: f32, pub motes: Vec<Mote>,
     /// Would cutting the shield under the crosshair light the film?
     pub film: bool,
+    /// The shield under the crosshair: 0 none, 1 a cut would light something, 2 other metal still shades what is behind it.
+    pub shade: u8,
     /// What has been said once: film fogging, flask open, no way left to wind.
     pub told: [bool; 3],
     pub marks: u32, pub n: u32,
@@ -152,7 +154,7 @@ impl Game {
             match self.slips.iter_mut().find(|s| s.cost == TWENTIETH && s.name.starts_with("Took a dose")) { Some(s) => { s.count += 1; } None => self.slip("Took a dose, a twentieth of the limit", TWENTIETH) }
             if self.rad.marks % 5 != 0 && self.rad.marks != 1 { continue; }
             self.say(match self.rad.marks { 1 => "You are taking a dose. It does not come back, and it costs safety.", 5 => "A quarter of your dose limit is gone.", 10 => "Half your dose limit is gone. Get metal between you and the source.", _ => "Three quarters gone. Get out of the light." }, 2);
-            let p = self.eye; self.emit("alarm", p, 1.0);
+            let p = self.eye; self.emit("dose", p, 1.0);
         }
         self.tell();
         if self.rad.dose >= 1.0 { self.rad.dose = 1.0; self.suit = 0.0; self.why = "You reached your dose limit and the yard pulled you out. Keep metal between you and the source, or stay further off."; }
@@ -162,11 +164,12 @@ impl Game {
                 let p = self.ppos(i);
                 let d = self.dose_at(p, i) * DT * 15.0 / FOG;
                 self.parts[i].content -= d;
-                if self.parts[i].content < 0.5 && !self.rad.told[0] { self.rad.told[0] = true; self.say("The film is fogging. Wind the source back to a cup, or get lead in its way.", 2); let e = self.eye; self.emit("alarm", e, 1.0); }
+                if self.parts[i].content < 0.5 && !self.rad.told[0] { self.rad.told[0] = true; self.say("The film is fogging. Wind the source back to a cup, or get lead in its way.", 2); let e = self.eye; self.emit("dose", e, 1.0); }
                 if self.parts[i].content > 0.0 { continue; }
                 self.parts[i].content = 0.0;
                 self.spoil(i, 0.25, "Fogged film");
                 self.say("A box of film has fogged. Light from the source is reaching it.", 2);
+                let e = self.eye; self.emit("dose", e, 1.0);
             }
         }
         self.sweep();
@@ -180,15 +183,15 @@ impl Game {
     }
     fn wind_on(&mut self) {
         let Some(goal) = self.rad.goal else { return };
-        if let Some(why) = self.stuck(goal) { self.rad.goal = None; self.say(why, 2); return; }
+        if let Some(why) = self.stuck(goal) { self.rad.goal = None; self.say(why, 2); let e = self.eye; self.emit("deny", e, 1.0); return; }
         let Some(w) = self.piece(Role::Winder) else { return };
         let at = self.ppos(w);
         let motor = self.powered(w);
-        if !motor && (self.eye - at).len() > CRANK_REACH { if self.time % 2.0 < DT { self.say("The crank has stopped. Go back to the winding gear.", 1); } return; }
+        if !motor && (self.eye - at).len() > CRANK_REACH { if self.time % 2.0 < DT { self.say("The crank has stopped. Go back to the winding gear.", 1); self.emit("click", at, 1.0); } return; }
         let step = if motor { WIND } else { WIND / 3.0 } * DT;
         let d = goal - self.rad.s;
         self.rad.s += d.clamp(-step, step);
-        if self.time % 0.5 < DT { self.emit("wind", at, 1.0); }
+        if self.time % if motor { 0.5 } else { 1.5 } < DT { self.emit("wind", at, 1.0); }
         let s = self.rad.s;
         if s >= mile(STOPS[2]) - 1e-3 {
             self.rad.home = true; self.rad.goal = None;
@@ -208,14 +211,28 @@ impl Game {
         if self.rad.n % 15 == 0 {
             self.rad.film = ghost.is_some_and(|i| (0..self.parts.len()).any(|f| { let q = &self.parts[f]; q.alive && q.role == Role::Film && q.content > 0.0 && { let p = self.ppos(f); let then = self.dose_at(p, i); then > self.dose_at(p, usize::MAX) * 4.0 && then * 300.0 > FOG } }));
         }
+        let around: Vec<V3> = self.source().into_iter().chain(self.hot().map(|(i, _)| self.ppos(i))).collect();
+        if around.is_empty() { self.rad.shade = 0; return; }
+        let seen = |p: V3| { let d = p - e; let z = d.dot(f); z > 1.0 && z < 34.0 && d.dot(r).abs() < z && d.dot(u).abs() < z * 0.65 };
         for k in 0..12 {
-            let z = 1.2 + 17.0 * self.rng.f().powf(0.8);
-            let p = e + f * z + r * (z * self.rng.r(-0.95, 0.95)) + u * (z * self.rng.r(-0.6, 0.6));
-            let g = if k % 2 == 0 { ghost } else { None };
-            let now = self.dose_at(p, usize::MAX);
-            let m = if let Some(i) = g { let then = self.dose_at(p, i); if then > now * 4.0 && then > 0.0015 { Some((then, true)) } else { None } } else if now > 0.0012 { Some((now, false)) } else { None };
-            if let Some((rate, ghost)) = m { self.rad.motes.push(Mote { p, d: self.ray_from(p), rate, ghost }); }
+            // half the looks go wherever the player faces, half close round the source, where there is most to see
+            let p = if k % 2 == 0 { let z = 1.2 + 26.0 * self.rng.f().powf(0.8); e + f * z + r * (z * self.rng.r(-0.95, 0.95)) + u * (z * self.rng.r(-0.6, 0.6)) } else { around[k / 2 % around.len()] + self.rng.dir() * self.rng.r(0.6, 9.0) };
+            if !seen(p) { continue; }
+            let rate = self.dose_at(p, usize::MAX);
+            if rate > 0.0012 { self.rad.motes.push(Mote { p, d: self.ray_from(p), rate, ghost: false }); }
         }
+        // straight on from the source through the shield, to what lies in its shade
+        let Some(i) = ghost else { self.rad.shade = 0; return };
+        let mut hits = 0;
+        for k in 0..4 * around.len() {
+            let s = around[k % around.len()];
+            let on = self.aim.p + (r * self.rng.r(-1.1, 1.1)) + u * self.rng.r(-1.1, 1.1);
+            let d = (on - s).norm();
+            let p = on + d * self.rng.r(0.3, 6.0);
+            let (now, then) = (self.dose_at(p, usize::MAX), self.dose_at(p, i));
+            if then > now * 4.0 && then > 0.0012 { hits += 1; if seen(p) { self.rad.motes.push(Mote { p, d, rate: then, ghost: true }); } }
+        }
+        if hits > 0 { self.rad.shade = 1; } else if self.rad.shade == 0 || self.rad.n % 40 == 0 { self.rad.shade = 2; }
     }
     /// A piece has gone into a bay. A bare source inside it is a mishap, and the flask is worth little without its source.
     pub fn banked(&mut self, i: usize) {
@@ -232,9 +249,9 @@ impl Game {
     /// Things the player must hear of the moment they happen: the flask opened, or the last way to wind the source gone.
     fn tell(&mut self) {
         if self.rad.home {
-            if !self.rad.told[1] && !self.plugged() { self.rad.told[1] = true; self.say("The flask is open and its back is shining. Stay in front of it, and get it to the Vault.", 2); let p = self.eye; self.emit("alarm", p, 1.0); }
+            if !self.rad.told[1] && !self.plugged() { self.rad.told[1] = true; self.say("The flask is open and its back is shining. Stay in front of it, and get it to the Vault.", 2); let p = self.eye; self.emit("dose", p, 1.0); }
         } else if !self.rad.told[2] && self.rad.part.is_some() && (self.piece(Role::WindIn).is_none() || self.piece(Role::Winder).is_none() || self.piece(Role::Flask).is_none() || self.rad.part.is_some_and(|i| self.loose(i))) {
-            self.rad.told[2] = true; self.say("That was the way to wind the source home. Now it can only go in bare.", 2); let p = self.eye; self.emit("alarm", p, 1.0);
+            self.rad.told[2] = true; self.say("That was the way to wind the source home. Now it can only go in bare.", 2); let p = self.eye; self.emit("dose", p, 1.0);
         }
     }
     /// Seams under a steel lip: a wide blade beside them does nothing, only a shot aimed straight at one.

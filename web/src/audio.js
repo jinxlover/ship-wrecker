@@ -40,7 +40,8 @@ export const EVENTS = {
   surge: () => ['surge', { size: 3, touch: .7, duck: .45 }],
   valve: () => ['valve', { touch: .8 }],
   breaker: () => ['breaker', { touch: .8 }],
-  wind: () => ['wind', { size: 1.5, touch: .6 }],
+  wind: () => ['wind', { size: 1.5, touch: .15 }],
+  dose: () => ['alarm_dose', { suit: 1, duck: .3 }],
   door: () => ['door', { touch: .6, size: 1.5 }],
   latch: () => ['latch', { touch: .8 }],
   alarm: (e, S) => [S.near(e.pos, S.s.emberPos, 6) ? 'alarm_ember' : S.s.fires && S.s.fires.length ? 'alarm_fire' : 'alarm_heat', { suit: 1, gain: .4 + .6 * Math.min(1, e.m), duck: .35 }],
@@ -375,7 +376,7 @@ export class Sound {
     this.nearest(s.fires, 3).forEach((q, i) => this.hold('fire' + i, 'fire', 1, { pos: q.p, size: 2, touch: .12, tau: .15, rate: 1 - .06 * i }));
     this.nearest(s.leaks, 3).forEach((q, i) => this.hold('leak' + i, 'leak', clamp(num(q.p[3], .5) * 1.2, .1, 1), { pos: q.p, size: 1, touch: .15, tau: .1, rate: .85 + .3 * clamp(num(q.p[3], .5)) }));
     // the dose meter: one tick for each count, so its pace is the strength of the light you stand in
-    const dose = num(s.dose); if (dose > .0004 && this.random() < Math.min(.6, 1 - Math.exp(-dt * 3 * (dose / .002) ** .6))) this.play('geiger', { suit: 1, gain: .75 + .25 * this.random() });
+    const dose = num(s.dose); if (dose > .0004 && this.random() < Math.min(.6, 1 - Math.exp(-dt * 3 * (dose / .002) ** .6))) this.play('geiger', { suit: 1, gain: (.24 + .76 * clamp(Math.log10(dose / .0006) / 1.52)) * (.8 + .2 * this.random()) });
     this.tidyLoops(t);
   }
   listen() {

@@ -114,7 +114,7 @@ Searched the web 27 December 2026: "Lean Almanac" with ship, spaceship, game, St
 - Tests and tools: loops run over `SHIPS.len()`. `plate()` in `tests/cutting.rs` skips views along a plate, where the blade rightly takes the seams at its ends first.
 
 ## Lead's rule
-Lead branch: `claude/modest-mayer-a1j0zp` (Honest Shadow). Merged: 7425843, 4d9ec31, d84b805 and 67c2151. Its rule, meter, light specks and ticking are used as they are. It has one source, this ship has three, so `src/hot.rs` adds sources that are parts, by the same sum.
+Lead branch: `claude/modest-mayer-a1j0zp` (Honest Shadow). Merged: 7425843, 4d9ec31, d84b805, 67c2151 and 6feea3e. Its rule, meter, light specks and ticking are used as they are. It has one source, this ship has three, so `src/hot.rs` adds sources that are parts, by the same sum.
 
 ## Review log
 **Review 1, the idea.** Ten faults, all taken in some form.

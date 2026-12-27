@@ -1,5 +1,7 @@
 {"bpm":64,"bar":3.75,"files":{"alarm_air_1":{"file":"alarm_air_1.ogg","cat":"alarm","kind":"shot","ch":1,"dur":0.586,"gain":0.2979,"of":"alarm_air"},
 "alarm_air_2":{"file":"alarm_air_2.ogg","cat":"alarm","kind":"shot","ch":1,"dur":0.586,"gain":0.2934,"of":"alarm_air"},
+"alarm_dose_1":{"file":"alarm_dose_1.ogg","cat":"alarm","kind":"shot","ch":1,"dur":0.624,"gain":0.3127,"of":"alarm_dose"},
+"alarm_dose_2":{"file":"alarm_dose_2.ogg","cat":"alarm","kind":"shot","ch":1,"dur":0.624,"gain":0.3141,"of":"alarm_dose"},
 "alarm_ember_1":{"file":"alarm_ember_1.ogg","cat":"alarm","kind":"shot","ch":1,"dur":0.665,"gain":0.2445,"of":"alarm_ember"},
 "alarm_ember_2":{"file":"alarm_ember_2.ogg","cat":"alarm","kind":"shot","ch":1,"dur":0.665,"gain":0.2456,"of":"alarm_ember"},
 "alarm_fire_1":{"file":"alarm_fire_1.ogg","cat":"alarm","kind":"shot","ch":1,"dur":0.504,"gain":0.3204,"of":"alarm_fire"},
