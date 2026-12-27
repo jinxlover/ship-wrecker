@@ -160,6 +160,8 @@ impl Game {
                 self.say("That beam was under load. Stand to one side when you free one.", 2);
             }
         }
+        // a room bursts once, however many of its walls leave together
+        let mut burst = vec![];
         for &i in set {
             if self.parts[i].role == Role::Ember && !self.latched(i) { self.free_ember(); }
             if !Self::seals(&self.parts[i]) { continue; }
@@ -174,6 +176,8 @@ impl Game {
             let out = (at - self.rooms[r as usize].mid()).norm();
             let m = self.bodies[b].mass;
             self.bodies[b].vel += out * (p * area * 900.0 / m).min(9.0);
+            if burst.contains(&r) { continue; }
+            burst.push(r);
             self.emit("burst", at, p);
             if p > 0.25 {
                 self.slip("Burst a pressurised room", 20);
