@@ -74,7 +74,7 @@ The **round door** does not move. It stands swung open in the hall, as a bank le
 **Way out.** A test walks from the alcove to the gate with both arms pinned.
 
 ## Live power
-Two batteries, one breaker and the arms' pump on the back of the port rack; a second pump for the front bottles on the back of the starboard rack, over 2.2 m from any arm line, wider than the widest blade. They feed the **pickup bar**, a bare copper bar along the aisle ceiling that lights and works the arms' grippers, and the pump that keeps the bottles full.
+Two batteries, one breaker and the arms' pump on the back of the port rack; a second pump for the front bottles on the back of the starboard rack, over 2.2 m from any arm line, wider than the widest blade. They feed the **pickup bar**, a bare copper rail over each arm, joined at the back, that lights and works the arms' grippers, and the pump that keeps the bottles full.
 - Cutting the bar or a run while live shocks, as on Quiet Thunder.
 - The batteries plug straight into the breaker, so nothing is live behind an open breaker.
 - Opening the breaker stops the pump. It stops no machine.
@@ -96,7 +96,7 @@ Cutting in through hull and panel is always possible, at the price above.
 **Worth 24,000**, just above Patient Hammer, since it comes last. The boxes, the two arms (about 2,000) and the round door hold the most for the least cutting. The empty tanks are only tin.
 
 ## Parts
-184 parts under 72 names, 340 seams. Hull frames and the bow plate come in two halves so they fit the bays; the strongroom has four long side panels, not eight.
+188 parts under 73 names, 340 seams. Hull frames and the bow plate come in two halves so they fit the bays; the strongroom has four long side panels, not eight.
 
 ## Real practice
 - Automated deposit stores: a robot fetches the box, a shutter at the counter opens ([one bank's store](https://www.ajc.com/business/suntrust-tries-robotic-safe-deposit-boxes/dwfMWnzDAVoDscRF3UbiJP), [1988 patent](https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/4792270)).
@@ -122,7 +122,8 @@ Web search with game, ship, tabletop and Steam as extra words, 27 December 2026.
 | `src/sim.rs` | list sizes follow `SHIPS.len()`; one more entry in `OPENS` |
 | `src/lib.rs` | second save key: ships after the fifth keep three numbers each at the end, written only once one of them has a result. The 12-number save is unchanged |
 | `web/src/geo.js`, `shaders.js` | materials MARBLE and POLISH, added last |
-| `web/src/models.js` | nine new models at the end; marble decks and desks; copper bar; one lining line; no sill sign over openings under 1 m |
+| `web/src/models.js` | nine new models at the end; marble decks and desks; copper bar; one lining line; no sill sign over openings under 1 m; marble and steel strips on this ship's bulkheads and skins only; `Wire` draws each of its boxes; pin names a little smaller on every ship |
+| `web/src/audio.js` | Marble added at the end of the hit sounds |
 | `web/src/parts.js`, `main.js` | part lines, stencils, accent; ship picker no longer stops at five |
 | `tests/`, `examples/`, `tools/` | loops follow the ship list; `shot.mjs` opens every ship; browser test has `ship6` and `presets6` |
 
