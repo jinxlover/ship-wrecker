@@ -171,7 +171,7 @@ def cage(r):
     roll = resonate(tilt(n, r, 3), [330, 610, 1180, 2300], [1, .7, .4, .2], .03, True, True) * wander(n, r, 9, .5, 1)
     f, a = plate(r, 1.6, .5, .01, 50, 3000)
     k = ring_hits(n, r, (np.arange(36) + r.normal(0, .012, 36)) / 3, f, a, damp(f, .25, 700), .002, r.uniform(.25, 1, 36))
-    return sat(unit(unit(low) + .3 * unit(gear) + .3 * unit(roll) + .4 * unit(k)), 1.7)
+    return sat(unit(unit(low) + .55 * unit(gear) + .45 * unit(roll) + .4 * unit(k)), 1.7)
 def retarder(r):
     """Magnets dragging on a disc: a hard hum with a singing edge."""
     n = N(6)

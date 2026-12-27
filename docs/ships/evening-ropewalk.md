@@ -13,7 +13,7 @@ A ropewalk was a long shed, because rope is made in a straight line. This is the
 2. **Two cages** in line. Each is a row of big open wheels with bobbins held in cradles between them, going round the core. The first lays the inner strands, the second lays the outer strands.
 3. The cages turn **opposite ways**. That is how rotation-resistant rope is made: the two layers try to untwist in opposite directions and cancel. The thrusters swivel to take up the turning force that is left.
 4. The strands run in through the last wheel's hub, down a **hollow shaft** and out of its nose into a **closing die**, which squeezes them into rope.
-5. **Capstan** (aft): two grooved drums pull the rope through.
+5. **Haul wheels** (aft): two driven wheels with rubber tyres squeeze the rope and pull it through, as wheel-pair cable engines do.
 6. **Fairlead** at the stern: the finished rope leaves over sheaves.
 
 Each cage has a **cage motor** on its forward stand, a pinion and a ring gear on the first wheel, a **brake disc** on the shaft with a **retarder** round its edge, a **lock pin**, and a small **brake radiator** for the disc. The tension brakes in the cradles are plain springs, so no power has to cross to the turning part.
@@ -30,7 +30,7 @@ So: a long, open lathe on a flat bed, a small house at each end, five wheels bet
 | -8.4 to -3.6 | **Cage A**: two wheels 7 m across, 6 bobbins | Stands at both ends |
 | -3.4 to -1.4 | Closing die, and room to work | |
 | -1.2 to 5.7 | **Cage B**: three wheels, 12 bobbins in two rows, in line with each other | Stands at both ends |
-| 7.6 to 15 | Machine house, open to space | **Capstan room**, **power room** |
+| 7.6 to 15 | Machine house, open to space | **Haul room**, **power room** |
 | 15 to 19 | Stern boom and fairlead sheaves, short tail of rope | |
 
 Under everything: the **bed**, two rails with their tops at y=-4.1 and a keel beam between them, cross ties, and tie bars fitted under tension. The keel under cage B is what the yard clamps hold, and is the last part. The houses stand on the bed on saddles.
@@ -113,7 +113,7 @@ These pages were found and read through search results and their extracts. The b
 3. A through the band to a crawl, pin. Then B.
 4. Breaker open.
 5. Hoist beam and portals, rope, then bobbins (Vault), cradles, wheel rims, shafts, dies, stands.
-6. Thruster arms, stern boom, capstans.
+6. Thruster arms, stern boom, haul wheels.
 7. Houses, then the bed, keel last.
 
 Each cage has its own power run, clipped to the keel, so cutting one does not take both brakes. If both are lost, the cages still coast down in 8 minutes and can be pinned.
@@ -127,18 +127,19 @@ For whoever merges. Everything below is outside `src/ships/ropewalk.rs`, `src/sp
 
 | File | What |
 |---|---|
-| `src/ships/mod.rs` | `mod ropewalk`; roles `Brake`, `Pin`; styles `Bobbin`, `Retarder`, `Drum`, `Rope`, `Pin` at the end of the list (*); `Part.spin`; `rotors` in `Ship` and `Builder`; sixth entries in `PAR`, `SHIPS`, `LOADED`, `JOBS` (*); `match` in `build` (*) |
+| `src/ships/mod.rs` | `mod ropewalk`; roles `Brake`, `Pin`; styles `Bobbin`, `Retarder`, `Drum`, `Rope`, `Pin`, `Rig` at the end of the list (*); `Part.spin`; `rotors` in `Ship` and `Builder`; sixth entries in `PAR`, `SHIPS`, `LOADED`, `JOBS` (*); `match` in `build` (*) |
 | `src/sim.rs` | `OPENS` has a fifth number (*); arrays in `Save` and `Ext` go from 5 to 6 (*); limits `i > 5`, `min(5)`, `which < 5` (*); `Game.rotors`; `nick` in `cut_joint` and `cut_part`; `flung` and `flew` where a piece leaves the ship; `fan` is public; `surface` in place of `vel_at` for bumps, and the turning-wheel bump; `Game.shown`; `Slip.last` is public; equal pull at both ends of a tether between two loose pieces |
 | `src/systems.rs` | `Brake` and `Pin` in the use key; the breaker's message while a cage is loose; `self.spin()` in the step |
 | `src/lib.rs` | `pub mod spin`; the save's extra line (*); six ships in `unlocked` (*); `cages` in the state; three more cut warnings, 4 to 6 |
 | `src/render.rs` | Glow value for `Brake`, `Pin` and the brake disc |
-| `web/src/models.js` | Five styles at the end of the list and their models (*); room lining for ship 5 (*) |
+| `web/src/models.js` | Six styles at the end of the list and their models (*); room lining for ship 5 (*) |
 | `web/src/parts.js` | Lines for the new part names; sixth stencil list (*) |
 | `web/src/main.js` | Sixth accent colour (*); `sel < 5` (*); `S.eye`; cages go to the sound and keep shadows redrawn while they turn |
 | `web/src/ui.js`, `web/index.html`, `web/style.css` | The cage strip and three warnings |
 | `web/src/fx.js`, `web/src/audio.js`, `tools/audio/*.py`, `web/audio/` | Effects and sounds for the cages, brake, pin and throw |
 | `web/src/engine.js` | Room for 2400 moving pieces instead of 1200. This ship has more seams than the old limit allowed |
 | `tests/common/mod.rs`, `tests/play.rs`, `tests/structure.rs`, `tests/score.rs`, `tests/systems.rs`, `examples/`, `tools/browser-test.mjs`, `tools/shot.mjs` | Loops and lists go from five ships to six (*); the helper that makes a ship safe also stops cages |
+| `docs/DESIGN.md`, `docs/PROGRESS.md`, `docs/AUDIO.md`, `README.md` | A row or a line for this ship (*) |
 
 **The save.** The first line (`lw-save`) is unchanged at 12 numbers. In the second line (`lw-ext`), places 15, 16 and 17 hold this ship's work orders, best score and best salvage, written only once there is something to write. If two of the four ships are merged, the second one must take places 18 to 20.
 
@@ -221,3 +222,28 @@ The reviewer played eight scripted shifts here and eight on Winter Assembly, wit
 | Money has nothing left to buy by this ship | **Not changed.** It is true of the whole game and is the owner's choice |
 
 `tests/structure.rs` changed in how its player works, not in what it asserts: on a ship with lock pins it cuts what holds them last, and turns the blade when the marks show it would take one.
+
+### 5. Pictures and sound
+The reviewer compared it with the five other ships from outside, and with Winter Assembly inside. Its verdict then: better than the first three, level with Quiet Thunder, behind Winter Assembly.
+
+| Fault | What was done |
+|---|---|
+| The strands came from nowhere: six rods ended in mid-air between the spokes | Fixed. Guide pipes on the wheels run from the underside of each bobbin to the shaft, and the strands come out of them. Cage B has two sets |
+| The lock pin was hidden by its own clamp, and pinned looked like unpinned | Fixed. The clamp sits above it, the pin moves 14 cm into the disc, its nose is yellow and disappears, and the green band lights |
+| Clamps covered the brake's name and lever | Fixed. All three moved off the outer face |
+| A cold disc already looked hot | Fixed. Dark steel with dark slots that glow from about 15% heat. A burnt brake smokes until it is cold |
+| The finished rope was coarse | Fixed. Rounder strands, wires at close range, solid ends, a steel band |
+| The core strand ended in the air above its reel | Fixed. It follows the reel round |
+| The capstan pulled nothing | Fixed by being honest. Two wheels squeezing a straight rope is a wheel-pair cable engine, not a capstan. Renamed **haul wheels**, with rubber tyres and a groove |
+| Hoist trolley, hook and pinion were plain blocks | Fixed. Wheels, drum, motor, a curved hook, teeth |
+| Cabin and suit lock were thin | Fixed. A galley, a board of knots, a hanging suit |
+| The strand window's line was false | Fixed. New line. The window stays where it is |
+| The air valve covered the ship's name | Fixed |
+| Shaking was hard to see | Fixed. Twice the movement, three times the sparks, and the strip shows at any distance while a cage shakes |
+| Burning out a brake was quieter than switching it on | Fixed. A low thump added, and it carries through the hull |
+| The brake's whine was under the cage's hum | Fixed. Louder from the start |
+| Three events shared one sound; the pitch of cage B jumped if cage A left first | Fixed. Own sound for a snapped tether. Pitch goes by name |
+| The hum was too low for small speakers | Partly fixed. More gear and roller noise in it. Nobody has heard it |
+
+Checked again: seams touch, nothing overlaps, spin rules, two whole scripted shifts, the audio check.
+

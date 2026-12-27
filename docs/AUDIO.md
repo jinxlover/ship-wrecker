@@ -6,7 +6,7 @@ Nobody has listened to any of it: everything below is a measurement, not a judge
 ## What exists
 - `tools/audio/dsp.py` synthesis kit: plate and shell modes, stick and slip, shaped noise, spectral tones, measuring.
 - `tools/audio/sfx.py` one-shots, `loops.py` loops, `music.py` score, `rooms.py` impulse responses, `build.py` renders and encodes.
-- `web/audio/` 335 Ogg Opus files (9.5 MB) and `manifest.json`: file, category, loop points, and the gain that brings each to its planned loudness.
+- `web/audio/` 353 Ogg Opus files (9.8 MB) and `manifest.json`: file, category, loop points, and the gain that brings each to its planned loudness.
 - `web/src/audio.js` the engine, class `Sound`. No dependencies.
 
 Struck metal is the bending modes of a real plate size and thickness, hit at a different point for each take; damping follows the material. Creaks and groans are stick-slip through those same modes. Loops and music are computed on a ring, so the end already leads into the start.

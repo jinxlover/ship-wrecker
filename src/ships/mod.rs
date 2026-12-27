@@ -34,7 +34,7 @@ pub enum Style {
     Wire, Valve, Breaker, Crate, Locker, Console, Seat, Glass, Dome, Dish,
     Mast, Coil, Battery, Radiator, Wing, Tree, Tray, Door, Cradle, Ember,
     Pump, Bunk, Fender, Winch, Gauge, Spire, Pylon, Pod, Organ, Table,
-    Bobbin, Retarder, Drum, Rope, Pin,
+    Bobbin, Retarder, Drum, Rope, Pin, Rig,
 }
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum Mat { Paint = 0, Steel, Dark, Rust, Copper, Rubber, Foil, Glass, Leaf, Wood, Glow }
@@ -127,7 +127,7 @@ pub const JOBS: [[Job; 3]; 6] = [
     [job("Deliver the lemon trees", "Lemon tree", 2, 350), job("Deliver the fuel tanks", "Fuel tank", 3, 500), job("Lose nothing, salvage 75%", "", 1, 550)],
     [job("Deliver the storm coils", "Storm coil", 6, 900), job("Deliver the storm glass", "Storm glass", 3, 500), job("Lose nothing, salvage 75%", "", 1, 900)],
     [job("Deliver the ember", "Ember", 1, 2000), job("Deliver the liner engines", "Liner engine", 4, 1200), job("Lose nothing, salvage 75%", "", 1, 1800)],
-    [job("Deliver the bobbins", "Bobbin", 18, 2400), job("Deliver the capstan drums", "Capstan drum", 2, 1400), job("Lose nothing, salvage 75%", "", 1, 2400)],
+    [job("Deliver the bobbins", "Bobbin", 18, 2400), job("Deliver the haul wheels", "Haul wheel", 2, 1400), job("Lose nothing, salvage 75%", "", 1, 2400)],
 ];
 
 pub struct Ship {

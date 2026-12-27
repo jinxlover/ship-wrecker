@@ -241,7 +241,7 @@ impl Game {
                 let gone: Vec<bool> = self.tethers.iter().map(|t| [t.a, t.b].iter().any(|e| matches!(e, End::Part(i, _) if self.rotor_of(*i) == Some(k)))).collect();
                 let mut n = 0;
                 self.tethers.retain(|_| { n += 1; !gone[n - 1] });
-                self.emit("brake_off", at, 0.6);
+                self.emit("snap", at, 0.6);
                 self.say("The turning cage snapped that tether.", 1);
             }
             // a cage at rest is worth lighting properly again
@@ -295,7 +295,7 @@ impl Game {
         let q = Q::axis(Z, r.top * r.w * DT);
         let past = (r.past + r.top.abs() * r.w * DT) % std::f32::consts::FRAC_PI_3;
         // the whole cage jumps about in its bearings as the shake builds
-        let a = 0.035 * r.shake.clamp(0.0, 1.0);
+        let a = 0.07 * r.shake.clamp(0.0, 1.0);
         let next = v((self.time * 31.0).sin() * a, (self.time * 27.0).sin() * a, 0.0);
         let off = std::mem::replace(&mut self.rotors[k].wobble, next);
         self.rotors[k].past = past;

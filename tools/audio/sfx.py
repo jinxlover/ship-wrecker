@@ -583,11 +583,12 @@ def brake_off(r, v):
     y = strike(r, n, f, a, damp(f, .11, 1600), .001, 1, .03)
     return sat(unit(y + .35 * unit(bp(noise(n, r), 700, 4200, 1) * decay(n, .14))), 1.4)
 def burnout(r, v):
-    """The windings let go: a crack, a spitting short, then the hiss of varnish."""
+    """The windings let go: a thump through the frame, a crack, a spitting short, then the hiss of varnish."""
     n = N(2.4)
     y = unit(resonate(pulse(n, .0012), r.uniform(180, 900, 5), 1, .09)) + .8 * unit(hp(noise(n, r), 900) * decay(n, .05))
     s = crackle(n, r, 120, .03) * env(n, (0, 1), (.7, .6), (1.3, 0), (2.4, 0))
-    return sat(unit(y + .5 * unit(bp(s, 600, 8000, 1)) + .3 * unit(bp(noise(n, r), 1200, 6000, 1) * env(n, (0, 0), (.1, 1), (2.4, 0)))), 1.8)
+    low = unit(resonate(pulse(n, .004), [92, 148, 231, 387], [1, .9, .7, .4], [.35, .3, .22, .15]))
+    return sat(unit(1.6 * low + y + .5 * unit(bp(s, 600, 8000, 1)) + .3 * unit(bp(noise(n, r), 1200, 6000, 1) * env(n, (0, 0), (.1, 1), (2.4, 0)))), 1.8)
 def pin(r, v):
     """A steel bolt as thick as an arm finds its hole, and the cage rocks once against it."""
     n = N(2.8)

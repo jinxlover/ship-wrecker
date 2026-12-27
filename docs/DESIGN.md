@@ -24,12 +24,14 @@ Goal: the same game, rebuilt to look, sound and work like a real breaking yard. 
 | Tin Orchard | Fuel: tanks, valves, purge, line fires |
 | Quiet Thunder | Power: breaker, live runs, coils |
 | Winter Assembly | Ember: feed, coolant, latches, extraction |
+| Evening Ropewalk | Spin: brakes, disc heat, the shaking band, lock pins |
 
 - Air leaves through real holes: a cut seam leaks slowly, a missing panel empties a room at once. Doors equalise. The prompt on a door or valve gives the pressure on the other side.
 - Fuel burns along the line at 1.6 m/s towards the tank. A closed valve or a cut ahead of the fire stops it. Full lines stay dangerous until purged.
 - Power reaches whatever is connected to a source through closed breakers. A cut live end keeps arcing until the breaker opens.
 - The ember starts to heat only when its own latches are cut, not when the hull around it comes away.
 - Ember mistakes cost heat and some suit, not the shift.
+- A turning cage carries stored motion. The brake turns it into heat in a disc, which cools faster while the cage still turns, so it takes two pulls. A stopped cage still rolls until its lock pin is in, and the pin counts until the cage's bobbins are off.
 
 ## The working world
 People live around many stars. Nothing carries a message faster than a ship, and old ships are worth more as metal than as ships, so yards like this one exist. None of this is told as a story. It shows in what each ship is built to do, in the labels on its parts and in how it can hurt you.
@@ -41,6 +43,7 @@ People live around many stars. Nothing carries a message faster than a ship, and
 | Tin Orchard | Feeds dry stations with live trees | Slow engines on a fuel that holds its own oxygen | Isolate, purge, then hot work | Gas fitters, shipbreakers |
 | Quiet Thunder | Reads storms on gas giants for fuel skimmers | Superconducting coils bend charged dust away | Lock out the supply, then wait for stored charge to drain | Electricians |
 | Winter Assembly | Carried passengers between stars for forty years | One reactor core, the ember, cooled by the spires | Shut the feed, run the coolant, move the core cold | Nuclear decommissioning |
+| Evening Ropewalk | Lays the long ropes stations hang on | Thrusters on arms, clear of the rope. Two bobbin cages turn opposite ways | Brake in pulls the disc can take, pin, then cut the power | Wire-rope stranding, turbine crews |
 
 ### Real practice behind each hazard
 - **Stored charge.** Lockout rules treat residual energy as live until it is released and checked. Opening the breaker stops the supply; the coils take 14 seconds to drain, and the display counts it down.
@@ -48,6 +51,7 @@ People live around many stars. Nothing carries a message faster than a ship, and
 - **Fuel.** Real hot-work rules isolate, drain, purge with nitrogen, then cut. The fuel here is ready mixed with oxygen, which is why it can burn in a vacuum.
 - **Pressure.** Vent through a valve. Cutting a full room throws the plate, the air and you.
 - **Decay heat.** A real reactor still makes about 6% of its power at the moment it shuts down, so it needs cooling after it is off. The ember behaves the same way, faster.
+- **Stored motion.** Lockout rules treat a turning machine as live until it has stopped and is held. Magnet brakes fade with heat and hold nothing at rest, so turbine crews set a lock pin. Sources in [evening-ropewalk.md](ships/evening-ropewalk.md).
 
 Every part has one line saying what it does or is made of, in `web/src/parts.js`. It shows only in the V view, so the normal display stays clear.
 
@@ -62,13 +66,14 @@ Salvage 500, speed 250, safety 250. The clock only counts toward the score. It n
 | Paper Heron | 5:03 | 10:05 | 550 |
 | Tin Orchard | 6:08 | 12:15 | 600 |
 | Quiet Thunder | 7:06 | 14:10 | 650 |
-| Winter Assembly | 19:34 | 39:10 | |
+| Winter Assembly | 19:34 | 39:10 | 700 |
+| Evening Ropewalk | 15:23 | 30:45 | |
 
-- **Par** is double the fastest of eight scripted shifts, rounded to 5 seconds. The scripted player carries one more upgrade level on each later ship. All five pars are in one line, `PAR` in `src/ships/mod.rs`, ready for the owner's own times.
+- **Par** is double the fastest of eight scripted shifts, rounded to 5 seconds. The scripted player carries one more upgrade level on each later ship. All six pars are in one line, `PAR` in `src/ships/mod.rs`, ready for the owner's own times.
 - **Speed** is full at half of par, two thirds at par and gone at twice par.
 - **Unlocking** is by score (`OPENS` in `src/sim.rs`). A whole ship with no speed and no safety is 500, so each later ship asks for cleaner, quicker work. The ships are the tutorial: each one proves the skill the next one needs. Ships already open in an old save stay open.
 - **Suit** damage lasts for the whole shift. At zero the shift is lost: it scores nothing and costs 15% of what was earned. There is no air meter.
-- **Mishaps** cost safety and are named on the pay slip, so a bad shift says what to do better. Costs: burst a room, cut live power, a charged coil or a full fuel line 20; blow up a tank 30; let the ember burn out 40; cut a latch with the feed open 15; wrong bay, burning fuel, an arc or standing in front of a loaded beam 10; hit something at speed 5.
+- **Mishaps** cost safety and are named on the pay slip, so a bad shift says what to do better. Costs: burst a room, cut live power, a charged coil or a full fuel line 20; blow up a tank 30; let the ember burn out 40; cut a latch with the feed open 15; wrong bay, burning fuel, an arc or standing in front of a loaded beam 10; hit something at speed 5; cut a turning cage, or let one shake a bobbin loose, 20; burn out a brake 10; cut a cage with no pin in 10.
 - Both bonuses are multiplied by the salvage share, so leaving early earns nothing.
 - The old air tank upgrade is now a **service kit**: rooms vent, lines purge and coils drain faster. Levels already bought carry over.
 
