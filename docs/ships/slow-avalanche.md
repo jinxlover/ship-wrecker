@@ -1,7 +1,7 @@
 # Slow Avalanche
 
 An ore carrier. Very large. New hazard: **machines still running** (the rule belongs to the lead ship, Patient Hammer). Original hazard: **power**.
-Branch `claude/peaceful-fermi-xw7q4l`, from `claude/beautiful-rubin-hh42kg`. State: on paper, two reviews done.
+Branch `claude/peaceful-fermi-xw7q4l`, from `claude/beautiful-rubin-hh42kg`. State: playable from start to finish on the lead's rule; reviews 1 and 2 done on paper, 3 to 7 on the built ship.
 
 ## The job
 Raw ore is mostly waste rock. Hauling waste is dear, so this ship works through its load on the way home. It crushes the rock, picks out the ore, grinds what is left to sand and **throws the sand out of the back to push itself along**. The waste is the fuel. That is why the line never stops: with no waste to throw, there is no engine.
@@ -90,10 +90,10 @@ Stop, pin, bleed, as the lead ship has it. Beat 12 seconds. Pins go in from outs
 
 | Machine | Over the beat | Mark | Handle | Pin | What it asks |
 |---|---|---|---|---|---|
-| Kicker bar | rests out 0-7, in 7-7.6, rests in to 8.4, out 8.4-10, rests out | out | port side, foot of the gallery | beside the handle | The plain one, out in the open. A good first |
+| Kicker bar | rests out 0-7, strikes 7-7.45, rests in to 8.4, back out by 10, rests out | out | port side, foot of the gallery | rail above the handle | The plain one, out in the open. A good first |
 | Sweep | one full turn in 12 seconds, never rests | arm straight up | bow lid, beside the hatch | on the hub, from in front | It passes its mark once a beat. Pull early |
-| Swing jaw | shuts 0-1, shut to 2, opens 2-7, open to 12 | open | jaw house port wall | jaw house roof beam, starboard side | Heavy. It runs on the longest and creeps fastest |
-| Drag plate | aft 0-4, waits to 5.5, back 5.5-9.5, waits at the foot | foot | mill house, at the **head** | jaw house, at the **foot** | 13 metres apart. Fly the outside, or ride down behind the plate |
+| Swing jaw | snaps shut 0-0.45, shut to 2, opens 2-7, open to 12 | open | jaw house port wall | outside the jaw house, port side, near the front | Heavy. Handle and pin are on two faces of the same wall |
+| Drag plate | aft 0-4, waits to 5.5, back 5.5-9.5, waits at the foot | foot | mill house, at the **head** | jaw house, at the **foot** | 13 metres apart. Fly the outside |
 | Loader wheel | half turn 0-2.5, waits to 6, half turn 6-8.5, waits | pocket at the bottom | pump room | breech bay, on the **far side** | It is a door. Stopped short, it shuts you out |
 
 Bottles stand in the pump room: bow bottle (sweep and jaw), line bottle (drag plate and kicker bar), stern bottle (wheel).
@@ -176,10 +176,16 @@ These were read as search summaries, not in full.
 That is what the searches showed. It is not a clearance.
 
 ## Lead's rule
-Branch `claude/serene-lovelace-ojwjct`. Read on paper at commit `0598f08`. Not merged yet.
+Branch `claude/serene-lovelace-ojwjct`. Merged at `0ab2d64` (rule) and `8c6efb0` (models, words). Its `src/machines.rs` is used as it is; the stand-in this ship first ran on is gone.
+- Known fault there, left to the lead: `seams_touch_both_parts` fails for one Patient Hammer pressure line by 1 cm. It fails on the lead's own branch at `8c6efb0` too.
+- The drag plate's straight slide is given to the rule as an arc of 800 m radius, because a straight slide is guarded by one upright box and this one climbs a slope.
 
 ## Shared lines touched
-(filled in while building)
+All small, all at the end of a list where there is one.
+- `src/ships/mod.rs`: module, `PAR`, `SHIPS`, `JOBS`, `build`. `src/sim.rs`: `N` (how many ships) in place of a written five or six, one more number in `OPENS`.
+- `src/lib.rs`: save numbers for any count of ships, three more for each ship past the fifth and only once it has been worked; `gears` (where each machine is, for sound) and `dials`.
+- `web/src/main.js` accent, `parts.js` lines and stencils, `models.js` one hook to `avalanche.js`, `fx.js` dial pointers and gas, `audio.js` sounds for the rule's events.
+- `tests/`: loops run over every ship, one more `finish`, one more seam test, helpers wait for coils to drain. `tools/`: open masks, views.
 
 ## Review log
 ### Review 1 of 7: idea, job, corporation, hazards (paper)
