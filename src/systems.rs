@@ -189,7 +189,7 @@ impl Game {
     }
 
     // ---- fuel ----
-    fn ignite(&mut self, i: usize, at: V3) {
+    pub fn ignite(&mut self, i: usize, at: V3) {
         if self.fires.iter().any(|f| f.part == i) || !self.parts[i].alive { return; }
         if self.parts[i].role == Role::FuelValve {
             if !self.parts[i].on { self.say("The valve held. The fire is out.", 3); self.emit("valve", at, 1.0); return; }
@@ -466,6 +466,7 @@ impl Game {
         self.fuel();
         self.electric();
         self.ember();
+        self.packs();
     }
     /// The ember procedure, for the display: feed shut, cooled, latches left, out.
     pub fn procedure(&self) -> Option<[u32; 4]> {

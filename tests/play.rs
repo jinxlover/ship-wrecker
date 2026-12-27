@@ -2,7 +2,7 @@
 //! It only ever calls `key`, `look` and `step`. It reads the ship to decide what to do, but never moves anything itself.
 mod common;
 use common::sdf;
-use ship_wrecker::{systems::DRAIN, math::*, ships::*, sim::*};
+use ship_wrecker::{rig::*, systems::DRAIN, math::*, ships::*, sim::*};
 use std::collections::{BinaryHeap, HashMap, HashSet};
 
 const CELL: f32 = 0.5;
@@ -10,9 +10,9 @@ type Cell = (i32, i32, i32);
 fn cell(p: V3) -> Cell { ((p.x / CELL).round() as i32, (p.y / CELL).round() as i32, (p.z / CELL).round() as i32) }
 fn spot(c: Cell) -> V3 { v(c.0 as f32 * CELL, c.1 as f32 * CELL, c.2 as f32 * CELL) }
 
-struct Bot { g: Game, secs: f32, skip: HashMap<usize, u32>, rng: Rng, why: Vec<String> }
+struct Bot { g: Game, secs: f32, skip: HashMap<usize, u32>, rng: Rng, why: Vec<String>, avoid: Option<Tie> }
 impl Bot {
-    fn new(s: usize) -> Bot { let mut g = Game::new(); g.save.ext.open = 30; g.save.up = [s.min(4) as u8; 6]; g.start(s); Bot { g, secs: 0.0, skip: HashMap::new(), rng: Rng(std::env::var("SEED").ok().and_then(|s| s.parse().ok()).unwrap_or(99)), why: vec![] } }
+    fn new(s: usize) -> Bot { let mut g = Game::new(); g.save.ext.open = 62; g.save.up = [s.min(4) as u8; 6]; g.start(s); Bot { g, secs: 0.0, skip: HashMap::new(), rng: Rng(std::env::var("SEED").ok().and_then(|s| s.parse().ok()).unwrap_or(99)), why: vec![], avoid: None } }
     fn over(&self) -> bool { self.g.phase != Phase::Play }
     fn step(&mut self) { self.g.step(); self.secs += DT; self.g.ev.clear(); for (m, k) in std::mem::take(&mut self.g.msgs) { if k == 2 { self.why.push(format!("{:.0}s {m}", self.secs)); } } }
     fn tap(&mut self, k: u32) { self.g.key(k, true); self.step(); self.g.key(k, false); }
@@ -132,7 +132,7 @@ impl Bot {
             let d = self.rng.dir();
             let e = t + d * self.rng.r(near, far);
             let a = self.g.cast(e, -d, 20.0, false);
-            if want(&self.g, &a) && sdf_fixed(&self.g, e) > 0.6 && !self.g.bays.iter().any(|b| (e - b.pos).len() < 9.0) { found.push(e); if found.len() > 7 { break; } }
+            if want(&self.g, &a) && self.avoid.as_ref().is_none_or(|t| !self.g.path_hits(t, e)) && sdf_fixed(&self.g, e) > 0.6 && !self.g.bays.iter().any(|b| (e - b.pos).len() < 9.0) { found.push(e); if found.len() > 7 { break; } }
         }
         found.sort_by(|a, b| (*a - from).len().total_cmp(&(*b - from).len()));
         found.into_iter().take(3).find(|e| self.path(*e).is_some())
@@ -193,6 +193,38 @@ impl Bot {
         }
         false
     }
+    /// The rope to take next off each pack: a safe order worked out from the tags, heaviest first where there is a choice.
+    fn next_rope(&self, r: usize) -> Option<usize> {
+        fn plan(r: &Rig, m: u32, bad: &mut HashSet<u32>) -> Option<Vec<usize>> {
+            if m == 0 { return Some(vec![]); }
+            if bad.contains(&m) { return None; }
+            let safe = |m: u32| { let (x, l) = r.sum(|i| m >> i & 1 == 1); m == 0 || Rig::holds(x, l * 0.98) };
+            let mut c: Vec<usize> = (0..r.ties.len()).filter(|&i| m >> i & 1 == 1 && safe(m & !(1 << i))).collect();
+            c.sort_by(|a, b| r.ties[*b].load.total_cmp(&r.ties[*a].load));
+            let got = c.into_iter().find_map(|i| plan(r, m & !(1 << i), bad).map(|mut p| { p.insert(0, i); p }));
+            if got.is_none() { bad.insert(m); }
+            got
+        }
+        let q = &self.g.rigs[r];
+        let m = q.ties.iter().enumerate().filter(|t| t.1.on).fold(0, |a, (i, _)| a | 1 << i);
+        plan(q, m, &mut HashSet::new())?.first().copied()
+    }
+    /// Seams to leave alone while a pack is under load: every rope but the next, and whatever holds the members in its path.
+    fn loaded(&self) -> HashSet<usize> {
+        let g = &self.g;
+        let mut no = HashSet::new();
+        for (r, q) in g.rigs.iter().enumerate().filter(|r| r.1.state == Pack::Tight) {
+            let next = self.next_rope(r);
+            for (k, j) in g.joints.iter().enumerate() { if j.alive && (q.owns(j.a) || q.owns(j.b) || q.posts.iter().flatten().any(|p| *p == k)) { no.insert(k); } }
+            for (i, t) in q.ties.iter().enumerate().filter(|t| t.1.on) { for k in &t.seams { if Some(i) == next { no.remove(k); } else { no.insert(*k); } } }
+        }
+        no
+    }
+    /// The shot on the line would open a pack, part a rope out of turn, or send one through the player.
+    fn risky(&self) -> bool {
+        let g = &self.g;
+        g.look_rig().is_some_and(|l| l.bad || l.path) || g.rigs.iter().enumerate().any(|(r, q)| q.state == Pack::Tight && { let hit: Vec<usize> = (0..q.ties.len()).filter(|&i| q.ties[i].on && q.ties[i].seams.iter().any(|k| g.joints[*k].alive && g.marked.contains(k))).collect(); hit.len() > 1 || hit.len() == 1 && self.next_rope(r) != Some(hit[0]) })
+    }
     /// Pick a seam in reach, fly to it and shoot until it parts.
     fn cut(&mut self) -> bool {
         let e = self.g.eye;
@@ -200,18 +232,27 @@ impl Bot {
         let ember = |g: &Game, k: usize| [g.joints[k].a, g.joints[k].b].iter().any(|&i| g.parts[i].role == Role::Ember);
         let holds = |g: &Game, k: usize| { let cradle = |i: usize| g.joints.iter().any(|j| j.alive && (j.a == i && g.parts[j.b].role == Role::Ember || j.b == i && g.parts[j.a].role == Role::Ember)); cradle(g.joints[k].a) || cradle(g.joints[k].b) };
         let pump = |g: &Game, k: usize| [g.joints[k].a, g.joints[k].b].iter().any(|&i| g.parts[i].role == Role::Coolant) && g.parts.iter().any(|p| p.alive && p.role == Role::Ember);
-        let mut list: Vec<(f32, usize)> = (0..self.g.joints.len()).filter(|&k| self.g.joints[k].alive).map(|k| ((self.g.jpos(k) - e).len() + 40.0 * *self.skip.get(&k).unwrap_or(&0) as f32 + if ember(&self.g, k) { 500.0 } else if pump(&self.g, k) || holds(&self.g, k) { 900.0 } else { 0.0 }, k)).collect();
+        let no = self.loaded();
+        let mut list: Vec<(f32, usize)> = (0..self.g.joints.len()).filter(|&k| self.g.joints[k].alive && !no.contains(&k)).map(|k| ((self.g.jpos(k) - e).len() + 40.0 * *self.skip.get(&k).unwrap_or(&0) as f32 + if ember(&self.g, k) { 500.0 } else if pump(&self.g, k) || holds(&self.g, k) { 900.0 } else { 0.0 }, k)).collect();
         list.sort_by(|a, b| a.0.total_cmp(&b.0));
         for (_, k) in list.into_iter().take(6) {
             // cool it again right before letting it go
             if ember(&self.g, k) && self.g.soak < 15.0 { for i in self.all(Role::Coolant) { if self.switch(i) { self.rest(12.0); } } }
             let t = self.g.jpos(k);
-            let here = self.g.cast(e, (t - e).norm(), LASER_RANGE - 1.0, false).hit == Hit::Joint(k);
+            // never stand where the rope will go
+            self.avoid = self.g.rigs.iter().flat_map(|r| &r.ties).find(|t| t.on && t.seams.contains(&k)).cloned();
+            let here = self.g.cast(e, (t - e).norm(), LASER_RANGE - 1.0, false).hit == Hit::Joint(k) && self.avoid.as_ref().is_none_or(|t| !self.g.path_hits(t, e));
             let to = if here { Some(e) } else { self.stand(t, |_, a| a.hit == Hit::Joint(k), 1.2, 6.0) };
+            self.avoid = None;
             let Some(to) = to else { *self.skip.entry(k).or_default() += 1; continue };
             if !here && !self.go(to) { *self.skip.entry(k).or_default() += 1; continue; }
             self.look_at(to, |g| g.jpos(k));
-            for _ in 0..90 { if !self.g.joints[k].alive || self.over() { break; } let t = self.g.jpos(k); self.hold(to); self.turn(t); self.g.key(7, true); self.step(); self.g.key(7, false); }
+            // swing the blade round if the line would take a rope it should not
+            for _ in 0..3 { if self.risky() { self.tap(14); let t = self.g.jpos(k); for _ in 0..12 { self.hold(to); self.turn(t); self.step(); } } }
+            if self.risky() { *self.skip.entry(k).or_default() += 1; continue; }
+            // the marks on the line refresh every fourth step, so hold still for a moment before trusting them
+            let mut still = 0;
+            for _ in 0..90 { if !self.g.joints[k].alive || self.over() { break; } let t = self.g.jpos(k); self.hold(to); let on = self.turn(t); still = if on && self.g.vel.len() < 0.3 && !self.risky() { still + 1 } else { 0 }; let fire = self.g.rigs.is_empty() || still > 5; self.g.key(7, fire); self.step(); self.g.key(7, false); }
             if !self.g.joints[k].alive { return true; }
             *self.skip.entry(k).or_default() += 1;
         }
@@ -239,6 +280,7 @@ fn finish(s: usize) {
     let g = &b.g;
     let left: Vec<_> = g.parts.iter().filter(|p| p.alive).map(|p| p.name).collect();
     println!("{}: {}% in {:.0} s of play, {} shots, suit {:.0}, lost {:.0}, {:?}, left {left:?}\n  {:?} {}", SHIPS[s].name, g.pct(), b.secs, g.shot.n, g.suit, g.lost, g.phase, b.why, g.towed);
+    for (r, q) in g.rigs.iter().enumerate().filter(|r| r.1.state == Pack::Tight) { let no = b.loaded(); println!("  {} still tight: ropes on {:?}, next {:?}, free seams {}", q.name, q.ties.iter().filter(|t| t.on).map(|t| (t.ang, t.load)).collect::<Vec<_>>(), b.next_rope(r).map(|i| q.ties[i].ang), (0..g.joints.len()).filter(|k| g.joints[*k].alive && !no.contains(k)).map(|k| format!("{}/{} {:.1?} skip {:?}; ", g.parts[g.joints[k].a].name, g.parts[g.joints[k].b].name, g.jpos(k), b.skip.get(&k))).collect::<String>()); }
     let (sc, slips) = (g.score(), g.slips.iter().map(|x| (x.name, x.count)).collect::<Vec<_>>());
     println!("  score {sc:?} = {}, clock {:.0} s of a {:.0} s target, mishaps {slips:?}", sc.iter().sum::<u32>(), g.clock, SHIPS[s].par);
     assert!(g.pct() >= 95, "{} reached {}%", SHIPS[s].name, g.pct());
@@ -249,3 +291,4 @@ fn finish(s: usize) {
 #[test] fn plays_the_tin_orchard() { finish(2) }
 #[test] fn plays_the_quiet_thunder() { finish(3) }
 #[test] fn plays_the_winter_assembly() { finish(4) }
+#[test] fn plays_the_slow_quarry() { finish(5) }
