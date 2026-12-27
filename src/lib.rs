@@ -83,7 +83,8 @@ pub fn apply_save(g: &mut Game, s: &str) {
         a.f.draw(&a.g);
         let g = &mut a.g;
         a.cam = if g.phase == Phase::Menu {
-            let t = g.time * 0.05 + 0.85;
+            // the washer shows its hood first
+            let t = g.time * 0.05 + if g.which == 6 { 4.15 } else { 0.85 };
             let d = 7.0 + (g.bays[2].pos.z - 23.0) * 1.5;
             let e = math::v(t.sin() * d, d * (0.2 + 0.06 * (g.time * 0.07).sin()), t.cos() * d);
             let f = (math::v(0.0, 0.8, 0.0) - e).norm();
@@ -218,7 +219,7 @@ fn state(g: &mut Game, s: &mut String) {
         // anything on the blade's line that would bite back
         let risk = g.marked.iter().filter(|&&k| g.joints[k].alive).map(|&k| { let j = &g.joints[k]; let coil = g.charge(j.a).max(g.charge(j.b)) > 0.05; match j.line { ships::Line::Power if g.powered(j.a) && g.powered(j.b) => 2, _ if coil => 3, ships::Line::Fuel if g.volatile(j.a) || g.volatile(j.b) => 1, ships::Line::Acid if [j.a, j.b].iter().any(|&i| g.parts[i].role == ships::Role::Acid && g.wet(i)) => 5, ships::Line::Acid if g.wet(j.a) || g.wet(j.b) => 4, _ => 0 } }).max().unwrap_or(0);
         let kpa = g.marked.iter().filter(|&&k| g.joints[k].alive && g.joints[k].seal).flat_map(|&k| [g.joints[k].a, g.joints[k].b]).filter_map(|i| g.rooms.get(g.parts[i].rooms[0] as usize)).map(|r| r.p * systems::KPA).fold(0.0f32, f32::max);
-        let _ = write!(s, ",\"blade\":{{\"half\":{:.2},\"turned\":{},\"seams\":{},\"risk\":{risk},\"kpa\":{kpa:.0},\"load\":{:.2},\"hint\":{:?}}}", g.blade(), g.turned, g.marked.len(), 1.0 - g.reload / sim::RELOAD[sv.up[0] as usize], if risk > 3 { g.marked.iter().filter(|&&k| g.joints[k].alive && (g.wet(g.joints[k].a) || g.wet(g.joints[k].b))).map(|&k| (g.dead_end(k), k)).min().map_or(String::new(), |x| g.acid_hint(x.1)) } else { String::new() });
+        let _ = write!(s, ",\"blade\":{{\"half\":{:.2},\"turned\":{},\"seams\":{},\"risk\":{risk},\"kpa\":{kpa:.0},\"load\":{:.2},\"hint\":{:?}}}", g.blade(), g.turned, g.marked.len(), 1.0 - g.reload / sim::RELOAD[sv.up[0] as usize], if risk > 3 { g.marked.iter().filter(|&&k| g.joints[k].alive && g.joints[k].line == ships::Line::Acid && (g.wet(g.joints[k].a) || g.wet(g.joints[k].b))).map(|&k| (g.dead_end(k), k)).min().map_or(String::new(), |x| g.acid_hint(x.1)) } else { String::new() });
         let _ = write!(s, ",\"shot\":{}", g.shot.n);
         if g.shot.age < 0.1 { list(s, "line", g.shot.line.iter().copied()); }
         if let Some((i, l, d)) = g.grab { vec3(s, "grab", g.end_pos(End::Part(i, l))); let _ = write!(s, ",\"reach\":{d:.2}"); }

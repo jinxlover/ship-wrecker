@@ -25,7 +25,7 @@ pub struct Acid {
 
 /// Beads the last crew left adrift, clear of any seam, for each ship that carries acid.
 fn left_hanging(ship: usize) -> &'static [(f32, f32, f32, f32)] {
-    match ship { 6 => &[(-4.9, 1.0, 1.3, 0.18), (-4.2, -0.5, 0.5, 0.14), (-6.0, -1.7, 1.9, 0.2), (-7.9, 0.4, -0.6, 0.16)], _ => &[(-0.6, 1.3, -11.2, 0.2), (0.9, 1.6, -9.9, 0.13), (0.3, -1.4, -8.0, 0.17), (-1.6, 1.2, -4.4, 0.14), (1.4, -1.5, -3.2, 0.2), (0.1, 1.35, -0.6, 0.15)] }
+    match ship { 6 => &[(-4.9, 1.65, 0.6, 0.18), (-4.2, -0.5, 0.5, 0.14), (-6.0, -1.7, 1.9, 0.2), (-7.9, 0.4, -0.6, 0.16)], _ => &[(-0.6, 1.3, -11.2, 0.2), (0.9, 1.6, -9.9, 0.13), (0.3, -1.4, -8.0, 0.17), (-1.6, 1.2, -4.4, 0.14), (1.4, -1.5, -3.2, 0.2), (0.1, 1.35, -0.6, 0.15)] }
 }
 /// What the two runs are called aboard, by the levers that blow them.
 pub fn runs(ship: usize) -> [&'static str; 2] { if ship == 6 { ["feed", "spent"] } else { ["top", "bottom"] } }
@@ -212,7 +212,7 @@ impl Game {
             self.parts[i].content = 0.0;
             self.rooms[0].p = 1.0;
             self.venting[0] = false;
-            self.emit("vent", at, 1.0);
+            self.emit("air", at, 1.0);
             self.say("The pump room is full again. The flask is empty.", 0);
             return;
         }

@@ -127,7 +127,7 @@ const T = {
   'Acid tank': 'Rubber-lined steel. Fresh acid, thick as syrup',
   'Spent tank': 'Used acid with the paint and rust still in it',
   'Acid pump': 'Pushes acid from the tanks to the spray heads. Rubber inside',
-  'Rinse duct|Rinse bar': 'Water with a thickener in it. Harmless',
+  'Rinse duct|Rinse bar|Rinse main|Rinse pipe': 'Water with a thickener in it. Harmless',
   'Pressing engine': 'Pushes the hood against the work, because the spray pushes it away',
   'Drive engine': 'Moves the ship between jobs. Small, because the ship is never in a hurry',
   'Show panel|Panel clip': 'Thin cover over the real skin, on the side customers see. Pulls off its clips',
@@ -138,7 +138,7 @@ const T = {
   'Wash console': 'Controls. Gold contacts and rare earths, worth the Workshop',
   'Test plate case': 'Bare metal test plates, kept to show the next customer',
   'Nozzle case': 'Spares for the hand lance',
-  'Strainer': 'Keeps paint flakes out of the pump',
+  'Strainer|Strainer pipe': 'Keeps paint flakes out of the pump',
   'Paste crate': 'Thickener. Mixed with the acid so it sticks to the hull',
 };
 const MAP = new Map(); for (const [k, v] of Object.entries(T)) for (const n of k.split('|')) MAP.set(n, v);

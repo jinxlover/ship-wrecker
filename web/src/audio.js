@@ -345,6 +345,10 @@ export class Sound {
     this.hold('suit', 'suit', 1, { bus: this.amb, tau: .5 });
     this.hold('room', 'room', wet * .9 + .0, { bus: this.amb, tau: .5, rate: 1 + .12 * (1 - big), tone: 700 + 12000 * wet });
     this.hold('yard', 'yard', 1 - .8 * wet, { bus: this.amb, tau: .8 });
+    // three small rooms, three characters: pump, control cab, wash lock
+    [['shop_idle', .5, .62], ['vault_idle', .4, 1.3], ['leak', .1, .55]].forEach(([n, g, rate], i) => this.hold('hum' + i, n, s.hum === i ? g * wet : 0, { bus: this.amb, tau: .6, rate, tone: 500 + 2600 * wet }));
+    // loose acid fizzes; the suit picks it up close by
+    for (let i = 0; i < 2; i++) { const b = s.acid && s.acid[i], d = b ? dist(b, this.eye) : 99; this.hold('fizz' + i, 'leak', .22 * smooth(4, .8, d), { rate: 1.7, tone: 2600, tau: .15, pan: b ? this.bearing(b) * .6 : 0 }); }
     this.hold('engine', 'engine', num(s.engine, room > 250 ? .6 * wet : 0), { bus: this.amb, tau: .5 });
 
     // the cutter: a tick when it is ready again. Held down, it fires the moment it is ready, so the tick stays out of the way

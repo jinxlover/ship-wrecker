@@ -70,13 +70,13 @@ Thirteen dead ends keep their acid after both blows: four spray heads and nine b
 4. Pump room: paste crates and strainer out through the lock or the opened port wall, then the overhead stubs.
 5. Lock, cab, engines, tanks, frames. Keel last.
 
-Any order works. Opening every dead end first is the slow way and costs the most: open one once its target is gone. Emptying a pipe out in open space also works, takes longer, and is a fair trade. Eight careful scripted shifts: 99 to 100% salvage, three of them with no acid mishap, the others one to three.
+Any order works. Opening every dead end first is the slow way and costs the most: open one once its target is gone. Emptying a pipe out in open space also works, takes longer, and is a fair trade. Eight careful scripted shifts: 98 to 100% salvage, three of them with no mishap at all, the others one to four.
 
 ## Build
 211 parts and 336 seams, more than the 135 planned: the hood needed quarters and strips to be liftable.
 
 ## Par
-Eight scripted shifts, seeds 1, 2, 3, 5, 8, 13, 21, 99: 731, 773, 794, 618, 621, 747, 570, 670 s. Double the fastest is **1140 s**. Scores 808 to 980 against the par before it (1045 s).
+Eight scripted shifts, seeds 1, 2, 3, 5, 8, 13, 21, 99: 650, 804, 735, 624, 686, 524, 690, 672 s. Double the fastest is **1050 s**.
 
 ## Names searched
 All searches on 27 December 2026. "Nothing found" means these searches found nothing. It does not mean a name is free.
@@ -101,6 +101,9 @@ On top of the lead's branch:
 - `src/sim.rs`: one more score in `OPENS`; save arrays sized for seven ships; two limits read `SHIPS.len()`.
 - `src/lib.rs`: `lw-ext` has three numbers at its end for each ship after the fifth, in the lead's order. `lw-save` still has 12 numbers.
 - `src/lib.rs`, `web/src/ui.js`: the warnings at a seam say where the lever is or what the slot faces, and a part says if it holds acid.
+- `web/src/models.js`: a cylinder tank shows its label; nozzle, rinse duct and rinse bar shapes; a pale name plate on blow levers (Iron Laundry's change too).
+- `web/src/audio.js`, `main.js`: this ship's three room tones; hanging acid fizzes close by, and acid near the player or on the suit counts as danger to the music (Iron Laundry gets both).
+- `src/acid.rs`: the flask plays the filling sound, not the venting one. `src/lib.rs`: this ship's menu view starts on the hood.
 - `web/src/parts.js`, `models.js` (`lining`, big lettering), `main.js` (which berth opens first).
 - `tests/play.rs`: the path finder no longer plans a way through a plate when the pilot is close to it (it hung for minutes), and it fetches air from the flask when the room is short. `tests/common/mod.rs`: same for the flask.
 - `tests/play.rs`: the scripted player does not cut corners through hanging acid; `careless` takes a ship. Tests, examples and tools that counted ships ask `SHIPS.len()`.
@@ -129,3 +132,10 @@ On top of the lead's branch:
 - Not mine to change: the ship's place in the list (after the lead's, by the brief), what all upgrades cost together, and a burst soda drum counting as lost.
 - Rejected: "acid is no threat to the suit from 13 m away". Standing off is the skill. Inside the pump room there are 4 to 6 m, and a careless player loses suit there.
 - Rejected: "level 0 ends in hauling". Tin Orchard does the same.
+
+**Review 5, looks and sound.** Thirteen faults to see, four to hear.
+- Fixed: no tank showed its label, now ACID, SPENT and RINSE read from every side but the top, and both acid tanks are one colour with hazard bands. Spray heads were lamps, now steel nozzles with a slit and dried crust. The sump pipe reaches its collar. Rinse gear was cupboards: now a flanged duct, slotted bars, a main through the wall and a pipe from the tank. The menu opens on the hood. Pump room lining is grey rubber in several shades with odd patches, not black, with a third lamp and all three aimed at the walls and lighting them (the light used to stop just short of the lining). Suit locker faces the room. The name is on two lines, three times the height. Starboard and belly are worn hard with streaks, port and roof are kept. Lever names sit on a pale plate. The gantry clamps no longer come through the slogan. The strainer is piped to the pump. Clamps for outside gear stand less far into the rooms, though their backs still show.
+- Fixed, sound: each room has its own tone, hanging acid fizzes when close, loose acid raises the music, the flask sounds like filling. Judged from the code and the browser test. Nobody has listened to it.
+- Also found while fixing: a warning at a pipe's bracket said "lever" and not where. It says where now.
+- Rejected: a stay crosses TARROWBY from one bow view. It is a stay, and it moves clear as you do.
+- Tool fault noted for the lead: `T.pos` in `tools/scenes.js` reads the wrong fields.

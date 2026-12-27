@@ -234,7 +234,8 @@ pub fn build(mut b: Builder) -> Ship {
             let tip = tips[match (y > 0.0, z > 0.0) { (true, true) => 0, (false, true) => 2, (false, false) => 4, _ => 6 }];
             let _ = tip;
             let eave = b.near(v(-8.0, y * 3.55, z), "Eave plate");
-            b.join(g, eave, v(-7.6, y * 2.9, z * 0.75));
+            // clamped from below, so nothing shows through the lettering
+            b.seam(g, eave, v(-7.93, y * 3.46, z), Z, Y * -y, X, v(0.16, 0.09, 0.13), Kind::Bracket, Line::None, false);
         }
         gantry.push(g);
     }
@@ -255,12 +256,12 @@ pub fn build(mut b: Builder) -> Ship {
     b.parts[l0].on = true;
     b.label(l0, "FEED");
     for y in [0.95f32, -0.95] {
-        let t = b.rod("Acid tank", Style::Tank, Bay::Workshop, Mat::Paint, if y > 0.0 { slate } else { green }, v(3.05, y, -2.2), v(3.05, y, 2.2), 0.8, 0.8);
+        let t = b.rod("Acid tank", Style::Tank, Bay::Workshop, Mat::Paint, sour, v(3.05, y, -2.2), v(3.05, y, 2.2), 0.8, 0.8);
         b.label(t, "ACID");
         b.parts[t].role = Role::Vat;
         b.parts[t].content = 1.0;
         for &s in &saddles { let z = b.parts[s].pos.z; b.join(t, s, v(2.3, y * 2.4, z)); }
-        let k = b.run("Tank outlet", Role::Plain, &[v(3.05, y, 2.36), v(3.05, y, zc), v(3.05, y * 0.46, zc)], 0.1, coral);
+        let k = b.run("Tank outlet", Role::Plain, &[v(3.05, y, 2.36), v(3.05, y, zc), v(3.05, y * 0.5, zc)], 0.1, coral);
         b.join_as(k, t, v(3.8, y * 1.6, 2.3), Kind::Collar, Line::None);
         b.join_as(k, l0, v(3.8, y * 0.4, zc), Kind::Collar, Line::None);
     }
@@ -325,14 +326,22 @@ pub fn build(mut b: Builder) -> Ship {
     b.join(tank, s, v(2.4, 0.9, -9.4));
     b.join(tank, s, v(2.4, -1.3, -9.4));
     for y in [1.0f32, -1.0] {
-        let d = b.bx("Rinse duct", Style::Locker, Bay::Workshop, Mat::Paint, rinse, v(-6.6, y * 0.78, 1.08), v(0.1, 0.7, 0.18));
+        let d = b.bx("Rinse duct", Style::Locker, Bay::Workshop, Mat::Paint, rinse, v(-6.6, y * 0.76, 1.08), v(0.1, 0.75, 0.18));
         b.join(d, gantry[1], v(-6.2, y * 0.8, 1.3));
         let n = b.bx("Rinse bar", Style::Gauge, Bay::Workshop, Mat::Steel, steel, v(-6.85, y * 0.78, 1.08), v(0.14, 0.5, 0.1));
         b.join_as(n, d, v(-6.9, y * 0.78, 0.5), Kind::Latch, Line::None);
     }
 
+    // the water main: tank, a short pipe into the hull, and out through the grille wall to the duct
+    let wp = b.run("Rinse pipe", Role::Plain, &[v(2.95, -0.2, -8.28), v(2.95, -0.2, -7.95), v(2.08, -0.2, -7.95)], 0.08, rinse);
+    b.join_as(wp, tank, v(3.2, 0.1, -8.3), Kind::Collar, Line::None);
+    b.join(wp, sk[1][1].unwrap(), v(2.1, 0.0, -7.9));
+    let main = b.beam("Rinse main", Style::Locker, Bay::Workshop, Mat::Paint, rinse, v(-2.06, 0.72, 1.42), v(-6.47, 0.72, 1.12), 0.12, 0.07);
+    b.join(main, sk[4][5].unwrap(), v(-2.1, 0.95, 1.42));
+    b.join(main, b.near(v(-6.6, 0.76, 1.08), "Rinse duct"), v(-6.5, 0.9, 1.12));
+
     // ---- spent acid: sump in the grille, tank tucked under the throat ----
-    let sump = b.part("Spent sump", Style::Pump, Bay::Workshop, Mat::Steel, slate, vec![Prim::new(Form::Box, v(0.24, 0.16, 0.24)), Prim::new(Form::Box, v(0.12, 0.1, 0.14)).at(v(-0.34, -0.04, 0.0), QI), Prim::new(Form::Cone(0.1, 0.1), v(0.1, 0.1, 0.23)).at(v(-0.36, -0.35, 0.0), Q::frame(Y, Z))], v(-2.27, -0.5, 1.45), QI);
+    let sump = b.part("Spent sump", Style::Pump, Bay::Workshop, Mat::Steel, slate, vec![Prim::new(Form::Box, v(0.24, 0.16, 0.24)), Prim::new(Form::Box, v(0.12, 0.1, 0.14)).at(v(-0.34, -0.04, 0.0), QI), Prim::new(Form::Cone(0.1, 0.1), v(0.1, 0.1, 0.3)).at(v(-0.36, -0.42, 0.0), Q::frame(Y, Z))], v(-2.27, -0.5, 1.45), QI);
     (b.parts[sump].role, b.parts[sump].content, b.parts[sump].param) = (Role::Acid, 1.0, [1.0, n[1], 0.0, 0.0]);
     n[1] += 1.0;
     b.join(sump, sk[4][5].unwrap(), v(-2.2, -0.5, 2.1));
@@ -429,7 +438,7 @@ pub fn build(mut b: Builder) -> Ship {
     let k = b.crate_("Test plate case", white, v(1.0, fl + 0.36, -9.3), v(0.3, 0.36, 0.45));
     put(&mut b, k, 0, -0.7);
     // ---- wash lock ----
-    let k = b.bx("Suit locker", Style::Locker, Bay::Vault, Mat::Paint, green, v(0.95, fl + 0.85, -4.75), v(0.38, 0.85, 0.3));
+    let k = b.bx("Suit locker", Style::Locker, Bay::Vault, Mat::Paint, green, v(0.95, fl + 0.85, -4.86), v(0.3, 0.85, 0.38));
     b.join(k, deck[1], v(0.95, fl + 0.3, -5.6));
     let k = b.crate_("Nozzle case", coral, v(-0.95, fl + 0.32, -6.9), v(0.36, 0.32, 0.42));
     put(&mut b, k, 1, 0.8);
@@ -438,6 +447,9 @@ pub fn build(mut b: Builder) -> Ship {
     // ---- pump room: machines to starboard, a clear way to port ----
     let k = b.rod("Strainer", Style::Pump, Bay::Workshop, Mat::Paint, green, v(1.05, fl, 1.25), v(1.05, fl + 1.25, 1.25), 0.36, 0.36);
     put(&mut b, k, 3, -0.7);
+    let sp = b.run("Strainer pipe", Role::Plain, &[v(0.86, -1.02, 1.56), v(0.86, -1.02, 2.33)], 0.08, green);
+    b.join_as(sp, k, v(0.6, -1.0, 1.6), Kind::Collar, Line::None);
+    b.join_as(sp, ap, v(0.6, -1.0, 2.3), Kind::Collar, Line::None);
     for (z, tint) in [(-1.6f32, white), (-2.5, coral)] {
         let k = b.crate_("Paste crate", tint, v(1.0, fl + 0.37, z), v(0.34, 0.36, 0.38));
         put(&mut b, k, 2, -0.7);
@@ -459,15 +471,29 @@ pub fn build(mut b: Builder) -> Ship {
 
     // ---- lights ----
     let (cold, warm, sick) = (v(0.8, 0.92, 1.0) * 5.0, v(1.0, 0.78, 0.5) * 4.0, v(0.95, 0.95, 0.6) * 4.5);
-    let l = |b: &Builder, r: u8| (b.rooms[r as usize].lo, b.rooms[r as usize].hi);
+    // the lining lies just outside the room's box, so the lit box is a little larger; it stops short of the outer skin
+    let l = |b: &Builder, r: u8| (b.rooms[r as usize].lo - v(0.12, 0.12, 0.0), b.rooms[r as usize].hi + v(0.12, 0.12, 0.0));
     let (lo, hi) = l(&b, cab);
     b.lamp(f1, v(0.0, 1.32, -10.5), v(0.0, -1.0, 0.3), cold, lo, hi);
     let (lo, hi) = l(&b, lock);
     b.lamp(w2, v(0.0, 1.3, -7.35), v(0.0, -0.9, 0.5), warm, lo, hi);
     let (lo, hi) = l(&b, pump);
-    b.lamp(f4, v(0.4, 1.32, 0.15), v(0.0, -1.0, 0.5), sick, lo, hi);
-    b.lamp(w3, v(0.3, 1.3, -4.15), v(0.0, -0.9, 0.5), sick, lo, hi);
+    b.lamp(f4, v(0.4, 1.32, 0.15), v(-0.9, -0.8, 0.5), sick, lo, hi);
+    b.lamp(w3, v(0.3, 1.3, -4.15), v(0.5, -0.7, 0.8), sick, lo, hi);
+    b.lamp(stern, v(0.3, 1.2, 4.1), v(-0.7, -0.5, -1.0), sick, lo, hi);
     for (n, z) in [(0usize, 2.2f32), (3, -2.2)] { b.lamp(hoop[1][n], v(-4.4, 2.1, z), v(-0.5, -1.0, 0.0), sick, v(-9.0, -3.7, -5.8), v(-2.0, 3.7, 5.8)); }
+    // clamps for outside gear sit out on the skin, so their backs do not stand in the rooms
+    for k in 0..b.joints.len() {
+        let (i, j) = (b.joints[k].a, b.joints[k].b);
+        let wall = |i: usize| b.parts[i].name.ends_with("plate") && b.parts[i].rooms[0] != NOROOM && b.parts[i].rooms[1] == NOROOM && b.parts[i].style == Style::Skin;
+        let out = |i: usize| { let q = b.parts[i].pos; q.x.abs() > 2.0 || q.y.abs() > 1.8 };
+        let far = if wall(i) && !wall(j) { j } else if wall(j) && !wall(i) { i } else { continue };
+        if !out(far) || b.joints[k].line == Line::Acid || b.joints[k].kind == Kind::Weld { continue; }
+        let w = if far == i { j } else { i };
+        let n = b.parts[w].rot.rot(Y);
+        let n = if n.dot(b.parts[w].pos.off(Z)) < 0.0 { -n } else { n };
+        b.joints[k].pos = b.joints[k].pos + n * 0.09;
+    }
     // the nozzles are tantalum, the dearest metal aboard, and the stubs are solid lead: worth emptying, not binning full
     let rest: f32 = b.parts.iter().filter(|p| p.role != Role::Trap).map(|p| p.value).sum();
     for p in b.parts.iter_mut().filter(|p| p.role == Role::Trap) { p.value = rest * if p.name == "Spray head" { 0.018 } else { 0.005 }; }
