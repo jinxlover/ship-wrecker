@@ -427,6 +427,7 @@ impl Game {
             let p = &self.parts[i];
             if p.alive && p.role == Role::Door && p.open > 0.05 && !self.loose(i) { holes.push(Leak { room: p.rooms[0], to: p.rooms[1], pos: self.ppos(i) - p.slide * p.open, area: 1.8 * p.open }); }
         }
+        let was: Vec<f32> = self.rooms.iter().map(|r| r.p).collect();
         for l in &holes {
             if l.room == NOROOM { continue; }
             let r = l.room as usize;
@@ -440,7 +441,8 @@ impl Game {
             push.push(if d > 0.0 { (l.pos, d * l.area, l.room, l.to) } else { (l.pos, -d * l.area, l.to, l.room) });
         }
         if gone { for r in &mut self.rooms { r.p = 0.0; } }
-        for r in &mut self.rooms { if r.p < 0.004 { r.p = 0.0; } }
+        // the last trace counts as empty, but not in a room that is filling: in a big one each step brings less than that
+        for (r, w) in self.rooms.iter_mut().zip(was) { if r.p < 0.004 && r.p <= w { r.p = 0.0; } }
         // moving air drags people and loose things with it
         let here = self.room_at(self.eye).map_or(NOROOM, |r| r as u8);
         for (at, f, from, to) in push {

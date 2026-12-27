@@ -167,7 +167,7 @@ pub const ROPEWALK: usize = 12;
 pub const UNRUNG: usize = 13;
 pub const CAREFUL: usize = 14;
 /// The order in which ships open, first to last. The menu lists them this way too.
-pub const ORDER: [usize; SHIPS.len()] = [0, LINNET, 1, 2, BURDOCK, 3, SHADE, ALMANAC, HARROW, COURTESY, ROPEWALK, UNRUNG, AVALANCHE, CAREFUL, 4];
+pub const ORDER: [usize; SHIPS.len()] = [0, LINNET, 1, 2, BURDOCK, 3, ALMANAC, SHADE, HARROW, AVALANCHE, CAREFUL, ROPEWALK, COURTESY, UNRUNG, 4];
 /// Where a ship stands in `ORDER`.
 pub fn place(ship: usize) -> usize { ORDER.iter().position(|&s| s == ship).unwrap_or(0) }
 

@@ -45,9 +45,11 @@ Saves, file names, code and tests use the yard's names. Players see the owner's.
 ## Choices made without asking
 All can be undone.
 - **Sennard, not Vorrin.** The Mandate's first name was one letter from a religion in a well known fantasy series.
-- **One line of ships in the menu**, in the order they open, with the owner's emblem. Two columns ran off the paper once the names grew.
+- **One line of ships in the menu**, in the order they open, with the owner's emblem. Two columns ran off the paper once the names grew. Only screens too low for one line of fifteen still get two.
 - **Quick Linnet has a new puzzle.** The cutter now closes on one seam by itself, which ended "turn the blade". Instead its stays pull in pairs: free one and the other holds for 10 seconds, then tears loose and bends the arm.
 - **Two welds on one line became one weld**, so a few ships have fewer seams than their notes say.
+- **Short and long jobs take turns** where the pars allow it, and each ship after Quiet Thunder brings one new hazard: hot sources, cold liquid, magnets, running machines, mirrors, turning cages, charges, molten metal, and last Winter Assembly with its core. The order is one line, `ORDER` in `src/ships/mod.rs`, and the scores that open the next ship are `OPENS` in `src/sim.rs`.
+- **A big room fills through a small hole.** A trace of air used to be rounded away every step, so a very large room could never start to fill. The fix comes from a ship that was left out, Ordinary Rain.
 - **Triangle limits** bind on Low and Medium only. High and Ultra are reported.
 
 ## Merged ship by ship

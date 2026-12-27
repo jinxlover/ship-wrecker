@@ -39,6 +39,19 @@ fn run(g: &mut Game, secs: f32) { for _ in 0..(secs * 60.0) as usize { g.eye = v
         assert!((gas(&g) - was).abs() < was * 0.03, "{}: {was} became {}", SHIPS[s].name, gas(&g));
     }
 }
+#[test] fn a_big_room_fills_through_a_door() {
+    let mut g = fresh(1, 0);
+    let d = roles(&g, Role::Door).into_iter().find(|&d| g.parts[d].rooms.iter().all(|&r| r != NOROOM)).unwrap();
+    let (a, b) = (g.parts[d].rooms[0] as usize, g.parts[d].rooms[1] as usize);
+    for x in roles(&g, Role::Door) { g.parts[x].on = x == d; g.parts[x].open = 0.0; }
+    // so big that one step through the door adds less than the trace that counts as empty
+    g.rooms[b].hi.x += 400.0;
+    (g.rooms[a].p, g.rooms[b].p) = (1.0, 0.0);
+    let was = gas(&g);
+    run(&mut g, 12.0);
+    assert!(g.rooms[b].p > 0.004, "{} stays empty: {}", g.rooms[b].name, g.rooms[b].p);
+    assert!((gas(&g) - was).abs() < was * 0.03, "{was} became {}", gas(&g));
+}
 #[test] fn cutting_a_full_room_bursts_and_an_empty_one_does_not() {
     for full in [true, false] {
         let mut g = fresh(1, 0);
