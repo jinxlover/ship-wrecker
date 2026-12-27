@@ -39,6 +39,34 @@ fn run(g: &mut Game, secs: f32) { for _ in 0..(secs * 60.0) as usize { g.eye = v
         assert!((gas(&g) - was).abs() < was * 0.03, "{}: {was} became {}", SHIPS[s].name, gas(&g));
     }
 }
+/// Doors tell the pressure behind them on every ship that carries air, and only there.
+#[test] fn doors_tell_the_pressure_where_there_is_any() {
+    for s in 0..COUNT {
+        let mut g = fresh(s, 0);
+        let air = g.rooms.iter().any(|r| r.p > 0.02);
+        assert_eq!(g.airless, !air, "{}", SHIPS[s].name);
+        for i in roles(&g, Role::Door) {
+            if g.parts[i].on || g.parts[i].rooms[0] == NOROOM { continue; }
+            g.eye = g.ppos(i) + v(0.0, 0.0, 2.0);
+            (g.aim.part, g.aim.t) = (Some(i), 2.0);
+            let (_, t) = g.usable().unwrap();
+            if t.contains("door to the") { assert_eq!(t.contains("kPa"), air, "{}: {t}", SHIPS[s].name); }
+        }
+    }
+}
+/// A seam rides on its door whichever way the door is turned.
+#[test] fn seams_slide_with_their_doors() {
+    for s in 0..COUNT {
+        let mut g = fresh(s, 0);
+        for i in roles(&g, Role::Door) {
+            let was = (0..g.joints.len()).flat_map(|k| (0..2).map(move |e| (k, e))).filter(|&(k, e)| g.joints[k].on[e].0 == i).map(|(k, e)| (k, e, g.world(i, g.joints[k].on[e].1))).collect::<Vec<_>>();
+            g.parts[i].on = !g.parts[i].on;
+            run(&mut g, 1.5);
+            // the door slides away under its seam, which stays on the frame
+            for (k, e, p) in was { assert!((g.world(i, g.joints[k].on[e].1) - p).len() < 0.02, "{} on {}: its seam moved", g.parts[i].name, SHIPS[s].name); }
+        }
+    }
+}
 #[test] fn cutting_a_full_room_bursts_and_an_empty_one_does_not() {
     for full in [true, false] {
         let mut g = fresh(1, 0);

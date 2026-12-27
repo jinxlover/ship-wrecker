@@ -122,6 +122,46 @@ fn shoot(g: &mut Game, k: usize) {
         assert_eq!((cost(&g, "Set off a charge"), g.charge_ids().len()), (20, 5), "tie {n}");
     }
 }
+/// It waits half a second, then goes, even with nothing to hit.
+#[test] fn a_sprung_tie_gives_half_a_second() {
+    let mut g = ship();
+    let c = g.charge_ids()[0];
+    let t = host(&g, c);
+    g.eye = v(0.0, 40.0, 0.0);
+    free(&mut g, t, |o| o == c);
+    for _ in 0..24 { g.step(); }
+    assert!(g.parts[c].alive, "no time at all to get clear");
+    for _ in 0..12 { g.step(); }
+    assert!(!g.parts[c].alive, "it should have gone by now");
+}
+/// The words, the board and the pay all match where the charges are.
+#[test] fn what_the_ship_says_about_its_charges_is_true() {
+    let g = ship();
+    let c = g.charge_ids();
+    let at: Vec<V3> = c.iter().map(|&i| g.ppos(i)).collect();
+    assert!(at[0].x > 0.0 && at[0].y > 0.0 && at[0].z < 0.0 && at[1].x < 0.0 && at[1].y < 0.0 && at[1].z > 0.0, "one on each drum, at opposite ends: {at:?}");
+    for (word, name, n) in [("CHARGE BELOW", "Deck plate", 2), ("CHARGE INSIDE", "Belly plate", 2)] {
+        let says: Vec<_> = g.parts.iter().filter(|p| p.label == word).collect();
+        assert_eq!(says.len(), n, "{word}");
+        for p in says { assert!(p.name == name && c.iter().any(|&i| { let d = g.ppos(i) - p.pos; d.x.abs() < p.half.x.max(p.half.z) && d.z.abs() < p.half.x.max(p.half.z) && d.y.abs() < 0.9 }), "{word} on a {} with nothing there", p.name); }
+    }
+    let b = named(&g, "Charge board")[0];
+    assert_eq!(g.parts[b].label, format!("{} FITTED", c.len()));
+    for &i in &c { assert!((200.0..450.0).contains(&g.parts[i].value), "a charge pays {:.0}", g.parts[i].value); }
+}
+/// The display and the danger music read these: on a line, left, loose, whether there is a box, warm.
+#[test] fn the_display_counts_charges() {
+    let read = |g: &mut Game| { let mut s = String::new(); ship_wrecker::state(g, &mut s); s.split("\"charges\":[").nth(1).unwrap().split(']').next().unwrap().to_string() };
+    let mut g = ship();
+    assert_eq!(read(&mut g), "0,6,0,0,0");
+    let c = g.charge_ids();
+    g.press_charge(c[2]);
+    g.press_charge(c[2]);
+    assert_eq!(read(&mut g), "0,6,1,0,0");
+    g.parts[c[0]].open = 1.0;
+    assert_eq!(read(&mut g), "0,6,1,0,1");
+    assert!(read(&mut fresh(5, 0)).split(',').nth(3) == Some("1"), "Slate Cricket has a firing box");
+}
 /// A charge set off where it sits costs that charge and no other.
 #[test] fn one_mistake_costs_one_charge() {
     for n in 0..6 { for from in [v(0.0, 40.0, 0.0), v(0.0, -40.0, 0.0)] {

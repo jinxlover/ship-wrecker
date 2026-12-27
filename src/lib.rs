@@ -31,7 +31,7 @@ fn with<R>(f: impl FnOnce(&mut App) -> R) -> R { APP.with(|a| f(a.borrow_mut().a
 /// Later additions, under their own key: version, shifts, marks earned, five work order marks, hints seen, five best scores, which ships are open.
 /// Ships after the fifth add three numbers each at the end: best salvage, work orders, best score.
 pub fn apply_ext(g: &mut Game, s: &str) {
-    let n: Vec<u32> = s.split(',').filter_map(|x| x.trim().parse().ok()).collect();
+    let n: Vec<u32> = s.split(',').map(|x| x.trim().parse().unwrap_or(0)).collect(); // a damaged number counts as nothing, and the rest keep their places
     if n.len() < 9 || n[0] < 1 { return; }
     let at = |i: usize| n.get(i).copied().unwrap_or(0);
     let from = |i: usize, first: usize, k: usize| at(if i < 5 { first + i } else { 15 + (i - 5) * 3 + k });
@@ -147,7 +147,7 @@ fn list(s: &mut String, name: &str, it: impl Iterator<Item = math::V3>) {
     s.push(']');
 }
 fn vec3(s: &mut String, name: &str, p: math::V3) { let _ = write!(s, ",\"{name}\":[{:.3},{:.3},{:.3}]", p.x, p.y, p.z); }
-fn state(g: &mut Game, s: &mut String) {
+pub fn state(g: &mut Game, s: &mut String) {
     let sv = &g.save;
     let play = g.phase == Phase::Play;
     let _ = write!(s, "{{\"phase\":{},\"ship\":{},\"time\":{:.3},\"money\":{},\"up\":{:?},\"best\":{:?},\"open\":{:?},\"suit\":{:.1},\"pct\":{}",

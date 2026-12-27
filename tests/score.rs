@@ -85,6 +85,15 @@ fn sum(g: &Game) -> u32 { g.score().iter().sum() }
         assert!(save_ext(&g).starts_with(&format!("1,9,31000,7,3,5,1,2,37,1000,800,760,655,{score},")));
     }
 }
+/// One bad number must not push the others onto the wrong ship.
+#[test] fn a_damaged_number_moves_nothing_else() {
+    for bad in ["NaN", "-3", "99999999999999999999", ""] {
+        let mut g = Game::new();
+        apply_ext(&mut g, &format!("1,9,31000,7,3,5,1,2,37,1000,{bad},760,655,710,63,88,6,720,77,5,640"));
+        assert_eq!(g.save.ext.score, [1000, 0, 760, 655, 710, 720, 640], "{bad}");
+        assert_eq!((g.save.best[5], g.save.best[6], g.save.ext.orders[5], g.save.ext.open), (88, 77, 6, 127), "{bad}");
+    }
+}
 #[test] fn later_ships_are_saved_too() { for k in 5..COUNT {
     let mut g = Game::new();
     (g.save.best[k], g.save.ext.score[k], g.save.ext.orders[k], g.save.ext.open) = (93, 812, 5, 127);
