@@ -207,7 +207,7 @@ fn state(g: &mut Game, s: &mut String) {
         let _ = write!(s, ",\"prog\":{prog:.3},\"aimAt\":[{:.3},{:.3},{:.3},{:.3}]", g.aim.p.x, g.aim.p.y, g.aim.p.z, g.aim.t);
         vec3(s, "aimN", g.aim.n);
         // anything on the blade's line that would bite back
-        let risk = g.marked.iter().filter(|&&k| g.joints[k].alive).map(|&k| { let j = &g.joints[k]; let coil = g.charge(j.a).max(g.charge(j.b)) > 0.05; match j.line { ships::Line::Power if g.powered(j.a) && g.powered(j.b) => 2, _ if g.wet_seam(k) => 4, _ if coil => 3, ships::Line::Fuel if !g.cut_state(k).fuel.is_empty() => 1, _ => 0 } }).max().unwrap_or(0);
+        let risk = g.risk();
         let kpa = g.marked.iter().filter(|&&k| g.joints[k].alive && g.joints[k].seal).flat_map(|&k| [g.joints[k].a, g.joints[k].b]).filter_map(|i| g.rooms.get(g.parts[i].rooms[0] as usize)).map(|r| r.p * systems::KPA).fold(0.0f32, f32::max);
         let _ = write!(s, ",\"blade\":{{\"half\":{:.2},\"turned\":{},\"seams\":{},\"risk\":{risk},\"kpa\":{kpa:.0},\"load\":{:.2}}}", g.blade(), g.turned, g.marked.len(), 1.0 - g.reload / sim::RELOAD[sv.up[0] as usize]);
         if risk == 1 || risk == 4 { if let Some(n) = g.culprit() { let _ = write!(s, ",\"note\":{n:?}"); } }

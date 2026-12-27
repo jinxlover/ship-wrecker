@@ -186,11 +186,12 @@ That is what was found, not a promise that nothing exists. No word is shared wit
 | File | What |
 |---|---|
 | `src/ships/mod.rs` | Ship list, par, jobs, new styles at the end of the list |
-| `src/sim.rs`, `src/lib.rs` | One more ship in the arrays and the save; opened by 750 on Unrung Bell; flames and furnace numbers in the page data |
-| `src/melt.rs` | A burner counts as heat; the aim line and a landing stream ask the burner rule about fuel |
-| `src/systems.rs` | Burner step, valve text, purge starts at the port that was pressed |
-| `docs/DESIGN.md`, `docs/PROGRESS.md`, `README.md` | One row or word for the seventh ship; "five pars" is now "All the pars" |
-| `web/src/kettle.js` (new), `models.js`, `parts.js`, `fx.js`, `audio.js`, `ui.js`, `main.js` | Models, part lines, stencils, flames, sound, two warnings, accent colour |
+| `src/sim.rs`, `src/lib.rs` | One more ship in the arrays and the save; opened by 750 on Unrung Bell; flames and furnace numbers in the page data; notes on what to do about a full pipe |
+| `src/melt.rs` | A burner counts as heat; the aim line and a landing stream ask the burner rule about fuel. Only on a ship with burners: free drops, loose moulds that take nothing, and 20 for a full furnace cut loose |
+| `src/systems.rs` | Burner step, valve and curtain text and sound, a valve wheel that winds down, purge starts at the port that was pressed. **On every ship:** the blade's warning colour (`risk`) goes by what the cut would really set alight |
+| `docs/DESIGN.md`, `docs/PROGRESS.md`, `docs/AUDIO.md`, `CREDITS.md`, `README.md` | One row or word for the seventh ship; "five pars" is now "All the pars" |
+| `web/src/kettle.js` (new), `models.js`, `parts.js`, `fx.js`, `audio.js`, `ui.js`, `main.js` | Models, part lines, stencils, flames, sound, two warnings, accent colour. **On every ship:** the hazard line shows under an E prompt too |
+| `web/style.css` | Menu rows a little closer together, so seven fit at the biggest size |
 | `tools/audio/sfx.py`, `web/audio/` | Two new sounds: a flame starving, and the rubber curtain. 7 files, every other file as it was |
 | `web/src/engine.js` | Room for 1800 parts and seams, up from 1200. This ship has the most seams and overran it |
 | `tests/`, `tools/`, `examples/` | One more ship; the scripted player can wait for a flame, and pours the cheapest line first |
@@ -205,9 +206,11 @@ That is what was found, not a promise that nothing exists. No word is shared wit
 | Par | 1585 s, double the fastest |
 | Last fuel pipe made safe | 71 to 81% of the way through the shift |
 | "Lose nothing" order earned | 5 of 8. The others spill, or let a furnace freeze |
-| With 1.5 s of thought before each act: proper order, all flames out first, never pouring | 846, 620, 545 points |
-| Ingots saved by the first two | 12 of 12, and 6 to 9 of 12 |
-| Triangles a frame, High, 720p | 2.0 to 3.1 M by view. The 3 M figure in `docs/DESIGN.md` is a guide, so detail was kept |
+| With 1.5 s of thought before each act: proper order, all flames out first, never pouring | 886, 610, 513 points |
+| Ingots saved by the first two | 11 or 12 of 12, and 5 or 6 of 12 |
+| Triangles a frame, 720p, mean and most of 20 views round and inside the ship | Low 1.7 and 2.2 M, Medium 2.4 and 2.8, High 2.5 and 2.9, Ultra 2.5 and 3.0. High goes a little over 3 M from some spots, and that figure is a guide, so detail was kept. Low was brought down after this count was made |
+| The same from the menu | 1.15, 1.5, 2.2, 2.2 M |
+| Beside the Winter Assembly | About a tenth more triangles, 81 MB of meshes against 68 |
 
 A scripted player with no thinking time still saves nearly everything after putting all flames out. Only slower players lose by it.
 
@@ -313,3 +316,21 @@ The reviewer photographed the ship beside the others. Nobody listened to the sou
 | A flame going out borrowed the vent sound | Fixed. Own sound: it thins, coughs, pops, and the cup ticks |
 
 Rejected: more than two flame loops at once. The text and the furnace list tell of the others, and every loop costs a voice.
+
+### Review 6, damage elsewhere
+The reviewer compared ships 1 to 6 before and after: every part, seam, job, prompt and message is identical, two whole scripted shifts on each are identical, and 44 pictures at High have no pixel different. 27 old save strings load with nothing lost.
+
+| Fault found | What was done |
+|---|---|
+| The seventh menu row ran under the name slab at the biggest UI size; `flow` and `zip` failed | Fixed. Rows sit closer together. The test was not touched |
+| `presets` measured only the Winter Assembly, and this ship broke the limit at Low | Fixed. New job `presets6`. Far-off scrap, rollers, teeth and flue bands are dropped at Low: 1.26 to 1.15 M |
+| 38 of 47 rules could be broken without a test noticing | Fixed. Ten new tests and one browser check. 28 of the breaks were made again, and all are caught now |
+| The triangle check looked at a light view | Fixed. It looks at the whole ship |
+| The blade's warning number was not what the test tested | Fixed. The rule moved into the core, and the test reads the same number as the page |
+| Documents were behind | Fixed: saves, mishaps, the burner rule, sound count, shared lines, numbers |
+| `examples/bench.rs` timed the first ship seven times | Fixed. Older than this ship |
+
+Left alone, with reasons:
+- Seed 21 falls short of the script's speed mark. It is written down under Numbers. The mark was not lowered.
+- Walking a pipe through tanks or plain parts: breaking it changes nothing on this ship, since no fuel seam crosses either.
+- Par doubled and an order's pay: these are figures, not rules. A test would only copy them.

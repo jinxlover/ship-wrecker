@@ -409,6 +409,19 @@ impl Game {
         };
         Some((i, t))
     }
+    /// What on the blade's line would bite back: 0 nothing, 1 fuel, 2 power, 3 a charged coil, 4 liquid metal.
+    pub fn risk(&self) -> i32 {
+        self.marked.iter().filter(|&&k| self.joints[k].alive).map(|&k| {
+            let j = &self.joints[k];
+            match j.line {
+                Line::Power if self.powered(j.a) && self.powered(j.b) => 2,
+                _ if self.wet_seam(k) => 4,
+                _ if self.charge(j.a).max(self.charge(j.b)) > 0.05 => 3,
+                Line::Fuel if !self.cut_state(k).fuel.is_empty() => 1,
+                _ => 0,
+            }
+        }).max().unwrap_or(0)
+    }
     pub fn press_use(&mut self) {
         if self.phase != Phase::Play { return; }
         let Some((i, _)) = self.usable() else { return };

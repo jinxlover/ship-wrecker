@@ -256,3 +256,171 @@ fn press(g: &mut Game, n: &str) -> String { let k = valves(g, n)[0]; said(g); us
         assert_eq!((g.lost < 0.5, slips(&g).is_empty()), (free, free), "{secs} s: lost {}, {:?}", g.lost, slips(&g));
     }
 }
+
+fn prompt(g: &mut Game, i: usize) -> Option<String> {
+    let t = g.world(i, g.parts[i].prims[0].pos);
+    g.eye = vantage(g, t, Hit::Part(i), 77).expect("cannot see it"); g.vel = ZERO;
+    aim_at(g, t); g.step();
+    let u = g.usable().map(|u| u.1); away(g); u
+}
+/// Work out who still hangs on what, once seams have been taken off by hand.
+fn adrift(g: &mut Game, i: usize) { let b = g.parts[i].body; g.rebuild(b, ZERO); g.nets(); }
+fn heard(g: &mut Game, name: &str) -> usize { let n = g.ev.iter().filter(|e| e.name == name).count(); g.ev.clear(); n }
+/// A furnace that still holds metal starts to set when its flame goes out. An empty one is simply safe.
+#[test] fn the_flame_out_message_tells_full_from_empty() {
+    for full in [true, false] {
+        let mut g = kettle();
+        if !full { let f = furnace(&g, "3"); g.melts.iter_mut().find(|m| m.part == f).unwrap().amount = 0.0; }
+        press(&mut g, "3"); g.ev.clear();
+        let mut t = String::new();
+        assert!(wait(&mut g, 8.0, |g| !g.flame(named(g, "Burner 3"))));
+        for m in said(&mut g) { t += &m; }
+        assert!(t.contains("Burner 3 is out"), "{t}");
+        assert_eq!((t.contains("starts to set"), t.contains("Safe to cut")), (full, !full), "{t}");
+        assert_eq!(heard(&mut g, "flameout"), 1);
+    }
+}
+/// Both tanks shut with all five lit: one message for the lot, a sound each, and the wait is the same as for one flame.
+#[test] fn five_flames_on_one_header_go_out_together_in_the_usual_time() {
+    let mut g = kettle();
+    let first = valves(&g, "")[0];
+    use_part(&mut g, first); away(&mut g);
+    assert!(said(&mut g).join(" ").contains("The other one still feeds"));
+    let second = valves(&g, "")[1];
+    use_part(&mut g, second); g.ev.clear(); said(&mut g);
+    let t = g.time;
+    // read every step: a sound is only kept until the page has played it
+    let mut puffs = 0;
+    while (0..g.parts.len()).any(|i| g.flame(i)) { away(&mut g); g.step(); puffs += heard(&mut g, "flameout"); assert!(g.time - t < 10.0); }
+    assert!((3.0..5.0).contains(&(g.time - t)), "{} s", g.time - t);
+    assert!(said(&mut g).join(" ").contains("The flames are out"));
+    assert_eq!(puffs, 5);
+    // opened again: nothing burns, so the tanks fill the pipes
+    use_part(&mut g, second); away(&mut g);
+    assert!(said(&mut g).join(" ").contains("Tank open"));
+}
+#[test] fn a_burner_cut_loose_goes_dark() {
+    let mut g = kettle();
+    let b = named(&g, "Burner 2");
+    for k in 0..g.joints.len() { if g.joints[k].a == b || g.joints[k].b == b { g.joints[k].alive = false; } }
+    adrift(&mut g, b); g.parts[b].content = 1.0;
+    assert!(g.loose(b) && !g.flame(b));
+}
+/// What each new mishap costs, not only that it is named.
+#[test] fn the_new_mishaps_cost_twenty_each() {
+    let mut g = kettle();
+    let i = furnace(&g, "3");
+    let p = g.ppos(i) + v(g.parts[i].prims[0].half.z, 0.4, 0.0);
+    g.tap(i, p, X);
+    assert!(wait(&mut g, 2.5, |g| !g.fires.is_empty()));
+    let s = g.slips.iter().find(|s| s.name == "Poured metal on a full fuel pipe").unwrap();
+    assert_eq!((s.cost, s.count), (20, 1), "one pour is one mishap");
+    // the pour goes on, and a pipe that already burns is not set alight again
+    g.ev.clear();
+    for _ in 0..30 { g.step(); }
+    assert_eq!(heard(&mut g, "ignite"), 0);
+    // a full furnace whose clamps are gone, here and on the ship without burners
+    for s in [K, K - 1] {
+        let mut g = fresh(s, 0); away(&mut g);
+        let f = g.melts.iter().find(|m| m.kind == Hold::Vessel).unwrap().part;
+        for k in 0..g.joints.len() { if g.joints[k].a == f || g.joints[k].b == f { g.joints[k].alive = false; } }
+        adrift(&mut g, f);
+        wait(&mut g, 0.2, |_| false);
+        assert!(g.loose(f));
+        assert_eq!(slips(&g).iter().any(|s| s.0 == "Cut a full furnace loose"), s == K, "ship {s}: {:?}", slips(&g));
+        if s == K { assert_eq!(g.safety(), 80); }
+    }
+}
+/// The aim line is one thing. The metal has to miss a loose mould too.
+#[test] fn a_running_stream_does_not_fill_a_loose_mould() {
+    let mut g = kettle();
+    let i = furnace(&g, "1");
+    let p = g.ppos(i) + v(g.parts[i].prims[0].half.z, 0.5, 0.0);
+    let Lands::Mould(m) = g.lands(i, p, X).0 else { panic!("line 1 is not clear") };
+    for k in 0..g.joints.len() { if g.joints[k].a == m || g.joints[k].b == m { g.joints[k].alive = false; } }
+    adrift(&mut g, m);
+    assert!(g.loose(m));
+    g.tap(i, p, X);
+    wait(&mut g, 4.0, |_| false);
+    assert!(g.melts.iter().find(|q| q.part == m).unwrap().amount < 0.01 && slips(&g).iter().any(|s| s.0 == "Spilled metal"), "{:?}", slips(&g));
+}
+/// Drops are free, but they still light fuel. A flood never counts as drops.
+#[test] fn a_few_drops_on_a_full_pipe_still_light_it() {
+    let mut g = kettle();
+    let (i, arm) = (furnace(&g, "3"), named(&g, "Fuel arm 2"));
+    let p = g.ppos(i) + v(g.parts[i].prims[0].half.z, 0.4, 0.0);
+    g.tap(i, p, X);
+    wait(&mut g, 3.0, |g| !g.fires.is_empty());
+    let s = g.streams[0];
+    assert!(g.fires.iter().any(|f| f.part == arm) && g.dripping(&s), "it was no longer drops: {}", s.drip);
+    assert!(!g.dripping(&{ let mut t = s; t.flood = true; t }) && !g.dripping(&{ let mut t = s; t.drip = 0.2 * TAP; t }) && g.dripping(&{ let mut t = s; t.drip = 0.14 * TAP; t }));
+}
+/// The page colours the blade by this number.
+#[test] fn the_blade_warns_of_fuel_and_of_liquid_metal() {
+    let mut g = kettle();
+    let (arm, pipe, f) = (named(&g, "Fuel arm 1"), named(&g, "Fuel pipe 1"), furnace(&g, "1"));
+    let (fuel, wet) = (seam(&g, arm, pipe), (0..g.joints.len()).find(|&k| g.wet_seam(k) && (g.joints[k].a == f || g.joints[k].b == f)).unwrap());
+    let dull = (0..g.joints.len()).find(|&k| g.parts[g.joints[k].a].name == "Cab nose" || g.parts[g.joints[k].b].name == "Cab nose").unwrap();
+    for (k, r) in [(fuel, 1), (wet, 4), (dull, 0)] { g.marked = vec![k]; assert_eq!(g.risk(), r); assert_eq!(g.culprit().is_some(), r > 0); }
+    g.marked = vec![wet];
+    assert!(g.culprit().unwrap().starts_with("Furnace 1 is still liquid"));
+    // with the valve shut and the flame out the same cut is safe, and nothing is said
+    press(&mut g, "1"); wait(&mut g, 8.0, |_| false);
+    g.marked = vec![fuel];
+    assert!(g.risk() == 0 && g.culprit().is_none());
+    // the last seam of a pipe that burnt through, next to an open valve
+    let mut g = kettle();
+    let valve = valves(&g, "1")[0];
+    g.cut_joint(fuel);
+    press(&mut g, "1"); wait(&mut g, 30.0, |_| false); press(&mut g, "1");
+    g.marked = vec![seam(&g, pipe, valve)];
+    assert_eq!(g.risk(), 1);
+}
+#[test] fn full_things_say_what_to_do() {
+    let mut g = kettle();
+    let (arm, riser, pipe, tank) = (named(&g, "Fuel arm 3"), named(&g, "Fuel riser"), named(&g, "Engine pipe"), named(&g, "Engine tank"));
+    assert!(g.advice(tank).unwrap().contains("Shut its valve before you cut near it"));
+    assert!(g.advice(riser).unwrap().contains("Shut both tank valves while a burner is lit"));
+    press(&mut g, "3");
+    assert!(g.advice(arm).unwrap().contains("still emptying"));
+    press(&mut g, "E");
+    assert!(g.advice(pipe).unwrap().ends_with("Purge it first"), "{:?}", g.advice(pipe));
+}
+/// Every prompt this ship adds, and the wheel that shows its valve is shut.
+#[test] fn prompts_name_the_thing_and_a_shut_wheel_shows_it() {
+    let mut g = kettle();
+    let door = named(&g, "Strip curtain");
+    assert_eq!(prompt(&mut g, door).unwrap(), "Push the curtain aside");
+    g.ev.clear();
+    use_part(&mut g, door);
+    assert_eq!((heard(&mut g, "curtain"), heard(&mut g, "door")), (1, 0));
+    assert_eq!(prompt(&mut g, door).unwrap(), "Let the curtain fall");
+    let (tank, one, port) = (valves(&g, "")[0], valves(&g, "1")[0], named(&g, "Purge port"));
+    assert_eq!(prompt(&mut g, tank).unwrap(), "Close the tank valve");
+    assert_eq!(prompt(&mut g, one).unwrap(), "Close fuel valve 1");
+    let y = g.parts[one].prims[0].pos.y;
+    use_part(&mut g, one); away(&mut g);
+    assert!(g.parts[one].param[0] == 1.0 && g.parts[one].prims[0].pos.y < y - 0.05);
+    assert_eq!(prompt(&mut g, one).unwrap(), "Open fuel valve 1");
+    use_part(&mut g, one); away(&mut g);
+    assert!(g.parts[one].param[0] == 0.0 && (g.parts[one].prims[0].pos.y - y).abs() < 1e-4);
+    assert_eq!(prompt(&mut g, port).unwrap(), "Purge this pipe");
+    for k in valves(&g, "") { use_part(&mut g, k); }
+    away(&mut g); wait(&mut g, 8.0, |_| false);
+    assert_eq!(prompt(&mut g, port), None, "nothing is left to purge");
+}
+/// A port cut off in the middle of a purge: another one carries on, and nothing breaks.
+#[test] fn losing_the_port_mid_purge_is_harmless() {
+    let mut g = kettle();
+    press(&mut g, "E");
+    let (port, other) = (named(&g, "Engine purge port"), named(&g, "Drain purge port"));
+    use_part(&mut g, port); away(&mut g);
+    assert!(g.purge > 0.0);
+    g.parts[port].alive = false;
+    for i in 0..g.parts.len() { if g.parts[i].name == "Purge port" { g.parts[i].alive = false; } }
+    assert!(g.parts[other].alive);
+    g.ev.clear();
+    assert!(wait(&mut g, 8.0, |g| g.purge <= 0.0));
+    assert!(g.volatile(named(&g, "Engine pipe")), "its port is gone, so it stays full");
+    assert_eq!(heard(&mut g, "done"), 1);
+}
