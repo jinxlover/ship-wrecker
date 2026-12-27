@@ -281,7 +281,7 @@ Rejected: nothing. Not fixed: a player with no thinking time at all still saves 
 | "Lose nothing" was earned in 0 of 8 shifts, for a few drops on a passing bin | Fixed. Drops up to 15% of a tap are free. Now 4 of 8; the other four are real mistakes |
 | Metal was 15% of the ship's worth, not the quarter promised | Fixed. An ingot is worth nearly twice as much |
 | The belt motor jammed on its way to the Workshop, up to 327 s | Fixed. It goes to the Press |
-| 24 corner strips, 40 hopper clamps, doubled clamps on struts, brackets and gallery sides | Fixed. 41 parts folded into their neighbours and 17 added for the new fuel lines: 498 seams down to 423 |
+| 24 corner strips, 40 hopper clamps, doubled clamps on struts, brackets and gallery sides | Fixed. 31 parts folded into their neighbours, 7 added for the new fuel lines: 498 seams down to 423 |
 | The satellite order was free money | Fixed. It has to be shut and purged first |
 | `docs/DESIGN.md` said there were five pars | Fixed |
 
