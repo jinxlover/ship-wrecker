@@ -2,7 +2,7 @@
 //! It only ever calls `key`, `look` and `step`. It reads the ship to decide what to do, but never moves anything itself.
 mod common;
 use common::sdf;
-use ship_wrecker::{systems::DRAIN, math::*, ships::*, sim::*};
+use ship_wrecker::{machines::Run, systems::DRAIN, math::*, ships::*, sim::*};
 use std::collections::{BinaryHeap, HashMap, HashSet};
 
 const CELL: f32 = 0.5;
@@ -41,6 +41,8 @@ impl Bot {
             let g = &self.g;
             for (c, h) in &g.yard { let d = p - *c; if d.x.abs() < h.x + 0.7 && d.y.abs() < h.y + 0.7 && d.z.abs() < h.z + 0.7 { return -1.0; } }
             for b in &g.bays { let d = p - b.pos; if d.x.abs() < 5.6 && d.y.abs() < 5.6 && d.z.abs() < 5.6 { return -1.0; } }
+            // nobody flies through a machine that can still move
+            if g.reached(p, 0.5).is_some() { return -1.0; }
             let mut m = 9.0f32;
             for q in g.parts.iter().filter(|q| q.alive && !(q.role == Role::Door && !q.on)) { let b = &g.bodies[q.body]; if !b.fixed { continue; } let l = b.rot.inv(p - b.pos); if (l - q.pos).len() - q.radius < m { m = m.min(q.sdf(l).0); } }
             m
@@ -51,13 +53,23 @@ impl Bot {
         let mut seen = HashMap::new();
         let (a, z) = (cell(self.g.eye), cell(to));
         let est = |c: Cell| (spot(c) - spot(z)).len();
+        // a place shut in on all sides is found out quickly from the far end
+        if !self.g.machines.is_empty() {
+            let (mut open, mut k) = (vec![z], 0);
+            let mut met = HashSet::from([z]);
+            while k < open.len() && open.len() < 8000 && !met.contains(&a) {
+                let c = open[k]; k += 1;
+                for x in -1..=1 { for y in -1..=1 { for w in -1..=1 { let n = (c.0 + x, c.1 + y, c.2 + w); if !met.contains(&n) && (self.clear(spot(n), &mut seen) >= 0.47 || (spot(n) - self.g.eye).len() <= 0.9) { met.insert(n); open.push(n); } } } }
+            }
+            if k >= open.len() && !met.contains(&a) { return None; }
+        }
         let mut heap = BinaryHeap::new();
         let mut cost: HashMap<Cell, (f32, Cell)> = HashMap::from([(a, (0.0, a))]);
         heap.push((std::cmp::Reverse((est(a) * 1000.0) as i64), a));
         let mut done = HashSet::new();
         while let Some((_, c)) = heap.pop() {
             if !done.insert(c) { continue; }
-            if done.len() > 60000 { return None; }
+            if done.len() > if self.g.machines.is_empty() { 60000 } else { 200000 } { return None; }
             if c == z {
                 let (mut way, mut c) = (vec![to], c);
                 while c != a { way.push(spot(c)); c = cost[&c].1; }
@@ -126,14 +138,14 @@ impl Bot {
         !self.over()
     }
     /// Somewhere to float with a clear view of a point.
-    fn stand(&mut self, t: V3, want: impl Fn(&Game, &Aim) -> bool, ok: impl Fn(&Game, V3) -> bool, near: f32, far: f32) -> Option<V3> {
+    fn stand(&mut self, t: V3, want: impl Fn(&Game, &Aim) -> bool, near: f32, far: f32) -> Option<V3> {
         let from = self.g.eye;
         let mut found: Vec<V3> = vec![];
         for _ in 0..500 {
             let d = self.rng.dir();
             let e = t + d * self.rng.r(near, far);
             let a = self.g.cast(e, -d, 20.0, false);
-            if want(&self.g, &a) && ok(&self.g, e) && sdf_fixed(&self.g, e) > 0.6 && !self.g.bays.iter().any(|b| (e - b.pos).len() < 9.0) { found.push(e); if found.len() > 7 { break; } }
+            if want(&self.g, &a) && sdf_fixed(&self.g, e) > 0.6 && self.g.reached(e, 0.5).is_none() && !self.g.bays.iter().any(|b| (e - b.pos).len() < 9.0) { found.push(e); if found.len() > 7 { break; } }
         }
         found.sort_by(|a, b| (*a - from).len().total_cmp(&(*b - from).len()));
         found.into_iter().take(3).find(|e| self.path(*e).is_some())
@@ -141,61 +153,65 @@ impl Bot {
     fn look_at(&mut self, stay: V3, t: impl Fn(&Game) -> V3) { for _ in 0..80 { let p = t(&self.g); self.hold(stay); let on = self.turn(p); self.step(); if on || self.over() { break; } } }
     fn switch(&mut self, i: usize) -> bool {
         let t = self.g.world(i, self.g.parts[i].prims[0].pos);
-        let Some(e) = self.stand(t, |_, a| a.hit == Hit::Part(i), |_, _| true, 1.2, 4.5) else { return false };
+        let Some(e) = self.stand(t, |_, a| a.hit == Hit::Part(i), 1.2, 4.5) else { return false };
         if !self.go(e) { return false; }
         self.look_at(e, |g| g.world(i, g.parts[i].prims[0].pos));
         if self.g.usable().is_some_and(|u| u.0 == i) { self.tap(13); return true; }
         false
     }
+    /// Stop one machine as it comes to its mark, then drive its pin before it creeps away.
+    fn pin(&mut self, m: usize) {
+        let (stop, pin, mark, slow) = { let p = &self.g.machines[m].plan; (p.stop, p.pin, p.mark, p.slow) };
+        let tp = self.g.world(pin, self.g.parts[pin].prims[0].pos);
+        let ts = self.g.world(stop, self.g.parts[stop].prims[0].pos);
+        // of a few places to drive the pin from, the one nearest the handle
+        let mut spots: Vec<V3> = (0..4).filter_map(|_| self.stand(tp, |_, a| a.hit == Hit::Part(pin), 1.2, 2.3)).collect();
+        spots.sort_by(|a, b| (*a - ts).len().total_cmp(&(*b - ts).len()));
+        let Some(&by) = spots.first() else { return };
+        if self.g.machines[m].run == Run::Creeping && !self.g.machines[m].lined_up() { if !self.switch(stop) { return; } }
+        if self.g.machines[m].run != Run::Creeping {
+            // the place at the handle that is closest to the pin
+            let mut best: Option<V3> = None;
+            for _ in 0..3 { if let Some(e) = self.stand(ts, |_, a| a.hit == Hit::Part(stop), 1.2, 4.5) { if best.is_none_or(|b| (e - by).len() < (b - by).len()) { best = Some(e); } } }
+            let Some(e) = best else { return };
+            if !self.go(e) { return; }
+            for _ in 0..1800 {
+                self.hold(e); let on = self.turn(ts); self.step(); if self.over() { return; }
+                let q = &self.g.machines[m];
+                // watch the mark come round and allow for the time it takes to stop
+                let near = |t: f32| (q.plan.place(t) - mark).abs() * q.plan.path.len();
+                if on && q.run == Run::Running && near(q.t + slow * 0.5) < 0.12 { self.tap(13); break; }
+            }
+        }
+        if !self.go(by) { return; }
+        self.look_at(by, |_| tp);
+        for _ in 0..300 { if self.g.machines[m].run == Run::Creeping { break; } self.hold(by); self.turn(tp); self.step(); }
+        // an arm stopped early creeps on to its mark by itself
+        for _ in 0..240 { if self.g.machines[m].lined_up() { break; } self.hold(by); self.turn(tp); self.step(); }
+        self.tap(13);
+        if std::env::var("TALK").is_ok() { let q = &self.g.machines[m]; println!("    {:?} place {:.2} off {:.2} m, {:?}", q.run, q.place(), (q.place() - mark) * q.plan.path.len(), self.g.aim.t); }
+    }
     fn rest(&mut self, secs: f32) { let e = self.g.eye; for _ in 0..(secs * 60.0) as i32 { self.hold(e); self.step(); if self.over() { return; } } }
     fn all(&self, r: Role) -> Vec<usize> { (0..self.g.parts.len()).filter(|&i| self.g.parts[i].alive && self.g.parts[i].role == r).collect() }
-    /// Fly to a control and hold there, looking at it.
-    fn face(&mut self, i: usize) -> bool {
-        let t = self.g.world(i, self.g.parts[i].prims[0].pos);
-        // stay out of every machine's way while waiting
-        let ways: Vec<(usize, V3, Q)> = self.g.machines.iter().filter(|m| m.moving()).flat_map(|m| { let p = &self.g.parts[m.part]; let here = (p.pos, p.rot); (0..=24).map(move |k| { let mut n = m.clone(); let at = n.at; n.mark = at; let a = n.pose(here, k as f32 / 24.0); (m.part, a.0, a.1) }) }).collect();
-        let safe = move |g: &Game, e: V3| ways.iter().all(|(i, p, q)| { let x = &g.parts[*i]; x.sdf(x.pos + x.rot.rot(q.inv(e - *p))).0 > 0.7 });
-        for _ in 0..4 {
-            let Some(e) = self.stand(t, |_, a| a.hit == Hit::Part(i), &safe, 1.2, 4.5) else { continue };
-            if !self.go(e) { continue; }
-            self.look_at(e, |g| g.world(i, g.parts[i].prims[0].pos));
-            if self.g.usable().is_some_and(|u| u.0 == i) { return true; }
-        }
-        false
-    }
-    /// Watch the machine, pull its handle as it comes to the mark, fly to the pin and drive it. Missed it? Let it run and go again.
-    fn pin(&mut self, m: usize) -> bool {
-        use ship_wrecker::machines::State;
-        for _ in 0..5 {
-            let (h, p) = (self.g.machines[m].handle, self.g.machines[m].pin);
-            if !self.face(h) { continue; }
-            if self.g.machines[m].state == State::Halt { self.tap(13); self.rest(0.3); }
-            let t0 = self.secs;
-            while self.secs - t0 < 26.0 {
-                let x = &self.g.machines[m];
-                let off = |t: f32| { let d = x.lands(t) - x.mark; if x.round { (d + 0.5).rem_euclid(1.0) - 0.5 } else { d } };
-                // a person pulls a little early or late, and at the start of a rest rather than its end
-                if x.state == State::Run && off(self.g.time).abs() < x.notch * 0.5 { break; }
-                let (e, at) = (self.g.eye, self.g.world(h, self.g.parts[h].prims[0].pos));
-                self.hold(e); self.turn(at); self.step();
-                if self.over() { return false; }
-            }
-            if !self.g.usable().is_some_and(|u| u.0 == h) { continue; }
-            self.tap(13);
-            if self.face(p) { self.tap(13); }
-            if self.g.machines[m].state == State::Pinned { return true; }
-        }
-        self.why.push(format!("{:.0}s could not pin the {}", self.secs, self.g.machines[m].name));
-        false
-    }
     fn make_safe(&mut self) {
-        for m in 0..self.g.machines.len() { if !self.pin(m) || self.over() { return; } }
+        // bow to stern, one machine opening the way to the next
+        if !self.g.machines.is_empty() {
+            for m in [0, 1, 2, 3, 4] {
+                // the supply is in the same room as the gate handle
+                if m == 3 && self.g.which == 5 { for i in self.all(Role::Breaker) { for _ in 0..4 { if self.switch(i) { break; } } } }
+                let (mut n, from) = (0, self.secs); while self.g.machines[m].run != Run::Pinned && n < 6 && !self.over() { self.pin(m); n += 1; } if self.g.machines[m].run != Run::Pinned { self.why.push(format!("never pinned the {}", self.g.machines[m].plan.name)); }
+                if std::env::var("TALK").is_ok() { println!("  {} in {:.0} s, {n} tries, at {:.0} s", self.g.machines[m].plan.name, self.secs - from, self.secs); }
+            }
+            // on the ore carrier the supply is beyond the last machine
+            if self.g.which == 6 { for i in self.all(Role::Breaker) { for _ in 0..4 { if self.switch(i) { break; } } } }
+            for i in self.all(Role::Bottle) { let mut n = 0; while !self.g.parts[i].on && n < 5 && !self.over() { self.switch(i); n += 1; } if !self.g.parts[i].on { self.why.push(format!("never bled the {}: {:?}", self.g.parts[i].name, self.g.msgs.last())); } }
+            self.rest(1.0);
+            while self.all(Role::Coil).iter().any(|&i| self.g.charge(i) > 0.05 && !self.g.powered(i)) && !self.over() { self.rest(0.5); }
+        }
         for (r, wait) in [(Role::FuelValve, 0.2), (Role::Purge, 4.0), (Role::Breaker, DRAIN + 1.0), (Role::Feed, 0.2), (Role::AirValve, 0.2), (Role::Coolant, 13.0)] {
+            if r == Role::Breaker && !self.g.machines.is_empty() { continue; }
             for i in self.all(r) { let mut ok = false; for _ in 0..4 { if self.switch(i) { ok = true; break; } } if !ok { self.why.push(format!("could not reach {}", self.g.parts[i].name)); } self.rest(wait); if self.over() { return; } }
         }
-        let mut b: Vec<usize> = self.g.machines.iter().map(|m| m.bottle).collect();
-        b.sort(); b.dedup();
-        for i in b { for _ in 0..4 { if self.g.parts[i].content <= 0.0 || self.switch(i) { break; } } }
         for _ in 0..40 { if self.g.rooms.iter().all(|r| r.p < 0.03) { break; } self.rest(0.5); }
     }
     /// Tether every loose piece in reach, nearest first.
@@ -212,7 +228,7 @@ impl Bot {
             let open = |g: &Game, e: V3| [ZERO, v(0.0, 2.5, 0.0), v(0.0, -2.5, 0.0), v(0.0, 0.0, 2.5)].into_iter().map(|o| g.bays[bay].pos + o).find(|p| g.cast(e, (*p - e).norm(), 80.0, true).hit == Hit::Bay(bay));
             let here = d < 18.0 && (c - self.g.eye).len() < 18.0 && same(&self.g, &self.g.cast(self.g.eye, (c - self.g.eye).norm(), 22.0, false)) && open(&self.g, self.g.eye).is_some();
             if !here {
-                let e = self.stand(c, |g, a| same(g, a) && open(g, a.p - (a.p - c).norm() * 0.0).is_some() || same(g, a), |_, _| true, 2.0, 13.0);
+                let e = self.stand(c, |g, a| same(g, a) && open(g, a.p - (a.p - c).norm() * 0.0).is_some() || same(g, a), 2.0, 13.0);
                 let Some(e) = e else { continue };
                 if !self.go(e) { continue; }
             }
@@ -251,7 +267,7 @@ impl Bot {
             if ember(&self.g, k) && self.g.soak < 15.0 { for i in self.all(Role::Coolant) { if self.switch(i) { self.rest(12.0); } } }
             let t = self.g.jpos(k);
             let here = self.g.cast(e, (t - e).norm(), LASER_RANGE - 1.0, false).hit == Hit::Joint(k);
-            let to = if here { Some(e) } else { self.stand(t, |_, a| a.hit == Hit::Joint(k), |_, _| true, 1.2, 6.0) };
+            let to = if here { Some(e) } else { self.stand(t, |_, a| a.hit == Hit::Joint(k), 1.2, 6.0) };
             let Some(to) = to else { *self.skip.entry(k).or_default() += 1; continue };
             if !here && !self.go(to) { *self.skip.entry(k).or_default() += 1; continue; }
             self.look_at(to, |g| g.jpos(k));
@@ -293,4 +309,5 @@ fn finish(s: usize) {
 #[test] fn plays_the_tin_orchard() { finish(2) }
 #[test] fn plays_the_quiet_thunder() { finish(3) }
 #[test] fn plays_the_winter_assembly() { finish(4) }
-#[test] fn plays_the_slow_avalanche() { finish(5) }
+#[test] fn plays_the_patient_hammer() { finish(5) }
+#[test] fn plays_the_slow_avalanche() { finish(6) }

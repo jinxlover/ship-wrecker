@@ -384,7 +384,6 @@ impl Game {
         let i = self.aim.part?;
         let p = &self.parts[i];
         if self.aim.t > 6.0 || !p.alive { return None; }
-        if let Some(t) = self.machine_use(i) { return Some((i, t)); }
         let name = |r: u8| if r == NOROOM { "Open the outer door".to_string() } else { let r = &self.rooms[r as usize]; format!("Open the door to the {}, {:.0} kPa", r.name, r.p * KPA) };
         let t = match p.role {
             Role::AirValve if p.rooms[0] != NOROOM && self.rooms[p.rooms[0] as usize].p > 0.0 && !self.venting[p.rooms[0] as usize] => format!("Vent the {}", self.rooms[p.rooms[0] as usize].name),
@@ -400,6 +399,7 @@ impl Game {
             Role::Feed => if p.on { "Shut the ember feed".into() } else { "Open the ember feed".into() },
             Role::Coolant if self.coolant <= 0.0 && !self.core_loose => "Run the coolant pump".into(),
             Role::Ember if self.core_loose && self.quench <= 0.0 => "Cool the ember".into(),
+            Role::Stop | Role::Pin | Role::Bottle => self.machine_use(i)?,
             _ => return None,
         };
         Some((i, t))
@@ -407,7 +407,6 @@ impl Game {
     pub fn press_use(&mut self) {
         if self.phase != Phase::Play { return; }
         let Some((i, _)) = self.usable() else { return };
-        if self.press_machine(i) { return; }
         let at = self.ppos(i);
         let on = self.parts[i].on;
         match self.parts[i].role {
@@ -447,6 +446,7 @@ impl Game {
                 self.say(if self.feed_open() { "Coolant is running, but the feed keeps heating the ember. Shut the feed." } else { "Coolant is running. Wait for the ember to go dark, then cut its latches." }, if self.feed_open() { 1 } else { 0 });
             }
             Role::Ember => { self.core = (self.core - 0.45).max(0.0); self.quench = 14.0; self.emit("vent", at, 0.7); }
+            Role::Stop | Role::Pin | Role::Bottle => self.machine_press(i),
             _ => {}
         }
     }
@@ -464,10 +464,10 @@ impl Game {
     }
     pub fn systems(&mut self) {
         self.doors();
+        self.machine_controls();
         self.air_flow();
         self.fuel();
         self.electric();
-        self.machines();
         self.ember();
     }
     /// The ember procedure, for the display: feed shut, cooled, latches left, out.

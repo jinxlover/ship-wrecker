@@ -13,7 +13,7 @@ pub const COSTS: [[u32; 4]; 6] = [
     [180, 500, 1250, 2700], // suit
 ];
 /// The score that opens the next ship. Everything delivered with no speed or safety is 500, so later ships ask for clean, quick work.
-pub const OPENS: [u32; N - 1] = [500, 550, 600, 650, 700];
+pub const OPENS: [u32; N - 1] = [500, 550, 600, 650, 700, 750];
 /// How many ships there are.
 pub const N: usize = SHIPS.len();
 /// What a perfect shift is worth: salvage, speed, safety.
@@ -80,7 +80,7 @@ pub struct Slip { pub name: &'static str, pub cost: u32, pub count: u32, last: f
 pub struct Game {
     pub save: Save, pub phase: Phase, pub which: usize, pub time: f32, acc: f32,
     pub parts: Vec<Part>, pub joints: Vec<Joint>, pub bodies: Vec<Body>, pub bays: [BayBox; 3], pub yard: Vec<(V3, V3)>,
-    pub machines: Vec<crate::machines::Machine>, pub rooms: Vec<Room>, pub lamps: Vec<Lamp>, pub leaks: Vec<Leak>, pub venting: Vec<bool>,
+    pub rooms: Vec<Room>, pub lamps: Vec<Lamp>, pub leaks: Vec<Leak>, pub venting: Vec<bool>,
     pub fires: Vec<Fire>, pub live: Vec<bool>, pub fed: Vec<bool>, pub arcs: Vec<Arc>, pub shocked: f32, pub purge: f32,
     pub core: f32, pub core_loose: bool, pub quench: f32, pub coolant: f32, pub soak: f32,
     pub eye: V3, pub vel: V3, pub view: Q, pub roll: f32, pub thrust: f32, pub pushing: V3, pub input: Input,
@@ -89,6 +89,7 @@ pub struct Game {
     pub grab: Option<(usize, V3, f32)>, pub tethers: Vec<Tether>, pub pending: Option<End>, pub intake: Vec<Intake>,
     pub total: f32, pub paid: f32, pub lost: f32, pub fee: u32, pub old_open: u8, pub old_score: u16, pub clock: f32, pub slips: Vec<Slip>, pub towed: &'static str,
     pub ev: Vec<Ev>, pub msgs: Vec<(String, u8)>, pub rng: Rng, pub jobs: [u32; 3], pub tut: u8, pub has: [bool; 4], pub dirty: Vec<usize>, pub changed: u32, frame: u32, scratch: Vec<V3>,
+    pub machines: Vec<crate::machines::Machine>, /** Being thrown clear of a machine: where to, and steps left. */ pub fling: Option<(V3, u32)>,
 }
 
 impl Game {
@@ -98,12 +99,12 @@ impl Game {
         let mut g = Game {
             save: Save { money: 0, up: [0; 6], best: [0; N], ext: Ext::default() }, phase: Phase::Menu, which: 0, time: 0.0, acc: 0.0,
             parts: vec![], joints: vec![], bodies: vec![], bays: [bay(), bay(), bay()], yard: vec![],
-            machines: vec![], rooms: vec![], lamps: vec![], leaks: vec![], venting: vec![], fires: vec![], live: vec![], fed: vec![], arcs: vec![], shocked: 0.0, purge: 0.0,
+            rooms: vec![], lamps: vec![], leaks: vec![], venting: vec![], fires: vec![], live: vec![], fed: vec![], arcs: vec![], shocked: 0.0, purge: 0.0,
             core: 0.0, core_loose: false, quench: 0.0, coolant: 0.0, soak: 0.0,
             eye: ZERO, vel: ZERO, view: QI, roll: 0.0, thrust: 0.0, pushing: ZERO, input: Input::default(), suit: 100.0, hurt: 0.0, shake: 0.0, why: "",
             aim: NOAIM, cuts: vec![], shot: Shot::default(), reload: 0.0, turned: false, marked: vec![], scan: false, tool: 0.0,
             grab: None, tethers: vec![], pending: None, intake: vec![],
-            total: 1.0, paid: 0.0, lost: 0.0, fee: 0, old_open: 0, old_score: 0, clock: 0.0, slips: vec![], towed: "", ev: vec![], msgs: vec![], rng: Rng(0x1234567), jobs: [0; 3], tut: 0, has: [false; 4], dirty: vec![], changed: 0, frame: 0, scratch: vec![],
+            total: 1.0, paid: 0.0, lost: 0.0, fee: 0, old_open: 0, old_score: 0, clock: 0.0, slips: vec![], towed: "", ev: vec![], msgs: vec![], rng: Rng(0x1234567), jobs: [0; 3], tut: 0, has: [false; 4], dirty: vec![], changed: 0, frame: 0, scratch: vec![], machines: vec![], fling: None,
         };
         g.load_ship(0);
         g
@@ -182,8 +183,7 @@ impl Game {
         self.input = Input::default(); self.hurt = 0.0; self.shake = 0.0; self.suit = 100.0;
         self.build_yard();
         self.nets();
-        self.machines = s.machines;
-        self.machines_ready();
+        self.load_machines(s.machines);
     }
     /// The yard's own steel, as boxes the player cannot fly through: bay walls, the two main beams and the keel clamps.
     fn build_yard(&mut self) {
@@ -456,7 +456,8 @@ impl Game {
         self.nets();
         self.rebuild(self.parts[a].body, at);
         self.seam_cut(k, at, before);
-        self.machine_cut(&[a, b]);
+        self.machine_seam(k, at);
+        let _ = (a, b);
         if self.tut == 2 { self.tut = 3; }
     }
     pub fn cut_part(&mut self, i: usize, cut: Split) {
@@ -549,7 +550,7 @@ impl Game {
         let len = h[if axis == 0 { 2 } else { 0 }] * 2.0;
         self.plate_cut(i, wp, len);
         self.rebuild(body, wp);
-        self.machine_cut(&[i]);
+        self.machine_split(i, n);
     }
     pub fn hit(&mut self, dmg: f32, why: &'static str) {
         self.suit -= dmg * self.armour();
@@ -677,7 +678,8 @@ impl Game {
         for c in &mut self.cuts { c.hot = (c.hot - DT * 0.16).max(0.0); }
         for j in &mut self.joints { if !j.alive { j.hot = (j.hot - DT * 0.15).max(0.0); } }
         self.feed_bays();
-        if self.phase != Phase::Play { self.machines(); self.physics(); return; }
+        self.run_machines();
+        if self.phase != Phase::Play { self.physics(); return; }
         self.clock += DT;
         self.player();
         self.tools();
@@ -709,6 +711,14 @@ impl Game {
         let drag = if i.brake { 4.0 + 3.0 * (1.0 - sp / 2.0).max(0.0) } else if i.laser && !go { 1.6 } else { 0.07 };
         self.vel *= 1.0 - drag * DT;
         if sp > top { self.vel *= 1.0 - (10.0 * DT * (sp / top - 1.0)).min(0.2); }
+        if let Some((to, left)) = self.fling {
+            // thrown out from under a machine: nothing else touches the player on the way
+            let d = to - self.eye;
+            self.eye += d.limit(0.25);
+            self.vel = d.norm() * 3.0;
+            self.fling = if left > 0 && d.len() > 0.05 { Some((to, left - 1)) } else { None };
+            return;
+        }
         self.eye += self.vel * DT;
         let rad = 0.42;
         for i in 0..self.parts.len() {

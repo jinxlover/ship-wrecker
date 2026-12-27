@@ -226,16 +226,21 @@ fn latches(g: &Game) -> Vec<usize> { (0..g.joints.len()).filter(|&k| g.joints[k]
     assert_eq!(save_text(&g), "9999999,4,4,4,4,4,4,100,100,0,0,0");
     let e = "1,7,12000,1,3,7,0,2,5,900,0,1000,0,12,3";
     apply_ext(&mut g, e);
-    // a save from when there were five ships keeps every number where it was; a later ship adds its three at the end
-    let later = ",0,0,0".repeat(SHIPS.len() - 5);
-    assert_eq!(save_ext(&g), format!("{e}{later}"));
+    // a save from when there were five ships comes back to the letter; later ships only add numbers once worked
+    assert_eq!(save_ext(&g), e);
     apply_ext(&mut g, "nonsense");
-    assert_eq!(save_ext(&g), format!("{e}{later}"));
+    assert_eq!(save_ext(&g), e);
     assert_eq!(g.save.ext.score[..5], [900, 0, 1000, 0, 12]);
     // and one that comes from this version survives the trip, scores of the later ships included
-    let e = format!("1,7,12000,1,3,7,0,2,5,900,0,1000,0,12,3{}", ",7,840,96".repeat(SHIPS.len() - 5));
-    apply_ext(&mut g, &e);
-    assert!(save_ext(&g).ends_with(",7,840,96") && g.save.best[5] == 96 && g.save.ext.orders[5] == 7);
+    let e = "1,7,12000,1,3,7,0,2,5,900,0,1000,0,12,3,7,840,96,5,731,88";
+    apply_ext(&mut g, e);
+    assert_eq!(save_ext(&g), e);
+    assert_eq!((g.save.best[5..].to_vec(), g.save.ext.orders[5..].to_vec(), g.save.ext.score[5..].to_vec()), (vec![96, 88], vec![7, 5], vec![840, 731]));
+    // work on the sixth ship alone writes nothing for the seventh
+    let e = "1,7,12000,1,3,7,0,2,5,900,0,1000,0,12,3,7,740,96";
+    let mut one = Game::new();
+    apply_ext(&mut one, e);
+    assert_eq!(save_ext(&one), e);
     // the sixth ship is open at once to a player who had already earned it, and to nobody else
     for (score, open) in [(699, false), (700, true)] { let mut g = Game::new(); apply_ext(&mut g, &format!("1,7,12000,1,3,7,0,2,5,900,900,900,900,{score},31")); assert_eq!((g.unlocked(5), (0..5).all(|i| g.unlocked(i))), (open, true)); }
 }
