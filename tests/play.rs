@@ -83,7 +83,7 @@ impl Bot {
     fn sight(&self, a: V3, b: V3) -> bool {
         let d = b - a;
         let u = d.norm();
-        if self.g.acid.beads.iter().any(|b| b.on.is_none() && b.v == ZERO && { let q = b.p - a; (q - u * q.dot(u).clamp(0.0, d.len())).len() < 0.85 }) { return false; }
+        if self.care == Care::Book && self.g.acid.beads.iter().any(|b| b.on.is_none() && b.v == ZERO && { let q = b.p - a; (q - u * q.dot(u).clamp(0.0, d.len())).len() < 0.85 }) { return false; }
         let n = (d.len() / 0.25).ceil() as i32;
         (1..n).all(|k| sdf_fixed(&self.g, a + d * (k as f32 / n as f32)) > 0.5)
     }

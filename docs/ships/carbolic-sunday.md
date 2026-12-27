@@ -11,7 +11,7 @@ The acid is a thick paste that hardly boils in a vacuum. The front gantry throws
 Menu text
 - Kind: Hull washer
 - Blurb: Strips old paint and scale off other ships with acid, one strip at a time.
-- Warning: Two levers blow the acid out with the pump room's air: one by the tanks, one inside the hood. Spray heads and dead legs keep theirs. Look where the slot points.
+- Warning: Blow both acid lines clear with the pump room's air before you cut them. Dead legs keep theirs: look where the slot points.
 
 ## Shape, from job and drive
 A cross seen from above. x is starboard, y is up, z is aft, metres. Three rooms in line with a hood gaping out of the **port** side, so the heavy hood plates have a short trip to the Press and the tanks a short trip to the Workshop.
