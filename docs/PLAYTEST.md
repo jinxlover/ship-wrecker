@@ -86,3 +86,9 @@ A fresh save, the normal page, real keys and mouse, acting only on what the scre
 - **Against it.** The script sat still, and a person might have moved on. But someone reading the tip at the top of the screen does sit still.
 - **Changed.** The warning now also counts being drawn in, not only flying in, and it says where the bay is and which key leads away: "The Vault on your left is pulling you in. Hold D". The pull itself is the same.
 - **After.** Same keys: warned at 4.7 s. One key for under a second, and the suit stayed at 100%. Work at the ship still sets off no warning (`tests/bays.rs`). [Picture](shots/play/first-warning.jpg).
+
+### Round 2. The sixth tip taught the wrong thing. **Kept.**
+- **Seen.** After the first piece was paid for, the tip said "Shoot the middle of a big plate to split it. Cutting metal burns a little of its worth", and stayed until the player did it. The player followed it: four shots into the wheelhouse back, 7 seconds, 4 marks burned, and the plate was still held by its seam. Someone who cut well kept that tip on screen for the whole shift (it was still there at 72% salvaged). The next tip, about sorting parts by bay, never came.
+- **Against it.** Splitting a plate is a real tool. But no part of Mudlark needs it, and the key list in the pause card explains it.
+- **Changed.** "Keep to the green lines. Cutting plain metal burns its worth", for 12 s, then the sorting tip for 12 s, then no more tips. The clock for this is the shift clock, so pausing does not use it up.
+- **After.** Same opening, no wasted shot. The last tip is gone 24 s after the first pay.
