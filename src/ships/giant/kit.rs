@@ -578,20 +578,32 @@ impl Kit {
         }
         far
     }
-    /// The deck, the section and the way out, painted on the wall beside every shaft. The numbers are read by the wall's model.
+    /// Painted on the wall beside every shaft: the deck, the section and the frame, and the way to the chapel, the long table,
+    /// the boat hall and out. The label is "section|frame|four ways", read by the wall's model.
     pub fn signs(&mut self, outs: &[Cell], half: usize) {
-        let far = self.way_out(outs);
+        let to = |k: u8| self.spaces.iter().filter(|s| s.kind == k).flat_map(|s| s.cells.clone()).collect::<Vec<_>>();
+        let far = [self.way_out(&to(b'C')), self.way_out(&to(b'T')), self.way_out(&to(b'H')), self.way_out(outs)];
         for w in self.ways.clone() {
             let (hall, shaft) = if self.of(w.from) == b'.' { (w.from, w.to) } else { (w.to, w.from) };
             if self.of(shaft) != b'^' || self.of(hall) != b'.' { continue; }
-            let Some(&(_, mut to)) = far.get(&hall) else { continue };
-            let mut c = hall;
-            if to == shaft { c = shaft; to = far[&shaft].1; }
-            let dir = if to.deck < c.deck { 5.0 } else if to.deck > c.deck { 6.0 } else if to.seg < c.seg { 1.0 } else if to.seg > c.seg { 2.0 } else if to.lane < c.lane { 3.0 } else if to.lane > c.lane { 4.0 } else { 0.0 };
             let name = self.names.iter().rev().find(|n| n.0 <= hall.seg).unwrap().1;
+            let ways: String = far.iter().map(|f| Self::turn(f, hall, shaft)).collect();
             let p = &mut self.b.parts[w.wall];
-            (p.label, p.param) = (name, [hall.deck as f32 + 1.0, dir, p.param[2] + (hall.seg >= half) as i32 as f32, 7.0]);
+            p.label = word(format!("{name}|{}|{ways}", hall.seg + 1));
+            p.param = [hall.deck as f32 + 1.0, 0.0, p.param[2] + (hall.seg >= half) as i32 as f32, 7.0];
         }
     }
+    /// Which way to go from a passage, by a shaft if that is nearer: 1 forward, 2 aft, 3 port, 4 starboard, 5 up, 6 down, 0 here.
+    pub fn turn(far: &HashMap<Cell, (u32, Cell)>, hall: Cell, shaft: Cell) -> char {
+        let Some(&(_, mut to)) = far.get(&hall) else { return '0' };
+        let mut c = hall;
+        if to == shaft && far[&shaft].0 > 0 { c = shaft; to = far[&shaft].1; }
+        if to.deck < c.deck { '5' } else if to.deck > c.deck { '6' } else if to.seg < c.seg { '1' } else if to.seg > c.seg { '2' } else if to.lane < c.lane { '3' } else if to.lane > c.lane { '4' } else { '0' }
+    }
+}
+/// A label made up while building. Each is kept once, however often the ship is built.
+fn word(s: String) -> &'static str {
+    thread_local! { static KEPT: std::cell::RefCell<std::collections::HashSet<&'static str>> = std::cell::RefCell::default(); }
+    KEPT.with_borrow_mut(|k| { if let Some(&w) = k.get(s.as_str()) { return w; } let w: &'static str = Box::leak(s.into_boxed_str()); k.insert(w); w })
 }
 fn y_under(top: f32) -> f32 { top - 0.9 }

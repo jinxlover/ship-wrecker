@@ -3,3 +3,4 @@ mod kit;
 mod pilgrimage;
 mod voyage;
 pub use pilgrimage::build as pilgrimage;
+pub use pilgrimage::place;

@@ -73,6 +73,8 @@ fn barrels() -> Vec<Barrel> {
 
 pub(super) struct Ink { pub black: V3, pub ivory: V3, pub oxide: V3, pub grey: V3, pub gold: V3, pub steel: V3, pub green: V3, pub wood: V3, pub red: V3, pub blue: V3, pub cloth: V3 }
 
+/// The deck and the frame a place is on, as the signs count them.
+pub fn place(p: V3) -> (usize, usize) { (FLOORS.iter().position(|&f| p.y >= f - 0.2).map_or(FLOORS.len(), |d| d + 1), ((p.z - Z0) / SEG).floor().clamp(0.0, 38.0) as usize + 1) }
 pub fn build(b: Builder, story: u8) -> Ship {
     let k = Ink { black: c(0x23272e), ivory: c(0xc2baa6), oxide: c(0x6d2f27), grey: c(0x646b72), gold: c(0xa9843f), steel: c(0x8f959b), green: c(0x31493f), wood: c(0x6b4128), red: c(0xa33a2a), blue: c(0x2f6fb0), cloth: c(0x4a5560) };
     let mut t = Kit::new(b, barrels(), Z0, &FLOORS, &PLAN, &NAMES);
@@ -241,7 +243,9 @@ fn furnish(t: &mut Kit, k: &Ink, story: u8) {
             b'o' => { if n % 2 == 0 { put("Mess table", Style::Table, ws, Mat::Wood, k.wood, 0.2, 0.0, 0.0, v(0.5, 0.42, 1.2)); } else { put("Mess bench", Style::Seat, ws, Mat::Wood, k.wood, out, 0.0, 0.0, v(0.35, 0.42, 1.0)); } }
             b'u' => { for z in [-1.0, 1.0] { put("Stoker's bunk", Style::Bunk, ws, Mat::Dark, k.oxide, out, z, 0.0, v(0.45, 0.4, 1.0)); } if n % 2 == 1 { put("Coat locker", Style::Locker, ws, Mat::Dark, k.cloth, -out, w, 0.0, v(0.3, 0.9, 0.5)); } }
             b'r' => { put("Heat pipe trunk", Style::Battery, ws, Mat::Copper, k.gold, out, 0.0, 0.0, v(0.6, 0.9, 2.6)); }
-            b'v' if c.seg == 0 => { put("Helm console", Style::Console, va, Mat::Dark, k.black, 0.0, -1.0, 0.0, v(if c.lane == 2 { 0.9 } else { 1.6 }, 0.5, 0.4)); if c.lane == 2 { put("Helm seat", Style::Seat, ws, Mat::Dark, k.oxide, 0.0, 0.1, 0.0, v(0.32, 0.45, 0.32)); } }
+            b'v' if c.seg == 0 => { put("Helm console", Style::Console, va, Mat::Dark, k.black, 0.0, -1.0, 0.0, v(if c.lane == 2 { 0.9 } else { 1.6 }, 0.5, 0.4)); if c.lane == 2 { put("Helm seat", Style::Seat, ws, Mat::Dark, k.oxide, 0.0, 0.1, 0.0, v(0.32, 0.45, 0.32)); put("Helm wheel", Style::Spire, va, Mat::Wood, k.wood, 0.0, -0.42, 0.0, v(0.62, 0.8, 0.18)); } }
+            // the watch stood round the wheel: gauges to port, the pipes to the engine house to starboard
+            b'v' if c.lane != 2 && c.seg == 1 => { put("Watch desk", Style::Console, va, Mat::Dark, k.black, -out * 0.75, -0.35, 0.0, v(0.4, 0.5, 0.9)); put("Watch bench", Style::Seat, ws, Mat::Wood, k.wood, out, 0.0, 0.0, v(0.4, 0.42, 1.0)); if c.lane == 3 { put("Voice pipes", Style::Pylon, va, Mat::Copper, k.gold, -out, 0.75, 0.0, v(0.16, 0.7, 0.42)); } }
             b'v' if c.lane != 2 => { put("Watch bench", Style::Seat, ws, Mat::Wood, k.wood, out, 0.0, 0.0, v(0.4, 0.42, 1.0)); if r % 2 == 0 { put("Star clock", Style::Gauge, va, Mat::Copper, k.gold, out, 1.0, 0.0, v(0.4, 0.7, 0.3)); } }
             b'a' if c.lane != 2 => { if n % 2 == 0 { put("Anchor winch", Style::Winch, ws, Mat::Steel, k.steel, 0.4 * out, 0.0, 0.0, v(1.1, 0.7, 0.8)); } else { put("Chain locker", Style::Battery, ws, Mat::Dark, k.grey, out, 0.0, 0.0, v(0.8, 0.8, 1.2)); } }
             b'e' => { put("Switch locker", Style::Locker, ws, Mat::Dark, k.green, out, w, 0.0, v(0.35, 1.0, 0.9)); }
@@ -742,6 +746,8 @@ fn shine(t: &mut Kit, part: usize, at: V3, col: V3, (lo, hi): (V3, V3), reach: f
 /// A work light in every third stretch of passage and one in each room. Each hall has one strong light with a reason to be
 /// there, bright enough to show its shape from any door: the ember, the flood over the boats, the furnace, the table lamp.
 fn lights(t: &mut Kit) {
+    // the forepeak ahead of the wheel is lit from the middle console
+    if let Some(q) = t.b.parts.iter().position(|p| p.name == "Helm console" && p.pos.x.abs() < 0.5) { shine(t, q, v(0.0, 5.4, Z0 - 2.0), v(1.0, 0.82, 0.58) * 13.0, (v(-9.0, 2.6, Z0 - 16.0), v(9.0, 9.0, Z0 + 1.0)), 16.0, 3.0, 0.01); }
     let (warm, amber, cold) = (v(1.0, 0.76, 0.48) * 5.0, v(1.0, 0.5, 0.22) * 6.0, v(0.8, 0.9, 1.0) * 5.0);
     for s in t.spaces.clone() {
         if home(t, &s) { continue; }
@@ -762,7 +768,9 @@ fn lights(t: &mut Kit) {
         let every = match s.kind { b'.' => 3, b'^' => 9, b'C' | b'K' | b'H' | b'M' | b'T' => 5, _ => 4 };
         let col = match s.kind { b'C' | b'K' | b'M' => amber, b'H' | b'k' | b'x' | b'f' | b'p' => cold, _ => warm };
         for (n, c) in s.cells.iter().enumerate() {
-            if n % every != every / 2 && !(s.cells.len() <= every / 2 && n == 0) { continue; }
+            // where a shaft crosses the passage there is always a lamp, and a brighter one
+            let cross = s.kind == b'.' && t.ways.iter().any(|w| (w.from == *c && t.of(w.to) == b'^') || (w.to == *c && t.of(w.from) == b'^'));
+            if !cross && n % every != every / 2 && !(s.cells.len() <= every / 2 && n == 0) { continue; }
             let (lo, hi) = t.space(*c);
             // hang it from the beam at the end of the cell, or the wall if there is no beam
             let side = [-2, -1, 1, 1, 2][c.lane];
@@ -775,7 +783,8 @@ fn lights(t: &mut Kit) {
             for l in 1..5 { if (1..=l).all(|m| same(0, -m, 0)) { a.x = t.span(c.deck, c.lane - l as usize, c.seg).0; } if (1..=l).all(|m| same(0, m, 0)) { b.x = t.span(c.deck, c.lane + l as usize, c.seg).1; } }
             for z in 1..4 { if (1..=z).all(|m| same(0, 0, -m)) { a.z -= SEG; } if (1..=z).all(|m| same(0, 0, m)) { b.z += SEG; } }
             for d in 1..4 { if s.kind.is_ascii_uppercase() || s.kind == b'^' { if (1..=d).all(|m| same(m, 0, 0)) { a.y -= HIGH; } if (1..=d).all(|m| same(-m, 0, 0)) { b.y += HIGH; } } }
-            t.b.lamp(p, at, v(0.0, -1.0, -0.3), col, a, b);
+            t.b.lamp(p, at, v(0.0, -1.0, -0.3), if cross { col * 1.5 } else { col }, a, b);
+            if cross { t.b.lamps.last_mut().unwrap().reach = 13.0; }
         }
     }
 }

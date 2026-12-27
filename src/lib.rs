@@ -224,6 +224,7 @@ pub fn state(g: &mut Game, s: &mut String) {
     let _ = write!(s, ",\"score\":{:?},\"scores\":{:?},\"oldScore\":{},\"clock\":{:.1},\"par\":{},\"safety\":{},\"slips\":[", sc, sv.ext.score, g.old_score, g.clock, g.par(), g.safety());
     for (i, x) in g.slips.iter().enumerate() { let _ = write!(s, "{}[{:?},{},{}]", if i > 0 { "," } else { "" }, x.name, x.count, x.cost); }
     s.push(']');
+    if g.big && g.scan { let (p, (d, f)) = (g.eye, ships::giant::place(g.eye)); if let Some(k) = g.sections.iter().rposition(|x| x.lo.z <= p.z).filter(|&k| p.z < g.sections[k].hi.z) { let x = &g.sections[k]; let _ = write!(s, ",\"place\":[{k},{d},{f},{},{:.1}]", p.x > x.lo.x && p.x < x.hi.x && p.y > x.lo.y && p.y < x.hi.y, p.z); } }
     if g.big { let w = &g.wreck; let _ = write!(s, ",\"wreck\":{{\"shift\":{},\"front\":{},\"goal\":{},\"got\":{},\"met\":{},\"clock\":{:.1},\"kept\":{}}}", w.shift + 1, w.front, w.goal.round(), g.shift_paid().round(), w.met, g.clock - w.clock, !g.kept.is_empty()); }
     let fuel = g.of(ships::Role::FuelLine).iter().map(|&i| &g.parts[i]).filter(|p| p.alive).map(|p| p.content).fold(0.0, f32::max);
     let open = g.of(ships::Role::FuelValve).iter().filter(|&&i| g.tank_valve_open(i)).count();

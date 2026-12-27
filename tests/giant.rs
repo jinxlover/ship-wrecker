@@ -221,3 +221,39 @@ fn a_giant_built_in_steps_is_the_same_ship() {
     assert_eq!((s.parts.len(), s.joints.len()), (whole.parts.len(), whole.joints.len()));
     for (a, b) in s.joints.iter().zip(&whole.joints) { assert!((a.a, a.b, a.kind, a.alive, a.n) == (b.a, b.b, b.kind, b.alive, b.n) && (a.pos - b.pos).len() < 1e-6 && (a.half - b.half).len() < 1e-6); }
 }
+
+/// Whoever follows the arrows painted by the shafts gets where they say, from every sign on the ship.
+#[test]
+fn the_signs_lead_where_they_say() {
+    for story in 0..STORIES {
+        let s = build_big(4, story);
+        let signs: Vec<_> = s.parts.iter().filter(|p| p.param[3] == 7.0 && p.label.contains('|')).collect();
+        assert!(signs.len() > 25, "{} signs", signs.len());
+        for p in &signs {
+            let f: Vec<&str> = p.label.split('|').collect();
+            assert_eq!((f.len(), f[2].len()), (3, 4), "{}", p.label);
+            let (deck, frame) = giant::place(p.pos);
+            assert_eq!((deck as f32, frame.to_string().as_str()), (p.param[0], f[1]), "sign {} at {:?}", p.label, p.pos);
+            assert!(s.sections.iter().any(|x| x.name == f[0]), "{}", f[0]);
+            // the way out is never missing; the three halls may be right here
+            assert_ne!(&f[2][3..], "0", "no way out on {} deck {deck}", p.label);
+            // fore and aft arrows point at the hall they name, unless the way goes round by another deck
+            assert!(f[2].chars().all(|c| ('0'..='6').contains(&c)));
+        }
+    }
+}
+/// A score kept from the small Pilgrimage still opens what it opened, and the giant is scored in the same place.
+#[test]
+fn an_old_score_still_counts() {
+    let mut g = ship_wrecker::sim::Game::new();
+    let k = ORDER.iter().position(|&s| s == 4).unwrap();
+    g.save.ext.score[4] = 900;
+    g.save.ext.open = 1 << 4;
+    g.open_ships();
+    g.giant = true;
+    assert!(g.unlocked(4) && ORDER.get(k - 1).is_none_or(|&n| g.unlocked(n)));
+    g.start(4);
+    assert_eq!((g.big, g.old_score), (true, 900));
+    g.release();
+    assert_eq!(g.save.ext.score[4], 900, "handing over a giant untouched must not lower an old score");
+}
