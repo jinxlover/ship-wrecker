@@ -8,6 +8,7 @@ use crate::shape::*;
 mod heron;
 mod mudlark;
 mod orchard;
+mod rain;
 mod thunder;
 mod winter;
 
@@ -88,9 +89,11 @@ pub struct Joint {
     pub on: [(usize, V3, Q); 2],
 }
 #[derive(Clone, Debug)]
-pub struct Room { pub name: &'static str, pub lo: V3, pub hi: V3, pub p: f32 }
+pub struct Room { pub name: &'static str, pub lo: V3, pub hi: V3, pub p: f32,
+    /// For a drum lying along x: how far |y| + |z| may go from the middle before the shell is behind you. Zero for a plain box.
+    pub chop: f32 }
 impl Room {
-    pub fn has(&self, p: V3) -> bool { p.x > self.lo.x && p.y > self.lo.y && p.z > self.lo.z && p.x < self.hi.x && p.y < self.hi.y && p.z < self.hi.z }
+    pub fn has(&self, p: V3) -> bool { p.x > self.lo.x && p.y > self.lo.y && p.z > self.lo.z && p.x < self.hi.x && p.y < self.hi.y && p.z < self.hi.z && (self.chop == 0.0 || { let d = p - self.mid(); d.y.abs() + d.z.abs() < self.chop }) }
     pub fn vol(&self) -> f32 { let d = self.hi - self.lo; d.x * d.y * d.z }
     pub fn mid(&self) -> V3 { (self.lo + self.hi) * 0.5 }
 }
@@ -99,27 +102,29 @@ impl Room {
 pub struct Lamp { pub pos: V3, pub dir: V3, pub col: V3, pub part: usize, pub at: V3, pub lo: V3, pub hi: V3 }
 
 /// Par for each ship, in seconds: double the fastest shift of the scripted player in `tests/play.rs`. Change these to retune the speed score.
-pub const PAR: [f32; 5] = [255.0, 605.0, 735.0, 850.0, 2350.0];
+pub const PAR: [f32; 6] = [255.0, 605.0, 735.0, 850.0, 2350.0, 1200.0];
 pub struct ShipInfo { pub name: &'static str, pub kind: &'static str, pub blurb: &'static str, pub warn: &'static str, pub worth: f32, pub tough: f32, /** Target time for a full speed score, in seconds. */ pub par: f32 }
-pub const SHIPS: [ShipInfo; 5] = [
+pub const SHIPS: [ShipInfo; 6] = [
     ShipInfo { name: "Mudlark", kind: "Harbour tug", blurb: "Pushes dead hulls into dock and lifts the heavy parts off them.", warn: "The crane legs are under load. Stand to one side when you free them.", worth: 1400.0, tough: 1.0, par: PAR[0] },
     ShipInfo { name: "Paper Heron", kind: "Mail courier", blurb: "Carries letters and data. No signal outruns a ship, so couriers do.", warn: "Two rooms still hold air. Vent them with the blue valves before you cut the skin.", worth: 3000.0, tough: 1.5, par: PAR[1] },
     ShipInfo { name: "Tin Orchard", kind: "Greenhouse hauler", blurb: "Feeds dry stations. The trees ride along so the fruit arrives fresh.", warn: "The fuel carries its own oxygen, so it burns in a vacuum. Close the red valves, purge, then cut.", worth: 5600.0, tough: 2.1, par: PAR[2] },
     ShipInfo { name: "Quiet Thunder", kind: "Storm surveyor", blurb: "Reads the storms on gas giants, so fuel skimmers know where to fly.", warn: "Open the breaker, then wait. The coils hold their charge after the power is off.", worth: 9800.0, tough: 2.9, par: PAR[3] },
     ShipInfo { name: "Winter Assembly", kind: "Ember liner", blurb: "Carried passengers between stars for forty years on a single ember.", warn: "Air, fuel and power, plus an ember. Shut the feed, cool it, release it, then move fast.", worth: 19000.0, tough: 3.8, par: PAR[4] },
+    ShipInfo { name: "Ordinary Rain", kind: "Water carrier", blurb: "Takes water to stations that have none. Same round, same paint, a hundred years.", warn: "The breaker is behind the first drum, and the drum is live. Shut the cab door behind you: air left in the drum softens the blow from the pump room.", worth: 13000.0, tough: 3.2, par: PAR[5] },
 ];
 
 /// A bonus job: deliver `need` parts called `part` to the right bay. An empty name means lose nothing.
 pub struct Job { pub text: &'static str, pub part: &'static str, pub need: u32, pub pay: u32 }
 const fn job(text: &'static str, part: &'static str, need: u32, pay: u32) -> Job { Job { text, part, need, pay } }
 /// Members the builders left under tension: crane stays, wing spars, truss braces, the storm ring, hull stringers.
-const LOADED: [&str; 5] = ["Crane leg", "Wing spar", "Truss brace", "Ring section", "Side stringer"];
-pub const JOBS: [[Job; 3]; 5] = [
+const LOADED: [&str; 6] = ["Crane leg", "Wing spar", "Truss brace", "Ring section", "Side stringer", "Drum strap"];
+pub const JOBS: [[Job; 3]; 6] = [
     [job("Deliver both tug engines", "Tug engine", 2, 120), job("Deliver the tool crate", "Tool crate", 1, 60), job("Lose nothing, salvage 75%", "", 1, 150)],
     [job("Deliver both courier engines", "Courier engine", 2, 250), job("Deliver the letter crates", "Letter crate", 3, 200), job("Lose nothing, salvage 75%", "", 1, 300)],
     [job("Deliver the lemon trees", "Lemon tree", 2, 350), job("Deliver the fuel tanks", "Fuel tank", 3, 500), job("Lose nothing, salvage 75%", "", 1, 550)],
     [job("Deliver the storm coils", "Storm coil", 6, 900), job("Deliver the storm glass", "Storm glass", 3, 500), job("Lose nothing, salvage 75%", "", 1, 900)],
     [job("Deliver the ember", "Ember", 1, 2000), job("Deliver the liner engines", "Liner engine", 4, 1200), job("Lose nothing, salvage 75%", "", 1, 1800)],
+    [job("Deliver the ice whole", "Ice block", 5, 1500), job("Deliver the water meters", "Water meter", 3, 900), job("Lose nothing, salvage 75%", "", 1, 1800)],
 ];
 
 pub struct Ship {
@@ -381,7 +386,7 @@ impl Builder {
     }
     /// A pressurised space between two z values. Lights it too.
     pub fn room(&mut self, name: &'static str, lo: V3, hi: V3, p: f32) -> u8 {
-        self.rooms.push(Room { name, lo, hi, p });
+        self.rooms.push(Room { name, lo, hi, p, chop: 0.0 });
         (self.rooms.len() - 1) as u8
     }
     pub fn lamp(&mut self, part: usize, pos: V3, dir: V3, col: V3, lo: V3, hi: V3) {
@@ -407,5 +412,5 @@ impl Builder {
 
 pub fn build(which: usize) -> Ship {
     let b = Builder::new(which);
-    match which { 0 => mudlark::build(b), 1 => heron::build(b), 2 => orchard::build(b), 3 => thunder::build(b), _ => winter::build(b) }
+    match which { 0 => mudlark::build(b), 1 => heron::build(b), 2 => orchard::build(b), 3 => thunder::build(b), 4 => winter::build(b), _ => rain::build(b) }
 }

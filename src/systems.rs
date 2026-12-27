@@ -148,7 +148,7 @@ impl Game {
         for &i in set {
             if !std::mem::take(&mut self.parts[i].load) || set.len() > 4 { continue; }
             let at = self.ppos(i);
-            let out = v(at.x, at.y, 0.0).norm();
+            let out = if self.parts[i].slide == ZERO { v(at.x, at.y, 0.0).norm() } else { self.parts[i].slide };
             let kick = (700.0 / self.bodies[b].mass).clamp(0.9, 3.0);
             self.bodies[b].vel += out * kick;
             self.emit("clank", at, 60.0);
