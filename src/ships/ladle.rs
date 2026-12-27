@@ -19,14 +19,35 @@ fn rim(b: &mut Builder, name: &'static str, st: Station, o: &Outline, sides: &[u
 /// The hull outline part way between two stations.
 fn between(a: Station, b: Station, z: f32) -> Station { let t = (z - a.0) / (b.0 - a.0); Station(z, mix(a.1, b.1, t), mix(a.2, b.2, t), mix(a.3, b.3, t)) }
 
+/// A length of acid pipe. `run` is 0 for the feed ("top") and 1 for the drain ("bottom"); `n` is how far the air has to push to reach it.
+fn acid(b: &mut Builder, run: usize, n: f32, pts: &[V3], tint: V3, label: &'static str) -> usize {
+    let i = b.run("Acid pipe", Role::Acid, pts, 0.12, tint);
+    b.parts[i].param = [run as f32, n, 0.0, 0.0];
+    b.parts[i].content = 1.0;
+    b.label(i, label);
+    i
+}
+/// Join two ends of acid pipe. The splash guard's slot faces `slot`.
+fn flange(b: &mut Builder, x: usize, y: usize, at: V3, along: V3, slot: V3) { b.seam(x, y, at, along.cross(slot), slot, along, v(0.24, 0.2, 0.14), Kind::Collar, Line::Acid, false); }
+/// A blind stub on a pipe at `p`, still full. Its slot faces the point `at`; `hang` is the way the stub hangs off the pipe.
+fn dead_leg(b: &mut Builder, pipe: usize, p: V3, at: V3, hang: V3, tint: V3) {
+    let (mut j, mut ax) = (p + hang * 0.19, hang);
+    for _ in 0..4 { ax = hang.off((at - j).norm()).norm(); j = p + ax * 0.19; }
+    let i = b.rod("Dead leg", Style::Trap, Bay::Workshop, Mat::Steel, tint, j + ax * 0.07, j + ax * 0.66, 0.15, 0.15);
+    b.parts[i].role = Role::Trap;
+    b.parts[i].content = 1.0;
+    flange(b, i, pipe, j, ax, (at - j).norm());
+}
+
 pub fn build(mut b: Builder) -> Ship {
+    let (sour, slop, pale, blue, soda) = (c(0xb59a2a), c(0x6d6a34), c(0xb9b7a2), c(0x2f6fb0), c(0xd9d6c8));
     let (ochre, soot, cream, primer, dark, steel, red, scour) = (c(0xa8762f), c(0x3b3731), c(0xbdb298), c(0x5d6257), c(0x26282a), c(0x8b9094), c(0xa33a2a), c(0x76706a));
     let o = chamfered(0.62, 0.55);
     let (lip, gullet, throat) = (Station(-13.0, 5.5, 3.2, -0.5), Station(-9.8, 3.9, 2.8, -0.25), Station(-6.6, 2.3, 2.3, 0.0));
     let st = [throat, Station(-2.2, 2.3, 2.3, 0.0), Station(2.4, 2.3, 2.3, 0.0), Station(3.7, 2.3, 2.9, 0.6), Station(7.0, 2.3, 2.9, 0.6)];
-    // every room was left open to space
+    // the pump room comes first, because its air is what blows the acid pipes clear; the rest was left open to space
+    let pump = b.room("pump room", v(-2.16, -2.16, -2.13), v(2.16, 2.16, 2.33), 1.0);
     let wash = b.room("wash room", v(-2.16, -2.16, -6.5), v(2.16, 2.16, -2.27), 0.0);
-    let pump = b.room("pump room", v(-2.16, -2.16, -2.13), v(2.16, 2.16, 2.33), 0.0);
     let ctrl = b.room("control room", v(-2.16, -2.16, 2.47), v(2.16, 3.36, 6.92), 0.0);
 
     // ---- hull ----
@@ -38,7 +59,7 @@ pub fn build(mut b: Builder) -> Ship {
     let stern = b.bulkhead("Stern plate", st[4], &o, 0.0, 0.16, soot, Some(d6));
     let fr = [w2, w3, w4, f5, stern];
     let p = |name, tint, label| Some(Skin { label, ..skin(name, tint).unwrap() });
-    let sk = b.loft(&st, &o, &fr, &[], |s, i| match (s, i) {
+    let sk = b.loft(&st, &o, &fr, &[wash, pump, ctrl, ctrl], |s, i| match (s, i) {
         (2, 7) | (2, 0) | (2, 6) => glazed("Plant window"),
         (0, 1) | (0, 5) => p("Side plate", ochre, "DUNMARROW FUEL"),
         (3, 1) | (3, 5) => p("Side plate", ochre, "DF 14"),
@@ -48,8 +69,6 @@ pub fn build(mut b: Builder) -> Ship {
         (_, 1) | (_, 5) => skin("Side plate", ochre),
         _ => skin("Shoulder plate", primer),
     });
-    let sheet = |b: &mut Builder, k: usize, r: u8| b.parts[k].rooms = [r, NOROOM];
-    for (s, r) in [(0usize, wash), (1, pump), (2, ctrl), (3, ctrl)] { for k in sk[s].iter().flatten() { sheet(&mut b, *k, r); } }
     b.parts[w2].rooms = [wash, NOROOM];
     b.parts[w3].rooms = [wash, pump];
     b.parts[w4].rooms = [pump, ctrl];
@@ -181,7 +200,9 @@ pub fn build(mut b: Builder) -> Ship {
         let d = b.run("Gas duct", Role::Plain, &[v(x, 1.45, -7.24), v(x, 3.2, -7.24), v(x, 3.2, z - 0.98)], 0.5, scour);
         b.join_as(d, t, v(x + 0.9 * x.signum(), 3.6, z - 1.0), Kind::Collar, Line::None);
         b.join(d, w2, v(x, 1.7, -6.3));
-        b.label(t, if x < 0.0 { "WASH 1" } else { "WASH 2" });
+        b.label(t, if x < 0.0 { "ACID 1" } else { "ACID 2" });
+        b.parts[t].role = Role::Vat;
+        b.parts[t].content = 1.0;
         towers.push(t);
     }
     let comp = b.part("Compressor", Style::Pump, Bay::Workshop, Mat::Paint, ochre, vec![Prim::new(Form::Box, v(0.46, 0.5, 0.75))], v(0.95, 2.81, 0.1), QI);
@@ -210,6 +231,123 @@ pub fn build(mut b: Builder) -> Ship {
     b.join_as(g3, col, v(0.3, 4.6, 0.4), Kind::Collar, Line::None);
     let vent = b.rod("Vent stack", Style::Mast, Bay::Workshop, Mat::Steel, steel, v(1.0, 2.32, 1.95), v(1.0, 6.4, 1.95), 0.17, 0.13);
     b.join(vent, sk[1][7].unwrap(), v(1.4, 2.4, 1.6));
+
+    // ---- acid drums on the flanks: fresh to starboard, used to port ----
+    let mut drums = vec![];
+    for (x, z, name, tint, label, plate) in [(1.0f32, -4.6f32, "Acid drum", sour, "ACID 3", sk[0][1]), (-1.0, 4.6, "Slop drum", slop, "USED ACID", sk[3][5])] {
+        let d = b.rod(name, Style::Tank, Bay::Workshop, Mat::Paint, tint, v(x * 3.1, -0.6, z - 1.3), v(x * 3.1, -0.6, z + 1.3), 0.55, 0.55);
+        b.parts[d].role = Role::Vat;
+        b.parts[d].content = 1.0;
+        b.label(d, label);
+        let base = v(x * 2.42, -0.6, z);
+        let bx = |p: V3, h: V3| Prim::new(Form::Box, h).at(v(p.x * x, p.y, z) - base, QI);
+        let k = b.part("Drum saddle", Style::Pylon, Bay::Press, Mat::Steel, soot, vec![bx(v(2.42, -0.85, 0.0), v(0.11, 0.5, 0.4)), bx(v(3.1, -1.27, 0.0), v(0.57, 0.11, 0.4))], base, QI);
+        for s in [-1.0f32, 1.0] { b.join(k, plate.unwrap(), v(x * 2.5, -0.55, z + s * 0.75)); }
+        for s in [-1.0f32, 1.0] { b.join(d, k, v(x * 3.1, -1.25, z + s * 0.75)); }
+        drums.push(d);
+    }
+    let breather = b.run("Vent pipe", Role::Plain, &[v(-3.1, 0.13, 5.4), v(-3.1, 0.9, 5.4), v(-2.46, 1.3, 5.4), v(-2.46, 2.05, 5.4)], 0.1, steel);
+    b.join_as(breather, drums[1], v(-3.4, 0.1, 5.4), Kind::Collar, Line::None);
+    b.join(breather, sk[3][5].unwrap(), v(-2.4, 1.8, 5.0));
+
+    // ---- blow levers, air main, spare flask ----
+    let lever = |b: &mut Builder, run: f32, x: f32, label, stub: &[V3], tower: usize| {
+        let i = b.bx("Blow lever", Style::Valve, Bay::Workshop, Mat::Paint, sour, v(x, 2.64, -2.75), v(0.28, 0.31, 0.23));
+        b.parts[i].role = Role::Lever;
+        b.parts[i].on = true;
+        b.parts[i].param = [run, -1.0, 0.0, 0.0];
+        b.label(i, label);
+        b.join(i, sk[0][7].unwrap(), v(x, 2.4, -2.4));
+        let p = b.run("Drum outlet", Role::Plain, stub, 0.12, sour);
+        b.join_as(p, tower, stub[0] + v(0.0, 0.4, -0.1), Kind::Collar, Line::None);
+        b.join_as(p, i, v(x, 3.1, -3.05), Kind::Collar, Line::None);
+        i
+    };
+    let l0 = lever(&mut b, 0.0, -0.1, "TOP", &[v(0.07, 2.95, -3.5), v(-0.1, 2.95, -3.5), v(-0.1, 2.75, -3.17)], towers[1]);
+    let l1 = lever(&mut b, 1.0, -0.95, "LOW", &[v(-0.95, 2.95, -4.02), v(-0.95, 2.75, -3.17)], towers[0]);
+    b.join_as(l0, l1, v(-0.52, 3.1, -2.75), Kind::Collar, Line::None);
+    let cock = b.bx("Air main cock", Style::Pump, Bay::Workshop, Mat::Paint, blue, v(-1.05, 2.56, -1.35), v(0.24, 0.24, 0.24));
+    b.join(cock, sk[1][7].unwrap(), v(-1.05, 2.4, -0.95));
+    let main = b.run("Air main", Role::Plain, &[v(-1.05, 2.6, -1.68), v(-1.05, 2.6, -2.43)], 0.1, blue);
+    b.join_as(main, cock, v(-1.05, 2.9, -1.6), Kind::Collar, Line::None);
+    b.join_as(main, l1, v(-1.05, 2.95, -2.5), Kind::Collar, Line::None);
+    let flask = b.rod("Spare air flask", Style::Tank, Bay::Workshop, Mat::Paint, blue, v(0.25, 2.59, -1.35), v(1.4, 2.59, -1.35), 0.27, 0.27);
+    b.parts[flask].role = Role::Flask;
+    b.parts[flask].content = 1.0;
+    b.label(flask, "AIR");
+    b.join(flask, sk[1][7].unwrap(), v(0.8, 2.4, -1.7));
+    let tie = b.run("Air main", Role::Plain, &[v(0.12, 2.59, -1.35), v(-0.68, 2.59, -1.35)], 0.1, blue);
+    b.join_as(tie, flask, v(0.2, 2.95, -1.35), Kind::Collar, Line::None);
+    b.join_as(tie, cock, v(-0.75, 2.95, -1.35), Kind::Collar, Line::None);
+    let bleed = b.rod("Air valve", Style::Valve, Bay::Workshop, Mat::Paint, blue, v(-0.9, 2.3, 2.05), v(-0.9, 2.66, 2.05), 0.22, 0.22);
+    b.parts[bleed].role = Role::AirValve;
+    b.parts[bleed].rooms = [pump, NOROOM];
+    b.join(bleed, sk[1][7].unwrap(), v(-0.4, 2.5, 2.05));
+
+    // ---- feed run: tower 2, over the roof, wash pump, acid drum, tower heads ----
+    let p0 = acid(&mut b, 0, 0.0, &[v(-0.1, 2.75, -2.33), v(-0.1, 2.75, -2.1), v(1.9, 2.75, -2.1), v(2.76, 1.95, -2.5), v(2.76, 1.37, -2.75)], pale, "ACID 1");
+    flange(&mut b, p0, l0, v(-0.1, 2.75, -2.44), Z, Y);
+    let r0 = acid(&mut b, 0, 1.0, &[v(0.1, 3.05, -2.1), v(0.1, 5.0, -2.1)], pale, "ACID 2");
+    flange(&mut b, r0, p0, v(0.1, 2.94, -2.1), Y, Z);
+    let r1 = acid(&mut b, 0, 2.0, &[v(0.1, 5.18, -2.1), v(0.1, 5.4, -2.1), v(-0.95, 5.1, -2.9), v(-0.95, 5.1, -4.01)], pale, "ACID 2");
+    flange(&mut b, r1, r0, v(0.1, 5.09, -2.1), Y, X);
+    flange(&mut b, r1, towers[0], v(-0.95, 5.1, -4.12), Z, -X);
+    let wp = b.bx("Wash pump", Style::Pump, Bay::Workshop, Mat::Paint, sour, v(2.76, 0.75, -2.75), v(0.42, 0.43, 0.42));
+    b.parts[wp].role = Role::Acid;
+    b.parts[wp].param = [0.0, 1.0, 0.0, 0.0];
+    b.parts[wp].content = 1.0;
+    for z in [-3.3f32, -2.4] { b.join(wp, sk[0][1].unwrap(), v(2.4, 0.4, z)); }
+    flange(&mut b, p0, wp, v(2.76, 1.26, -2.75), Y, X);
+    let p1 = acid(&mut b, 0, 2.0, &[v(2.95, 0.13, -2.6), v(2.95, -0.6, -2.6), v(3.1, -0.6, -3.11)], pale, "ACID 1");
+    flange(&mut b, p1, wp, v(2.95, 0.24, -2.6), Y, X);
+    flange(&mut b, p1, drums[0], v(3.1, -0.6, -3.22), Z, X);
+    let p2 = acid(&mut b, 0, 2.0, &[v(2.85, 0.75, -3.36), v(2.85, 0.75, -4.2), v(2.4, 2.2, -4.2), v(2.2, 2.65, -3.5), v(2.2, 2.82, -3.5)], pale, "ACID 3");
+    flange(&mut b, p2, wp, v(2.85, 0.75, -3.25), Z, X);
+    let p3 = acid(&mut b, 0, 3.0, &[v(2.2, 3.0, -3.5), v(2.2, 4.7, -3.5), v(1.84, 4.7, -3.5)], pale, "ACID 3");
+    flange(&mut b, p3, p2, v(2.2, 2.91, -3.5), Y, X);
+    flange(&mut b, p3, towers[1], v(1.73, 4.7, -3.5), X, Z);
+
+    // ---- drain run: tower 1, down the port shoulder, along the flank under the fuel hoop, slop drum ----
+    let q0 = acid(&mut b, 1, 0.0, &[v(-1.42, 2.75, -2.75), v(-1.75, 2.7, -2.75), v(-2.62, 1.7, -2.75), v(-2.62, 1.35, -2.75)], pale, "ACID 4");
+    flange(&mut b, q0, l1, v(-1.31, 2.75, -2.75), X, Y);
+    let q1 = acid(&mut b, 1, 1.0, &[v(-2.62, 1.17, -2.75), v(-2.62, 0.95, -2.6), v(-2.62, 0.95, -0.2)], pale, "ACID 4");
+    flange(&mut b, q1, q0, v(-2.62, 1.26, -2.75), Y, -X);
+    let q2 = acid(&mut b, 1, 2.0, &[v(-2.62, 0.95, -0.02), v(-2.62, 0.95, 2.9)], pale, "ACID 5");
+    flange(&mut b, q2, q1, v(-2.62, 0.95, -0.11), Z, -X);
+    let q3 = acid(&mut b, 1, 3.0, &[v(-2.62, 0.95, 3.08), v(-2.62, 0.95, 3.9), v(-3.1, 0.6, 4.2), v(-3.1, 0.14, 4.2)], pale, "ACID 5");
+    flange(&mut b, q3, q2, v(-2.62, 0.95, 2.99), Z, -X);
+    flange(&mut b, q3, drums[1], v(-3.1, 0.03, 4.2), Y, -X);
+    for (l, k, z) in [(q1, sk[1][5], -1.4f32), (q2, sk[1][5], 1.9), (q3, sk[2][5], 3.4)] {
+        let q = b.bx("Pipe bracket", Style::Beam, Bay::Press, Mat::Steel, soot, v(-2.405, 0.95, z), v(0.09, 0.1, 0.13));
+        b.join(q, k.unwrap(), v(-2.35, 0.45, z));
+        b.join(l, q, v(-2.7, 1.45, z));
+    }
+
+    // ---- dead legs: blind ends that the air cannot clear ----
+    let drain = b.run("Drain pipe", Role::Plain, &[v(1.4, 0.36, -5.6), v(1.4, 1.3, -5.6), v(1.4, 1.3, -4.4), v(1.4, 0.36, -4.4)], 0.12, pale);
+    let waste = b.run("Drain pipe", Role::Plain, &[v(-1.4, 0.99, 1.5), v(-1.4, 1.5, 1.5), v(-1.4, 1.5, -1.8)], 0.12, pale);
+    for (pipe, p, at, hang) in [
+        (p0, v(1.3, 2.75, -2.1), v(0.95, 2.95, -0.4), Y),
+        (p0, v(2.33, 2.35, -2.3), v(4.0, 0.72, 0.1), v(0.7, 0.7, 0.0)),
+        (p2, v(2.85, 0.75, -3.8), v(3.6, 0.6, -8.5), X),
+        (r0, v(0.1, 4.2, -2.1), v(-0.6, 4.3, 0.1), -X),
+        (q0, v(-2.2, 2.18, -2.75), v(-0.95, 4.0, -4.9), v(-0.7, 0.7, 0.0)),
+        (q1, v(-2.62, 0.95, -1.7), v(-4.0, 0.72, 0.1), Y),
+        (q2, v(-2.62, 0.95, 2.3), v(-3.2, 2.07, 1.42), -X),
+        (q3, v(-2.62, 0.95, 3.7), v(-2.05, 2.55, 3.0), -X),
+        (drain, v(1.4, 1.3, -5.0), v(-0.7, 0.4, -6.4), -X),
+        (waste, v(-1.4, 1.5, -0.9), v(1.35, 0.0, -1.0), Y),
+    ] { dead_leg(&mut b, pipe, p, at, hang.norm(), pale); }
+
+    // ---- soda drums, within reach of the pipes ----
+    for (x, y, k) in [(1.0f32, 0.3f32, sk[0][1]), (-1.0, 0.1, sk[0][5])] {
+        let r = b.bx("Soda rack", Style::Pylon, Bay::Press, Mat::Steel, soot, v(x * 2.76, y, -5.6), v(0.44, 0.09, 0.4));
+        for s in [-1.0f32, 1.0] { b.join(r, k.unwrap(), v(x * 2.4, y + 0.1, -5.6 + s * 0.8)); }
+        let d = b.rod("Soda drum", Style::Soda, Bay::Vault, Mat::Paint, soda, v(x * 2.8, y + 0.11, -5.6), v(x * 2.8, y + 0.91, -5.6), 0.32, 0.32);
+        b.role(d, Role::Soda);
+        b.label(d, "SODA");
+        b.join(d, r, v(x * 3.3, y + 0.2, -5.6));
+    }
 
     // ---- two fuel spheres low on the flanks ----
     let mut valves = vec![];
@@ -286,17 +424,21 @@ pub fn build(mut b: Builder) -> Ship {
     }
 
     // ---- wash room ----
-    let soda = b.rod("Soda tank", Style::Tank, Bay::Workshop, Mat::Steel, cream, v(1.45, fl + 0.02, -3.0), v(1.45, fl + 1.9, -3.0), 0.42, 0.42);
-    b.join(soda, deck[0], v(0.8, fl + 0.3, -3.0));
+    let sd = b.rod("Soda drum", Style::Soda, Bay::Vault, Mat::Paint, soda, v(1.5, fl + 0.02, -3.0), v(1.5, fl + 0.82, -3.0), 0.32, 0.32);
+    b.role(sd, Role::Soda);
+    b.label(sd, "SODA");
+    b.join(sd, deck[0], v(0.9, fl + 0.2, -3.0));
     let bench = b.bx("Sample bench", Style::Table, Bay::Vault, Mat::Steel, steel, v(-1.72, fl + 0.45, -4.4), v(0.26, 0.45, 0.8));
     b.join(bench, deck[0], v(-1.2, fl + 0.3, -4.4));
     let sump = b.rod("Sump", Style::Tank, Bay::Workshop, Mat::Steel, scour, v(0.0, -1.2, -5.7), v(0.0, -1.2, -3.0), 0.42, 0.42);
+    b.parts[sump].role = Role::Vat;
+    b.parts[sump].content = 1.0;
+    b.label(sump, "ACID 6");
     for z in [-5.0f32, -3.7] { b.join(sump, k0, v(0.8, -1.55, z)); }
-    let mut pumps = vec![];
     for z in [-5.6f32, -4.4] {
-        let q = b.bx("Wash pump", Style::Pump, Bay::Workshop, Mat::Paint, primer, v(1.4, fl + 0.44, z), v(0.42, 0.43, 0.42));
+        let q = b.bx("Drain pump", Style::Pump, Bay::Workshop, Mat::Paint, sour, v(1.4, fl + 0.44, z), v(0.42, 0.43, 0.42));
         b.join(q, deck[0], v(0.6, fl + 0.3, z));
-        pumps.push(q);
+        b.join_as(drain, q, v(1.9, 0.3, z), Kind::Collar, Line::None);
     }
 
     // ---- pump room ----
@@ -307,6 +449,8 @@ pub fn build(mut b: Builder) -> Ship {
     b.join(motor, fp, v(0.7, fl + 0.7, -0.48));
     let hop = b.rod("Salt hopper", Style::Tank, Bay::Workshop, Mat::Steel, steel, v(-1.4, fl + 0.02, 1.5), v(-1.4, fl + 1.5, 1.5), 0.3, 0.5);
     b.join(hop, deck[1], v(-0.8, fl + 0.2, 1.5));
+    b.join_as(waste, hop, v(-1.0, 0.9, 1.5), Kind::Collar, Line::None);
+    b.join(waste, w3, v(-1.4, 1.9, -1.9));
     for y in [0.32f32, 0.96] {
         let k = b.crate_("Catalyst crate", ochre, v(-1.45, fl + y, 0.0), v(0.36, 0.31, 0.5));
         if y < 0.5 { b.join(k, deck[1], v(-0.8, fl + 0.3, 0.0)); } else { b.join(k, k - 1, v(-0.8, fl + 0.64, 0.0)); }
@@ -344,5 +488,5 @@ pub fn build(mut b: Builder) -> Ship {
     let (lo, hi) = (v(-5.4, -3.8, -13.2), v(5.4, 2.8, -6.6));
     b.lamp(rims[1][2], v(3.2, 1.2, -9.6), v(-0.6, -0.5, -0.5), warm * 1.6, lo, hi);
     b.lamp(rims[1][3], v(-3.2, 1.2, -9.6), v(0.6, -0.5, 0.4), warm * 1.6, lo, hi);
-    b.finish(5, v(13.5, 5.5, -25.0))
+    b.finish(6, v(13.5, 5.5, -25.0))
 }

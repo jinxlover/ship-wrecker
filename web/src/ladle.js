@@ -2,7 +2,7 @@
 import { M, F, rng, vadd, vmul, unit, cross, qrot, qlook } from './geo.js';
 import { C } from './models.js';
 /** Where this ship is in the list. */
-export const LADLE = 5;
+export const LADLE = 6;
 const srgb = h => [16, 8, 0].map(s => ((h >> s & 255) / 255) ** 2.2), Y = [0, 1, 0], NY = [0, -1, 0], Z = [0, 0, 1], NZ = [0, 0, -1];
 const rust = srgb(0x5b3015), soot = srgb(0x2a2622), enamel = srgb(0xd9d3c0);
 const P = p => ({ form: p[0], pos: p.slice(1, 4), rot: p.slice(4, 8), h: p.slice(8, 11), e: p.slice(11, 15) });

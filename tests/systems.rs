@@ -233,7 +233,7 @@ fn latches(g: &Game) -> Vec<usize> { (0..g.joints.len()).filter(|&k| g.joints[k]
     assert_eq!(save_ext(&g), later(e));
     // the longest save fits what the page can hand over
     assert!(save_ext(&g).len() < 160);
-    let e = format!("1,7,12000,1,3,7,0,2,5,900,0,1000,0,700,63{}", ",5,812,97".repeat(N - 5));
+    let e = format!("1,7,12000,1,3,7,0,2,5,900,0,1000,0,700,127{}", ",5,812,97".repeat(N - 5));
     apply_ext(&mut g, &e);
     assert_eq!((save_ext(&g), g.save.best[5], g.save.ext.score[5], g.save.ext.orders[5]), (e, 97, 812, 5));
     // someone who had already beaten the last of the first five finds the next one open
