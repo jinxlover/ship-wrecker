@@ -75,9 +75,10 @@ pub fn fit(ship: &mut Ship) {
             }
             // a pipe or cable is held right round: the band lies just proud of it
             Kind::Collar | Kind::Plug => {
-                let (y, r) = (j.rot.rot(Y), |p: V3| parts[j.a].sdf(p).0.min(parts[j.b].sdf(p).0));
-                let mut t = 0.03;
-                while t < 0.34 && r(j.pos + y * t) < 0.004 { t += 0.01; }
+                let y = j.rot.rot(Y);
+                // the thinner of the two is the pipe; the other may be the wall it goes through
+                let t = [j.a, j.b].map(|i| { let mut t = 0.03; while t < 0.34 && parts[i].sdf(j.pos + y * t).0 < 0.004 { t += 0.01; } if t > 0.031 { t } else { 0.34 } });
+                let t = t[0].min(t[1]);
                 let t = t.clamp(0.06, j.half.y.max(0.1)) + 0.012;
                 j.half = v(t.min(j.half.x.max(0.1)), t, j.half.z.min(0.09));
             }

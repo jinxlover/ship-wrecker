@@ -1,5 +1,6 @@
 // Turns each ship part into a detailed model. The convex pieces from the game core set the outline;
 // this adds plating, frames, bolts, pipes and markings inside that outline.
+import { painted } from './factions.js';
 import { LINNET, BURDOCK, SHADE } from './ships.js';
 import { stencils } from './parts.js';
 import { own, covers, hole } from './burdock.js';
@@ -77,7 +78,7 @@ function skin(g, p, ctx) {
   if (p.label && ow > .4 && ctx.which !== LINNET) { const long_ = p.label.length > 3, hh = long_ ? Math.min(ow * .5, oh[2] * 2 / p.label.length * 1.05, .5) : Math.min(ow * .9, .85), k = ctx.st.text(p.label), dir = ctx.up(p), w = hh * (k ? k.aspect : 1) / 2, x = -p.tex[0], z = -p.tex[2]; if (k && room(x, z, hh / 2, w * .98)) { g.mark(k, [x, h[1], z], long_ || !ctx.tall(p) ? dir > 0 ? NZ : Z : ctx.tall(p) > 0 ? NX : X, Y, hh, ctx.light(p.tint)); used.push([0, 0, hh / 2, w]) } }
   // a race number on a plate that lies lengthwise along the ship
   if (p.label && ctx.which === LINNET) { const k = ctx.st.text(p.label, 130), x = -p.tex[0], z = -p.tex[2], H = .92; if (k && room(x, z, H * k.aspect / 2, H / 2 - .06)) { g.mark(k, [x, h[1], z], qrot(p.rot, NZ)[1] > 0 ? X : NX, Y, H, [.03, .03, .035]); used.push([0, 0, H * k.aspect / 2, H / 2]) }
-    const n = ctx.st.text('QUICK LINNET', 90), up = qrot(p.rot, NZ)[1] > 0 ? 1 : -1, nz = z + up * .6; if (n && p.label === '117' && room(x, nz, .075 * n.aspect, .08)) g.mark(n, [x, h[1], nz], up > 0 ? X : NX, Y, .15, [.03, .03, .035]) }
+    const n = ctx.st.text(painted('QUICK LINNET'), 90), up = qrot(p.rot, NZ)[1] > 0 ? 1 : -1, nz = z + up * .6; if (n && p.label === '117' && room(x, nz, .075 * n.aspect, .08)) g.mark(n, [x, h[1], nz], up > 0 ? X : NX, Y, .15, [.03, .03, .035]) }
   g.shift = [0, 0, 0]; const area = ow * oh[2] * 4, want = Math.min(5, Math.floor(area / 1.8)), kinds = ctx.which === LINNET ? ['vent', 'tie', 'tie'] : ['hatch', 'vent', 'patch', 'rail', 'duct', 'box', 'tie', 'patch'];
   g.detail(() => { for (let i = 0; i < want; i++) { const k = r.pick(kinds), ox = r.r(-ow, ow) * .7, oz = r.r(-oh[2], oh[2]) * .8, seed = r() * 1e6 | 0, x = ox - p.tex[0], z = oz - p.tex[2]; const probe = { hatch: [.4, .5], vent: [.33, .39], patch: [.43, .37], rail: [.08, .86], duct: [.14, .73], box: [.22, .54], tie: [.12, .1] }[k]; if (!room(x, z, ...probe) || !clear(x, z, ...probe)) continue; used.push([ox, oz, ...probe]); g.with([x, h[1], z], null, () => fit[k](g, rng(seed), p.tint)) } });
   g.fine(() => { const w = r.pick(stencils(ctx.which)), k = ctx.st.text(w, 36), ox = r.r(-ow, ow) * .5, oz = r.r(-.7, .7) * oh[2], x = ox - p.tex[0], z = oz - p.tex[2]; if (k && room(x, z, .05, .3) && clear(x, z, .05, .3)) g.mark(k, [x, h[1], z], NZ, Y, .075, ctx.light(p.tint)) });
