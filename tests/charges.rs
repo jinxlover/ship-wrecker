@@ -1,7 +1,7 @@
 //! Charges still fitted: what the firing line does, what heat and knocks do, and what cover is worth.
 mod common;
 use common::*;
-use ship_wrecker::{charges::*, math::*, ships::*, sim::*};
+use ship_wrecker::{charges::*, math::*, shape::{Form, Prim}, ships::*, sim::*};
 
 const HID: V3 = v(0.0, -9.0, -3.0);
 fn ship() -> Game { fresh(5, 0) }
@@ -346,4 +346,153 @@ fn fire(g: &mut Game, from: V3) { near_box(g); g.eye = from; assert!(wait(g, HOR
     g.cook(vec![i]);
     wait(&mut g, 60.0, |_| false);
     assert!(g.parts[i].hot.iter().all(|&h| h > 0.5), "a warmed charge went dark");
+}
+/// Put a piece in a bay the way the grapple would.
+fn hand_in(g: &mut Game, i: usize, bay: usize) {
+    let b = g.parts[i].body;
+    g.eye = v(0.0, 60.0, 60.0);
+    g.bodies[b].pos = g.bays[bay].pos;
+    g.bodies[b].vel = ZERO;
+    g.tethers.push(Tether::new(End::Part(i, ZERO), End::Bay(bay)));
+    g.step();
+}
+#[test] fn a_bay_takes_a_drawn_shot_and_nothing_else_that_is_live() {
+    // a drawn shot is paid for in the Vault and nowhere else
+    for bay in [2, 0, 1] {
+        let mut g = ship();
+        let i = shots(&g)[3];
+        use_part(&mut g, i);
+        g.press_charge(i);
+        hand_in(&mut g, i, bay);
+        assert!(!g.parts[i].alive, "bay {bay} left the shot alone");
+        assert_eq!(cost(&g, "Sent a live charge into a bay"), if bay == 2 { 0 } else { 30 }, "bay {bay}");
+        assert_eq!(g.paid > 0.0, bay == 2, "bay {bay}");
+    }
+    // a yoke with its bolt still in it
+    let mut g = ship();
+    let i = *bolts(&g).iter().find(|&&i| seat(&g, i) == "Leg yoke").unwrap();
+    let yoke = g.parts[i].param[1] as usize;
+    for j in &mut g.joints { if (j.a == yoke) != (j.b == yoke) && j.a != i && j.b != i { j.alive = false; } }
+    let at = g.ppos(yoke);
+    g.nets();
+    g.rebuild(0, at);
+    if !g.loose(i) { for j in &mut g.joints { if (j.a == i || j.b == i) && j.a != yoke && j.b != yoke { j.alive = false; } } g.rebuild(0, at); }
+    assert!(g.loose(yoke) && g.parts[i].body == g.parts[yoke].body);
+    hand_in(&mut g, yoke, 0);
+    assert_eq!(cost(&g, "Sent a live charge into a bay"), 30);
+    assert!(!g.parts[yoke].alive && g.paid == 0.0);
+}
+#[test] fn a_shoulder_past_the_edge_is_not_cover() {
+    let mut g = ship();
+    shots_off(&mut g);
+    let on = g.on_line();
+    let mut r = Rng(11);
+    // a spot where no bolt can see the eyes, but one can see a hand's width to the side
+    let e = (0..200000).map(|_| HID + r.dir() * r.r(0.0, 9.0)).find(|&e| {
+        if sdf(&g, e) < 0.6 || g.yard.iter().any(|&(c, h)| Prim::new(Form::Box, h).sdf(e - c).0 < 0.6) || on.iter().any(|&i| g.sees(i, e)) { return false; }
+        on.iter().any(|&i| { let d = e - g.ppos(i); let x = d.cross(Y).norm(); g.sees(i, e + x * 0.38) && g.sees(i, e + x * 0.3) })
+    }).expect("no edge to stand behind");
+    near_box(&mut g);
+    g.eye = e;
+    g.step();
+    assert!(g.charge_state().2 > 0, "called safe with a shoulder out");
+    assert!(wait(&mut g, HORN + 0.5, |g| g.horn <= 0.0));
+    assert!(g.suit < 100.0 && cost(&g, "Stood in sight of a bolt") > 0);
+}
+#[test] fn heat_does_not_jump_to_a_piece_that_is_not_joined() {
+    let mut g = ship();
+    let i = shots(&g)[3];
+    let k = (0..g.parts.len()).find(|&k| g.parts[k].alive && k != i && g.parts[k].body == g.parts[i].body && g.parts[k].role == Role::Plain).unwrap();
+    let hit = |d: f32| [(Aim { hit: Hit::Part(k), t: 3.0, n: Y, p: g.ppos(i) + Y * d, part: Some(k) }, 1.0)];
+    assert_eq!((g.near_charges(&hit(0.9)), g.near_charges(&hit(HEAT + 0.05))), (vec![i], vec![]), "through joined steel");
+    let (far, close) = (hit(0.9), hit(0.5));
+    use_part(&mut g, i);
+    g.press_charge(i);
+    assert_ne!(g.parts[i].body, g.parts[k].body);
+    assert!(g.near_charges(&far).is_empty(), "heat jumped a gap");
+    assert_eq!(g.near_charges(&close), vec![i], "the beam itself was that near");
+}
+#[test] fn the_steel_of_the_yard_counts_as_a_knock() {
+    for (speed, stays) in [(5.0, false), (KNOCK * 0.8, true)] {
+        let mut g = ship();
+        let i = shots(&g)[3];
+        use_part(&mut g, i);
+        g.press_charge(i);
+        let b = g.parts[i].body;
+        // from above onto the long beam under the ship, out of the pull of the bays
+        let (c, h) = *g.yard.iter().max_by(|a, b| a.1.z.total_cmp(&b.1.z)).expect("an empty yard");
+        g.bodies[b].pos = c + Y * (h.y + g.parts[i].radius + 0.4);
+        g.bodies[b].vel = Y * -speed;
+        g.eye = v(0.0, 90.0, 90.0);
+        wait(&mut g, 1.0, |g| !g.parts[i].alive);
+        assert_eq!(g.parts[i].alive, stays, "at {speed} m/s");
+        assert_eq!(g.msgs.iter().any(|m| m.0.contains("knocked and went off")), !stays, "it never said why");
+    }
+}
+/// In its breech or collar a charge is shut in by steel. Out of it, one sets off the next.
+#[test] fn drawn_shots_kept_together_go_together() {
+    for (gap, both) in [(2.0, true), (4.0, false)] {
+        let mut g = ship();
+        let two: Vec<usize> = shots(&g)[2..].to_vec();
+        for &i in &two { use_part(&mut g, i); g.press_charge(i); }
+        // side by side in the open with nothing to be thrown against, so only the chain can do it
+        for (n, &i) in two.iter().enumerate() { let b = g.parts[i].body; g.bodies[b].pos = v(gap * n as f32, 60.0, 0.0); g.bodies[b].vel = ZERO; }
+        g.eye = v(0.0, 120.0, 90.0);
+        g.set_off(two[0], false);
+        assert!(g.parts[two[1]].alive, "there should be a moment between them");
+        wait(&mut g, 1.0, |_| false);
+        assert_eq!(!g.parts[two[1]].alive, both, "{gap} m apart");
+    }
+    // two bolts on the keel: an accident takes both, a firing leaves the one with its lead off
+    for meant in [false, true] {
+        let mut g = ship();
+        let keel: Vec<usize> = bolts(&g).into_iter().filter(|&i| seat(&g, i) == "Keel saddle").collect();
+        let (a, b) = keel.iter().flat_map(|&a| keel.iter().map(move |&b| (a, b))).find(|&(a, b)| { let d = (g.ppos(a) - g.ppos(b)).len(); a != b && d < 1.2 }).unwrap();
+        g.eye = v(0.0, 90.0, 90.0);
+        g.set_off(a, meant);
+        wait(&mut g, 1.0, |_| false);
+        assert_eq!(g.parts[b].alive, meant);
+        assert!(bolts(&g).len() >= 18, "it ran through the whole ship");
+    }
+}
+#[test] fn an_accident_hurts_whoever_is_beside_it() {
+    for shot in [false, true] {
+        let hurt = |far: bool| {
+            let mut g = ship();
+            let i = if shot { shots(&g)[3] } else { bolts(&g)[0] };
+            let mut r = Rng(5);
+            let at = g.ppos(i);
+            g.eye = if far { v(0.0, 400.0, 400.0) } else { (0..20000).map(|_| at + r.dir() * 3.0).find(|&e| sdf(&g, e) > 0.5 && g.sees(i, e)).unwrap() };
+            g.set_off(i, false);
+            100.0 - g.suit
+        };
+        assert!(hurt(false) >= 15.0, "shot {shot}: only {} beside it", hurt(false));
+        assert_eq!(hurt(true), 0.0, "shot {shot}");
+    }
+}
+#[test] fn the_horn_ends_with_the_shift_its_box_and_its_last_lead() {
+    // starting again
+    let mut g = ship();
+    near_box(&mut g);
+    assert!(g.horn > 0.0);
+    g.start(5);
+    assert_eq!(g.horn, 0.0, "a new shift began with the horn going");
+    // the box comes away
+    let b = the_box(&g);
+    near_box(&mut g);
+    for j in &mut g.joints { if j.a == b || j.b == b { j.alive = false; } }
+    let at = g.ppos(b);
+    g.rebuild(0, at);
+    assert!(g.loose(b));
+    wait(&mut g, HORN + 1.0, |_| false);
+    assert_eq!((g.horn, g.charge_ids().len()), (0.0, 24), "a box off the ship fired something");
+    assert!(g.msgs.iter().any(|m| m.0.contains("box came off")), "{:?}", g.msgs);
+    // every lead pulled while it sounds
+    let mut g = ship();
+    near_box(&mut g);
+    for i in g.on_line() { g.press_charge(i); }
+    g.msgs.clear();
+    g.step();
+    assert_eq!(g.horn, 0.0);
+    assert!(g.msgs.iter().any(|m| m.0.contains("Nothing left on the line")) && g.charge_ids().len() == 24, "{:?}", g.msgs);
 }

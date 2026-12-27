@@ -116,7 +116,6 @@ impl Game {
     }
     /// The plug between a charge and the line, on or off.
     fn lead(&self, i: usize) -> Option<usize> { (0..self.joints.len()).find(|&k| { let j = &self.joints[k]; j.line == Line::Firing && (j.a == i || j.b == i) }) }
-    /// Held in its breech or collar by something other than its lead.
     /// Whether joining this cut would put any charge back within reach of a box.
     pub fn mends(&self, k: usize) -> bool {
         let boxes: Vec<usize> = (0..self.parts.len()).filter(|&b| self.parts[b].alive && self.parts[b].role == Role::Firing && !self.loose(b)).collect();
@@ -124,9 +123,12 @@ impl Game {
         let (a, b) = (self.joints[k].a, self.joints[k].b);
         self.hangs(vec![a], &[]).iter().chain(&self.hangs(vec![b], &[])).any(|i| !now.contains(i))
     }
+    /// Held in its breech or collar by something other than its lead.
     pub fn seated(&self, i: usize) -> bool { self.joints.iter().any(|j| j.alive && j.line != Line::Firing && (j.a == i || j.b == i)) }
     /// Nothing solid between a charge and a point, ignoring the first half metre at the charge. A cable stops nothing.
-    pub fn sees(&self, i: usize, to: V3) -> bool {
+    pub fn sees(&self, i: usize, to: V3) -> bool { self.clear(i, to, i) }
+    /// The same, for a point inside part `goal`: reaching its case is enough.
+    fn clear(&self, i: usize, to: V3, goal: usize) -> bool {
         let at = self.ppos(i);
         let d = (to - at).norm();
         let l = (to - at).len();
@@ -134,7 +136,7 @@ impl Game {
         for _ in 0..8 {
             if t > l - 0.05 { return true; }
             let a = self.cast(at + d * t, d, l - t, false);
-            let soft = match a.hit { Hit::None => return true, Hit::Joint(k) => self.joints[k].kind == Kind::Plug, Hit::Part(k) => k == i || self.parts[k].style == Style::Wire, _ => true };
+            let soft = match a.hit { Hit::None => return true, Hit::Joint(k) => self.joints[k].kind == Kind::Plug, Hit::Part(k) => k == i || k == goal || self.parts[k].style == Style::Wire, _ => true };
             if !soft { return false; }
             t += a.t + 0.2;
         }
@@ -250,6 +252,7 @@ impl Game {
             self.horn -= DT;
             let b = self.horn_at;
             if !self.parts[b].alive || self.loose(b) { self.horn = 0.0; self.say("The firing box came off. Nothing fired.", 1); return; }
+            if self.on_box(b).is_empty() { self.horn = 0.0; self.say("Nothing left on the line. The horn stops.", 1); return; }
             if was.ceil() != self.horn.ceil() && self.horn > 0.0 { let p = self.ppos(b); self.emit("horn", p, 1.0 - self.horn / HORN); }
             if self.horn <= 0.0 { self.horn = 0.0; self.fire_line(); }
         }
@@ -278,13 +281,13 @@ impl Game {
                 if self.time % 0.25 < DT { self.emit("tick", p, v.len()); }
                 // the yard's own steel counts as something to hit
                 let r = self.parts[i].radius;
-                if self.yard.iter().any(|(c, h)| { let (d, n) = crate::shape::Prim::new(crate::shape::Form::Box, *h).sdf(p - *c); d < r && v.dot(n) < -KNOCK }) { self.set_off(i, false); }
+                if self.yard.iter().any(|(c, h)| { let (d, n) = crate::shape::Prim::new(crate::shape::Form::Box, *h).sdf(p - *c); d < r && v.dot(n) < -KNOCK }) { self.say("A loose charge was knocked and went off.", 2); self.set_off(i, false); }
             }
         }
         for c in &mut self.chain { c.1 -= DT; }
         let due: Vec<usize> = self.chain.iter().filter(|c| c.1 <= 0.0).map(|c| c.0).collect();
         self.chain.retain(|c| c.1 > 0.0);
-        for i in due { if self.parts[i].alive { self.set_off(i, false); } }
+        for i in due { if self.parts[i].alive { self.say("It set off the charge beside it.", 2); self.set_off(i, false); } }
     }
 
     // ---- going off ----
@@ -317,7 +320,8 @@ impl Game {
         let (at, body, shot) = (self.ppos(i), self.parts[i].body, self.is_shot(i));
         self.parts[i].content = 0.0;
         if !meant { self.slip_each("Set off a charge", 20, 1); } else if shot { self.slip_each("Fired a survey shot in the yard", 20, 1); }
-        for k in self.charge_ids() { if (self.ppos(k) - at).len() < NEAR && self.sees(i, self.ppos(k)) && !(meant && self.wired[k]) && !self.chain.iter().any(|c| c.0 == k) { self.chain.push((k, 0.18)); } }
+        // a line fired as it should be leaves a bolt with its lead off alone, as its message says
+        for k in self.charge_ids() { if (self.ppos(k) - at).len() < NEAR && self.clear(i, self.ppos(k), k) && !(meant && (self.wired[k] || !self.is_shot(k) && self.seated(k))) && !self.chain.iter().any(|c| c.0 == k) { self.chain.push((k, 0.18)); } }
         let near = !meant && !shot && self.exposed(i, self.eye);
         let (yoke, root) = (self.parts[i].param[1] as usize, self.parts[i].param[2] as usize);
         if shot { self.lost += self.parts[i].value; }
