@@ -278,6 +278,16 @@ def breaker(r, v):
     f, a = plate(r, .9, .6, .003, 60)
     x = sum(pulse(n, .0008, at + q, .5) for q in r.uniform(.02, .2, 5))
     return sat(unit(y + .3 * unit(resonate(x, f, a, damp(f, .3, 900)))), 1.8)
+def wind(r, v):
+    """Winding gear for half a second: a worm drive's growl, with the pawl dropping into its ratchet."""
+    n = N(.62)
+    y = .5 * unit(spectral(n, r, 74, [(k, 1 / k ** .7) for k in range(1, 24)], 5) * env(n, (0, 0), (.05, 1), (.5, .9), (.61, 0)))
+    for k in range(4): y += .42 * clunk(r, n, .02 + k * .135, .05, .0005, r.uniform(210, 250), .06)
+    return sat(unit(y + .12 * unit(bp(noise(n, r), 900, 4200) * env(n, (0, 0), (.05, 1), (.5, .9), (.61, 0)))), 1.4)
+def geiger(r, v):
+    """One count on a dose meter: a dry tick from a paper cone the size of a coin."""
+    n = N(.05)
+    return unit(resonate(pulse(n, .00022, .002), [r.uniform(1750, 1950), r.uniform(3100, 3500), 5200], [1, .7, .35], [.006, .004, .002]))
 def door(r, v):
     """Pressure door: latch, laboured servo with rolling track, end stop."""
     n = N(1.9)
@@ -578,7 +588,7 @@ def _b(fn, k, lufs, cat, name=None): BANK[name or fn.__name__.rstrip('_')] = (fn
 for a in [(bump_soft, 4, -23, 'suit'), (bump_hard, 4, -18, 'suit'), (hurt, 4, -16, 'suit'), (shot, 6, -19, 'cutter'), (reload, 4, -34, 'cutter'), (tink, 6, -34, 'tool'), (cut_weld, 6, -16, 'tool'), (cut_plug, 4, -17, 'tool'),
           (slice_l, 4, -17, 'tool'), (slice_h, 4, -14, 'tool'), (creak, 6, -24, 'ship'), (groan, 5, -19, 'ship'), (grab, 4, -21, 'tool'), (grab_off, 4, -25, 'tool'),
           (tether, 4, -20, 'tool'), (tether_off, 4, -24, 'tool'), (shove, 4, -20, 'suit'), (puff_on, 4, -28, 'suit'), (puff_off, 4, -31, 'suit'),
-          (valve, 4, -21, 'machine'), (breaker, 4, -17, 'machine'), (door, 4, -20, 'machine'), (latch, 4, -22, 'machine'), (vent, 4, -20, 'hazard'), (leak_burst, 4, -21, 'hazard'),
+          (valve, 4, -21, 'machine'), (breaker, 4, -17, 'machine'), (door, 4, -20, 'machine'), (wind, 4, -23, 'machine'), (geiger, 6, -36, 'suit'), (latch, 4, -22, 'machine'), (vent, 4, -20, 'hazard'), (leak_burst, 4, -21, 'hazard'),
           (burst, 4, -12, 'hazard'), (ignite, 4, -17, 'hazard'), (boom_near, 4, -9, 'hazard'), (boom_far, 4, -14, 'hazard'), (spark, 6, -23, 'hazard'), (zap, 4, -17, 'hazard'),
           (charge, 4, -21, 'hazard'), (arc, 4, -15, 'hazard'), (surge, 4, -15, 'hazard'), (coolant, 4, -20, 'machine'), (intake_press, 4, -15, 'machine'),
           (intake_shop, 4, -18, 'machine'), (intake_vault, 4, -19, 'machine'), (alarm_low, 2, -21, 'alarm'), (alarm_air, 2, -20, 'alarm'), (alarm_heat, 2, -20, 'alarm'),

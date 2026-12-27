@@ -138,7 +138,7 @@ fn run(g: &mut Game, secs: f32) { for _ in 0..(secs * 60.0) as usize { g.eye = v
 }
 // ---- loaded steel ----
 #[test] fn a_loaded_beam_springs_out_and_hits_only_who_stands_in_front() {
-    for (s, name) in [(0, "Crane leg"), (1, "Wing spar"), (2, "Truss brace"), (3, "Ring section"), (4, "Side stringer")] {
+    for (s, name) in [(0, "Crane leg"), (1, "Wing spar"), (2, "Truss brace"), (3, "Ring section"), (4, "Side stringer"), (5, "Yoke brace")] {
         for front in [true, false] {
             let mut g = fresh(s, 0);
             let i = g.parts.iter().position(|p| p.name == name).unwrap();
@@ -227,7 +227,7 @@ fn latches(g: &Game) -> Vec<usize> { (0..g.joints.len()).filter(|&k| g.joints[k]
     let e = "1,7,12000,1,3,7,0,2,5,900,0,1000,0,12,3";
     // a save from before the later ships keeps every number and opens none of them
     apply_ext(&mut g, e);
-    assert_eq!(save_ext(&g), e.to_string() + &",0,0,0,0".repeat(SHIPS.len() - 5));
+    assert_eq!(save_ext(&g), e);
     assert!((5..SHIPS.len()).all(|i| !g.unlocked(i)));
     // unless the score was already there, then the next ship is open
     apply_ext(&mut g, "1,7,12000,1,3,7,0,2,5,900,0,1000,0,700,31");
@@ -261,6 +261,8 @@ fn latches(g: &Game) -> Vec<usize> { (0..g.joints.len()).filter(|&k| g.joints[k]
     // saves from when half of a ship opened the next keep what they had, and new ones do not gain any
     apply_save(&mut g, "0,0,0,0,0,0,0,60,49,50,0,0");
     assert_eq!([1, 2, 3, 4].map(|i| g.unlocked(i)), [true, false, true, false]);
+    // the sixth ship has never been open in an old save, and a good old score on the fifth opens it at the next shift's end
+    assert!(!g.unlocked(5));
     apply_ext(&mut g, "1,7,12000,1,3,7,0,2,5,400,0,0,0,0,0");
     assert_eq!([1, 2, 3, 4].map(|i| g.unlocked(i)), [false; 4]);
     g.save.money = 259; assert!(!g.buy(0));

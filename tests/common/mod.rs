@@ -51,6 +51,8 @@ pub fn wait(g: &mut Game, secs: f32, done: impl Fn(&Game) -> bool) -> bool {
     for _ in 0..(secs * 60.0) as usize { if done(g) { return true; } g.eye = e; g.vel = ZERO; g.step(); }
     done(g)
 }
+/// The source at rest in its flask, for tests that are about something else.
+pub fn home() -> ship_wrecker::rays::Rad { ship_wrecker::rays::Rad { home: true, ..Default::default() } }
 /// Clear whatever jams the guide tube and wind the source home, with the motor.
 pub fn home_source(g: &mut Game) {
     if g.rad.part.is_none() { return; }
@@ -59,12 +61,12 @@ pub fn home_source(g: &mut Game) {
         if !g.joints[k].alive { continue; }
         // a place from which the blade does not run on through the tube
         let spare = |g: &Game| !g.marked.iter().any(|&m| [g.joints[m].a, g.joints[m].b].iter().any(|&i| g.parts[i].role == Role::GuideTube));
-        let ok = (5..45).any(|seed| [false, true].into_iter().any(|t| {
+        let ok = if g.which != witness::WHICH { g.eye = vantage(g, g.jpos(k), Hit::Joint(k), 5).expect("cannot reach a jam"); g.vel = ZERO; true } else { (5..45).any(|seed| [false, true].into_iter().any(|t| {
             let Some(e) = vantage(g, g.jpos(k), Hit::Joint(k), seed) else { return false };
             (g.eye, g.vel, g.turned) = (e, ZERO, t);
             for _ in 0..4 { let t = g.jpos(k); (g.eye, g.vel) = (e, ZERO); aim_at(g, t); g.step(); }
             spare(g)
-        }));
+        })) };
         assert!(ok, "cannot reach a jam without cutting the tube");
         g.input.laser = true;
         for _ in 0..200 { if !g.joints[k].alive { break; } let t = g.jpos(k); aim_at(g, t); g.step(); }

@@ -3,11 +3,7 @@ mod common;
 use common::*;
 use ship_wrecker::{math::*, ships::*, sim::*};
 
-fn dead(g: &mut Game) { for r in &mut g.rooms { r.p = 0.0; } for p in &mut g.parts { p.on = p.role == Role::Door; if p.role != Role::Tank { p.content = 0.0; } }
-    // a source is home in its flask, as it is by the end of a good shift
-    if let Some(&f) = roles(g, Role::Flask).first() { g.rad.part = Some(f); g.rad.home = true; }
-    g.nets();
-}
+fn dead(g: &mut Game) { g.rad = home(); for r in &mut g.rooms { r.p = 0.0; } for p in &mut g.parts { p.on = p.role == Role::Door; if p.role != Role::Tank { p.content = 0.0; } } g.nets(); }
 fn park(g: &mut Game) { (g.core, g.eye, g.vel) = (0.0, v(0.0, 80.0, 0.0), ZERO); }
 
 #[test] fn tethers_deliver_whole_ships() {

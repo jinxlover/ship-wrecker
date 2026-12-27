@@ -357,7 +357,7 @@ pub fn build(mut b: Builder) -> Ship {
     }
     let eye = b.rod("Periscope eyepiece", Style::Periscope, Bay::Workshop, Mat::Steel, steel, v(0.7, 2.33, 4.5), v(0.7, 0.95, 4.5), 0.16, 0.2);
     b.join(eye, sk[1][7].unwrap(), v(0.2, 2.2, 4.5));
-    let rack = b.bx("Meter rack", Style::Gauge, Bay::Workshop, Mat::Steel, steel, v(1.3, y0 + 0.8, 5.62), v(0.42, 0.8, 0.3));
+    let rack = b.bx("Meter rack", Style::Locker, Bay::Workshop, Mat::Steel, steel, v(1.3, y0 + 0.8, 5.62), v(0.42, 0.8, 0.3));
     b.join(rack, deck[0], v(1.2, y0 + 0.3, 4.9));
     let seat = b.bx("Seat", Style::Seat, Bay::Workshop, Mat::Dark, ochre, v(1.1, y0 + 0.42, 4.74), v(0.3, 0.42, 0.3));
     b.join(seat, deck[0], v(0.3, y0 + 0.3, 4.74));

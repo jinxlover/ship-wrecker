@@ -292,6 +292,11 @@ impl Bot {
             let Some(to) = to else { *self.skip.entry(k).or_default() += 1; continue };
             if !here && !self.go(to) { *self.skip.entry(k).or_default() += 1; continue; }
             self.look_at(to, |g| g.jpos(k));
+            // the marks show the blade would take the flask's plug too: turn the blade, or leave this one for later
+            if self.g.which == witness::WHICH {
+                let bad = |b: &Bot| b.g.marked.iter().any(|&m| b.g.joints[m].alive && plug(&b.g, m));
+                if bad(self) { self.tap(14); for _ in 0..6 { self.hold(to); self.step(); } if bad(self) { *self.skip.entry(k).or_default() += 1; continue; } }
+            }
             for _ in 0..90 { if !self.g.joints[k].alive || self.over() { break; } let t = self.g.jpos(k); self.hold(to); self.turn(t); self.g.key(7, true); self.step(); self.g.key(7, false); }
             if !self.g.joints[k].alive { return true; }
             *self.skip.entry(k).or_default() += 1;

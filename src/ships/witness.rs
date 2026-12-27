@@ -189,22 +189,22 @@ pub fn build(mut b: Builder) -> Ship {
         b.join(i, k, c0 + n * 0.5 + Z * 0.45);
         b.join(i, t, c0 + n * 0.1 - Z * 0.5 + q.rot(X) * 0.2);
     }
-    // the pot is a shell: eight staves and two ends, with the source at rest in the middle
+    // the flask is a shell: eight staves and two ends, with the source at rest in the middle
     let along = (PORT[1] - PORT[0]).norm();
     let (a, e) = (PORT[0] - along * 0.05, PORT[1] + along * 0.42);
     let (r, l) = (0.36f32, (e - a).len() * 0.5);
     let mut shell = vec![];
     for z in [-1.0f32, 1.0] { shell.push(Prim::new(Form::Cone(r, r), v(r, r, 0.1)).at(Z * (z * (l - 0.1)), QI)); }
     for i in 0..8 { let q = Q::axis(Z, i as f32 * FRAC_PI_2 * 0.5); shell.push(Prim::new(Form::Box, v(0.1, 0.14, l - 0.2)).at(q.rot(X * (r - 0.1)), q)); }
-    let pot = b.part("Source pot", Style::Flask, Bay::Vault, Mat::Paint, ox, shell, (a + e) * 0.5, Q::frame(along, Y));
+    let pot = b.part("Source flask", Style::Flask, Bay::Vault, Mat::Paint, ox, shell, (a + e) * 0.5, Q::frame(along, Y));
     b.parts[pot].param = [r, l, 0.0, 0.0];
     b.parts[pot].mass *= 3.0;
     b.parts[pot].value *= 3.0;
     b.role(pot, Role::Flask);
     b.label(pot, "ATTESBY");
-    let plug = b.rod("Pot plug", Style::Lead, Bay::Vault, Mat::Paint, c(0xa8321f), e + along * 0.01, e + along * 0.13, 0.22, 0.22);
+    let plug = b.rod("Flask plug", Style::Lead, Bay::Vault, Mat::Paint, c(0xa8321f), e + along * 0.01, e + along * 0.13, 0.22, 0.22);
     b.role(plug, Role::Plug);
-    b.join(plug, pot, e + v(0.3, 0.6, 0.0));
+    b.join(plug, pot, e + v(0.1, -0.2, -0.7));
     b.join_as(pot, t2, PORT[0] + v(0.2, 0.6, -0.3), Kind::Collar, Line::None);
     b.join(pot, arms[0], v(5.6, -1.9, -2.6));
     b.join(pot, arms[0], v(5.5, -3.4, -2.8));
@@ -231,7 +231,7 @@ pub fn build(mut b: Builder) -> Ship {
     b.parts[front].rooms = [cabin, store];
     let ss = b.loft(&sx, &box8, &[front, back], &[], |_, i| match i {
         1 => named("NO LIGHT", "Store side", chalk),
-        5 => named("PLATES", "Store side", chalk),
+        5 => named("FILM", "Store side", chalk),
         7 => named("ATTESBY SURETY", "Store roof", chalk),
         3 => skin("Store floor", line),
         _ => skin("Store edge", ox),
@@ -266,8 +266,8 @@ pub fn build(mut b: Builder) -> Ship {
         b.join(r, flr, v(x * 0.6, 0.35, z));
         b.join(r, side[k], v(x * 1.3, 1.35, z));
         for (y, zz) in [(0.54f32, z - 0.38), (1.3, z + 0.35)] {
-            let i = b.crate_("Plate box", ox, v(x * 1.14, y, zz), v(0.25, 0.29, 0.38));
-            b.label(i, "PLATES");
+            let i = b.crate_("Film box", ox, v(x * 1.14, y, zz), v(0.25, 0.29, 0.38));
+            b.label(i, "FILM");
             b.role(i, Role::Film);
             b.join_as(i, r, v(x * 0.5, y - 0.2, zz), Kind::Latch, Line::None);
         }
@@ -364,9 +364,14 @@ fn fallen(b: &mut Builder, stay: usize, truss: usize) {
     for x in [0.62f32, 0.98] { b.join(stay, g, v(x, 0.4, -3.1)); }
     // a steel guard round the gate, open only towards the cabin so the crew can reach it from the window
     let m = v(0.8, -0.35, -3.3);
-    let k = b.part("Gate guard", Style::Holder, Bay::Press, Mat::Paint, c(0xd9d3c4), boxes(&[
-        (v(0.9, -0.44, -3.66), v(0.66, 0.5, 0.025)), (v(0.9, 0.045, -3.09), v(0.66, 0.02, 0.6)),
-        (v(0.265, -0.29, -2.99), v(0.025, 0.32, 0.7)), (v(1.535, -0.13, -2.99), v(0.025, 0.16, 0.7)), (v(1.535, -0.51, -3.32), v(0.025, 0.12, 0.33)), (v(1.535, -0.4, -2.65), v(0.025, 0.21, 0.34)), (v(0.265, -0.87, -3.42), v(0.025, 0.08, 0.24)), (v(0.8, -0.93, -3.35), v(0.56, 0.02, 0.3))], m), m, QI);
+    let mut hood = boxes(&[
+        (v(0.9, -0.62, -3.66), v(0.66, 0.3, 0.025)), (v(0.9, 0.045, -2.97), v(0.66, 0.02, 0.44)),
+        (v(0.265, -0.29, -2.86), v(0.025, 0.32, 0.57)), (v(1.535, -0.13, -2.86), v(0.025, 0.16, 0.57)), (v(1.535, -0.51, -3.32), v(0.025, 0.12, 0.33)),
+        (v(1.535, -0.4, -2.65), v(0.025, 0.21, 0.34)), (v(0.265, -0.87, -3.42), v(0.025, 0.08, 0.24)), (v(0.8, -0.93, -3.35), v(0.56, 0.02, 0.3))], m);
+    // the front corner is cut off on the slope
+    let (a, e) = (v(0.0, 0.05, -3.4), v(0.0, -0.33, -3.67));
+    hood.push(Prim::new(Form::Box, v(0.66, 0.02, (a - e).len() * 0.5)).at(v(0.9, (a.y + e.y) * 0.5, (a.z + e.z) * 0.5) - m, Q::frame((a - e).norm(), v(0.0, 0.58, -0.82))));
+    let k = b.part("Gate guard", Style::Holder, Bay::Press, Mat::Steel, c(0x5d656c), hood, m, QI);
     b.label(k, "KEEP CLEAR");
     b.join(k, truss, v(0.55, -0.9, -3.05));
     b.join(k, truss, v(1.05, -0.9, -3.05));

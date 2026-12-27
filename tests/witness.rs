@@ -42,7 +42,7 @@ fn clamps(g: &Game) -> Vec<usize> { (0..g.joints.len()).filter(|&k| { let j = &g
 }
 #[test] fn the_boom_can_turn_to_every_side() {
     let ship = build(WHICH);
-    let own = ["Boom truss", "Arm truss", "Boom foot", "Arm spar", "End spar", "Scatter tray", "Stay post", "Tray stay", "Source shoe", "Source tube", "Tube gate", "Gate guard", "Tube bracket", "Source pot", "Pot plug", "Boom weight", "Fallen stay"];
+    let own = ["Boom truss", "Arm truss", "Boom foot", "Arm spar", "End spar", "Scatter tray", "Stay post", "Tray stay", "Source shoe", "Source tube", "Tube gate", "Gate guard", "Tube bracket", "Source flask", "Flask plug", "Boom weight", "Fallen stay"];
     let (mine, rest): (Vec<_>, Vec<_>) = ship.parts.iter().partition(|p| own.contains(&p.name));
     let mut pts = vec![];
     let mut cloud = vec![];
@@ -77,7 +77,7 @@ fn clamps(g: &Game) -> Vec<usize> { (0..g.joints.len()).filter(|&k| { let j = &g
     assert!((ROUTE.path[0] - boom(STUCK)).len() < 1e-3);
     for w in ROUTE.path.windows(2) { for k in 0..=20 {
         let p = w[0].lerp(w[1], k as f32 / 20.0);
-        let d = ship.parts.iter().filter(|q| q.name == "Source tube" || q.name == "Source pot").map(|q| q.sdf(p).0).fold(9.0f32, f32::min);
+        let d = ship.parts.iter().filter(|q| q.name == "Source tube" || q.name == "Source flask").map(|q| q.sdf(p).0).fold(9.0f32, f32::min);
         assert!(d < 0.25, "{p:?} is {d:.2} m from the tube");
     } }
 }

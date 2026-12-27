@@ -43,10 +43,12 @@ pub struct Rad {
     pub s: f32, pub goal: Option<f32>, pub home: bool,
     /// Share of the limit taken so far, and how much more each second here.
     pub dose: f32, pub rate: f32, pub motes: Vec<Mote>,
-    marks: usize, n: u32,
+    pub marks: usize, pub n: u32,
 }
-/// Length of the path from the tip to one of its points.
-pub fn mile(path: &[V3], k: usize) -> f32 { path[..=k].windows(2).map(|w| (w[1] - w[0]).len()).sum() }
+/// Length of Honest Shadow's path from the tip to one of its points.
+pub fn mile(k: usize) -> f32 { span(&shadow::PATH, k) }
+/// Length of a path from its start to one of its points.
+fn span(path: &[V3], k: usize) -> f32 { path[..=k].windows(2).map(|w| (w[1] - w[0]).len()).sum() }
 /// The point on the path a given length from the tip.
 pub fn on_path(path: &[V3], s: f32) -> V3 {
     let mut left = s.max(0.0);
@@ -65,7 +67,7 @@ pub fn passes(p: &Part) -> f32 {
 
 impl Game {
     pub fn way(&self) -> &'static Route { route(self.which) }
-    fn mile(&self, k: usize) -> f32 { mile(self.way().path, k) }
+    fn mile(&self, k: usize) -> f32 { span(self.way().path, k) }
     fn stop_at(&self, k: usize) -> f32 { let w = self.way(); self.mile(w.stops[k.min(w.stops.len() - 1)]) }
     fn home_at(&self) -> f32 { self.stop_at(usize::MAX) }
     pub fn load_rays(&mut self) {
