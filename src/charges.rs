@@ -101,6 +101,7 @@ impl Game {
             // a warmed case goes on glowing and smoking
             if self.parts[i].open > 0.5 {
                 for h in &mut self.parts[i].hot { *h = h.max(0.8); }
+                self.warm(i);
                 if (self.time + i as f32 * 0.37) % 0.4 < DT { self.emit("cook", p, 0.1); }
             }
             if self.arcs.iter().any(|a: &Arc| (self.world(a.part, a.at) - p).len() < NEAR) {

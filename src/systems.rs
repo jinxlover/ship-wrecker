@@ -614,6 +614,7 @@ impl Game {
             p.open += step;
             let s = p.slide * step;
             p.pos += s;
+            let s = p.rot.inv(s);
             if step != 0.0 { self.changed += 1;
             for &k in &self.grid.links[i] { for o in &mut self.joints[k].on { if o.0 == i { o.1 -= s; } } }
             self.place(i); }
