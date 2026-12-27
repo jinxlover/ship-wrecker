@@ -163,7 +163,9 @@ Searched the open web, 27 December 2026. Search results only show what was index
 | `tools/browser-test.mjs`, `tools/shot.mjs` | Know the new ship |
 
 ## Lead's rule
-Branch `claude/fervent-gauss-sy493v`. Merged at `ed03b6d`, then `8504c11` (acid spoils good parts). Neither draws acid, so `web/src/acid-standin.js` does, with one card type in `shaders.js` and calls in `main.js` and `ui.js`. It is marked as a stand-in and goes when theirs arrives.
+Branch `claude/fervent-gauss-sy493v`. Merged at `ed03b6d`, `8504c11` (acid spoils good parts), then `4c9dbc4` (their drawing, sounds, lever and dead leg models). The stand-in drawing is gone. Parts with the same name on both ships use the lead's words.
+
+At `4c9dbc4` two tests of their own ship fail, with the same numbers on their branch alone and on this one: `plays_the_iron_laundry` (stops at 88%) and `opening_dead_legs_without_looking_costs` (786 against 760).
 
 ## Review log
 
@@ -203,13 +205,12 @@ Kept as a risk: from the stern quarter in the menu it still shows round vessels 
 - Par was a placeholder. Now double the fastest of eight shifts.
 - Full pipes now point their slots at a chosen thing, not along an axis.
 
-Also changed: the seam test opened dead legs in list order onto parts still in place, and caught others with a wide shot. Its player now uses the marks, turns the blade, opens dead legs last and puts freed parts aside while the acid flies. It still allows no mishap at all. This also mends Iron Laundry's seam test, which fails at `8504c11` on its own.
+Also changed: the seam test opened dead legs in list order onto parts still in place, and caught others with a wide shot. Its player now uses the marks, turns the blade, opens dead legs last and puts freed parts aside while the acid flies. It still allows no mishap at all. The lead lets their ship lose parts to acid in this test. That exception is for ship 6 of the list only.
 
 Not changed, because the rule is the lead's:
 - The spare flask can be emptied into an open room, and still says the room is full.
 - The air valve says its air clears the pipes. That can be read as "vent to clear them".
 - Cutting a dead leg first and then blowing sprays from the stub with no warning on the lever.
 - A pipe that moves while it drips throws acid where the slot did not point.
-- `cutting_the_iron_laundry_wet_fails_it` fails at `8504c11`: 632 against a limit of 600.
 
 Not accepted in full: skipping the acid altogether still scores about 705, just over the 700 that opens a later ship. Safety is worth 200 and is all lost. More would need a change to the shared scoring.

@@ -252,7 +252,7 @@ pub fn build(mut b: Builder) -> Ship {
 
     // ---- blow levers, air main, spare flask ----
     let lever = |b: &mut Builder, run: f32, x: f32, label, stub: &[V3], tower: usize| {
-        let i = b.bx("Blow lever", Style::Valve, Bay::Workshop, Mat::Paint, sour, v(x, 2.64, -2.75), v(0.28, 0.31, 0.23));
+        let i = b.bx("Blow lever", Style::Lever, Bay::Workshop, Mat::Paint, sour, v(x, 2.64, -2.75), v(0.28, 0.31, 0.23));
         b.parts[i].role = Role::Lever;
         b.parts[i].on = true;
         b.parts[i].param = [run, -1.0, 0.0, 0.0];
@@ -466,7 +466,7 @@ pub fn build(mut b: Builder) -> Ship {
     }
     let lk = b.bx("Tag locker", Style::Locker, Bay::Vault, Mat::Paint, ochre, v(1.4, cd + 0.85, 6.4), v(0.42, 0.84, 0.34));
     b.join(lk, deck[2], v(0.7, cd + 0.3, 6.4));
-    let case = b.crate_("Sample case", cream, v(-1.45, cd + 0.3, 6.45), v(0.36, 0.29, 0.36));
+    let case = b.crate_("Dive samples", cream, v(-1.45, cd + 0.3, 6.45), v(0.36, 0.29, 0.36));
     b.join(case, deck[2], v(-0.8, cd + 0.3, 6.45));
     for x in [-1.0f32, 1.0] {
         let t = b.rod("Water tank", Style::Tank, Bay::Workshop, Mat::Steel, steel, v(x * 0.62, -1.22, 4.4), v(x * 0.62, -1.22, 6.86), 0.42, 0.42);

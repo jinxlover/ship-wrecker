@@ -2,7 +2,7 @@
 
 Sixth ship (index 5). Pickling ship. Hazard: corrosive acid.
 
-Status: paper design, not built. The log at the end says what has been reviewed.
+Status: built and playable. The log at the end says what has been reviewed.
 
 ## The job
 
@@ -31,7 +31,7 @@ Sulphuric acid. What is left in these pipes has lost its water and gone strong, 
 Five rules, and no more:
 
 1. **Acid comes out of the hole, the way the hole faces.** Every joint on an acid pipe wears a splash guard, a steel band with one open slot. Cut that joint and the acid leaves through the slot. Burn a hole in the pipe itself and the hole faces you. Several joints in one shot each let out their own.
-2. **A ball of acid (a bead) drifts straight until it lands, then eats until it is spent.** Steel loses value and shows it: paint strips, then pits, then holes. A seam under it lets go by itself. A room's skin leaks. A suit burns.
+2. **A ball of acid (a bead) drifts straight until it lands, then eats until it is spent.** Paint strips, then pits, then holes. A seam under it lets go by itself. A room's skin leaks. A suit burns. **Steel for the Press is melted anyway, so acid costs nothing there but the clamps. Anything bound for the Workshop or the Vault is spoiled:** it loses a quarter of its worth to each bead, and it is a mishap.
 3. **Air pushes acid.** One lever at the head of each spray run shuts the drum off and lets the pump room's air blow the run down into the slop drum.
 4. **Air does not reach a trap.** Short dead ends hang off the runs. They keep their acid whatever is blown past them. They have to be opened by hand, slot and all.
 5. **Soda kills acid.** Shoot a soda drum and all loose acid within 2.5 metres turns to dry salt, on the suit too. It cannot reach acid still inside a pipe.
@@ -59,7 +59,8 @@ If a player can score well while ignoring where the slots point, the ship has fa
 | Spare air flask | one, on the yoke by the levers. Fills the pump room again, for anyone who vented first or lost the air |
 | Bead from a trap | 1.2 m/s, three of them |
 | Bead from a full run | 2.5 m/s, and it keeps coming while the drum is still open to the run |
-| Bead on steel | eats for 8 s, about 0.4% of the ship's worth; a seam under it goes after 5 s |
+| Bead on Press steel | eats for 8 s, costs nothing; a seam under it goes after 5 s |
+| Bead on a good part | takes a quarter of what the part is still worth |
 | Bead on the suit | about 12 points of suit in all, then spent |
 
 The lever's prompt says what it costs: "Blow the top run clear, 35 of 101 kPa". The vent valve's prompt says "Vent the pump room. Its air clears the acid pipes", so the habit Paper Heron taught is challenged at the moment it bites.
@@ -89,6 +90,7 @@ Tin Orchard's job *is* the valves: do them right and the fuel is gone. Here the 
 | Pierced an acid drum | 30 |
 | Splashed with acid | 10 |
 | Sent acid to a bay | 10 |
+| Let acid onto a good part | 20, once per spill |
 
 Opening a trap is free: it has to be done. A seam eaten through costs only what it breaks.
 
@@ -159,23 +161,32 @@ With the posts outside its ends, the slop drum leaves forward, under the empty t
 - *Bottom run.* Down past the starboard side of the window, side to side over the five lower arches, dipping through the port spray pump, and back into the slop drum. The slop drum breathes through a vent pipe.
 - A splash guard at every joint, hangers off the arches.
 
-| Dead leg slot points at | Count | Can the target go first? |
-|---|---|---|
-| splash window (cab air behind it) | 2 | after venting |
-| throat tie bracket | 1 | yes |
-| plate gauge (Vault, dear) | 2 | yes |
-| soda drum rack | 1 | yes |
-| dosing meter in a gallery | 2 | yes |
-| arm root | 2 | no |
-| yoke front | 1 | no |
-| acid drum | 1 | no, its pipes must be cut first |
-| drum saddle | 2 | no |
+The fourteen dead legs, measured: what the slot points at, and what the acid reaches once that is gone.
 
-The measured table, slot by slot, is printed by `cargo run --release --example acid` and checked by a test.
+| Slot points at | Then |
+|---|---|
+| Splash window | Sample case |
+| Acid drum | open space |
+| Plate gauge | Spray arch |
+| Throat tie | Arm roof |
+| Soda drum | open space |
+| Spare air flask | open space |
+| Bilge plate | Belly plate |
+| Dosing meter | Arm side |
+| Splash window | Back plate |
+| Slop drum | Keel beam |
+| Bilge plate | Deck plate |
+| Plate gauge | Spray arch |
+| Bilge plate | Belly plate |
+| Dosing meter | Ring frame |
+
+So eleven of them point at something worth keeping or at a room's skin, and all of those can be cleared first, except the drums, which need their own pipes cut before they can go.
+
+The table is printed by `cargo run --release --example acid` and checked by a test.
 
 **In the throat:** three work plates 5.2 m wide, one rusty, one half done, one bright; four jaws each; plate gauges on the arches.
 
-**Size:** about 260 parts and 420 seams.
+**Size:** 297 parts and 498 seams. The largest before it is Winter Assembly with 231 and 369.
 
 ## Order of work
 
@@ -196,7 +207,21 @@ Also looked at: Bitter Rain, Sour Rain (nothing found either; they say less abou
 
 ## Shared lines touched
 
-Filled in as it is built.
+All of them append-only unless it says otherwise.
+
+| File | What |
+|---|---|
+| `src/ships/mod.rs` | roles, styles, one seam line, `Part.eaten`, par, ship card, jobs, builder |
+| `src/sim.rs` | opening score, arrays from 5 to 6, hooks into load, fire and deliver |
+| `src/systems.rs` | hooks for a cut seam, the vent prompt, the lever, the flask, the step |
+| `src/render.rs` | one spare number per part says how eaten it is |
+| `src/lib.rs` | save text grows at the end (old saves load), acid in the page's data |
+| `web/src/models.js` | new shapes, lining, acid pipe bands, splash guard; clamps lose bevels nobody can see on ships with more than 400 seams |
+| `web/src/shaders.js`, `fx.js` | eaten surface, balls of liquid, events |
+| `web/src/engine.js` | room for 1,700 pieces instead of 1,200 |
+| `web/src/ui.js`, `parts.js`, `main.js`, `audio.js` | words, stencils, accent colour, events |
+| `tools/audio/sfx.py` | five sounds: spray, eating, suit, soda, blow |
+| `tools/browser-test.mjs`, `shot.mjs`, `tests/` | a sixth ship |
 
 ## Review log
 
