@@ -14,7 +14,7 @@ pub(super) fn close(t: &mut Kit, k: &Ink, story: u8) {
         // brass ran under both doors of the last stretch of the hall and set there
         0 => {
             let c = at(5, 2, 34);
-            t.closed = vec![c];
+            t.closed.push(c);
             t.put(c, "Set brass", Style::Pylon, Bay::Vault, Mat::Copper, k.gold, 0.0, 0.0, 0.0, v(1.1, 0.14, 2.5));
             for w in t.ways.clone() {
                 if w.from != c && w.to != c { continue; }
@@ -28,13 +28,13 @@ pub(super) fn close(t: &mut Kit, k: &Ink, story: u8) {
         }
         // the sick are behind these
         1 => {
-            t.closed = vec![at(4, 2, 7), at(4, 2, 8)];
+            t.closed.extend([at(4, 2, 7), at(4, 2, 8)]);
             for (s, w) in [(7usize, -1.0f32), (8, 1.0)] { t.put(at(4, 2, s), "Barrier", Style::Fender, ws, Mat::Wood, k.wood, 0.0, w, 0.0, v(1.17, 1.3, 0.05)); }
             for (l, w) in [(3usize, -0.9f32), (3, 0.9), (4, -0.9), (4, 0.9)] { t.put(at(4, l, 7), "Sick bed", Style::Bunk, ws, Mat::Dark, k.ivory, 0.0, w, 0.0, v(0.45, 0.42, 1.0)); }
         }
         // what the vote saved from the hearth, packed in tight
         _ => {
-            t.closed = vec![at(4, 2, 20), at(4, 2, 21)];
+            t.closed.extend([at(4, 2, 20), at(4, 2, 21)]);
             let c = [("Saved loom", k.wood, 0.62f32), ("Saved trunk", k.green, 0.42), ("Saved clock case", k.gold, 0.55), ("Saved chairs", k.oxide, 0.5), ("Saved music chest", k.wood, 0.45), ("Saved cradle", k.ivory, 0.4)];
             for (n, s) in [20usize, 21].into_iter().enumerate() { for row in 0..4 { for x in 0..2 {
                 let (a, b) = (c[(n * 3 + row * 5 + x * 2) % 6], c[(n * 3 + row * 5 + x * 2 + 1) % 6]);
@@ -80,7 +80,7 @@ pub(super) fn tell(t: &mut Kit, k: &Ink, story: u8) {
         ("Case plate", "Ash from the first hearth.\nOne jar each voyage.", k.gold, at(5, 1, 15), -Z, 0.1),
         ("Feed board", "Feed 6 and 6.\nJoss, Adel,\nWren, Tomas.", slate, at(5, 3, 18), Z, 0.17),
         ("Trunk tag", "Berth 40. Ines.\nTrunk left\nat Tarn.", paper, at(1, 3, 25), -X, 0.07),
-        ("Watch board", of(["Only two on\ntilt again.\nNeed four.", "Nine sick.\nTwo of us.\nCan't keep up.", "Bars are light.\nWeigh them all."]), slate, at(1, 3, 32), -X, 0.15),
+        ("Watch board", of(["Only two on\ntilt again.\nNeed four.", "Nine sick.\nTwo of us.\nCan't keep up.", "Bars are light.\nWeigh them all."]), slate, at(1, 4, 32), -X, 0.15),
     ];
     let shut = of(["Brass set hard.\nGo up a deck.", "Closed.\nLeave food\nat the door.", "Not melting\nthese. Come and\nget yours."]);
     let (a, b) = [(at(5, 2, 33), at(5, 2, 35)), (at(4, 2, 6), at(4, 2, 9)), (at(4, 2, 19), at(4, 2, 22))][story as usize];

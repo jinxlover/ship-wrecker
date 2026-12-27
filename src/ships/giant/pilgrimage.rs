@@ -21,34 +21,34 @@ const PLAN: [&str; 7] = [
  |    |        |   |CCCC|    |  ^    |     |   |
  |    |        |   |CCCC|    |       |     |   |",
 "|    |wb2b2b2w|sss|CCCC|    |nnnnkkk|uuuuu|   |
- |    |2^2b2b^b|s^s|hCCC|    |nn^kkkk|u^uuu|   |
- |    |........|...|hCCC|    |.......|.....|   |
- |    |2b2qqqb2|iii|hCCC|    |tt^tttt|oooo^|   |
+ |    |2^2...^b|s^s|hCCC|    |nn^...k|u^uuu|   |
+ |    |....s...|...|hCCC|    |n...s..|..s..|   |
+ |    |2b2qqqb2|iii|hCCC|    |tt^tttt|o...^|   |
  |    |wb2qqqbw|iii|CCCC|    |ttttttt|ooooo|   |",
 "|    |cccb2b2w|ggg|....|    |kkkknnn|lllll|   |
  |vv^v|c^cb2b^2|g^g|CCCC|    |kk^knnn|l^lll|mm |
- |vv..|........|...|CCCC|....|.......|.....|.. |
- |vvvv|yyy333b2|TTT|CCCC|    |ss^ssss|pppp^|mm |
+ |vv..|....s..d|...|CCCC|....|....s..|..s..|.^ |
+ |vvvv|yyy...b2|TTT|CCCC|    |ss^...s|p...^|mm |
  |    |yyy333bw|TTT|....|    |sssssss|ppppp|   |",
 "|    |111b2b2w|ggg|....|    |HHHHHHH|^zzzz|   |
- |jj^j|1^2b2b^2|g^g|CCCC|rrrr|HHHHHHH|KKKKK|MM |
- |....|........|...|CCCC|....|HHHHHHH|KKKKK|MM |
- |jjjj|yyqqb2b2|TTT|CCCC|rrrr|HHHHHHH|KKKKK|MM |
+ |jj^j|1^2b....|g^g|CCCC|rrrr|HHHHHHH|KKKKK|MM |
+ |....|s....ss.|...|CCCC|..r.|HHHHHHH|KKKKK|MM |
+ |jjj.|..^qb2b2|TTT|CCCC|r...|HHHHHHH|KKKKK|MM |
  |    |yyqqb2bw|TTT|....|    |HHHHHHH|eeeee|   |",
 "|    |ssstttts|ddd|....|    |HHHHHHH|^zzzz|   |
- |aa^a|s^tttt^s|d^d|CCCC|    |HHHHHHH|KKKKK|MM |
- |....|........|...|CCCC|....|HHHHHHH|KKKKK|MM |
- |aaaa|sttwwtss|ddd|CCCC|    |HHHHHHH|KKKKK|MM |
+ |aa^.|...tttts|d^d|CCCC|    |HHHHHHH|KKKKK|MM |
+ |....|ss....^.|...|CCCC|....|HHHHHHH|KKKKK|MM |
+ |aaaa|st^ww...|ddd|CCCC|    |HHHHHHH|KKKKK|MM |
  |    |sttwwtss|ddd|....|    |HHHHHHH|eeeee|   |",
 "|    |        |ddd|....|    |HHHHHHH|^zzzz|   |
- |    |x^xxxx^x|d^d|CCCC|    |HHHHHHH|KKKKK|MM |
- |    |........|...|CCCC|    |HHHHHHH|KKKK.|MM |
- |    |xxxxxxxx|ddd|CCCC|    |HHHHHHH|KKKKK|MM |
+ |    |xxxxxxxx|d^d|CCCC|    |HHHHHHH|KKKKK|MM |
+ |    |......^.|...|CCCC|    |HHHHHHH|KKKK.|MM |
+ |    |xx^xx...|ddd|CCCC|    |HHHHHHH|KKKKK|MM |
  |    |        |ddd|....|    |HHHHHHH|ppppp|   |",
 "|    |        |   |    |    |       |     |   |
- |    |p^p  p^p| ^p|    |    |ff   ff|fff  |   |
- |    |........|...|    |    |.......|.....|   |
- |    |p      p|  p|    |    |ff   ff|fff  |   |
+ |    |p  ...  | ^p|    |    |ff ...f|fff  |   |
+ |    |....p.^.|...|    |    |....f..|..f..|   |
+ |    |p ^  ...|  p|    |    |ff   ff|f...^|   |
  |    |        |   |    |    |       |     |   |",
 ];
 /// The hull, one barrel for each generation that built on to it.
@@ -75,7 +75,14 @@ pub(super) struct Ink { pub black: V3, pub ivory: V3, pub oxide: V3, pub grey: V
 
 /// The deck and the frame a place is on, as the signs count them.
 pub fn place(p: V3) -> (usize, usize) { (FLOORS.iter().position(|&f| p.y >= f - 0.2).map_or(FLOORS.len(), |d| d + 1), ((p.z - Z0) / SEG).floor().clamp(0.0, 38.0) as usize + 1) }
-pub fn build(b: Builder, story: u8) -> Ship {
+pub fn build(b: Builder, story: u8) -> Ship { raise(b, story).1 }
+/// The ways through her as she stands: every open cell with its letter, and the cells that lead on from it.
+pub fn map(story: u8) -> std::collections::BTreeMap<(usize, usize, usize), (u8, Vec<(usize, usize, usize)>)> {
+    let t = raise(Builder::new(4), story).0;
+    let key = |c: &Cell| (c.deck, c.lane, c.seg);
+    t.links().iter().filter(|(c, _)| !t.closed.contains(c)).map(|(c, n)| (key(c), (t.of(*c), n.iter().filter(|e| !t.closed.contains(e)).map(key).collect()))).collect()
+}
+fn raise(b: Builder, story: u8) -> (Kit, Ship) {
     let k = Ink { black: c(0x23272e), ivory: c(0xc2baa6), oxide: c(0x6d2f27), grey: c(0x646b72), gold: c(0xa9843f), steel: c(0x8f959b), green: c(0x31493f), wood: c(0x6b4128), red: c(0xa33a2a), blue: c(0x2f6fb0), cloth: c(0x4a5560) };
     let mut t = Kit::new(b, barrels(), Z0, &FLOORS, &PLAN, &NAMES);
     let segs = t.segs;
@@ -133,6 +140,8 @@ pub fn build(b: Builder, story: u8) -> Ship {
         }
     }
 
+    let at = |deck, lane, seg| Cell { deck, lane, seg };
+    t.low = [((2, 1, 1), (2, 1, 2)), ((3, 1, 1), (3, 1, 2)), ((2, 0, 6), (2, 0, 7)), ((3, 0, 6), (3, 0, 7)), ((1, 0, 8), (1, 0, 9)), ((1, 3, 9), (1, 3, 10)), ((2, 1, 11), (2, 1, 12)), ((5, 1, 6), (5, 2, 6)), ((5, 1, 9), (5, 2, 9))].map(|(a, b)| (at(a.0, a.1, a.2), at(b.0, b.1, b.2))).to_vec();
     t.decks(&|t: &Kit, c: Cell| paint(&k, t.of(c), c));
     // each time the ship was built on to, its walls were made another way: 1 old iron, 2 painted boards, 3 bare steel, 4 big plain plates
     let kind = |s: usize| match s { 0..=3 | 15..=18 => 1.0, 4..=14 => 2.0, 23..=29 => 4.0, _ => 3.0 };
@@ -145,15 +154,16 @@ pub fn build(b: Builder, story: u8) -> Ship {
     stokers(&mut t, &k, story);
     outside(&mut t, &k, story);
     voyage::close(&mut t, &k, story);
+    broken(&mut t, &k);
     doors(&mut t, &k);
     voyage::tell(&mut t, &k, story);
     // the plates the yard took off, and the mouth of the boat hall
     let outs: Vec<Cell> = [(2, 1, 2), (1, 1, 7), (5, 1, 13), (3, 1, 36)].into_iter().chain((24..29).flat_map(|s| [3, 4, 5].map(|d| (d, 3, s)))).map(|(deck, lane, seg)| Cell { deck, lane, seg }).collect();
     t.signs(&outs, 12);
     lights(&mut t);
-    let mut s = t.b.finish(4, v(46.0, 7.0, 40.0));
+    let mut s = std::mem::replace(&mut t.b, Builder::new(4)).finish(4, v(46.0, 7.0, 40.0));
     for p in &mut s.parts { p.value *= WORTH; }
-    s
+    (t, s)
 }
 /// How much more the giant is worth than the ship's own present size.
 const WORTH: f32 = 6.0;
@@ -195,7 +205,7 @@ fn furnish(t: &mut Kit, k: &Ink, story: u8) {
         let out = if c.lane < 2 { -1.0 } else { 1.0 };
         let w = if n % 2 == 0 { 1.0f32 } else { -1.0 };
         // a bed must not stand in the door of a wash room
-        let clear = [-1, 1].map(|z| plan(t, c, z) != b'w');
+        let clear = [-1, 1].map(|z| plan(t, c, z) != b'w' && !t.low.iter().any(|&(a, b)| (a, b) == (c, Cell { seg: c.seg.wrapping_add_signed(z as isize), ..c }) || (b, a) == (c, Cell { seg: c.seg.wrapping_add_signed(z as isize), ..c })));
         let mut put = |name, style, bay, mat, tint, u: f32, z: f32, up: f32, h: V3| t.put(c, name, style, bay, mat, tint, u, z, up, h);
         match s.kind {
             // a cabin: two box beds with the window between them, and the family's things on the side by the door
@@ -213,7 +223,7 @@ fn furnish(t: &mut Kit, k: &Ink, story: u8) {
                 }
             }
             b'c' => {
-                for z in [-1.0f32, 0.0, 1.0] { put("Small bunk", Style::Bunk, ws, Mat::Wood, [c2(0xb0643a), c2(0x4c7a78), c2(0xc79a4b)][(n + (z + 1.0) as usize) % 3], out, z, 0.0, v(0.75, 0.42, 0.42)); }
+                for z in [-1.0f32, 0.0, 1.0] { if z != 0.0 && !clear[(z > 0.0) as usize] { continue; } put("Small bunk", Style::Bunk, ws, Mat::Wood, [c2(0xb0643a), c2(0x4c7a78), c2(0xc79a4b)][(n + (z + 1.0) as usize) % 3], out, z, 0.0, v(0.75, 0.42, 0.42)); }
                 if n % 2 == 0 { put("Low table", Style::Table, ws, Mat::Wood, k.wood, -0.5 * out, 0.2, 0.0, v(0.6, 0.24, 0.6)); }
                 if n % 2 == 1 { put("Toy chest", Style::Crate, va, Mat::Wood, k.gold, -out, 1.0, 0.0, v(0.32, 0.25, 0.5)); }
             }
@@ -290,7 +300,7 @@ fn keepsakes(t: &mut Kit, k: &Ink) {
     t.pin("Drawing wall", Mat::Wood, k.ivory, p, X, v(2.3, 0.85, 0.02)).expect("no wall for the drawings");
     let p = mid(t, at(2, 3, 4), 1.4);
     t.pin("Hand prints", Mat::Paint, k.ivory, p, -X, v(1.5, 0.75, 0.02)).expect("no wall for the hands");
-    let p = mid(t, at(1, 1, 33), 1.45);
+    let p = mid(t, at(1, 1, 34), 1.45);
     t.pin("Coat row", Mat::Wood, k.wood, p, X, v(2.0, 0.55, 0.11)).expect("no wall for the coats");
 }
 
@@ -666,15 +676,40 @@ fn engines(t: &mut Kit, k: &Ink) {
     }
 }
 
+/// What breaks the long passages: places where the pipes cross low and then high, stacks that one goes round, and the
+/// stretch where the main water trunk froze, burst and came down.
+fn broken(t: &mut Kit, k: &Ink) {
+    let (ws, at) = (Bay::Workshop, |deck, lane, seg| Cell { deck, lane, seg });
+    for c in [at(1, 2, 11), at(2, 2, 3), at(2, 2, 22), at(3, 2, 0), at(4, 2, 0)] {
+        t.put(c, "Pipe step", Style::Battery, Bay::Press, Mat::Dark, k.grey, 0.0, 0.4, 0.0, v(1.175, 0.72, 0.22)).expect("no room for the step");
+        t.dangle(c, "Pipe drop", Bay::Press, Mat::Dark, k.grey, 0.0, 0.0, v(1.2, 0.78, 0.22)).expect("no beam for the drop");
+    }
+    for (s, u, w) in [(24usize, -1.0f32, -0.5f32), (24, 1.0, 0.5), (27, 1.0, -0.5), (27, -1.0, 0.5)] { t.put(at(0, 2, s), "Net stack", Style::Crate, ws, Mat::Wood, k.wood, u, w, 0.0, v(0.72, 1.1, 0.5)); }
+    // where a passage goes round something there is a cupboard on the inner side, so one cannot see down it slantwise
+    for c in t.spaces.iter().filter(|s| s.kind == b'.').flat_map(|s| s.cells.clone()).collect::<Vec<_>>() {
+        if c.lane == 2 || t.at(c.deck as i32, c.lane as i32, c.seg as i32 - 1) != b'.' || t.at(c.deck as i32, c.lane as i32, c.seg as i32 + 1) != b'.' { continue; }
+        let (lo, hi) = t.space(c);
+        for w in [-0.8f32, 0.8] { t.put(c, "Passage press", Style::Locker, ws, Mat::Wood, k.wood, if c.lane == 1 { 1.0 } else { -1.0 }, w, 0.0, v((hi.x - lo.x) * 0.235, 1.38, 0.3)).expect("no room for the press"); }
+    }
+    let c = at(5, 2, 8);
+    t.closed.push(c);
+    let (f, p) = t.spot(c, 0.0, 0.0, 0.0, v(1.12, 0.6, 2.3)).expect("no room for the fallen trunk");
+    let lean = |y: f32, x: f32, z: f32, a: f32| Prim::new(Form::Box, v(0.5, 0.34, 2.1)).at(v(x, y, z), Q::axis(X, a));
+    let q = t.b.part("Fallen water trunk", Style::Battery, Bay::Press, Mat::Steel, k.steel, vec![Prim::new(Form::Box, v(1.12, 0.6, 2.3)), lean(1.15, -0.55, 0.2, 0.13), lean(1.15, 0.55, -0.2, -0.13)], p, QI);
+    t.b.join(q, f, p + v(1.4, -0.5, 0.0));
+}
+
 /// Doors in the doorways: most stand open, as they were left.
 fn doors(t: &mut Kit, k: &Ink) {
     for (n, w) in t.ways.clone().into_iter().enumerate() {
         let room = if t.of(w.from) == b'.' { w.to } else { w.from };
         let kind = t.of(room);
+        if w.low { continue; }
         // shafts and halls stand open; rooms have doors
         if kind == b'^' || kind.is_ascii_uppercase() { continue; }
         let (name, tint) = match kind { b'b' | b'2' | b'c' | b'y' | b'3' | b'u' => ("Cabin door", k.gold), b'e' | b'm' | b'p' | b'f' => ("Machine door", k.oxide), _ => ("Room door", k.ivory) };
-        t.door(w, name, tint, n % 3 != 0, 1.0, if n % 2 == 0 { 1.0 } else { -1.0 });
+        // no door hangs on the side of the nave, where the boards are
+        t.door(w, name, tint, n % 3 != 0, if t.of(w.to) == b'C' { -1.0 } else { 1.0 }, if n % 2 == 0 { 1.0 } else { -1.0 });
     }
 }
 
@@ -768,8 +803,8 @@ fn lights(t: &mut Kit) {
         let every = match s.kind { b'.' => 3, b'^' => 9, b'C' | b'K' | b'H' | b'M' | b'T' => 5, _ => 4 };
         let col = match s.kind { b'C' | b'K' | b'M' => amber, b'H' | b'k' | b'x' | b'f' | b'p' => cold, _ => warm };
         for (n, c) in s.cells.iter().enumerate() {
-            // where a shaft crosses the passage there is always a lamp, and a brighter one
-            let cross = s.kind == b'.' && t.ways.iter().any(|w| (w.from == *c && t.of(w.to) == b'^') || (w.to == *c && t.of(w.from) == b'^'));
+            // where a shaft or a side way meets the passage there is always a lamp, and a brighter one
+            let cross = s.kind == b'.' && t.ways.iter().any(|w| (w.from == *c && t.of(w.to) == b'^') || (w.to == *c && t.of(w.from) == b'^') || c.lane == 2 && (t.at(c.deck as i32, 1, c.seg as i32) == b'.' || t.at(c.deck as i32, 3, c.seg as i32) == b'.'));
             if !cross && n % every != every / 2 && !(s.cells.len() <= every / 2 && n == 0) { continue; }
             let (lo, hi) = t.space(*c);
             // hang it from the beam at the end of the cell, or the wall if there is no beam

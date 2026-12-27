@@ -19,7 +19,7 @@ const BEAM: f32 = 0.24;
 pub struct Cell { pub deck: usize, pub lane: usize, pub seg: usize }
 /// One doorway: the wall it is in, where its middle is, the way through it and the cells on both sides.
 #[derive(Clone, Copy, Debug)]
-pub struct Way { pub wall: usize, pub at: V3, pub from: Cell, pub to: Cell }
+pub struct Way { pub wall: usize, pub at: V3, pub from: Cell, pub to: Cell, /** A hatch at the foot of the wall, to crawl through. */ pub low: bool }
 /// One room, passage or hall: its letter and every cell of it.
 #[derive(Clone, Debug)]
 pub struct Space { pub kind: u8, pub cells: Vec<Cell> }
@@ -58,6 +58,8 @@ pub struct Kit {
     pub walls: HashMap<(usize, usize, usize, bool), usize>, pub ways: Vec<Way>, pub spaces: Vec<Space>,
     /// Passages that lie open along a hall, each with the cell of the hall beside it, and the cells that a story has closed.
     pub galleries: Vec<(Cell, Cell)>, pub closed: Vec<Cell>,
+    /// Where a hatch leads through the foot of a wall, whatever else does.
+    pub low: Vec<(Cell, Cell)>,
 }
 use std::collections::HashMap;
 
@@ -66,7 +68,7 @@ impl Kit {
         let plan: Vec<Vec<Vec<u8>>> = plan.iter().map(|d| d.lines().filter(|l| l.contains('|')).map(|l| l.trim().bytes().filter(|&c| c != b'|').collect()).collect()).collect();
         let segs = plan[0][0].len();
         for (d, p) in plan.iter().enumerate() { assert_eq!(p.len(), 5, "deck {d}"); for (l, r) in p.iter().enumerate() { assert_eq!(r.len(), segs, "deck {d} row {l}"); } }
-        Kit { b, bars, z0, segs, floors: floors.to_vec(), plan, names: names.to_vec(), rings: vec![], skins: vec![], tiles: HashMap::new(), beams: HashMap::new(), walls: HashMap::new(), ways: vec![], spaces: vec![], galleries: vec![], closed: vec![] }
+        Kit { b, bars, z0, segs, floors: floors.to_vec(), plan, names: names.to_vec(), rings: vec![], skins: vec![], tiles: HashMap::new(), beams: HashMap::new(), walls: HashMap::new(), ways: vec![], spaces: vec![], galleries: vec![], closed: vec![], low: vec![] }
     }
     pub fn z(&self, f: usize) -> f32 { self.z0 + f as f32 * SEG }
     /// The letter in a cell; blank outside the plan.
@@ -362,19 +364,25 @@ impl Kit {
             if s.kind == b'.' { continue; }
             let mid = s.cells.iter().map(|c| c.seg as f32).sum::<f32>() / s.cells.len() as f32;
             let tall = s.kind.is_ascii_uppercase() || s.kind == b'^';
-            let mut mine: Vec<(f32, usize, usize)> = edges.iter().enumerate().filter_map(|(k, (a, b, _))| {
+            let mut mine: Vec<(f32, usize, usize)> = edges.iter().enumerate().filter_map(|(k, (a, b, long))| {
                 let (x, y) = (which(a), which(b));
                 let (me, other) = if x == Some(n) { (a, y?) } else if y == Some(n) { (b, x?) } else { return None };
                 let hall = self.spaces[other].kind;
-                let far = (me.seg as f32 - mid).abs() * 0.2 + if hall == b'.' { 0.0 } else if hall == b'^' { 3.0 } else { 6.0 } + (me.deck as f32) * 0.01;
+                // a door in the end wall of a passage would let one look from room to room down the ship
+                if !long && s.kind == b'^' && !hall.is_ascii_uppercase() && hall != b'.' { return None; }
+                let end = if *long { 0.0 } else { 2.0 };
+                let far = (me.seg as f32 - mid).abs() * 0.2 + if hall == b'.' { 0.0 } else if hall == b'^' { 3.0 } else { 6.0 } + end + (me.deck as f32) * 0.01;
                 Some((far, k, other))
             }).collect();
             mine.sort_by(|a, b| a.0.total_cmp(&b.0));
             // a hall or a shaft opens on every deck it passes, small rooms once, bigger ones twice, to different places
-            let want = if tall { 99 } else { 1 + (s.cells.len() > 2) as usize };
+            let want = if tall { 99 } else { 1 + (s.cells.len() > 2 || s.cells[0].lane == 2) as usize };
             let (mut got, mut decks) = (0, std::collections::HashSet::new());
+            let mut end = false;
             for (_, k, other) in mine {
                 if got >= want { break; }
+                // a store in the middle of a passage opens at one end only
+                if !tall && !edges[k].2 && s.cells[0].lane == 2 && std::mem::replace(&mut end, true) { continue; }
                 let pair = (n.min(other), n.max(other));
                 let deck = edges[k].0.deck;
                 if tall { if !decks.insert((deck, other)) { continue; } } else if linked.contains(&pair) { got += 1; continue; }
@@ -403,13 +411,14 @@ impl Kit {
                 let (l, h) = (if a.lane == 0 || a.lane == 1 && self.narrow(a.deck, a.seg) { [-w(y0 + 0.02), -w(y1)] } else { [x0 + 0.055; 2] }, if a.lane == 4 || a.lane == 3 && self.narrow(a.deck, a.seg) { [w(y0 + 0.02), w(y1)] } else { [x1 - 0.055; 2] });
                 (v(c, y0, self.z(a.seg + 1)), QI, l.map(|x| x - c), h.map(|x| x - c))
             };
-            let gap = open.contains(&k);
+            let low = self.low.iter().any(|&p| p == (a, e) || p == (e, a));
+            let gap = low || open.contains(&k);
             let small = lo[0].abs().min(hi[0]) < 0.9;
             let tint = paint(self, main).0;
             let name = if gap { "Doorway wall" } else { "Cabin wall" };
-            let w = self.wall(name, tint, mid + v(0.0, 0.005, 0.0), rot, lo, hi, y1 - y0 - 0.005, (gap && !small).then_some((0.55, 0.1, 2.2)));
+            let w = self.wall(name, tint, mid + v(0.0, 0.005, 0.0), rot, lo, hi, y1 - y0 - 0.005, (gap && !small).then_some((0.55, 0.1, if low { 1.3 } else { 2.2 })));
             self.walls.insert((a.deck, a.lane, a.seg, long), w);
-            if gap && !small { self.ways.push(Way { wall: w, at: mid + v(0.0, 1.15, 0.0), from: a, to: e }); }
+            if gap && !small { self.ways.push(Way { wall: w, at: mid + v(0.0, if low { 0.7 } else { 1.15 }, 0.0), from: a, to: e, low }); }
         }
         let walls: Vec<usize> = { let mut w: Vec<usize> = self.walls.values().copied().collect(); w.sort(); w };
         for w in walls { self.enter_of(w); self.tie(w, 2); }
@@ -563,13 +572,20 @@ impl Kit {
         }
         None
     }
-    /// How many cells it is from each cell to the nearest of `outs`, by open ways only.
-    pub fn way_out(&self, outs: &[Cell]) -> HashMap<Cell, (u32, Cell)> {
+    /// The cells that lead on from each cell, with nothing cut.
+    pub fn links(&self) -> HashMap<Cell, Vec<Cell>> {
         let mut next: HashMap<Cell, Vec<Cell>> = HashMap::new();
         let mut link = |a: Cell, b: Cell| { next.entry(a).or_default().push(b); next.entry(b).or_default().push(a); };
         for w in &self.ways { link(w.from, w.to); }
         for g in &self.galleries { link(g.0, g.1); }
         for s in &self.spaces { for (n, a) in s.cells.iter().enumerate() { for b in &s.cells[n + 1..] { if a.deck.abs_diff(b.deck) + a.lane.abs_diff(b.lane) + a.seg.abs_diff(b.seg) == 1 { link(*a, *b); } } } }
+        // a shaft stands open to a hall over it or under it
+        for s in &self.spaces { for &c in &s.cells { let e = Cell { deck: c.deck + 1, ..c }; let (a, b) = (self.of(c), self.of(e)); if a != b && b != b' ' && (a == b'^' && b.is_ascii_uppercase() || b == b'^' && a.is_ascii_uppercase()) { link(c, e); } } }
+        next
+    }
+    /// How many cells it is from each cell to the nearest of `outs`, by open ways only.
+    pub fn way_out(&self, outs: &[Cell]) -> HashMap<Cell, (u32, Cell)> {
+        let next = self.links();
         let mut far: HashMap<Cell, (u32, Cell)> = outs.iter().map(|&c| (c, (0, c))).collect();
         let mut row = std::collections::VecDeque::from(outs.to_vec());
         while let Some(c) = row.pop_front() {
@@ -585,12 +601,29 @@ impl Kit {
         let far = [self.way_out(&to(b'C')), self.way_out(&to(b'T')), self.way_out(&to(b'H')), self.way_out(outs)];
         for w in self.ways.clone() {
             let (hall, shaft) = if self.of(w.from) == b'.' { (w.from, w.to) } else { (w.to, w.from) };
-            if self.of(shaft) != b'^' || self.of(hall) != b'.' { continue; }
+            // there is no room for it beside a door in an end wall
+            if self.of(shaft) != b'^' || self.of(hall) != b'.' || hall.lane == shaft.lane { continue; }
             let name = self.names.iter().rev().find(|n| n.0 <= hall.seg).unwrap().1;
             let ways: String = far.iter().map(|f| Self::turn(f, hall, shaft)).collect();
             let p = &mut self.b.parts[w.wall];
             p.label = word(format!("{name}|{}|{ways}", hall.seg + 1));
-            p.param = [hall.deck as f32 + 1.0, 0.0, p.param[2] + (hall.seg >= half) as i32 as f32, 7.0];
+            // painted on the side of the passage, which is outboard where the shaft is amidships
+            p.param = [hall.deck as f32 + 1.0, (shaft.lane == 2) as i32 as f32, p.param[2] + (hall.seg >= half) as i32 as f32, 7.0];
+        }
+        // the same on a board wherever the passage stops and goes round something
+        let ends: Vec<(Cell, usize)> = self.spaces.iter().filter(|s| s.kind == b'.').flat_map(|s| s.cells.clone()).filter(|c| c.lane == 2).flat_map(|c| [c.seg.wrapping_sub(1), c.seg].map(|s| (c, s))).collect();
+        for (c, s) in ends {
+            let Some(&w) = self.walls.get(&(c.deck, 2, s, false)) else { continue };
+            if self.b.parts[w].name != "Cabin wall" || !far[3].contains_key(&c) || self.closed.contains(&c) { continue; }
+            let name = self.names.iter().rev().find(|n| n.0 <= c.seg).unwrap().1;
+            let n = if s == c.seg { -Z } else { Z };
+            self.enter(c.seg);
+            let ways: String = far.iter().map(|f| Self::turn(f, c, c)).collect();
+            let at = v(0.0, self.floors[c.deck] + 1.55, self.z(s + 1)) + n * 0.105;
+            let q = self.b.part("Way board", Style::Gauge, Bay::Workshop, Mat::Wood, self.b.parts[w].tint, vec![Prim::new(Form::Box, v(0.92, 0.52, 0.02))], at, Q::axes(Y.cross(n), Y, n));
+            self.b.join(q, w, at + Y * 0.8 - n * 0.03);
+            self.b.parts[q].label = word(format!("{name}|{}|{ways}", c.seg + 1));
+            self.b.parts[q].param = [c.deck as f32 + 1.0, 0.0, (c.seg >= half) as i32 as f32, 7.0];
         }
     }
     /// Which way to go from a passage, by a shaft if that is nearer: 1 forward, 2 aft, 3 port, 4 starboard, 5 up, 6 down, 0 here.

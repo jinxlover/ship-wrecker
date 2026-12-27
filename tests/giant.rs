@@ -129,7 +129,7 @@ fn each_story_has_its_own_words() {
     assert!(want.iter().all(|w| w.len() > 18), "the plan was not read: {want:?}");
     for story in 0..STORIES {
         let s = build_big(4, story);
-        let boards: Vec<String> = s.parts.iter().filter(|p| p.style == Style::Gauge && !p.label.is_empty()).map(|p| p.label.replace('~', "").replace('\n', " ")).collect();
+        let boards: Vec<String> = s.parts.iter().filter(|p| p.style == Style::Gauge && p.name != "Way board" && !p.label.is_empty()).map(|p| p.label.replace('~', "").replace('\n', " ")).collect();
         let mine = &want[story as usize];
         for w in mine { assert!(boards.iter().any(|b| b.contains(w.as_str())), "story {story} has no board that says {w:?}"); }
         for b in &boards { let left = mine.iter().fold(b.clone(), |b, w| b.replace(w.as_str(), "")); assert!(left.trim().is_empty(), "story {story} has a board of its own making: {b:?}"); }
@@ -256,4 +256,84 @@ fn an_old_score_still_counts() {
     assert_eq!((g.big, g.old_score), (true, 900));
     g.release();
     assert_eq!(g.save.ext.score[4], 900, "handing over a giant untouched must not lower an old score");
+}
+/// The places a player goes to, each with a cell of it.
+const PLACES: [(&str, (usize, usize, usize)); 14] = [("helm", (2, 2, 0)), ("charts", (3, 1, 1)), ("children", (2, 0, 4)), ("school", (3, 0, 5)), ("cabins", (1, 0, 8)), ("sick bay", (1, 3, 8)), ("long table", (3, 3, 13)), ("galley", (2, 0, 13)), ("grain", (5, 3, 13)), ("nave", (3, 2, 17)), ("boat hall", (4, 2, 26)), ("workshop", (2, 0, 24)), ("stokers' hall", (4, 2, 32)), ("engines", (3, 2, 36))];
+type Key = (usize, usize, usize);
+type Map = std::collections::BTreeMap<Key, (u8, Vec<Key>)>;
+/// How many ways there are from one place to the other that share no room, passage or shaft between them, up to four. Halls may be shared.
+fn routes(m: &Map, a: Key, b: Key) -> usize {
+    use std::collections::{HashMap, HashSet, VecDeque};
+    // every cell is two ends, in and out, with room for one way through
+    let hall = |k: &Key| m[k].0.is_ascii_uppercase() || m[k].0 != b'.' && (m[k].0 == m[&a].0 || m[k].0 == m[&b].0);
+    let mut flow: HashSet<((Key, bool), (Key, bool))> = HashSet::new();
+    let mut n = 0;
+    while n < 4 {
+        let mut from: HashMap<(Key, bool), (Key, bool)> = HashMap::new();
+        let mut q = VecDeque::from([(a, true)]);
+        while let Some(x) = q.pop_front() {
+            let mut to = |y: (Key, bool), from: &mut HashMap<_, _>, free: bool| { if (free || flow.contains(&(y, x))) && y != (a, true) && !from.contains_key(&y) { from.insert(y, x); q.push_back(y); } };
+            let (k, out) = x;
+            if out { for &e in &m[&k].1 { to((e, false), &mut from, true); } to((k, false), &mut from, hall(&k)); }
+            else { to((k, true), &mut from, hall(&k) || !flow.contains(&((k, false), (k, true)))); for &e in &m[&k].1 { to((e, true), &mut from, false); } }
+        }
+        if !from.contains_key(&(b, false)) { break; }
+        let mut y = (b, false);
+        while y != (a, true) { let x = from[&y]; if !flow.remove(&(y, x)) { flow.insert((x, y)); } y = x; }
+        n += 1;
+    }
+    n
+}
+/// The ship is a maze that is fair: every room can be reached as she stands, most places by two ways that share nothing, no
+/// passage runs straight for long, and no passage ends where one can only turn back.
+#[test]
+fn a_maze_with_more_ways_than_one() {
+    // where a passage ends in every story
+    let mut stop: Option<Vec<Key>> = None;
+    for story in 0..STORIES {
+        let m = giant::map(story);
+        let mut out = String::new();
+        let mut few = vec![];
+        for (n, (x, a)) in PLACES.iter().enumerate() {
+            let row: Vec<usize> = PLACES.iter().enumerate().map(|(k, (_, b))| if k == n { 0 } else { routes(&m, *a, *b) }).collect();
+            out += &format!("{x:>14} {}\n", row.iter().map(|r| if *r == 0 { "-".into() } else { r.to_string() }).collect::<Vec<_>>().join(" "));
+            if row.iter().filter(|&&r| r > 1).count() < 8 { few.push(*x); }
+            assert!(row.iter().filter(|&&r| r == 0).count() == 1, "{x} is cut off from a place:\n{out}");
+        }
+        // passages: each unbroken stretch, and the straight runs in it
+        let hall = |k: &Key| m.get(k).is_some_and(|x| x.0 == b'.');
+        let mut ends = vec![];
+        for (k, (l, n)) in &m { if *l == b'.' && k.0 > 0 && n.len() < 2 { ends.push(*k); } }
+        stop = Some(match stop { None => ends.clone(), Some(s) => s.into_iter().filter(|k| ends.contains(k)).collect() });
+        println!("story {story}\n{out}few: {few:?}\nends: {ends:?}");
+        for d in 0..7 { let mut line = format!("deck {}: ", d + 1); for s in 0..38 { let c = [1, 2, 3].map(|l| hall(&(d, l, s)) as u32); line += match c { [0, 0, 0] => " ", [0, 1, 0] => "=", [1, 1, 0] | [0, 1, 1] => "%", [1, 0, 0] => "p", [0, 0, 1] => "s", _ => "#" }; } println!("{line}"); }
+        let mut sight = vec![];
+        let s = build_big(4, story);
+        let near = Near::new(&s);
+        for (k, (l, _)) in &m { if *l == b'.' { for dir in [Z, -Z] {
+            let e = v([-8.0f32, -3.6, 0.0, 3.6, 8.0][k.1], 9.0 - 3.0 * k.0 as f32 + if k.0 == 0 { 0.9 } else { 1.4 }, -114.0 + 6.0 * k.2 as f32 + if dir.z > 0.0 { 0.4 } else { 5.6 });
+            let mut far = 0.0f32;
+            for a in -6..=6 { for b in -4..=4 { for (ox, oy) in [(0.0f32, 0.0f32), (0.8, 0.0), (-0.8, 0.0), (0.0, 0.8), (0.0, -0.8)] {
+                let o = e + v(ox, oy, 0.0);
+                let r = (dir + v(a as f32 * 0.02, b as f32 * 0.02, 0.0)).norm();
+                let mut t = 0.0f32;
+                while t < 120.0 {
+                    let p = o + r * t;
+                    let c = (((9.0 + 3.0 - p.y) / 3.0).floor() as usize, if p.x < -6.0 { 0 } else if p.x < -1.3 { 1 } else if p.x < 1.3 { 2 } else if p.x < 6.0 { 3 } else { 4 }, ((p.z + 114.0) / 6.0).floor() as usize);
+                    if t > 0.5 && m.get(&c).is_none_or(|x| x.0.is_ascii_uppercase()) { break; }
+                    let d = near.at(p).iter().filter(|&&i| s.parts[i].role != Role::Door).fold(1.0f32, |d, &i| d.min(s.parts[i].sdf(p).0));
+                    if d < 0.02 { break; }
+                    t += d.max(0.03);
+                }
+                if t > 26.0 && far < 26.0 && std::env::var("SEE").is_ok() { println!("ray {k:?} from {o:?} along {r:?} for {t}"); for q in 0..(t / 1.0) as i32 { let p = o + r * q as f32; let i = near.at(p).iter().min_by(|&&a, &&b| s.parts[a].sdf(p).0.total_cmp(&s.parts[b].sdf(p).0)); print!("{:?} ", i.map(|&i| (s.parts[i].name, (s.parts[i].sdf(p).0 * 100.0).round()))); } println!(); }
+                far = far.max(t);
+            } } }
+            sight.push((far, *k));
+        } } }
+        sight.sort_by(|a, b| b.0.total_cmp(&a.0));
+        println!("longest sight: {:?}", &sight[..8]);
+        assert!(sight[0].0 < 27.0, "a passage can be seen for {:.0} m from {:?}", sight[0].0, sight[0].1);
+        assert!(few.len() < 3, "one way only to {few:?}");
+    }
+    assert_eq!(stop, Some(vec![]), "a passage leads nowhere");
 }

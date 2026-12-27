@@ -53,14 +53,28 @@ Decks are numbered from the top, 1 to 7, three metres apart. The main deck is 4.
 | Engine house | 2 to 6 | Governors, gauge boards, the way into the engine mounts |
 
 ## Ways through
-- **Main way.** The deck 4 passage, bow to stern. It enters the chapel on the gallery and goes round the nave, then through the waist to a balcony over the boat hall.
-- **Second way.** The deck 5 passage. Lower, narrower rooms, more doors. It leaves the chapel at the pews and uses the lower pipe way in the waist.
-- **Upper way.** Deck 3 from the helm to the gangway over the waist, into the boat workshop and down.
-- **Crawlway.** The bilge on deck 7 under the berths, the grain store and the stokers' deck. It is broken at the chapel, where the hull is full of the hearth's foundations, so it is a short cut inside a section and not a way along the ship.
-- **Shafts.** Two in the berths, one each in the galley, the workshop, the stokers' bunks and the switch room. No section has only one.
+The first plan had five straight passages one above the other, joined by shafts that went through every deck. One could see for 118 metres, and every shaft led everywhere. Now no deck can be walked from end to end, and no passage can be seen for more than 27 metres.
+
+Bow to the left, one letter for each 6 metres. `=` passage amidships, `p` and `s` a passage to port or starboard of something, `%` and `#` where they meet, `X` a deck where it is shut, `^` a shaft beside it.
+
+```
+frame     1   5       13  16  20  24     31   36
+deck 2:     =^=%p%^=^==h        ==^%p%=^%s%^
+deck 3:   ^==^==%s^  =^=    =======^s%==^%s^==
+deck 4: ==^%s%=^%pp%=^=    =%s%
+deck 5: ==^%pp^==^s%=^=    ====
+deck 6:     ==^=X^s%=^=
+deck 7:     ==^%p#^s%=^=       ===%p%==%s^
+```
+
+- **What it goes round.** Stores, a lift shaft amidships on decks 5 to 7, and in three places pipes that cross it low and then high: go over, then under.
+- **Shut for good.** The main water trunk on deck 6 froze when the heat went off, burst and came down. Go round by the hatches through the water tanks, over by deck 5, under by deck 7, or cut it. On deck 3 the passage stops at a cold store between the berths and the galley; a hatch at the foot of the last cabin's wall leads through.
+- **Shafts.** Three in the berths, and none joins more than four decks: the first decks 2 to 4, the second 4 to 7, the third 2 and 3 only, the lift 5 to 7. The one at the long table joins all six. One in the bow, two over the boat hall, two at the stokers' deck, one down into the engine hall.
+- **Hatches.** Nine low hatches at the foot of a wall: helm and charts to the bow shaft, the children's room and the school to the cabin next door, between two cabins, sick bay to a cabin, and those above.
+- **Two ways.** Every one of the fourteen places can be reached from every other by at least two ways that share no passage and no shaft. Before, five of them had one.
 - **Outside.** Plates the yard took off on arrival: the side of the bow, one in the berths' roof, one in the grain store, one in the engine house. The boat hall mouth is always open.
 - **No traps.** Every room has a door to a passage or a shaft, every passage has two ends, and any wall can be cut. A test walks the plan and checks it.
-- **Signs.** At every shaft and section wall: deck number, section name, and an arrow to the nearest way out. Painted by hand. From most places one of three lights shows the way: the ember, daylight from the hall mouth, or the bow lantern.
+- **Signs.** At every shaft, and on a board wherever a passage stops and goes round: deck number, section name, and an arrow to the nearest way out. Painted by hand. From most places one of three lights shows the way: the ember, daylight from the hall mouth, or the bow lantern.
 
 ## The last voyage
 **The plan was:** home to Tarn Landing, 140 days. Tarn to the first hearth, 75 days, with one crossing on the way, due about day 230. Three weeks there. Then back to Tarn with a second crossing, and home with a third. That is 451 days, and leaves about five weeks at home before the next voyage. Tarn Landing is the Keepers' port in "The late grain" (WORLD.md) and the last port before the first hearth.
