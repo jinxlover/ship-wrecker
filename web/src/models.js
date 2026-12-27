@@ -1,6 +1,7 @@
 // Turns each ship part into a detailed model. The convex pieces from the game core set the outline;
 // this adds plating, frames, bolts, pipes and markings inside that outline.
 import { stencils } from './parts.js';
+import { LINTEL, lining as builders, marks, fitted } from './lintel.js';
 import { cross, M, F, rng, mix, vadd, vsub, vmul, unit, len, qrot, qlook, qaxis } from './geo.js';
 const S = ['Skin', 'Frame', 'Deck', 'Bulkhead', 'Beam', 'Truss', 'Engine', 'Bell', 'Tank', 'Pipe', 'Wire', 'Valve', 'Breaker', 'Crate', 'Locker', 'Console', 'Seat', 'Glass', 'Dome', 'Dish', 'Mast', 'Coil', 'Battery', 'Radiator', 'Wing', 'Tree', 'Tray', 'Door', 'Cradle', 'Ember', 'Pump', 'Bunk', 'Fender', 'Winch', 'Gauge', 'Spire', 'Pylon', 'Pod', 'Organ', 'Table'];
 const srgb = h => [16, 8, 0].map(s => ((h >> s & 255) / 255) ** 2.2);
@@ -46,6 +47,7 @@ const fit = {
 /** What the inside of a hull panel is covered with. Each ship has its own, and the liner changes from room to room. */
 function lining(p, ctx, r) {
   const foil = [M.FOIL, r() < .6 ? C.foil : C.silver, .5, 0, .8], z = ctx.home(p)[2];
+  if (ctx.which === LINTEL) return builders(ctx.home(p), r);
   if (ctx.which === 1) return [M.CLOTH, r() < .25 ? srgb(0x8f5a34) : srgb(0xb7ab90), .5, 0, .85];
   if (ctx.which === 3) return z > 3 ? foil : [M.PAINT, r() < .2 ? srgb(0x8b97a3) : srgb(0xc4c6c2), .28, F.RIVET | F.LINES, .85];
   if (ctx.which === 4) return z < -7 ? [M.WOOD, r() < .5 ? srgb(0x4a2f1e) : srgb(0x57361f), .2, 0, .85] : z < -1.5 ? [M.CLOTH, r() < .5 ? srgb(0x6b2f2a) : srgb(0x5d3a34), .4, 0, .85] : z < 4 ? [M.PAINT, srgb(0x8d8672), .55, F.LINES, .85] : [M.FOIL, r() < .7 ? srgb(0xb0763f) : srgb(0x6d6660), .5, 0, .8];
@@ -69,6 +71,7 @@ function skin(g, p, ctx) {
   const room = (x, z, w, l) => { for (const a of [-1, 1]) for (const b of [-1, 1]) { const X0 = x + a * w, Z0 = z + b * l; if (Z0 < z0 + .1 || Z0 > z1 - .1 || X0 < LEFT(e, h, Z0) + .1 || X0 > RIGHT(e, h, Z0) - .1) return false } return true }, used = [];
   const clear = (x, z, w, l) => { const ox = x + p.tex[0], oz = z + p.tex[2]; if (Math.abs(ox) < .55 + w && Math.abs(oz) > oh[2] - .55 - l) return false; return used.every(u => Math.abs(u[0] - ox) > u[2] + w + .06 || Math.abs(u[1] - oz) > u[3] + l + .06) };
   if (p.label && ow > .4) { const long_ = p.label.length > 3, hh = long_ ? Math.min(ow * .5, oh[2] * 2 / p.label.length * 1.05, .5) : Math.min(ow * .9, .85), k = ctx.st.text(p.label), dir = ctx.up(p), w = hh * (k ? k.aspect : 1) / 2, x = -p.tex[0], z = -p.tex[2]; if (k && room(x, z, hh / 2, w * .98)) { g.mark(k, [x, h[1], z], long_ || !ctx.tall(p) ? dir > 0 ? NZ : Z : ctx.tall(p) > 0 ? NX : X, Y, hh, ctx.light(p.tint)); used.push([0, 0, hh / 2, w]) } }
+  if (ctx.which === LINTEL) { g.shift = [0, 0, 0]; marks(g, p, ctx, { h, oh, ow, room, clear, used }) }
   g.shift = [0, 0, 0]; const area = ow * oh[2] * 4, want = Math.min(5, Math.floor(area / 1.8)), kinds = ['hatch', 'vent', 'patch', 'rail', 'duct', 'box', 'tie', 'patch'];
   g.detail(() => { for (let i = 0; i < want; i++) { const k = r.pick(kinds), ox = r.r(-ow, ow) * .7, oz = r.r(-oh[2], oh[2]) * .8, seed = r() * 1e6 | 0, x = ox - p.tex[0], z = oz - p.tex[2]; const probe = { hatch: [.4, .5], vent: [.33, .39], patch: [.43, .37], rail: [.08, .86], duct: [.14, .73], box: [.22, .54], tie: [.12, .1] }[k]; if (!room(x, z, ...probe) || !clear(x, z, ...probe)) continue; used.push([ox, oz, ...probe]); g.with([x, h[1], z], null, () => fit[k](g, rng(seed), p.tint)) } });
   g.fine(() => { const w = r.pick(stencils(ctx.which)), k = ctx.st.text(w, 36), ox = r.r(-ow, ow) * .5, oz = r.r(-.7, .7) * oh[2], x = ox - p.tex[0], z = oz - p.tex[2]; if (k && room(x, z, .05, .3) && clear(x, z, .05, .3)) g.mark(k, [x, h[1], z], NZ, Y, .075, ctx.light(p.tint)) });
@@ -148,7 +151,7 @@ const make = {
 };
 
 /** Build one part into `g` (solid) and ctx.glass. */
-export function model(g, p, ctx) { const f = make[S[p.style]] || generic; try { f(g, p, ctx) } catch (e) { console.error('model', p.name, e); generic(g, p) } if (p.load) loaded(g, p) }
+export function model(g, p, ctx) { const f = make[S[p.style]] || generic; try { if (!fitted(g, p, ctx)) f(g, p, ctx) } catch (e) { console.error('model', p.name, e); generic(g, p) } if (p.load) loaded(g, p) }
 /** Members built in under tension carry a hazard band, the yard's sign to stand to one side. */
 function loaded(g, p) { const q = P(p.prims[0]), h = q.form === 2 ? [Math.max(q.e[0], q.e[1]), Math.max(q.e[0], q.e[1]), q.h[2]] : [...q.h], a = h.indexOf(Math.max(...h)), b = h.map((v, i) => i === a ? Math.min(.14, v * .2) : v * 1.02 + .006); g.set(M.HAZARD, C.yellow, .6).with(q.pos, q.rot, () => g.box(b, .006)) }
 
@@ -175,3 +178,4 @@ export function seam(g, j, side) {
   if (kind !== 0) { g.set(M.PAINT, C.dark, .7); B(-hx * .8, hx * .8, -hy * .9, hy - .05, .018, hz * .85, .01); g.set(M.SEAM, C.steel, 1); B(-hx * .78, hx * .78, -hy * .86, hy - .06, 0, .018, .001) }
   if (kind === 4) { g.set(M.HAZARD, C.yellow, .6); B(-hx * .35, hx * .35, hy - .02, hy + .05, .02, hz * .7, .012) }
 }
+export { P, each, long, shade, boltRow, handle };

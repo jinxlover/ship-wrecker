@@ -78,10 +78,39 @@ const T = {
   'Coolant pump|Coolant line': 'Carries heat from the ember to the spires. Run it before you cut a latch',
   'Davit|Lifeboat': 'Lifeboat gear. Must work with no power at all',
   'Chart organ|Music box|Silver case|Painting crate|Clock crate|Wine chest': 'Goods from the hold. Handle with care: the Vault pays for whole ones',
+  'Hall front|Hall rear wall': 'End wall of the hall. The front one has the mouth that finished steel goes out of',
+  'Walk plate|Walkway': 'Bare steel, so boots hold. So do magnets',
+  'Arm girder': 'Backbone of the arm. Every frame stands on it. Bare steel',
+  'Portal foot|Portal leg|Portal beam|Portal knee': 'Crane over the gap. Painted aluminium lattice, bolted up on site like any other job',
+  'Crane rail|Hoist rail|Portal hoist|Hoist trolley': 'Lifting gear. Tested to eight tonnes, then stamped',
+  'Battery house wall|Battery house side|Battery house roof': 'Keeps loose steel off the terminals',
+  'Mess wall|Mess eave|Mess side|Mess roof|Cab frame|Cab rear wall': 'Crew block. Two site cabins, one on top of the other',
+  'Contractor engine': 'Bought second-hand and rebuilt. Three far apart can steer against a load that hangs off centre',
+  'Thrust strut': 'Carries the push of a wing engine into the hall wall',
+  'Braking jet|Jet nozzle|Jet mount': 'Backs the ship off finished work. Turned outboard, so it does not blow on the arms',
+  'Drained tank': 'Drained and purged before the tow. Nothing left in it to burn',
+  'Lifting magnet': 'Permanent magnet. It needs no power, so a power cut never dropped a load. The release cable was cut for the tow',
+  'Magnet bed|Magnet hanger': 'Steel under a magnet, to turn the field away from the hull',
+  'Weld coil': 'Heats a joint until it runs. Stores its charge, so open the breaker first',
+  'Shutter plate': 'Loose steel. Only the magnet holds it across the doorway',
+  'Crossbeam|Jig beam|Splice plate|Stock girder|Plate stack|Bar stock': 'Steel stock, sold by length and weight',
+  'Station node': 'Finished and never fitted. Six ways out, all blanked off. The best thing on the ship',
+  'Jig cradle|Assembly jig': 'Holds the work dead square while it is welded',
+  'Rack post|Wear rail': 'Bare steel, because steel slides along it all day',
+  'Unfinished section': 'One side was still to be plated. Good steel',
+  'Plate rolls': 'Three rollers bend a flat plate into a hull',
+  'Pillar drill|Welding set|Line-up bench': 'Shop machine, bolted down. Workshops always want one',
+  'Tool locker|Spares case|Chain bin': 'Steel box of tools. Sold as one lot',
+  'Sling rail|Lifting hook': 'Slings and blocks, hung up where they can be checked',
+  'Generator': 'Charges the batteries between jobs. Run down',
+  'Mess table|Mess seat|Galley': 'From a site canteen. Marked by every crew since',
+  'Crane desk|Crane seat': 'The driver looked straight down into the gap from here',
+  'Plan chest|Survey level': 'Drawings and the level they were checked with. Buyers want both',
+  'Flood light': 'Lights the work. On a stand, so it can be moved',
 };
 const MAP = new Map(); for (const [k, v] of Object.entries(T)) for (const n of k.split('|')) MAP.set(n, v);
 export const about = n => MAP.get(n) || '';
 /** Small stencils on the skins: first the ones every yard hand knows, then the ones for this ship. */
 const ALL = ['NO STEP', 'LIFT HERE', 'INSPECT', 'JACK POINT', 'EARTH POINT', 'KEEP DRY', 'TEST FOR GAS', 'AL-LI 8 MM', 'FRAME 14'];
-const SHIP = [['CRANE SWINGS', 'MAX PUSH 90 KN', 'STAYS UNDER LOAD'], ['CABIN PRESSURE', 'CONFINED SPACE', 'VENT BEFORE CUTTING'], ['NO HOT WORK', 'PURGE WITH NITROGEN', 'MIXED FUEL'], ['LOCK OUT FIRST', 'COILS HOLD CHARGE', 'RING UNDER LOAD'], ['CONFINED SPACE', 'CORE STAYS HOT', 'STRINGER UNDER LOAD', 'NO HOT WORK']];
+const SHIP = [['CRANE SWINGS', 'MAX PUSH 90 KN', 'STAYS UNDER LOAD'], ['CABIN PRESSURE', 'CONFINED SPACE', 'VENT BEFORE CUTTING'], ['NO HOT WORK', 'PURGE WITH NITROGEN', 'MIXED FUEL'], ['LOCK OUT FIRST', 'COILS HOLD CHARGE', 'RING UNDER LOAD'], ['CONFINED SPACE', 'CORE STAYS HOT', 'STRINGER UNDER LOAD', 'NO HOT WORK'], ['STEEL FLIES', 'FIT KEEPER FIRST', 'SAFE LOAD 8 T', 'LOCK OUT BOTH']];
 export const stencils = which => [...ALL, ...(SHIP[which] || []), ...(SHIP[which] || [])];
