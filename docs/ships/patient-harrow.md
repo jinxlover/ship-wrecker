@@ -33,14 +33,14 @@ Skin, frames, beam and booms are aluminium or titanium and are **painted**. Tine
 | **Pull** | Loose steel speeds up towards open poles, from any side | Reach 8 m. Push at distance d: 7 x (1 - d/8)^2 m/s2, the same for any weight |
 | **Tether against pull** | A tether pulls light steel at up to 12 m/s2 and wins. On heavy steel its strength runs out | At the poles, tether levels hold 143, 214, 329, 500 and 743 kg. Further out, more |
 | **Grip** | Steel that touches an open magnet, or steel already on one, stays. A tether cannot take it off | Any face of the magnet |
-| **Slide** | The grapple can: drag it **sideways** along the face, never straight off. Then keep hold, or it flies back | 1.2 m sideways |
-| **Slam** | Steel over 30 kg that lands too fast cracks the magnet | 4.8 m/s, which needs a clear fall of about 2.5 m. Mishap 15. Magnet loses 35% of its pay, the piece half |
+| **Slide** | The grapple can: drag it **sideways** along the face, never straight off. Then keep hold, or it flies back | It creeps at 1.6 m/s and lets go after 1.2 m |
+| **Slam** | Steel over 30 kg that lands too fast cracks the magnet | 4.8 m/s, which needs a clear fall of about 2.5 m. Mishap 15. Magnet loses 20% of its pay, the piece half |
 | **Struck** | Pulled steel that hits the player | From 3.5 m/s. Mishap 15, up to 25 suit |
 | **Keeper** | Bring it to the front of the poles with the grapple. Slow, it seats and latches; its faces are ground flat, so it allows less than other steel. The field closes and the catch lets go | 600 kg, so the pull on it reaches 4200 N. The starting grapple (1700 N) loses it about 3 m out, the best one never does. It must seat below 3 m/s |
 | **Blocked** | Steel lying across the poles keeps a keeper out. Slide it off first. Steel on the sides of a magnet does not matter | |
 | **Loose magnet** | An open magnet cut free is pulled to the nearest steel itself, and to other magnets. It drags its beam along | Same numbers |
-| **Sent open** | It snaps on to the Vault gate | Mishap 15, half its pay |
-| **Heat** | The way out. Shots heat a magnet; past the limit the field is gone for good. The display warns after the first | Three to five quick shots. Mishap 20, 60% of its pay |
+| **Sent open** | It snaps on to the Vault gate | Mishap 15, half its pay, and it does not count for the work order |
+| **Heat** | The way out. Shots heat a magnet; past the limit the field is gone for good. The display warns after the first | Three shots, at least 1.2 s apart to count. Mishap 20, 80% of its pay |
 | **Not steel** | Not pulled. Moving through a field stirs currents in it that brake it, so aluminium and bronze freed near a magnet drift to a stop there. That helps: they wait for a tether. Titanium, glass and wood hardly notice | Up to 1.5 per second at the poles |
 
 Weights are set for each piece of steel in `src/ships/harrow.rs`: scrap 90, hatch 150, chute rail 160, brace 210, winch 240, girder 260, wear plate 300, bale 340, steering jet 380, gate 420, anchor and keel 520, keeper 600, deck 650, hold floor 900 kg. A magnet is 780. Magnets and keepers both go to the Vault, and a seated keeper is paid with its magnet.
@@ -57,7 +57,8 @@ And one trick: tether a magnet's catch while it is gripped, two or three pieces.
 ### How the player sees it
 - **Steel dust** hangs round each open magnet in the curved lines of its field. No field, no lines. The outer edge of the dust is the reach.
 - **Beards** of filings stand on steel inside a field, pointing at the magnet.
-- **Pull line**: aim at steel that would fly, and grit streams from it to the magnet that would take it. The display says `Steel. Will fly to the port magnet` and, if it is far enough to do harm, `and hit hard`.
+- **Pull line**: aim at steel that would fly, and grit streams from it to the magnet that would take it. The game flies the piece ahead of time through the real shapes, so the words are right: `Steel. The port magnet will take it`, with `hard enough to crack` only when it is. If you stand in the path it says so before you cut.
+- **Closing a magnet**: aim at it, or at what it holds, and the display says what would be thrown at which other magnet. Put a tether on that piece and the warning goes.
 - A field meter in the suit clicks faster as the field rises.
 - A closed magnet has a bar across it. No permanent counter on the display.
 - A tether on a piece that a magnet holds says so by name, and does not go on its usual detours.
@@ -73,7 +74,7 @@ There the danger is touching the coil, and the cure is one switch and a wait. He
 | Middle | Both chute rails right under it, the gate, two braces | A live magnet on each side if you come here first |
 | Port | The same as starboard | The **lost anchor** lies across the poles. Slide it off, and it wants to fly back: tether it first |
 
-Five keepers for four magnets, so one mistake is not the end. Two on each stern flank, out of every reach, and the one on the bridge.
+Five keepers for four magnets, so one mistake is not the end. Two on each stern flank, too far off for the hold magnet to move, and the one on the bridge.
 
 ## Combined with
 - **Air**: the crew cabin and the cab are under pressure. A field goes through an aluminium wall, so a steel locker freed in the cabin flies forward at the hold bulkhead.
@@ -89,15 +90,15 @@ Five keepers for four magnets, so one mistake is not the end. Two on each stern 
 | z 3.2 to 7 | Crew cabin, under pressure. Hold door, bunks, suit lockers, table, finds crates |
 | z 7 to 10 | Machine room, no air. Power plant, argon pump, scrubber, tool chest |
 | on a stand, z 3.3 to 6.9, y 2.5 to 4.8 | Sweep cab, under pressure, window forward over the hold, hatch aft |
-| flanks, z 4.3 to 6.5 | Keeper racks, two each side |
-| z 10 to 17.3 | One engine and its nozzle, four argon tanks. Radiators at z 7.3 to 9.8 |
+| flanks, z 7.8 to 9.8 | Keeper racks, two each side |
+| z 10 to 17.3 | One engine and its nozzle, four argon tanks. Radiators at z 3.8 to 6.2 |
 
 Lining: hold bare steel, crew cabin painted board, cab cloth, machine room silver foil.
 
 ## Order of work
 1. Vent the cabin and the cab.
 2. Drop the bridge keeper on the hold magnet. The hold is safe.
-3. Carry a keeper to the starboard magnet, then the middle, then slide the anchor off and close the port one. Tether each catch first.
+3. Tether the anchor, slide it off and close the port magnet. Then the middle one, then starboard. Tether each catch first. Going from one end to the other means no catch is let go between two open magnets.
 4. The rest: chute, beam, hold, cab, cabin, stern.
 
 It is not the only order. The stern, the engine and everything painted can go at any time. Light steel can be tethered out of an open field, and a brace cut near a wing magnet lands on it and waits there. A quick player mixes these, because each keeper is a round trip of 40 m.
@@ -179,3 +180,22 @@ Verdict: not ready to build. Thirteen faults, worst first. The reviewer checked 
 | 11. No load path for the beam | Fixed. Booms under the chute, posts, braces to the tips |
 | 12. Weak outline from the stern | Changed: beam level with the hull top, a cab on a stand, a radar bar. To be judged on pictures in Review 5 |
 | 13. "Bare metal is steel" will not read beside rusty paint | Kept, with stencils, filings, the pull line and the words. To be judged on pictures |
+
+### Review 3 of 7, first playable build
+Verdict: not good enough. The warning was usually wrong, the advice on screen caused the crash it warned about, and skipping the hazard paid. Eleven faults, worst first.
+
+| Fault | What was done |
+|---|---|
+| 1. "Hard enough to crack it" was false for 20 of 22 pieces | Fixed. The display flies the piece ahead of time against the real shapes. Every loose steel piece on the ship was cut free to compare: 32 of 35 match, and no crack comes without a warning. Now a test |
+| 2. "Tether it, then close the magnet" caused slams, and no order was clean | Fixed. Tethers lead steel round open magnets. Aiming at a magnet or its catch says what closing it throws where. Hold, port, middle, starboard is clean at the first and the best tools. Now a test |
+| 3. Burning the magnets was a cheap skip and still filled the order | Fixed. The four magnets are now a quarter of the ship. A burned one keeps a fifth of its pay, and only closed, working magnets count for the order. Now a test |
+| 4. Ignoring the magnets still finished the ship | Fixed the same way. It can still be finished, on purpose, but not at a profit |
+| 5. One contact was charged every 3 s | Fixed. A body and a magnet must part before they can crash again |
+| 6. A held trigger killed a magnet in under a second | Fixed. Three heated shots at least 1.2 s apart, with a warning at the first and the second. A closed magnet can still be burned: heat does not care about the keeper |
+| 7. Pulled steel hit a player at the cutting spot with under half a second of warning | Fixed. "You are in its way" shows before the cut |
+| 8. Rack keepers were inside the hold magnet's reach | Fixed. Racks and radiators swapped places |
+| 9. A plate carrying steel gave no warning | Fixed. It says "Steel on it" |
+| 10. Sliding was a flick of the view | Fixed. The piece creeps along the face, and a keeper dragged round from a wrong face seats |
+| 11. Not clear to a first timer | Changed. The shift starts where the beam, the magnets, the hold and the keepers are all in view. Keepers are clean bright steel with their name the right way up. The magnet's line says where keepers hang |
+
+Rejected: nothing. The underside of a wing magnet stays untested by the reviewer; a keeper stuck there can be reached from below, or a spare used.

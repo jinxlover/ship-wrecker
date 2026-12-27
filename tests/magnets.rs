@@ -116,7 +116,8 @@ fn count(g: &Game, n: &str) -> u32 { g.slips.iter().filter(|s| s.name == n).map(
         g.key(8, true);
         g.step();
         assert!(g.grab.is_some_and(|x| g.parts[x.0].body == b), "missed the anchor: {:?}", g.aim.hit);
-        for _ in 0..200 { g.eye += way * (2.2 * DT); g.vel = ZERO; g.step(); if g.held(b).is_none() { break; } }
+        // a flick of the view is not enough: it creeps along the face first
+        for n in 0..260 { g.eye += way * (2.2 * DT); g.vel = ZERO; g.step(); if g.held(b).is_none() { assert!(n > 40, "off in {n} steps"); break; } }
         assert_eq!(g.held(b).is_none(), comes, "level {lv}, dragged along {way:?}");
     } }
 }
@@ -195,10 +196,10 @@ fn count(g: &Game, n: &str) -> u32 { g.slips.iter().filter(|s| s.name == n).map(
     let t = g.poles(m).0;
     g.eye = t + v(1.5, 2.5, 3.0);
     let was = g.parts[m].value;
-    let mut shots = 0;
-    while g.pulls(m) && shots < 12 { g.vel = ZERO; aim_at(&mut g, t); g.key(7, true); g.step(); g.key(7, false); shots += 1; if shots == 1 { assert!(g.msgs.iter().any(|x| x.0.contains("Heat kills"))); } while g.reload > 0.0 { g.eye = t + v(1.5, 2.5, 3.0); g.step(); } }
-    assert!((3..=6).contains(&shots), "{shots} shots");
-    assert!((g.parts[m].value - was * 0.4).abs() < 0.5 && count(&g, "Burned out a magnet") == 1);
+    let (mut shots, from) = (0, g.time);
+    while g.pulls(m) && shots < 40 { g.vel = ZERO; aim_at(&mut g, t); g.key(7, true); g.step(); g.key(7, false); shots += 1; if shots == 1 { assert!(g.msgs.iter().any(|x| x.0.contains("Heat kills"))); } while g.reload > 0.0 { g.eye = t + v(1.5, 2.5, 3.0); g.step(); } }
+    assert!(g.time - from > 2.0, "a held trigger killed it in {:.2} s", g.time - from);
+    assert!((g.parts[m].value - was * 0.2).abs() < 0.5 && count(&g, "Burned out a magnet") == 1);
 }
 #[test] fn pulled_steel_hits_whoever_stands_in_its_way() {
     for aside in [false, true] {
@@ -219,7 +220,7 @@ fn count(g: &Game, n: &str) -> u32 { g.slips.iter().filter(|s| s.name == n).map(
     // every keeper wasted: the magnets can still be burned out, so nothing is ever stuck for good
     let mut g = fresh(SHIP, 0);
     for i in 0..g.parts.len() { if g.parts[i].role == Role::Keeper { g.parts[i].alive = false; } }
-    for m in g.magnets() { for _ in 0..4 { let p = g.ppos(m); g.sear(m, p); } }
+    for m in g.magnets() { for _ in 0..4 { let p = g.ppos(m); g.sear(m, p); for _ in 0..80 { g.eye = v(0.0, 40.0, 0.0); g.step(); } } }
     g.eye = v(0.0, 40.0, 0.0);
     g.step();
     assert!(g.mag.holds.is_empty() && !g.magnets().iter().any(|&m| g.pulls(m)));
@@ -250,4 +251,62 @@ fn count(g: &Game, n: &str) -> u32 { g.slips.iter().filter(|s| s.name == n).map(
     apply_ext(&mut h, &save_ext(&g));
     assert_eq!((h.save.ext.score, h.save.best, h.save.ext.orders), (g.save.ext.score, g.save.best, g.save.ext.orders));
     assert!(h.save.ext.score[5] >= 990 && h.save.best[5] == 100 && h.unlocked(5), "{:?} {:?}", h.save.ext, h.save.best);
+}
+/// The display says where each loose piece of steel will go. Every one on the ship is cut free to see.
+#[test] fn the_display_tells_the_truth_about_every_piece_of_steel() {
+    let g0 = fresh(SHIP, 0);
+    let (mut seen, mut wrong) = (0, vec![]);
+    for i in 0..g0.parts.len() {
+        if !steel(&g0.parts[i]) || g0.parts[i].anchor || g0.held(g0.parts[i].body).is_some() { continue; }
+        let mut g = fresh(SHIP, 0);
+        g.eye = v(0.0, 40.0, 0.0);
+        let said = g.threat(i).map(|f| (f.magnet, f.seat, f.hard));
+        let at = g.ppos(i);
+        let b = free(&mut g, i, at);
+        run(&mut g, 10.0, |g| g.held(b).is_some());
+        let real = g.held(b).map(|h| (h.magnet, h.seat, !g.slips.is_empty()));
+        seen += 1;
+        assert!(!real.is_some_and(|r| r.2) || said.is_some_and(|s| s.2), "{} cracked a magnet with no warning", g.parts[i].name);
+        if said != real { wrong.push(format!("{} said {said:?} did {real:?}", g.parts[i].name)); }
+    }
+    assert!(seen > 30 && wrong.len() <= 3, "{wrong:?}");
+}
+/// Hold, port, middle, starboard, with a tether on each catch first: no crash, even with the first tools and three tethers.
+#[test] fn there_is_a_clean_order() {
+    for lv in [0u8, 4] {
+        let mut g = fresh(SHIP, lv);
+        for l in ["HOLD", "PORT", "MIDDLE", "STARBOARD"] {
+            let m = magnet(&g, l);
+            for b in g.mag.holds.iter().filter(|h| h.magnet == m).map(|h| h.body).collect::<Vec<_>>() {
+                let i = g.parts.iter().position(|p| p.alive && p.body == b).unwrap();
+                if g.tethers.len() < g.tether_max() { let bay = g.parts[i].bay as usize; g.tethers.push(Tether::new(End::Part(i, ZERO), End::Bay(bay))); }
+            }
+            if g.blocked(m) { for b in g.mag.holds.iter().filter(|h| h.magnet == m).map(|h| h.body).collect::<Vec<_>>() { if g.blocked(m) { g.mag.holds.retain(|h| h.body != b); g.bodies[b].pos = v(0.0, 25.0, -30.0); } } }
+            let k = (0..g.parts.len()).filter(|&i| g.parts[i].role == Role::Keeper && g.held(g.parts[i].body).is_none()).min_by(|&a, &b| (g.ppos(a) - g.ppos(m)).len().total_cmp(&(g.ppos(b) - g.ppos(m)).len())).unwrap();
+            let (o, f) = g.poles(m);
+            free(&mut g, k, o + f * 0.5);
+            for _ in 0..720 { g.eye = v(0.0, 40.0, 0.0); g.vel = ZERO; g.step(); }
+            assert!(g.closed(m));
+        }
+        assert!(g.slips.is_empty(), "tools {lv}: {:?}", g.slips.iter().map(|s| s.name).collect::<Vec<_>>());
+    }
+}
+/// The pay for closing them, for burning them and for leaving them open.
+#[test] fn the_magnet_order_wants_them_closed_and_working() {
+    for way in ["closed", "open", "burned"] {
+        let mut g = fresh(SHIP, 4);
+        g.eye = v(0.0, 40.0, 0.0);
+        let full: f32 = g.magnets().iter().map(|&m| g.parts[m].value).sum();
+        assert!(full > g.total * 0.2, "the magnets are only worth {full}");
+        if way == "closed" { close_magnets(&mut g); }
+        for m in g.magnets() {
+            if way == "burned" { while g.parts[m].content > 0.0 { let p = g.ppos(m); g.sear(m, p); g.step(); } }
+            while let Some(k) = (0..g.joints.len()).find(|&k| g.joints[k].alive && (g.joints[k].a == m || g.joints[k].b == m)) { g.cut_joint(k); }
+            let b = g.parts[m].body;
+            g.bodies[b].pos = g.bays[2].pos;
+            g.step();
+        }
+        assert_eq!(g.jobs[0], if way == "closed" { 3 } else { 0 }, "{way}");
+        assert!(way == "closed" || g.lost >= full * 0.45, "{way} lost only {}", g.lost);
+    }
 }

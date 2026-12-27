@@ -12,7 +12,7 @@ const STEEL: [(&str, f32); 20] = [
 ];
 
 pub fn build(mut b: Builder) -> Ship {
-    let (ochre, bone, slate, ink, moss, scale, rust, bronze) = (c(0xc79a2e), c(0xb9b6a6), c(0x5e6870), c(0x24272c), c(0x55644c), c(0x4b4f55), c(0x7a4a34), c(0x9a6a3a));
+    let (ochre, bone, slate, ink, moss, scale, rust, bronze) = (c(0xc79a2e), c(0xb9b6a6), c(0x5e6870), c(0x24272c), c(0x55644c), c(0x4b4f55), c(0x7a4a34), c(0xbd9a55));
     let o = chamfered(0.7, 0.5);
     let st = [Station(-5.0, 3.0, 1.9, 0.0), Station(-0.8, 3.0, 1.9, 0.0), Station(3.2, 3.0, 1.9, 0.0), Station(7.0, 3.0, 1.9, 0.0), Station(10.0, 2.3, 1.6, 0.0)];
     let cabin = b.room("crew cabin", v(-2.86, -1.76, 3.27), v(2.86, 1.76, 6.93), 1.0);
@@ -75,6 +75,8 @@ pub fn build(mut b: Builder) -> Ship {
         b.role(i, Role::Magnet);
         b.label(i, label);
         b.parts[i].mass = 780.0;
+        // the magnets are what this ship was built around, and most of what it is still worth
+        b.parts[i].value *= 4.6;
         i
     };
     let keeper = |b: &mut Builder, pos: V3, rot: Q| {
@@ -223,14 +225,18 @@ pub fn build(mut b: Builder) -> Ship {
     let bar = b.bx("Radar bar", Style::Pod, Bay::Workshop, Mat::Paint, bone, v(0.0, 6.52, 5.9), v(1.5, 0.1, 0.16));
     b.join(bar, mast, v(0.4, 6.2, 5.9));
 
-    // ---- keepers on the stern flanks, out of every reach ----
+    // ---- keepers on the stern flanks, too far from the hold magnet to feel it ----
+    let lean = 0.7f32 / 3.0;
     for x in [-1.0f32, 1.0] {
-        let side = sk[2][if x > 0.0 { 1 } else { 5 }].unwrap();
+        let side = sk[3][if x > 0.0 { 1 } else { 5 }].unwrap();
+        // the hull tapers here, and the racks lie along it
+        let (out, aft) = (v(x, 0.0, lean).norm(), v(-lean * x, 0.0, 1.0).norm());
         for y in [-0.45f32, 0.45] {
-            let r = b.bx("Keeper rack", Style::Frame, Bay::Press, Mat::Paint, ochre, v(x * 3.08, y, 5.4), v(0.07, 0.3, 1.0));
-            b.join(r, side, v(x * 3.1, y * 2.2, 5.0));
-            let k = keeper(&mut b, v(x * 3.3, y, 5.4), Q::axes((X * x).cross(Z), X * x, Z));
-            for z in [4.5f32, 6.3] { b.join_as(k, r, v(x * 3.17, y * 2.6, z), Kind::Latch, Line::None); }
+            let at = |d: f32, z: f32| v(x * (3.0 - 1.75 * lean), y, 8.75) + out * d + aft * z;
+            let r = b.part("Keeper rack", Style::Frame, Bay::Press, Mat::Paint, ochre, vec![Prim::new(Form::Box, v(0.07, 0.3, 1.0))], at(0.08, 0.0), Q::axes(out, aft.cross(out), aft));
+            b.join(r, side, at(0.1, -0.4) + Y * (y * 1.2));
+            let k = keeper(&mut b, at(0.3, 0.0), Q::axes(Y, out, Y.cross(out)));
+            for z in [-0.9f32, 0.9] { b.join_as(k, r, at(0.17, z) + Y * (y * 1.6), Kind::Latch, Line::None); }
         }
     }
 
@@ -248,9 +254,9 @@ pub fn build(mut b: Builder) -> Ship {
     }
     for x in [-1.0f32, 1.0] {
         let k = if x > 0.0 { 1 } else { 5 };
-        let r = b.part("Radiator", Style::Radiator, Bay::Press, Mat::Dark, ink, vec![Prim::new(Form::Plate([-1.2, 1.2, -1.2, 0.5]), v(1.2, 0.06, 1.3))], v(x * 4.12, 0.0, 8.55), Q::axes(Z, (X * x).cross(Z), X * x));
-        b.join(r, sk[3][k].unwrap(), v(x * 2.8, 0.6, 7.9));
-        b.join(r, sk[3][k].unwrap(), v(x * 2.6, -0.6, 9.2));
+        let r = b.part("Radiator", Style::Radiator, Bay::Press, Mat::Dark, ink, vec![Prim::new(Form::Plate([-1.2, 1.2, -1.2, 0.5]), v(1.2, 0.06, 1.3))], v(x * 4.33, 0.0, 5.0), Q::axes(Z, (X * x).cross(Z), X * x));
+        b.join(r, sk[2][k].unwrap(), v(x * 3.0, 0.6, 4.3));
+        b.join(r, sk[2][k].unwrap(), v(x * 3.0, -0.6, 5.7));
     }
 
     // ---- vents ----
@@ -304,5 +310,5 @@ pub fn build(mut b: Builder) -> Ship {
     let (lo, hi) = l(&b, cab);
     b.lamp(c1, v(0.0, 4.6, 5.0), v(0.0, -0.9, -0.4), cold, lo, hi);
     for p in &mut b.parts { if crate::magnets::steel(p) { if let Some(m) = STEEL.iter().find(|m| m.0 == p.name) { p.mass = m.1; } else { debug_assert!(false, "no mass for {}", p.name); } } }
-    b.finish(5, v(10.5, 6.5, 22.0))
+    b.finish(5, v(10.0, 8.0, 7.0))
 }

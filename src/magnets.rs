@@ -14,11 +14,15 @@ pub const SLAM: f32 = 4.8;
 pub const SOFT: f32 = 3.0;
 /// How far a gripped piece has to be dragged along the face before it lets go.
 pub const SLIDE: f32 = 1.2;
+/// How fast a dragged piece creeps along the face, in m/s.
+const SLIDING: f32 = 1.6;
 const STRUCK: f32 = 3.5;
+/// Seconds before another shot heats the same magnet further.
+const SOAK: f32 = 1.2;
 
 /// A piece held on a magnet. `seat` marks a keeper across the poles.
 #[derive(Clone, Debug)]
-pub struct Hold { pub body: usize, pub magnet: usize, pub seat: bool, at: V3, rot: Q, from: V3, was: Q, t: f32 }
+pub struct Hold { pub body: usize, pub magnet: usize, pub seat: bool, at: V3, rot: Q, from: V3, was: Q, t: f32, slid: f32, face: Option<V3> }
 #[derive(Default)]
 pub struct Magnets {
     pub holds: Vec<Hold>,
@@ -30,10 +34,20 @@ pub struct Magnets {
     pub pull: Vec<f32>,
     /// Field at the player, from 0 to 1.
     pub field: f32,
+    /// The magnet just delivered was dead or open, so it does not count for the work order.
+    pub(crate) bare: bool,
     hurt: f32, told: f32,
-    /// Magnets hit a moment ago: one crash is one mishap, however long the pieces grind together.
-    rung: Vec<(usize, f32)>,
+    /// Magnets hit, by which body, and how long since they last touched: one crash is one mishap, however long the pieces grind.
+    rung: Vec<(usize, usize, f32)>,
+    /// When each magnet was last heated. A held trigger still takes a few seconds to ruin one.
+    hot: Vec<(usize, f32)>,
+    seen: Option<(usize, u32, f32, Option<Fate>)>,
+    sent: Option<(usize, u32, f32, Option<(usize, Fate)>)>,
 }
+
+/// Where a loose piece ends up: on which magnet, whether that cracks it, and whether the player is standing in the way.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Fate { pub magnet: usize, pub hard: bool, pub seat: bool, pub way: bool }
 
 /// Bare metal is steel. Paint, bronze, glass and rubber are not.
 pub fn steel(p: &Part) -> bool { matches!(p.mat, Mat::Steel | Mat::Rust) }
@@ -93,14 +107,129 @@ impl Game {
         for m in self.magnets() { if self.pulls(m) { let d = self.poles(m).0 - p; let k = (1.0 - d.len() / REACH).max(0.0); b += d.norm() * (k * k * 1.6).min(d.len() * 0.5); } }
         b
     }
-    /// How hard this piece would land if it came loose now, and whether that cracks the magnet.
-    pub fn threat(&self, i: usize) -> Option<(usize, bool)> {
-        if self.held(self.parts[i].body).is_some() || self.parts[i].anchor { return None; }
-        let (m, d) = self.taker(i)?;
+    /// What comes away with part `i` when its own seams go: the part, and whatever hangs on the hull only through it.
+    fn cluster(&self, i: usize) -> Vec<usize> {
+        let b = self.parts[i].body;
+        let mine = |k: usize| self.parts[k].alive && self.parts[k].body == b;
+        if !self.bodies[b].fixed { return (0..self.parts.len()).filter(|&k| mine(k)).collect(); }
+        let mut stays: Vec<bool> = (0..self.parts.len()).map(|k| mine(k) && self.parts[k].anchor && k != i).collect();
+        let mut todo: Vec<usize> = (0..stays.len()).filter(|&k| stays[k]).collect();
+        while let Some(k) = todo.pop() {
+            for j in self.joints.iter().filter(|j| j.alive && (j.a == k || j.b == k)) { let o = if j.a == k { j.b } else { j.a }; if o != i && !stays[o] { stays[o] = true; todo.push(o); } }
+        }
+        let mut set = vec![i];
+        let mut n = 0;
+        while n < set.len() { let k = set[n]; for j in self.joints.iter().filter(|j| j.alive && (j.a == k || j.b == k)) { let o = if j.a == k { j.b } else { j.a }; if !stays[o] && !set.contains(&o) { set.push(o); } } n += 1; }
+        set
+    }
+    /// Where part `i` would go if it came loose now. A piece already on a magnet is flown as if that magnet had just been closed.
+    /// The answer is kept for half a second, since the display asks every frame.
+    pub fn threat(&mut self, i: usize) -> Option<Fate> {
+        if let Some((k, c, t, f)) = self.mag.seen { if k == i && c == self.changed && (self.time - t).abs() < 0.5 { return f; } }
+        let f = self.fate(i);
+        self.mag.seen = Some((i, self.changed, self.time, f));
+        f
+    }
+    /// The worst thing closing this magnet would do to what is on it.
+    pub fn sends(&mut self, m: usize) -> Option<(usize, Fate)> {
+        if let Some((k, c, t, f)) = self.mag.sent { if k == m && c == self.changed && (self.time - t).abs() < 0.5 { return f; } }
+        let on: Vec<usize> = self.mag.holds.iter().filter(|h| h.magnet == m && !h.seat).filter_map(|h| self.parts.iter().position(|p| p.alive && p.body == h.body)).collect();
+        let f = on.into_iter().filter_map(|i| self.fate(i).map(|f| (i, f))).max_by_key(|f| f.1.hard);
+        self.mag.sent = Some((m, self.changed, self.time, f));
+        f
+    }
+    /// Fly the piece, turned as it is now, against the real shapes around it.
+    pub fn fate(&self, i: usize) -> Option<Fate> {
         let p = &self.parts[i];
-        let keeper = p.role == Role::Keeper;
-        let v = if keeper { (landing(d + 0.4).powi(2) - landing(0.9).powi(2)).max(0.0).sqrt() } else { landing(d) };
-        Some((m, p.mass >= SLAM_KG && v >= if keeper { SOFT } else { SLAM }))
+        let body = p.body;
+        if !p.alive || p.anchor || self.magnets().is_empty() { return None; }
+        let on = self.held(body).cloned();
+        if on.as_ref().is_some_and(|h| h.seat) { return None; }
+        let set = self.cluster(i);
+        if set.iter().any(|&k| self.parts[k].anchor || self.parts[k].role == Role::Magnet) { return None; }
+        let shut = on.as_ref().map(|h| h.magnet);
+        let open: Vec<usize> = self.magnets().into_iter().filter(|&m| Some(m) != shut && self.pulls(m)).collect();
+        let (mut mass, mut iron, mut c) = (0.0, 0.0, ZERO);
+        for &k in &set { let q = &self.parts[k]; mass += q.mass; c += self.ppos(k) * q.mass; if steel(q) { iron += q.mass; } }
+        if iron <= 0.0 || open.is_empty() { return None; }
+        c = c * (1.0 / mass);
+        let radius = set.iter().map(|&k| (self.ppos(k) - c).len() + self.parts[k].radius).fold(0.0, f32::max);
+        if !open.iter().any(|&m| (self.poles(m).0 - c).len() < REACH + radius) { return None; }
+        let keeper = p.role == Role::Keeper && set.len() == 1;
+        // sample points of the piece, and everything it could meet
+        let mut pts: Vec<V3> = vec![];
+        let mut tmp = vec![];
+        for &k in &set { let (kp, kq) = self.pose(k); for q in &self.parts[k].prims { q.samples(&mut tmp); pts.extend(tmp.iter().map(|&s| kp + kq.rot(q.pos + q.rot.rot(s)))); } }
+        let near: Vec<(usize, V3, f32)> = (0..self.parts.len()).filter(|&k| self.parts[k].alive && !set.contains(&k)).map(|k| (k, self.ppos(k), self.parts[k].radius)).filter(|o| (o.1 - c).len() < o.2 + radius + REACH + 1.0).collect();
+        let tow = self.tethers.iter().find_map(|t| match (t.a, t.b) { (End::Part(k, _), End::Bay(b)) if set.contains(&k) => Some(self.bays[b].pos), _ => None });
+        let (mut off, mut vel, mut way) = (ZERO, ZERO, false);
+        if let Some(h) = &on { let (o, n) = self.poles(h.magnet); vel = (n + (c - o).norm() * 0.6).norm() * 0.35; } else if !self.bodies[body].fixed { vel = self.bodies[body].vel; }
+        let mut last = ZERO;
+        // small steps when it flies, longer ones while it drifts: up to half a minute ahead
+        for n in 0..300 {
+            let dt = if vel.len() < 1.2 { 0.1 } else { 1.0 / 30.0 };
+            // it has come to rest against something
+            if n % 20 == 19 { if (off - last).len() < 0.2 { return None; } last = off; }
+            let mut acc = ZERO;
+            for &m in &open {
+                let o = self.poles(m).0;
+                let (mut d, mut at) = (f32::MAX, c);
+                for &k in set.iter().filter(|&&k| steel(&self.parts[k])) {
+                    let kb = &self.bodies[self.parts[k].body];
+                    let (e, n) = self.parts[k].sdf(kb.rot.inv(o - off - kb.pos));
+                    if e < d { d = e; at = o - kb.rot.rot(n) * e; }
+                }
+                let k = 1.0 - d.max(0.0) / REACH;
+                if k > 0.0 { acc += (o - at).norm() * (PULL * self.parts[m].content * k * k * iron / mass); }
+            }
+            if let Some(b) = tow { let n = (b - c - off).norm(); if vel.dot(n) < 8.0 { acc += self.skirt(c + off, n, mass, iron / mass) * (self.tug() / mass).min(12.0); } }
+            vel += acc * dt;
+            vel *= 1.0 - 0.06 * dt;
+            off += vel * dt;
+            let speed = vel.len();
+            if speed > STRUCK && (c + off - self.eye).len() < radius * 0.7 + 1.0 { way = true; }
+            if keeper {
+                for &m in &open {
+                    let (mp, mq) = self.pose(m);
+                    let (h, l) = (self.parts[m].half, mq.inv(c + off - mp));
+                    if l.z >= h.z - 0.1 && (l - v(0.0, 0.0, h.z + p.half.y + 0.01)).len() < 1.0 && !self.blocked(m) { return Some(Fate { magnet: m, hard: speed >= SOFT, seat: true, way }); }
+                }
+            }
+            for &(k, kc, kr) in &near {
+                if (kc - c - off).len() > kr + radius { continue; }
+                let kb = &self.bodies[self.parts[k].body];
+                let mut hit: Option<(f32, V3)> = None;
+                for &s in &pts {
+                    let w = s + off;
+                    if (w - kc).len() > kr { continue; }
+                    let (d, n) = self.parts[k].sdf(kb.rot.inv(w - kb.pos));
+                    if d < 0.0 && hit.is_none_or(|h| d < h.0) { hit = Some((d, kb.rot.rot(n))); }
+                }
+                let Some((d, n)) = hit else { continue };
+                let m = if open.contains(&k) { Some(k) } else { self.held(self.parts[k].body).filter(|h| open.contains(&h.magnet) && steel(&self.parts[k])).map(|h| h.magnet) };
+                if let Some(m) = m { return Some(Fate { magnet: m, hard: mass >= SLAM_KG && speed >= SLAM, seat: false, way }); }
+                off += n * (-d).min(0.1);
+                let into = vel.dot(n);
+                if into < 0.0 { vel -= n * (into * 1.15); }
+            }
+        }
+        None
+    }
+    /// The way a tether leads steel: towards its bay, but round an open magnet and not across its face.
+    pub(crate) fn skirt(&self, p: V3, n: V3, mass: f32, iron: f32) -> V3 {
+        if iron <= 0.2 { return n; }
+        let mut w = n;
+        for m in self.magnets() {
+            if !self.pulls(m) { continue; }
+            let o = self.poles(m).0;
+            let d = p - o;
+            let k = 1.0 - d.len() / REACH;
+            // no use steering away once past it, or when the tether is too weak to matter
+            if k <= 0.0 || self.tug() / mass < 1.0 { continue; }
+            let side = d.off(n);
+            w += (if side.len() > 0.2 { side.norm() } else { self.poles(m).1 }) * (2.2 * k) + d.norm() * k;
+        }
+        w.norm()
     }
     /// Heavy steel on its way past the player to a magnet.
     pub fn incoming(&self) -> bool {
@@ -121,8 +250,10 @@ impl Game {
         if all.is_empty() && self.mag.holds.is_empty() { return; }
         for n in &mut self.mag.numb { n.1 -= DT; }
         self.mag.numb.retain(|n| n.1 > 0.0);
-        for r in &mut self.mag.rung { r.1 -= DT; }
-        self.mag.rung.retain(|r| r.1 > 0.0);
+        for r in &mut self.mag.rung { r.2 -= DT; }
+        self.mag.rung.retain(|r| r.2 > 0.0);
+        for h in &mut self.mag.hot { h.1 -= DT; }
+        self.mag.hot.retain(|h| h.1 > 0.0);
         self.mag.hurt = (self.mag.hurt - DT).max(0.0);
         self.mag.told = (self.mag.told - DT).max(0.0);
         let open: Vec<(usize, V3, f32, usize)> = all.into_iter().filter(|&m| self.pulls(m)).map(|m| (m, self.poles(m).0, self.parts[m].content, self.parts[m].body)).collect();
@@ -235,13 +366,16 @@ impl Game {
         let (p, q) = self.pose(m);
         let bd = &self.bodies[b];
         let (at, rot) = (q.inv(bd.pos - p), q.conj().mul(bd.rot).norm());
-        self.mag.holds.push(Hold { body: b, magnet: m, seat: false, at, rot, from: at, was: rot, t: 1.0 });
+        self.mag.holds.push(Hold { body: b, magnet: m, seat: false, at, rot, from: at, was: rot, t: 1.0, slid: 0.0, face: None });
     }
     fn slam(&mut self, m: usize, i: usize, v: f32, at: V3) {
-        if self.mag.rung.iter().any(|r| r.0 == m) { return; }
-        self.mag.rung.push((m, 3.0));
+        let b = self.parts[i].body;
+        if let Some(r) = self.mag.rung.iter_mut().find(|r| r.0 == m && r.1 == b) { r.2 = 3.0; return; }
+        let fresh = !self.mag.rung.iter().any(|r| r.0 == m && r.2 > 2.0);
+        self.mag.rung.push((m, b, 3.0));
+        if !fresh { return; }
         self.slip("Slammed steel into a magnet", 15);
-        for (k, f) in [(m, 0.35), (i, 0.5)] { if self.bodies[self.parts[k].body].fixed && k == i { continue; } let l = self.parts[k].value * f; self.parts[k].value -= l; self.lost += l; }
+        for (k, f) in [(m, 0.2), (i, 0.5)] { if self.bodies[self.parts[k].body].fixed && k == i { continue; } let l = self.parts[k].value * f; self.parts[k].value -= l; self.lost += l; }
         self.parts[m].open = 1.0;
         self.emit("slam", at, v);
         self.say(format!("{} slammed into a magnet and cracked it.", self.parts[i].name), 2);
@@ -263,8 +397,11 @@ impl Game {
         for i in 0..self.parts.len() {
             if self.parts[i].role != Role::Keeper || !self.parts[i].alive { continue; }
             let b = self.parts[i].body;
-            if self.bodies[b].fixed || !self.bodies[b].alive || self.held(b).is_some() { continue; }
+            if self.bodies[b].fixed || !self.bodies[b].alive || self.held(b).is_some_and(|h| h.seat) { continue; }
+            // one gripped on the wrong face seats too, once it is dragged round to the front
+            let on = self.held(b).cloned();
             for m in self.magnets() {
+                if on.as_ref().is_some_and(|h| h.magnet != m || h.slid <= 0.0) { continue; }
                 if !self.pulls(m) || self.parts[m].body == b { continue; }
                 let (p, q) = self.pose(m);
                 let (h, k) = (self.parts[m].half, self.parts[i].half);
@@ -274,7 +411,9 @@ impl Game {
                 // close enough, or one end of the bar already touches the poles
                 if l.z < h.z - 0.1 || off > 1.6 { continue; }
                 if off > 1.0 && self.near_steel(b, p + q.rot(v(l.x.clamp(-h.x, h.x), l.y.clamp(-h.y, h.y), h.z))).is_none_or(|n| n.0 > 0.35) { continue; }
+                self.mag.holds.retain(|h| h.body != b);
                 if self.blocked(m) {
+                    if let Some(h) = &on { self.mag.holds.push(h.clone()); }
                     if self.mag.told <= 0.0 { self.mag.told = 4.0; self.say("Something lies across the poles. Slide it off first.", 1); self.beep_at_eye("deny"); }
                     continue;
                 }
@@ -286,7 +425,7 @@ impl Game {
                 let now = q.conj().mul(self.bodies[b].rot).norm();
                 let want = [1.0f32, -1.0].into_iter().flat_map(|a| [1.0f32, -1.0].map(|c| { let z = X * a; let y = Z * c; Q::axes(y.cross(z), y, z) })).map(|w| w.mul(pr.conj()).norm()).max_by(|a, b| dotq(*a, now).abs().total_cmp(&dotq(*b, now).abs())).unwrap();
                 let off = want.rot(self.parts[i].pos);
-                self.mag.holds.push(Hold { body: b, magnet: m, seat: true, at: seat - off, rot: want, from: q.inv(self.bodies[b].pos - p), was: now, t: 0.0 });
+                self.mag.holds.push(Hold { body: b, magnet: m, seat: true, at: seat - off, rot: want, from: q.inv(self.bodies[b].pos - p), was: now, t: 0.0, slid: 0.0, face: None });
                 if matches!(self.grab, Some((g, _, _)) if self.parts[g].body == b) { self.grab = None; self.input.grab = false; }
                 self.changed += 1;
                 let left = self.magnets().into_iter().filter(|&m| self.pulls(m)).count();
@@ -303,9 +442,12 @@ impl Game {
         let c = self.bodies[b].pos;
         let mut q = self.parts[h.magnet].clone();
         (q.pos, q.rot) = (ZERO, QI);
-        let n = mq.rot(q.sdf(mq.inv(c - mp)).1);
+        // the face it was gripped on stays the face, also once it hangs over the edge
+        let n = mq.rot(h.face.unwrap_or_else(|| q.sdf(mq.inv(c - mp)).1));
+        if let Some(x) = self.mag.holds.iter_mut().find(|x| x.body == b) { x.face = Some(mq.inv(n)); }
         let d = want - p;
-        if d.off(n).len() < SLIDE {
+        let side = d.off(n);
+        if side.len() < 0.4 {
             if d.dot(n) > 1.5 && self.mag.told <= 0.0 { self.mag.told = 5.0; self.say("The magnet has it. Drag it sideways to slide it off.", 1); }
             return true;
         }
@@ -313,6 +455,16 @@ impl Game {
             if self.mag.told <= 0.0 { self.mag.told = 5.0; self.say("Too heavy to slide. Close the magnet, or cut the piece smaller.", 1); self.beep_at_eye("deny"); }
             return true;
         }
+        // it creeps along the face, and lets go once it has come far enough
+        let go = side.limit(SLIDING) * DT;
+        let x = self.mag.holds.iter_mut().find(|x| x.body == b).unwrap();
+        let was = (x.slid / 0.4) as u32;
+        x.at += mq.inv(go);
+        x.slid += go.len();
+        let far = x.slid;
+        if (far / 0.4) as u32 != was { self.emit("slide", p, 6.0); self.changed += 1; }
+        if far < SLIDE { return true; }
+        self.bodies[b].vel = side.norm() * SLIDING;
         self.mag.holds.retain(|x| x.body != b);
         self.mag.numb.push((b, 1.5));
         self.emit("slide", p, self.bodies[b].mass.sqrt());
@@ -342,16 +494,17 @@ impl Game {
     }
     /// A shot into a magnet. Enough of them in a row end its field for good.
     pub fn sear(&mut self, m: usize, at: V3) {
-        if self.parts[m].content <= 0.0 { return; }
-        self.parts[m].heat += 0.36;
+        if self.parts[m].content <= 0.0 || self.mag.hot.iter().any(|h| h.0 == m) { return; }
+        self.mag.hot.push((m, SOAK));
+        self.parts[m].heat += 0.53;
         if self.parts[m].heat <= 1.0 {
             self.emit("alarm", at, 0.8);
-            if self.mag.told <= 0.0 { self.mag.told = 2.0; self.say("Heat kills a magnet for good, and most of its pay with it.", 1); }
+            if self.mag.told <= 0.0 { self.mag.told = 1.0; self.say(if self.parts[m].heat < 0.6 { "Heat kills a magnet for good, and most of its pay with it." } else { "Stop. One more shot and this magnet is dead." }, 1); }
             return;
         }
         self.parts[m].content = 0.0;
         self.parts[m].on = false;
-        let l = self.parts[m].value * 0.6;
+        let l = self.parts[m].value * 0.8;
         self.parts[m].value -= l;
         self.lost += l;
         self.slip("Burned out a magnet", 20);
@@ -360,10 +513,12 @@ impl Game {
     }
     /// A magnet on its way into a bay with its poles bare. Pays half.
     pub(crate) fn sent_open(&mut self, m: usize) {
+        self.mag.bare = self.parts[m].role == Role::Magnet && self.parts[m].content <= 0.0;
         if !self.pulls(m) { return; }
         let l = self.parts[m].value * 0.5;
         self.parts[m].value -= l;
         self.lost += l;
+        self.mag.bare = true;
         self.slip("Sent an open magnet to a bay", 15);
         let at = self.ppos(m);
         self.emit("slam", at, 5.0);
