@@ -1,99 +1,125 @@
 # Slate Cricket
 
 Sixth ship (index 5). Hazard: charges still fitted. Branch `claude/friendly-thompson-c55xmb`.
-Status: **on paper, waiting for review 1.**
+Status: **on paper, review 1 answered, waiting for review 2.**
 
 ## The job
 A ground sounder. Before anyone digs into an asteroid, somebody has to find out what is inside it. The Slate Cricket lands on the rock, screws its six feet in, pushes a small shot down a tube into the ground, sets it off and listens. The feet are the ears: each has a listening cup, and six ears a long way apart can place an echo. It does this a few dozen times and leaves with a map.
 
 ## The drive, and why it looks like that
-- **Legs.** Six, spread wide, because the ears must stand far apart. The front four are short and reach out. The back two are long with high knees: they fold and kick the ship off the rock, so no engine burns near the ground it is measuring or near the shots.
-- **Hold-down jets** on the back point *up*. On a small rock the ship weighs almost nothing, so they press it down while it drills and listens.
-- **Two main engines** at the tail, splayed, for the trip between rocks. They run on cold gas bottles that came in empty. Nothing on board burns.
+- **Legs.** Six, spread wide, because the ears must stand far apart. The front four are short and reach out. The back two are long with high knees: they fold and kick the ship off the rock, so nothing has to burn near the ground it measures or near the shots.
+- **Hold-down jets** on the back point *up*. The ship weighs almost nothing on a small rock, so they press it down until the foot screws bite. Then they shut off, because the ears need quiet.
+- **Open tail.** The back third is a bare steel frame. Gas bottles, leg pumps and the two main engines hang in it where they can be reached with a glove on. The engines run on cold gas and the bottles came in empty. Nothing on board burns.
 - **Two long range booms** at the bow carry the aerials that fix the ship's own place on the rock. They have to be clear of the hull.
-- **Release bolts.** A foot can freeze into the rock, and a boom can snag. So every leg and both booms are held on by a collar with a charge in it that lets go at once. That is why a survey ship is full of charges.
+- **Release bolts.** A foot can freeze into the rock and a boom can snag. So each leg and boom sits in a collar with a charge in it that lets go at once. That is why a survey ship is full of charges.
 
-Silhouette: a low humped body slung between six bent legs, back knees higher than the roof, two long feelers forward. The five others are a tug, a plane, a truss, a ring and a liner.
+Silhouette: a tall narrow-bellied body slung between six bent legs, back knees higher than the roof, two long feelers forward, bare frame behind.
 
-## The new system: charges
-**In one line: blow what was made to blow, from behind cover. Draw the rest by hand and carry them softly. Never cut near one that is still in.**
+## The new system: the firing line
+One firing box, one line, 12 charges. **Everything joined to the line goes when the box is fired.** The player decides what is joined to it, and where to stand.
 
-There are 11 charges: 8 release bolts and 3 survey shots. Each has a pin on its cap. **Pin up: its line is armed. Pin down: the line is dead, the charge is not.**
+Three facts, and the player can see each one:
 
-| Rule | What the player sees |
+| Fact | What it means | How it shows |
+|---|---|---|
+| **The line fires everything joined to it** | `E` on a charge pulls its lead off or pushes it on. `E` on the box fires the lot after an 8 s horn. `E` again stops it | A pin on each cap: standing up when joined, flat when not. The box counts: "Fire the line: 9 charges" |
+| **Heat and knocks set a charge off** | A cut within 1.3 m of one is a warning, the next sets it off. It never cools. A loose charge that touches anything at 3 m/s or more goes off | The cap flag drops and the collar smokes after the warning. A loose charge ticks when it is moving too fast. The crosshair says "TOO CLOSE TO A CHARGE" before the shot, measured from the whole blade line |
+| **What it can see, it hits** | A bolt throws pieces 16 m. Steel in between stops them | During the horn, one line of text: "IN THE OPEN" or "BEHIND COVER" |
+
+There are 8 **release bolts**, built into the collars of six legs and two booms. They cannot be pulled out, and cutting the collar means cutting within 1.3 m of the charge. So the clean way to take a leg off is the way it was made to come off: fire it.
+
+There are 4 **survey shots**. These must *not* be fired here: one tears a 6 m hole. Take their leads off, draw them (`E` again once the lead is off), carry them out and send them to the Vault.
+
+### What there is to work out
+1. **Count.** The box says 11 charges. Eight bolts and four shots make 12. One bolt, on the right middle leg, came in with its lead off. Push it back on or fire twice.
+2. **Find.** Three shots sit in the breeches in the shot store. The fourth was already down the middle tube when the ship stopped work. Its pin shows from under the belly. The box count gives it away: pull the three you know and it is still one too high.
+3. **Cover.** The box is outside, on the open tail, in plain view of both back leg bolts. Pressing it is not safe by itself. There are 8 s to get behind something. Or take the back leads off, fire the front six from there, then come back.
+4. **Order.** The shot store hatch opens downward, in a cage of legs, and the back legs stand between it and the Vault. Carry the shots out through the legs first, or take their leads off, blow the legs away and have a clear way out. The second is quicker. Forget one lead and it costs a hull.
+5. **Power.** A live cable that is cut near a charge throws sparks, and sparks are heat. The tail run passes both back collars. Breaker first.
+
+### Trying to get round it
+| Try | What happens |
 |---|---|
-| **Key.** A line is armed while the key is in its firing box. Cut an armed line and everything on it goes off | Key in the box, pins up, the line under the crosshair says ARMED |
-| **Keep clear.** A shot that lands within 1.3 m of a fitted charge cooks it, key or no key. The first is a warning, the second sets it off | Striped collar round the charge, warning under the crosshair before the shot |
-| **Fire.** With the key in, `E` on the FORE or AFT switch sounds a horn for 6 s, then every bolt on that line goes. Each lets its leg or boom go cleanly | The legs step off the hull together |
-| **Cover.** A bolt throws pieces 16 m. If it can see you, it hurts you. Any steel in between stops it | Get behind the hull or stay in the cabin |
-| **Draw.** With the line dead, `E` on a charge draws it out. It is worth money in the Vault | The charge slides out, loose |
-| **Carry.** A drawn charge that knocks against anything at more than 3 m/s goes off. One charge sets off another within 3 m | Tethers pull hard. A tether across a leg is a bang |
+| Shoot a bolt off from far away | It sees you as well as you see it, 20 safety for each charge, and it was free to do it properly |
+| Cut the leg above the collar and the hull round it | Allowed, slow. A piece sent to a bay with a charge still in it goes off in the rollers: 30 each |
+| Cut the firing line | Safe. Whatever is beyond the cut is off the line for good. Bolts out there can only be cooked off |
+| Fire everything at once, shots too | Four holes, the loss of the store, four mishaps |
+| Drag a shot out with a tether | It pulls to 8 m/s. In open space that is fine. Through the hatch or past a leg it is not |
+| Park the shots together | One sets off the next within 3 m |
 
-### Three things that catch a careless player, all visible beforehand
-1. **Two boxes.** The cabin box arms FORE and SHOTS. AFT has its own box in the machine bay, so the crew could drop the back legs if the cabin was lost. With the cabin key out, the pins on the back legs are still up. *Prove it dead: look at the pin.*
-2. **One lead is off.** The bolt on the right middle leg has its lead hanging loose. Fire FORE and it stays. The ship says "5 of 6 went. One did not." It may still go for 15 s, so it cannot be drawn until then.
-3. **The survey shots must not be fired here.** Their switch is locked by the feet: no ground, no shot. They have to be drawn from the breeches in the shot store and carried out through the loading hatch. Cutting their line while armed sets them off all the same.
+There is no dead end: every charge can be got rid of by at least one way that costs safety but not the shift.
 
-### The choice
-Firing FORE and AFT is quick and loses the bolts, so the "lose nothing" order is gone. Drawing all 8 bolts by hand is slow and pays in full. Both are correct work. Firing carelessly is not.
+### Costs and numbers
+| | |
+|---|---|
+| Set off a charge by heat or a knock | 20 for each charge |
+| Hit by a bolt fired from the box | 15, and 18 suit, plus 6 for each further bolt that saw you, 40 at most |
+| Survey shot | 6 m blast, 55 suit at the centre |
+| Charge sent into a bay still fitted | 30 each |
 
-### Costs
-Set off a charge by cutting or knocking 20. Hit by a bolt you fired 15. Cut an armed line 20. A charge sent into the bay still fitted 30.
+Bolts have no scrap value, so firing them does not touch the "lose nothing" order.
 
 ### Works with
-- **Air.** Cabin, listening room and shot store are full. Air rushing through a door throws a loose charge at the wall, so vent first.
-- **Loaded steel.** Each leg has a spring that jumps when freed.
+- **Power.** Sparks near a charge.
+- **Air.** Listening room, cabin and shot store are full. Air rushing through a hatch throws a loose shot.
+- **Loaded steel.** Each leg has a spring that jumps when freed, after the leg is off.
 
 ### Not the same as the others
-Tin Orchard and Quiet Thunder: switch off the supply, and after a pause it is harmless. Here switching off never makes it harmless. The danger is an object in a place, and the player moves it, uses it or keeps away from it.
+Tin Orchard and Quiet Thunder ask the player to switch a supply off and make it harmless. Here nothing is ever switched off. The player *sets up and uses* the dangerous thing, then hides from it, and moves by hand what must not be used.
 
 ## Real practice behind it
-Only general safety rules are used. How a charge is built or fired is invented and stays vague.
+Only general safety rules are used. How a charge is built or fired is invented and stays vague. The pages could not be opened from the build machine, only read as search extracts, so the wording needs one check by eye.
 
 | Rule in the game | From |
 |---|---|
-| The key leaves the box when nobody is firing, and one person keeps it | Quarries (Explosives) Regulations 1988, [reg. 9](https://legislation.gov.uk/uksi/1988/1930/regulation/9/made) |
-| Horn, everyone out or under cover, then fire | [OSHA 1926.909](https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.909) |
-| A shot that did not go: keep away, then only the people needed to clear it | [OSHA 1926.911](https://www.ecfr.gov/current/title-29/subtitle-B/chapter-XVII/part-1926/subpart-U/section-1926.911) |
-| Keys that can only be in one place | [Trapped-key interlocking](https://en.wikipedia.org/wiki/Trapped-key_interlocking), [HSE locking devices](https://www.hse.gov.uk/rubber/locking-devices.htm) |
-| A shot store lined so nothing in it can strike a spark | [27 CFR 555 subpart K](https://www.ecfr.gov/current/title-27/chapter-II/subchapter-C/part-555/subpart-K/section-555.207) |
-| Look for stored energy and check it is gone before work | [OSHA 1910.147](https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.147) |
+| Loud warning, everyone far enough away or under cover, then fire | [29 CFR 1926.909](https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.909) |
+| Leads stay off the circuit until it is time to fire | [29 CFR 1926.906](https://www.law.cornell.edu/cfr/text/29/1926.906), leads kept shunted until connected |
+| No stray current near the charges | the same: dangerous currents are removed first |
+| Know how many are on the circuit before firing | Shotfirer's check from a safe place, [1988 Regulations, reg. 8](https://legislation.gov.uk/uksi/1988/1930/regulation/8/made), since replaced by the [Quarries Regulations 1999](https://www.legislation.gov.uk/uksi/1999/2024) |
+| A store with nothing in it that can strike a spark | [27 CFR 555 subpart K](https://www.ecfr.gov/current/title-27/chapter-II/subchapter-C/part-555/subpart-K/section-555.207) |
 
-The ship: Apollo 17 left [small charges and four ground microphones](https://en.wikipedia.org/wiki/Lunar_Seismic_Profiling_Experiment) on the Moon to map what lay under it. [Philae](https://www.esa.int/ESA_Multimedia/Images/2014/11/How_Philae_lands_on_the_comet) had screws in its feet and a thruster on top to hold it down. Apollo used [charges to part stages and cut lines](https://www.nasa.gov/wp-content/uploads/static/history/alsj/tnD7141ApPyrotchnc.pdf).
+The ship: Apollo 17 left [small charges and four ground microphones](https://en.wikipedia.org/wiki/Lunar_Seismic_Profiling_Experiment) on the Moon to map what lay under it. [Philae](https://www.esa.int/ESA_Multimedia/Images/2014/11/How_Philae_lands_on_the_comet) had screws in its feet and a thruster on top to hold it down. [Release bolts](https://en.wikipedia.org/wiki/Pyrotechnic_fastener) part spacecraft for real.
 
 ## Layout (metres, bow at -z)
-Hull: 18.6 long, 5.2 wide, 4.2 high, eight facets with a wide flat belly and a humped back. Ring frames and bulkheads on a keel beam.
+Six wide facets: a flat roof, sloped shoulders down to a sharp edge at the waist, undersides sloping in to a narrow belly. The widest line is where the legs grow out.
 
-| z | Space | Air | Lining | Inside |
+| z | Half width | Height, belly to roof | Frame |
+|---|---|---|---|
+| -8.6 | 1.2 | -1.1 to 1.3 | Bow plate |
+| -6.4 | 2.3 | -1.8 to 2.2 | Ring |
+| -4.0 | 2.9 | -2.2 to 2.8 | Bulkhead, door in the upper half |
+| -0.6 | 3.2 | -2.3 to 3.1 | Ring |
+| 2.8 | 3.0 | -2.1 to 2.9 | Stern bulkhead, door in the upper half |
+| 2.8 to 11 | 1.6 | -1.2 to 1.6 | Open tail: four long beams, three cross frames |
+
+| Room | Where | Air | Lining | Inside |
 |---|---|---|---|---|
-| -9.0 to -3.4 | Listening room | full | Grey felt wedges, quiet as a studio | Two listening desks, six drum recorders, seat, map table |
-| -3.4 to 0.2 | Cabin | full | Painted board | Firing box, bunks, stove, locker, water tank |
-| 0.2 to 4.2 | Shot store | full | Timber battens | Three breeches over the tubes, core racks, loading hatch to the left side |
-| 4.2 to 9.6 | Machine bay | none | Bare frames | Leg pumps, gas bottles, aft firing box, stern door |
+| Listening room | bow, full height | full | Grey felt wedges, like a sound studio | Two desks, seats, six drum recorders, map table |
+| Cabin | midships, upper deck | full | Painted board | Bunks, stove, table, lockers, water tank, battery and breaker |
+| Shot store | midships, lower deck | full | Timber battens | Three breeches, rock core racks, loading hatch in the belly |
+
+A deck splits the middle of the ship, with a floor hatch between cabin and shot store.
 
 | Outside | Where |
 |---|---|
-| Front legs | hip (±2.6, -0.4, -5.2), knee (±5.4, 1.6, -7.0), foot (±6.6, -4.6, -8.4) |
-| Middle legs | hip (±2.8, -0.4, -1.2), knee (±5.9, 1.4, -1.0), foot (±7.4, -4.6, -0.6) |
-| Back legs | hip (±2.6, 0.5, 5.4), knee (±5.4, 6.4, 8.6), foot (±6.6, -4.6, 12.6) |
-| Booms | root (±0.9, 0.9, -8.9), tip (±4.6, 4.6, -18) |
-| Hold-down jets | roof, z = -1.6 and 2.2, pointing up |
-| Shot tubes | belly, z = 1.0, 2.2, 3.4, down to y = -3.9 |
-| Main engines | tail, splayed 12 degrees |
-| Gas bottles | along the shoulders, aft |
+| Front legs | collar (±2.7, 0.4, -5.2), knee (±5.4, 2.2, -7.0), foot (±6.6, -4.6, -8.4) |
+| Middle legs | collar (±3.3, 0.7, -0.6), knee (±6.2, 2.4, -0.8), foot (±7.6, -4.6, -0.6) |
+| Back legs | collar (±1.9, 0.4, 4.8), knee (±4.8, 6.4, 8.2), foot (±6.4, -4.6, 12.6) |
+| Booms | collar (±0.8, 0.9, -8.9), tip (±4.6, 4.6, -18) |
+| Hold-down jets | roof, z = -2.4 and 1.2, pointing up |
+| Shot tubes | under the belly, z = 0.4, 1.3 and 2.2, down to y = -3.9 |
+| Firing box | on the tail, (1.1, 2.0, 8.4) |
+| Main engines | end of the tail, splayed 12 degrees |
 
-Each leg: hip yoke and release collar, thigh beam, leg spring, knee, shin, ankle, foot screw with its listening cup.
+A leg from the hull out: yoke (stays on the hull), collar with the bolt, thigh beam, leg spring alongside it, knee, shin, ankle, foot screw with its listening cup.
 
 ## Order of work
-A quick shift:
-1. In through the stern door. Read the pins. Check nothing is behind the machine bay, press AFT, stay inside. The back legs step off.
-2. Cabin: press FORE, stay inside. Three legs and both booms go, the right middle leg stays.
-3. Both keys out. All pins down.
-4. Vent the three rooms. Open the loading hatch. Draw the three shots one at a time, carry them out, clear of everything, then tether them to the Vault.
-5. Draw the hung bolt.
-6. Now it is a hull like any other: legs into pieces, skins, rooms, frames, keel.
-
-A careful shift skips 1 and 2 and draws all 11.
+1. Go round the outside. Look at the pins. Push the loose lead back on.
+2. Vent the three rooms. Open the breaker.
+3. Shot store: three leads off. Under the belly: the fourth lead off.
+4. Box: the count should say 8. Fire, get behind the hull. Six legs and two booms step off.
+5. Open the belly hatch. Draw the shots, carry them out softly one at a time, tether each to the Vault once it is in the open.
+6. Now it is a hull like any other: legs into pieces, tail, skins, decks, frames, keel. Springs from the side.
 
 ## Name
 Working rule: plain and slightly poetic. Searched with no exact match found as a title. This is not a legal check.
@@ -111,3 +137,4 @@ To be filled in while building.
 ## Reviews
 | Round | Found | Done | Rejected |
 |---|---|---|---|
+| 1, idea | Drawing every charge beat firing, so there was no choice. The key was Quiet Thunder's breaker again. Cover was automatic. Heat could be waited out. One slip for six charges. Fake timer on the hung bolt. Two boxes, six rules. Same room plan as Quiet Thunder. Jets shook the ears. Weak sources | New rule: the firing line. No key, one box, three facts. Bolts can only be fired. The box is out in the open. Heat stays. Cost for each charge. The loose lead is now a thing to spot and fix. Added power. New hull section, two decks and an open tail. Jets shut off after landing. Sources cut to those that match a rule | "A tether beats carrying": in open space it should. The hatch and the legs are the obstacle. "Loose pieces pass through yard steel": true for all ships, not changed here, but charges will count the yard as solid |
