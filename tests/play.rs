@@ -153,7 +153,7 @@ impl Bot {
         let named = |g: &Game, l: &str| g.parts.iter().position(|p| p.label == l).unwrap();
         let vent = |g: &Game, r: usize| g.parts.iter().position(|p| p.role == Role::AirValve && p.rooms[0] as usize == r).unwrap();
         let door = |g: &Game, n: &str| g.parts.iter().position(|p| p.name == n).unwrap();
-        let mut press = |s: &mut Bot, i: usize| { if !(0..4).any(|_| s.switch(i)) { let n = s.g.parts[i].name; s.why.push(format!("could not reach {n}")); } };
+        let press = |s: &mut Bot, i: usize| { if !(0..4).any(|_| s.switch(i)) { let n = s.g.parts[i].name; s.why.push(format!("could not reach {n}")); } };
         for r in [3, 0] { let i = vent(&self.g, r); press(self, i); }
         let i = named(&self.g, "MAINS"); press(self, i);
         let i = vent(&self.g, 1); press(self, i);

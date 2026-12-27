@@ -56,7 +56,7 @@ The coils are magnets that lost their coolant in lay-up. They cannot hold the cu
 3. *Paying.* Cut a live plug from beyond 7 m. It costs 20 safety each time, as on every ship.
 
 ## Order of work
-Both breakers, vents, drain. Then engines and spars, coils and arms, the outside run and pipes, tanks, collar. Then roof and windows, the room contents out through the open top, sides, floors, frames. Keel last.
+Mains and standby breakers, vents, drain. Then engines and spars, coils and arms, the outside run and pipes, tanks, collar. Then roof and windows, the room contents out through the open top, sides, floors, frames. The main bulkhead last: the yard holds the ship by it. The belly plate marked RESERVE comes off early, to reach the last breaker.
 
 ## Name search
 Done 2026-12-27 by web search. No name here is claimed to be free.
@@ -82,6 +82,7 @@ Done 2026-12-27 by web search. No name here is claimed to be free.
 | `web/src/models.js` | `Meter`, rounded corners, linings for this ship, breaker lettering from its label |
 | `web/src/ui.js` | Breaker count, drain of a cut-off coil, coil warning only near a coil |
 | `web/src/parts.js`, `fx.js`, `main.js` | New part lines and stencils, no bolts between far coils on this ship, accent colour |
+| `docs/DESIGN.md`, `docs/PROGRESS.md`, `README.md` | One row for the ship in each table; five became six; 700 on Winter Assembly opens it |
 | `tests/*`, `tools/*`, `examples/*` | Six ships instead of five; new tests for the three supplies, coil reach and saves; an own order for the scripted player |
 
 ## Review log
