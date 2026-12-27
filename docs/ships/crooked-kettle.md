@@ -356,3 +356,6 @@ The reviewer said: do not ship until the first five are fixed.
 | A burning arm went blank and hid its number; "BURNER ROOM WALL" was painted on that wall | Fixed. Less glow on arms, and the wall carries the hull number VC 31 |
 
 Found while fixing: the header and front wall also held up the back wall, so the room now stands on the thrust beam as well. The scripted player had to learn to leave the beams under a full furnace alone. It twice cut them away and lost the metal, and once clipped the full header while cutting an empty pipe beside it. A careless player can do the same; the blade turns red first.
+
+## Pictures
+`docs/shots/ships/crooked-kettle/`: menu, outside from the bow and the stern, picking room, burner room (the last mould is on the left), a pour, and the valves with the warning. Taken at 1080p on High, in software rendering.
