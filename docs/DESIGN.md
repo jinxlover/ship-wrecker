@@ -24,12 +24,15 @@ Goal: the same game, rebuilt to look, sound and work like a real breaking yard. 
 | Tin Orchard | Fuel: tanks, valves, purge, line fires |
 | Quiet Thunder | Power: breaker, live runs, coils |
 | Winter Assembly | Ember: feed, coolant, latches, extraction |
+| Patient Hammer | Machines still running: stop, pin, bleed |
+| Plain Walnut | The same, with two machines sharing one aisle and live power beside them |
 
 - Air leaves through real holes: a cut seam leaks slowly, a missing panel empties a room at once. Doors equalise. The prompt on a door or valve gives the pressure on the other side.
 - Fuel burns along the line at 1.6 m/s towards the tank. A closed valve or a cut ahead of the fire stops it. Full lines stay dangerous until purged.
 - Power reaches whatever is connected to a source through closed breakers. A cut live end keeps arcing until the breaker opens.
 - The ember starts to heat only when its own latches are cut, not when the hull around it comes away.
 - Ember mistakes cost heat and some suit, not the shift.
+- Machines share one beat of 12 seconds. A stopped one creeps on, so its pin has to go in while the mark lines up. A pinned one is still pushed until its bottle is bled, and a running pump keeps the bottle full. Rules in `src/machines.rs`; a ship without machines runs none of it.
 
 ## The working world
 People live around many stars. Nothing carries a message faster than a ship, and old ships are worth more as metal than as ships, so yards like this one exist. None of this is told as a story. It shows in what each ship is built to do, in the labels on its parts and in how it can hurt you.
@@ -41,6 +44,8 @@ People live around many stars. Nothing carries a message faster than a ship, and
 | Tin Orchard | Feeds dry stations with live trees | Slow engines on a fuel that holds its own oxygen | Isolate, purge, then hot work | Gas fitters, shipbreakers |
 | Quiet Thunder | Reads storms on gas giants for fuel skimmers | Superconducting coils bend charged dust away | Lock out the supply, then wait for stored charge to drain | Electricians |
 | Winter Assembly | Carried passengers between stars for forty years | One reactor core, the ember, cooled by the spires | Shut the feed, run the coolant, move the core cold | Nuclear decommissioning |
+| Patient Hammer | Hammers ring dust into shield blocks for station walls | Two small swivelling engines. It only had to creep | Stop a machine on its mark, pin it, then bleed what still pushes it | Lockout, press and block plant work |
+| Plain Walnut | Carries deposit boxes to stations too small for a bank | A flat plug engine pushes four stretched beams that carry the strongroom | Find every source of danger on a machine and make each one safe | Automated deposit stores, vault building, lockout |
 
 ### Real practice behind each hazard
 - **Stored charge.** Lockout rules treat residual energy as live until it is released and checked. Opening the breaker stops the supply; the coils take 14 seconds to drain, and the display counts it down.
@@ -48,6 +53,7 @@ People live around many stars. Nothing carries a message faster than a ship, and
 - **Fuel.** Real hot-work rules isolate, drain, purge with nitrogen, then cut. The fuel here is ready mixed with oxygen, which is why it can burn in a vacuum.
 - **Pressure.** Vent through a valve. Cutting a full room throws the plate, the air and you.
 - **Decay heat.** A real reactor still makes about 6% of its power at the moment it shuts down, so it needs cooling after it is off. The ember behaves the same way, faster.
+- **Machines that never stopped.** A stop button isolates nothing. Lockout rules ask for the pressure behind a machine to be let go or held back, and checked, because valves leak and presses drift. Full sources in [ships/patient-hammer.md](ships/patient-hammer.md).
 
 Every part has one line saying what it does or is made of, in `web/src/parts.js`. It shows only in the V view, so the normal display stays clear.
 
