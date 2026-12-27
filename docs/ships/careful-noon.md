@@ -3,7 +3,7 @@
 A solar furnace tender, medium size, built by Vennimore Optical. Sixth ship on this branch.
 New hazard: **mirrors**. Original hazard it is paired with: **power**.
 
-Status: paper design, nothing built yet.
+Status: paper design passed review 2 with a second redesign; building.
 
 Menu words
 - Kind: Solar furnace tender
@@ -15,17 +15,17 @@ What it teaches: a cut can land somewhere other than where you point. Trade it c
 ## The job
 Small copper camps have ore but no smelter, and hauling rock costs more than the metal in it. The tender parks beside them, turns its shell of mirrors to the sun and lights one small furnace. A ram pushes crushed ore in at one side and pushes ingots out into moulds at the other, since nothing falls or pours by itself out here. The same heat boils water for two steam bells, so it carries no fuel.
 
-Will it melt copper? Five mirrors, 32 square metres of glass, ground to a curve so they share one focus. Leaning as they do they catch about 37 kW of sunlight at the Earth's distance. On a mouth 44 cm across that could hold roughly 1,170 C with no losses, and copper melts at 1,085 C. It is close, which is why nothing on the ship is allowed to get dirty. (Flat mirrors on a long pipe, the first draft, only make steam.)
+Will it melt copper? Five mirrors facing the sun with 28 square metres between them catch about 35 kW at the Earth's distance after losses. Each is ground as a piece of one deep dish, so the sun's image at the mouth is a few centimetres across and nearly all of it goes in. On a mouth 30 cm across that could hold about 1,440 C with no losses; copper melts at 1,085 C. Dirt or a bent mirror eats that margin, which is why nothing on the ship is allowed to get dirty. (The game's mirrors use one radius along and one across. Traced that way they are blurrier, about 55 percent inside a 44 cm circle. The drawing is simpler than the thing it stands for.)
 
 Sources: mirrors heating water for thrust, https://www.mdpi.com/2226-4310/11/1/84 . Row mirrors and pipes, rejected, https://www.energy.gov/eere/solar/linear-concentrator-system-basics-concentrating-solar-thermal-power
 
 ## Shape
-A long low barge. At its stern stands half a dish, a fan of five tall mirrors with five enamel covers between them, facing forward over the open deck like a bandshell. Amidships on the deck, at the focus, stands the furnace on its tower. Side on: a low hull, a tower, a tall fan. No other ship is open on top or has anything that stands up like that.
+A long low barge. At its stern stands half a dish: a fan of five tall mirrors facing forward over the open deck like a bandshell. Amidships, at the focus, stands the furnace on its tower, with a tall T-shaped sight mast in front of it. Side on: a tapered bow, a house over the control room, a tower, a mast, a tall leaning fan. Winter Assembly has spires, Paper Heron a tail and Quiet Thunder a dish; this is the only one with an open working deck and a fan standing on it.
 
 ## The corporation: Vennimore Optical
 It shows only in how things are made and marked. It must not read as another white ship (Paper Heron is white and blue).
 - **Instrument finish**: grey-green enamel hull, black lacquer machinery, **brass** at every edge, hinge and handle. Next to no wear: chips, rust and streaks turned well down for this ship only.
-- **Every polished or clear face has a cover, and every cover has a number**, painted large: `COVER 1` to `COVER 14`. Mirrors have the same number on the back and `DO NOT TOUCH FACE` along the edge.
+- **Every polished or clear face has a cover, and every cover has a number**, painted large. The shell is its own cover: it folds face inwards. Mirrors carry a number on the back.
 - **Fitted cases lined in claret felt.** Spares ride in numbered cases with sliding lids.
 - **Inspection mirrors**: where a clamp cannot be seen from the front they screwed a small mirror behind it.
 
@@ -37,6 +37,7 @@ It shows only in how things are made and marked. It must not read as another whi
 - The blade is a wide fan of rays and **each ray bounces for itself**, so a blade half on a mirror cuts in two places. Seams part wherever any ray lands. As today, only the plate under the *middle* of the blade is split (its landing place, if it bounced); plates under the rest are only scored.
 - A ray that comes back through you stops there: suit damage once per shot, and a mishap.
 - Loose mirrors still bounce. The line follows them as they turn.
+- **Cut glass cracks.** Polish throws the cut off. The back and edge of a mirror do not, and nor does a bare lens. Any cut that lands there, straight or bounced, cracks it: half its value gone for good, and a mishap. The words under the crosshair say `Cracks <name>` first. This only concerns parts marked as glass by this rule, so windows on other ships are as they were.
 
 **Seen before firing, every time any part of the blade is on polish**, not only when the crosshair is:
 - the stretch where the bounced part lands is drawn on the far surface, joined to the mirror by one dashed line;
@@ -46,65 +47,66 @@ It shows only in how things are made and marked. It must not read as another whi
 Nothing is on screen when no polish is on the blade, so the display stays empty on every other ship.
 
 ## Hazard two: power (existing rules)
-Two circuits, each with its own battery and breaker:
+Two circuits, each with its own battery and breaker, named **Furnace breaker** and **Shell breaker** on the part, in the prompt and in the message.
 - **Furnace circuit**: a live cable climbs the tower on the side that faces the shell.
-- **Shell circuit**: five motors hold the shell open. **When they lose power, springs fold it shut round the furnace**, polish inwards, to keep the faces clean. It takes three seconds and stops against you softly.
+- **Shell circuit**: five motors hold the shell open. **When they lose power, springs fold it shut**, polish inwards, to keep the faces clean. It takes three seconds and stops against you softly.
 
-So the order matters, and it is the ship's one idea to learn:
-- Furnace breaker first. The cable is dead and the shell still stands open. Strip the furnace now, with room to work.
-- Shell breaker first, and the shell closes on a live tower: a cage of mirrors, with four bounces in five landing on something.
-- But the shell motors have live plugs, so the shell breaker does have to be opened before the shell can come off. It is only a question of what is still standing inside when it folds.
+The order matters because of the **sight mast**. It stands in the shell's way while the ship is working. **A leaf that folds into something stops there and cracks its glass.** So:
+- Furnace breaker, then the mast and whatever else you like in front of the open shell, then the shell breaker. Nothing is lost.
+- Both breakers in one dive is quicker and costs the three upper mirrors half their value. Closing the breaker opens them again but does not mend them.
+- The shell breaker's prompt says so before you press: `Open the shell breaker. The sight mast is in the shell's way`.
 
-With the shell power off, each petal can be **swung by hand** (E), one at a time, either way. Closing the breaker again opens the lot.
+With the shell power off, each petal can be **swung by hand** (E), one at a time, either way.
 
 ## Why it lasts the whole shift
-Covers make a mirror safe, but a cover is Press steel and a mirror is Vault glass. Sent joined, one of them lands in the wrong bay. So every cover has to come off sometime, and stripping is what bares the polish. The clips that hold a shell mirror are along its front edges, under the cover.
+Stripping is what bares the polish and the glass.
 
-1. **Lesson, at the start.** A small fixed mirror on the bow rail, open, set at an angle to the start point so it cannot send a shot straight back. Its bounce lands on the clamp of `COVER 1`, on the bow lamp, in plain view. Nothing live or valuable near it. The first time any part of the blade touches polish on this ship the game says, once: `Polished. Your cut will bounce. Follow the dashed line.` So a player who skips the lesson still gets told at the first real mirror.
-2. **The furnace.** The mouth is a funnel of four polished plates looking at each other, on a tower with a live cable, in front of an open shell.
-3. **The shell.** Five big curved mirrors. Taking whole petals off from behind is safe but leaves mirror, plate and rib joined, and they belong in two bays. The clips that part them sit on the polish. Shut the cover and they are out of reach, so every clip shot is a bounce shot: stand where it goes to space, or fold that petal to send it there.
-4. **The mirror hold**, below deck. Cased spares face each other over a narrow aisle. Lids shut, it is a plain room. Every lid is Press, every mirror is Vault.
+1. **Lesson, at the start.** The shift starts off the bow, looking down the deck at the open shell. The nearest thing is a small fixed mirror on a stand at the bow, set at an angle so it cannot send a shot straight back. Its bounce lands on the clamp of the window cover. Nothing live or valuable is near it. The first time any part of the blade touches polish the game says, once: `Polished. Your cut will bounce. Follow the dashed line.` A player who skips the lesson still gets told at the first real mirror.
+2. **The furnace.** The mouth is a funnel of four polished plates looking at each other, on a tower with a live cable, in front of an open shell, with bare lenses on the mast and beside the mouth.
+3. **The shell.** Five big curved mirrors, each clipped to its plate through the front. Shoot a clip face on and the blade also bounces: find the angle where it goes to space, or fold that petal to send it there. Shoot it from the side to dodge the polish and the blade is lined up with the glass edge.
+4. **The mirror hold.** Cased spares face each other across the aisle, square on, behind flaps that swing up. A lens rack stands at the end.
 
 ## Why use a bounce
-Free flight reaches everything in the end, so a bounce has to save time. Inspection mirrors stand behind the furnace, the ore bin and the two water tanks. Each shows the back clamp of a heavy piece that otherwise waits until its neighbour is cut out and gone. Target: at least 10 seconds saved at each, measured in review 3, or the mirror gets moved.
+Free flight reaches everything in the end, so a bounce has to save time. Three inspection mirrors, each beside a clamp that no straight line reaches while its neighbour is in place:
+| Mirror | Looks at | Otherwise waits for |
+|---|---|---|
+| Bin mirror, on deck behind the ore bin | the clamp between bin and ram | the ram |
+| Tank mirror, under each water tank, looking up the 20 cm slot between tank and hull | the tank's inboard clamp | flying under the hull and round |
+| Boiler mirror, on the after deck | the boiler's rear foot | the steam pipe |
+Whether each really is hidden, and really is reachable by a bounce, is a test, not a promise. One that fails gets moved or taken out.
 
 ## State at the start
-Working when it was retired: shell open, shell covers swung aside, both circuits on, spare cases shut, small covers shut. Turned away from the sun by the yard, so the furnace is cold and there is no molten metal. All rooms are already open to space, no air. No fuel, no loaded beams.
+Working when it was retired: shell open, sight mast up, both circuits on, spare cases and small covers shut. Turned away from the sun by the yard, so the furnace is cold and there is no molten metal. All rooms are already open to space, no air. No fuel, no loaded beams.
 
 ## Engineering
 Metres. z runs bow (-) to stern (+), y up, deck at y = 0. About 120 parts.
 
 **Hull.** Barge, z -11 to 8.5, 6 m wide, 3.4 m deep, flat deck, cut bilges, bow tapering. Outline points (1, 1) (1, -0.35) (0.62, -1) and mirrored. Plates 14 cm thick on ring frames at z -8, two bulkheads at -2.5 and 3, bow and stern plates. Frames stand on a keel along the floor at y -3.1. The deck is its own plates, port and starboard, with a centre strip that carries the tower, the post and two hatchways.
 
-**Rooms**, all open to space:
+**Rooms**, all open to space, 2.9 m from deck to floor:
 | Room | z | What is in it | Lining |
 |---|---|---|---|
-| Control room | -11 to -2.5 | desk, two seats, chart of the shell, furnace battery and breaker, window with sliding cover | grey-green panel, brass strip |
-| Mirror hold | -2.5 to 3 | cased spare mirrors both sides of a 1.3 m aisle, felt-lined | claret felt |
-| Machine room | 3 to 8.5 | shell battery and breaker, ram pump, water pump | bare enamel, pipes |
+| Control room | -11 to -2.5 | desk with instruments, two seats, furnace battery and breaker on the port side at z -4, window in the bow plate with a cover | grey-green panel, brass strip |
+| Mirror hold | -2.5 to 3 | four cased spare mirrors, 2.3 m long and 1.2 m high, two a side in racks against the hull; clear aisle 3.4 m wide; lens rack on the after bulkhead | claret felt |
+| Machine room | 3 to 8.5 | shell battery and breaker to port at z 5, ram pump and water pump to starboard | bare enamel, pipes |
 
-Ways in: a hatchway in the deck into the control room (z -6), another into the hold (z 2), each with a numbered sliding cover. Doors through both bulkheads.
+Ways in: hatchway in the deck at z -6 (1.4 m square) into the control room, another at z 1.8 into the hold, each with a numbered sliding cover. Doorways 1.4 m wide and 2 m high through both bulkheads. Doorway 1.4 m wide in the stern plate, between the bells, out of the machine room. The player is 0.84 m across.
 
-**Furnace tower.** Tower 1.4 x 1.4, deck to y 1.4, bolted to the deck strip at z -0.6. Furnace barrel 1.5 across lies fore and aft on it, axis at y 2.2, z -1.9 to 0.5. Mouth funnel, four plates polished inside, z 0.5 to 1.0. Focus at z 0.7. Live cable up the +z face of the tower. Ore bin to port on the foredeck (x -1.9, z -4.8), ram between it and the back of the furnace. Mould rack with copper ingots to starboard.
+**Furnace tower.** Tower 1.4 x 1.4, deck to y 1.4, bolted to the deck strip at z -0.6. Furnace barrel 1.5 across lies fore and aft on it, axis at y 2.2, z -1.9 to 0.5. Mouth funnel, four plates polished inside, z 0.5 to 1.0. Focus at z 0.8. Live cable up the +z face of the tower. Ore bin on the foredeck, ram between it and the back of the furnace. Mould rack with copper ingots to starboard.
 
-**Shell.** Post on the deck strip at z 4.2, hub drum on it with its centre at y 2.2. Five petals at -80, -40, 0, 40 and 80 degrees from straight up. Each petal, from the hub out: motor on the hub, rib hinged to the motor, back plate on the rib, mirror clipped to the back plate by its front face, cover pivoted at the rib's root like a leaf of a hand fan. Mirror wedge 5 m long, 0.5 m wide at the root and 2.1 m at the tip. Leans 30 degrees forward when open (tip 6 m from the hub line, 8 m above the deck), 70 when folded (tip 3.2 m out, 4.7 m ahead). Curve radius 8.1 m. Open covers lie 26 degrees round from their mirror, in the gaps.
+**Sight mast.** Stands on top of the furnace at z 0.2, reaching y 8, with a crossbar 5 m wide carrying three bare sighting lenses. It keeps the shell pointed.
 
-**Drive.** Two steam bells on the stern plate at x +-1.5, y -1.7. Two water tanks strapped outside the hull at x +-3.75, z 3.5 to 8. A boiler drum on the after deck behind the hub, steam pipe to the bells. The bells push along the middle of the hull; the shell above it is thin sheet and light.
+**Shell.** Post on the deck strip at z 4.2, hub drum on it with its centre at y 2.2. Five petals at -80, -40, 0, 40 and 80 degrees from straight up. Each petal, from the hub out: motor on the hub, rib hinged to the motor, back plate on the rib, mirror clipped to the plate through its face. Mirror 5 m long, 0.5 m wide at the root and 2.1 m at the tip. Leans 30 degrees forward when open, 70 when folded, where the tips stand 3.2 m out and need 2.1 m of the 2.3 m each has: they fit side by side. No shell covers: the second draft had five and they passed through the petals as the shell folded.
 
-**Holding on.** Everything hangs off something: hull plates on frames, frames on keel; tower, post, bin, rack and boiler on deck plates; petals on hub on post.
+**Drive.** Two steam bells on the stern plate at x +-1.5. Two water tanks strapped outside the hull. A **heat store**, a lagged drum of hot brick, on the after deck, joined to the back of the furnace by a pipe along the deck and to the bells by a steam pipe. The store is charged facing the sun; then the ship can turn any way and boil water off it.
 
-**Where bounces go** (2,500 shots each at clip positions, spread over where a player floats, up to four bounces, 14 m):
-| Standing | Shell open: space / tower / deck and covers | Folded: space / tower / deck and covers |
-|---|---|---|
-| Between furnace and shell | 87 / 6 / 7 % | 18 / 17 / 64 % |
-| In front of the furnace | 50 / 42 / 7 % | 39 / 7 / 54 % |
-| Anywhere round it | 62 / 13 / 25 % | 46 / 7 / 47 % |
+**Holding on.** Everything hangs off something: hull plates on frames, frames on keel; tower, post, bin, rack and store on deck plates; petals on hub on post.
 
-About 1 shot in 100 comes back at the shooter by chance; square on to a mirror it always does. In the hold, where flat faces are square to the aisle, that is the common case.
+**Where bounces go.** The old table was traced on a layout that is gone. It will be measured on the built ship at review 3.
 
-**Order of work a good player finds**: lesson at the bow, furnace breaker (control room), furnace and foredeck, shell breaker (machine room), shell, hold, then hull bow to stern, keel last. The keel is where the yard holds the ship.
+**Order of work a good player finds**: lesson at the bow, furnace breaker (control room), mast, furnace and foredeck, shell breaker (machine room, in by the stern door), shell, hold, machine room, then hull bow to stern, keel last. The keel is where the yard holds the ship.
 
-**Bays.** Press: plates, frames, ribs, covers, tower. Workshop: motors, cables, pump, bells, boiler, furnace. Vault: mirrors, ingots, instruments, battery cells' cases.
+**Bays.** Press: plates, frames, ribs, covers, tower, post, hub, bin, racks, seats. Workshop: motors, cables, batteries, breakers, pumps, bells, heat store, water tanks, furnace, ram. Vault: mirrors, lenses, ingots, instruments, windows.
 
 ## Fairness
 - Every seam can be reached with a straight shot at some point. No bounce is required.
@@ -140,3 +142,20 @@ The first draft was a row of flat slats under a melt pipe. Reviewer verdict: not
 - *Words, blurb, warning, air, loaded beams, what it teaches: missing.* Added.
 
 Not taken: *"No bounce is ever required" makes it decoration.* Kept on purpose. A forced bounce could leave a player stuck. The answer is making it quicker, not compulsory.
+
+### 2 of 7, paper: engineering
+Reviewer verdict: not good enough to build from, 3 fatal, 8 serious, 3 minor.
+- *Both breakers in one dive beat the intended order.* The sight mast now stands in the shell's way, folding into it cracks three mirrors, and that cannot be undone. The prompt says so first.
+- *A stray bounce could not spoil anything once the cable was dead.* New half of the rule: cut glass cracks. Bare lenses stand where bounces go.
+- *Open covers passed through the petals when it folded.* Shell covers are gone. The folded shell is the cover.
+- *Clips could be shot from the side, missing the polish.* True. From there the blade is in line with the glass edge, which now cracks. To be measured in review 3.
+- *Lesson had no place and could not be seen from the start.* The start is now off the bow, with the lesson nearest.
+- *Inspection mirrors were a promise.* Named, with their targets, and tied to a test.
+- *Two breakers could not be told apart.* Named on the part, in the prompt and in the message.
+- *Did not melt copper as drawn.* Sums redone for dish-ground mirrors and a smaller mouth, and the simplification is stated.
+- *The boiler was in the shade with no heat, and the ship could only thrust at the sun.* Heat store and pipe.
+- *Rooms were lists.* Sizes, places, hatches and a way out of the machine room added. Spares are smaller panels that fit.
+- *Silhouette weak below the fan, claim untrue.* Bow house and mast added, claim corrected.
+- *Cover numbers, bay list.* Fixed.
+
+Not taken: *the whole shell can be cut off at the post and towed clear.* Left in as a choice. It has to be unpowered, so it goes folded, with every clip on the inside, and glass still cracks.
