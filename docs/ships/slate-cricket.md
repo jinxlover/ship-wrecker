@@ -1,7 +1,7 @@
 # Slate Cricket
 
 Sixth ship (index 5). Hazard: charges still fitted. Branch `claude/friendly-thompson-c55xmb`.
-Status: **playable. Reviews 1 to 4 answered.**
+Status: **playable. Reviews 1 to 5 answered.**
 
 ## The job
 A ground sounder. Before anyone digs into an asteroid, somebody has to find out what is inside it. The Slate Cricket lands on the rock, screws its six feet in, pushes a small shot down a tube into the ground, sets it off and listens. The feet are the ears: each has a listening cup, and six ears a long way apart can place an echo. It does this a few dozen times and leaves with a map.
@@ -144,8 +144,30 @@ Working rule: plain and slightly poetic. Searched with no exact match found as a
 | Hollow Cricket | web, Steam, itch.io, tabletop | No title found. *Hollow* and *Cricket* are both games |
 | Tapping Cricket, Knocking Cricket | web, Steam, tabletop | No title found. Close to *TableTop Cricket* |
 
+## Triangles in view
+Average and worst of a turn round the ship, in millions. The 3 million figure in DESIGN.md is a guide on High and Ultra.
+
+| | Low | Medium | High | Ultra |
+|---|---|---|---|---|
+| Slate Cricket | 1.63 / 2.04 | 2.35 / 3.05 | 2.85 / 3.48 | 2.87 / 3.52 |
+| Winter Assembly | 1.49 / 1.72 | 2.24 / 2.71 | 2.38 / 2.74 | 2.41 / 2.79 |
+
 ## Shared files touched
-To be filled in while building.
+Everything is added beside what was there; nothing old was moved.
+
+| File | What |
+|---|---|
+| `src/charges.rs` | New. The whole rule |
+| `src/ships/mod.rs` | `cricket` module, sixth `PAR`, info and `build` lines, new `Style`, `Role` and `Line::Firing` names at the end of their lists |
+| `src/sim.rs` | Six scores in `best`, sixth `OPENS`, orders, state for charges, calls into `charges.rs` from the step, the cut, the bump and the rebuild |
+| `src/systems.rs` | What a cut would do to charges, in the look-ahead and the message |
+| `src/lib.rs`, `src/render.rs` | Charge numbers for the page, saves of six ships, menu angle for ship 5, lit pins |
+| `web/src/models.js` | Models, wall lining, `wrap`, `planks`, `rack` |
+| `web/src/parts.js`, `ui.js`, `audio.js`, `fx.js`, `main.js`, `web/style.css` | Part lines, prompts, sounds, effects, detail by quality, six rows in the menu |
+| `tools/audio/sfx.py`, `web/audio/` | Six new sounds, 20 files |
+| `tools/browser-test.mjs`, `tools/shot.mjs`, `examples/` | A sixth ship |
+| `tests/` | `charges.rs` is new. `play`, `score`, `deliver`, `structure`, `systems` count six ships |
+
 
 ## Reviews
 | Round | Found | Done | Rejected |
@@ -154,3 +176,4 @@ To be filled in while building.
 | 2, engineering | Two mistakes cancelled out and made the box show the number the player was told to expect. Full cover 2 s from the box, and flying straight away was safe too. All the danger was over before the first cut. The "cage of legs" was 12 m wide. Hatch, tubes and keel wanted the same space. The jump would have turned the ship over. Collars bolted to thin air. No bracing in the tail. The shot went off under its own tube. Stove, battery and breaker above the shot store. A bug, not a ship. Smaller than Winter Assembly, and the same leg six times | Bolts and shots are counted apart, and two leads start off. Box moved to the bow roof, throw 40 m, horn 5 s, the whole suit must be covered: 1 place in 70 is safe. Four tail bolts behind shrouds give a second firing in the middle of the shift. The cage claim is gone. Hatch at z = -2.1, tubes aft of it, two keel rails. Back feet moved under the ship. Every collar is on a frame. Tail braced, with a frame at each end and an engine mount. Drill heads. New plant room holds everything that sparks. Fourth room, longer hull, three kinds of leg, one loud leg colour, wide cups | Horn of 4 s: kept at 5. By hand, the way round the hull to the belly is about 12 m, which is 2 to 3 s for the slowest suit once it has turned round. "Show how the box is powered": it has its own cell, and the game never needs to say so |
 | 3, first build | "Behind cover. Stay there" beside a shot that then killed the player. One unmarked click cut the line, and the game then lied about it. The second firing needed no cover at all. The tail stayed on after its bolts went, held by three cables. Fast suits could fly out of range. "20 each" was really 20 for the lot. Standing in the open cost 37 points. Sparks, shock and bang within 2 s. A box with nothing on it said nothing. A shift that stalled at 98%. The message about fired shots was buried | A shot on the line always shows red, and safe looks different from danger. The sight counts what hangs on the line, the cut is announced, and it can be joined again. The tail has its own box in the open: cover is now 3 m or more away, over the stern. Plugs pull out when the bolts go. No range limit. Every charge and every bolt that sees you counts. Sparks take 6 s and say so. The box says what is missing. The stall was a cut line and a shroud left lying on the bolts: the scripted player now joins the one and pulls the other clear. All eight scripted shifts finish, 925 to 985 points | Nothing rejected |
 | 4, the whole shift | One wide cut at the keel tie set the whole ship adrift and killed both boxes. Three quarters of the shift had no charge in it. The tail firing moved the tail 16 cm. Springs were dead once their leg was off. Two legs flew into the bays, were thrown out and hit the hull. Little pay early on. The money was in cable. Six legs in three bays each. Par was a guess. Skipping the vents costs only 118 points | A third firing: eight bolts hold the hull to its keel and stay live until about nine tenths of the way through. They got a box of their own on the keel, because with the bow box a careful shift still lost them one time in four. The yard holds the rails and the tie. Any cut that would leave a charge without a box is counted before it is made. Pieces are kicked off by how many bolts held them. Springs still jump, tested by speed. Shots, range heads, feet and ears are worth more and cable almost nothing. Legs go to one bay but for the spring and the foot. Floors, stove and breaker are fixed clear of the collars. All eight scripted shifts finish, 892 to 977 points, 1150 to 1310 s. Par is 2300 s | "Use `tough` or delete it": nothing has read it since before this ship, and the other branches fill it in too. "Vents and breaker are a weak checklist": they cost 118 points and a work order here, much as on the other ships, and Air and Power are not this ship's lesson. First tenth of the pay still takes 4 to 5 minutes in the script, because it deals with every shot before it sends in a leg. A player can sell a leg after one |
+| 5, pictures and sound | The ticking of a shot carried too fast was a thump at 63 Hz, the same in every take. A warmed charge hardly showed. A 35 cm slot across the cabin floor. "SURVEY SHOT" floated off its bottle. The hull number was under a valve on one side and a cable on the other. A timber floor made of tread plate. Core racks and the drill rack were shut crates. Bolts all cracked in one instant. Torn texture on the recorder drums. Legs seemed not to let go. The menu hid half the ship. A line of screen text for most of the shift. A horn that got quieter. Unreadable small print on the box | The tick is now two bright taps near 1.1 kHz, different each time. A warm charge glows red and smokes until it is dealt with. Floor closed. Words bent round the case. Number moved to a clear plate. Plank floor and boarded walls in the store. Open racks with cores and drill rods in them. Cracks and flashes 0.05 s apart, the rule itself still instant. Drums have hubs and spokes. The push is a third faster for one bolt. The menu starts with the legs against the planet. The charge count shows only while the horn goes or a charge, line or box is in the sights. The horn climbs and its last pulse is higher. Bigger print. Rounder springs and bolts on High and Ultra. All eight scripted shifts finish again, 885 to 997 points, fastest 1198 s, so par is 2400 s | The four `click` takes of the menu sound alike: true, but it was there before and belongs to every ship. A faster push still: at 0.7 m/s a leg came back out of a bay at 2.5 m/s, and a test caught it |

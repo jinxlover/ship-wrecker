@@ -327,3 +327,23 @@ fn fire(g: &mut Game, from: V3) { near_box(g); g.eye = from; assert!(wait(g, HOR
     g.rebuild(b, at);
     assert!(vel(&g, s) > 1.0, "the spring only drifted off at {:.2} m/s", vel(&g, s));
 }
+#[test] fn a_line_cracks_one_bolt_at_a_time_and_a_warm_charge_stays_red() {
+    let mut g = ship();
+    let b = roles(&g, Role::Firing)[0];
+    shots_off(&mut g);
+    let n = g.on_box(b).len();
+    g.press_box(b);
+    g.eye = v(0.0, -60.0, -60.0);
+    let (mut horn, mut at) = (vec![], vec![]);
+    for k in 0..((HORN + 2.0) / DT) as usize {
+        g.step();
+        for e in g.ev.drain(..) { if e.name == "horn" { horn.push(e.m); } if e.name == "bolt" { at.push(k); } }
+    }
+    assert!(n > 1 && at.len() == n, "{n} bolts on the line, {} cracks", at.len());
+    assert!(at.windows(2).all(|w| w[1] > w[0]), "two bolts cracked in one step: {at:?}");
+    assert!(horn.windows(2).all(|w| w[1] > w[0]), "the horn does not climb: {horn:?}");
+    let i = bolts(&g).into_iter().next().unwrap();
+    g.cook(vec![i]);
+    wait(&mut g, 60.0, |_| false);
+    assert!(g.parts[i].hot.iter().all(|&h| h > 0.5), "a warmed charge went dark");
+}

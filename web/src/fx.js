@@ -22,7 +22,7 @@ export class Fx {
     else if (name === 'bump' && m > 3.5) this.sparks(p, to, m * 1.5 | 0, 2, 1.8, .7);
     else if (name === 'boom') { this.flash = Math.max(this.flash, m); this.shock = 6; for (let i = 0; i < 46; i++) this.add(FIRE, p, vmul(rdir(), rr(1, 9) * m), rr(.35, 1.1), rr(.5, 1.5) * m, [7, 3, .9], 2.6); for (let i = 0; i < 34; i++) { const d = rdir(); this.smoke(vadd(p, vmul(d, rr(.3, 2.4) * m)), vmul(d, rr(.6, 3)), 1, rr(.5, 1.7) * m, rr(.05, .2), 3.6, .38) } this.sparks(p, to, 160, 15, 9, 1.8); this.drops(p, to, 50, 7); this.glow(p, 14 * m, [30, 14, 5], .5); this.rings.push({ p, t: 0, life: .55, r: 11 * m, col: [2.4, 1.6, 1] }) }
     else if (name === 'bolt') { this.flash = Math.max(this.flash, .3); this.shock = Math.max(this.shock, 3); this.sparks(p, to, 60, 17, 9, 1.5); this.drops(p, to, 14, 6); for (let i = 0; i < 14; i++) this.smoke(p, vmul(rdir(), rr(1, 4)), 1, rr(.3, .8), .3, 2.6, .4); for (let i = 0; i < 9; i++) this.add(FIRE, p, vmul(rdir(), rr(1, 5)), rr(.12, .3), rr(.2, .5), [8, 5, 2], 2.6); this.glow(p, 5, [26, 17, 8], .25); this.rings.push({ p, t: 0, life: .35, r: 5, col: [1.8, 1.5, 1.1] }) }
-    else if (name === 'cook') this.smoke(p, vmul(rdir(), .25), m > .5 ? 8 : 1, .22, .35, 2.2, .35);
+    else if (name === 'cook') this.smoke(p, vmul(rdir(), .25), m > .5 ? 16 : 5, .3, .55, 2.8, .8);
     else if (name === 'horn') this.glow(p, 2.4, [9, 1.6, .5], .4);
     else if (name === 'lead' || name === 'draw') this.sparks(p, to, 3, 1.5, 1.5, .6);
     else if (name === 'burst') { this.flash = Math.max(this.flash, .12); this.shock = 4; const d = to; for (let i = 0; i < 70; i++) this.gas(p, rdir(), 1, rr(3, 13), rr(.3, .9), .3); this.sparks(p, d, 24, 8, 4); this.rings.push({ p, t: 0, life: .45, r: 6, col: [.6, .75, .9] }) }

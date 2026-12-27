@@ -155,7 +155,7 @@ pub fn build(mut b: Builder) -> Ship {
             (3, 2) => None, // the loading hatch frame goes here
             (_, 2) => skin("Belly plate", dark),
             (2, 0) | (2, 4) => p("Shoulder plate", chalk, "SLATE CRICKET"),
-            (4, 0) | (4, 4) => p("Shoulder plate", slate, "SC-14"),
+            (3, 0) | (3, 4) => p("Shoulder plate", slate, "SC-14"),
             (3, 1) | (3, 3) => p("Underside plate", slate, "SHOTS"),
             (_, 5) => skin("Roof plate", chalk),
             (_, 0) | (_, 4) => skin("Shoulder plate", slate),
@@ -221,7 +221,7 @@ pub fn build(mut b: Builder) -> Ship {
     let (x0, x1, z0, z1) = (0.75f32, 2.15f32, -2.5f32, -1.1f32);
     let yd = 0.66f32;
     let slab = |x0: f32, x1: f32, z0: f32, z1: f32| Prim::new(Form::Box, v((x1 - x0) * 0.5, 0.05, (z1 - z0) * 0.5)).at(v((x0 + x1) * 0.5, 0.0, (z0 + z1) * 0.5 + 1.75), QI);
-    let dk0 = b.part("Cabin deck", Style::Deck, Bay::Press, Mat::Steel, steel, vec![slab(-2.72, 2.72, -3.3, z0), slab(-2.72, 2.72, z1, -0.17), slab(-2.72, x0, z0, z1), slab(x1, 2.72, z0, z1)], v(0.0, yd, -1.75), QI);
+    let dk0 = b.part("Cabin deck", Style::Deck, Bay::Press, Mat::Steel, steel, vec![slab(-2.72, 2.72, -3.3, z0), slab(-2.72, 2.72, z1, 0.165), slab(-2.72, x0, z0, z1), slab(x1, 2.72, z0, z1)], v(0.0, yd, -1.75), QI);
     b.parts[dk0].rooms = [store, cabin];
     b.join(dk0, w3, v(1.6, 1.4, -2.7));
     b.join(dk0, w3, v(-1.6, 1.4, -2.7));

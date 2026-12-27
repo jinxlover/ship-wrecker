@@ -28,8 +28,8 @@ export const EVENTS = {
   intake: (e) => [['intake_press', 'intake_shop', 'intake_vault'][e.k] || 'intake_shop', { gain: Math.min(1.25, .75 + e.m / 6000), size: 3 }],
   boom: (e, S) => e.d > 45 ? ['boom_far', { gain: Math.min(1.3, .6 + e.m * .5), size: 12, duck: .5 }]
     : [['boom_near', { gain: Math.min(1.25, .6 + e.m * .5), size: 9, duck: .85, touch: e.d < 12 ? .8 : 0 }], ['boom_far', { gain: .5, size: 12, touch: .5 }]],
-  bolt: (e) => [['bolt', { size: 4, duck: .5, touch: .6, gain: Math.min(1.2, 1.25 - e.d / 80) }], ['hit_steel_h', { size: 3, touch: .5, gain: .7, at: .03 }]],
-  horn: (e) => ['horn', { size: 3, touch: .5, gain: .7 + .5 * e.m, duck: .15, suit: e.d > 12 ? 1 : 0 }],
+  bolt: (e) => [['bolt', { size: 4, duck: .5, touch: .6, gain: Math.min(.85, .9 - e.d / 80) }], ['hit_steel_h', { size: 3, touch: .5, gain: .7, at: .03 }]],
+  horn: (e) => ['horn', { size: 3, touch: .5, rate: e.m > .75 ? 1.19 : .92 + .1 * e.m, gain: .55 + .65 * e.m, duck: .15, suit: e.d > 12 ? 1 : 0 }],
   lead: (e) => ['lead', { touch: .9, rate: e.m > 0 ? 1.06 : .92 }],
   draw: () => ['draw', { touch: .9 }],
   tick: (e) => ['tick', { suit: 1, gain: .5 + Math.min(.6, e.m / 10) }],
