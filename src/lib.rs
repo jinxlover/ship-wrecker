@@ -41,6 +41,8 @@ pub fn apply_ext(g: &mut Game, s: &str) {
         g.save.ext.score[i] = at(s).min(1000) as u16;
         if i >= 5 { g.save.best[i] = at(s + 1).min(100) as u8; }
     }
+    // a ship added since this save was made opens at once for a player who has already earned it
+    for i in 5..N { if g.save.ext.score[i - 1] as u32 >= OPENS[i - 1] { g.save.ext.open |= 1 << i; } }
 }
 pub fn save_ext(g: &Game) -> String { let e = &g.save.ext; let mut s = format!("1,{},{},{},{},{},{},{},{}", e.shifts, e.earned, e.orders[0], e.orders[1], e.orders[2], e.orders[3], e.orders[4], e.taught); for x in &e.score[..5] { let _ = write!(s, ",{x}"); } let _ = write!(s, ",{}", e.open); for i in 5..N { let _ = write!(s, ",{},{},{}", e.orders[i], e.score[i], g.save.best[i]); } s }
 pub fn save_text(g: &Game) -> String { let mut s = g.save.money.to_string(); for x in g.save.up.iter().chain(g.save.best[..5].iter()) { let _ = write!(s, ",{x}"); } s }

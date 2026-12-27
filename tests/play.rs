@@ -12,7 +12,7 @@ fn spot(c: Cell) -> V3 { v(c.0 as f32 * CELL, c.1 as f32 * CELL, c.2 as f32 * CE
 
 struct Bot { g: Game, secs: f32, skip: HashMap<usize, u32>, rng: Rng, why: Vec<String> }
 impl Bot {
-    fn new(s: usize) -> Bot { let mut g = Game::new(); g.save.ext.open = 254; g.save.up = [s.min(4) as u8; 6]; g.start(s); Bot { g, secs: 0.0, skip: HashMap::new(), rng: Rng(std::env::var("SEED").ok().and_then(|s| s.parse().ok()).unwrap_or(99)), why: vec![] } }
+    fn new(s: usize) -> Bot { let mut g = Game::new(); g.save.ext.open = ((1u32 << SHIPS.len()) - 2) as u8; g.save.up = [s.min(4) as u8; 6]; g.start(s); Bot { g, secs: 0.0, skip: HashMap::new(), rng: Rng(std::env::var("SEED").ok().and_then(|s| s.parse().ok()).unwrap_or(99)), why: vec![] } }
     fn over(&self) -> bool { self.g.phase != Phase::Play }
     fn step(&mut self) { self.g.step(); self.secs += DT; self.g.ev.clear(); for (m, k) in std::mem::take(&mut self.g.msgs) { if k == 2 { self.why.push(format!("{:.0}s {m}", self.secs)); } } }
     fn tap(&mut self, k: u32) { self.g.key(k, true); self.step(); self.g.key(k, false); }
@@ -69,7 +69,8 @@ impl Bot {
                 let n = (c.0 + x, c.1 + y, c.2 + w);
                 if n == c || done.contains(&n) { continue; }
                 let room = self.clear(spot(n), &mut seen);
-                if room < 0.47 && n != z && (spot(n) - self.g.eye).len() > 0.9 { continue; }
+                // close quarters at the start are fine, but not a step through a thin wall
+                if room < 0.47 && n != z && (room < 0.2 || (spot(n) - self.g.eye).len() > 0.9) { continue; }
                 let step = (spot(n) - spot(c)).len() * if room < 0.8 { 2.2 } else { 1.0 };
                 if cost.get(&n).is_none_or(|o| base + step < o.0 - 1e-4) { cost.insert(n, (base + step, c)); heap.push((std::cmp::Reverse(((base + step + est(n) * 1.3) * 1000.0) as i64), n)); }
             } } }
@@ -175,10 +176,10 @@ impl Bot {
                 let off = |t: f32| { let d = x.lands(t) - x.mark; if x.round { (d + 0.5).rem_euclid(1.0) - 0.5 } else { d } };
                 // a person pulls a little early or late, and at the start of a rest rather than its end
                 if x.state == State::Run && off(self.g.time).abs() < x.notch * 0.5 { break; }
-                self.rest(0.05);
+                let (e, at) = (self.g.eye, self.g.world(h, self.g.parts[h].prims[0].pos));
+                self.hold(e); self.turn(at); self.step();
                 if self.over() { return false; }
             }
-            self.rest(0.1);
             if !self.g.usable().is_some_and(|u| u.0 == h) { continue; }
             self.tap(13);
             if self.face(p) { self.tap(13); }
