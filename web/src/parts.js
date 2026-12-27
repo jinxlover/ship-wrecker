@@ -78,10 +78,45 @@ const T = {
   'Coolant pump|Coolant line': 'Carries heat from the ember to the spires. Run it before you cut a latch',
   'Davit|Lifeboat': 'Lifeboat gear. Must work with no power at all',
   'Chart organ|Music box|Silver case|Painting crate|Clock crate|Wine chest': 'Goods from the hold. Handle with care: the Vault pays for whole ones',
+  'Cabin floor|Cabin roof': 'Bolted to the lower and upper plates. Holds the cabin air in',
+  'Sill ring': 'Ties the lower plates to the upper ones, and carries the stern post',
+  'Upper plate': 'Cabin wall. Lead sheet inside, painted green. Brown paint is where the source could see',
+  'Cabin window': 'Lead glass, gone brown from gamma rays. It holds the cabin air in',
+  'Roof hatch': 'The only door to the outside',
+  'Stern post': 'Joins the cabin to the spine. Everything behind hangs on it',
+  'Lead slab': 'Stops nearly all gamma rays. Leave it on until the source is shut in its pot',
+  'Ring bearer': 'Greased pad. The slew ring slides on it',
+  'Slew ring': 'The boom turns on this ring, so the ship does not have to',
+  'Boom truss|Arm truss|Boom foot|Arm spar|End spar': 'Carries the trays and the source, well away from the crew',
+  'Scatter tray': 'Film behind lead slats. Gamma rays bounce back out of a hull and darken it',
+  'Stay post|Tray stay': 'Holds a tray still while the film is exposed',
+  'Fallen stay': 'A tray stay that came loose. Its fork holds the tube gate shut',
+  'Tube gate': 'Shuts the source tube. It has to be open before the source can pass',
+  'Source shoe': 'Lead cup, open at the bottom. Lights one spot on the hull below',
+  'Source tube|Tube bracket': 'The source runs through this tube, between the shoe and the pot',
+  'Source pot': 'Lead flask. The source is safe to be near once it is in here',
+  'Boom weight': 'Lead blocks that balance the source pot',
+  'Store wall|Store end|Store side|Store roof|Store floor|Store edge': 'Light-tight room for film. No air, no windows',
+  'Store door': 'Leads from the cabin to the plate store',
+  'Door collar': 'Short tunnel between the cabin and the store',
+  'Plate rack': 'Holds the plate boxes apart so they do not press on each other',
+  'Plate box': 'Exposed film plates, sealed and dated. The insurer wants them back',
+  'Drying cabinet': 'Dries film plates after they are developed',
+  'Dose locker': 'Badges that record how much radiation each crew member took',
+  'Power cell': 'Ran the lamps and the crank. It is flat',
+  'Bottle cradle': 'Carries both gas bottles on the spine',
+  'Gas bottle|Gas line|Valve block': 'Cold nitrogen for the drive and the jets. Drained',
+  'Drive nozzle|Cold jet': "Pushes with cold gas. No flame near a customer's hull",
+  'Counter wheel': 'Spins the other way when the boom turns, so the ship stays put',
+  'Crank desk': "Pilot's desk, with the source crank on its front",
+  'Source crank': 'Winds the source along its tube, out to the shoe or home to the pot',
+  'Bunk': 'One crew, one bunk',
+  'Picture reader': 'Light box for reading film. This plate shows holes in a weld',
+  'Water drum': 'Drinking water for one',
 };
 const MAP = new Map(); for (const [k, v] of Object.entries(T)) for (const n of k.split('|')) MAP.set(n, v);
 export const about = n => MAP.get(n) || '';
 /** Small stencils on the skins: first the ones every yard hand knows, then the ones for this ship. */
 const ALL = ['NO STEP', 'LIFT HERE', 'INSPECT', 'JACK POINT', 'EARTH POINT', 'KEEP DRY', 'TEST FOR GAS', 'AL-LI 8 MM', 'FRAME 14'];
-const SHIP = [['CRANE SWINGS', 'MAX PUSH 90 KN', 'STAYS UNDER LOAD'], ['CABIN PRESSURE', 'CONFINED SPACE', 'VENT BEFORE CUTTING'], ['NO HOT WORK', 'PURGE WITH NITROGEN', 'MIXED FUEL'], ['LOCK OUT FIRST', 'COILS HOLD CHARGE', 'RING UNDER LOAD'], ['CONFINED SPACE', 'CORE STAYS HOT', 'STRINGER UNDER LOAD', 'NO HOT WORK']];
+const SHIP = [['CRANE SWINGS', 'MAX PUSH 90 KN', 'STAYS UNDER LOAD'], ['CABIN PRESSURE', 'CONFINED SPACE', 'VENT BEFORE CUTTING'], ['NO HOT WORK', 'PURGE WITH NITROGEN', 'MIXED FUEL'], ['LOCK OUT FIRST', 'COILS HOLD CHARGE', 'RING UNDER LOAD'], ['CONFINED SPACE', 'CORE STAYS HOT', 'STRINGER UNDER LOAD', 'NO HOT WORK'], ['STAND BEHIND LEAD', 'DO NOT REMOVE SEAL', 'KEEP FILM DARK', 'CABIN PRESSURE']];
 export const stencils = which => [...ALL, ...(SHIP[which] || []), ...(SHIP[which] || [])];
