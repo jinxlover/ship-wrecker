@@ -92,3 +92,9 @@ A fresh save, the normal page, real keys and mouse, acting only on what the scre
 - **Against it.** Splitting a plate is a real tool. But no part of Mudlark needs it, and the key list in the pause card explains it.
 - **Changed.** "Keep to the green lines. Cutting plain metal burns its worth", for 12 s, then the sorting tip for 12 s, then no more tips. The clock for this is the shift clock, so pausing does not use it up.
 - **After.** Same opening, no wasted shot. The last tip is gone 24 s after the first pay.
+
+### Round 3. Which bay does this piece want? **Kept.**
+- **Seen.** The dot beside a part's name says which bay it needs. But the name goes as soon as the player looks away to find the bay. From then on the screen showed all three bays the same way, and "F to tether here" at any of them, right or wrong. A wrong bay costs the whole piece and 10 safety. The marks also hid each other: "Press" sat under the clock, and later under the tip.
+- **Against it.** Three bays with three colours can be learned. But the red rope locker belongs in the Vault, and nothing on screen says so once it is hooked.
+- **Changed.** With a piece held or hooked, only its own bay is marked. The corner line names it ("Aim at the Workshop, press F") and the wrong mouth says "Wrong bay for this piece". Tethering there still works. Marks keep clear of the clock and the tip. V still shows all three.
+- **After.** The winch was hooked and the Press was in view: one mark, pointing at the Workshop, and the Press said no. Less on screen than before. [Picture](shots/play/first-bay.jpg).

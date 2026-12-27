@@ -281,6 +281,8 @@ pub fn state(g: &mut Game, s: &mut String) {
         if g.shot.age < 0.1 { list(s, "line", g.shot.line.iter().copied()); }
         if let Some((i, l, d)) = g.grab { vec3(s, "grab", g.end_pos(End::Part(i, l))); let _ = write!(s, ",\"reach\":{d:.2}"); }
         if let Some(e) = g.pending { vec3(s, "from", g.end_pos(e)); }
+        // the bay that pays for the piece in hand
+        if let Some(i) = match g.pending { Some(crate::sim::End::Part(i, _)) => Some(i), _ => g.grab.map(|x| x.0) } { let _ = write!(s, ",\"want\":{}", g.parts[i].bay as usize); }
         s.push_str(",\"lines\":[");
         for (i, t) in g.tethers.iter().enumerate() { let (a, b) = (g.end_pos(t.a), g.end_pos(t.b)); let w = g.bend(a + (b - a).limit(4.0)); let _ = write!(s, "{}[{:.2},{:.2},{:.2},{:.2},{:.2},{:.2},{},{:.2},{:.2},{:.2}]", if i > 0 { "," } else { "" }, a.x, a.y, a.z, b.x, b.y, b.z, (t.detour > 0.0) as i32, w.x, w.y, w.z); }
         s.push(']');
