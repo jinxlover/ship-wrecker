@@ -130,7 +130,7 @@ Searched on 2026-12-27 with a general web search. A search that finds nothing do
 - `tests/`, `examples/`, `tools/`: ship lists. The scripted routines leave a valve open if it is not on a tank. New file `tests/burdock.rs`.
 
 ## Numbers
-Scripted shifts, seeds 1 2 3 5 8 13 21 99: 177, 198, 247, 176, 201, 215, 240, 223 s. All eight delivered 100%; five were hit by loaded steel, because the script does not look where it stands. Fastest 176 s, so par is 352 s. With the first kit it takes 348 s. Worth 3,400 marks. It opens on a score of 700 on the Winter Assembly.
+Scripted shifts, seeds 1 2 3 5 8 13 21 99: 177, 198, 247, 176, 201, 215, 240, 223 s. All eight delivered 100%; five were hit by loaded steel, because the script does not look where it stands. Fastest 176 s, so par is 352 s. With the first kit it takes 408 s. Worth 3,400 marks. It opens on a score of 700 on the Winter Assembly.
 
 ## Review log
 ### Review 1: idea, job, corporation, hazards (paper)
