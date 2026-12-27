@@ -235,3 +235,31 @@ Rejected:
 - Loaded steel in the mouth. It would be a third hazard; this ship has two.
 - Set par only after review 7. It is set now and checked again then.
 - Longer because it is last in the list. Length should come from the work, not the place in the list.
+
+### Review 5, pictures and sound (built before the spouts were merged)
+
+The verdict was that the outline and roof hold up beside Quiet Thunder and Winter Assembly, and the joints, lettering and prize vessel did not.
+
+| Fault | Done |
+|---|---|
+| 29 of 33 plain and fuel rings hung beside their pipes, one held no pipe | Every ring is now put on the end of its pipe and square to it, by `cap` and `ring` in `ladle.rs`. `every_collar_holds_a_pipe` keeps it so. The gap between the levers has a real length of air main |
+| Catalyst bed looked like a water tank | Its own model: finned core, cage of tie rods, sight glasses, its name on a white band |
+| Drums carried no name | ACID, USED ACID, AIR and CATALYST are painted on both sides |
+| Tags cut through by upright pipes | Set off by their own width |
+| Flat lettering floating on round things | Bent to the surface on spheres, drums and towers. No dark box behind it |
+| Levers faced the wrong way | Handles face aft, plates stand above and behind them |
+| Company name hidden on both sides | Moved to the second cheek plate, clear on both sides |
+| Rust runs looked stamped on | They start at the top edge of the plate, with a ragged top, five drawings |
+| Wash room black, bench bare | Lighter rubber, a steel bench with a rack of samples |
+
+The first try made the rings on the fuel valves so thick that a player aiming at the valve hit the ring. The scripted player blew up a tank in six shifts of eight. The rings there are now half as thick and all eight finish again.
+
+Not changed, and why:
+
+- `blow` is longer than the blow itself, a failed blow makes no sound, and eating and burning go quiet early. True, but these are the acid rule's sounds and belong to the lead. Reported to the owner.
+- Purge shares its sound with venting on every ship, and tanks sound like steel plate on every ship. Shared code, left alone.
+- SODA hangs past the edge of its drum: the lead's model, on both ships.
+- The rings on the other ships have the same fault, from the shared `join_as`. Not this ship's to change.
+- Nobody has listened to the sound. It was checked by reading code and clip lengths.
+
+Measured after: eight shifts at 98 to 100%, 594 to 1342 s, 811 to 996 points, so par is 1190. Means of four: by the book 869, legs last 724, never opened 676, cut wet 616, sent off wet 615, no looking 589.

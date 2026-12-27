@@ -1,7 +1,7 @@
 //! Cloud Ladle: what is only true of this ship. Acid and fuel share the outside of the hull, and one can set off the other.
 mod common;
 use common::*;
-use ship_wrecker::{math::*, ships::*, sim::*};
+use ship_wrecker::{math::*, shape::Form, ships::*, sim::*};
 
 fn legs(g: &Game) -> Vec<usize> { (0..g.joints.len()).filter(|&k| [g.joints[k].a, g.joints[k].b].iter().any(|&i| g.parts[i].role == Role::Trap)).collect() }
 fn away(g: &mut Game) { g.eye = v(0.0, 60.0, 0.0); g.vel = ZERO; }
@@ -61,4 +61,19 @@ fn open_onto_fuel(safe: bool) -> (usize, usize, u32) {
         for _ in 0..4000 { let d = r.dir(); let e = t + d * r.r(3.0, 9.0); if sdf(&g, e) < 0.4 || e.x.abs() < 2.5 && e.y.abs() < 2.5 { continue; } assert!(g.cast(e, -d, 20.0, false).hit != Hit::Joint(k), "clamp {k} is open to space from {e:?}"); }
     }
     assert!(g.parts.iter().all(|p| p.value <= g.parts[bed].value), "something else is dearer");
+}
+/// Every ring has to sit on a pipe or a valve, square to it. The purge port hangs under its pipe, so its ring is the one that cannot.
+#[test] fn every_collar_holds_a_pipe() {
+    let g = fresh(6, 0);
+    let mut n = 0;
+    for j in g.joints.iter().filter(|j| j.kind == Kind::Collar && ![j.a, j.b].iter().any(|&i| g.parts[i].role == Role::Purge)) {
+        let on = [j.a, j.b].iter().any(|&i| { let p = &g.parts[i]; p.prims.iter().any(|q| {
+            let (at, d) = (p.pos + p.rot.rot(q.pos), p.rot.rot(q.rot.rot(Z)));
+            let l = j.pos - at;
+            matches!(q.form, Form::Cone(..)) && (l - d * l.dot(d)).len() < 0.1 && l.dot(d).abs() < q.half.z + 0.25 && j.rot.rot(Z).dot(d).abs() > 0.86
+        }) });
+        assert!(on, "{} to {} at {:?}", g.parts[j.a].name, g.parts[j.b].name, j.pos);
+        n += 1;
+    }
+    assert!(n > 40, "{n}");
 }
