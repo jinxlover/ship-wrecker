@@ -10,11 +10,23 @@ Goal: the same game, rebuilt to look, sound and work like a real breaking yard. 
 ## Ships
 - A **part** is one or more convex pieces (box, four-sided plate with slanted sides, cone or cylinder, ball). The laser, collision and the visible model all use the same pieces, so they cannot disagree.
 - Hulls are lofted: flat facets with thickness, welded to ring frames, standing on a keel. Rooms are the spaces between bulkheads.
-- A **seam** is a clamp, collar, plug or latch with its own direction. When cut, each half stays on its own part.
-- One shot of the **cutter** severs every seam on the blade's line and splits the plate under the crosshair exactly along it, at any angle. A piece can take four slanted cuts; after that it is cut straight, along its own axes. Plates beside it get a scorch line.
+- A **seam** is whatever holds two parts: see [How parts are held](#how-parts-are-held). When cut, each half stays on its own part.
+- Aimed at bare plate, a shot of the **cutter** splits it exactly along the blade, at any angle. A piece can take four slanted cuts; after that it is cut straight, along its own axes. Plates beside it get a scorch line.
 - The yard's beams and bay walls are solid, as boxes that match what is drawn.
 - Each ship has its own lining inside: foil, quilted cloth, white panels, or wood and cloth by room.
 - Plates follow their own taper when split, and both halves keep the surface pattern of the original.
+
+## How parts are held
+This is a rule for every ship, helper and reviewer.
+
+- **A seamless weld is the default.** Two parts look grown together: no bracket, bolt or plate. `src/weld.rs` finds the real line of contact from the shapes and lays the weld along it, so it is right on any ship without hand work. A ship may still give a joint by hand where the rule picks badly.
+- **Clamps are for huge sections only**: an engine block on its mount, a mast on its foot, two long halves of a spine, a docked craft. Few, big, sized to the joint, and an event when one lets go. Never more than eight on a ship of today's size.
+- **Other visible fixings only where the job needs them**: a collar on a pipe, a plug on a cable, a spring latch.
+- **Finding a weld must be easy.** Within about 10 m it shows as a fine dashed line of light, and in the V view from anywhere. The seams of the part under the crosshair light up, and the words say how many are left. Dashes and place carry the meaning, not colour alone. What has been burned is a dark, hot scar.
+- **The cutter closes on the seam** under or close to the crosshair: it swings, moves and narrows to lie on it, with a small tick. The shot burns that seam and nothing else, and wastes nothing. The blade upgrade sets how much of a long seam goes in one shot. The key that turns the blade is for cutting across plates.
+- **Cutting into metal burns it.** One cut across a big plate costs 2% of it. Each further cut costs more, so scraps are worth far less. A shot into something that will not part burns 3 to 6%. The crosshair shows what a part has lost, and the pay slip has a line for it. No amount of bad cutting stops a shift from being finished.
+
+A reviewer must fail a ship if small parts are held by clamps, if clamps repeat across the hull, if a clamp is out of scale with its joint, if a new player could not find a weld, or if a weld floats off the line where the parts meet. A reviewer must not ask for more clamps, bolts or brackets.
 
 ## Systems: one new one per ship for the first five
 | Ship | New |
@@ -32,7 +44,6 @@ Goal: the same game, rebuilt to look, sound and work like a real breaking yard. 
 - Air leaves through real holes: a cut seam leaks slowly, a missing panel empties a room at once. Doors equalise. The prompt on a door or valve gives the pressure on the other side.
 - Fuel burns along the line at 1.6 m/s towards the tank. A closed valve ahead of the fire stops it. So does a cut that parts the line there, but cutting a full line lights it too, so the game only advises the valve. If the fire is under two seconds from a tank there is no time for that, and the game says to get clear instead. Full lines stay dangerous until purged. A line cut off from both the tanks and the purge port empties itself in about 10 seconds, with a hiss and gas at the line, and the game says when it is done.
 - A freed loaded part leaves at 3 m/s at most, even when several are on one piece. When the blade is about to free one, the line under the crosshair says whether you stand in its path. On Quick Linnet a big loose piece stays under load; on the other ships it goes slack. Loose pieces of Quick Linnet slow down sooner, because its thin rods vanish against the dark.
-- If the blade crosses fuel that the crosshair is not on, the game says so and names the key that turns the blade.
 - Power reaches whatever is connected to a source through closed breakers. A cut live end keeps arcing until the breaker opens.
 - The ember starts to heat only when its own latches are cut, not when the hull around it comes away.
 - Ember mistakes cost heat and some suit, not the shift.
@@ -107,8 +118,8 @@ Set for 60 fps at 1080p on an RTX 3060 at High, and integrated graphics at Low. 
 | | Measured | Budget | Checked by |
 |---|---|---|---|
 | Draw calls | 39 at most | 150 | `browser-test.mjs ship0` to `ship5` |
-| Triangles a frame, High at 1080p, heaviest ship | 2.8 M | 3 M | the same |
-| Triangles a frame on that ship: Low, Medium, High, Ultra | 1.1, 1.4, 2.1, 2.1 M on average | 1.2, 1.8, 2.5, 3 M | `browser-test.mjs presets` |
+| Triangles a frame, High at 1080p, heaviest ship | 2.8 M | a guide: 3 M | the same |
+| Triangles a frame on that ship: Low, Medium, High, Ultra | 1.1, 1.4, 2.1, 2.1 M on average | Low 1.2 M and Medium 1.8 M are limits. High and Ultra are only reported | `browser-test.mjs presets` |
 | Texture memory: Low, Medium, High, Ultra | 56, 146, 188, 248 MB at 720p. High at 1080p: 269 MB | none set | the same |
 | Rules step, largest ship | 0.3 to 0.8 ms on a whole ship. About 5 ms with every seam of Winter Assembly or Borrowed Shade cut at once, which no shift reaches | 4 ms | `browser-test.mjs ship4`, `ship7` |
 | Download | 23 MB, 17 MB zipped | 40 MB | `build.mjs` |

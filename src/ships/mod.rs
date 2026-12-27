@@ -47,7 +47,7 @@ pub enum Mat { Paint = 0, Steel, Dark, Rust, Copper, Rubber, Foil, Glass, Leaf, 
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum Line { None = 0, Fuel, Power, Coolant, Cold }
 #[derive(Clone, Copy, PartialEq, Debug)]
-pub enum Kind { Weld = 0, Bracket, Collar, Plug, Latch }
+pub enum Kind { Weld = 0, Bracket, Collar, Plug, Latch, Clamp }
 
 pub const NOROOM: u8 = 255;
 
@@ -76,6 +76,10 @@ pub struct Part {
     pub tex: V3,
     /// The part this one was cut from, or itself.
     pub src: usize,
+    /// How often it has been cut in two.
+    pub cuts: u8,
+    /// Marks burned off it by cutting into it.
+    pub spoilt: f32,
     pub param: [f32; 4],
 }
 impl Part {
@@ -95,6 +99,10 @@ impl Part {
 pub struct Joint {
     pub a: usize, pub b: usize, pub pos: V3, pub rot: Q, pub half: V3, pub heat: f32, pub hot: f32, pub tough: f32, pub alive: bool,
     pub kind: Kind, pub line: Line, pub seal: bool,
+    /// Which cells along x are still whole, and how many there are. See `weld.rs`.
+    pub left: u64, pub n: u8,
+    /// Placed by hand: `weld::fit` leaves its line where the ship put it.
+    pub hand: bool,
     /// Where each half sits on its own part, so the halves stay behind once cut.
     pub on: [(usize, V3, Q); 2],
 }
@@ -210,7 +218,7 @@ impl Builder {
         self.parts.push(Part {
             name, label: "", bay, role: Role::Plain, style, mat, tint, prims, pos, rot, half, radius, value: worth, mass: (vol * dens).max(8.0),
             rooms: [NOROOM; 2], anchor: false, alive: true, body: 0, glow: 0.0, heat: 0.0, hot: [0.0; 6], slant: [0.0; 4], burnt: [false; 6],
-            on: false, content: 0.0, kpa: 0.0, sun: 0.0, load: false, slide: ZERO, open: 0.0, tex: ZERO, src: n, param: [0.0; 4],
+            on: false, content: 0.0, kpa: 0.0, sun: 0.0, load: false, slide: ZERO, open: 0.0, tex: ZERO, src: n, cuts: 0, spoilt: 0.0, param: [0.0; 4],
         });
         n
     }
@@ -352,7 +360,7 @@ impl Builder {
         if z.dot(self.parts[a].sdf(pos).1 - self.parts[b].sdf(pos).1) > 0.0 { z = -z; x = -x; }
         let rot = Q::axes(x, y, z);
         let on = [a, b].map(|i| { let p = &self.parts[i]; (i, p.rot.inv(pos - p.pos), p.rot.conj().mul(rot)) });
-        self.joints.push(Joint { a, b, pos, rot, half, heat: 0.0, hot: 0.0, tough: self.tough, alive: true, kind, line, seal, on });
+        self.joints.push(Joint { a, b, pos, rot, half, heat: 0.0, hot: 0.0, tough: self.tough, alive: true, kind, line, seal, on, left: 1, n: 1, hand: false });
         self.joints.len() - 1
     }
     /// Join two touching parts at the point of contact nearest to `hint`, facing `hint`.
@@ -399,7 +407,7 @@ impl Builder {
                 for (f, e, g) in [(s, 0, -1.0f32), (s + 1, 3, 1.0)] {
                     let m = if e == 0 { (p[0] + p[1]) * 0.5 } else { (p[3] + p[2]) * 0.5 };
                     let w = if e == 0 { (p[1] - p[0]).len() } else { (p[2] - p[3]).len() } * 0.5;
-                    let at = m - z * (g * 0.2) - y * (th * 0.5);
+                    let at = m - z * (g * 0.05) - y * (th * 0.5);
                     self.seam(k, frames[f], at, x, y, z, v((w - 0.12).clamp(0.12, 0.38), 0.15, 0.13), Kind::Weld, Line::None, room != NOROOM);
                 }
                 row.push(Some(k));
@@ -436,5 +444,7 @@ impl Builder {
 
 pub fn build(which: usize) -> Ship {
     let b = Builder::new(which);
-    match which { 0 => mudlark::build(b), 1 => heron::build(b), 2 => orchard::build(b), 3 => thunder::build(b), LINNET => linnet::build(b), BURDOCK => burdock::build(b), SHADE => shade::build(b), ALMANAC => almanac::build(b), _ => winter::build(b) }
+    let mut s = match which { 0 => mudlark::build(b), 1 => heron::build(b), 2 => orchard::build(b), 3 => thunder::build(b), LINNET => linnet::build(b), BURDOCK => burdock::build(b), SHADE => shade::build(b), ALMANAC => almanac::build(b), _ => winter::build(b) };
+    crate::weld::fit(&mut s);
+    s
 }

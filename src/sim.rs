@@ -60,7 +60,7 @@ pub struct Slice { pub part: usize, pub line: [f32; 3], pub lo: f32, pub hi: f32
 pub struct Split { pub axis: usize, pub along: usize, pub at: f32, pub end: f32, pub line: Option<[f32; 3]> }
 /// The last shot: where the blade met something, end to end, and how long ago.
 #[derive(Clone, Default, Debug)]
-pub struct Shot { pub n: u32, pub age: f32, pub line: Vec<V3> }
+pub struct Shot { pub n: u32, pub age: f32, pub line: Vec<V3>, pub on: bool }
 /// Something the page should hear or see: a name, a place, how big it was and what it was made of.
 #[derive(Clone, Copy, Debug)]
 pub struct Ev { pub name: &'static str, pub p: V3, pub m: f32, pub k: u8 }
@@ -90,7 +90,7 @@ pub struct Game {
     pub suit: f32, pub hurt: f32, pub shake: f32, pub why: &'static str,
     pub aim: Aim, pub cuts: Vec<Slice>, pub shot: Shot, pub reload: f32, pub turned: bool, pub marked: Vec<usize>, pub scan: bool, pub tool: f32,
     pub grab: Option<(usize, V3, f32)>, pub tethers: Vec<Tether>, pub pending: Option<End>, pub intake: Vec<Intake>,
-    pub total: f32, pub paid: f32, pub lost: f32, pub fee: u32, pub old_open: u32, pub old_score: u16, pub clock: f32, pub slips: Vec<Slip>, pub towed: &'static str,
+    pub total: f32, pub paid: f32, pub lost: f32, pub burned: f32, pub focus: Option<(usize, f32, f32)>, pub fee: u32, pub old_open: u32, pub old_score: u16, pub clock: f32, pub slips: Vec<Slip>, pub towed: &'static str,
     pub ev: Vec<Ev>, pub msgs: Vec<(String, u8)>, pub rng: Rng, pub jobs: [u32; 3], pub tut: u8, pub has: [bool; 4], pub dirty: Vec<usize>, pub changed: u32, pub rad: Rad, frame: u32, scratch: Vec<V3>,
 }
 
@@ -108,7 +108,7 @@ impl Game {
             eye: ZERO, vel: ZERO, view: QI, roll: 0.0, thrust: 0.0, pushing: ZERO, input: Input::default(), suit: 100.0, hurt: 0.0, shake: 0.0, why: "",
             aim: NOAIM, cuts: vec![], shot: Shot::default(), reload: 0.0, turned: false, marked: vec![], scan: false, tool: 0.0,
             grab: None, tethers: vec![], pending: None, intake: vec![],
-            total: 1.0, paid: 0.0, lost: 0.0, fee: 0, old_open: 0, old_score: 0, clock: 0.0, slips: vec![], towed: "", ev: vec![], msgs: vec![], rng: Rng(0x1234567), jobs: [0; 3], tut: 0, has: [false; 4], dirty: vec![], changed: 0, rad: Rad::default(), frame: 0, scratch: vec![],
+            total: 1.0, paid: 0.0, lost: 0.0, burned: 0.0, focus: None, fee: 0, old_open: 0, old_score: 0, clock: 0.0, slips: vec![], towed: "", ev: vec![], msgs: vec![], rng: Rng(0x1234567), jobs: [0; 3], tut: 0, has: [false; 4], dirty: vec![], changed: 0, rad: Rad::default(), frame: 0, scratch: vec![],
         };
         g.load_ship(0);
         g
@@ -192,7 +192,7 @@ impl Game {
         let d = (v(0.0, 0.5, 0.0) - self.eye).norm();
         self.look(d.x.atan2(-d.z), -d.y.asin());
         self.core = 0.45; self.core_loose = false; self.quench = 0.0; self.coolant = 0.0; self.soak = 0.0;
-        self.paid = 0.0; self.lost = 0.0; self.fee = 0; self.clock = 0.0; self.slips.clear(); self.jobs = [0; 3]; self.towed = ""; self.why = "";
+        self.paid = 0.0; self.lost = 0.0; self.burned = 0.0; self.focus = None; self.fee = 0; self.clock = 0.0; self.slips.clear(); self.jobs = [0; 3]; self.towed = ""; self.why = "";
         self.grab = None; self.tethers.clear(); self.pending = None; self.intake.clear(); self.cuts.clear(); self.marked.clear(); self.drip.clear(); self.dry.clear(); self.reload = 0.0; self.shot.age = 99.0; self.scan = false; self.tool = 0.0;
         self.aim = NOAIM; self.dirty.clear(); self.changed += 1;
         self.input = Input::default(); self.hurt = 0.0; self.shake = 0.0; self.suit = 100.0;
@@ -265,7 +265,7 @@ impl Game {
         if why.is_empty() { self.left_out(); }
         if !why.is_empty() { self.fee = ((self.paid * 0.15) as u32).min(self.save.money); self.save.money -= self.fee; }
         let pc = self.pct();
-        if why.is_empty() && pc >= 75 && self.lost < 0.5 { self.credit(""); }
+        if why.is_empty() && pc >= 75 && self.lost - self.burned < 0.5 && self.burned < self.total * 0.02 { self.credit(""); }
         let best = &mut self.save.best[self.which];
         *best = pc.max(*best);
         let sc = self.score().iter().sum::<u32>() as u16;
@@ -285,7 +285,6 @@ impl Game {
     pub fn ppos(&self, i: usize) -> V3 { self.pose(i).0 }
     pub fn local(&self, i: usize, w: V3) -> V3 { let (p, q) = self.pose(i); q.inv(w - p) }
     pub fn world(&self, i: usize, l: V3) -> V3 { let (p, q) = self.pose(i); p + q.rot(l) }
-    pub fn jpos(&self, i: usize) -> V3 { self.bodies[self.parts[self.joints[i].a].body].at(self.joints[i].pos) }
     pub fn jrot(&self, i: usize) -> Q { self.bodies[self.parts[self.joints[i].a].body].rot.mul(self.joints[i].rot) }
     pub fn end_pos(&self, e: End) -> V3 { match e { End::Part(i, l) => self.world(i, l), End::Bay(k) => self.bays[k].pos } }
     pub fn cast(&self, o: V3, d: V3, max: f32, bays: bool) -> Aim { self.cast_past(o, d, max, bays, usize::MAX) }
@@ -309,7 +308,7 @@ impl Game {
         for (i, j) in self.joints.iter().enumerate() {
             if !j.alive { continue; }
             let q = self.jrot(i);
-            if let Some((t, n)) = ray_box(q.inv(o - self.jpos(i)), q.inv(d), j.half + v(0.05, 0.05, 0.05)) {
+            if let Some((t, n)) = ray_box(q.inv(o - self.seam_at(i, 0.0)), q.inv(d), j.half + v(0.05, 0.05, 0.05)) {
                 if t < jt && t < max { jt = t; best.hit = Hit::Joint(i); best.t = t; best.n = q.rot(n); best.p = o + d * t; }
             }
         }
@@ -477,6 +476,7 @@ impl Game {
         let (a, b, at) = (self.joints[k].a, self.joints[k].b, self.jpos(k));
         let before = self.cut_state(k);
         self.joints[k].alive = false;
+        self.joints[k].left = 0;
         self.joints[k].hot = 1.0;
         self.emit_k("cut", at, 1.0, self.joints[k].kind as u8);
         self.nets();
@@ -530,9 +530,9 @@ impl Game {
         let rot = q.rot;
         let p = &mut self.parts[i];
         p.prims[0] = pa; p.pos += rot.rot(ca); p.tex += ca; p.half = pa.bound(); p.radius = pa.radius();
-        p.mass *= f; p.value *= f; p.heat = 0.0; p.slant = slants[0];
+        p.mass *= f; p.value *= f; p.spoilt *= f; p.heat = 0.0; p.cuts = p.cuts.saturating_add(1); p.slant = slants[0];
         q.prims[0] = pb; q.pos += rot.rot(cb); q.tex += cb; q.half = pb.bound(); q.radius = pb.radius();
-        q.mass *= 1.0 - f; q.value *= 1.0 - f; q.heat = 0.0; q.slant = slants[1];
+        q.cuts = p.cuts; q.spoilt *= 1.0 - f; q.mass *= 1.0 - f; q.value *= 1.0 - f; q.heat = 0.0; q.slant = slants[1];
         if cut.line.is_none() {
             p.hot[axis * 2 + 1] = 1.0; p.burnt[axis * 2 + 1] = true;
             q.hot[axis * 2] = 1.0; q.burnt[axis * 2] = true;
@@ -551,6 +551,7 @@ impl Game {
         let wp = self.bodies[body].at(self.parts[i].pos + rot.rot(lp - ca));
         // everything fixed to the old plate goes with the half it sits on
         let far = |l: V3| if let Some([x, z, d]) = cut.line { l.x * x + l.z * z > d } else if axis == 0 { l.x > mix(cut.at, cut.end, (l.z / h.z * 0.5 + 0.5).clamp(0.0, 1.0)) } else { l[axis] > at };
+        self.part_seams(i, far);
         let fix = |k: &mut usize, l: &mut V3| if *k == i { if far(*l) { *k = n; *l -= cb; } else { *l -= ca; } };
         self.parts.push(q);
         for j in &mut self.joints {
@@ -639,7 +640,7 @@ impl Game {
         let i = &mut self.input;
         match k { 0 => i.f = d, 1 => i.b = d, 2 => i.l = d, 3 => i.r = d, 4 => i.up = d, 5 => i.down = d, 6 => i.brake = d, 7 => i.laser = d, 8 => i.grab = d, 16 => i.roll_l = d, 17 => i.roll_r = d, _ => {} }
         if !d || self.phase != Phase::Play { return; }
-        match k { 10 => self.press_tether(), 11 => self.press_release(), 12 => self.press_push(), 13 => self.press_use(), 14 => { self.turned = !self.turned; self.marked = self.fan().1; self.beep("click"); } 15 => self.scan = !self.scan, _ => {} }
+        match k { 10 => self.press_tether(), 11 => self.press_release(), 12 => self.press_push(), 13 => self.press_use(), 14 => { self.turned = !self.turned; self.beep("click"); } 15 => self.scan = !self.scan, _ => {} }
     }
     pub fn press_tether(&mut self) {
         if self.phase != Phase::Play { return; }
@@ -794,45 +795,50 @@ impl Game {
         self.tool = (self.tool - DT * 0.3).max(0.0);
         // what a shot would sever, refreshed often enough to feel live
         self.frame = self.frame.wrapping_add(1);
-        if self.frame % 4 == 0 { self.marked = self.fan().1; }
+        let was = self.focus.map(|f| f.0);
+        self.focus = self.find_focus();
+        self.marked = self.focus.iter().map(|f| f.0).collect();
+        if let Some(f) = self.focus { if was != Some(f.0) && self.grab.is_none() { let at = self.seam_at(f.0, f.1); self.emit("focus", at, f.2); } }
         if self.input.laser && self.grab.is_none() && self.reload <= 0.0 { self.fire(); }
         self.grapple();
     }
-    /// Follow the blade out from the eye: every place it lands, and the seams it would sever.
-    fn fan(&self) -> (Vec<(Aim, f32)>, Vec<usize>) {
+    /// Follow the blade out from the eye: every place it lands.
+    fn fan(&self) -> Vec<(Aim, f32)> {
         let (half, edge, f) = (self.blade(), self.edge(), self.fwd());
         let far = if self.aim.t < LASER_RANGE { self.aim.t.max(0.6) } else { 7.0 };
         let n = (half / 0.055).ceil() as i32;
-        let (mut hits, mut seams) = (vec![], vec![]);
-        for k in -n..=n {
-            let x = half * k as f32 / n as f32;
-            let a = self.cast(self.eye, (f * far + edge * x).norm(), LASER_RANGE, true);
-            if let Hit::Joint(j) = a.hit { if !seams.contains(&j) { seams.push(j); } }
-            hits.push((a, x));
-        }
-        (hits, seams)
+        (-n..=n).map(|k| { let x = half * k as f32 / n as f32; (self.cast(self.eye, (f * far + edge * x).norm(), LASER_RANGE, true), x) }).collect()
     }
-    /// One shot. Every seam on the line parts at once, and so does the plate under the crosshair.
+    /// One shot. Aimed at a seam, the blade closes on it and burns along it. Anywhere else it cuts whatever plate is
+    /// under the crosshair in two, and what it burns away is lost.
     fn fire(&mut self) {
-        let (hits, seams) = self.fan();
         self.reload = RELOAD[self.save.up[0] as usize];
         self.tool = (self.tool + 0.34).min(1.0);
         self.shake = self.shake.max(0.22);
-        self.shot = Shot { n: self.shot.n + 1, age: 0.0, line: hits.iter().filter(|(a, _)| !matches!(a.hit, Hit::None | Hit::Bay(_))).map(|(a, _)| a.p).collect() };
         let from = self.eye + self.fwd() * 0.6;
-        self.emit("shot", from, seams.len() as f32);
-        // aiming close to a seam means the seam, so a careful cut never takes the plate with it
-        let near = hits.iter().any(|(a, x)| x.abs() < 0.22 && matches!(a.hit, Hit::Joint(_)));
+        self.emit("shot", from, self.focus.is_some() as i32 as f32);
+        if let Some((k, c, w)) = self.focus {
+            self.shot = Shot { n: self.shot.n + 1, age: 0.0, line: (-6..=6).map(|i| self.seam_at(k, c + w * i as f32 / 6.0)).collect(), on: true };
+            self.cut_seam(k, c, w);
+            return;
+        }
+        let hits = self.fan();
+        self.shot = Shot { n: self.shot.n + 1, age: 0.0, line: hits.iter().filter(|(a, _)| !matches!(a.hit, Hit::None | Hit::Bay(_))).map(|(a, _)| a.p).collect(), on: false };
         let centre = self.aim;
         let mut split = None;
         let mut seen: Vec<usize> = vec![];
+        let was = self.burned;
         for (a, _) in &hits {
             let Hit::Part(i) = a.hit else { continue };
             if seen.contains(&i) { continue; }
             seen.push(i);
             if self.volatile(i) { if centre.hit == Hit::Part(i) { self.scorch(i, a.p); } continue; }
-            if centre.hit == Hit::Part(i) && !near { split = self.split_at(i, centre.n, centre.p).map(|c| (i, c)); continue; }
-            // plates beside the target are only scored, along the same line
+            if centre.hit == Hit::Part(i) {
+                split = self.split_at(i, centre.n, centre.p).map(|c| (i, c));
+                if split.is_some() { continue; }
+                self.waste(i, crate::weld::GOUGE[(self.parts[i].bay != Bay::Press) as usize]);
+            } else if self.spans(i).is_some() { self.waste(i, crate::weld::SCORE); }
+            // whatever does not part is only scored, along the same line
             if self.spans(i).is_none() { continue; }
             let k = self.pose(i).1.inv(self.fwd().cross(self.edge()));
             let w = (k.x * k.x + k.z * k.z).sqrt();
@@ -844,10 +850,13 @@ impl Game {
             if mine.len() > 1 { self.cuts.remove(mine[0]); }
             self.cuts.push(Slice { part: i, line: [x, z, l.x * x + l.z * z], lo: lo - 0.03, hi: hi + 0.03, hot: 0.9 });
         }
-        for k in seams { if self.phase == Phase::Play && self.joints[k].alive { self.cut_joint(k); } }
         if let Some((i, cut)) = split {
-            if self.parts[i].alive { self.cut_part(i, cut); if self.tut == 6 { self.tut = 7; } }
+            self.waste(i, crate::weld::SCRAP[(self.parts[i].cuts as usize).min(5)]);
+            self.cut_part(i, cut);
+            if self.tut == 6 { self.tut = 7; }
         }
+        let l = self.burned - was;
+        if l >= 0.5 { self.say(format!("Burned away {} marks of metal", l.round()), 1); }
     }
     /// A shot into something holding fuel. The first is a warning; another before it cools sets it off.
     fn scorch(&mut self, i: usize, p: V3) {

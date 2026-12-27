@@ -144,12 +144,14 @@ pub fn build(mut b: Builder) -> Ship {
     let bottle = b.rod("Start bottle", Style::Tank, Bay::Workshop, Mat::Steel, red, v(-0.42, -0.5, 1.35), v(-0.42, -0.5, 2.45), 0.26, 0.26);
     b.role(bottle, Role::Tank);
     b.seam(bottle, floor, v(-0.16, -0.62, 1.95), Z, X, Y, v(0.2, 0.12, 0.09), Kind::Bracket, Line::None, false);
+    b.joints.last_mut().unwrap().hand = true; // out of sight until a cover is off
     let p = v(-0.1, 0.2, 1.62);
     let bv = b.part("Bottle valve", Style::Valve, Bay::Workshop, Mat::Paint, red, vec![Prim::new(Form::Box, v(0.2, 0.19, 0.2)), bar(v(-0.06, -0.12, 0.0), v(-0.24, -0.45, 0.0), 0.06, 0.06, ZERO)], p, QI);
     b.role(bv, Role::FuelValve);
     b.join_as(bv, bottle, v(-0.75, 0.0, 1.62), Kind::Collar, Line::Fuel);
     let pump = b.bx("Fuel pump", Style::Pump, Bay::Workshop, Mat::Paint, metal, v(0.45, -0.42, 1.5), v(0.25, 0.27, 0.35));
     b.seam(pump, floor, v(0.3, -0.61, 1.88), X, Z, Y, v(0.1, 0.09, 0.09), Kind::Bracket, Line::None, false);
+    b.joints.last_mut().unwrap().hand = true; // out of sight until a cover is off
     // bottle, valve, pump, engine: the start fuel goes through the pump on its way
     let start = b.run("Start line", Role::FuelLine, &[v(0.13, 0.16, 1.62), v(0.42, 0.16, 1.58), v(0.42, -0.13, 1.5)], 0.05, brass);
     b.seam(start, bv, v(0.12, 0.16, 1.62), Z, Y, X, v(0.14, 0.13, 0.1), Kind::Collar, Line::Fuel, false);

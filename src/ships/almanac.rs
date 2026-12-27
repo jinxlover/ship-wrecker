@@ -135,7 +135,7 @@ pub fn build(mut b: Builder) -> Ship {
     // each clamp sits in its own slot, shut before and behind: it is seen only from outside, between two fins, in the light
     for i in 0..6 {
         let d = turn(60.0 * i as f32);
-        let (r, (mid, tall)) = (Q::axes(v(d.y, -d.x, 0.0), d, v(d.y, -d.x, 0.0).cross(d)), if i % 2 == 0 { (0.795, 0.405) } else { (0.535, 0.145) });
+        let (r, (mid, tall)) = (Q::axes(v(d.y, -d.x, 0.0), d, v(d.y, -d.x, 0.0).cross(d)), if i % 2 == 0 { (0.97, 0.58) } else { (0.535, 0.145) });
         for z in [-0.46f32, 0.94] { q.push(Prim::new(Form::Box, v(0.38, tall, 0.03)).at(d * mid + v(0.0, 0.0, z), r)); }
     }
     let house = b.part("Hot source housing", Style::Pod, press, Mat::Steel, grey, q, hub, QI);
@@ -209,7 +209,7 @@ pub fn build(mut b: Builder) -> Ship {
         Prim::new(Form::Box, v(0.28, 0.06, 0.46)).at(v(0.0, 0.24, 0.0), QI),
         Prim::new(Form::Box, v(0.05, 0.13, 0.46)).at(v(-0.23, 0.05, 0.0), QI), Prim::new(Form::Box, v(0.05, 0.13, 0.46)).at(v(0.23, 0.05, 0.0), QI),
         Prim::new(Form::Box, v(0.18, 0.13, 0.05)).at(v(0.0, 0.05, -0.41), QI), Prim::new(Form::Box, v(0.18, 0.13, 0.05)).at(v(0.0, 0.05, 0.41), QI),
-        Prim::new(Form::Box, v(0.05, 0.05, 0.06)).at(v(-0.2, -0.13, -0.38), QI), Prim::new(Form::Box, v(0.05, 0.05, 0.25)).at(v(0.23, -0.13, 0.21), QI),
+        Prim::new(Form::Box, v(0.05, 0.05, 0.14)).at(v(-0.21, -0.13, -0.3), QI), Prim::new(Form::Box, v(0.05, 0.05, 0.25)).at(v(0.23, -0.13, 0.21), QI),
         Prim::new(Form::Box, v(0.05, 0.05, 0.06)).at(v(0.2, -0.13, -0.38), QI), Prim::new(Form::Box, v(0.05, 0.05, 0.25)).at(v(-0.23, -0.13, 0.21), QI),
         Prim::new(Form::Box, v(0.18, 0.05, 0.05)).at(v(0.0, -0.13, 0.41), QI),
         Prim::new(Form::Box, v(0.18, 0.05, 0.05)).at(v(0.0, -0.13, -0.41), QI),

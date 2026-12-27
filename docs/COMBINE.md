@@ -1,0 +1,52 @@
+# Combining the ships: state, names and choices
+
+Read this first if you pick the work up. It is kept current at every checkpoint.
+
+## State
+| Stage | State |
+|---|---|
+| Ships in the game | Mudlark, Paper Heron, Tin Orchard, Quiet Thunder, Winter Assembly, Quick Linnet, Slow Burdock, Borrowed Shade |
+| Being merged | Lean Almanac, Patient Harrow, Grave Courtesy, Slow Avalanche |
+| Then | Evening Ropewalk, Unrung Bell, Careful Noon |
+| Play notes: seamless welds, the cutter that closes on a seam, the cost of bad cuts | Done. See [PLAYTEST.md](PLAYTEST.md) |
+| Huge pulling bays | Being built |
+| Pars | To be measured again once, after the bays. Until then `tests/play.rs` fails some ships on speed only |
+| Owners' names on the menu and hulls | Done. The habits of each faction in signs and paint are still to come |
+| Giant ships | Next. Winter Assembly first |
+
+## Names
+Saves, file names, code and tests use the yard's names. Players see the owner's. The table is `web/src/factions.js`; the rules are in [WORLD.md](WORLD.md).
+
+| Number | Yard name | Players see | Operator |
+|---|---|---|---|
+| 0 | Mudlark | Mudlark | Free Haulers |
+| 1 | Paper Heron | CCV Priority Dispatch | Corvane Combine |
+| 2 | Tin Orchard | Bounty of the First Citizen | Sennard Mandate |
+| 3 | Quiet Thunder | OSV Proof by Storm | Oskerry Institute |
+| 4 | Winter Assembly | Pilgrimage of the Last Ember | Keepers of the Ember |
+| 5 | Quick Linnet | CCV Market Leader | Corvane Combine |
+| 6 | Slow Burdock | Stubborn Claim | Free Haulers |
+| 7 | Borrowed Shade | BNS Cold Resolve | Bastion Navy |
+| 8 | Lean Almanac | OSV Age of Dead Moons | Oskerry Institute |
+| 9 | Patient Harrow | Collector 31 | The Quorum |
+| 10 | Grave Courtesy | BNS Final Warning | Bastion Navy |
+| 11 | Slow Avalanche | Digester 7 | The Quorum |
+| 12 | Evening Ropewalk | CCV Binding Agreement | Corvane Combine |
+| 13 | Unrung Bell | Hymn of the Poured Bell | Keepers of the Ember |
+| 14 | Careful Noon | Light of the First Citizen | Sennard Mandate |
+
+## Running and playing it
+- Build: `node build.mjs --fast` while working, `node build.mjs` for a release. Then open `dist/index.html`; it needs no server.
+- Address options for testing: `?test` exposes `SW`, `&mute`, `&nodyn` keeps the picture size fixed, `&frozen` stops the clock until told, `&q=0..3` picks Low to Ultra, `&ship=N`.
+- Pictures: `node tools/shot.mjs out-prefix ship quality width height name:eye:target[:js]`. In the js, `T` from `tools/scenes.js` finds seams, aims, shoots and plays time.
+- Rules: `cargo test --release`. `tests/play.rs` holds a scripted player that finishes each ship using only keys and mouse.
+- Browser: `node tools/browser-test.mjs ship0` and so on; `flow`, `presets`.
+- What holds the ships together: `cargo run --release --example seams [ship]`.
+
+## Choices made without asking
+All can be undone.
+- **Sennard, not Vorrin.** The Mandate's first name was one letter from a religion in a well known fantasy series.
+- **One line of ships in the menu**, in the order they open, with the owner's emblem. Two columns ran off the paper once the names grew.
+- **Quick Linnet's "turn the blade" puzzle is gone**, because the cutter now closes on one seam by itself. The rest of that ship's puzzle stands.
+- **Two welds on one line became one weld**, so a few ships have fewer seams than their notes say.
+- **Triangle limits** bind on Low and Medium only. High and Ultra are reported.

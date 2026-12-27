@@ -1,4 +1,4 @@
-//! The cutter: one shot parts every seam on its line and splits the plate it is aimed at, losing nothing.
+//! The cutter: aimed at a seam it closes on that seam and wastes nothing; aimed at bare plate it splits the plate and burns some of its worth.
 mod common;
 use common::*;
 use ship_wrecker::{math::*, ships::*, sim::*};
@@ -17,30 +17,114 @@ fn total(g: &Game) -> (f32, f32) { g.parts.iter().filter(|p| p.alive).fold((0.0,
     assert!(!g.joints[k].alive, "the seam held");
     assert_eq!(g.shot.n, 1);
 }
-#[test] fn one_shot_parts_every_seam_on_the_line_and_none_beside_it() {
-    // look for a spot where the blade, one way up, crosses several seams and the other way up crosses fewer
-    let mut g = fresh(1, 4);
-    quiet(&mut g);
-    let mut best = 0;
-    for k in 0..g.joints.len() {
-        let t = g.jpos(k);
-        let Some(e) = vantage(&g, t, Hit::Joint(k), 9 + k as u32) else { continue };
-        let mut h = fresh(1, 4);
-        quiet(&mut h);
-        h.eye = e;
-        aim_at(&mut h, t);
-        for _ in 0..4 { h.step(); }
-        let marked = h.marked.clone();
-        if marked.len() < 2 { continue; }
-        let before: Vec<bool> = h.joints.iter().map(|j| j.alive).collect();
-        h.key(7, true); h.step(); h.key(7, false);
-        let gone: Vec<usize> = (0..before.len()).filter(|&i| before[i] && !h.joints[i].alive).collect();
-        assert!(marked.iter().all(|m| gone.contains(m)), "shown {marked:?}, cut {gone:?}");
-        assert!(gone.len() <= marked.len() + 1, "cut more than it showed: {marked:?} {gone:?}");
-        best = best.max(gone.len());
-        if best > 2 { break; }
+/// How far a point is from the line a joint lies on.
+fn off(g: &Game, k: usize, p: V3) -> f32 { let h = g.joints[k].half.x; let l = (g.seam_at(k, 1.0) - g.seam_at(k, 0.0)).norm(); let d = p - g.seam_at(k, 0.0); (d - l * d.dot(l).clamp(-h, h)).len() }
+/// On every ship, every seam: once it can be aimed at, the blade lies on it, no longer than it, and the shots burn that seam and nothing else.
+#[test] fn the_blade_matches_the_seam_it_is_aimed_at() {
+    for s in 0..SHIPS.len() {
+        let mut g = fresh(s, 1);
+        quiet(&mut g);
+        let (mut tried, mut hidden) = (0, vec![]);
+        for k in 0..g.joints.len() {
+            if !g.joints[k].alive { continue; }
+            let j = g.joints[k].clone();
+            let ends = [g.seam_at(k, 0.0), g.seam_at(k, j.half.x * 0.5), g.seam_at(k, -j.half.x * 0.5), g.jpos(k)];
+            // somewhere the crosshair can rest on this seam and not on one that runs beside it
+            let Some((t, e)) = ends.iter().flat_map(|&t| (0..3).map(move |n| (t, n))).find_map(|(t, n)| {
+                let e = vantage(&g, t, Hit::Joint(k), 9 + n * 500 + k as u32)?;
+                g.eye = e;
+                g.focus = None;
+                aim_at(&mut g, t);
+                g.vel = ZERO;
+                g.step();
+                // the yard's own frame may stand there
+                ((g.eye - e).len() < 0.01 && g.focus.map(|f| f.0) == Some(k)).then_some((g.view, e))
+            }) else { hidden.push(k); continue };
+            let mut h = fresh(s, 1);
+            quiet(&mut h);
+            h.eye = e;
+            h.view = t;
+            h.key(7, true); h.step(); h.key(7, false);
+            tried += 1;
+            assert!(h.shot.on && h.shot.n == 1, "{}: the blade did not close on seam {k}", SHIPS[s].name);
+            assert!(h.shot.line.iter().all(|&p| off(&g, k, p) < 0.02), "{}: the blade left seam {k} ({} / {}, {:?} {:.2} m) for {:?}", SHIPS[s].name, g.parts[j.a].name, g.parts[j.b].name, j.kind, j.half.x * 2.0, h.marked);
+            let l = (h.shot.line[0] - h.shot.line[12]).len();
+            assert!(l <= j.half.x * 2.0 + 0.01 && l <= h.blade() * 2.0 + 0.01, "{}: {l:.2} m of blade on {:.2} m of seam", SHIPS[s].name, j.half.x * 2.0);
+            if j.shots(h.blade()) == 1 { assert!(!h.joints[k].alive, "{}: seam {k} held", SHIPS[s].name); }
+            if j.half.x > h.blade() + 0.26 { assert!(h.joints[k].alive, "{}: seam {k} of {:.1} m went in one", SHIPS[s].name, j.half.x * 2.0); }
+            // a loaded part may tear the latches beside it, by its own rule
+            for (m, q) in h.joints.iter().enumerate() { if m != k && g.joints[m].alive && q.kind != Kind::Latch { assert!(q.alive && q.left == g.joints[m].left, "{}: seam {m} went with {k}", SHIPS[s].name); } }
+            assert_eq!(h.burned, 0.0, "{}: a clean cut cost something", SHIPS[s].name);
+            assert_eq!(h.parts.len(), g.parts.len());
+        }
+        println!("{}: {tried} seams aimed at, {} hidden behind other parts at first", SHIPS[s].name, hidden.len());
+        assert!(tried > hidden.len(), "{}: {} of {} seams cannot be seen", SHIPS[s].name, hidden.len(), tried + hidden.len());
     }
-    assert!(best > 1, "no shot ever took two seams");
+}
+/// A long seam is cut along its length, one blade at a time, and a better cutter needs fewer shots.
+#[test] fn long_seams_take_several_shots() {
+    let count = |lv: u8| {
+        let mut g = fresh(1, lv);
+        quiet(&mut g);
+        let k = (0..g.joints.len()).filter(|&k| g.joints[k].kind == Kind::Weld && vantage(&g, g.jpos(k), Hit::Joint(k), 3).is_some()).max_by(|&a, &b| g.joints[a].half.x.total_cmp(&g.joints[b].half.x)).unwrap();
+        let want = g.joints[k].shots(g.blade());
+        let mut n = 0;
+        while g.joints[k].alive && n < 12 { let t = g.jpos(k);
+            // a view where the blade has closed on this seam, as a player would wait for
+            for m in 0..20 { g.eye = vantage(&g, t, Hit::Joint(k), 5 + n + m * 50).expect("no view of what is left"); g.vel = ZERO; let e = g.eye; aim_at(&mut g, t); g.step(); if g.marked == [k] && (g.eye - e).len() < 0.01 { break; } }
+            shoot(&mut g); n += 1; }
+        assert!(n as usize <= want && n as usize + 1 >= want, "{n} shots, {want} expected");
+        assert_eq!(g.burned, 0.0);
+        n
+    };
+    let (a, b) = (count(0), count(4));
+    println!("{a} shots with the first cutter, {b} with the best");
+    assert!(a >= 3 && b < a);
+}
+/// Welds lie where both parts are; clamps are few, big, and no bigger than what they hold.
+#[test] fn what_holds_the_ships_together() {
+    for s in 0..SHIPS.len() {
+        let g = fresh(s, 0);
+        let live: Vec<&Joint> = g.joints.iter().filter(|j| j.alive).collect();
+        let clamps: Vec<&&Joint> = live.iter().filter(|j| j.kind == Kind::Clamp).collect();
+        assert!(clamps.len() <= 8 && !live.iter().any(|j| j.kind == Kind::Bracket), "{}: {} clamps", SHIPS[s].name, clamps.len());
+        for j in clamps { for i in [j.a, j.b] { let p = &g.parts[i]; assert!(p.radius > 1.0 && j.half.len() < p.radius * 0.75, "{}: a clamp {:.1} m long on {}", SHIPS[s].name, j.half.x * 2.0, p.name); } }
+        let mut worst = (0.0f32, "", "");
+        for j in live.iter().filter(|j| j.kind == Kind::Weld) { for u in [-0.95f32, -0.5, 0.0, 0.5, 0.95] {
+            let p = j.pos + j.rot.rot(v(j.half.x * u, j.half.y - 0.012, 0.0));
+            let d = g.parts[j.a].sdf(p).0.max(g.parts[j.b].sdf(p).0);
+            if d > worst.0 { worst = (d, g.parts[j.a].name, g.parts[j.b].name); }
+        } }
+        println!("{}: worst weld {:.2} m off, {} / {}", SHIPS[s].name, worst.0, worst.1, worst.2);
+        assert!(worst.0 < 0.3, "{}: a weld floats {:.2} m off {} / {}", SHIPS[s].name, worst.0, worst.1, worst.2);
+    }
+}
+/// Cutting into the part costs: a little for one cut, most of it for a part in scraps, and the pay shows it.
+#[test] fn a_shredded_part_pays_far_less() {
+    let mut g = fresh(0, 1);
+    quiet(&mut g);
+    let (i, e, t) = plate(&g);
+    let whole = g.parts[i].value;
+    g.eye = e;
+    aim_at(&mut g, t);
+    g.key(7, true); g.step(); g.key(7, false);
+    let one: f32 = g.parts.iter().map(|p| p.spoilt).fold(0.0, f32::max) * 2.0;
+    assert!(one > 0.0 && one < whole * 0.05, "one cut across cost {one:.0} of {whole:.0}");
+    // keep cutting whatever is under the crosshair
+    let src = g.parts[i].src;
+    for n in 0..60 {
+        let Some(k) = (0..g.parts.len()).filter(|&k| g.parts[k].src == src && g.parts[k].alive).max_by(|&a, &b| g.parts[a].half.x.max(g.parts[a].half.z).total_cmp(&g.parts[b].half.x.max(g.parts[b].half.z))) else { break };
+        let t = g.ppos(k);
+        let Some(e) = vantage(&g, t, Hit::Part(k), 900 + n) else { continue };
+        g.eye = e; g.vel = ZERO;
+        aim_at(&mut g, t);
+        if n % 2 == 1 { g.key(14, true); g.key(14, false); }
+        shoot(&mut g);
+    }
+    let left: f32 = g.parts.iter().filter(|p| p.src == src && p.alive).map(|p| p.value).sum();
+    println!("{} pieces, {left:.0} of {whole:.0} left", g.parts.iter().filter(|p| p.src == src).count());
+    assert!(left < whole * 0.75);
+    assert!((g.burned - g.lost).abs() < 1.0);
 }
 #[test] fn turning_the_blade_changes_the_way_a_plate_splits() {
     let mut axes = vec![];
@@ -62,7 +146,7 @@ fn plate(g: &Game) -> (usize, V3, V3) {
         let e = vantage(g, t, Hit::Part(i), 31)?;
         // skimming along a plate, the blade reaches the seams at its ends, and a seam always goes first
         if g.pose(i).1.inv((e - t).norm()).y.abs() < 0.35 { return None; }
-        ((0..g.joints.len()).all(|k| (g.jpos(k) - t).len() > 0.6 + g.joints[k].half.len())).then_some((i, e, t))
+        ((0..g.joints.len()).all(|k| !g.joints[k].alive || off(g, k, t) > 0.45)).then_some((i, e, t))
     }).expect("no plate to test")
 }
 /// The gap a shot leaves must lie where the blade was, whatever way the player is rolled.
@@ -86,21 +170,22 @@ fn plate(g: &Game) -> (usize, V3, V3) {
     println!("{tried} shots, worst {worst:.0} degrees off");
     assert!(tried > 35 && worst < 5.0);
 }
-#[test] fn one_shot_splits_a_plate_and_loses_nothing() {
+/// The cut costs its own width and nothing more, and what was joined stays joined.
+#[test] fn one_shot_splits_a_plate_and_costs_only_the_cut() {
     for s in 0..SHIPS.len() {
         let mut g = fresh(s, 1);
         quiet(&mut g);
         let (i, e, t) = plate(&g);
-        let (n, was, joints) = (g.parts.len(), total(&g), g.joints.iter().filter(|j| j.a == i || j.b == i).count());
+        let (n, was, joints) = (g.parts.len(), total(&g), g.joints.iter().filter(|j| j.half.x > 0.0 && (j.a == i || j.b == i)).count());
         g.eye = e;
         aim_at(&mut g, t);
         g.key(7, true); g.step(); g.key(7, false);
         assert_eq!(g.parts.len(), n + 1, "{}: {} did not split, aim {:?} at {:.1} m, {:?}, {:?}", SHIPS[s].name, g.parts[i].name, g.aim.hit, g.aim.t, g.split_at(i, g.aim.n, g.aim.p), g.marked);
         let now = total(&g);
-        assert!((now.0 - was.0).abs() < was.0 * 1e-4 && (now.1 - was.1).abs() < was.1 * 1e-4, "{}: {was:?} became {now:?}", SHIPS[s].name);
+        assert!((now.0 - was.0).abs() < was.0 * 1e-4 && (now.1 + g.burned - was.1).abs() < was.1 * 1e-4 && g.burned < g.parts[i].value * 0.06 + 1.0, "{}: {was:?} became {now:?}", SHIPS[s].name);
         assert!(g.parts[i].mass > 1.0 && g.parts[n].mass > 1.0);
         // the seams moved to whichever half they sit on
-        assert_eq!(g.joints.iter().filter(|j| [j.a, j.b].iter().any(|x| *x == i || *x == n)).count(), joints);
+        assert!(g.joints.iter().filter(|j| j.half.x > 0.0 && [j.a, j.b].iter().any(|x| *x == i || *x == n)).count() >= joints);
         for j in g.joints.iter().filter(|j| j.alive) { for (k, x) in [(0, j.a), (1, j.b)] { assert_eq!(j.on[k].0, x); let d = g.parts[x].sdf(j.pos).0; assert!(d < 0.35, "{}: a seam hangs {d:.2} m off {}", SHIPS[s].name, g.parts[x].name); } }
     }
 }

@@ -1,5 +1,6 @@
 // Turns each ship part into a detailed model. The convex pieces from the game core set the outline;
 // this adds plating, frames, bolts, pipes and markings inside that outline.
+import { painted } from './factions.js';
 import { LINNET, BURDOCK, SHADE, ALMANAC } from './ships.js';
 import { stencils } from './parts.js';
 import { own, covers, hole } from './burdock.js';
@@ -80,7 +81,7 @@ function skin(g, p, ctx) {
   if (p.label && ow > .4 && ctx.which !== LINNET) { const long_ = p.label.length > 3, hh = long_ ? Math.min(ow * .5, oh[2] * 2 / p.label.length * (ctx.which === ALMANAC ? .8 : 1.05), .5) : Math.min(ow * .9, .85), k = ctx.st.text(p.label), dir = ctx.up(p), w = hh * (k ? k.aspect : 1) / 2, x = -p.tex[0], z = -p.tex[2]; if (k && room(x, z, hh / 2, w * .98)) { g.mark(k, [x, h[1], z], long_ || !ctx.tall(p) ? dir > 0 ? NZ : Z : ctx.tall(p) > 0 ? NX : X, Y, hh, ctx.light(p.tint)); used.push([0, 0, hh / 2, w]) } }
   // a race number on a plate that lies lengthwise along the ship
   if (p.label && ctx.which === LINNET) { const k = ctx.st.text(p.label, 130), x = -p.tex[0], z = -p.tex[2], H = .92; if (k && room(x, z, H * k.aspect / 2, H / 2 - .06)) { g.mark(k, [x, h[1], z], qrot(p.rot, NZ)[1] > 0 ? X : NX, Y, H, [.03, .03, .035]); used.push([0, 0, H * k.aspect / 2, H / 2]) }
-    const n = ctx.st.text('QUICK LINNET', 90), up = qrot(p.rot, NZ)[1] > 0 ? 1 : -1, nz = z + up * .6; if (n && p.label === '117' && room(x, nz, .075 * n.aspect, .08)) g.mark(n, [x, h[1], nz], up > 0 ? X : NX, Y, .15, [.03, .03, .035]) }
+    const n = ctx.st.text(painted('QUICK LINNET'), 90), up = qrot(p.rot, NZ)[1] > 0 ? 1 : -1, nz = z + up * .6; if (n && p.label === '117' && room(x, nz, .075 * n.aspect, .08)) g.mark(n, [x, h[1], nz], up > 0 ? X : NX, Y, .15, [.03, .03, .035]) }
   g.shift = [0, 0, 0]; const area = ow * oh[2] * 4, want = Math.min(5, Math.floor(area / 1.8)), kinds = ctx.which === LINNET ? ['vent', 'tie', 'tie'] : ['hatch', 'vent', 'patch', 'rail', 'duct', 'box', 'tie', 'patch'];
   g.detail(() => { for (let i = 0; i < want; i++) { const k = r.pick(kinds), ox = r.r(-ow, ow) * .7, oz = r.r(-oh[2], oh[2]) * .8, seed = r() * 1e6 | 0, x = ox - p.tex[0], z = oz - p.tex[2]; const probe = { hatch: [.4, .5], vent: [.33, .39], patch: [.43, .37], rail: [.08, .86], duct: [.14, .73], box: [.22, .54], tie: [.12, .1] }[k]; if (!room(x, z, ...probe) || !clear(x, z, ...probe)) continue; used.push([ox, oz, ...probe]); g.with([x, h[1], z], null, () => fit[k](g, rng(seed), p.tint)) } });
   g.fine(() => { const w = r.pick(stencils(ctx.which)), k = ctx.st.text(w, 36), ox = r.r(-ow, ow) * .5, oz = r.r(-.7, .7) * oh[2], x = ox - p.tex[0], z = oz - p.tex[2]; if (k && room(x, z, .05, .3) && clear(x, z, .05, .3)) g.mark(k, [x, h[1], z], NZ, Y, .075, ctx.light(p.tint)) });
@@ -355,20 +356,25 @@ export function slant(p, solid, clear) {
   if (S[p.style] === 'Glass') return; const y1 = h[1], y0 = S[p.style] === 'Skin' ? h[1] - .034 : -h[1];
   for (const [x, z, d] of L) { const c = o.filter(a => Math.abs(a[0] * x + a[1] * z - d) < 3e-3); if (c.length < 2) continue; let [a, b] = c; if ((b[0] - a[0]) * z - (b[1] - a[1]) * x < 0) [a, b] = [b, a]; solid.set(M.CUT, C.steel, 1, 0).quad([a[0], y0, a[1]], [a[0], y1, a[1]], [b[0], y1, b[1]], [b[0], y0, b[1]], true) } }
 
-/** One half of a seam. `side` is 1 for the half on part a (z above 0). Kinds: weld strap, bracket, pipe collar, cable plug, latch. */
+/** One half of what holds two parts. `side` is 1 for the half on part a (z above 0). Kinds: 0 seamless weld, 2 pipe collar, 3 cable plug,
+    4 latch, 5 clamp. A weld is nothing but its line: a unit half tube that the shader stretches to the length of the joint. */
 export function seam(g, j, side) {
   const [kind, line, , hx, hy, hz] = j, s = side, z = (a, b) => s > 0 ? [a, b] : [-b, -a], B = (x0, x1, y0, y1, a, b, bev) => { const [p, q] = z(a, b); g.span([x0, y0, p], [x1, y1, q], bev) }; const base = C.dark;
+  if (kind === 0) { g.set(M.WELD, C.mint, 0, F.LIT); const n = 4, a = i => Math.PI * (i / n - .5), P = (x, i) => [x, Math.sin(a(i)), s * Math.cos(a(i))]; for (let i = 0; i < n; i++) { const q = [P(-1, i), P(1, i), P(1, i + 1), P(-1, i + 1)]; g.quad(...(s > 0 ? q : q.reverse()), false) } return }
   if (kind === 2) { // pipe collar halves
     if (line === 4) { const [a, b] = z(.02, hz * .8), r = Math.min(hy, .2) * 1.005; g.set(M.PAINT, C.blue, .5).lathe([[r * .84, a], [r, a], [r, b], [r * .84, b]].map(([q, t]) => [q, mix(a, b, .62) + (t - a) * .2]), 16, { crease: 2 }) }
     g.with([0, -.0, 0], null, () => { g.set(M.STEEL, C.steel, .7); const r = Math.min(hy, .2); const [a, b] = z(.012, hz * .9); g.lathe([[r * .5, a], [r, a], [r, (a + b) / 2], [r * .82, b], [r * .5, b]], 16, { crease: 2 }); g.set(M.SEAM, C.steel, 1, 0).lathe(s > 0 ? [[r * .9, 0], [r * .9, .012]] : [[r * .9, -.012], [r * .9, 0]], 16); g.fine(() => { for (let i = 0; i < 6; i++) { const t = i / 6 * 6.283; g.set(M.STEEL, C.steel).bolt([Math.cos(t) * r * .78, Math.sin(t) * r * .78, s * hz * .82], [0, 0, s], .016) } }); g.set(M.TELL, C.mint, .1, F.LIT).with([0, r, s * hz * .4], null, () => g.box([.05, .012, .022], .005)) }); return }
   if (kind === 3) { g.set(M.RUBBER, C.black, .5); B(-hx, hx, -hy * .8, hy * .8, .01, hz * .95, .03); g.set(M.STEEL, C.steel, .7); B(-hx * 1.02, hx * 1.02, -hy * .84, hy * .84, hz * .45, hz * .6, .01); g.set(M.SEAM, C.steel, 1); B(-hx * .9, hx * .9, -hy * .7, hy * .72, 0, .012, .002); g.set(M.TELL, C.mint, .1, F.LIT).with([0, hy * .82, s * hz * .28], null, () => g.box([.05, .012, .022], .005)); return }
-  const w = kind === 4 ? .9 : 1; // straps, brackets and latches
-  for (const y of kind === 0 ? [1, -1] : [1]) {
-    g.set(M.PAINT, y > 0 ? C.dark : shade(C.dark, .8), .85, F.RIVET); const t = kind === 0 ? .03 : .045, top = hy - .012; const lo = y > 0 ? top - t : -top, hi = y > 0 ? top : -top + t; B(-hx * w, hx * w, lo, hi, .016, hz, .012); g.detail(() => { g.set(M.PAINT, C.dark, .85); B(-hx * w * .92, -hx * w * .6, Math.min(lo, hi) - (y > 0 ? .05 : 0), Math.max(lo, hi) + (y > 0 ? 0 : .05), .03, hz * .9, .008); B(hx * w * .6, hx * w * .92, Math.min(lo, hi) - (y > 0 ? .05 : 0), Math.max(lo, hi) + (y > 0 ? 0 : .05), .03, hz * .9, .008); });
-    g.set(M.SEAM, C.steel, 1); { const yy = y > 0 ? top - .004 : -top + .004, n = 1; g.with([0, yy, 0], null, () => g.solid((x, yv, zz) => [x * hx * w * .97, (yv * .5 + .5) * y * (zz * s < 0 ? .021 : .004) - y * .012, s * (zz * s < 0 ? 0 : .03)], .003, { flat: true })) }
-    g.detail(() => { for (const x of [-.76, 0, .76]) { g.set(M.STEEL, C.steel, .8).bolt([x * hx * w, y > 0 ? top : -top, s * hz * .62], [0, y, 0], .021) } });
-    g.set(M.TELL, C.mint, .1, F.LIT); for (const x of [-.38, .38]) g.with([x * hx * w, y > 0 ? top + .004 : -top - .004, s * hz * .55], null, () => g.box([.055, .009, .017], .005, { flat: true }));
-  }
-  if (kind !== 0) { g.set(M.PAINT, C.dark, .7); B(-hx * .8, hx * .8, -hy * .9, hy - .05, .018, hz * .85, .01); g.set(M.SEAM, C.steel, 1); B(-hx * .78, hx * .78, -hy * .86, hy - .06, 0, .018, .001) }
-  if (kind === 4) { g.set(M.HAZARD, C.yellow, .6); B(-hx * .35, hx * .35, hy - .02, hy + .05, .02, hz * .7, .012) }
+  if (kind === 5) { // clamp: two heavy jaws drawn together by a pin, sized to the joint they close
+    const t = Math.min(.05, hy * .3); g.set(M.PAINT, C.dark, .9); B(-hx, hx, -hy * .9, hy * .45, .014, hz, .022); g.set(M.PAINT, C.yellow, .9); for (const x of [-1, 1]) B(Math.min(x * hx, x * hx * .66), Math.max(x * hx, x * hx * .66), hy * .3, hy, .014, hz * .86, .018);
+    g.set(M.STEEL, C.steel, .8); B(-hx * .6, hx * .6, hy * .4, hy * .72, .014, hz * .5, .02); g.set(M.SEAM, C.steel, 1); B(-hx * .97, hx * .97, -hy * .8, hy * .42, 0, .016, .001); B(-hx * .58, hx * .58, hy * .4, hy * .7, 0, .016, .001);
+    g.detail(() => { g.set(M.HAZARD, C.yellow, .8); B(-hx * .5, hx * .5, hy * .7, hy * .735, .04, hz * .36, .003); for (const x of [-.82, .82]) { g.set(M.STEEL, C.steel, .8).bolt([x * hx, hy, s * hz * .45], [0, 1, 0], Math.min(.05, hz * .2)) } });
+    g.set(M.TELL, C.mint, .1, F.LIT); for (const x of [-.55, .55]) g.with([x * hx, hy * .47, s * hz * .8], null, () => g.box([.07, .014, .02], .005, { flat: true })); return }
+  { // spring latch
+    const t = .045, top = hy - .012, w = .9; g.set(M.PAINT, C.dark, .85, F.RIVET); B(-hx * w, hx * w, top - t, top, .016, hz, .012);
+    g.set(M.SEAM, C.steel, 1).with([0, top - .004, 0], null, () => g.solid((x, yv, zz) => [x * hx * w * .97, (yv * .5 + .5) * (zz * s < 0 ? .021 : .004) - .012, s * (zz * s < 0 ? 0 : .03)], .003, { flat: true }));
+    g.detail(() => { for (const x of [-.76, 0, .76]) g.set(M.STEEL, C.steel, .8).bolt([x * hx * w, top, s * hz * .62], [0, 1, 0], .021) });
+    g.set(M.TELL, C.mint, .1, F.LIT); for (const x of [-.38, .38]) g.with([x * hx * w, top + .004, s * hz * .55], null, () => g.box([.055, .009, .017], .005, { flat: true }));
+    g.set(M.PAINT, C.dark, .7); B(-hx * .8, hx * .8, -hy * .9, hy - .05, .018, hz * .85, .01); g.set(M.SEAM, C.steel, 1); B(-hx * .78, hx * .78, -hy * .86, hy - .06, 0, .018, .001);
+    g.set(M.HAZARD, C.yellow, .6); B(-hx * .35, hx * .35, hy - .02, hy + .05, .02, hz * .7, .012) }
 }

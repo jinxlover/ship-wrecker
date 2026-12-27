@@ -5,7 +5,7 @@ const SPARK = 0, DROP = 1, SMOKE = 2, GAS = 3, FIRE = 4, RAY = 5, RING = 6;
 export class Fx {
   constructor(e) { this.e = e; this.p = []; this.flash = 0; this.shock = 0; this.rings = []; this.glows = []; this.shots = []; this.shotN = 0; this.lights = []; this.acc = {}; this.calm = false }
   fire(s, cam, yard, eye) {
-    this.shotN = s.shot; const edge = s.blade.turned ? cam.up : cam.right, pts = s.line, far = pts.length ? len(vsub(pts[pts.length >> 1], eye)) : 14; this.shots.push({ t: 0, from: [...yard.muzzle], to: vadd(eye, vmul(cam.fwd, far)), edge: [...edge], half: s.blade.half, pts });
+    this.shotN = s.shot; const edge = s.blade.turned ? cam.up : cam.right, pts = s.line, far = pts.length ? len(vsub(pts[pts.length >> 1], eye)) : 14; const on = s.shotOn && pts.length > 1, d = on ? vsub(pts[pts.length - 1], pts[0]) : null; this.shots.push({ t: 0, from: [...yard.muzzle], to: on ? [...pts[pts.length >> 1]] : vadd(eye, vmul(cam.fwd, far)), edge: on && len(d) > .02 ? unit(d) : [...edge], half: on ? Math.max(.06, len(d) / 2) : s.blade.half, pts });
     const back = vmul(cam.fwd, -1); for (let i = 0; i < pts.length; i += 2) { this.sparks(pts[i], back, 5, 5.5, 1.1); if (i % 6 === 0) this.drops(pts[i], back, 2, 1.1); if (s.atmos > .08 && i % 8 === 0) this.smoke(pts[i], [0, 0, 0], 1, .2, .2, 1.8, .35 * s.atmos) } }
   reset() { this.p.length = 0; this.shots.length = 0; this.shotN = 0; this.rings.length = 0; this.glows.length = 0; this.flash = this.shock = 0 }
   add(k, p, v, life, size, col, drag = 0) { if (this.p.length < N) this.p.push({ k, p: [...p], v, t: 0, life, size, col, drag, seed: R() * 9 }) }
@@ -17,6 +17,7 @@ export class Fx {
   event([name, x, y, z, m, k], s, cam) {
     const p = [x, y, z], to = unit(vsub(cam.eye, p)), air = s.atmos;
     if (name === 'cut') { this.sparks(p, to, 14, 5, 1.3); this.drops(p, to, 4, 1.1); this.glow(p, .9, [5, 2.2, .8], .3); if (air > .1) this.smoke(p, [0, 0, 0], 4, .25) }
+    else if (name === 'weld') { this.sparks(p, to, 10, 4, 1.3); this.drops(p, to, 5, .8) }
     else if (name === 'slice') { this.sparks(p, to, 24, 6, 1.6); this.drops(p, to, 12, 1.2); this.glow(p, 1.6, [6, 2.6, .9], .4) }
     else if ((name === 'clank' || name === 'spring') && m > 14) this.sparks(p, to, Math.min(26, m / 4 | 0), 3 + Math.min(4, m / 40), 1.8, .8);
     else if (name === 'bump' && m > 3.5) this.sparks(p, to, m * 1.5 | 0, 2, 1.8, .7);
