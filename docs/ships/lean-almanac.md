@@ -34,14 +34,14 @@ Bow is -z. Metres. Everything stands on one keel; every hull stops at its own ri
 | Core store, 6 sides, radius 2.2 | z 2.0 to 6.7, centre y 0.3 | keel, both plates |
 | Stem, two trusses, axis at y 0.45 | z 7.0 to 11.7 | stern plate |
 | End frame, 3 m square | z 11.78 | stem |
-| Lead, two layers of two slabs, the joints crossed | z 11.88 to 12.21 | end frame |
+| Lead, two layers of two slabs, the joints 45 cm apart (crossed joints left a pinhole; a test found it) | z 11.88 to 12.21 | end frame |
 | Four struts outside the lead, then the housing frame | corners at 1.52 out, z 11.9 to 12.6 | end frame |
 | Heat source housing, three closed sides and three open, six fins, open aft | z 12.7 to 14.9 | housing frame |
 | Heat source | z 13.05 to 14.75 | housing, two latches and one plug |
 | Breaker box | on top of the stem, z 8.5; its cable goes round the lead on the port side | stem, end frame |
 | Arms: foot, inner truss, hinge, outer truss | (2.9, 1.8, -3.4) to (7.1, 3.8, -7.0) to (11.3, 5.8, -10.5), both sides | first plate, stays |
 | Engines, each on four struts | x 4.7 each side, z 3.2 to 8.7, bells last | store plates |
-| King post | z -0.8, top at y 7.9, with a leg inside down to the deck | ring frame, deck |
+| King post | z -1.1, top at y 7.9, with a leg inside down to the deck | ring frame, deck |
 | Core drill | z -6.2, down to y -7.5 | counting room belly |
 
 The shadow: from the middle of the source to the cold face of the lead is 2.0 m, half the lead is 1.35 m, so the shadow opens 0.67 m sideways per metre. The arm tips need 0.46, the post top 0.51 and the hull 0.29, so all are dark. The engine bells need 0.86 on their centres, so they stand in the light. They do not mind. The person cutting them does.
@@ -64,7 +64,7 @@ The heat source is the ship's power supply, so the two hazards are one machine: 
 5. **The shield.** Lead is worth money. Cut a slab while the source is there and there is a lit hole down the length of the ship.
 
 ### Dose, by distance
-Target: the whole limit is spent after this long in the open. To be fitted to the lead's strength and limit.
+Target: the whole limit is spent after this long in the open. Fitted to the lead agent's rule: the heat source is 2.7 times and a bare core 0.135 times the source of Honest Shadow (`HEAT` and `CORE` in `almanac.rs`).
 
 | Distance | Heat source | Bare core |
 |---|---|---|
@@ -75,7 +75,7 @@ Target: the whole limit is spent after this long in the open. To be fitted to th
 | 14 m (cutter's reach) | 87 s | |
 | 24 m (tether's reach) | 4 min | |
 
-Lead lets one part in fifty through, so the hand shield makes any time fifty times longer: 3 minutes at 3 m, 13 minutes at 6 m. The big shield is two layers thick, so behind it there is nothing worth counting.
+Lead lets one part in a hundred through, so the hand shield makes any time a hundred times longer: 6 minutes at 3 m. The big shield is two layers thick, so behind it there is nothing worth counting.
 
 So the three cuts from 12 m, with the flying between them, cost about half the limit, which is two mishaps. The hand shield makes it nearly free, and costs about 20 s to fetch and place.
 
@@ -101,10 +101,15 @@ Read as search extracts, not in full.
 Searched the web 27 December 2026: "Lean Almanac" with ship, spaceship, game, Steam, tabletop, book, company, brand, novel: no exact match came back, near names are books on lean management and the board games Almanac: The Dragon Road and The Crystal Peaks. "Threadbare Almanac" was the spare. "Oskerry Institute" and "Oskerry" with research, company, game: nothing. "Vellmoor Institute" was dropped, because a page for a Valdermoor Institute exists. A search does not prove a name is unused.
 
 ## Shared lines touched
-None yet.
+- `src/ships/mod.rs`: styles, one line each in `PAR`, `SHIPS` and `JOBS`, one arm in `build`.
+- `src/sim.rs`: `OPENS`, array sizes from `SHIPS.len()`, `open` wide enough for more than eight ships, three lines in `deliver` for a source sent with metal on it.
+- `src/lib.rs`: four save numbers for every ship after the fifth, laid out as the lead agent did for its own; 1024 characters read instead of 256, since twenty ships would not have fitted.
+- `src/rays.rs`: `dose_at` adds the light of sources that are parts (`src/hot.rs`); casks count as lead, the oven as heavy machinery. Nothing changes on ships without them.
+- `web/src`: models, part lines, stencils, one accent colour. The menu list has no fixed length now.
+- Tests and tools: loops run over `SHIPS.len()`. `plate()` in `tests/cutting.rs` skips views along a plate, where the blade rightly takes the seams at its ends first.
 
 ## Lead's rule
-Lead branch: `claude/modest-mayer-a1j0zp` (Honest Shadow). On paper only when this was written.
+Lead branch: `claude/modest-mayer-a1j0zp` (Honest Shadow). Merged: 7425843 and 4d9ec31. Its rule, meter, light specks and ticking are used as they are. It has one source, this ship has three, so `src/hot.rs` adds sources that are parts, by the same sum.
 
 ## Review log
 **Review 1, the idea.** Ten faults, all taken in some form.
@@ -134,4 +139,4 @@ Lead branch: `claude/modest-mayer-a1j0zp` (Honest Shadow). On paper only when th
 Not taken: pylons to two store frames were tried as struts to the store plates beside the frames, because a strut to a ring is hidden under the skin and cannot be cut from outside.
 
 ## Status
-Review 2 done. Hull, rooms and look are being built. Next: the lead's rule.
+Playable from start to finish; the scripted player finishes it on all eight seeds. Next: review 3.

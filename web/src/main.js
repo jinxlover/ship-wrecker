@@ -64,7 +64,7 @@ function lockFail() { if (everLocked) { setPause(true); $('ptitle').textContent 
 function setPause(p) { paused = p; X.release_all(); show('pause', p); show('endshift', playing); show('wipe', !playing); $('resume').textContent = playing ? 'Resume' : 'Close'; $('ptitle').textContent = playing ? 'Paused' : 'Controls and settings'; snd.pause(p && playing); if (playing) jobs(S); show('jobs', playing); if (p) $('resume').focus() }
 function setting(k, v) { cfg[k] = v; store.set(NAMES[k][0], v); if (k === 'gfx') { E.setQuality(v); snap = 3 } if (k === 'calm') fx.calm = !!v; if (k === 'ui') fit(); if (k === 'dyn' && !v) E.dyn = 1; vols() }
 const vols = () => snd.volumes({ master: cfg.vol, music: cfg.music, effects: cfg.effects, ambience: cfg.ambience, interface: cfg.interface });
-function sendText(k, f) { const b = new TextEncoder().encode(store.get(k, '')).slice(0, 256); new Uint8Array(X.memory.buffer, X.in_ptr(), 256).set(b); f(b.length) }
+function sendText(k, f) { const b = new TextEncoder().encode(store.get(k, '')).slice(0, 1024); new Uint8Array(X.memory.buffer, X.in_ptr(), 1024).set(b); f(b.length) }
 function loadSave() { sendText('lw-save', X.load_save); sendText('lw-ext', X.load_ext) }
 const fit = () => document.documentElement.style.setProperty('--z', (Math.max(.6, Math.min(2.6, innerWidth / 1280, innerHeight / 720)) * [.55, .72, .88, 1.08][cfg.ui]).toFixed(3));
 function wire() {

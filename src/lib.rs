@@ -19,15 +19,15 @@ thread_local!(static APP: RefCell<Option<App>> = const { RefCell::new(None) });
 fn with<R>(f: impl FnOnce(&mut App) -> R) -> R { APP.with(|a| f(a.borrow_mut().as_mut().expect("init first"))) }
 
 #[no_mangle] pub extern "C" fn init() {
-    let app = App { g: Game::new(), f: Default::default(), vol: Default::default(), cam: [0.0; 16], json: String::new(), inbuf: vec![0; 256] };
+    let app = App { g: Game::new(), f: Default::default(), vol: Default::default(), cam: [0.0; 16], json: String::new(), inbuf: vec![0; 1024] };
     APP.with(|a| *a.borrow_mut() = Some(app));
 }
 #[no_mangle] pub extern "C" fn in_ptr() -> *const u8 { with(|a| a.inbuf.as_ptr()) }
 #[no_mangle] pub extern "C" fn load_save(n: usize) {
-    with(|a| { let s = String::from_utf8_lossy(&a.inbuf[..n.min(256)]).to_string(); apply_save(&mut a.g, &s); })
+    with(|a| { let s = String::from_utf8_lossy(&a.inbuf[..n.min(1024)]).to_string(); apply_save(&mut a.g, &s); })
 }
 #[no_mangle] pub extern "C" fn load_ext(n: usize) {
-    with(|a| { let s = String::from_utf8_lossy(&a.inbuf[..n.min(256)]).to_string(); apply_ext(&mut a.g, &s); })
+    with(|a| { let s = String::from_utf8_lossy(&a.inbuf[..n.min(1024)]).to_string(); apply_ext(&mut a.g, &s); })
 }
 /// Later additions, under their own key: version, shifts, marks earned, five work order marks, hints seen, five best scores, which ships are open, then four numbers for each ship after the fifth: work orders, best score, best salvage, open.
 pub fn apply_ext(g: &mut Game, s: &str) {
