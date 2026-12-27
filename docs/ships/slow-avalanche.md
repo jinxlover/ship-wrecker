@@ -330,3 +330,5 @@ Not done:
 - Mostly one dark red, and the pump room is plain beside Winter Assembly's ember room. Fair. The red is the corporation's; bare steel, chalk plates and yellow machines break it up.
 
 After this review: eight shifts, 813 to 1104 seconds, all 100%, scores 908 to 1000.
+
+Not taken in: the lead's `75b7f5e` (its review 5), which came after this ship's last review. Pictures: `docs/shots/ships/slow-avalanche/`.
