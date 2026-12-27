@@ -169,7 +169,7 @@ impl Bot {
         if self.g.tethers.len() >= self.g.tether_max() { return false; }
         let used = |g: &Game, b: usize| g.tethers.iter().any(|t| matches!(t.a, End::Part(k, _) if g.parts[k].body == b)) || g.intake.iter().any(|n| n.body == b);
         let mut list: Vec<(f32, usize)> = (0..self.g.parts.len()).filter(|&i| { let g = &self.g; g.parts[i].alive && g.loose(i) && !used(g, g.parts[i].body) && !g.parts.iter().any(|q| q.alive && q.body == g.parts[i].body && q.bay != g.parts[i].bay) })
-            .map(|i| (if self.g.parts[i].role == Role::Ember { 0.0 } else { (self.g.ppos(i) - self.g.eye).len() }, i)).collect();
+            .map(|i| (if matches!(self.g.parts[i].role, Role::Ember | Role::ColdTank) { 0.0 } else { (self.g.ppos(i) - self.g.eye).len() }, i)).collect();
         list.sort_by(|a, b| a.0.total_cmp(&b.0));
         for (d, i) in list.into_iter().take(4) {
             let same = |g: &Game, a: &Aim| match a.hit { Hit::Part(k) => g.parts[k].body == g.parts[i].body, _ => false };
@@ -238,7 +238,10 @@ impl Bot {
     fn play(&mut self) {
         self.make_safe();
         let mut idle = 0;
+        let mut slack = self.secs;
         while !self.over() && self.secs < 3600.0 && idle < 60 {
+            // a tank that is loose but still here after a minute has a snagged tether: let go and send it again
+            if !self.all(Role::ColdTank).iter().any(|&i| self.g.loose(i)) { slack = self.secs; } else if self.secs > slack + 60.0 { self.tap(11); slack = self.secs; }
            
             if self.send() || self.cut() { idle = 0; continue; }
             idle += 1;

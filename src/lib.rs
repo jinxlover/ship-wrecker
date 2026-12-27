@@ -77,7 +77,7 @@ pub fn apply_save(g: &mut Game, s: &str) {
         a.f.draw(&a.g);
         let g = &mut a.g;
         a.cam = if g.phase == Phase::Menu {
-            let t = g.time * 0.05 + 0.85;
+            let t = g.time * 0.05 + if g.which == 5 { -0.75 } else { 0.85 };
             let d = 7.0 + (g.bays[2].pos.z - 23.0) * 1.5;
             let e = math::v(t.sin() * d, d * (0.2 + 0.06 * (g.time * 0.07).sin()), t.cos() * d);
             let f = (math::v(0.0, 0.8, 0.0) - e).norm();
@@ -115,8 +115,8 @@ pub fn apply_save(g: &mut Game, s: &str) {
 #[no_mangle] pub extern "C" fn part_json(i: usize) { with(|a| { a.json.clear(); if i < a.g.parts.len() { part(&a.g, i, &mut a.json); } else { a.json.push_str("null"); } }) }
 fn part(g: &Game, i: usize, s: &mut String) {
     let p = &g.parts[i];
-    let _ = write!(s, "{{\"name\":{:?},\"label\":{:?},\"style\":{},\"mat\":{},\"role\":{},\"bay\":{},\"src\":{},\"burnt\":{},\"tint\":[{:.4},{:.4},{:.4}],\"load\":{},\"half\":[{:.3},{:.3},{:.3}],\"tex\":[{:.3},{:.3},{:.3}],\"param\":[{},{},{},{}],\"pos\":[{:.3},{:.3},{:.3}],\"rot\":[{:.5},{:.5},{:.5},{:.5}],\"prims\":[",
-        p.name, p.label, p.style as i32, p.mat as i32, p.role as i32, p.bay as i32, p.src, p.burnt.iter().enumerate().fold(0, |a, (k, &b)| a | ((b as u32) << k)), p.tint.x, p.tint.y, p.tint.z, p.load, p.half.x, p.half.y, p.half.z, p.tex.x, p.tex.y, p.tex.z, p.param[0], p.param[1], p.param[2], p.param[3],
+    let _ = write!(s, "{{\"name\":{:?},\"label\":{:?},\"style\":{},\"mat\":{},\"role\":{},\"bay\":{},\"src\":{},\"burnt\":{},\"tint\":[{:.4},{:.4},{:.4}],\"load\":{},\"on\":{},\"half\":[{:.3},{:.3},{:.3}],\"tex\":[{:.3},{:.3},{:.3}],\"param\":[{},{},{},{}],\"pos\":[{:.3},{:.3},{:.3}],\"rot\":[{:.5},{:.5},{:.5},{:.5}],\"prims\":[",
+        p.name, p.label, p.style as i32, p.mat as i32, p.role as i32, p.bay as i32, p.src, p.burnt.iter().enumerate().fold(0, |a, (k, &b)| a | ((b as u32) << k)), p.tint.x, p.tint.y, p.tint.z, p.load, p.on, p.half.x, p.half.y, p.half.z, p.tex.x, p.tex.y, p.tex.z, p.param[0], p.param[1], p.param[2], p.param[3],
         p.pos.x, p.pos.y, p.pos.z, p.rot.x, p.rot.y, p.rot.z, p.rot.w);
     for (k, q) in p.prims.iter().enumerate() {
         let (f, e) = match q.form { shape::Form::Box => (0, [0.0; 4]), shape::Form::Plate(e) => (1, e), shape::Form::Cone(a, b) => (2, [a, b, 0.0, 0.0]), shape::Form::Ball => (3, [0.0; 4]) };
@@ -149,7 +149,12 @@ fn state(g: &mut Game, s: &mut String) {
     let fuel = g.parts.iter().filter(|p| p.alive && p.role == ships::Role::FuelLine).map(|p| p.content).fold(0.0, f32::max);
     let open = g.parts.iter().enumerate().filter(|(i, p)| p.alive && p.role == ships::Role::FuelValve && p.on && g.fed[*i]).count();
     let live = g.parts.iter().enumerate().any(|(i, p)| p.alive && g.powered(i) && matches!(p.role, ships::Role::Coil | ships::Role::Wire));
-    if g.icy { let _ = write!(s, ",\"cold\":{:.0}", g.cold_alarm()); }
+    if g.icy {
+        let _ = write!(s, ",\"cold\":{:.0},\"gas\":[", g.cold_alarm());
+        for (i, (p, d, f)) in g.gas.iter().enumerate() { let _ = write!(s, "{}[{:.2},{:.2},{:.2},{f:.2},{:.2},{:.2},{:.2}]", if i > 0 { "," } else { "" }, p.x, p.y, p.z, d.x, d.y, d.z); }
+        s.push(']');
+        if let Some((p, k)) = g.simmer() { let _ = write!(s, ",\"simmer\":[{:.2},{:.2},{:.2},{k:.3}]", p.x, p.y, p.z); }
+    }
     let _ = write!(s, ",\"fuel\":[{open},{fuel:.2}],\"live\":{live},\"atmos\":{:.3},\"here\":{}", g.atmos(), g.room_at(g.eye).map_or(-1, |r| r as i32));
     s.push_str(",\"rooms\":[");
     for (i, r) in g.rooms.iter().enumerate() { let _ = write!(s, "{}[{:?},{:.3},{:.1},{}]", if i > 0 { "," } else { "" }, r.name, r.p, r.vol(), g.venting[i]); }

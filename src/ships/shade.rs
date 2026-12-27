@@ -232,7 +232,7 @@ pub fn build(mut b: Builder) -> Ship {
     let t2 = b.bulkhead("Tower wall", tst[2], &to, 0.0, 0.14, cream, None);
     for t in [t0, t2] { b.parts[t].rooms = [ctrl, NOROOM]; }
     let tsk = b.loft(&tst, &to, &[t0, t1, t2], &[ctrl, ctrl], |s, i| match i { 3 => None, 7 => skin("Tower roof", ochre), 1 | 5 => Some(Skin { label: if s == 0 { "" } else { "SHADE" }, ..skin("Tower side", cream).unwrap() }), _ => skin("Tower corner", hull) });
-    let glass = b.bx("Bridge window", Style::Glass, Bay::Vault, Mat::Glass, c(0xbfd9e6), v(0.0, 4.175, 6.98), v(1.58, 0.7, 0.045));
+    let glass = b.part("Bridge window", Style::Glass, Bay::Vault, Mat::Glass, c(0xbfd9e6), vec![Prim::new(Form::Box, v(1.58, 0.045, 0.7))], v(0.0, 4.175, 6.98), Q::frame(Y, -Z));
     b.parts[glass].rooms = [ctrl, NOROOM];
     for x in [-1.0f32, 1.0] { let j = b.join(glass, t0, v(x, 5.4, 6.8)); b.joints[j].seal = true; }
     // the pump room roof is the tower floor, with a hatch through it
@@ -306,6 +306,7 @@ pub fn build(mut b: Builder) -> Ship {
     b.join(bat, floor[5], v(-0.7, -2.6, 7.2));
     let brk = b.bx("Breaker", Style::Breaker, Bay::Workshop, Mat::Paint, ochre, v(-1.7, -2.3, 8.05), v(0.6, 0.7, 0.26));
     b.role(brk, Role::Breaker);
+    b.parts[brk].param[3] = 1.0; // its face is towards the middle of the room
     b.join(brk, floor[5], v(-0.6, -2.7, 8.05));
     let heat = b.bx("Heater set", Style::Pump, Bay::Workshop, Mat::Paint, rust, v(-1.75, -2.4, 9.15), v(0.5, 0.6, 0.8));
     b.join(heat, floor[5], v(-0.7, -2.6, 9.15));

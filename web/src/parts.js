@@ -78,10 +78,47 @@ const T = {
   'Coolant pump|Coolant line': 'Carries heat from the ember to the spires. Run it before you cut a latch',
   'Davit|Lifeboat': 'Lifeboat gear. Must work with no power at all',
   'Chart organ|Music box|Silver case|Painting crate|Clock crate|Wine chest': 'Goods from the hold. Handle with care: the Vault pays for whole ones',
+  'Nitrogen tank': 'Ball of cold liquid in a lagged jacket. Out of the sun it keeps for months. In the sun it boils away',
+  'Tank skirt': 'Cup that carries a tank. Keeps the cold out of the hull steel',
+  'Fill dome': 'Cover over the fill neck and the relief valve of a tank',
+  'Side deck|Cross deck|Hatch deck|Control deck|Bow deck': 'Ribbed steel deck, 8 mm. Ties the sides of the hull together',
+  'Deck edge': 'Corner of the deck and the side. The hull bends here first, so it is thicker',
+  'Front line|Middle line|Aft line|Loading line': 'Lagged pipe for liquid nitrogen. Dry it before you cut it. The window shows the liquid, the strip shows the pressure',
+  'Tank spur': 'Short pipe between a tank and the deck line. Holds liquid like the rest',
+  'Engine line': 'Feeds nitrogen to the engines. Runs indoors, where a spill has nowhere to go',
+  'Tank valve': 'Lets a tank feed the pipes. Lever across the pipe means shut',
+  'Cross valve|Loading valve': 'Joins two pipes. Shut at both ends, a pipe has no way out. Lever across the pipe means shut',
+  'Bow vent valve': 'Way out for gas, up the mast. Lever across the pipe means shut',
+  'Stern vent valve': 'Way out for gas, through the engines. Lever across the pipe means shut',
+  'Loading flange': 'Where the hose from shore bolts on. Blanked off',
+  'Vent mast': 'Lets boiled-off gas go well clear of the deck',
+  'Kettle pipe|Kettle manifold': 'Takes nitrogen to the four engines',
+  'Kettle engine': 'Boils nitrogen on an electric heater and blows it out of the back. No flame',
+  'Thrust frame|Frame brace': 'Spreads the push of the engines into the stern and the tower',
+  'Tower wall|Tower side|Tower corner|Tower roof': 'Crew tower. Pressed aluminium over ring frames',
+  'Bridge window': 'Toughened glass, three layers. Looks forward over the tanks',
+  'Tower hatch': 'Way up from the pump room',
+  'Signal mast|Signal box': 'Radio and beacon',
+  'Shade rib': 'Bent box beam. Carries the shade out over the tanks',
+  'Shade rail': 'Pulled tight between the ribs to keep the shade flat, so it is under load',
+  'Low shade panel': 'Solar cells in front, silver film behind. Shades the pipes on deck',
+  'Middle shade panel': 'Solar cells in front, silver film behind. Shades the pipes and the lower half of the tanks',
+  'High shade panel': 'Solar cells in front, silver film behind. Shades the tanks',
+  'Heater set': 'Warms the engines before a burn. Heavy copper inside',
+  'Booster pump': 'Stirs a tank so it stays cold all through',
+  'Boil-off pump': 'Turned the gas that boiled off back into liquid',
+  'Deck rail|Ladder': 'Steel tube',
+  'Mooring winch': 'Pulled the ship in to the loading berth',
+  'Suit locker': 'Crew suits, still in their bags',
+  'Gasket case': 'Seals for the cold pipes. They harden, so a spare set is always aboard',
+  'Spare pipe': 'Length of deck line, never used',
+  'Gauge board|Tank gauges': 'Dials for pressure and level. The tanks and pipes carry their own strips as well',
+  'Load console': 'Where the loading was watched and trimmed',
+  'Lock door|Pump room door|Bow door': 'Steel door in the hull walkway',
 };
 const MAP = new Map(); for (const [k, v] of Object.entries(T)) for (const n of k.split('|')) MAP.set(n, v);
 export const about = n => MAP.get(n) || '';
 /** Small stencils on the skins: first the ones every yard hand knows, then the ones for this ship. */
 const ALL = ['NO STEP', 'LIFT HERE', 'INSPECT', 'JACK POINT', 'EARTH POINT', 'KEEP DRY', 'TEST FOR GAS', 'AL-LI 8 MM', 'FRAME 14'];
-const SHIP = [['CRANE SWINGS', 'MAX PUSH 90 KN', 'STAYS UNDER LOAD'], ['CABIN PRESSURE', 'CONFINED SPACE', 'VENT BEFORE CUTTING'], ['NO HOT WORK', 'PURGE WITH NITROGEN', 'MIXED FUEL'], ['LOCK OUT FIRST', 'COILS HOLD CHARGE', 'RING UNDER LOAD'], ['CONFINED SPACE', 'CORE STAYS HOT', 'STRINGER UNDER LOAD', 'NO HOT WORK']];
+const SHIP = [['CRANE SWINGS', 'MAX PUSH 90 KN', 'STAYS UNDER LOAD'], ['CABIN PRESSURE', 'CONFINED SPACE', 'VENT BEFORE CUTTING'], ['NO HOT WORK', 'PURGE WITH NITROGEN', 'MIXED FUEL'], ['LOCK OUT FIRST', 'COILS HOLD CHARGE', 'RING UNDER LOAD'], ['CONFINED SPACE', 'CORE STAYS HOT', 'STRINGER UNDER LOAD', 'NO HOT WORK'], ['VENT BEFORE CUTTING', 'KEEP OUT OF SUN', 'LIQUID NITROGEN', 'RAIL UNDER LOAD']];
 export const stencils = which => [...ALL, ...(SHIP[which] || []), ...(SHIP[which] || [])];

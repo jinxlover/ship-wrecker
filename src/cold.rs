@@ -108,6 +108,8 @@ impl Game {
     }
     /// The highest pressure in any pipe that is climbing, for the display.
     pub fn cold_alarm(&self) -> f32 { if self.climbing.is_empty() { 0.0 } else { self.climbing.iter().filter(|&&i| self.wet(i)).map(|&i| self.parts[i].kpa).fold(0.0, f32::max) } }
+    /// The pipe closest to bursting and how close it is, for its sound.
+    pub fn simmer(&self) -> Option<(V3, f32)> { self.climbing.iter().copied().filter(|&i| self.wet(i)).max_by(|&a, &b| (self.parts[a].kpa * (0.1 + self.parts[a].sun)).total_cmp(&(self.parts[b].kpa * (0.1 + self.parts[b].sun)))).map(|i| (self.ppos(i), self.parts[i].kpa / BURST)) }
     /// Marks lost from a tank as its load boils away or runs out.
     fn drain_tank(&mut self, i: usize, share: f32) {
         let p = &mut self.parts[i];
@@ -166,6 +168,7 @@ impl Game {
     }
     pub fn cold(&mut self) {
         self.climbing.clear();
+        self.gas.clear();
         if !self.icy { return; }
         self.cold_tick = self.cold_tick.wrapping_add(1);
         let slot = self.cold_tick as usize % 15;
@@ -188,6 +191,7 @@ impl Game {
             if self.parts[i].kpa >= 1.0 {
                 if soak < 1.0 { let n = self.parts[i].param[0]; self.say(format!("Tank {n} is boiling away in the sun. Shade it or send it to the Vault."), 1); let p = self.ppos(i); self.emit("alarm", p, 0.7); }
                 self.drain_tank(i, sun * DT / TANK_BOIL);
+                if sun > 0.05 && !self.loose(i) { let at = self.world(i, Y * (self.parts[i].half.y + 0.3)); self.gas.push((at, Y, 0.3 + 0.5 * sun)); }
             }
         }
     }
@@ -204,7 +208,9 @@ impl Game {
             for &t in &s.tanks { self.drain_tank(t, DT / 45.0); }
             if s.tanks.is_empty() { content = (content - 0.5 * DT).max(0.0); } else {
                 content = 1.0;
-                if self.cold_tick % 20 == 0 { let at = self.jpos(s.ends[0]); self.emit("jet", at, 0.6); }
+                let at = self.jpos(s.ends[0]);
+                let d = (at - self.ppos(near(self))).norm();
+                self.gas.push((at, d, 1.0));
                 let n = self.parts[s.tanks[0]].param[0];
                 self.warn_cold(format!("Tank {n} is running out through an open pipe. Shut its valve."), 2);
             }
@@ -221,7 +227,7 @@ impl Game {
             content -= lit / len / BOIL * DT;
             let over = lit - VENT * s.vents.len() as f32 * self.kit();
             if over > 0.0 { kpa += over * CROWD * DT; up = true; } else { kpa = ease(kpa, 120.0 + 60.0 * lit, 150.0); }
-            if lit > 0.05 && self.cold_tick % 12 == 0 { for &v in &s.vents { let p = self.vent_mouth(v); for at in p { self.emit("plume", at, (lit / VENT).clamp(0.2, 1.0)); } } }
+            if lit > 0.05 { for &v in &s.vents { let p = self.vent_mouth(v); for (at, d) in p { self.gas.push((at, d, (lit / VENT).clamp(0.2, 1.0))); } } }
         } else if content > 0.0 {
             if lit > 0.05 { kpa += CLIMB * (lit / len / 0.4).min(1.0) * DT; up = true; } else { kpa = ease(kpa, REST, 30.0); }
         }
@@ -249,12 +255,12 @@ impl Game {
         if kpa >= BURST { self.burst(i); }
     }
     /// Where gas from a vent valve leaves the ship: the top of the mast, or the engine nozzles, or the bare valve.
-    fn vent_mouth(&self, i: usize) -> Vec<V3> {
+    fn vent_mouth(&self, i: usize) -> Vec<(V3, V3)> {
         let bow = self.parts[i].param[0] < 1.5;
         let joined = self.joints.iter().any(|j| j.alive && j.line == Line::Cold && (j.a == i || j.b == i) && self.parts[if j.a == i { j.b } else { j.a }].role == Role::Plain);
-        if joined && bow { if let Some(m) = (0..self.parts.len()).find(|&k| self.parts[k].alive && self.parts[k].name == "Vent mast" && !self.loose(k)) { let q = self.parts[m].prims.last().unwrap(); return vec![self.world(m, q.pos + v(0.0, q.half.z, 0.0))]; } }
-        if joined && !bow { let b: Vec<V3> = (0..self.parts.len()).filter(|&k| self.parts[k].alive && self.parts[k].name == "Engine bell" && !self.loose(k)).map(|k| self.world(k, v(0.0, 0.0, self.parts[k].half.z))).collect(); if !b.is_empty() { return b; } }
-        vec![self.ppos(i)]
+        if joined && bow { if let Some(m) = (0..self.parts.len()).find(|&k| self.parts[k].alive && self.parts[k].name == "Vent mast" && !self.loose(k)) { let q = self.parts[m].prims.last().unwrap(); return vec![(self.world(m, q.pos + v(0.0, q.half.z, 0.0)), Y)]; } }
+        if joined && !bow { let b: Vec<(V3, V3)> = (0..self.parts.len()).filter(|&k| self.parts[k].alive && self.parts[k].name == "Engine bell" && !self.loose(k)).map(|k| (self.world(k, v(0.0, 0.0, self.parts[k].half.z)), Z)).collect(); if !b.is_empty() { return b; } }
+        vec![(self.ppos(i), (self.eye - self.ppos(i)).norm())]
     }
     /// A line of words for a cold part under the crosshair.
     pub fn cold_note(&self, i: usize) -> Option<String> {
@@ -294,6 +300,7 @@ impl Game {
     pub fn cold_press(&mut self, i: usize) {
         let on = !self.parts[i].on;
         self.parts[i].on = on;
+        self.dirty.push(i);
         let at = self.ppos(i);
         self.emit("valve", at, 1.0);
         let n = self.parts[i].param[0] as u32;

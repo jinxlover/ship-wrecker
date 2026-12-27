@@ -160,8 +160,22 @@ def leak(r):
     w = resonate(noise(n, r), [1830, 2790, 4300], [1, .6, .5], [.03, .02, .015], True, True) * wander(n, r, 3, .2, 1)
     return unit(unit(x) + .35 * unit(w) + .3 * unit(bp(tilt(n, r, 3), 200, 900, 1, True)))
 
+def boiloff(r):
+    """Gas leaving a vent: broad, soft and low, with the slow puffing of liquid that boils in slugs."""
+    n = N(9)
+    slug = wander(n, r, 4, .45, 1.1) * wander(n, r, 13, .8, 1.1)
+    x = bp(noise(n, r), 140, 5200, 1, True) * slug
+    p = resonate(noise(n, r) * slug, [118, 236, 354, 590], [1, .6, .45, .3], [.05, .04, .03, .02], True, True)
+    return sat(unit(unit(x) + .55 * unit(p) + .3 * unit(lp(tilt(n, r, 5), 160, 1, True))), 1.2)
+def simmer(r):
+    """Liquid boiling in a shut pipe: a dense run of small knocks through the pipe wall over a low rumble."""
+    n = N(8)
+    k = crackle(n, r, 38, .05, 1, .0011, True) * wander(n, r, 5, .3, 1.1)
+    y = resonate(k, [240, 560, 905, 1480, 2350], [1, .8, .7, .4, .25], [.06, .05, .04, .03, .02], True, True)
+    return sat(unit(unit(y) + .35 * unit(bp(tilt(n, r, 4), 60, 380, 1, True)) + .12 * unit(k)), 1.3)
+
 # name -> (function, target loudness in LUFS, bus)
 LOOPS = {f.__name__: (f, l, b) for f, l, b in [
     (thruster, -26, 'fx'), (reel, -28, 'fx'),
     (strain, -23, 'fx'), (suit, -39, 'ambience'), (room, -31, 'ambience'), (yard, -33, 'ambience'), (press_idle, -25, 'fx'), (press_run, -17, 'fx'), (shop_idle, -27, 'fx'),
-    (shop_run, -20, 'fx'), (vault_idle, -29, 'fx'), (vault_run, -22, 'fx'), (ember, -21, 'fx'), (coil, -24, 'fx'), (engine, -24, 'fx'), (fire, -20, 'fx'), (leak, -22, 'fx')]}
+    (shop_run, -20, 'fx'), (vault_idle, -29, 'fx'), (vault_run, -22, 'fx'), (ember, -21, 'fx'), (coil, -24, 'fx'), (engine, -24, 'fx'), (fire, -20, 'fx'), (leak, -22, 'fx'), (boiloff, -23, 'fx'), (simmer, -24, 'fx')]}
