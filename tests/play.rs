@@ -236,8 +236,9 @@ impl Bot {
             self.look_at(to, |g| g.jpos(k));
             let mut steady = 0;
             for _ in 0..90 { if !self.g.joints[k].alive || self.over() { break; } let t = self.g.jpos(k); self.hold(to); steady = if self.turn(t) { steady + 1 } else { 0 }; let slipped = matches!(self.g.aim.hit, Hit::Part(i) if matches!(self.g.parts[i].role, Role::Vat | Role::Soda)) // round acid, look at what the blade will cross before firing
-                || self.care == Care::Book && self.g.which == 5 && steady < 5
-                || self.care == Care::Book && !leg(&self.g, k) && self.g.marked.iter().any(|&m| self.g.joints[m].alive && leg(&self.g, m)); self.g.key(7, !slipped); self.step(); self.g.key(7, false); }
+                || matches!(self.care, Care::Book | Care::Last) && self.g.which == 5 && steady < 5
+                || self.care == Care::Book && !leg(&self.g, k) && self.g.marked.iter().any(|&m| self.g.joints[m].alive && leg(&self.g, m))
+                || self.care == Care::Last && !any(&self.g, k) && self.g.marked.iter().any(|&m| self.g.joints[m].alive && any(&self.g, m)); self.g.key(7, !slipped); self.step(); self.g.key(7, false); }
             if !self.g.joints[k].alive { return true; }
             *self.skip.entry(k).or_default() += 1;
         }
@@ -276,18 +277,23 @@ fn finish(s: usize) {
 #[test] fn plays_the_quiet_thunder() { finish(3) }
 #[test] fn plays_the_winter_assembly() { finish(4) }
 #[test] fn plays_the_iron_laundry() { finish(5) }
-/// The rule has to be worth learning: the same player scores clearly worse for not looking, and worse again for not blowing the pipes.
-fn careless(care: Care) -> u32 {
+/// The rule has to be worth learning: the same player scores clearly worse for not looking, for waiting, and for not blowing the pipes.
+/// Safety stops at nothing, so past five mishaps only lost salvage tells them apart. What each mishap costs is tested in `acid.rs`.
+fn careless(care: Care) -> u32 { shift(care, true) }
+fn shift(care: Care, clock: bool) -> u32 {
     let mut b = Bot::new(5);
     b.care = care;
+    if !clock { for p in b.g.parts.iter_mut().filter(|p| p.role == Role::Trap) { p.param[2] = 1e9; } }
     b.play();
     if !b.over() { b.g.finish(""); }
     let sc = b.g.score();
-    println!("{care:?}: {}% in {:.0} s, suit {:.0}, {:?} {sc:?} = {}, mishaps {:?}", b.g.pct(), b.secs, b.g.suit, b.g.phase, sc.iter().sum::<u32>(), b.g.slips.iter().map(|x| (x.name, x.count)).collect::<Vec<_>>());
+    println!("{care:?}{}: {}% in {:.0} s, suit {:.0}, {:?} {sc:?} = {}, mishaps {:?}", if clock { "" } else { " without the clock" }, b.g.pct(), b.secs, b.g.suit, b.g.phase, sc.iter().sum::<u32>(), b.g.slips.iter().map(|x| (x.name, x.count)).collect::<Vec<_>>());
     sc.iter().sum()
 }
-// careful shifts score 801 to 968 over eight seeds; every one of these scored 639 to 737 over three
+// careful shifts score 786 to 931 over eight seeds; every one of these scored 636 to 737 over three or more
 #[test] fn opening_dead_legs_without_looking_costs() { let s = careless(Care::NoLook); assert!(s < 760, "{s}"); }
 #[test] fn leaving_the_dead_legs_until_last_costs() { let s = careless(Care::Last); assert!(s < 760, "{s}"); }
+// the same waiting player with seals that never wear out scored 902 to 960 over three seeds
+#[test] fn it_is_the_clock_that_makes_waiting_cost() { let s = shift(Care::Last, false); assert!(s > 800, "{s}"); }
 #[test] fn never_opening_a_dead_leg_costs() { let s = careless(Care::Never); assert!(s < 760, "{s}"); }
-#[test] fn cutting_the_iron_laundry_wet_costs_more() { let s = careless(Care::Wet); assert!(s < 700, "{s}"); }
+#[test] fn cutting_the_iron_laundry_wet_costs() { let s = careless(Care::Wet); assert!(s < 700, "{s}"); }

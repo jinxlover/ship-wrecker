@@ -31,7 +31,7 @@ Sulphuric acid. What is left in these pipes has lost its water and gone strong, 
 Five rules, and no more:
 
 1. **Acid comes out of the hole, the way the hole faces.** Every joint on an acid pipe wears a splash guard, a steel band with one opening. On a dead leg that opening is a **spout**, a striped snout half a metre long. Cut that joint and the acid leaves by the spout. Shoot a pipe itself, twice, and the hole faces you. A dead leg is thicker: two shots only break its seal, and the acid still leaves by the spout. Several joints in one shot each let out their own.
-2. **A ball of acid (a bead) drifts straight until it lands, then eats until it is spent.** Paint strips, then pits, then holes. A seam under it lets go by itself. A room's skin leaks. A suit burns. **Steel for the Press is melted anyway, so acid costs nothing there but the clamps. Anything bound for the Workshop or the Vault is spoiled:** it loses a quarter of its worth to each bead, and it is a mishap.
+2. **A ball of acid (a bead) drifts straight until it lands, then eats until it is spent.** Paint strips, then pits, then holes. A seam under it lets go by itself. A room's skin leaks. A suit burns. **Steel for the Press is melted anyway, so acid costs nothing there but the clamps. Anything bound for the Workshop or the Vault is spoiled:** it loses over a fifth of its worth to each bead, and it is a mishap.
 3. **Air pushes acid.** One lever at the head of each spray run shuts the drum off and lets the pump room's air blow the run down into the slop drum.
 4. **Air does not reach a dead leg, and the acid in it is eating the seal.** Short dead ends hang off the runs and stay full whatever is blown past them. Each seal lasts its own fixed time, the first four minutes, the last nineteen. When it goes, the acid leaves by the spout, onto whatever is still there.
 5. **Soda kills acid.** Shoot a soda drum and its dust hangs for half a minute. Loose acid within 2.5 metres turns to dry salt, on the suit too. It cannot reach acid still inside a pipe.
@@ -40,7 +40,7 @@ Five rules, and no more:
 
 Blowing the runs takes two key presses and is over in the first minute. The shift is about the traps, called **dead legs** aboard. Each holds three beads, and each has a spout that points at something. It **drips** the way it will go, so that can be seen from any side, without words or colour. The drip grows fatter, faster and longer as the seal wears out, and for the last twenty seconds it runs in a thick beating stream and the joint knocks loud enough to hear anywhere near. The corner of the screen says how long the next one has; aiming at a joint says how long that one has.
 
-The clock is what makes them a hazard and not a chore. Without it the best plan was to leave every one until the ship was empty.
+The clock is what makes them a hazard and not a chore. Without it the best plan is to leave every one until the ship is empty: the same patient player scores 902 to 960 with the clock stopped and 698 to 737 with it running. Both are tests.
 
 For each one the player picks:
 
@@ -50,7 +50,7 @@ For each one the player picks:
 - **Soda.** Cut a soda drum loose, carry it to the spout, burst it, then open the leg inside the cloud. Four aboard. A burst drum is still paid for as steel.
 - **Side.** Whatever is chosen, do not be in front of the spout.
 
-If a player can score well while ignoring where the spouts point, the ship has failed. That is a test, not a hope: four careless shifts are played by script and must score clearly worse than the careful one: open dead legs without looking, leave them all until last, never open one, and cut everything wet. Measured: careful 786 to 931 over eight seeds, careless 657 to 724 over two.
+If a player can score well while ignoring where the spouts point, the ship has failed. That is a test, not a hope: four careless shifts are played by script and must score clearly worse than the careful one: open dead legs without looking, leave them all until last, never open one, and cut everything wet. Measured: careful 786 to 931 over eight seeds, careless 636 to 737 over three or more. Opening them blind and cutting everything wet come out about equal, because safety stops at nothing after five mishaps and only lost salvage is left to tell them apart.
 
 ### Numbers
 
@@ -62,7 +62,7 @@ If a player can score well while ignoring where the spouts point, the ship has f
 | Bead from a dead leg | 1.8 m/s, three of them. The last goes dead straight, the others up to 6 degrees wide |
 | Bead from a full run | 2.5 m/s, and it keeps coming while the drum is still open to the run |
 | Bead on Press steel | eats for 8 s, costs nothing; a seam under it goes after 5 s |
-| Bead on a good part | takes a quarter of what the part is still worth |
+| Bead on a good part | takes 22% of what the part is still worth |
 | Bead on the suit | about 12 points of suit in all, then spent |
 
 The lever's prompt says what it costs: "Blow the top run clear, 35 of 101 kPa". The vent valve's prompt says "Vent the pump room. Its air clears the acid pipes", so the habit Paper Heron taught is challenged at the moment it bites.
@@ -192,7 +192,7 @@ The table is printed by `cargo run --release --example acid` and checked by a te
 
 **In the throat:** three work plates 5.2 m wide, one rusty, one half done, one bright; four jaws each; plate gauges on the arches.
 
-**Size:** 315 parts and 528 seams.  About 1.8 million triangles in view on Ultra. The largest before it is Winter Assembly with 231 and 369.
+**Size:** 315 parts and 528 seams.  1.1, 1.8, 2.0 and 2.1 million triangles a frame on average from Low to Ultra; Medium has almost no room left under its 1.8. The largest before it is Winter Assembly with 231 and 369.
 
 ## Order of work
 
@@ -228,8 +228,9 @@ All of them append-only unless it says otherwise.
 | `web/src/ui.js`, `parts.js`, `main.js`, `audio.js` | words, stencils, accent colour, events |
 | `tools/audio/sfx.py` | six sounds: spray, eating, a seal about to go, suit, soda, blow |
 | `tools/audio/loops.py` | two loops: fizz and drip |
-| `web/style.css` | two rules for short and for tall windows, so six ships fit in the menu |
-| `tools/browser-test.mjs`, `shot.mjs`, `tests/` | a sixth ship |
+| `web/style.css` | three rules, for short windows, tall windows and UI size Big, so six ships fit in the menu |
+| `tools/browser-test.mjs`, `shot.mjs`, `tests/` | a sixth ship; the preset check runs on ships 5 and 6 |
+| `examples/bench.rs` | opens the ships properly; it had been timing the Mudlark every time |
 
 ## Review log
 
@@ -345,3 +346,27 @@ Rejected:
 - *Round grey blotches repeat.* They are in the paint all six ships share.
 
 The script now opens a clear dead leg sooner when its seal is short. Fastest of eight is 17:32, so par is 35:05.
+
+### Review 6: damage elsewhere
+
+Verdict: no harm to the five older ships, but the tests let too much through. The reviewer broke the code on purpose in 69 ways and 35 got past, among them switching off the seal clock altogether and hiding every drop of acid from the page.
+
+| Fault found | Done |
+|---|---|
+| The clock could be taken out of the shift and nothing failed | A test runs real steps: ten seconds take ten off the seal, it knocks, it lets go, and all fourteen times are read back from the table above |
+| Nothing proved the clock changes the score | The "leave them until last" player was clumsy and cut into dead legs by accident, which hid it. That player is now patient, and plays with the clock and without it |
+| All acid could vanish from the page and the browser tests passed | The browser test counts beads, dead legs, wet joints and drops drawn, reads the corner clock, opens a dead leg and looks for eaten steel |
+| Mishap costs were not tested, and past five they make no difference | Each cost is checked against the table above. The floor at nothing is the same on every ship and stays |
+| Soda, burn, armour, flask, venting, bays, leaks, drifting pieces, drum damage | Eleven new tests. Numbers are written out in them and no longer read from the code they check |
+| Pars, opening scores and work orders could change unnoticed | Checked against `DESIGN.md` for all six ships |
+| At UI size Big the name band covered "Iron Laundry" in the list | The band shrinks to the room there is |
+| The preset check had moved from Winter Assembly to this ship | It runs on both |
+| `examples/bench.rs` timed the Mudlark six times | Fixed, an old fault |
+| Old numbers in `DESIGN.md`, the readme and test comments | Corrected. The last dead leg now empties 47 to 82% of the way through a careful shift, 67% on average; the clock and the player have both changed since Review 4 |
+
+All of them were run again, and every one now fails a test. One of the 69 changes nothing in play (a second check already stops air reaching a dead leg).
+
+Rejected:
+
+- *A new save opened in an old copy loses this ship's work orders and best score.* True, and now said in `DESIGN.md`. An old copy cannot be taught to keep what it does not know, and a key of its own for each new ship would make many ships harder to merge. Going forward loses nothing.
+- *With every seam cut at once a step takes 12.5 ms, over the 4 ms budget.* No shift gets there. Winter Assembly takes 7.7 ms the same way and was over before this ship.

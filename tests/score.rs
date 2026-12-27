@@ -66,7 +66,26 @@ fn sum(g: &Game) -> u32 { g.score().iter().sum() }
     assert!(h.unlocked(1));
     g.start(0); g.finish("");
     assert_eq!((g.save.ext.score[0], g.old_score), (1000, 1000));
+    // a good Winter Assembly score from before there was a sixth ship opens it, a poor one does not
+    for (score, open) in [(720, true), (690, false)] {
+        let mut h = Game::new();
+        apply_save(&mut h, "900,1,0,0,0,0,0,95,95,95,95,95");
+        apply_ext(&mut h, &format!("1,7,12000,1,3,7,0,2,5,900,800,700,710,{score},31"));
+        assert_eq!((h.unlocked(4), h.unlocked(5), h.save.ext.score[4], h.save.ext.score[5]), (true, open, score, 0));
+    }
     // saves from before scoring still load
     apply_ext(&mut h, "1,7,12000,1,3,7,0,2,5");
     assert_eq!((h.save.ext.shifts, h.save.ext.score), (7, [0; 6]));
+}
+/// Pars and opening scores are the ones the design doc promises.
+#[test] fn pars_and_opening_scores_match_the_design_doc() {
+    let doc = include_str!("../docs/DESIGN.md");
+    for (i, s) in SHIPS.iter().enumerate() {
+        let opens = OPENS.get(i).map_or(String::new(), |o| format!("{o} "));
+        let end = format!("| {}:{:02} | {opens}|", s.par as u32 / 60, s.par as u32 % 60);
+        assert!(doc.lines().any(|l| l.starts_with(&format!("| {} |", s.name)) && l.ends_with(&end)), "{} {end}", s.name);
+    }
+}
+#[test] fn every_work_order_names_a_real_part_and_pays() {
+    for s in 0..6 { let g = fresh(s, 0); for j in &JOBS[s] { assert!(j.pay > 0 && (j.part.is_empty() || g.parts.iter().filter(|p| p.name == j.part).count() >= j.need as usize), "{}: {}", SHIPS[s].name, j.text); } }
 }

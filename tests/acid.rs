@@ -1,4 +1,4 @@
-//! The acid rule on Iron Laundry: every sentence of it in `docs/ships/iron-laundry.md` has a test here.
+//! The acid rule on Iron Laundry, as `docs/ships/iron-laundry.md` tells it. Numbers are written out here, not read from the code they check.
 mod common;
 use common::*;
 use ship_wrecker::{acid::*, math::*, ships::*, sim::*, systems::KPA};
@@ -143,7 +143,7 @@ fn slips(g: &Game, name: &str) -> u32 { g.slips.iter().filter(|s| s.name == name
     let at = g.ppos(s);
     let hang = g.acid.beads[0];
     g.acid.beads.clear();
-    for d in [1.0, SODA_REACH - 0.2, SODA_REACH + 0.2] { let mut b = hang; b.p = at + Y * d; g.acid.beads.push(b); }
+    for d in [1.0, 2.3, 2.7] { let mut b = hang; b.p = at + Y * d; g.acid.beads.push(b); }
     let (pipes, legs, lost) = (g.wet_pipes(0), g.dead_legs(), g.lost);
     far(&mut g);
     g.soda(s);
@@ -152,7 +152,7 @@ fn slips(g: &Game, name: &str) -> u32 { g.slips.iter().filter(|s| s.name == name
     g.soda(s);
     assert_eq!(g.acid.clouds.len(), 1, "one drum bursts once");
     // the dust hangs: acid that comes later dies in it too, until it is gone
-    for (secs, kept) in [(5.0, false), (SODA_HANGS, true)] {
+    for (secs, kept) in [(5.0, false), (22.0, false), (4.0, true)] {
         run(&mut g, secs);
         let mut b = hang;
         b.p = at + Y;
@@ -286,3 +286,192 @@ fn slips(g: &Game, name: &str) -> u32 { g.slips.iter().filter(|s| s.name == name
 #[test] fn the_other_ships_carry_no_acid() {
     for s in 0..5 { let g = fresh(s, 0); assert!(g.acid.beads.is_empty() && !g.joints.iter().any(|j| j.line == Line::Acid) && g.parts.iter().all(|p| !g.wet(g.parts.iter().position(|q| std::ptr::eq(p, q)).unwrap()))); }
 }
+
+/// One shift step does all of it: the seal wears at one second a second, knocks before it goes, and then lets go.
+#[test] fn the_clock_runs_in_a_real_shift_at_the_times_in_the_doc() {
+    let mut g = fresh(LAUNDRY, 0);
+    let mut times: Vec<u32> = legs(&g).iter().map(|&k| g.seal(k).unwrap() as u32).collect();
+    times.sort();
+    let row = |t: u32| format!("| {}:{:02} | ", t / 60, t % 60);
+    let doc = include_str!("../docs/ships/iron-laundry.md");
+    assert!(times.len() == 14 && times[0] == 240 && times[13] == 1160 && times.iter().all(|&t| doc.contains(&row(t))), "{times:?}");
+    let k = legs(&g).into_iter().find(|&k| g.seal(k).unwrap() as u32 == 240).unwrap();
+    let leg = [g.joints[k].a, g.joints[k].b].into_iter().find(|&i| g.parts[i].role == Role::Trap).unwrap();
+    far(&mut g);
+    let go = |g: &mut Game, secs: f32| { let mut spat = 0; for _ in 0..(secs / DT).round() as usize { g.eye = v(0.0, 90.0, 0.0); g.vel = ZERO; g.ev.clear(); g.step(); spat += g.ev.iter().filter(|e| e.name == "spit").count(); } spat };
+    go(&mut g, 10.0);
+    assert!((g.seal(k).unwrap() - 230.0).abs() < 0.1, "ten seconds took {} off the seal", 240.0 - g.seal(k).unwrap());
+    assert_eq!(g.next_seal(), g.seal(k));
+    g.parts[leg].param[2] = 12.0;
+    assert!(go(&mut g, 11.0) >= 3 && g.wet(leg), "a seal about to go makes no sound");
+    let safe = g.safety();
+    go(&mut g, 1.5);
+    assert!(!g.wet(leg) && !g.acid.beads.iter().all(|b| b.v == ZERO));
+    assert_eq!(safe - g.safety(), 10);
+}
+/// The table of mishaps, one by one.
+#[test] fn each_acid_mishap_costs_what_the_doc_says() {
+    let cost = |g: &Game, name: &str| g.slips.iter().find(|s| s.name == name).unwrap_or_else(|| panic!("no {name}: {:?}", g.slips.iter().map(|s| s.name).collect::<Vec<_>>())).cost;
+    let mut seen: Vec<(&str, u32)> = vec![];
+    let mut g = fresh(LAUNDRY, 0);
+    far(&mut g);
+    let k = between_pipes(&g);
+    g.cut_joint(k);
+    seen.push(("Cut a full acid pipe", cost(&g, "Cut a full acid pipe")));
+    let i = roles(&g, Role::Vat)[0];
+    let (at, worth, lost) = (g.ppos(i), g.parts[i].value, g.lost);
+    assert!(g.acid_shot(i, at) && g.parts[i].value == worth, "the first shot only warns");
+    assert!(g.acid_shot(i, at));
+    assert!((g.parts[i].value - worth * 0.6).abs() < 1.0 && (g.lost - lost - worth * 0.4).abs() < 1.0, "a pierced drum is worth less");
+    seen.push(("Pierced an acid drum", cost(&g, "Pierced an acid drum")));
+    let mut g = fresh(LAUNDRY, 0);
+    g.eye = g.acid.beads[0].p;
+    g.acid_step();
+    seen.push(("Splashed with acid", cost(&g, "Splashed with acid")));
+    let mut g = safe();
+    let k = legs(&g).into_iter().find(|&k| g.lands(k).is_some_and(|(i, _)| g.parts[i].name == "Plate gauge")).unwrap();
+    far(&mut g);
+    g.cut_joint(k);
+    assert!(g.slips.is_empty(), "opening a dead leg is free");
+    run(&mut g, 15.0);
+    seen.push(("Let acid onto a good part", cost(&g, "Let acid onto a good part")));
+    g.finish("");
+    seen.push(("Left a dead leg full", cost(&g, "Left a dead leg full")));
+    assert_eq!(seen.iter().map(|x| x.1).collect::<Vec<_>>(), [20, 30, 10, 20, 10], "{seen:?}");
+    let doc = include_str!("../docs/ships/iron-laundry.md");
+    for (name, n) in seen { assert!(doc.contains(&format!("| {name} | {n}")), "{name} costs {n}, and the doc says something else"); }
+}
+fn between_pipes(g: &Game) -> usize { (0..g.joints.len()).find(|&k| { let j = &g.joints[k]; j.line == Line::Acid && [j.a, j.b].iter().all(|&i| g.parts[i].role == Role::Acid && g.parts[i].param[0] == 0.0 && (8.0..12.0).contains(&g.parts[i].param[1])) }).unwrap() }
+#[test] fn an_open_lever_feeds_the_hole_and_a_late_blow_comes_out_of_it() {
+    for on in [true, false] {
+        let mut g = fresh(LAUNDRY, 0);
+        let lever = roles(&g, Role::Lever).into_iter().find(|&i| g.parts[i].param[0] == 0.0).unwrap();
+        g.parts[lever].on = on;
+        g.acid.beads.clear();
+        far(&mut g);
+        let k = between_pipes(&g);
+        g.cut_joint(k);
+        run(&mut g, 3.5);
+        assert_eq!(g.acid.beads.len(), if on { 14 } else { 8 }, "two pipes of four, and six more from the drum if it is still open");
+        g.acid.beads.clear();
+        g.acid_press(lever);
+        run(&mut g, 4.0);
+        assert!(g.acid.beads.len() > 4, "what the air pushes out has to go somewhere");
+    }
+}
+#[test] fn a_bead_from_a_leg_is_slow_enough_to_dodge_and_keeps_the_speed_of_what_it_left() {
+    for drift in [ZERO, v(0.0, 0.0, 3.0)] {
+        let mut g = safe();
+        let k = legs(&g)[0];
+        let (from, dir) = (g.slot(k).0, g.slot(k).1);
+        far(&mut g);
+        let b = g.parts[g.joints[k].a].body;
+        g.bodies[b].vel = drift;
+        g.cut_joint(k);
+        g.acid_step();
+        let bead = g.acid.beads[0];
+        assert!((bead.p - from).len() < 0.3 && ((bead.v - drift).len() - 1.8).abs() < 0.01 && (bead.v - drift).norm().dot(dir) > 0.98, "{:?}", bead.v);
+    }
+}
+#[test] fn the_suit_burns_by_its_armour_and_only_so_long() {
+    let burnt = |lv: u8, beads: usize| {
+        let mut g = fresh(LAUNDRY, lv);
+        let one = g.acid.beads[0];
+        g.acid.beads = vec![one; beads];
+        g.eye = one.p;
+        run(&mut g, 20.0);
+        100.0 - g.suit
+    };
+    assert!((burnt(0, 1) - 12.0).abs() < 0.5, "one bead takes {}", burnt(0, 1));
+    assert!(burnt(4, 1) < 6.0, "armour does nothing against acid");
+    assert!((burnt(0, 8) - 36.0).abs() < 1.0, "a mouthful takes {}", burnt(0, 8));
+}
+#[test] fn soda_cleans_a_suit_and_acid_bursts_a_drum() {
+    let mut g = fresh(LAUNDRY, 0);
+    let s = roles(&g, Role::Soda)[0];
+    let (at, mut b) = (g.ppos(s), g.acid.beads[0]);
+    g.eye = at + Y * 2.0;
+    g.acid.burn = 4.0;
+    g.soda(s);
+    run(&mut g, 1.0);
+    assert!(g.suit == 100.0 && g.acid.burn == 0.0);
+    // the other way round: a loose bead flies into a full drum
+    let s = roles(&g, Role::Soda)[1];
+    far(&mut g);
+    g.acid.beads.clear();
+    g.acid.clouds.clear();
+    b.p = g.ppos(s);
+    b.v = Y * 0.1;
+    b.t = 1.0;
+    g.acid.beads.push(b);
+    run(&mut g, 0.2);
+    assert!(g.parts[s].content == 0.0 && g.acid.clouds.len() == 1 && g.acid.beads.is_empty() && g.slips.is_empty());
+}
+/// Put a bead from the throat down on a part, at a point in the world.
+fn drop_on(g: &mut Game, i: usize, at: V3) { let mut b = g.acid.beads[0]; g.acid.beads.clear(); b.on = Some(i); b.p = g.local(i, at); b.t = 0.0; g.acid.beads.push(b); }
+#[test] fn a_pipe_that_acid_opens_is_not_the_players_mishap() {
+    let mut g = fresh(LAUNDRY, 0);
+    let k = between_pipes(&g);
+    let (i, at) = (g.joints[k].a, g.jpos(k));
+    far(&mut g);
+    drop_on(&mut g, i, at);
+    run(&mut g, 4.0);
+    assert!(g.joints[k].alive, "a clamp lasts five seconds");
+    run(&mut g, 2.0);
+    assert!(!g.joints[k].alive && !g.wet(i));
+    assert_eq!(slips(&g, "Cut a full acid pipe"), 0);
+}
+#[test] fn one_bead_takes_over_a_fifth_of_a_good_part() {
+    let mut g = fresh(LAUNDRY, 0);
+    let i = g.parts.iter().position(|p| p.name == "Plate gauge").unwrap();
+    let (at, worth) = (g.ppos(i), g.parts[i].value);
+    far(&mut g);
+    drop_on(&mut g, i, at);
+    run(&mut g, 10.0);
+    assert!((g.parts[i].value / worth - 0.779).abs() < 0.01, "{}", g.parts[i].value / worth);
+}
+#[test] fn acid_on_a_rooms_skin_lets_the_air_out() {
+    let mut g = fresh(LAUNDRY, 0);
+    let i = (0..g.parts.len()).find(|&i| g.parts[i].rooms[0] == 0 && Game::seals(&g.parts[i]) && g.parts[i].name == "Roof plate").unwrap();
+    let at = g.ppos(i);
+    far(&mut g);
+    drop_on(&mut g, i, at);
+    run(&mut g, 7.0);
+    assert!(g.leaks.iter().any(|l| l.room == 0));
+    // and nobody wastes the flask into a room that leaks
+    let f = roles(&g, Role::Flask)[0];
+    g.rooms[0].p = 0.2;
+    assert!(g.acid_use(f).unwrap().contains("leaks"));
+    g.acid_press(f);
+    assert!(g.parts[f].content > 0.0 && g.rooms[0].p < 0.21);
+}
+#[test] fn a_refill_stops_the_venting() {
+    let mut g = fresh(LAUNDRY, 0);
+    let f = roles(&g, Role::Flask)[0];
+    g.rooms[0].p = 0.3;
+    g.venting[0] = true;
+    g.acid_press(f);
+    far(&mut g);
+    for _ in 0..120 { g.step(); }
+    assert!(g.rooms[0].p > 0.98, "the refill went straight out of the vent");
+}
+#[test] fn a_bay_bounces_a_wet_stray_and_swallows_loose_acid() {
+    let mut g = fresh(LAUNDRY, 0);
+    let k = legs(&g)[0];
+    let i = if g.parts[g.joints[k].a].role == Role::Trap { g.joints[k].a } else { g.joints[k].b };
+    far(&mut g);
+    for k in 0..g.joints.len() { if g.joints[k].alive && (g.joints[k].a == i || g.joints[k].b == i) { g.cut_joint(k); } }
+    g.parts[i].content = 1.0;
+    calm(&mut g);
+    let (b, bay) = (g.parts[i].body, g.parts[i].bay as usize);
+    g.bodies[b].pos = g.bays[bay].pos;
+    g.step();
+    assert!(g.parts[i].alive && g.bodies[b].vel.dot(g.bays[bay].dir) > 3.0);
+    let mut one = fresh(LAUNDRY, 0).acid.beads[0];
+    one.p = g.bays[bay].pos + g.bays[bay].dir * 2.0;
+    one.v = g.bays[bay].dir * -0.5;
+    g.acid.beads = vec![one];
+    run(&mut g, 0.1);
+    assert!(g.acid.beads.is_empty());
+}
+#[test] fn the_throat_ties_are_built_in_under_load() { let g = fresh(LAUNDRY, 0); let t: Vec<bool> = g.parts.iter().filter(|p| p.name == "Throat tie").map(|p| p.load).collect(); assert_eq!(t, [true; 4]); }
