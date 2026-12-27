@@ -118,6 +118,30 @@ These pages were found and read through search results and their extracts. The b
 
 Each cage has its own power run, clipped to the keel, so cutting one does not take both brakes. If both are lost, the cages still coast down in 8 minutes and can be pinned.
 
+## Joints, for the combined game
+In the combined game most parts are joined by seamless welds, and only huge sections by clamps. That change is made there, not on this branch, where all 501 seams are still clamps. No new ones are added here.
+
+**Huge sections that deserve a clamp: 24.**
+
+| Joint | How many |
+|---|---|
+| Bearing stand to bed rail: carries a whole cage | 8 |
+| Bearing collar, stand to cage shaft: the shaft turns in it, so it can never be a weld | 4 |
+| House saddle to bed rail: carries the bow and stern houses | 8 |
+| Bed keel to bed keel | 3 |
+| Hoist beam to hoist beam | 1 |
+
+**Fixings the hazard needs, whatever they look like:**
+
+| Fixing | How many | Why |
+|---|---|---|
+| Lock pin to bearing stand | 2 | The pin holds only while its stand holds it |
+| Feet and collar of the stand that carries the pin | counted above | Cutting one frees the pin. The rule warns on them |
+| Bobbin to cradle | 36 | A bobbin must come off whole, and a shaking cage throws one |
+| Power plugs: breaker, power run, brakes, battery | 8 | Cutting one live gives a shock, and a brake with no power lets go |
+
+The code finds these by part name (`Bearing stand`, `Bed rail`, `Lock pin`), not by kind of joint, so any of them can become a weld without changing `src/spin.rs`. The other 431 can be welds. Two more must come apart in use or be cut in a set order, but need no clamp: brake disc, ring gear and strand halves round the shaft, and the laid rope.
+
 ## Name search
 Searched 27 December 2026: `"Evening Ropewalk"` alone, and with game, ship, Steam and tabletop; `Ropewalk` with board game, RPG and BoardGameGeek; `Ropewalk` on store.steampowered.com; `"Long Ropewalk" OR "Patient Ropewalk" OR "Quiet Ropewalk"` with ship, novel and game.
 Found: no game, ship, book or tabletop title called Evening Ropewalk in the results. "Ropewalk" by itself is common: streets, museums and an art piece called RopeWalk. Similar game names that are not this one: Rope Walkers, Ropebound. This is what those searches returned, not a legal check.
