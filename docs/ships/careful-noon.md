@@ -290,3 +290,6 @@ The scripted player now also heeds the live power warning any player sees. Eight
 - Real frame rate, on any graphics card. The mirrors cost most, for what the ship is, on Low.
 - Firefox and Safari.
 - Two loose pieces of very different weight on one tether can circle each other. It happens on every ship and is older than this one; not fixed here.
+
+## Pictures
+In `docs/shots/ships/careful-noon/`: two outside, two inside, the dashed line off the lesson mirror, and the menu.
