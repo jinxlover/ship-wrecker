@@ -1,50 +1,53 @@
 # Evening Ropewalk
 
 Sixth ship (index 5). Lane: danger from things that spin. Branch `claude/exciting-newton-9bxlro`.
-Status: **on paper, not built yet.**
+Status: **paper design finished, building.**
 
 ## The job
 A rope layer. Stations, skyhooks and towed hulls hang on steel rope that is kilometres long. A finished rope that size makes a reel too big to dock and is too stiff to bend tight, so this ship carries the strands on bobbins, comes alongside, and lays the rope where it will be used. The rope goes straight out over the stern.
 
 ## How it works, and why it looks like that
-A ropewalk was a long shed, because rope is made in a straight line. This is the same machine as a wire-rope closing line on Earth, with a ship built round it:
+A ropewalk was a long shed, because rope is made in a straight line. This is the same machine as a rigid rope closer on Earth, with a ship built round it:
 
 1. **Core reel** (forward): the centre strand comes off it.
-2. **Two cages** in line. Each is a pair of open wheels carrying bobbins between them, going round the core. The first lays the inner strands, the second lays the outer strands.
-3. The cages turn **opposite ways**. That is how rotation-resistant rope is made: the two layers try to untwist in opposite directions and cancel. In space it also cancels most of the turning force on the ship.
-4. **Closing die** behind each cage squeezes the strands into rope.
+2. **Two cages** in line. Each is a row of big open wheels with bobbins held in cradles between them, going round the core. The first lays the inner strands, the second lays the outer strands.
+3. The cages turn **opposite ways**. That is how rotation-resistant rope is made: the two layers try to untwist in opposite directions and cancel. The thrusters swivel to take up the turning force that is left.
+4. The strands run in through the last wheel's hub, down a **hollow shaft** and out of its nose into a **closing die**, which squeezes them into rope.
 5. **Capstan** (aft): two grooved drums pull the rope through.
 6. **Fairlead** at the stern: the finished rope leaves over sheaves.
 
-So: a long, open lathe with a small house at the front and a machine house at the back, two big wheels between them, and rope running down the middle. No other ship in the game is open in the middle or has anything that moves by itself.
+Each cage has a **cage motor** on its forward stand, a pinion and a ring gear on the first wheel, a **brake disc** on the shaft with a **retarder** round its edge, a **lock pin**, and a small **brake radiator** for the disc. The tension brakes in the cradles are plain springs, so no power has to cross to the turning part.
 
-**Drive.** Four electric thrusters on argon, on outriggers set wide so the exhaust misses the rope. Slow and steady, which is what laying rope needs. Argon does not burn, and the bottles were blown down before the tow, so there is no fuel hazard on this ship. Radiators sit on the outrigger arms.
+So: a long, open lathe on a flat bed, a small house at each end, five wheels between them standing taller than the houses, a hoist beam on three portals over the lot.
+
+**Drive.** Four electric thrusters on argon, on four arms in an X at the stern, at least 6 m out and turned 25 degrees outward so the exhaust misses the rope. Radiators on the arms, edge on. The **power unit** that fed them was emptied before the tow, and so were the argon bottles. The **batteries** only run the cage motors, the brakes and the lights.
 
 ## Layout (metres, bow at -z, cage axis at x=0 y=0)
 | z | What | Inside |
 |---|---|---|
-| -18 to -10 | Forward house, pressurised, 8-sided, about 6 m across | **Crew cabin** (bow), **strand room** (aft, big windows looking at the cages; consoles and wire racks) |
-| -10 to -8 | Core reel on its stand, in the open | |
-| -7.5 to -2.5 | **Cage A**: two wheels 7 m across, 6 bobbins, turns clockwise | Bearing stands at both ends |
-| -2 | Closing die 1 | |
-| -1.5 to 6 | **Cage B**: three wheels, 12 bobbins in two rows, turns the other way | Bearing stands at both ends |
-| 6.5 | Closing die 2 | |
-| 7 to 14 | Machine house, open to space | **Capstan room**: capstan drums, battery banks, breaker |
-| 14 to 18 | Stern boom and fairlead sheave, short tail of rope | |
+| -19.2 to -11.4 | Forward house, 4.8 m across, 8-sided, windows in the upper facets | **Crew cabin**, **strand room**, **suit lock** (empty of air) |
+| -11 to -8.8 | Core reel on its stand, 2.2 m across | |
+| -8.4 to -3.6 | **Cage A**: two wheels 7 m across, 6 bobbins | Stands at both ends |
+| -3.4 to -1.4 | Closing die, and room to work | |
+| -1.2 to 5.7 | **Cage B**: three wheels, 12 bobbins in two rows, in line with each other | Stands at both ends |
+| 7.6 to 15 | Machine house, open to space | **Capstan room**, **power room** |
+| 15 to 19 | Stern boom and fairlead sheaves, short tail of rope | |
 
-Under everything: a **bed** of two deep rails with cross ties, from house to house, like a lathe bed. Over everything: a **bobbin hoist beam** on posts, which is how full bobbins are lifted in. Outriggers at z=11.
+Under everything: the **bed**, two rails with their tops at y=-4.1 and a keel beam between them, cross ties, and tie bars fitted under tension. The keel under cage B is what the yard clamps hold, and is the last part. The houses stand on the bed on saddles.
+Over everything: the **hoist beam** at y=6.2, on portals at z=-10.6, -2.5 and 6.8, never beside a wheel. A bobbin is lifted straight up past its neighbours. Spare bobbins are racked on the machine house roof.
+Down the starboard side, outside the wheels: a **walkway** from the suit lock to the machine house.
 
 ## The new system: spin
 **The rule in one line: brake it in bites the disc can take, go through the shaking band in one pull, pin it, cut the power, then cut the steel.**
 
-The cages arrive still turning. Nothing slows a wheel in a vacuum except its own bearings, and nobody on the tow crew was going to stop them.
+The cages arrive still turning. The batteries are live and the cage motors hold their speed, because that is how the ship was handed over. The first touch of the brake trips the motor out. So does opening the breaker, and then the cage coasts.
 
 Each cage has a **speed**, a **brake heat** and a **shake**.
 
 1. **Brake.** An electric retarder on the bearing stand. `E` switches it on or off. It has no pads: magnets drag on a disc. So it **needs live power**, and the energy it takes out turns into **heat in the disc**. Energy goes with the square of speed, so the first third of the speed is more than half of the heat. Overfill the disc and it **burns out**: the brake drops off and will not come back until the disc is cold.
 2. **Cooling is driven by the shaft.** The faster the cage still turns, the faster its pump cools the disc. So stopping the pull early means more energy left but quick cooling, and stopping late means less energy but slow cooling. Where to let go is the player's choice, and it is different for the two cages.
 3. **Shaking band.** At one range of speed the ship rocks in time with the cage on its yard clamps. Passing through is fine. Staying there builds the shake for about 4 seconds, then a bobbin is thrown. So let the disc cool **above** the band, then go through in one pull.
-4. **Pin.** A magnet brake cannot hold a wheel still: no movement, no drag. Under 8% speed, set the **lock pin**. A wheel that has nearly stopped can still turn when you cut it.
+4. **Pin.** A magnet brake cannot hold a wheel still: no movement, no drag. Under 8% speed, set the **lock pin**. The cage rolls on to the next of six holes and the pin drops. A wheel that has nearly stopped can still turn when you cut it.
 5. **Then** open the breaker, and cut.
 
 Cage A is light and forgiving. Cage B has twice the bobbins, so it carries more energy, turns slower and has a wider band. A teaches, B asks. Two cages also turn one long wait into a choice: while one disc cools, work the other.
@@ -66,15 +69,17 @@ Simulated before any code:
 | Let go at 65%, wait, pull through | 16 s, clean | 27 s, clean |
 | Let go at 75% | 17 s, clean | 38 s, clean |
 | Let go just above the band | burns out | burns out |
-| Never brake | 8 minutes, one bobbin | the same |
+| Open the breaker first and let them coast | 8 minutes, one bobbin | the same |
+| Leave them alone | never stop | the same |
 
 ### What goes wrong
 | Mistake | Result | Safety |
 |---|---|---|
-| Cut anything holding a turning cage, or any of its bobbins | It leaves in a straight line at the speed it was turning (up to 11 m/s) | -20 |
-| Let a cage shake itself full | It throws a bobbin. Only once for each trip through the band | -20 |
+| Cut into any part of a turning cage, or cut away what holds it | It leaves in a straight line at the speed it was turning (up to 11 m/s) | -20 |
+| Let a cage shake itself full | It throws a bobbin, always off the rising side, so it goes straight up. Only once for each trip through the band | -20 |
 | Cut a stopped cage with no pin in | It rolls and kicks the piece out | -10 |
 | Burn out a brake | It drops off until the disc is cold, often inside the band | -10 |
+| Tether a turning cage | The tether snaps | 0 |
 | Fly into a turning wheel | Hits from 3 m/s up, lower than the usual limit, because a wheel does not give | -5 and suit |
 
 Never a dead end: with the power gone, the bearings still slow a cage, only slowly, and it throws one bobbin on the way through the band. The breaker can also be closed again.
@@ -98,19 +103,21 @@ Never a dead end: with the power gone, the bearings still slow a cage, only slow
 | Do not sit at the critical speed | [Sulzer steam turbine case](https://www.sulzer.com/-/media/files/services/rotating-equipment-services/steam-turbines/case-studies/01_importance_of_startup_vibration_measurements_on_turbomachinery_cs3_revcp.pdf): it shook on start-up because it went through too slowly, and going faster fixed it |
 | A brake is not a lock | [Vestas V90 manual](https://manualslib.com/manual/2078339/Vestas-V90-3-0mw.html?page=26): use the rotor lock whenever the hub is serviced, never while the rotor turns |
 | Stranders throw bobbins | [OSHA bulletin, 12 May 1986](https://www.osha.gov/publications/hib19860512): a fatal accident where a bobbin was thrown out of a turning strander. That one was a tubular machine with a seized bearing; the shake as a cause is ours |
+| Bobbins fixed in a turning frame: a rigid strander, and reels coming loose from them | [Reel locking patent](https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/4130985) |
 | Two layers laid opposite ways | [Rotation resistant wire rope patent](https://patents.google.com/patent/US4365467) |
-| A planetary closer lays them | [Wire rope patent](https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/6260343) |
 
 These pages were found and read through search results and their extracts. The build machine cannot open web pages directly, so no page was read in full.
 
 ## Order of work (planned)
-1. Look. Both cages turning. Vent the strand room and cabin on the way past.
+1. Look. Both cages turning. Vent the cabin and strand room on the way past.
 2. Brake cage A to about 65%, let go. Same for cage B while A cools.
-3. A through the band to a stop, pin. Then B.
+3. A through the band to a crawl, pin. Then B.
 4. Breaker open.
-5. Bobbins (Vault), wheels, dies, stands. Hoist beam and rope before the cages, or you work through them.
-6. Outriggers and thrusters, stern boom, capstans.
-7. Houses, then the bed last.
+5. Hoist beam and portals, rope, then bobbins (Vault), cradles, wheel rims, shafts, dies, stands.
+6. Thruster arms, stern boom, capstans.
+7. Houses, then the bed, keel last.
+
+Each cage has its own power run, clipped to the keel, so cutting one does not take both brakes. If both are lost, the cages still coast down in 8 minutes and can be pinned.
 
 ## Name search
 Searched 27 December 2026: `"Evening Ropewalk"` alone, and with game, ship, Steam and tabletop; `Ropewalk` with board game, RPG and BoardGameGeek; `Ropewalk` on store.steampowered.com; `"Long Ropewalk" OR "Patient Ropewalk" OR "Quiet Ropewalk"` with ship, novel and game.
@@ -133,3 +140,24 @@ None yet.
 | Sources overstated: tubular strander, wrong patent number, start-up not stop | Fixed, with the limits said |
 | Too many gauges at once | Fixed. One bar with one tick. No heat gauge |
 | Cutting loose without braking | Reviewer tried it: costs more than it saves. No change |
+
+### 2. Engineering, on paper
+| Fault | What was done |
+|---|---|
+| The yard's clamp post would have gone up through the bed into a turning cage | Fixed. A keel beam down the middle, held by the clamps |
+| Bearings alone stop the cages in 8 minutes, so they would have stopped during the tow | Fixed. The motors hold them until the brake or the breaker trips them |
+| Nothing drove the cages | Fixed. Motor, pinion, ring gear |
+| The strands had to pass through the bearing stand | Fixed. Hollow shaft |
+| One metre between two wheels turning opposite ways | Fixed. Cage A is one row long, which leaves 2 m between the stands and more at the wheels |
+| Batteries cannot run the thrusters; the disc had no way to lose its heat | Fixed. Power unit, and a radiator on each brake stand |
+| Bed, hoist and posts had no clear heights | Fixed. Numbers in the layout |
+| A thrown bobbin could go anywhere, even bounce back out of a bay | Fixed. Always off the rising side, straight up |
+| Exhaust over the rope | Fixed. 6 m out, turned 25 degrees |
+| Core reel in front of the windows; no way for the crew to get aft | Fixed. Low reel, windows in the upper facets, walkway and suit lock |
+| A free stopping angle could hide seams | Fixed. Six pin holes and six-fold symmetry |
+| Splitting a rim or cutting the bed away got round the penalty | Fixed. Any cut into a turning cage counts, and so does cutting it free with its stand |
+| Tethers and loose pieces near a turning wheel had no rule | Fixed. Tethers on a turning cage snap; loose pieces are hit at the wheel's speed |
+| One power run for both brakes | Fixed. Two runs |
+| Wheels hidden behind the bow house; might read as Tin Orchard | Fixed on paper: 4.8 m houses, 7 m wheels, nothing hung along the bed. To be checked in pictures |
+| Fewer parts and rooms than Winter Assembly (231 parts, 369 seams, four rooms) | Aim is 235 or more parts and five rooms |
+| Called a planetary closer but described a rigid one | Fixed. Rigid, and the source changed |
