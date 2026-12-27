@@ -94,10 +94,10 @@ Salvage 500, speed 250, safety 250. The clock only counts toward the score. It n
 | Slow Burdock | 5:19 | 10:40 | 600 |
 | Quiet Thunder | 10:27 | 20:55 | 600 |
 | Borrowed Shade | 18:43 | 37:25 | 650 |
+| Lean Almanac | 13:24 | 26:50 | 650 |
+| Patient Harrow | 15:36 | 31:10 | 700 |
+| Grave Courtesy | 15:30 | 31:00 | 700 |
 | Winter Assembly | 24:18 | 48:35 |  |
-| Lean Almanac | 7:45 | 15:30 | 700 |
-| Patient Harrow | 10:55 | 21:50 | |
-| Grave Courtesy | 15:30 | 20:50, from before the new welds | |
 
 - **Par** is double the fastest of eight scripted shifts, rounded to 5 seconds, all measured with the seamless welds and the pulling bays in place. The scripted player carries one more upgrade level on each later ship, up to four. All the pars are in one line, `PAR` in `src/ships/mod.rs`, ready for the owner's own times. Scores already earned are kept as they are.
 - **Speed** is full at half of par, two thirds at par and gone at twice par.
