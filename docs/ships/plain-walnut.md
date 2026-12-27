@@ -256,4 +256,6 @@ Found while checking: **the lead's `75b7f5e` stops the page** when the player fl
 
 Not changed, there before: an older build forgets the newest ships' results when it saves; a blank number in the middle of a save shifts the ones after it; Mudlark seeds 5 and 21 fail on the lead's branch too; the triangle check looks at the menu view only.
 
-Triangles a frame, on average (most): Low 0.89M (1.01M), Medium 1.69M (1.77M), High 1.72M (1.79M), Ultra 1.75M (1.83M).
+After the owner made the triangle limit a guide, detail trimmed earlier went back: round locks with keyholes, framed name cards on every box, and the bolt work on the inside of the round door.
+
+Triangles a frame in the menu view, on average (most): Low 0.90M (1.01M), Medium 1.70M (1.77M), High 1.72M (1.80M), Ultra 1.75M (1.83M).
