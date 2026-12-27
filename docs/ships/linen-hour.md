@@ -11,23 +11,29 @@ Ship index 5. File `src/ships/linen.rs`. Opened by a score of 700 on Winter Asse
 - Lettering: OSTREY VALE, LINEN HOUR, BED 1, METERED. No cross, no crescent, no other medical sign.
 - Two of every supply, because a bed that goes dark stops earning.
 
-**Drive.** Two engines in front, high and wide on a yoke, with bells turned outward. They pull the ship. That keeps heat and exhaust away from the stern, where people are carried across, and puts the noise far from the beds.
+**Drive.** Two engines on swept spars, wholly ahead of the nose, level with the ship's middle so it does not tumble. Bells turn 20 degrees out, which costs 6% of the push and keeps the plumes 10 m clear of the stern. They pull the ship, so heat and noise are far from the beds. Main engines are off for the approach. Four cold gas thrusters do the docking.
 
-**Silhouette.** A blunt, round-cornered van with a glass bubble nose, engines out ahead on a hammerhead yoke, and two shield coils low on outriggers beside the ward. From the front it is an X. The stern is one big docking collar.
+**Silhouette.** A slab-sided van with rounded corners and a lower, narrower glass cab, two engines held out in front like a pair of lamps, two coils slung low like skids, tanks on the roof and a fat docking collar on a flat stern. The player starts off the bow, where the shape shows.
 
 **What it teaches.** A switch you opened is not a dead line. One line can have two supplies, and each hazard sits in the way of the other's switch. The trade it comes from is lockout: find and open every supply before you touch the work.
 
 ## Layout, in metres
-z runs along the hull, bow negative. The hull is 4.4 wide and 4.7 high with twelve sides: four broad flats and two narrow plates at each corner.
+z runs along the hull, bow negative. The hull is 4.4 wide and 4.7 high. Four flat sides; each rounded corner is one part made of two narrow plates.
 
 | Room | z | At the start | What is in it |
 |---|---|---|---|
-| Cab | -9.7 to -6.7 | 101 kPa | Flight desk, two seats, bubble window |
-| Ward | -6.7 to -0.3 | 101 kPa | Three beds with meters, blood chest, standby bank, **standby breaker** at the bow end behind the bank |
-| Treatment room | -0.3 to 6.9 | 101 kPa | Treatment table between two **scan coils**, upper and lower, at z 3.3; surgery lamp, drug cabinet |
-| Stretcher lock | 6.9 to 9.6 | Closed and empty | Stretchers, oxygen, mains bank, **mains breaker**, the treatment room's vent |
+| Cab | -9.6 to -6.0 | 101 kPa | Flight desk, two seats, big windows |
+| Ward | -6.0 to 0.4 | 101 kPa | Left: two beds, blood chest. Right: one bed, linen locker, standby bank, **standby breaker**. A meter on each bed |
+| Treatment room | 0.4 to 6.0 | 101 kPa | Right: table between two **scan coils** on a gantry, at x 1.2, z 3.2. Left: scrub sink, drug cabinet, scan console. Surgery lamp above |
+| Stretcher lock | 6.0 to 9.6 | Closed and empty | Mains bank, **mains breaker**, stretchers, oxygen, the treatment room's vent |
 
-Outside: two water tanks along the ward roof, a yoke across the cab roof at y 3, engines at its ends (x 5, bells turned 20 degrees out and 15 up, clear of the coils), a ward coil on an outrigger each side (x 6.2, y -1.2, z -3.5), a docking collar round the stern door. The power run lies outside along the roof corner, in plain sight, and dips through the skin to each thing it feeds.
+All four doors stand in one line, x -0.95 to 0.35, so a stretcher goes straight from stern to ward.
+
+Outside:
+- Spars leave the hull through thick roots welded to the cab bulkhead. Path of the push: engine, spar, root, bulkhead, keel.
+- Ward coils at x 4.6, y -4.6, z -2.8, each on two arms. They bend radiation away from the beds.
+- Two water tanks on the ward roof. The engines boil the water and throw it out. It shields the beds until it is used. One pipe runs from each tank to its spar.
+- The power run: lock breaker, out through the right side, along the right side at y 1.45, in again to the scan coils and the standby breaker, down to the right ward coil, under the belly to the left one. Every pass through the skin is two pieces with a plug.
 
 ## The two hazards
 **Power.** One run, two supplies, four coils. The mains bank feeds it from the lock, the standby bank from the ward. The standby is always on the line, so a bed never blinks. Opening one breaker changes nothing. The run is dead only when both are open; then the coils drain.
@@ -36,29 +42,22 @@ The coils are magnets that lost their coolant in lay-up. They cannot hold the cu
 
 **Air.** Three full rooms in a row behind a closed, empty lock. Vents: treatment room in the lock, ward on the right side plate, cab on the roof.
 
-**Coil reach.** A coil hurts within 3.0 + 0.6 x its radius, measured from its middle, with no regard for walls. So walls have to stand outside the reach:
-
-| Coil | Reach | Nearest place that must be safe | Distance |
-|---|---|---|---|
-| Scan coils, z 3.3 | 3.5 | Lock wall z 6.9, ward wall z -0.3 | 3.6 |
-| Ward coils, x 6.2 | 3.7 | Ward side plate x 2.2 | 4.0 |
-
-Nobody is hit through a wall. A test measures this.
+**Coil reach.** A coil hurts within 3.0 + 0.6 x its radius of its middle. The code took no notice of walls, which was fine while every coil hung outside. A coil inside a room now only reaches people in that room. The other ships have no coil in a room, so nothing changes for them. The ward coils (reach 3.7) hang far enough out that they do not reach into the ward. Tests measure both.
 
 **How they act on each other**
-- The breaker that ends the job is in a full room, beyond a live coil.
-- The scan coils reach all of the treatment room and nothing past its walls. Cross it in the 3.6 s gap or take 28 damage.
-- Open the ward door while the ward is full and the wind pushes you back towards the coils. A player who holds forward beats it; one who drifts is late for the gap.
-- The ward's vent faces a live ward coil. Reach for it from the bow or stern side, not from straight out.
-- A full room opened into an empty one fills it again. The bulkheads then burst if cut.
+- The breaker that ends the job is in a full room, beyond live coils.
+- The scan coils reach nearly all of the treatment room and nothing outside it. Wait in the doorway, open the far door from there, cross in the 3.6 s gap. Caught by a full arc costs 28 suit.
+- Open the ward door while the ward is full and the wind pushes back towards the coils. A player who holds forward beats it; one who drifts is late for the gap.
+- The ward's vent is under the belly between the two ward coils. The middle line is safe. A metre to either side is not.
+- A full room opened into an empty one fills it again. Its walls then burst if cut.
 
 **Ways through**
-1. *Short.* Lock, mains breaker, treatment vent, ward vent from outside, then through the treatment room in the gap to the standby breaker.
-2. *Long.* Vent cab and ward from outside, cut two bubble panes, go in through the cab door to the standby breaker, then back round to the lock for the mains. No coil to pass, more cutting and flying.
-3. *Paying.* Cut a live plug from beyond 7 m. It costs 20 safety each time, as on every ship. That is a price, not a hole.
+1. *Short.* Lock, mains breaker, treatment vent, ward vent, then through the treatment room in the gap to the standby breaker.
+2. *Long.* Vent cab and ward from outside, cut out a cab window, go in through the cab door to the standby breaker, then back round to the lock for the mains. No coil to pass, more cutting and flying.
+3. *Paying.* Cut a live plug from beyond 7 m. It costs 20 safety each time, as on every ship.
 
 ## Order of work
-Both breakers, vents, drain. Then the outriggers, tanks and yoke, then skins, then rooms, then frames. Keel last.
+Both breakers, vents, drain. Then engines and spars, coils and arms, the outside run and pipes, tanks, collar. Then roof and windows, the room contents out through the open top, sides, floors, frames. Keel last.
 
 ## Name search
 Done 2026-12-27 by web search. No name here is claimed to be free.
@@ -94,3 +93,19 @@ Filled in as they are made.
 | Scripted player would play it wrong | Real. It gets this ship's order and waits for the gap |
 | Meters are chores | Real. Fewer, and the supply meters now carry the count the player needs |
 
+
+### 2. Engineering, silhouette, rooms, order of work
+| Fault found | What was done |
+|---|---|
+| Thrust passed 5 m above the middle of the ship | Real. Engines moved level with it, bells turned out only |
+| Coils strike 1.3 m through the sides and 2.3 m through the roof | Real, and my table missed it. Coils inside a room now reach only that room. One shared line in `electric()`, no effect on other ships |
+| Yoke hung on a pressure skin | Real. Spars now go through the sides to the cab bulkhead |
+| From the start point it read as Quiet Thunder without its ring | Real. Flat sides, lower cab, engines ahead of the nose, fat collar, start off the bow |
+| Table and coils blocked the way of a stretcher | Real. One door lane to the left, scanner to the right |
+| 72 skins, most of them narrow strips | Real. Corners are single parts; 46 skins in all |
+| Braking would throw exhaust at the patient's ship; no small thrusters | Real. Four cold gas thrusters, main engines off for the approach |
+| Tanks joined to nothing | Real. Reaction water, one pipe each |
+| Ward too full, breaker wedged in | Real. New ward plan, a metre clear in front of the breaker |
+| Treatment room mostly empty | Real. 5.6 long instead of 7.2, more fittings, length given to the lock |
+| Power run not laid out | Real. Written down above |
+| Order of work did not match the fastenings; collar would block a sliding door | Real. Order rewritten, stern door slides inside |
