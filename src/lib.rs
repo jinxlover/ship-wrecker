@@ -153,6 +153,7 @@ fn state(g: &mut Game, s: &mut String) {
         let _ = write!(s, ",\"cold\":{:.0},\"gas\":[", g.cold_alarm());
         for (i, (p, d, f)) in g.gas.iter().enumerate() { let _ = write!(s, "{}[{:.2},{:.2},{:.2},{f:.2},{:.2},{:.2},{:.2}]", if i > 0 { "," } else { "" }, p.x, p.y, p.z, d.x, d.y, d.z); }
         s.push(']');
+        if let Some(i) = g.draining { let p = &g.parts[i]; let _ = write!(s, ",\"drainTank\":[{},{:.0}]", p.param[0], (p.content * 100.0).ceil()); }
         if let Some((n, _, h)) = g.cold_worst() { let _ = write!(s, ",\"coldAt\":[{n:?},{h:?}]"); }
         if let Some((p, k)) = g.simmer() { let _ = write!(s, ",\"simmer\":[{:.2},{:.2},{:.2},{k:.3}]", p.x, p.y, p.z); }
     }

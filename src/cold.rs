@@ -15,16 +15,18 @@ pub const BURST: f32 = 2000.0;
 /// kPa a second in a shut-in section, once 40% of it is lit.
 const CLIMB: f32 = 68.0;
 /// Metres of lit pipe one vent or open end can keep up with, and kPa a second for each metre past that.
-const VENT: f32 = 4.5;
+const VENT: f32 = 3.2;
 const CROWD: f32 = 16.0;
 /// Seconds for fully lit pipe to boil dry.
-const BOIL: f32 = 10.0;
+const BOIL: f32 = 16.0;
+/// Pressure at which a tank's own relief lifts and its load starts to go.
+const RELIEF: f32 = 500.0;
 /// Share of a tank lost each second for each metre of lit pipe it feeds.
 const FEED_LOSS: f32 = 0.004;
 /// Seconds of full sun a tank's lagging soaks up before it starts to boil, and seconds to boil away after that.
-const LAG: f32 = 90.0;
+const LAG: f32 = 80.0;
 const TANK_BOIL: f32 = 150.0;
-/// Share of a line that is lost when it is cut wet. The rest freezes at the cut and stays.
+/// Share of a pipe's liquid that is lost when it is cut wet. The rest freezes at the cut and stays.
 const SPILL: f32 = 0.3;
 /// The most suit that bursts and jets can take together within two seconds.
 const WORST: f32 = 45.0;
@@ -152,6 +154,7 @@ impl Game {
         let gone = full * (1.0 - SHELL) * (was - p.content);
         p.value -= gone;
         self.lost += gone;
+        if gone > 0.0 { self.draining = Some(i); }
     }
     /// The line closest to bursting: its name, its pressure and what would help.
     pub fn cold_worst(&self) -> Option<(String, f32, &'static str)> {
@@ -159,7 +162,7 @@ impl Game {
         let s = self.section(i);
         Some((self.line_name(&s), self.parts[i].kpa, self.remedy(&s)))
     }
-    fn warn_cold(&mut self, s: String, kind: u8) { if self.time > self.cold_said { self.cold_said = self.time + 6.0; self.say(s, kind); } }
+    fn warn_cold(&mut self, s: String, kind: u8) { if self.time > self.cold_said { self.cold_said = self.time + 25.0; self.say(s, kind); } }
     /// Liquid let loose at a point: a jet of gas that shoves, hurts by pressure, and fills a closed room.
     fn flash(&mut self, at: V3, kpa: f32, inside: Option<usize>) {
         self.emit("flash", at, (kpa / BURST).clamp(0.15, 1.0));
@@ -202,7 +205,7 @@ impl Game {
             let half = self.parts[i].value * 0.5;
             self.parts[i].value -= half;
             self.lost += half;
-            for k in self.section(i).pipes { let p = &mut self.parts[k]; p.content *= 1.0 - SPILL; }
+            self.parts[i].content *= 1.0 - SPILL;
         }
         self.flash(at, was.0, was.1);
         self.say("That pipe still held liquid. It split and lost half its price. Dry a pipe before you cut it.", 2);
@@ -224,6 +227,7 @@ impl Game {
     pub fn cold(&mut self) {
         self.climbing.clear();
         self.gas.clear();
+        self.draining = None;
         if !self.icy { return; }
         self.cold_tick = self.cold_tick.wrapping_add(1);
         let slot = self.cold_tick as usize % 15;
@@ -240,8 +244,8 @@ impl Game {
         }
         if !hot.is_empty() && self.time > self.cold_warned {
             // a pipe on its way to a burst is named before anything else is said
-            self.cold_warned = self.time + 6.0;
-            self.cold_said = self.time + 6.0;
+            self.cold_warned = self.time + 9.0;
+            self.cold_said = self.cold_said.max(self.time + 5.0);
             hot.sort_by_key(|h| !h.0);
             let shut: Vec<String> = hot.iter().filter(|h| h.0).map(|h| self.line_name(&h.1)).collect();
             let t = match &shut[..] {
@@ -256,7 +260,8 @@ impl Game {
             // a tank keeps the heat its lagging has soaked up in `kpa`, from 0 to 1
             let sun = self.parts[i].sun;
             let soak = self.parts[i].kpa;
-            self.parts[i].kpa = (soak + if sun > 0.05 { sun * DT / LAG } else { -DT / 60.0 }).clamp(0.0, 1.0);
+            self.parts[i].kpa = (soak + if sun > 0.05 { (0.3 + 0.7 * sun) * DT / LAG } else { -DT / 60.0 }).clamp(0.0, 1.0);
+            if soak < 0.5 && self.parts[i].kpa >= 0.5 { let n = self.parts[i].param[0]; self.say(format!("Tank {n} is warming in the sun. Shade it or send it to the Vault soon."), 1); }
             if self.parts[i].kpa >= 1.0 {
                 if soak < 1.0 { let n = self.parts[i].param[0]; self.say(format!("Tank {n} is boiling away in the sun. Shade it or send it to the Vault."), 1); let p = self.ppos(i); self.emit("alarm", p, 0.7); }
                 self.drain_tank(i, sun * DT / TANK_BOIL);
@@ -264,59 +269,67 @@ impl Game {
             }
         }
     }
-    /// One step for one set of joined pipes. Says whether its pressure is climbing, and if so whether it is shut in.
+    /// One step for one set of joined pipes. They share one pressure, but each dries only by the light that reaches it.
+    /// Says whether the pressure is climbing, and if so whether the set is shut in.
     fn boil(&mut self, s: &Section) -> Option<bool> {
-        let len: f32 = s.pipes.iter().map(|&i| self.run_len(i)).sum();
-        let lit: f32 = s.pipes.iter().map(|&i| self.run_len(i) * self.parts[i].sun).sum();
-        let mut content = s.pipes.iter().map(|&i| self.run_len(i) * self.parts[i].content).sum::<f32>() / len;
-        let mut kpa = s.pipes.iter().filter(|&&i| self.wet(i)).map(|&i| self.parts[i].kpa).fold(0.0, f32::max);
-        let was = content;
-        let near = |g: &Game| s.pipes.iter().copied().max_by(|&a, &b| (g.run_len(a) * (0.1 + g.parts[a].sun)).total_cmp(&(g.run_len(b) * (0.1 + g.parts[b].sun)))).unwrap();
+        let fed = !s.tanks.is_empty();
+        if fed { for &i in &s.pipes { let p = &mut self.parts[i]; p.content = (p.content + 0.5 * DT).min(1.0); } }
+        let wet: Vec<usize> = s.pipes.iter().copied().filter(|&i| self.wet(i)).collect();
+        if wet.is_empty() { for &i in &s.pipes { self.parts[i].kpa = 0.0; } return None; }
+        let len: f32 = wet.iter().map(|&i| self.run_len(i)).sum();
+        let lit: f32 = wet.iter().map(|&i| self.run_len(i) * self.parts[i].sun).sum();
+        let mut kpa = wet.iter().map(|&i| self.parts[i].kpa).fold(0.0, f32::max);
+        let ways = s.vents.len() + s.ends.len();
         let ease = |k: f32, to: f32, rate: f32| if k > to { (k - rate * DT).max(to) } else { (k + rate * DT).min(to) };
-        let mut up = false;
-        if !s.ends.is_empty() && !s.tanks.is_empty() {
+        let hottest = |g: &Game| wet.iter().copied().max_by(|&a, &b| (g.run_len(a) * (0.1 + g.parts[a].sun)).total_cmp(&(g.run_len(b) * (0.1 + g.parts[b].sun)))).unwrap();
+        let (mut up, mut dried) = (false, None);
+        if fed && !s.ends.is_empty() {
             // the tank pushes, so this end cannot freeze over
-            {
-                for &t in &s.tanks { self.drain_tank(t, DT / 45.0); }
-                content = 1.0;
-                let at = self.jpos(s.ends[0]);
-                let d = (at - self.ppos(near(self))).norm();
-                self.gas.push((at, d, 1.0));
-                let n = self.parts[s.tanks[0]].param[0];
-                self.warn_cold(format!("Tank {n} is running out through an open pipe. Shut its valve."), 2);
-            }
+            for &t in &s.tanks { self.drain_tank(t, DT / 45.0); }
+            let at = self.jpos(s.ends[0]);
+            let d = (at - self.ppos(hottest(self))).norm();
+            self.gas.push((at, d, 1.0));
+            let n = self.parts[s.tanks[0]].param[0];
+            self.warn_cold(format!("Tank {n} is running out through an open pipe. Shut its valve."), 2);
             kpa = ease(kpa, 0.0, 900.0);
-        } else if !s.tanks.is_empty() {
-            content = (content + 0.5 * DT).min(1.0);
-            kpa = ease(kpa, REST, 400.0);
+        } else if fed {
+            // gas backs up into the tank first; its relief opens a few seconds later and the load starts to go
             if lit > 0.05 {
-                for &t in &s.tanks { self.drain_tank(t, lit * FEED_LOSS * DT / s.tanks.len() as f32); }
                 let n = self.parts[s.tanks[0]].param[0];
-                self.warn_cold(format!("Tank {n} is boiling away through a sunlit pipe. Shut its valve."), 1);
-            }
-        } else if content > 0.0 && !(s.vents.is_empty() && s.ends.is_empty()) {
-            content -= lit / len / BOIL * DT;
-            let over = lit - VENT * (s.vents.len() + s.ends.len()) as f32;
-            if over > 0.0 { kpa += over * CROWD * DT; up = true; } else { kpa = ease(kpa, 120.0 + 60.0 * lit, 150.0); }
-            if lit > 0.05 { for &k in &s.ends { let at = self.jpos(k); let d = (at - self.ppos(near(self))).norm(); self.gas.push((at, d, (lit / VENT).clamp(0.2, 1.0))); } for &v in &s.vents { let p = self.vent_mouth(v); for (at, d) in p { self.gas.push((at, d, (lit / VENT).clamp(0.2, 1.0))); } } }
-        } else if content > 0.0 {
-            if lit > 0.05 { kpa += CLIMB * (lit / len / 0.4).min(1.0) * DT; up = true; } else { kpa = ease(kpa, REST, 30.0); }
+                self.warn_cold(format!("Sun is on a pipe that tank {n} feeds. Shut tank valve {n} or its load boils away."), 1);
+                kpa = ease(kpa, RELIEF, (RELIEF - REST) / 10.0);
+                if kpa >= RELIEF { for &t in &s.tanks { self.drain_tank(t, lit * FEED_LOSS * DT / s.tanks.len() as f32); } }
+            } else { kpa = ease(kpa, REST, 100.0); }
+        } else {
+            if ways > 0 {
+                for &i in &wet {
+                    let p = &mut self.parts[i];
+                    if p.sun < 0.03 { continue; }
+                    // steel carries some heat along a pipe that is only partly lit
+                    p.content -= (0.25 + 0.75 * p.sun) / BOIL * DT;
+                    if p.content < 0.02 { p.content = 0.0; p.kpa = 0.0; if self.run_len(i) > 1.0 { dried = Some(i); } }
+                }
+                let over = lit - VENT * ways as f32;
+                if over > 0.0 { kpa += over * CROWD * DT; up = true; } else { kpa = ease(kpa, if s.vents.is_empty() { 0.0 } else { 120.0 } + 60.0 * lit, 150.0); }
+                if lit > 0.05 {
+                    let k = (lit / VENT / ways as f32).clamp(0.2, 1.0);
+                    for &e in &s.ends { let at = self.jpos(e); let d = (at - self.ppos(hottest(self))).norm(); self.gas.push((at, d, k)); }
+                    for &v in &s.vents { for (at, d) in self.vent_mouth(v) { self.gas.push((at, d, k)); } }
+                }
+            } else if lit > 0.05 { kpa += CLIMB * (lit / len / 0.4).min(1.0) * DT; up = true; } else { kpa = ease(kpa, REST, 30.0); }
         }
-        if content < 0.02 {
-            content = 0.0;
-            kpa = 0.0;
-            if was > 0.0 {
-                let i = near(self);
-                let n = if s.pipes.len() > 6 { "pipes are".to_string() } else { format!("{} is", self.parts[i].name.to_lowercase()) };
-                let at = self.ppos(i);
-                self.say(format!("The {n} dry. Safe to cut."), 3);
-                self.emit("done", at, 1.0);
-            }
+        for &i in &s.pipes { let w = self.wet(i); self.parts[i].kpa = if w { kpa } else { 0.0 }; }
+        if let Some(i) = dried {
+            let (n, at) = (self.parts[i].name.to_lowercase(), self.ppos(i));
+            let left = wet.iter().any(|&k| self.wet(k) && self.parts[k].sun < 0.03 && self.run_len(k) > 1.0);
+            self.say(format!("The {n} is dry. Safe to cut.{}", if left { " Pipe still in the shade is not." } else { "" }), 3);
+            self.emit("done", at, 1.0);
         }
-        for &i in &s.pipes { let p = &mut self.parts[i]; p.content = content; p.kpa = kpa; }
         if !up { return None; }
-        self.climbing.extend(&s.pipes);
-        let i = near(self);
+        let i = hottest(self);
+        let still: Vec<usize> = wet.iter().copied().filter(|&k| self.wet(k)).collect();
+        self.climbing.extend(still);
+        if self.climbing.is_empty() { return None; }
         let at = self.ppos(i);
         let k = kpa / BURST;
         if k > 0.35 && self.time % (2.4 - 1.8 * k) < DT { self.emit("creak", at, k); }
@@ -337,14 +350,14 @@ impl Game {
         let p = &self.parts[i];
         let pc = |x: f32| (x * 100.0).ceil() as u32;
         Some(match p.role {
-            Role::ColdTank => if p.content <= 0.0 { "Empty".into() } else if p.kpa >= 1.0 && p.sun > 0.05 { format!("{}% full, boiling away in the sun", pc(p.content)) } else { format!("{}% full", pc(p.content)) },
+            Role::ColdTank => if p.content <= 0.0 { "Empty".into() } else if p.kpa >= 1.0 && p.sun > 0.05 { format!("{}% full, boiling away in the sun", pc(p.content)) } else if p.kpa > 0.2 && p.sun > 0.05 { format!("{}% full, warming in the sun", pc(p.content)) } else { format!("{}% full", pc(p.content)) },
             Role::ColdLine if p.content <= 0.0 => "Dry, safe to cut".into(),
             Role::ColdLine => {
                 let s = self.section(i);
-                let lit = s.pipes.iter().any(|&k| self.parts[k].sun > 0.02);
+                let lit = if s.shut_in() { s.pipes.iter().any(|&k| self.wet(k) && self.parts[k].sun > 0.02) } else { p.sun > 0.02 };
                 if !s.tanks.is_empty() { format!("Full, fed by tank {}", self.parts[s.tanks[0]].param[0]) }
-                else if !s.vents.is_empty() { if lit { format!("Boiling off, {}% left, {:.0} kPa", pc(p.content), p.kpa) } else { format!("{}% full, vent open, in the shade", pc(p.content)) } }
-                else if !s.ends.is_empty() { if lit { format!("Boiling off, {}% left, {:.0} kPa", pc(p.content), p.kpa) } else { format!("{}% full, end frozen over, in the shade", pc(p.content)) } }
+                else if !s.vents.is_empty() { if lit { format!("Boiling off, {}% left, {:.0} kPa", pc(p.content), p.kpa) } else { format!("{}% full, vent open. Needs sun", pc(p.content)) } }
+                else if !s.ends.is_empty() { if lit { format!("Boiling off, {}% left, {:.0} kPa", pc(p.content), p.kpa) } else { format!("{}% full, end frozen over. Needs sun", pc(p.content)) } }
                 else if lit { format!("Shut in, in the sun, {:.0} kPa", p.kpa) }
                 else { format!("Shut in, in the shade, {:.0} kPa", p.kpa) }
             }
@@ -369,10 +382,10 @@ impl Game {
     }
     pub fn cold_press(&mut self, i: usize) {
         let on = !self.parts[i].on;
-        let next: Vec<usize> = self.joints.iter().filter(|j| j.alive && j.line == Line::Cold && (j.a == i || j.b == i)).map(|j| if j.a == i { j.b } else { j.a }).filter(|&k| self.parts[k].role == Role::ColdLine).collect();
-        // opening a full pipe onto a dry one, or a tank onto a dry one, fills it again
-        let refill = on && next.iter().any(|&k| !self.wet(k)) && (next.iter().any(|&k| self.wet(k)) || self.parts[i].role == Role::TankValve);
         self.parts[i].on = on;
+        let next: Vec<usize> = self.joints.iter().filter(|j| j.alive && j.line == Line::Cold && (j.a == i || j.b == i)).map(|j| if j.a == i { j.b } else { j.a }).filter(|&k| self.parts[k].role == Role::ColdLine).collect();
+        // a tank fills any dry pipe it is opened to
+        let refill = on && next.iter().any(|&k| { let s = self.section(k); !s.tanks.is_empty() && s.pipes.iter().any(|&q| !self.wet(q)) });
         self.dirty.push(i);
         let at = self.ppos(i);
         self.emit("valve", at, 1.0);
@@ -383,10 +396,10 @@ impl Game {
         let fed = side.iter().any(|s| !s.tanks.is_empty() && !s.vents.is_empty());
         let (t, k) = match (self.parts[i].role, on) {
             (Role::TankValve, false) => (if shut { format!("Tank {n} is shut. Its pipe is shut in and needs a way out.") } else { format!("Tank {n} is shut.") }, if shut { 1 } else { 3 }),
-            (_, true) if refill => ("Open. Liquid ran into a dry pipe. It is not safe to cut now.".into(), 1),
+            (_, true) if refill => ("Open. The tank is filling a dry pipe. It is not safe to cut now.".into(), 1),
             (Role::TankValve, true) => (format!("Tank {n} is open to the pipes."), 1),
             (_, true) if fed => ("Open, but a tank still feeds this pipe. It will not dry.".into(), 1),
-            (Role::ColdVent, true) => ("Vent open. Sunlight will dry the pipes it serves.".into(), 3),
+            (Role::ColdVent, true) => ("Vent open. Now sunlight can dry the pipes it serves.".into(), 3),
             (_, true) => (if shut { "Open. Both pipes are still shut in.".into() } else { "Open. The two lines are joined.".to_string() }, if shut { 1 } else { 3 }),
             (_, false) => (if shut { "Shut. A pipe with liquid in it now has no way out.".into() } else { "Shut.".to_string() }, if shut { 1 } else { 0 }),
         };

@@ -5,7 +5,7 @@ Sixth ship (index 5). A liquid nitrogen carrier. It opens on a score on Winter A
 ## Job
 Stations breathe a mix that is mostly nitrogen, and few places to live have any. Borrowed Shade fills its tanks where nitrogen is frozen on the ground and carries it, as a liquid at -196 C, to stations that need it. The run is slow, so the whole ship is built around one problem: keeping three tanks cold for months without a refrigerator.
 
-**Menu text.** Kind: Nitrogen carrier. Blurb: "Carries liquid nitrogen to stations, which need it to make air." Warning: "Sunlight boils the liquid in the pipes. Open a way out before you open the shade."
+**Menu text.** Kind: Nitrogen carrier. Blurb: "Carries liquid nitrogen to stations, which need it to make air." Warning: "Sunlight boils the liquid in the pipes. Shut the tank valves and open the vents before you open the shade."
 
 ## Drive
 Four "kettle" engines at the stern. Some of the load always boils off. Electric heaters in the engines heat that gas and blow it out of the nozzle, a resistojet. Low push, no fuel tank, nothing to burn. The cells on the sunny side of the shade make the power.
@@ -52,7 +52,7 @@ The yard's sun is fixed: it comes from starboard, above and astern, (0.70, 0.53,
 Light also runs forward: about 1 m by the time it reaches the deck line, about 2 m at the tanks. The bay joints do not line up with the valves, so most low panels light parts of two lines.
 
 ## The new system: sunlight and shut-in liquid
-The one rule: **sunlight boils the liquid in a pipe. With a way out, that empties the pipe. With no way out, it bursts it.**
+The one rule: **sunlight boils the liquid in a pipe. With a way out, that empties the pipe. With no way out, it bursts it.** Joined pipes share one pressure, but each dries only by the light that reaches it.
 
 The hood is what makes the pipes dangerous to cut and also what keeps them quiet. In the shade the liquid just sits there, as it has for months. There is no purge button. The only way to dry a pipe is to let the sun on it, and that has to be set up first.
 
@@ -60,16 +60,16 @@ Closed valves divide the pipes into sections. An open end, where a valve or pipe
 
 | Section is | In the shade | In sunlight |
 |---|---|---|
-| Open to a vent or an open end, no tank | Sits full | Boils dry in about 10 s when fully lit, slower when partly lit. Safe while the vent keeps up |
-| Open to a tank | Sits full | Never dries. The boil-off comes out of that tank: the load is lost, which is money |
+| Open to a vent or an open end, no tank | Sits full | Each lit pipe boils dry in about 16 s when fully lit, slower when partly lit. A pipe in the dark stays full, even when it is joined to one that is dry. Safe while the vent keeps up |
+| Open to a tank | Sits full | Never dries. Gas backs up for about 10 s, then the boil-off comes out of that tank: the load is lost, which is money |
 | Shut in | Sits full at 300 kPa | Pressure climbs to 2000 kPa in about 25 s when fully lit. Ticks and knocks from a third of the way, alarm for the last 8 s, then it bursts |
 | Dry | Safe to cut | Safe to cut |
 
-**A vent has a limit.** One vent carries off the boil from 4.5 m of lit pipe, about one line. Upgrades do not change that. Light more than that at once and the pressure climbs anyway, slowly. So the hood comes off at the pace the vents can take. Two vents, or cross valves that keep the lines apart, let you go faster. This is the ordinary sizing rule for a blowdown.
+**A vent has a limit.** One vent carries off the boil from 3.2 m of lit pipe, less than one line. With both vents open, one or two low panels at a time is a fair pace. The whole low strip at once bursts a line even so. Upgrades do not change that. Light more than that at once and the pressure climbs anyway, slowly. So the hood comes off at the pace the vents can take. Two vents, or cross valves that keep the lines apart, let you go faster. This is the ordinary sizing rule for a blowdown.
 
 **Sunlight is real.** The rules cast rays from points along each pipe and tank towards the sun, against the same convex pieces the laser uses. What looks sunlit is sunlit. Anything casts a shadow: a panel, a tank, the hull, or a loose plate the player holds or parks there. Holding a panel in front of a climbing pipe stops the climb.
 
-**Tanks** have their own working relief valve and thick lagging. They never burst. The lagging soaks up about 90 seconds of full sun before the load starts to boil. After that a tank empties in about two and a half minutes. A tow to the Vault costs nothing. Leaving a tank in the sun does. A strip of windows on the tank and the words under the crosshair show how full it is. A tank has a check valve of its own, so taking its valve off does not empty it.
+**Tanks** have their own working relief valve and thick lagging. They never burst. The lagging soaks up about 80 seconds of full sun before the load starts to boil. The label says "warming in the sun" first, and there is a message at the half way point. After that a tank empties in about two and a half minutes. A tow to the Vault costs nothing. Leaving a tank in the sun does. A strip of windows on the tank and the words under the crosshair show how full it is. A tank has a check valve of its own, so taking its valve off does not empty it.
 
 **What goes wrong**
 - *Burst.* Hurts within 6 m, by pressure, and destroys that pipe. Steel in between stops it. However many lines let go together, they take at most 45 of 100 before armour.
@@ -79,11 +79,16 @@ Closed valves divide the pipes into sections. An open end, where a valve or pipe
 
 Nothing is random. Nothing moves until the player lets the sun in.
 
-**The catch at the end.** The loading line crosses the deck between tanks 1 and 2 to a flange on the port side, where stations plug in. It was left full with its valve shut. The low strip has nothing to do with it: it lies behind the middle and high strips and behind tank 2, so it stays dark long after every other pipe is dry and gone. When the last of those comes away the sun reaches it. It has a gauge and a sight glass like the others, and it can be drained with the rest by opening its valve early. This is the real trap called a dead leg.
+**It lasts the whole shift.** Three groups of pipe need the light let in at three different times:
+1. The deck lines and tank spurs lie behind the low strip.
+2. The loading line crosses the deck between tanks 1 and 2 to a flange on the port side, where stations plug in. It lies behind the middle and high strips and behind tank 2, so the tanks have to go and most of the hood has to come off before the sun reaches it. It was left full with its valve shut. This is the real trap called a dead leg. Someone who forgets it gets a burst late in the shift.
+3. The engine line runs indoors, through the lock and the pump room. It stays full until the barge side over it is off, which means venting the rooms first.
+
+The scripted player's last pipe goes dry between 81 and 90% of the way through its shift.
 
 **As found.** Tank valves 1 and 2 open, 3 shut. Both cross valves, both vents and the loading valve shut. Every pipe is full, everything is in the shade, and nothing moves.
 
-**How the player sees it.** There is no air here, so no frost. Each pipe has a window with the liquid level in it and a strip of eight lamps that fills as the pressure climbs, blue, then amber, then red. A valve lever lies along the pipe when it is open and across it when it is shut. The gas from a working vent is a visible plume, and it stops when the section is dry. Under the crosshair, only when aimed at a pipe: "Shut in, in the shade, 300 kPa", "Boiling off, 40% left, 150 kPa", "70% full, end frozen over, in the shade", "Dry, safe to cut". In the hazard list at most one line, and only while a pressure is climbing. It names the line: "Aft line 1550 of 2000 kPa". The warnings name every line that is shut in the sun, and offer only what can still be done: a vent, a valve, or shade. Sound: ticking and creaking that rises with pressure.
+**How the player sees it.** There is no air here, so no frost. Each pipe has a window with the liquid level in it and a strip of eight lamps that fills as the pressure climbs, blue, then amber, then red. A valve lever lies along the pipe when it is open and across it when it is shut. The gas from a working vent is a visible plume, and it stops when the section is dry. Under the crosshair, only when aimed at a pipe: "Shut in, in the shade, 300 kPa", "Boiling off, 40% left, 150 kPa", "70% full, end frozen over. Needs sun", "Dry, safe to cut". In the hazard list at most one line, and only while a pressure is climbing. It names the line: "Aft line 1550 of 2000 kPa". The warnings name every line that is shut in the sun, and offer only what can still be done: a vent, a valve, or shade. Sound: ticking and creaking that rises with pressure.
 
 **Prompts.** "Shut tank valve 1", "Open the bow vent", "Open the stern vent, through the engines", "Open the valve between the front and middle lines", "Open the valve between the front and loading lines". The three lines are stencilled FRONT, MIDDLE and AFT.
 
@@ -135,15 +140,14 @@ A good shift:
 3. Take the low hood panels off one bay at a time. Watch the plume and the gauges, and wait or work elsewhere when the pressure starts to climb.
 4. Cut out the dry pipes and valves.
 5. Free the tanks from their skirts, from the deck and from the walkway. Take them out to port while the middle and high strips still shade them, well clear of the tower, and on to the Vault, full.
-6. Open the loading valve before the rest of the hood goes. Strip the hood. Stand to one side of the edge rails.
-7. Engines, tower, barge, keel.
+6. Open the loading valve before the rest of the hood goes. Strip the hood, wait for the loading line to dry, cut it out. Stand to one side of the edge rails.
+7. Take off the starboard side of the stern to let the sun onto the engine line. Cut it out when it is dry.
+8. Engines, tower, barge, keel.
 
-A fast shift keeps the front and aft lines apart, one on each vent, and opens the hood from both ends at once.
-
-A greedy shift takes the high strip first, because it is the easiest to reach, and pays for it out of the tanks.
+Which strip comes off first does not matter much, as long as the tanks are gone before they have warmed through. Starting inside does matter: the tanks sit in the sun while the player works below.
 
 ## Work orders
-Deliver the nitrogen tanks (3). Deliver the kettle engines (4). Lose nothing, salvage 75%.
+Deliver the nitrogen tanks, 75% full (3). Deliver the kettle engines (4). Lose nothing, salvage 75%.
 
 ## Name search
 Searched on 2026-12-27: general web, Steam, itch.io, BoardGameGeek, DriveThruRPG and Goodreads for "Borrowed Shade", also as a starship name. Found: a skill called Borrowed Shade in the itch.io playtest Jelly Duel, an illustration with that title, a small open source game called Borrowing Shade, and games called Borrowed Shadow. No game, tabletop game, book or ship with this exact title turned up. That is what a search found, not proof that nobody uses it.
@@ -154,7 +158,7 @@ Added at the end of a list or beside like lines, unless it says otherwise.
 | File | What |
 |---|---|
 | `src/ships/mod.rs` | module, five roles, four styles, `Line::Cold`, two part fields (`kpa`, `sun`), a sixth row in `PAR`, `SHIPS`, `LOADED`, `JOBS`, and the sixth arm of `build` |
-| `src/sim.rs` | fifth score in `OPENS`; `Ext.more`, which holds best, orders and score for ships after the fifth; `score_of` and `orders_of`, used where the arrays were read directly; `which < 4` became `which < SHIPS.len() - 1`; a few cold fields |
+| `src/sim.rs` | `deliver` pays nothing for a wet pipe and does not count a tank under 75% full; `slip_each`; fifth score in `OPENS`; `Ext.more`, which holds best, orders and score for ships after the fifth; `score_of` and `orders_of`, used where the arrays were read directly; `which < 4` became `which < SHIPS.len() - 1`; a few cold fields |
 | `src/systems.rs` | one line in each of `systems`, `usable`, `press_use`, and two in the cutting code |
 | `src/render.rs` | lit state of the new valves and pipes |
 | `src/lib.rs` | save tail for later ships, six-long lists in the state, crosshair words, gas and pressure in the state, menu camera starts to port for this ship |
@@ -226,3 +230,27 @@ Reviewer wrote experiments against the rules and changed the scripted player. Ve
 Two existing checks, both written for this ship, were changed because the rule changed. A cut end used to empty its pipe within 4 s in the shade; now it must not, and must dry it once the sun is on it. The browser test looks for the name of the line instead of the word "Pipe".
 
 It found no way to get stuck. It did not cover a held plate as shade, a split hull with a pipe attached, taking the ship out from under the hood, the breaker left on, or a loose tank in the sun.
+
+### Review 4: the whole shift
+Reviewer timed the scripted player minute by minute, tried eight other orders of work and compared the last four ships. Verdict: not ready. Twelve faults.
+
+| Fault | Answer |
+|---|---|
+| 1. The hazard was over 11 to 22% of the way into the shift | **Fixed.** Each pipe now dries only by its own light, so the loading line and the engine line have to be opened to the sun later, at different times. The last pipe now goes dry at 81 to 90% |
+| 2. One set of valves removed the hazard: the whole low strip could go at once | **Fixed.** Vents carry less and pipes take longer to dry. The whole strip at once bursts a line even with both vents open. One or two panels at a time is fine. Tested |
+| 3. The first mistake lost "Lose nothing" in 0.17 s | **Fixed.** Ten seconds pass before a tank starts to lose its load, and the menu warning now says to shut the tank valves |
+| 4. The tank order paid in full for empty tanks | **Fixed.** A tank under 75% full is paid by what is left and does not count. The order says so |
+| 5. Order of work barely matters | **Partly fixed.** The pipes now force three stages. High strip first still scores the same (960 and 987 on two seeds). The false line about it in these notes is gone |
+| 6. The tanks can go out before any pipe is dry | **Rejected.** Shutting a tank and taking the cargo out cold, in the shade, is the right way to do it, and it means cutting beside full pipes |
+| 7. The dead leg only catches someone who skipped a valve | **Fixed** with 1. Opening the valve early makes it safe, not dry |
+| 8. No notice before a tank starts to lose its load | **Fixed.** Label and message |
+| 9. The same warning every 6 s | **Fixed.** Tank warnings wait 25 s, and the hazard list shows which tank is losing its load |
+| 10. The start view showed no pipe, no valve and no lit hood, and the advice under the crosshair did not say how to dry a pipe | **Fixed.** The shift starts off the starboard bow, looking into the pipe lane. "Liquid in this pipe. Sun dries it if a vent is open" |
+| 11. The pipe indoors dried in the dark with the rest | **Fixed** with 1. It now ties the cold to the air in the rooms |
+| 12. Marks buy nothing by the sixth ship | **Rejected here.** That is about the whole game's prices |
+
+Found while fixing: the yard clamp held only one keel beam, so when the keel was cut through half the hull floated 65 m off. There are now clamps at the bow, the middle and the stern.
+
+In `tests/cold.rs`, this ship's own test file, the vent test and the drying test were rewritten for the new rule, and got stricter.
+
+A careless player who ignores the cold now scores 665 and 737 on two seeds, against 1000 and 995.

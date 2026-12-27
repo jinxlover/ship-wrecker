@@ -101,7 +101,8 @@ pub fn build(mut b: Builder) -> Ship {
         b.join(k, fr[i + 1], v(-0.8, -2.9, z1 - 0.4));
         keel.push(k);
     }
-    b.parts[keel[2]].anchor = true;
+    // yard clamps at the bow, the middle and the stern, so half a hull does not float off when the keel is cut through
+    for i in [0, 2, keel.len() - 1] { b.parts[keel[i]].anchor = true; }
     let mut floor = vec![];
     for i in 0..6 {
         let (z0, z1) = (st[i].0 + 0.12, st[i + 1].0 - 0.12);
@@ -341,8 +342,8 @@ pub fn build(mut b: Builder) -> Ship {
 
     // ---- outside fittings ----
     for (z, s) in [(-7.4f32, 1usize), (-2.5, 2), (2.4, 3)] {
-        let f = b.rod("Fender", Style::Fender, Bay::Workshop, Mat::Rubber, ink, v(-3.18, -1.8, z - 0.7), v(-3.18, -1.8, z + 0.7), 0.27, 0.27);
-        b.join(f, side(s, 5), v(-3.1, -1.1, z));
+        let f = b.rod("Fender", Style::Fender, Bay::Workshop, Mat::Rubber, ink, v(-3.18, -2.5, z - 0.7), v(-3.18, -2.5, z + 0.7), 0.27, 0.27); // below the name
+        b.join(f, side(s, 5), v(-3.1, -2.45, z + 0.95));
     }
     for (i, z) in [(0usize, -7.2f32), (2, -2.5), (4, 2.3)] {
         let h = 0.55;
@@ -414,5 +415,5 @@ pub fn build(mut b: Builder) -> Ship {
     let (lo, hi) = l(&b, ctrl);
     b.lamp(t2, v(0.6, 5.0, 10.25), v(0.0, -0.8, -0.7), warm, lo, hi);
     b.lamp(cd, v(0.6, 2.18, 9.0), v(0.0, -1.0, 0.0), warm, lo, hi);
-    b.finish(5, v(-13.0, 7.5, 20.0))
+    b.finish(5, v(7.0, 4.0, -18.0))
 }

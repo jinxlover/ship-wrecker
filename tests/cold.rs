@@ -56,28 +56,37 @@ fn run(g: &mut Game, secs: f32) { wait(g, secs, |_| false); }
     shut_tanks(&mut g);
     set(&mut g, Role::ColdVent, 1.0, true); set(&mut g, Role::ColdVent, 2.0, true); set(&mut g, Role::ColdValve, 1.0, true);
     run(&mut g, 60.0);
-    let deck = ["Front line", "Middle line", "Aft line", "Tank spur", "Engine line"];
+    let deck = ["Front line", "Middle line", "Aft line", "Tank spur"];
     for n in deck { for i in named(&g, n) { assert!(g.wet(i), "{n} dried in the shade"); } }
     for k in 0..4 { let i = named(&g, "Low shade panel")[0]; gone(&mut g, &[i]); run(&mut g, 45.0); assert!(g.slips.is_empty(), "panel {k}: {:?}", g.slips.iter().map(|s| s.name).collect::<Vec<_>>()); }
     for n in deck { for i in named(&g, n) { assert!(!g.wet(i), "{n} still wet, {} left", g.parts[i].content); } }
+    // light dries only what it reaches: the pipe indoors is joined to the same vents and is still full
+    for i in named(&g, "Engine line").into_iter().chain(named(&g, "Loading line")) { assert!(g.parts[i].content > 0.99, "{} dried in the dark", g.parts[i].name); }
+    for r in &mut g.rooms { r.p = 0.0; }
+    let open: Vec<usize> = (0..g.parts.len()).filter(|&i| { let p = g.ppos(i); g.parts[i].alive && ["Side plate", "Deck edge"].contains(&g.parts[i].name) && p.x > 1.0 && p.z > 4.6 }).collect();
+    gone(&mut g, &open);
+    run(&mut g, 45.0);
+    for i in named(&g, "Engine line") { assert!(!g.wet(i), "opening the hull did not dry the engine line: sun {}", g.sun_on(i)); }
     // dry pipe is safe to cut from close by
     for k in 0..g.joints.len() { if g.joints[k].alive && g.joints[k].line == Line::Cold && !g.wet(g.joints[k].a) && !g.wet(g.joints[k].b) { g.eye = g.jpos(k) + v(1.0, 1.0, 0.0); g.cut_joint(k); } }
     assert!(g.suit == 100.0 && g.slips.is_empty() && g.lost < 0.5);
 }
-#[test] fn too_much_sun_for_one_vent_builds_pressure() {
-    let top = |both: bool| {
-        let mut g = ship(0);
+#[test] fn too_much_sun_for_the_vents_builds_pressure() {
+    let top = |both: bool, panels: usize| {
+        let mut g = ship(4);
         shut_tanks(&mut g);
         for n in [1.0, 2.0] { set(&mut g, Role::ColdValve, n, true); }
         set(&mut g, Role::ColdVent, 1.0, true); set(&mut g, Role::ColdVent, 2.0, both);
-        strip(&mut g, "Low shade panel");
+        let l = named(&g, "Low shade panel");
+        gone(&mut g, &l[..panels]);
         let mut top = 0.0f32;
-        for _ in 0..2400 { g.step(); top = top.max(g.cold_alarm()); if slipped(&g, "Burst a pipe") { return 9999.0; } }
+        for _ in 0..3600 { g.step(); top = top.max(g.cold_alarm()); if slipped(&g, "Burst a pipe") { return 9999.0; } }
         top
     };
-    let (a, b) = (top(false), top(true));
-    assert!(a > 1500.0, "opening the whole strip on one vent only reached {a} kPa");
-    assert!(b < a * 0.7, "a second vent did not help: {b} against {a}");
+    let t = [top(true, 1), top(true, 2), top(false, 2), top(true, 4)];
+    assert!(t[0] < 500.0 && t[1] < 1400.0, "one or two panels at a time is a fair pace for two vents: {t:?}");
+    assert!(t[2] > t[1] + 300.0, "a second vent did not help: {t:?}");
+    assert!(t[3] > 2000.0, "the whole strip at once should be too much: {t:?}");
 }
 #[test] fn a_fed_pipe_never_dries_and_costs_the_load() {
     let mut g = ship(0);
@@ -256,8 +265,8 @@ fn valve(g: &Game, r: Role, n: f32) -> usize { roles(g, r).into_iter().find(|&i|
     let f = one(&g, "Front line");
     for i in g.section(f).pipes { g.parts[i].content = 0.0; }
     g.msgs.clear();
-    let x = valve(&g, Role::ColdValve, 1.0);
+    let x = valve(&g, Role::TankValve, 1.0);
     g.cold_press(x);
     run(&mut g, 0.2);
-    assert!(g.wet(f) && g.msgs.iter().any(|m| m.0.contains("ran into a dry pipe")), "{:?}", g.msgs.iter().map(|m| &m.0).collect::<Vec<_>>());
+    assert!(g.wet(f) && g.msgs.iter().any(|m| m.0.contains("filling a dry pipe")), "{:?}", g.msgs.iter().map(|m| &m.0).collect::<Vec<_>>());
 }

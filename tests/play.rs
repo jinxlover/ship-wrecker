@@ -168,7 +168,7 @@ impl Bot {
     fn send(&mut self) -> bool {
         if self.g.tethers.len() >= self.g.tether_max() { return false; }
         let used = |g: &Game, b: usize| g.tethers.iter().any(|t| matches!(t.a, End::Part(k, _) if g.parts[k].body == b)) || g.intake.iter().any(|n| n.body == b);
-        let mut list: Vec<(f32, usize)> = (0..self.g.parts.len()).filter(|&i| { let g = &self.g; g.parts[i].alive && g.loose(i) && !used(g, g.parts[i].body) && !g.parts.iter().any(|q| q.alive && q.body == g.parts[i].body && q.bay != g.parts[i].bay) })
+        let mut list: Vec<(f32, usize)> = (0..self.g.parts.len()).filter(|&i| { let g = &self.g; g.parts[i].alive && g.loose(i) && !(0..g.parts.len()).any(|q| g.wet(q) && g.parts[q].body == g.parts[i].body) && !used(g, g.parts[i].body) && !g.parts.iter().any(|q| q.alive && q.body == g.parts[i].body && q.bay != g.parts[i].bay) })
             .map(|i| (if matches!(self.g.parts[i].role, Role::Ember | Role::ColdTank) { 0.0 } else { (self.g.ppos(i) - self.g.eye).len() }, i)).collect();
         list.sort_by(|a, b| a.0.total_cmp(&b.0));
         for (d, i) in list.into_iter().take(4) {
@@ -211,8 +211,10 @@ impl Bot {
         let holds = |g: &Game, k: usize| { let cradle = |i: usize| g.joints.iter().any(|j| j.alive && (j.a == i && g.parts[j.b].role == Role::Ember || j.b == i && g.parts[j.a].role == Role::Ember)); cradle(g.joints[k].a) || cradle(g.joints[k].b) };
         let pump = |g: &Game, k: usize| [g.joints[k].a, g.joints[k].b].iter().any(|&i| g.parts[i].role == Role::Coolant) && g.parts.iter().any(|p| p.alive && p.role == Role::Ember);
         // sunlight dries the cold pipes: open the low strip first, leave wet pipes alone, and wait when the vents fall behind
-        let drying = (0..self.g.parts.len()).any(|i| self.g.wet(i));
-        if drying && self.g.cold_alarm() > 700.0 { self.rest(3.0); return true; }
+        let wet = |n: &[&str]| (0..self.g.parts.len()).any(|i| self.g.wet(i) && n.contains(&self.g.parts[i].name));
+        // the deck lines first, then the tanks while the shade still covers them, then the rest, which lights the pipes that are left
+        let drying = wet(&["Front line", "Middle line", "Aft line", "Tank spur"]);
+        if self.g.cold_alarm() > 700.0 { self.rest(3.0); return true; }
         let shade = |g: &Game, k: usize| { let j = &g.joints[k]; let n = [g.parts[j.a].name, g.parts[j.b].name]; if !drying { if n.iter().any(|n| ["Nitrogen tank", "Tank valve", "Tank spur"].contains(n)) { -60.0 } else if n.iter().any(|n| n.starts_with("Shade") || n.ends_with("shade panel")) && !self.all(Role::ColdTank).is_empty() { 60.0 } else { 0.0 } } else if n.contains(&"Low shade panel") { -60.0 } else if n.iter().any(|n| n.starts_with("Shade") || n.ends_with("shade panel")) { 300.0 } else { 0.0 } };
         let mut list: Vec<(f32, usize)> = (0..self.g.joints.len()).filter(|&k| { let j = &self.g.joints[k]; j.alive && !(j.line == Line::Cold && (self.g.wet(j.a) || self.g.wet(j.b))) }).map(|k| (shade(&self.g, k) + (self.g.jpos(k) - e).len() + 40.0 * *self.skip.get(&k).unwrap_or(&0) as f32 + if ember(&self.g, k) { 500.0 } else if pump(&self.g, k) || holds(&self.g, k) { 900.0 } else { 0.0 }, k)).collect();
         list.sort_by(|a, b| a.0.total_cmp(&b.0));
@@ -228,6 +230,8 @@ impl Bot {
             for _ in 0..90 { if !self.g.joints[k].alive || self.over() { break; } let t = self.g.jpos(k); self.hold(to); self.turn(t);
                 // never let the blade cross a wet pipe: turn it, and if that does not help, wait for the pipe to dry
                 let bad = |g: &Game| g.marked.iter().any(|&m| { let j = &g.joints[m]; j.alive && j.line == Line::Cold && (g.wet(j.a) || g.wet(j.b)) });
+                // the marks are read again every few steps, so let them settle on this aim first
+                if self.g.icy { for _ in 0..4 { self.hold(to); self.turn(t); self.step(); } if !self.g.joints[k].alive { break; } }
                 if bad(&self.g) { self.tap(14); for _ in 0..5 { self.step(); } if bad(&self.g) { break; } }
                 self.g.key(7, true); self.step(); self.g.key(7, false); }
             if !self.g.joints[k].alive { return true; }
