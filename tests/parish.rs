@@ -297,3 +297,84 @@ fn views(g: &mut Game, k: usize, n: usize) -> (usize, usize) {
     g.sleeves();
     assert_eq!(g.ev.iter().filter(|e| e.name == "slide").count(), 1);
 }
+
+// ---- what the sixth review found ----
+/// The box says when firing would burst something, and stops saying it once the rooms are empty or the leads are off.
+#[test] fn the_box_knows_when_the_sleeves_are_full() {
+    let mut g = ship();
+    let b = boxes(&g);
+    assert!(b.iter().all(|&i| g.sleeves_full(i)), "both boxes hold a full sleeve");
+    for i in kind(&g, false) { let z = g.ppos(i).z; if (-7.0..2.0).contains(&z) { lead(&mut g, i, false); } }
+    assert!(b.iter().all(|&i| !g.sleeves_full(i)), "the middle bolts still hold them");
+    let mut g = ship();
+    vent(&mut g);
+    assert!(b.iter().all(|&i| !g.sleeves_full(i)));
+}
+/// A bay hands back what is too wide for it: nothing is paid, the player is told, and it comes out again.
+#[test] fn a_bay_refuses_what_is_too_wide() {
+    let mut g = ship();
+    vent(&mut g);
+    let f = named(&g, "Works floor")[0];
+    let held = |g: &Game, i: usize| { let p = &g.parts[i]; (-11.0..-5.9).contains(&p.pos.z) && !["Saddle", "Carry beam", "Trunk", "Release bolt", "Bolt lead", "Firing cable"].contains(&p.name) };
+    let set: Vec<bool> = (0..g.parts.len()).map(|i| held(&g, i)).collect();
+    for k in 0..g.joints.len() { let (a, b) = (g.joints[k].a, g.joints[k].b); if set[a] != set[b] { g.cut_joint(k); } }
+    let b = g.parts[f].body;
+    assert!(g.loose(f) && g.too_wide(b));
+    // a tether will not take it either
+    g.eye = v(0.0, 40.0, 0.0);
+    let bay = (g.bays[0].pos, g.bays[0].dir);
+    for i in 0..g.bodies.len() { if i != b { g.bodies[i].vel = ZERO; } }
+    (g.bodies[b].pos, g.bodies[b].vel) = (bay.0, bay.1 * -1.0);
+    g.tethers.push(Tether::new(End::Part(f, ZERO), End::Bay(0)));
+    g.msgs.clear();
+    let was = g.save.money;
+    g.step();
+    assert!(g.bodies[b].alive && g.save.money == was && g.intake.is_empty());
+    assert!(g.tethers.is_empty() && g.msgs.iter().any(|m| m.0.contains("Too wide for the bay")));
+    assert!(g.bodies[b].vel.dot(bay.1) > 2.0, "it goes back out");
+}
+/// Machines are heard on this ship alone, and not once they are cut free.
+#[test] fn only_fixed_machines_hum() {
+    for s in 0..6 { let mut g = Game::new(); g.start(s); assert_eq!(g.hums().count(), 0); }
+    let mut g = ship();
+    let i = named(&g, "Water pump")[0];
+    for k in 0..g.joints.len() { if g.joints[k].a == i || g.joints[k].b == i { g.cut_joint(k); } }
+    assert!(g.loose(i) && g.hums().count() == 2);
+}
+/// What the page is told, read the way the page reads it.
+#[test] fn the_page_is_told_what_a_shot_is_and_what_a_bolt_holds() {
+    use ship_wrecker as x;
+    let read = |dt: f32| { x::tick(dt, 0); std::str::from_utf8(unsafe { std::slice::from_raw_parts(x::json_ptr(), x::json_len()) }).unwrap().to_string() };
+    x::init();
+    let save = b"1,0,0,0,0,0,0,0,0,0,0,0,0,0,127";
+    unsafe { std::ptr::copy_nonoverlapping(save.as_ptr(), x::in_ptr() as *mut u8, save.len()); }
+    x::load_ext(save.len());
+    x::start(6);
+    let g = ship();
+    // stand all round something, look at it, and wait for the page to be told a thing
+    let round = |at: V3, want: &str| { let mut r = Rng(3); (0..4000).map(|_| at + r.dir() * r.r(1.5, 3.0)).filter(|&e| sdf(&g, e) > 0.4).take(300).find_map(|e| { x::debug_view(e.x, e.y, e.z, at.x, at.y, at.z); let s = read(0.06); s.contains(want).then_some(s) }) };
+    let said = [true, false].iter().flat_map(|&t| kind(&g, t)).find_map(|i| round(g.ppos(i), "\"hot\":[")).expect("the page is told a charge is close to the blade");
+    assert!(said.contains("\"hot\":[\"Parachute shot\"") || said.contains("\"hot\":[\"Release bolt\""), "{said}");
+    assert!(!said.contains("\"hold\":"));
+    // fired with the shots still on: the player reads this ship's word for them
+    let b = boxes(&g)[1];
+    let used = { let at = g.ppos(b); let mut r = Rng(4); (0..4000).map(|_| at + r.dir() * r.r(1.0, 2.0)).filter(|&e| sdf(&g, e) > 0.4).take(300).any(|e| { x::debug_view(e.x, e.y, e.z, at.x, at.y, at.z); if !read(0.02).contains("Fire the line") { return false; } x::key(13, 1); let s = read(0.02); x::key(13, 0); !s.contains("\"horn\":0.0") }) };
+    assert!(used);
+    x::debug_view(0.0, 60.0, 0.0, 0.0, 0.0, 0.0);
+    let all: String = (0..140).map(|_| read(0.05)).collect();
+    assert!(!all.contains("survey shot") && all.contains("went off"), "{:?}", all.match_indices("\"msgs\":[[").map(|(i, _)| &all[i..(i + 300).min(all.len())]).collect::<Vec<_>>());
+    assert!(all.contains("parachute shot went off") && !all.contains("survey shot"));
+}
+/// The last bolt on a full sleeve is holding air back, and the page says how much.
+#[test] fn the_last_bolt_on_a_full_sleeve_is_named_to_the_page() {
+    let mut g = ship();
+    let c = named(&g, "Trunk")[0];
+    assert!(g.sleeve_air(&[]) == 0.0 && !g.loose(c));
+    let bolts = kind(&g, false);
+    let of = |g: &Game, i: usize| (0..g.joints.len()).filter(|&k| g.joints[k].alive && (g.joints[k].a == i || g.joints[k].b == i)).collect::<Vec<_>>();
+    // every seam of every bolt at once must count as the last one; one bolt alone must not
+    let every: Vec<usize> = bolts.iter().flat_map(|&i| of(&g, i)).collect();
+    assert!(g.sleeve_air(&every) > 0.9 && g.sleeve_air(&of(&g, bolts[0])) == 0.0);
+    vent(&mut g);
+    assert!(g.sleeve_air(&every) < 0.05);
+}

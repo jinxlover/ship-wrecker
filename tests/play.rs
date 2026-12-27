@@ -12,9 +12,9 @@ fn spot(c: Cell) -> V3 { v(c.0 as f32 * CELL, c.1 as f32 * CELL, c.2 as f32 * CE
 
 /// Parts and seams share one list of things to leave for later; parts start here.
 const WAIT: usize = 1 << 20;
-struct Bot { trace: usize, keep: Vec<usize>, hold: bool, tenth: f32, g: Game, secs: f32, skip: HashMap<usize, u32>, rng: Rng, why: Vec<String>, /** Boxed in: cut what can be seen from here. */ jam: bool, /** A shot may be tethered now. */ tow: bool, /** Nothing else is left to do: cut what a shot hangs on after all. */ last: bool }
+struct Bot { trace: usize, keep: Vec<usize>, hold: bool, tenth: f32, g: Game, secs: f32, skip: HashMap<usize, u32>, rng: Rng, why: Vec<String>, /** Boxed in: cut what can be seen from here. */ jam: bool, /** A shot may be tethered now. */ tow: bool, /** When to look at the shots again. */ later: f32, /** Nothing else is left to do: cut what a shot hangs on after all. */ last: bool }
 impl Bot {
-    fn new(s: usize) -> Bot { let mut g = Game::new(); g.save.ext.open = !0; g.save.up = [s.min(4) as u8; 6]; g.start(s); Bot { trace: 0, keep: vec![], hold: false, tenth: 0.0, g, secs: 0.0, skip: HashMap::new(), rng: Rng(std::env::var("SEED").ok().and_then(|s| s.parse().ok()).unwrap_or(99)), why: vec![], jam: false, tow: false, last: false } }
+    fn new(s: usize) -> Bot { let mut g = Game::new(); g.save.ext.open = !0; g.save.up = [s.min(4) as u8; 6]; g.start(s); Bot { trace: 0, keep: vec![], hold: false, tenth: 0.0, g, secs: 0.0, skip: HashMap::new(), rng: Rng(std::env::var("SEED").ok().and_then(|s| s.parse().ok()).unwrap_or(99)), why: vec![], jam: false, tow: false, later: 0.0, last: false } }
     fn over(&self) -> bool { self.g.phase != Phase::Play }
     fn step(&mut self) { let was = if std::env::var("TRACE").is_ok() && self.hold { self.g.parts.iter().filter(|p| p.alive && p.name == "Firing line").count() } else { 0 }; let mk: Vec<usize> = self.g.fan().1; self.g.step(); if was > 0 { let n = self.g.parts.iter().filter(|p| p.alive && p.name == "Firing line").count(); let o: Vec<_> = mk.iter().filter(|&&k| !self.g.joints[k].alive).map(|&k| { let j = &self.g.joints[k]; (self.g.parts[j.a].name, self.g.parts[j.b].name, format!("{:?}", j.line)) }).collect(); if n != was || o.iter().any(|x| x.0 == "Firing line" || x.1 == "Firing line") { println!("  LINE {:.0} s {was}->{n} {o:?}", self.secs); } let all: Vec<usize> = (0..self.g.joints.len()).collect(); let t = self.g.orphans(&all); if t != self.trace { println!("  REACH {:.0} s {} -> {t}, cut {:?}", self.secs, self.trace, mk.iter().map(|&k| { let j = &self.g.joints[k]; (self.g.parts[j.a].name, self.g.parts[j.b].name, j.alive) }).collect::<Vec<_>>()); self.trace = t; } } self.secs += DT; if self.tenth == 0.0 && self.g.pct() >= 10 { self.tenth = self.secs; } self.g.ev.clear(); for (m, k) in std::mem::take(&mut self.g.msgs) { if k == 2 { self.why.push(format!("{:.0}s {m}", self.secs)); } } }
     fn tap(&mut self, k: u32) { self.g.key(k, true); self.step(); self.g.key(k, false); }
@@ -193,6 +193,9 @@ impl Bot {
     }
     /// Draw a shot once there is a clear way from it to the Vault, or carry it by hand to where there is one, then see it all the way there.
     fn clear_shots(&mut self, anyway: bool) -> bool {
+        // a shot with no way out yet is left alone for a while
+        if self.secs < self.later && !anyway { return false; }
+        let from = self.secs;
         for i in self.g.charge_ids() {
             if !self.g.is_shot(i) || self.g.parts[i].on { continue; }
             let at = self.g.ppos(i);
@@ -219,6 +222,7 @@ impl Bot {
             for _ in 0..60 { if !self.g.parts[i].alive || self.g.tethers.is_empty() { break; } self.rest(0.5); }
             return true;
         }
+        if self.secs - from > 5.0 { self.later = self.secs + 90.0; }
         false
     }
     /// Tether every loose piece in reach, nearest first.
@@ -230,7 +234,9 @@ impl Bot {
         // a piece no bay could be seen from waits while other things are cut
         list.retain(|&(_, i)| { let n = self.skip.entry(WAIT + i).or_default(); if *n > 0 { *n = n.saturating_sub(1); } *n == 0 });
         list.sort_by(|a, b| a.0.total_cmp(&b.0));
+        let from = self.secs;
         for (d, i) in list.into_iter().take(4) {
+            if self.g.which == 6 && self.secs - from > 30.0 { return false; }
             let same = |g: &Game, a: &Aim| match a.hit { Hit::Part(k) => g.parts[k].body == g.parts[i].body, _ => false };
             let c = self.g.world(i, self.g.parts[i].prims[0].pos);
             let bay = self.g.parts[i].bay as usize;
@@ -249,7 +255,7 @@ impl Bot {
             // find somewhere the bay can be seen from
             let mut aim = open(&self.g, self.g.eye);
             for _ in 0..5 {
-                if aim.is_some() || self.over() { break; }
+                if aim.is_some() || self.over() || self.g.which == 6 && self.secs - from > 45.0 { break; }
                 let to = self.g.eye.norm() * (self.g.bodies[0].radius + 3.0) + self.rng.dir() * 5.0;
                 self.go(to);
                 aim = open(&self.g, self.g.eye);

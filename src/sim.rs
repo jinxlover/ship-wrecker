@@ -79,7 +79,7 @@ pub struct Slip { pub name: &'static str, pub cost: u32, pub count: u32, pub las
 pub struct Game {
     pub save: Save, pub phase: Phase, pub which: usize, pub time: f32, acc: f32,
     pub parts: Vec<Part>, pub joints: Vec<Joint>, pub bodies: Vec<Body>, pub bays: [BayBox; 3], pub yard: Vec<(V3, V3)>,
-    pub rooms: Vec<Room>, pub lamps: Vec<Lamp>, pub leaks: Vec<Leak>, pub venting: Vec<bool>, pub burst: Vec<bool>,
+    pub rooms: Vec<Room>, pub lamps: Vec<Lamp>, pub leaks: Vec<Leak>, pub venting: Vec<bool>, pub burst: Vec<bool>, pub struck: Vec<bool>,
     pub fires: Vec<Fire>, pub live: Vec<bool>, pub fed: Vec<bool>, pub arcs: Vec<Arc>, pub shocked: f32, pub purge: f32,
     pub core: f32, pub core_loose: bool, pub quench: f32, pub coolant: f32, pub soak: f32,
     pub wired: Vec<bool>, pub boxed: Vec<usize>, pub horn: f32, pub horn_at: usize, pub quiet: f32, pub chain: Vec<(usize, f32)>, pub knocks: Vec<usize>, pub hot_charge: Option<usize>, pub refused: f32,
@@ -98,7 +98,7 @@ impl Game {
         let mut g = Game {
             save: Save { money: 0, up: [0; 6], best: [0; SHIPS.len()], ext: Ext::default() }, phase: Phase::Menu, which: 0, time: 0.0, acc: 0.0,
             parts: vec![], joints: vec![], bodies: vec![], bays: [bay(), bay(), bay()], yard: vec![],
-            rooms: vec![], lamps: vec![], leaks: vec![], venting: vec![], burst: vec![], fires: vec![], live: vec![], fed: vec![], arcs: vec![], shocked: 0.0, purge: 0.0,
+            rooms: vec![], lamps: vec![], leaks: vec![], venting: vec![], burst: vec![], struck: vec![], fires: vec![], live: vec![], fed: vec![], arcs: vec![], shocked: 0.0, purge: 0.0,
             core: 0.0, core_loose: false, quench: 0.0, coolant: 0.0, soak: 0.0,
             wired: vec![], boxed: vec![], horn: 0.0, horn_at: 0, quiet: 0.0, chain: vec![], knocks: vec![], hot_charge: None, refused: -99.0,
             eye: ZERO, vel: ZERO, view: QI, roll: 0.0, thrust: 0.0, pushing: ZERO, input: Input::default(), suit: 100.0, hurt: 0.0, shake: 0.0, why: "",
@@ -171,7 +171,7 @@ impl Game {
         self.rooms = s.rooms;
         self.lamps = s.lamps;
         self.venting = vec![false; self.rooms.len()];
-        self.burst = self.venting.clone();
+        self.burst = self.venting.clone(); self.struck = self.venting.clone();
         self.leaks.clear(); self.fires.clear(); self.arcs.clear(); self.shocked = 0.0; self.purge = 0.0;
         self.horn = 0.0; self.quiet = 0.0; self.chain.clear(); self.knocks.clear(); self.hot_charge = None; self.refused = -99.0;
         self.vel = ZERO; self.view = QI; self.roll = 0.0; self.thrust = 0.0; self.pushing = ZERO;

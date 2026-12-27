@@ -177,8 +177,14 @@ impl Game {
             let out = (at - self.rooms[r as usize].mid()).norm();
             let m = self.bodies[b].mass;
             self.bodies[b].vel += out * (p * area * 900.0 / m).min(9.0);
-            // a room bursts once, however many of its walls leave, and the fuller side is the one that bursts
+            // the fuller side is the one that bursts
             let r = if to != NOROOM && self.rooms[to as usize].p > self.rooms[r as usize].p { to } else { r };
+            // however many of its walls leave, a room hits the player once: the first wall to go near them does it
+            if p > 0.25 && (self.eye - at).len() < 7.0 && !std::mem::replace(&mut self.struck[r as usize], true) {
+                self.hit(40.0 * p, "A pressurised room burst on you and the suit failed. Vent rooms before you cut them.");
+                self.vel += (self.eye - at).norm() * (6.0 * p);
+            }
+            // and it is heard, and counted against the shift, once
             if std::mem::replace(&mut self.burst[r as usize], true) { continue; }
             self.emit("burst", at, p);
             if p > 0.25 {
@@ -186,10 +192,6 @@ impl Game {
                 let (name, part) = (self.rooms[r as usize].name, self.parts[i].name);
                 // a shot in the store bursts every plate around it: one message is enough
                 if self.quiet <= 0.0 { self.say(format!("{part} blew out: the {name} was at {:.0} kPa. Vent it first.", p * KPA), 2); }
-                if (self.eye - at).len() < 7.0 {
-                    self.hit(40.0 * p, "A pressurised room burst on you and the suit failed. Vent rooms before you cut them.");
-                    self.vel += (self.eye - at).norm() * (6.0 * p);
-                }
                 self.shake = self.shake.max(p);
             }
         }

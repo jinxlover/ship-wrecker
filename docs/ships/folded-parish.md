@@ -95,7 +95,13 @@ Four rooms at 101 kPa. Hall, bunk hall and works have a blue valve outside. The 
 | Cradle | 11 |
 | **Total** | **about 210** (Winter Assembly 231) |
 
-Triangle budget: Winter's measured 2.5 M of 3 M. To be measured before review 5.
+Triangles a frame at the start of the shift, average (most), from `tools/browser-test.mjs presets6`:
+
+| Low | Medium | High | Ultra |
+|---|---|---|---|
+| 1.03 M (1.16) | 1.77 M (1.86) | 1.97 M (2.05) | 1.97 M (2.06) |
+
+Medium has a limit of 1.8 M. Winter Assembly uses 1.42 M there, so this ship is the heavier one on Medium. 33 to 38 draws.
 
 ## The hazards
 ### Charges (Slate Cricket's rule)
@@ -167,9 +173,13 @@ Web search, December 2026. This records what was looked for, nothing more.
 | `web/src/shaders.js` | Paint with almost no wear is glossy and clean. Only this ship's cover panels use it |
 | `web/src/audio.js`, `main.js`, `src/lib.rs` | A `slide` sound and `hums`, small motors heard through air |
 | `tools/scenes.js` | `T.pos` gave a part's turn and not its place |
+| `src/systems.rs`, `src/sim.rs` | A burst room hits the player once, from the first wall to leave within 7 m. It used to hit once for each wall, so a whole room leaving at once killed |
+| `web/src/ui.js`, `main.js` | The ship list and the name band shrink together when they would overlap. The horn warning names the kind of shot |
+| `tools/browser-test.mjs` | Every ship in the list can be clicked at every UI size |
+| `tests/score.rs`, `systems.rs` | Saves of the later ships, a second shift, a room leaving whole |
 
 ## Lead's rule
-Slate Cricket, branch `claude/friendly-thompson-c55xmb`, first taken at `df940ca`, then at `dc3c5cd` (models, sounds, words, scripted shift), then at `7c0cf7c` (its review 3: one box per line, a cut line that can be joined, each charge counted), 27 December 2026. Rules in `src/charges.rs`, used as they are. To be fetched again before review 6.
+Slate Cricket, branch `claude/friendly-thompson-c55xmb`, first taken at `df940ca`, then at `dc3c5cd` (models, sounds, words, scripted shift), then at `4f76bfe` (its review 3: one box per line, a cut line that can be joined, each charge counted), then at `7c0cf7c` (its review 4: the box says how many leads are off and how many charges a cut would strand, pieces are pushed apart when their bolts fire), before review 6. All 27 December 2026. Rules in `src/charges.rs`, used as they are.
 
 ## Review log
 ### 1, paper: idea, job, corporation, hazards
@@ -268,3 +278,22 @@ Par: fastest of the eight scripted shifts was 888 s, so 1780 s. It is measured a
 - [x] Review 3, first playable
 - [x] Review 4, whole shift
 - [x] Review 5, pictures and sound
+
+### 6, damage elsewhere
+| Fault | Answer |
+|---|---|
+| With seven ships, the last one in the list could not be clicked at the largest UI size | List and name band now shrink together until they clear each other. The browser test clicks every name at four sizes on three screens, and fails with the fix switched off |
+| 1.83 M triangles on Medium, over the 1.8 M limit | 1.77 M. Bolts, saddle holes and hose ribs that are only seen close up moved to the close-up level, hidden undersides of the cover panels dropped |
+| "A room bursts once" also let a player stand beside a bursting room unhurt, on ships 3 to 6 | A room now hurts once, whichever wall leaves beside the player. Tested against every wall of a room on three ships |
+| Save code for the later ships could be broken with every test green | Each later ship is saved alone and together. A six-ship save opens the seventh by score and not otherwise |
+| "Too wide" tested only as a sum | A whole building is pushed into a bay: nothing paid, the player told, the piece sent back out |
+| New warnings, hums and the word "parachute shot" untested | Tested, the words through the same text the page reads |
+| Burst flags could survive into the next shift | Tested over two shifts |
+| Slate Cricket's horn warning lost the word "survey" | Each ship names its own kind of shot |
+| The scripted player failed one seed of eight and took 20 minutes on another | It tried one hopeless tether for 181 s. It now gives up after 30 s and leaves a boxed-in shot alone for 90 s |
+| Winter Assembly's par no longer matches the scripted player | Left alone. The shared player finds routes the old one missed: fastest is now 1007 s, so the rule would give 2015 s and the code says 2350 s. That par is not this ship's to change |
+| No test fails if par is 9999 | Rejected. Par is a dial for the owner |
+| README and the design document count five ships | This ship has its rows. The counts are left for the merge, when it is known which ships are in |
+| A damaged save shifts the numbers after a blank | Rejected. The game did that before, and changing the reader risks good saves |
+
+Eight scripted shifts after this review: 805 to 1365 s, 97 to 100% salvaged, all pass. Four of the eight set off one charge while carrying or towing a shot. Eleven deliberate breaks in the source each turn a test red.

@@ -1,0 +1,5 @@
+import { createRequire } from 'node:module'; const { chromium } = createRequire(import.meta.url)('playwright');
+const b = await chromium.launch(), p = await b.newPage({ viewport: { width: 640, height: 360 } });
+await p.addInitScript(() => { localStorage.setItem('lw-save', '0,0,0,0,0,0,0,100,80,60,50,0'); localStorage.setItem('lw-ext', '1,0,0,0,0,0,0,0,0,0,0,0,0,0,255') });
+await p.goto('file:///home/user/ship-wrecker/dist/index.html?test&mute&nodyn&frozen&ship=6&q=1'); await p.waitForFunction(() => globalThis.SW?.ship && document.getElementById('load').classList.contains('off'), null, { timeout: 60000 });
+console.log(await p.evaluate(() => { const B = SW.E.ship, R = B.ranges, nj = SW.ship.joints.length * 2, o = {}; const add = (n, i) => { const e = o[n] ||= [0, 0, 0, 0]; e[0]++; for (let k = 0; k < 3; k++) e[k + 1] += R[i * 4 + k + 1] / 3 || 0 }; for (let i = 0; i < nj; i++) add('SEAMS', i); SW.ship.parts.forEach((q, i) => add(q.name, nj + i)); return [...R.slice(nj * 4, nj * 4 + 8)].join() + '\n' + Object.entries(o).sort((a, b) => b[1][2] - a[1][2]).slice(0, 40).map(([n, e]) => n + ' ' + e.map(Math.round).join(' ')).join('\n') })); await b.close();

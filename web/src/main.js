@@ -5,7 +5,7 @@ import { slant, model, seam } from './models.js';
 import { Yard } from './yard.js';
 import { Fx } from './fx.js';
 import { Sound } from './audio.js';
-import { $, show, hangar, hud, log, done, jobs, fresh, buildKeys, buildSets } from './ui.js';
+import { $, show, hangar, hud, log, done, jobs, fresh, buildKeys, buildSets, fitList } from './ui.js';
 const Q = new URLSearchParams(location.search), PACK = globalThis.SW_PACK ||= {};
 const store = { get(k, d) { try { return localStorage.getItem(k) ?? d } catch { return d } }, set(k, v) { try { localStorage.setItem(k, v) } catch { /* private window */ } } };
 const NAMES = { vol: ['lw-vol', .7], music: ['lw-mus', .8], effects: ['lw-sfx', 1], ambience: ['lw-amb', .9], interface: ['lw-ui', .9], gfx: ['lw-gfx', -1], qual: ['lw-qual', 1], dyn: ['lw-dyn', 1], sens: ['lw-sens', 1], fov: ['lw-fov', 66], shake: ['lw-shake', 1], calm: ['lw-calm', 0], ui: ['lw-size', 2] };
@@ -62,13 +62,13 @@ function finished() { shownDone = true; if (document.pointerLockElement) documen
 function capture() { setPause(false); if (noLock || document.pointerLockElement) return; try { const r = cv.requestPointerLock(); r && r.catch && r.catch(lockFail) } catch { lockFail() } }
 function lockFail() { if (everLocked) { setPause(true); $('ptitle').textContent = 'Paused. Press Resume again in a second' } else noLock = true }
 function setPause(p) { paused = p; X.release_all(); show('pause', p); show('endshift', playing); show('wipe', !playing); $('resume').textContent = playing ? 'Resume' : 'Close'; $('ptitle').textContent = playing ? 'Paused' : 'Controls and settings'; snd.pause(p && playing); if (playing) jobs(S); show('jobs', playing); if (p) $('resume').focus() }
-function setting(k, v) { cfg[k] = v; store.set(NAMES[k][0], v); if (k === 'gfx') { E.setQuality(v); snap = 3 } if (k === 'calm') fx.calm = !!v; if (k === 'ui') fit(); if (k === 'dyn' && !v) E.dyn = 1; vols() }
+function setting(k, v) { cfg[k] = v; store.set(NAMES[k][0], v); if (k === 'gfx') { E.setQuality(v); snap = 3 } if (k === 'calm') fx.calm = !!v; if (k === 'ui') refit(); if (k === 'dyn' && !v) E.dyn = 1; vols() }
 const vols = () => snd.volumes({ master: cfg.vol, music: cfg.music, effects: cfg.effects, ambience: cfg.ambience, interface: cfg.interface });
 function sendText(k, f) { const b = new TextEncoder().encode(store.get(k, '')).slice(0, 256); new Uint8Array(X.memory.buffer, X.in_ptr(), 256).set(b); f(b.length) }
 function loadSave() { sendText('lw-save', X.load_save); sendText('lw-ext', X.load_ext) }
-const fit = () => document.documentElement.style.setProperty('--z', (Math.max(.6, Math.min(2.6, innerWidth / 1280, innerHeight / 720)) * [.55, .72, .88, 1.08][cfg.ui]).toFixed(3));
+const fit = () => document.documentElement.style.setProperty('--z', (Math.max(.6, Math.min(2.6, innerWidth / 1280, innerHeight / 720)) * [.55, .72, .88, 1.08][cfg.ui]).toFixed(3)), refit = () => { fit(); fitList() };
 function wire() {
-  fit(); addEventListener('resize', fit);
+  fit(); addEventListener('resize', refit);
   document.addEventListener('pointerlockchange', () => { if (document.pointerLockElement) { everLocked = true; noLock = false; if (paused) setPause(false) } else if (playing && S.phase === 1 && !noLock) setPause(true) }); document.addEventListener('pointerlockerror', lockFail);
   $('berths').onclick = e => { const b = e.target.closest('[data-i]'); if (b && !b.disabled && !hold) { snd.unlock(); snd.ui('click'); pick(+b.dataset.i) } }; $('detail').onclick = e => { if (e.target.id === 'go' && !hold) begin(sel) };
   $('ups').onclick = e => { const b = e.target.closest('[data-u]'); if (b) { snd.unlock(); if (X.buy(+b.dataset.u)) { step(0); hangar(S, info, sel); $('ups').children[+b.dataset.u].focus() } } }; $('shopb').onclick = () => { snd.unlock(); snd.ui('open'); show('shop', 1); $('shopx').focus() }; $('shopx').onclick = () => { snd.ui('close'); show('shop', 0); $('shopb').focus() }; $('opt').onclick = () => { snd.unlock(); snd.ui('open'); setPause(true) };
@@ -87,4 +87,4 @@ const guess = gl => { const x = gl.getExtension('WEBGL_debug_renderer_info'), n 
     loadSave(); X.tick(0, 1); S = json(); while (S.open[sel + 1]) sel++; if (Q.has('ship')) sel = +Q.get('ship'); X.menu(sel); X.tick(0, 1); S = json(); await loadShip(); tell(); buildKeys(); buildSets(cfg, setting, PRESETS); wire(); toHangar(); PACK.data = 1; cover('', false); requestAnimationFrame(t => { last = t; frame(t) })
   } catch (e) { console.error(e); fail(e.message) } })();
 /** Handles for the browser tests and for taking pictures. */
-globalThis.SW = { get S() { return S }, get X() { return X }, get E() { return E }, get cam() { return cam }, get ship() { return ship }, get yard() { return yard }, get fx() { return fx }, get snd() { return snd }, cfg, setting, begin, swap, toHangar, hangar: () => hangar(S, info, sel), set hold(v) { hold = v }, get hold() { return hold }, go, fix(e, t) { fixed = e ? { eye: e, fwd: unit([t[0] - e[0], t[1] - e[1], t[2] - e[2]]) } : null }, get perf() { return { ...E.stats(), stepMs, frameMs: ms, dyn: E.dyn } }, hud(on) { show('hud', on) }, json };
+globalThis.SW = { get S() { return S }, get X() { return X }, get E() { return E }, get cam() { return cam }, get ship() { return ship }, get yard() { return yard }, get fx() { return fx }, get snd() { return snd }, cfg, setting, begin, swap, toHangar, hangar: (i = sel) => hangar(S, info, i), set hold(v) { hold = v }, get hold() { return hold }, go, fix(e, t) { fixed = e ? { eye: e, fwd: unit([t[0] - e[0], t[1] - e[1], t[2] - e[2]]) } : null }, get perf() { return { ...E.stats(), stepMs, frameMs: ms, dyn: E.dyn } }, hud(on) { show('hud', on) }, json };

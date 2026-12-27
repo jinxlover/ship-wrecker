@@ -281,3 +281,34 @@ fn latches(g: &Game) -> Vec<usize> { (0..g.joints.len()).filter(|&k| g.joints[k]
     }
     assert!(worst > 5.0 && worst < 27.0, "took {worst}");
 }
+
+/// Whichever wall the player stands beside, a full room that goes all at once hits them, and only once.
+#[test] fn a_whole_room_going_hits_a_player_beside_any_wall() {
+    for (s, r) in [(1, 0), (4, 0), (6, 3)] {
+        let walls: Vec<usize> = { let g = fresh(s, 0); (0..g.parts.len()).filter(|&i| g.parts[i].rooms.contains(&r) && Game::seals(&g.parts[i])).collect() };
+        let mut hurt = vec![];
+        for &w in &walls {
+            let mut g = fresh(s, 0);
+            for (k, room) in g.rooms.iter_mut().enumerate() { room.p = (k == r as usize) as i32 as f32; }
+            g.eye = g.ppos(w) + (g.ppos(w) - g.rooms[r as usize].mid()).norm() * 1.5;
+            for k in 0..g.joints.len() { let (a, b) = (g.joints[k].a, g.joints[k].b); if walls.contains(&a) != walls.contains(&b) { g.joints[k].alive = false; } }
+            let at = g.eye;
+            g.nets();
+            for b in 0..g.bodies.len() { if g.bodies[b].alive { g.rebuild(b, at); } }
+            hurt.push((g.parts[w].name, g.suit.round()));
+        }
+        assert!(walls.len() > 5 && hurt.iter().all(|h| h.1 < 75.0 && h.1 > 45.0), "{}: {hurt:?}", SHIPS[s].name);
+    }
+}
+/// The next shift on the same ship bursts like the first.
+#[test] fn a_second_shift_bursts_again() {
+    let mut g = fresh(1, 0);
+    for _ in 0..2 {
+        g.start(1);
+        assert!(g.burst.iter().all(|b| !b));
+        let i = (0..g.parts.len()).find(|&i| Game::seals(&g.parts[i]) && g.parts[i].rooms[1] == NOROOM && !matches!(g.parts[i].role, Role::Door | Role::AirValve) && g.parts[i].half.z > 0.6).unwrap();
+        g.ev.clear();
+        for k in 0..g.joints.len() { if g.joints[k].a == i || g.joints[k].b == i { g.cut_joint(k); } }
+        assert!(g.ev.iter().any(|e| e.name == "burst"));
+    }
+}
