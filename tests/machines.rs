@@ -108,8 +108,8 @@ fn hold(g: &Game, m: usize) -> usize { let p = &g.machines[m].plan; (0..g.joints
         assert_eq!(g.machines[m].run, Run::Creeping, "{} took a pin off its mark", g.machines[m].plan.name);
         // it can always be tried again
         g.machine_press(stop);
-        run(&mut g, 14.0);
         assert_eq!(g.machines[m].run, Run::Running, "{} did not start again", g.machines[m].plan.name);
+        run(&mut g, 26.0);
         assert!((g.machines[m].t - g.time % BEAT).abs() < 0.05, "it came back out of step");
         pin_machine(&mut g, m);
     }
@@ -118,7 +118,7 @@ fn hold(g: &Game, m: usize) -> usize { let p = &g.machines[m].plan; (0..g.joints
 #[test] fn a_bottle_empties_only_last() {
     let mut g = fresh(S, 0);
     let b = roles(&g, Role::Bottle);
-    for &i in &b { use_part(&mut g, i); assert!(!g.parts[i].on, "bled while its machines were free"); }
+    for &i in &b { assert!(g.machine_use(i).is_none() && g.machine_note(i).contains("Pin the"), "offered a valve that is locked"); g.machine_press(i); assert!(!g.parts[i].on, "bled while its machines were free"); }
     for m in 0..5 { pin_machine(&mut g, m); }
     use_part(&mut g, b[0]);
     run(&mut g, 20.0);
@@ -166,3 +166,54 @@ fn hold(g: &Game, m: usize) -> usize { let p = &g.machines[m].plan; (0..g.joints
 }
 /// The rule for each ship is its own: nothing here touches the other five.
 #[test] fn other_ships_have_no_machines() { for s in 0..5 { let g = fresh(s, 0); assert!(g.machines.is_empty() && g.machine_count() == [0, 0]); } }
+
+/// Pulling the handle without looking is not enough on most machines: the pin only goes in for someone who watched the beat.
+#[test] fn the_beat_matters() {
+    let mut blind = vec![];
+    for m in 0..5 {
+        let hit = (0..48).filter(|k| { let mut g = quiet(); run(&mut g, 0.05 + *k as f32 * 0.25); let h = g.machines[m].plan.stop; g.machine_press(h); run(&mut g, 4.0); g.machines[m].run == Run::Creeping && g.machines[m].lined_up() }).count();
+        blind.push(hit * 100 / 48);
+    }
+    println!("blind pulls that work: {blind:?}%");
+    assert!(blind[0] > 35, "the first machine should be the plain case: {blind:?}");
+    assert!(blind[1..].iter().all(|&n| n < 50), "{blind:?}");
+}
+/// One careless moment is one mishap: no second fine for flying off fast, and at most one hit a beat.
+#[test] fn one_hit_is_paid_for_once() {
+    for (x, y, z) in [(-0.78, -0.18, -2.4), (0.0, 0.3, 0.0), (0.5, 0.2, 0.4), (1.33, -0.35, -0.65)] {
+        let mut g = quiet();
+        g.eye = v(x, y, z); g.vel = ZERO; g.key(6, true);
+        for _ in 0..(BEAT * 60.0) as usize { g.step(); }
+        assert_eq!(count(&g, "Hit something at speed"), 0, "fined twice at {x} {y} {z}: {:?}", slips(&g));
+        assert!(g.suit >= 50.0, "{x} {y} {z}: {} {:?} {:?}", g.suit, slips(&g), g.msgs);
+        assert!(g.slips.iter().all(|s| s.count == 1), "{:?}", slips(&g));
+    }
+}
+/// The blade warns before any cut that would let a live machine go, however far from the machine it is.
+#[test] fn no_cut_frees_a_machine_without_a_warning() {
+    let mut r = Rng(8);
+    for _ in 0..25 {
+        let mut g = quiet();
+        g.eye = v(0.0, 30.0, 0.0);
+        // only the machines are left to go wrong
+        for x in &mut g.rooms { x.p = 0.0; }
+        for p in &mut g.parts { if p.role == Role::Breaker { p.on = false; } if matches!(p.role, Role::Tank | Role::FuelLine) { p.content = 0.0; } p.load = false; }
+        g.nets();
+        let mut live: Vec<usize> = (0..g.joints.len()).collect();
+        while !live.is_empty() {
+            let k = live.swap_remove((r.r(0.0, 1.0) * live.len() as f32) as usize % live.len());
+            if !g.joints[k].alive || g.machine_risk(&[k]).is_some() { continue; }
+            let name = format!("{} / {}", g.parts[g.joints[k].a].name, g.parts[g.joints[k].b].name);
+            g.cut_joint(k); g.step();
+            assert!(g.machines.iter().all(|m| m.run == Run::Running) && count(&g, "Cut a pressure line") == 0, "{name} gave no warning: {:?}", slips(&g));
+        }
+    }
+}
+/// Tearing everything loose has to score well below doing it properly.
+#[test] fn brute_force_costs_salvage_too() {
+    let mut g = fresh(S, 0);
+    g.eye = v(0.0, 30.0, 0.0);
+    for m in 0..5 { let k = hold(&g, m); g.cut_joint(k); }
+    println!("tearing all five loose loses {:.0} of {:.0}", g.lost, g.total);
+    assert!(g.lost > g.total * 0.08);
+}

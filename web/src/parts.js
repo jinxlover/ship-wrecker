@@ -97,7 +97,7 @@ const T = {
   'Trim thruster': 'Turns the ship against the weight of the rack',
   'Rake stop|Drawer stop|Hammer stop|Gate stop|Arm stop': 'Stops one machine. A stop is not a lock: the valve leaks and the machine creeps on',
   'Rake pin|Drawer pin|Hammer pin|Gate pin|Arm pin': 'Steel pin, driven into the machine by hand. It goes in only where the hole lines up',
-  'Rake bottle|Hammer bottle|Rack bottle': 'Nitrogen at 200 bar. It drives its machines even with the power off. Bleed it last',
+  'Bottle 1|Bottle 2|Bottle 3': 'Nitrogen at 200 bar. It drives its machines even with the power off. Bleed it last',
   'Pressure line': 'Nitrogen at 200 bar. Harmless once its bottle is bled',
   'Pressure pump': 'Tops the bottles up while the breaker is shut',
   'Sieve drum|Sieve hanger|Sieve motor': 'Turned dust through a screen. The motor is burnt out, so it stands still',
