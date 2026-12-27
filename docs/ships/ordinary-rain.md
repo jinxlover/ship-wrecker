@@ -25,7 +25,7 @@ About 36 m long, 10.5 m wide. Front to back, along z:
 1. **Cab**: a plain slab-sided box, flat windows, low on the frame. The only outside door is in its right side.
 2. **Drum 1**: 6 m across, 10.5 m wide, lying across the ship. Eight flat sides, deep dished ends with a big **1**.
 3. **Pump room**: a box between the drums. Two loading arms stand 6 m up from its roof, folded over the drums.
-4. **Drum 2**: the same shell with a big **2**. A dead end: no hatch at the back.
+4. **Drum 2**: the same shell with a big **2**, its baffle open on the other side. A dead end: no hatch at the back.
 5. **Berth 3**: empty. Bare chocks and a capped pipe where the third drum was lifted off.
 6. **Boiler and one engine** on a thrust frame.
 All of it stands on a flat frame: a keel beam, two side girders and cross beams.
@@ -36,11 +36,12 @@ The shift starts out to the front right, where the drum ends, the arms and the g
 | Room | Air at the start | Lining | In it |
 |---|---|---|---|
 | Cab | 101 kPa | Painted board, two-tone | Desk, seat, lockers |
-| First drum | 142 kPa | White enamel, rust runs, black rubber floor | The baffle with two live heater coils in it, ladder rails, level gauge |
+| First drum | 142 kPa | White enamel, rust runs, black rubber floor | The baffle with two live heater coils in it, hand rails, level gauge |
 | Pump room | 152 kPa | Bare green paint, pipes | Two pumps, battery banks, the one **breaker**, **air valves** for this room and both drums, meters |
-| Second drum | 152 kPa | The same under frost | Baffle, ice frozen to the shell, a burnt heater. No power |
+| Second drum | 152 kPa | The same under frost | Baffle open at the other end, ice frozen to the shell, a third live heater with its own battery and **breaker** behind the baffle |
+| Boiler | 152 kPa | None, nobody goes in | Its **air valve** is on top |
 
-Doors slide on the inner faces of the cab and the pump room, never on a drum. The hatch between the pump room and the second drum was left open. The cab's valve is outside, on its roof. The other three are in the pump room.
+Doors slide on the inner faces of the cab and the pump room, never on a drum. The hatch between the pump room and the second drum was left open. Every room's valve is inside the ship: the cab's on the suit locker, the other three in the pump room. Only the boiler's is outside.
 
 ## How the two hazards affect each other
 **The air decides how long you spend beside the coils.** The breaker is in the pump room. The way there is through the first drum, round the open end of the baffle, inside the reach of two live coils.
@@ -77,7 +78,7 @@ Metres. x is to the right, y up, z towards the engine. Drum middles are at y 0. 
 | Drum chocks, 3 a berth | On keel and girders, top at y -3.0 | One clamp down, one up |
 | Drum straps, 2 a drum, each in two halves | Over the drum at x 3.8 and -3.8, 7 cm thick, latched on top | Girder and latch. Under load: each half springs away from the drum, forward or aft |
 | Drums | Flat to flat 6.0. Middles at z -9.1 and 2.3. Rings at x 1.4 and 4.45 each side, dished ends out to 5.25 | Chocks, straps, necks |
-| Baffles | z of the drum middle, from the left end to x 2.7, 8 cm thick, a hole round each heater | The two inner rings |
+| Baffles | z of the drum middle, 8 cm thick. In drum 1 from the left end to x 2.7, in drum 2 from the right end to x -2.7, a hole round each heater | The two inner rings |
 | Cab | Half (2.3, 2.0), middle y -.55, z -16.8 to -12.5 | Two stands, neck |
 | Pump room | Half (2.7, 2.0), middle y -.55, z -5.5 to -1.1 | Two stands, two necks |
 | Necks, 3 | Square collars between a wall and a drum's hatch plate | A collar at each end |
@@ -89,27 +90,28 @@ Berth 3 runs from z 5.6 to 11.6, clear of drum 2 and of the thrust frame.
 
 **A drum.** The middle bay has single plates, with a hatch plate on the front and on the back of drum 1, and on the front only of drum 2. The outer bays have thick plates bent once, each covering two flats, so there are fewer and heavier pieces. Each end is one dished piece on four welds. Every shell weld is a seal.
 
-**Taking a drum apart in big pieces.** Four welds on an inner ring free a whole outer third: ring, four bent plates and the dished end, 4 m long and 6 m across, all for the Press. It fits the bay. But a heater, a block of ice or an arm rest still fixed to it makes it a mixed load, so those must come off first. That is the skill the second half of the shift rewards.
+**Taking a drum apart in big pieces.** Four welds on an inner ring free a whole outer third: ring, four bent plates and the dished end, 4 m long and 6 m across, all for the Press. It fits the bay. Five or six cuts free one, against 14 or more piece by piece. The ice and the arm rests stand on the middle bay so they are not in the way.
 
 **Thrust.** The engine pushes at y -1.0: below the drums, above the frame, near the middle of the empty ship's mass.
 
 **Air.** Drum 1 holds about 290 m3, the cab 70, the pump room 90. An open door is 1.8 m2.
 
-**Power.** Battery banks, breaker, one cable through the hatch plate into drum 1, two branches, two coils at x 2.1 and -2.1 on the drum's axis. Each reaches 3.3 m: almost the whole inside, and nobody outside the shell, in the cab or in the pump room.
+**Power.** Two circuits. The first: battery banks and breaker in the pump room, one cable through the hatch plate into drum 1, two coils at x 2.1 and -2.1 on the drum's axis. The second is all in drum 2: battery, breaker and wire on the far side of the baffle, one coil at x -2.1. Each coil reaches 3.3 m: almost the whole inside, and nobody outside the shell, in the cab or in the pump room.
 
 ## Order of work
 1. Cab: open the door, let it empty, go in, shut the door.
 2. Open the drum hatch from beside it. Wait for the wind and for an arc to end. Round the baffle, far hatch, through.
-3. Breaker, then the three valves. Coils drain in 14 s.
-4. Straps, standing clear. Coils, wires, ice, arms.
-5. Outer thirds of the drums whole, then the middles.
-6. Pump room, cab, boiler and engine, then the frame.
+3. First breaker. Drum 1's coils drain in 14 s. Three valves.
+4. Second breaker, behind drum 2's baffle. Two ways: fly round it between two arcs, or leave the drum live, take its back plate off from outside later and reach in. The ice sits beside the live coil until then.
+5. Straps, standing clear. Coils, wires, ice, arms.
+6. Outer thirds of the drums whole, five or six cuts each, then the middles.
+7. Vent the boiler before touching it. Boiler and engine, pump room, cab, then the frame.
 
 ## Bays
 Press: plates, rings, ends, girders. Workshop: engine, boiler, pumps, coils, wires, doors, valves, arms. Vault: ice, water meters, cab glass.
 
 ## Work orders
-Ice blocks, water meters, lose nothing with 75% salvage.
+Heater coils, all the ice, lose nothing with 75% salvage.
 
 ## Name search
 Searched on 2026-12-27 with a web search engine. Steam's own site search could not be reached from the build machine, so Steam was checked through indexed pages only.
@@ -127,6 +129,7 @@ No match found is not proof that a name is unused.
 - `src/ships/mod.rs`: one entry added to `mod`, `PAR`, `SHIPS`, `JOBS`, `LOADED` and `build`. `Room` has a new `chop`, zero for every other ship, so a round drum's room does not stick out through its sloping sides.
 - `src/sim.rs`: `OPENS`, and three arrays one longer. Two fixed "4"s now follow the number of ships.
 - `src/systems.rs`: a loaded part that states a direction springs that way. No other ship states one. A nearly empty room is rounded to zero only when it is not filling: the old rule destroyed air flowing into a very large room. A door cut loose bursts on the difference between its two rooms, not on the higher one. This changes doors on every ship.
+- `src/sim.rs`: a message when a part sent to the wrong bay ends a work order. Every ship.
 - `src/lib.rs` and `web/src/ui.js`: the pressure warning also shows on a door's bracket, and says so when a room's only valve is inside the ship.
 - `src/lib.rs`: ship six is saved at the end of `lw-ext`, and only once it has been worked. `lw-save` is unchanged.
 - `web/src`: one entry each in `main.js` and `parts.js`, a lining and two small model additions in `models.js`.
@@ -187,3 +190,25 @@ Rejected: rings directly under the straps. The strap would cover the end welds a
 | Estimates in this paper do not hold | Replaced by measurements |
 
 Rejected: a painted line where the arcs stop. The hatch mouth is safe for anyone who gets there, the coils are in plain sight, and one more marking would be clutter.
+
+### 4. The whole shift: flow, dull parts, value, par
+| Fault | What was done |
+|---|---|
+| Nothing can hurt after 50 s | Drum 2 has its own live heater, battery and breaker, and the boiler keeps its pressure until vented. How early they are dealt with is the player's choice |
+| Drum 2 is drum 1 without the danger | Baffle open on the other side, own circuit, ice beside the live coil, no way out at the back |
+| Whole thirds do not pay: 10 cuts each on drum 2 | Ice only on the middle bay, arm rests on the inner rings. Five or six cuts for every third |
+| Right-hand thirds need hauling by hand | At level 4 both sides fly in alone. The test no longer helps them. With weak tethers they are slow: that is what the tether upgrade is for |
+| Pump room side plate is tied to the breaker | The breaker stands on its own post on the deck |
+| "Deliver the ice whole" promises a rule that does not exist | "Deliver all the ice" |
+| One mistake loses a work order and nothing says so | New message, "Work order lost", with a test |
+| Two live coils worth 52 each, meters an order for nothing | The meter order is now "Deliver the heater coils", 900. Ice 1,000 |
+| Cab valve outside while the others are inside | On the suit locker. One rule: every room's valve is inside |
+| `docs/DESIGN.md` does not list the ship | Rows added |
+
+Rejected:
+- Splitting plates works on less of this ship than on others, because bent plates and drum ends are one piece each. That is also why there are fewer near-identical welds. Middle plates, room plates, girders and keel still split.
+- Leaving a third of drum 2 already stripped: the drum could not hold air.
+
+For the owner: by the time this ship opens, a careful player can own every upgrade, so its pay has nothing left to buy. That needs a decision about prices, not a change to this ship.
+
+After these changes eight shifts took 702 to 996 s, all 100% salvage. Par went from 1280 to 1405 s.

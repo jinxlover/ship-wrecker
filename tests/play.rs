@@ -159,7 +159,7 @@ impl Bot {
             if d.len() < if k + 1 == pts.len() { 0.4 } else { 0.55 } { k += 1; continue; }
             self.drive(d.norm() * (d.len() * 13.0).sqrt().clamp(1.5, self.pace));
             self.turn(look);
-            if !self.g.parts[press].on && self.g.usable().is_some_and(|u| u.0 == press) { self.tap(13); } else { self.step(); }
+            if self.g.parts[press].on == (self.g.parts[press].role == Role::Breaker) && self.g.usable().is_some_and(|u| u.0 == press) { self.tap(13); } else { self.step(); }
         }
         k == pts.len()
     }
@@ -193,6 +193,17 @@ impl Bot {
         self.dash(&[v(0.5, 0.0, mid - 2.5), v(3.2, 0.0, mid - 0.6), v(3.2, 0.0, mid + 0.45), v(0.1, 0.0, fz - 1.2), v(0.0, 0.0, fz + 0.75)], v(0.0, 0.0, fz), far);
         self.why.push(format!("{way:?}: crossed in {:.1} s, suit -{:.0}", self.secs - t, was - self.g.suit));
     }
+    /// The second drum: its breaker is behind the baffle, past the third coil. Wait in the pump room for an arc to end.
+    fn cross_the_second_drum(&mut self, brk: usize) {
+        let mid = self.g.rooms[3].mid().z;
+        let wait = v(0.0, 0.0, mid - 4.3);
+        for _ in 0..4 { if self.go(wait) || self.over() { break; } }
+        for _ in 0..600 { self.hold(wait); self.turn(v(-1.5, 0.0, mid)); self.step(); if self.g.time % 5.0 < 0.05 || self.over() { break; } }
+        let (t, was) = (self.secs, self.g.suit);
+        let look = self.g.ppos(brk);
+        let ok = self.dash(&[v(-0.5, 0.0, mid - 2.5), v(-3.25, 0.0, mid - 0.6), v(-3.0, 0.0, mid + 0.9), v(-0.2, 0.0, mid + 1.9)], look, brk);
+        self.why.push(format!("second drum in {:.1} s: {ok}, breaker {}, suit -{:.0}", self.secs - t, if self.g.parts[brk].on { "on" } else { "off" }, was - self.g.suit));
+    }
     /// The other way: cut clamps on the pump room until it is empty, take a side plate off and reach in.
     fn through_the_wall(&mut self, back: bool) {
         let g = &self.g;
@@ -221,7 +232,7 @@ impl Bot {
     fn make_safe(&mut self) {
         if self.g.which == 5 { self.cross_the_drum(Way::Kept); }
         for (r, wait) in [(Role::FuelValve, 0.2), (Role::Purge, 4.0), (Role::Breaker, DRAIN + 1.0), (Role::Feed, 0.2), (Role::AirValve, 0.2), (Role::Coolant, 13.0)] {
-            for i in self.all(r) { let mut ok = false; for _ in 0..4 { if self.switch(i) { ok = true; break; } } if !ok { self.why.push(format!("could not reach {}", self.g.parts[i].name)); } self.rest(wait); if self.over() { return; } }
+            for i in self.all(r) { if self.g.parts[i].name == "Heater breaker" { self.cross_the_second_drum(i); } let mut ok = r == Role::Breaker && !self.g.parts[i].on; for _ in 0..4 { if ok || self.switch(i) { ok = true; break; } } if !ok { self.why.push(format!("could not reach {}", self.g.parts[i].name)); } self.rest(wait); if self.over() { return; } }
         }
         for _ in 0..40 { if self.g.rooms.iter().all(|r| r.p < 0.03) { break; } self.rest(0.5); }
     }

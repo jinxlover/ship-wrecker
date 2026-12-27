@@ -1001,11 +1001,11 @@ impl Game {
                 self.bodies[b].vel = self.bays[k].dir * 6.0;
                 continue;
             }
-            let (mut good, mut bad, mut name, mut got) = (0.0, 0.0, "", vec![]);
+            let (mut good, mut bad, mut name, mut got, mut gone) = (0.0, 0.0, "", vec![], vec![]);
             for i in 0..self.parts.len() {
                 let p = &self.parts[i];
                 if !p.alive || p.body != b { continue; }
-                if p.bay as usize == k { good += p.value; got.push(p.name); if name.is_empty() { name = p.name; } } else { bad += p.value; }
+                if p.bay as usize == k { good += p.value; got.push(p.name); if name.is_empty() { name = p.name; } } else { bad += p.value; gone.push(p.name); }
                 self.drop_part(i);
             }
             for n in got { self.credit(n); }
@@ -1025,6 +1025,13 @@ impl Game {
                 if (3..6).contains(&self.tut) { self.tut = 6; }
             }
             if bad > 0.0 { self.slip("Sent parts to the wrong bay", 10); self.say(format!("Wrong bay: {} marks lost in the {bn}", bad.round().max(1.0)), 2); self.beep("deny"); }
+            // say so once, when what is left can no longer fill a work order
+            for j in 0..3 {
+                let job = &JOBS[self.which][j];
+                let lost = gone.iter().filter(|n| **n == job.part).count() as u32;
+                let left = self.jobs[j] as u32 + self.parts.iter().filter(|p| p.alive && p.name == job.part).count() as u32;
+                if lost > 0 && left < job.need as u32 && left + lost >= job.need as u32 { self.say(format!("Work order lost: {}", job.text), 2); }
+            }
         }
     }
     /// Move delivered pieces through the bay machinery. The page hides whatever has passed the rollers.

@@ -25,11 +25,12 @@ fn reach(g: &Game, i: usize) -> f32 { 3.0 + g.parts[i].radius * 0.6 }
                 let h = g.cast(e, (q - e).norm(), 12.0, false);
                 h.part == Some(k)
             }));
-            if g.room_at(e) != Some(1) || !sees { hidden.push((g.room_at(e), e)); }
+            let home = g.room_at(at);
+            if g.room_at(e) != home || !sees { hidden.push((g.room_at(e), e)); }
         }
     }
     assert!(inside > 5000, "only {inside} spots to stand");
-    assert!(hidden.len() * 200 < inside && hidden.iter().all(|h| h.0 == Some(1)), "{} of {inside} spots are arced blind, such as {:?}", hidden.len(), &hidden[..hidden.len().min(4)]);
+    assert!(hidden.len() * 200 < inside && hidden.iter().all(|h| matches!(h.0, Some(1 | 3))), "{} of {inside} spots are arced blind, such as {:?}", hidden.len(), &hidden[..hidden.len().min(4)]);
 }
 /// The far hatch is out of reach from every spot that is safe from the arcs.
 #[test] fn the_far_hatch_cannot_be_opened_from_safety() {
@@ -67,14 +68,13 @@ fn blow(emptied: bool) -> f32 {
     let g = fresh(RAIN, 0);
     let out: Vec<_> = roles(&g, Role::Door).into_iter().filter(|&i| g.parts[i].rooms.contains(&NOROOM)).map(|i| g.parts[i].name).collect();
     assert_eq!(out, ["Cab door"]);
-    for r in 1..4 { assert!(g.valve_inside(r), "room {r} can be vented from outside"); }
-    assert!(!g.valve_inside(0));
+    for r in 0..4 { assert!(g.valve_inside(r), "room {r} can be vented from outside"); }
+    assert!(!g.valve_inside(4), "the boiler's valve is on top of it");
 }
 /// The skill in the second half: a few cuts free a whole third of a drum, and the Press takes it.
-/// The left one flies straight in. The right one has to be hauled clear of the baffle before it is tethered.
 #[test] fn whole_drum_thirds_go_to_the_press() {
     for s in [-1.0f32, 1.0] {
-        let mut g = fresh(RAIN, 2);
+        let mut g = fresh(RAIN, 4);
         make_safe(&mut g);
         let own = |g: &Game, i: usize| { let p = &g.parts[i]; matches!(p.name, "Bent plate" | "Drum end" | "Ring frame") && p.pos.x * s > 2.0 && (p.pos.z + 9.1).abs() < 3.2 };
         let set: Vec<usize> = (0..g.parts.len()).filter(|&i| own(&g, i)).collect();
@@ -87,10 +87,33 @@ fn blow(emptied: bool) -> f32 {
         for k in cuts { if g.joints[k].alive { g.cut_joint(k); } }
         let b = g.parts[set[0]].body;
         assert!(g.loose(set[0]) && set.iter().all(|&i| g.parts[i].body == b));
+        // no help: tethered where it was cut
         let run = |g: &mut Game, secs: f32| for _ in 0..(secs * 60.0) as usize { g.eye = v(0.0, 80.0, 0.0); g.vel = ZERO; g.step(); };
-        if s > 0.0 { for _ in 0..240 { g.bodies[b].vel = v(1.8, 1.2, 0.0); run(&mut g, DT); } }
         g.tethers.push(Tether::new(End::Part(set[0], ZERO), End::Bay(0)));
         for _ in 0..60 { run(&mut g, 1.0); if !g.parts[set[0]].alive { break; } }
         assert!(set.iter().all(|&i| !g.parts[i].alive), "side {s}: still at {:?}", g.bodies[b].pos);
+    }
+}
+
+/// Two circuits: opening the pump room's breaker leaves the second drum live, and the other way round.
+#[test] fn each_drum_has_its_own_breaker() {
+    for (off, still) in [("Breaker", 3), ("Heater breaker", 1)] {
+        let mut g = fresh(RAIN, 0);
+        let i = named(&g, off);
+        g.parts[i].on = false;
+        g.nets();
+        for _ in 0..60 * 16 { g.eye = v(0.0, 80.0, 0.0); g.vel = ZERO; g.step(); }
+        for c in coils(&g) { let live = g.room_at(g.ppos(c)) == Some(still); assert_eq!(g.powered(c), live); assert_eq!(g.charge(c) > 0.05, live); }
+    }
+}
+/// The breaker behind the second baffle cannot be reached from the pump room, only from inside the arcs or past them.
+#[test] fn the_second_breaker_is_out_of_sight_of_the_pump_room() {
+    let g = fresh(RAIN, 0);
+    let (b, mut r) = (named(&g, "Heater breaker"), Rng(9));
+    for _ in 0..20000 {
+        let e = v(r.r(-2.2, 2.2), r.r(-1.8, 1.2), r.r(-5.2, -0.6));
+        if sdf(&g, e) < 0.42 { continue; }
+        let t = g.ppos(b) + v(r.r(-0.4, 0.4), r.r(-0.5, 0.5), 0.1);
+        assert!(g.cast(e, (t - e).norm(), 6.0, false).part != Some(b), "pressed from {e:?}");
     }
 }

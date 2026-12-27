@@ -27,7 +27,7 @@ fn fuse(b: &mut Builder, from: usize, name: &'static str, style: Style, tint: V3
     let prims = old.iter().flat_map(|p| p.prims.iter().map(move |q| q.at(p.pos + p.rot.rot(q.pos) - mid, p.rot.mul(q.rot)))).collect();
     b.part(name, style, Bay::Press, Mat::Paint, tint, prims, mid, QI)
 }
-struct Drum { rings: [usize; 4], baffle: usize, belly: [usize; 3], outer: [[usize; 4]; 2] }
+struct Drum { rings: [usize; 4], baffle: usize, belly: [usize; 3] }
 
 /// One drum: four rings, single plates round the middle, bent plates over two flats each side, a dished end on four welds.
 fn drum(b: &mut Builder, n: usize, room: u8, open: [bool; 2], tint: [V3; 4]) -> Drum {
@@ -65,16 +65,17 @@ fn drum(b: &mut Builder, n: usize, room: u8, open: [bool; 2], tint: [V3; 4]) -> 
         for i in [1, 3, 5, 7] { let u = (at(i, 1.0, 0.0) + at(i + 1, 1.0, 0.0)) * 0.5; b.seam(h, rings[if s < 0.0 { 0 } else { 3 }], u * (R - 0.1) + Z * (s * (END + 0.06)), u.cross(Z), u, Z, v(0.42, 0.17, 0.12), Kind::Weld, Line::None, true); }
     }
     turn(b, p0, j0, v(0.0, 0.0, BERTH[n]));
-    // a wall across the middle stops the water sloshing; it is open at the right-hand end, and the heaters stand in holes in it
+    // a wall across the middle stops the water sloshing; it is open at one end, on the right in drum 1 and on the left in drum 2, and the heaters stand in holes in it
     let (yt, hole) = (2.55f32, 0.52f32);
     let mut prims = vec![];
-    let mut wall = |x0: f32, x1: f32, y0: f32, y1: f32| prims.push(Prim::new(Form::Plate([-(x1 - x0) * 0.5, (x1 - x0) * 0.5, -(x1 - x0) * 0.5, (x1 - x0) * 0.5]), v((x1 - x0) * 0.5, 0.04, (y1 - y0) * 0.5)).at(v((x0 + x1) * 0.5, (y0 + y1) * 0.5, 0.0), Q::axes(X, -Z, Y)));
+    let mut wall = |x0: f32, x1: f32, y0: f32, y1: f32| { let (x0, x1) = if n == 0 { (x0, x1) } else { (-x1, -x0) }; prims.push(Prim::new(Form::Plate([-(x1 - x0) * 0.5, (x1 - x0) * 0.5, -(x1 - x0) * 0.5, (x1 - x0) * 0.5]), v((x1 - x0) * 0.5, 0.04, (y1 - y0) * 0.5)).at(v((x0 + x1) * 0.5, (y0 + y1) * 0.5, 0.0), Q::axes(X, -Z, Y))); };
     wall(-4.3, 2.7, hole, yt);
     wall(-4.3, 2.7, -yt, -hole);
-    for (x0, x1) in [(-4.3, -HEAT - hole), (-HEAT + hole, HEAT - hole), (HEAT + hole, 2.7)] { wall(x0, x1, -hole, hole); }
+    if n == 0 { wall(-4.3, -HEAT - hole, -hole, hole); wall(-HEAT + hole, HEAT - hole, -hole, hole); } else { wall(-4.3, HEAT - hole, -hole, hole); }
+    wall(HEAT + hole, 2.7, -hole, hole);
     let baffle = b.part("Baffle", Style::Bulkhead, Bay::Press, Mat::Paint, c(0xb9bdb0), prims, v(0.0, 0.0, BERTH[n]), QI);
     for (r, x) in [(1usize, -MID), (2, MID)] { for s in [1.0f32, -1.0] { b.join(baffle, rings[r], v(x + 0.1, s * 2.5, BERTH[n] - 0.9)); } }
-    Drum { rings, baffle, belly: [outer[0][2], mid[0][3].unwrap(), outer[1][2]], outer }
+    Drum { rings, baffle, belly: [outer[0][2], mid[0][3].unwrap(), outer[1][2]] }
 }
 
 pub fn build(mut b: Builder) -> Ship {
@@ -92,6 +93,7 @@ pub fn build(mut b: Builder) -> Ship {
     let d1 = b.room("first drum", v(-4.8, -2.8, z1 - R - 0.08), v(4.8, 2.8, z1 + R + 0.08), 1.4);
     let pump = b.room("pump room", v(-2.55, -2.4, z1 + R + 0.1), v(2.55, 1.3, z2 - R - 0.1), 1.5);
     let d2 = b.room("second drum", v(-4.8, -2.8, z2 - R - 0.08), v(4.8, 2.8, z2 + R + 0.08), 1.5);
+    let steam = b.room("boiler", v(-1.0, -2.0, 13.1), v(1.0, 0.0, 15.5), 1.5);
     for r in [d1, d2] { b.rooms[r as usize].chop = R * std::f32::consts::SQRT_2 + 0.15; }
 
     // ---- frame ----
@@ -194,8 +196,8 @@ pub fn build(mut b: Builder) -> Ship {
     b.join(kit, floor, v(-1.2, -1.8, -13.3));
     let roof = sk[1][7].unwrap();
     let valve = |b: &mut Builder, r: u8, p: V3| { let i = b.bx("Air valve", Style::Valve, Bay::Workshop, Mat::Paint, blue, p, v(0.24, 0.17, 0.24)); b.role(i, Role::AirValve); b.parts[i].rooms = [r, NOROOM]; i };
-    let av = valve(&mut b, cab, v(0.9, 1.62, -13.2));
-    b.join(av, roof, v(1.7, 1.8, -13.2));
+    let av = valve(&mut b, cab, v(-1.85, 0.28, -13.3));
+    b.join_as(av, kit, v(-1.85, 0.4, -14.2), Kind::Collar, Line::None);
     let dish = b.rod("Radio dish", Style::Dish, Bay::Workshop, Mat::Steel, steel, v(-0.9, 1.45, -13.9), v(-0.9, 2.2, -14.2), 0.16, 0.6);
     b.join(dish, roof, v(-1.8, 1.7, -13.6));
 
@@ -232,7 +234,9 @@ pub fn build(mut b: Builder) -> Ship {
     let banks = [bank(&mut b, zm - 0.95), bank(&mut b, zm + 0.95)];
     let brk = b.bx("Breaker", Style::Breaker, Bay::Workshop, Mat::Paint, pale, v(2.38, -0.26, zm), v(0.17, 0.58, 0.46));
     b.role(brk, Role::Breaker);
-    b.join(brk, pk[0][1].unwrap(), v(2.2, 0.8, zm));
+    let post = b.bx("Breaker stand", Style::Pylon, Bay::Press, Mat::Paint, old, v(2.38, -1.4, zm), v(0.15, 0.54, 0.24));
+    b.join(post, deck, v(1.6, -1.6, zm));
+    b.join(brk, post, v(2.38, -0.9, zm - 1.0));
     for (i, s) in [(banks[0], -1.0f32), (banks[1], 1.0)] { b.join_as(i, brk, v(1.8, -0.4, zm + s * 0.4), Kind::Plug, Line::Power); }
     let cable = b.run("Power run", Role::Wire, &[v(2.38, 0.36, zm), v(2.38, 0.75, zm), v(2.38, 0.75, zp + 0.4), v(1.2, 0.75, zp + 0.4), v(1.2, 0.75, z1 + 2.25)], 0.07, ink);
     b.join_as(cable, brk, v(2.0, 0.45, zm), Kind::Plug, Line::Power);
@@ -252,16 +256,28 @@ pub fn build(mut b: Builder) -> Ship {
         meters.push((r, v(-1.5 + 0.34, 0.1, z)));
     }
 
-    // ---- live heaters in drum 1, a burnt one in drum 2 ----
-    let heater = |b: &mut Builder, n: usize, s: f32, live: bool| {
+    // ---- live heaters: two in drum 1 on the pump room's breaker, one in drum 2 on a circuit of its own ----
+    let heater = |b: &mut Builder, n: usize, s: f32| {
         let z = BERTH[n];
-        let k = b.rod(if live { "Heater coil" } else { "Burnt heater" }, Style::Coil, Bay::Workshop, Mat::Copper, if live { copper } else { ink }, v(s * HEAT, 0.0, z - 0.42), v(s * HEAT, 0.0, z + 0.42), 0.28, 0.28);
+        let k = b.rod("Heater coil", Style::Coil, Bay::Workshop, Mat::Copper, copper, v(s * HEAT, 0.0, z - 0.42), v(s * HEAT, 0.0, z + 0.42), 0.28, 0.28);
         for y in [0.4f32, -0.4] { let h = b.bx("Heater bracket", Style::Pylon, Bay::Press, Mat::Paint, worn, v(s * HEAT, y * 1.05, z), v(0.16, 0.125, 0.1)); b.join(h, drums[n].baffle, v(s * HEAT + 0.05, y * 1.7, z - 0.6)); b.join(h, k, v(s * HEAT + 0.4, y * 0.8, z + 0.3)); }
-        if live { b.role(k, Role::Coil); }
+        b.role(k, Role::Coil);
         k
     };
-    let coils = [heater(&mut b, 0, 1.0, true), heater(&mut b, 0, -1.0, true)];
-    heater(&mut b, 1, 1.0, false);
+    let coils = [heater(&mut b, 0, 1.0), heater(&mut b, 0, -1.0)];
+    // the second drum was built later: its battery and breaker are on the far side of its baffle
+    let third = heater(&mut b, 1, -1.0);
+    let far_brk = b.bx("Heater breaker", Style::Breaker, Bay::Workshop, Mat::Paint, pale, v(1.2, 0.0, z2 + 0.2), v(0.46, 0.58, 0.15));
+    b.role(far_brk, Role::Breaker);
+    b.label(far_brk, "DRUM 2");
+    b.join(far_brk, drums[1].baffle, v(1.2, 0.9, z2 + 0.4));
+    let cell = b.bx("Heater battery", Style::Battery, Bay::Workshop, Mat::Paint, worn, v(2.4, -0.3, z2 + 0.48), v(0.5, 0.5, 0.42));
+    b.role(cell, Role::Source);
+    b.join(cell, drums[1].baffle, v(2.4, 0.5, z2 + 0.4));
+    b.join_as(cell, far_brk, v(1.75, 0.3, z2 + 0.6), Kind::Plug, Line::Power);
+    let w = b.run("Power run", Role::Wire, &[v(0.68, 0.35, z2 + 0.2), v(-1.2, 0.8, z2 + 0.3), v(-HEAT, 0.62, z2 + 0.9), v(-HEAT, 0.12, z2 + 0.46)], 0.07, ink);
+    b.join_as(w, far_brk, v(0.6, 0.6, z2 + 0.5), Kind::Plug, Line::Power);
+    b.join_as(w, third, v(-1.7, 0.1, z2 + 0.6), Kind::Plug, Line::Power);
     let zj = z1 + 2.25;
     let near = b.run("Power run", Role::Wire, &[v(1.32, 0.62, zj - 0.05), v(HEAT, 0.62, zj - 0.6), v(HEAT, 0.12, z1 + 0.46)], 0.07, ink);
     let far = b.run("Power run", Role::Wire, &[v(1.2, 0.9, zj - 0.05), v(1.2, 2.12, z1 + 1.55), v(-HEAT, 2.12, z1 + 1.55), v(-HEAT, 0.12, z1 + 0.46)], 0.07, ink);
@@ -280,23 +296,21 @@ pub fn build(mut b: Builder) -> Ship {
     for y in [1.4f32, -1.4] { b.join(glass, drums[0].baffle, v(-3.0, y, z1 + 0.4)); }
 
     // ---- ice, frozen to the shell of drum 2 ----
-    for (k, (x, a, h)) in [(-3.3f32, 150.0f32, v(0.75, 0.42, 0.62)), (-1.9, 215.0, v(0.6, 0.38, 0.7)), (0.55, 180.0, v(0.8, 0.45, 0.75)), (2.4, 145.0, v(0.7, 0.4, 0.6)), (3.4, 220.0, v(0.65, 0.46, 0.7))].into_iter().enumerate() {
-        // sits on the flat nearest to that angle
-        let f = (a / 45.0).round() * 45.0f32;
+    // all of it on the middle bay, either side of the baffle, so an outer third can leave with none on it
+    for (k, (x, f, off, h)) in [(-0.62f32, 180.0f32, 0.68f32, v(0.6, 0.4, 0.5)), (0.55, 180.0, -0.68, v(0.68, 0.45, 0.5)), (-0.66, 135.0, -0.45, v(0.55, 0.38, 0.6)), (0.68, 135.0, -0.45, v(0.58, 0.44, 0.65)), (-0.6, 225.0, 0.45, v(0.62, 0.4, 0.6))].into_iter().enumerate() {
         let n = v(0.0, f.to_radians().cos(), f.to_radians().sin());
         let t = X.cross(n);
         let q = Q::axes(X, -n, X.cross(-n));
         let prims = vec![Prim::new(Form::Plate([-h.x, h.x * 0.8, -h.x * 0.75, h.x]), h), Prim::new(Form::Plate([-h.x * 0.6, h.x * 0.45, -h.x * 0.35, h.x * 0.6]), v(h.x * 0.6, h.y * 0.6, h.z * 0.6)).at(v(0.06, h.y * 1.1, -0.05), Q::axis(Y, 0.4 + k as f32))];
-        let pos = v(x, 0.0, z2) + n * (R - 0.15 - h.y);
+        let pos = v(x, 0.0, z2) + n * (R - 0.15 - h.y) + t * off;
         let i = b.part("Ice block", Style::Pod, Bay::Vault, Mat::Glass, ice, prims, pos, q);
-        let on = if x.abs() < MID { drums[1].belly[1] } else { drums[1].outer[(x > 0.0) as usize][if f == 135.0 { if x > 0.0 { 2 } else { 2 } } else { 2 }] };
-        let on = if b.parts[on].sdf(pos + n * h.y).0 < 0.2 { on } else { (0..b.parts.len()).filter(|&j| j != i && b.parts[j].rooms[0] == d2).min_by(|&p, &q| b.parts[p].sdf(pos + n * h.y).0.total_cmp(&b.parts[q].sdf(pos + n * h.y).0)).unwrap() };
+        let on = (0..b.parts.len()).filter(|&j| j != i && b.parts[j].rooms[0] == d2 && b.parts[j].name == "Drum plate").min_by(|&p, &q| b.parts[p].sdf(pos + n * h.y).0.total_cmp(&b.parts[q].sdf(pos + n * h.y).0)).unwrap();
         for s in [1.0f32, -1.0] { b.join_as(i, on, pos + n * (h.y - 0.05) + X * (s * (h.x + 0.4)) + t * 0.05 - n * 0.2, Kind::Weld, Line::None); }
     }
 
     // ---- loading arms, folded over the drums ----
     for (k, s) in [1.0f32, -1.0].into_iter().enumerate() {
-        let (x, z) = (s * 1.35, zm);
+        let (x, z) = (s * 0.6, zm);
         let base = b.rod("Arm base", Style::Winch, Bay::Workshop, Mat::Paint, old, v(x, 1.46, z), v(x, 2.0, z), 0.5, 0.42);
         b.join(base, pk[0][7].unwrap(), v(x + s * 0.9, 1.6, z + 0.2));
         b.join(base, pk[0][7].unwrap(), v(x - s * 0.9, 1.6, z - 0.2));
@@ -304,17 +318,17 @@ pub fn build(mut b: Builder) -> Ship {
         let lower = b.part("Loading arm", Style::Pipe, Bay::Workshop, Mat::Paint, green, vec![Prim::new(Form::Cone(0.2, 0.2), v(0.2, 0.2, 1.75)).at(v(0.0, -0.1, 0.0), Q::frame(Y, X)), Prim::new(Form::Cone(0.3, 0.3), v(0.3, 0.3, 0.42)).at(v(s * 0.12, 1.85, 0.0), Q::frame(X, Y))], m, QI);
         b.join_as(lower, base, v(x + s * 0.7, 2.1, z + 0.2), Kind::Collar, Line::None);
         let f = [1.0f32, -1.0][k];
-        let (p, q) = (v(x + s * 0.8, 5.72, z + f * 0.05), v(x + s * 0.8, 3.55, z + f * 4.6));
+        let (p, q) = (v(x + s * 0.8, 5.72, z + f * 0.05), v(x + s * 0.8, 3.55, z + f * 5.5));
         let upper = b.rod("Loading arm", Style::Pipe, Bay::Workshop, Mat::Paint, pale, p, q, 0.2, 0.2);
         b.join_as(upper, lower, v(x + s * 0.7, 6.4, z), Kind::Collar, Line::None);
         let d = (q - p).norm();
         let end = b.rod("Loading nozzle", Style::Gauge, Bay::Workshop, Mat::Steel, steel, q + d * 0.01, q + d * 0.75, 0.22, 0.34);
         b.join_as(end, upper, q + v(0.0, 0.8, 0.0), Kind::Collar, Line::None);
-        // a rest on the drum holds the folded end
-        let rest = b.beam("Arm rest", Style::Truss, Bay::Press, Mat::Paint, worn, v(x + s * 0.8, R + 0.01, z + f * 4.3), v(x + s * 0.8, 3.5, z + f * 4.3), 0.1, 0.1);
-        let d = (z + f * 4.3 - z2).abs() < 3.0;
-        b.join(rest, drums[d as usize].outer[(s > 0.0) as usize][0], v(x + s * 1.6, R + 0.2, z + f * 4.3));
-        b.join(rest, upper, v(x + s * 1.6, 3.6, z + f * 4.3));
+        // a rest on the drum's inner ring holds the folded end, so an outer third can leave without it
+        let rest = b.beam("Arm rest", Style::Truss, Bay::Press, Mat::Paint, worn, v(x + s * 0.8, R + 0.01, z + f * 5.1), v(x + s * 0.8, 3.55, z + f * 5.1), 0.1, 0.1);
+        let d = (z + f * 5.1 - z2).abs() < 3.0;
+        b.join(rest, drums[d as usize].rings[if s > 0.0 { 2 } else { 1 }], v(x + s * 1.6, R + 0.1, z + f * 5.1));
+        b.join(rest, upper, v(x + s * 1.6, 3.6, z + f * 5.1));
     }
 
     // ---- water pipes under the drums ----
@@ -347,6 +361,10 @@ pub fn build(mut b: Builder) -> Ship {
     }
     let boiler = b.rod("Boiler", Style::Tank, Bay::Workshop, Mat::Paint, green, v(0.0, -1.0, 12.88), v(0.0, -1.0, 15.7), 1.45, 1.45);
     b.label(boiler, "F.S.W.B. BOILER");
+    // still up to pressure, long after everything forward of it is safe
+    b.parts[boiler].rooms = [steam, NOROOM];
+    let bv = valve(&mut b, steam, v(0.0, 0.62, 15.1));
+    b.join_as(bv, boiler, v(0.8, 0.7, 15.1), Kind::Collar, Line::None);
     for s in [1.0f32, -1.0] { b.join(boiler, mount, v(s * 1.9, -0.6, 12.86)); }
     let engine = b.rod("Steam engine", Style::Engine, Bay::Workshop, Mat::Steel, steel, v(0.0, -1.0, 15.72), v(0.0, -1.0, 17.2), 0.95, 0.75);
     for s in [1.0f32, -1.0] { b.join(engine, boiler, v(s * 1.4, -0.7, 15.75)); }

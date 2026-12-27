@@ -71,3 +71,20 @@ fn park(g: &mut Game) { (g.core, g.eye, g.vel) = (0.0, v(0.0, 80.0, 0.0), ZERO);
         assert_eq!(g.save.ext.orders[s], 7);
     }
 }
+
+/// Sending an ordered part to the wrong bay says which work order that ends, once.
+#[test] fn losing_an_ordered_part_says_so() {
+    let mut g = fresh(5, 4);
+    make_safe(&mut g);
+    let ice: Vec<usize> = (0..g.parts.len()).filter(|&i| g.parts[i].name == "Ice block").collect();
+    assert_eq!(ice.len(), 5);
+    for &i in &ice[..2] {
+        for k in 0..g.joints.len() { if g.joints[k].alive && (g.joints[k].a == i || g.joints[k].b == i) { g.cut_joint(k); } }
+        g.tethers.push(Tether::new(End::Part(i, ZERO), End::Bay(0)));
+        let b = g.parts[i].body;
+        g.bodies[b].pos = g.bays[0].pos;
+        g.msgs.clear();
+        for _ in 0..30 { g.eye = v(0.0, 80.0, 0.0); g.vel = ZERO; g.step(); }
+        assert_eq!(g.msgs.iter().any(|m| m.0 == "Work order lost: Deliver all the ice"), i == ice[0]);
+    }
+}
