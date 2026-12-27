@@ -1,8 +1,9 @@
 // Turns each ship part into a detailed model. The convex pieces from the game core set the outline;
 // this adds plating, frames, bolts, pipes and markings inside that outline.
 import { stencils } from './parts.js';
+import { works, quarryLining } from './quarry.js';
 import { cross, M, F, rng, mix, vadd, vsub, vmul, unit, len, qrot, qlook, qaxis } from './geo.js';
-const S = ['Skin', 'Frame', 'Deck', 'Bulkhead', 'Beam', 'Truss', 'Engine', 'Bell', 'Tank', 'Pipe', 'Wire', 'Valve', 'Breaker', 'Crate', 'Locker', 'Console', 'Seat', 'Glass', 'Dome', 'Dish', 'Mast', 'Coil', 'Battery', 'Radiator', 'Wing', 'Tree', 'Tray', 'Door', 'Cradle', 'Ember', 'Pump', 'Bunk', 'Fender', 'Winch', 'Gauge', 'Spire', 'Pylon', 'Pod', 'Organ', 'Table'];
+const S = ['Skin', 'Frame', 'Deck', 'Bulkhead', 'Beam', 'Truss', 'Engine', 'Bell', 'Tank', 'Pipe', 'Wire', 'Valve', 'Breaker', 'Crate', 'Locker', 'Console', 'Seat', 'Glass', 'Dome', 'Dish', 'Mast', 'Coil', 'Battery', 'Radiator', 'Wing', 'Tree', 'Tray', 'Door', 'Cradle', 'Ember', 'Pump', 'Bunk', 'Fender', 'Winch', 'Gauge', 'Spire', 'Pylon', 'Pod', 'Organ', 'Table', 'Stone', 'Stay', 'Tie', 'Spar', 'Spine'];
 const srgb = h => [16, 8, 0].map(s => ((h >> s & 255) / 255) ** 2.2);
 export const C = { steel: srgb(0x9aa0a6), dark: srgb(0x3a3d42), black: srgb(0x1c1d20), bone: srgb(0xc9c1ad), yellow: srgb(0xc98f1e), red: srgb(0x9c2f20), blue: srgb(0x2b5d96), green: srgb(0x3f6b4a), copper: srgb(0xa8623c), foil: srgb(0xc9a052), silver: srgb(0xb9bdc2), orange: srgb(0xc2571e), lamp: [1, .82, .55], cold: [.75, .9, 1], mint: [.35, 1, .72], rubber: srgb(0x26272a), wood: srgb(0x7a5533), white: srgb(0xd8d6cf) };
 const shade = (c, k) => c.map(x => Math.min(1, x * k));
@@ -49,6 +50,7 @@ function lining(p, ctx, r) {
   if (ctx.which === 1) return [M.CLOTH, r() < .25 ? srgb(0x8f5a34) : srgb(0xb7ab90), .5, 0, .85];
   if (ctx.which === 3) return z > 3 ? foil : [M.PAINT, r() < .2 ? srgb(0x8b97a3) : srgb(0xc4c6c2), .28, F.RIVET | F.LINES, .85];
   if (ctx.which === 4) return z < -7 ? [M.WOOD, r() < .5 ? srgb(0x4a2f1e) : srgb(0x57361f), .2, 0, .85] : z < -1.5 ? [M.CLOTH, r() < .5 ? srgb(0x6b2f2a) : srgb(0x5d3a34), .4, 0, .85] : z < 4 ? [M.PAINT, srgb(0x8d8672), .55, F.LINES, .85] : [M.FOIL, r() < .7 ? srgb(0xb0763f) : srgb(0x6d6660), .5, 0, .8];
+  if (ctx.which === 5) return quarryLining(z, r, srgb);
   return foil }
 /** A hull panel: outer skin, edge rails, stringers and lining. Cut sides are left open so the inside shows. */
 function skin(g, p, ctx) {
@@ -79,7 +81,7 @@ function glass(g, p, ctx) {
   const gl = ctx.glass; gl.push(g.p, g.q); gl.set(M.GLASS, p.tint, .5); for (const y of [h[1] * .3, -h[1] * .3]) { const v = [[e[0] + w, y, z0 + w], [e[1] - w, y, z0 + w], [e[3] - w, y, z1 - w], [e[2] + w, y, z1 - w]]; y > 0 ? gl.quad(v[3], v[2], v[1], v[0], true) : gl.quad(v[0], v[1], v[2], v[3], true) } gl.pop();
 }
 function dome(g, p, ctx) { const q = P(p.prims[0]), h = q.h, gl = ctx.glass; if (q.form === 3) { gl.push(vadd(g.p, qrot(g.q, q.pos)), g.q); gl.set(M.GLASS, p.tint, .5).ball(h, 28); gl.pop(); g.set(M.STEEL, C.steel, .6); const big = h[0] > .9; const s = Math.min(...h), n = big ? 6 : 3; g.with([0, 0, 0], null, () => { for (let i = 0; i < n; i++) { const a = i / n * Math.PI, pts = []; for (let k = 0; k <= 20; k++) { const b = k / 20 * Math.PI * 2; pts.push([Math.cos(a) * Math.sin(b) * h[0] * 1.004, Math.sin(a) * Math.sin(b) * h[1] * 1.004, Math.cos(b) * h[2] * 1.004]) } g.tube(pts, big ? .035 : .015, 6, .001) } for (const k of big ? [-.5, 0, .5] : [0]) { const c = Math.sqrt(1 - k * k), pts = []; for (let i = 0; i <= 28; i++) { const b = i / 28 * Math.PI * 2; pts.push([Math.cos(b) * h[0] * c * 1.004, Math.sin(b) * h[1] * c * 1.004, k * h[2]]) } g.tube(pts, big ? .03 : .014, 6, .001) } }); if (!big) { g.set(M.LAMP, [.6, .8, 1], .4, F.LIT).ball(vmul(h, .32), 10); g.set(M.STEEL, C.steel); g.rod([0, -h[1], 0], [0, -h[1] * .2, 0], .03, 8) } } else generic(g, p) }
-const mats = [M.PAINT, M.STEEL, M.DARK, M.RUST, M.COPPER, M.RUBBER, M.FOIL, M.GLASS, M.LEAF, M.WOOD, M.GLOW];
+const mats = [M.PAINT, M.STEEL, M.DARK, M.RUST, M.COPPER, M.RUBBER, M.FOIL, M.GLASS, M.LEAF, M.WOOD, M.GLOW, M.STONE];
 function generic(g, p) { each(g, p, q => { g.set(mats[p.mat] ?? M.PAINT, p.tint, .55, F.RIVET); if (q.form === 0) g.box(q.h, .02); else if (q.form === 1) g.plate(q.e, q.h, .015); else if (q.form === 2) g.cyl(q.e[0], -q.h[2], q.h[2], 20, .02, q.e[1]); else g.ball(q.h) }) }
 
 const make = {
@@ -147,6 +149,7 @@ const make = {
   Pod(g, p) { generic(g, p) },
 };
 
+Object.assign(make, works({ each, long, ibeam, truss, boltRow, handle, C, shade }));
 /** Build one part into `g` (solid) and ctx.glass. */
 export function model(g, p, ctx) { const f = make[S[p.style]] || generic; try { f(g, p, ctx) } catch (e) { console.error('model', p.name, e); generic(g, p) } if (p.load) loaded(g, p) }
 /** Members built in under tension carry a hazard band, the yard's sign to stand to one side. */

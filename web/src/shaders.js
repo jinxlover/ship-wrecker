@@ -123,6 +123,11 @@ void main(){
  else if(m==${M.LEAF}){vec2 q=vU*2.-1.;float sh=q.x*q.x*(1.6+q.y)+q.y*q.y;if(sh>1.)discard;al=vT*(.75+.5*nz);al=mix(al,vec3(.28,.17,.05),smoothstep(.55,.8,nz)*.6);al*=1.-.3*band(q.x,.06);ro=.55;}
  else if(m==${M.WOOD}){vec4 s=S(1.,u,.8,.6);al=vT*mix(.5,1.4,s.r);ro=mix(.4,.7,s.g);float k=smoothstep(.03,0.,e);al=mix(al,vT*1.7,k*.5);}
  else if(m==${M.SOIL}||m==${M.ROCK}){vec4 s=S(2.,u,m==${M.ROCK}?.16:.9,1.8),s2=S(2.,u,1.3,1.);al=vT*mix(.35,1.5,s.r)*mix(.6,1.3,s2.r);ro=.93;}
+ else if(m==${M.STONE}){ // sawn stone: grain, faint bedding, arcs left by the saw, pale chipped edges
+  vec4 s=S(2.,u,1.1,.55);float g=fbm(vL*3.1+seed*9.,4),f=fbm(vL*26.+seed*5.,3),bed=.5+.5*sin((vL.y*.8+vL.x*.45+g*1.3)*9.+seed*20.);al=vT*mix(.72,1.18,g)*mix(.80,1.16,f)*mix(.93,1.04,bed);
+  vec2 q=floor(vU*170.);float h=h2(q+floor(seed*90.)),near=smoothstep(9.,3.,dist);al*=1.+near*(step(.90,h)*.45-step(h,.12)*.42);
+  float saw=sin(length(vU+vec2(1.7,-2.4)+seed)*150.+g*3.);al*=1.+.035*saw*near;bump.x+=saw*.05*near;
+  float chip=smoothstep(.05,.0,e+(nz-.5)*.05);al=mix(al,vT*1.35+.03,chip*.55);float dirt=smoothstep(.55,.95,nz+.2*(1.-bao))*.5;al=mix(al,vec3(.075,.06,.045),dirt*.55);ro=mix(.72,.94,s.g);cav=mix(1.,.8,chip*nz);}
  else if(m==${M.CUT}){ // a torch-cut edge: skin, foam and liner in layers, all crusted with slag
   vec4 s=S(6.,vU,2.2,1.6);float w=min(vE.x+vE.y,vE.z+vE.w);bool x=vE.x+vE.y<vE.z+vE.w;float d=x?min(vE.x,vE.y):min(vE.z,vE.w);float skin=smoothstep(.026,.02,d);vec3 core=mix(vec3(.16,.13,.09),vec3(.30,.25,.16),s.r);float comb=.5+.5*sin((x?vU.y:vU.x)*240.);core*=.55+.6*comb;bool thick=w>.07;al=thick?mix(core,vec3(.30,.27,.25)*(.5+s.r),skin):vec3(.30,.27,.25)*(.4+s.r);me=thick?skin*.8:.8;ro=mix(.75,.35,skin*s.a);cav=mix(.5,1.,s.a);}
  else if(m==${M.SEAM}){ // the weld itself. The bead opens from one side to the other as it is cut

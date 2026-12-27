@@ -35,7 +35,7 @@ pub enum Style {
     Stone = 40, Stay, Tie, Spar, Spine,
 }
 #[derive(Clone, Copy, PartialEq, Debug)]
-pub enum Mat { Paint = 0, Steel, Dark, Rust, Copper, Rubber, Foil, Glass, Leaf, Wood, Glow }
+pub enum Mat { Paint = 0, Steel, Dark, Rust, Copper, Rubber, Foil, Glass, Leaf, Wood, Glow, Stone }
 /// What runs through a seam. Cutting a live one has consequences.
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum Line { None = 0, Fuel, Power, Coolant }

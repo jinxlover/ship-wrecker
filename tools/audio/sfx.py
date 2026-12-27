@@ -574,6 +574,63 @@ BANK = {}
 for mat, fn in dict(paint=hit_paint, steel=hit_steel, tank=hit_tank, glass=hit_glass, rubber=hit_rubber, wood=hit_wood).items():
     for lv, i in LV.items():
         BANK[f'hit_{mat}_{lv}'] = ((lambda fn, i: lambda r, v: fn(r, v, i))(fn, i), 4, [-25, -20, -15][i], 'impact')
+# ---------------------------------------------------------------- rope and stone (Slow Quarry)
+def hit_stone(r, v, lv):
+    """Stone on steel: a dead, dense knock with grit in it and almost no ring."""
+    n = N([.4, .8, 1.5][lv])
+    f = r.uniform(360, 520) * [1.7, 1.15, .8][lv] * np.array([1, 1.52, 2.31, 3.17, 4.4, 5.9, 7.7]) * r.uniform(.97, 1.03, 7)
+    y = strike(r, n, f, np.linspace(1, .2, 7), damp(f, [.05, .08, .12][lv], 1600), [.0006, .001, .0018][lv], 1 + lv, .06, .5, (900, 7000))
+    y += [.2, .55, 1][lv] * unit(resonate(pulse(n, .006, .002), [58, 104, 171], [1, .7, .4], [.12, .1, .08]))
+    y += [.1, .2, .4][lv] * unit(hp(crackle(n, r, [60, 140, 260][lv], t=.0005), 1500) * decay(n, [.12, .3, .7][lv], .01))
+    return sat(unit(y), 1.7)
+def rod_snap(r, v):
+    """A tight steel rod lets go: a crack, a short bright shout along its length, nuts skittering."""
+    n = N(1.7)
+    f = r.uniform(280, 340) * np.array([1, 2, 3.01, 4.03, 5.06, 6.1, 7.15]) * r.uniform(.995, 1.005, 7)
+    y = strike(r, n, f, [1, .8, .9, .5, .5, .3, .3], damp(f, .55, 2400), .0004, 2, .05, .6, (1500, 10000))
+    y += .9 * unit(resonate(pulse(n, .006, .002), [64, 118], [1, .6], [.22, .15]))
+    x = np.zeros(n)
+    for q in r.uniform(.12, .8, 6): x += pulse(n, .0004, q, r.uniform(.1, .5) * np.exp(-q * 2))
+    ff, aa = plate(r, .1, .08, .012, 24)
+    return sat(unit(y + .3 * unit(resonate(x, ff, aa, damp(ff, .12, 4000)))), 2.1)
+def stay_snap(r, v):
+    """A long wire rope parts: the crack, strands unlaying, then a falling whip as the tension runs out of it."""
+    n = N(3.2)
+    t = tt(n)
+    f0 = r.uniform(74, 92)
+    glide = np.exp(-t * r.uniform(1.6, 2.4))
+    y = np.zeros(n)
+    for k in range(1, 15):   # stiff wire: the partials run sharp, and the pitch drops as it goes slack
+        ph = 2 * np.pi * np.cumsum(f0 * k * np.sqrt(1 + .0011 * k * k) * (.45 + .55 * glide)) / SR
+        y += np.sin(ph + r.uniform(0, 6)) * np.exp(-t * (1.1 + .34 * k)) / k ** .55
+    y = unit(y)
+    y += 1.1 * unit(hp(crackle(n, r, 420, t=.0005), 900) * env(n, (0, 1), (.08, .7), (.5, .16), (1.1, 0)))
+    y += .8 * unit(resonate(pulse(n, .0005, .002), *plate(r, .5, .2, .014, 60), .35))
+    y += unit(resonate(pulse(n, .012, .003), [38, 61, 104], [1, .8, .4], [.5, .35, .25]))
+    whip = bp(noise(n, r), 500, 5200) * env(n, (0, 0), (.16, 0), (.34, 1), (.42, .2), (.62, .7), (.95, 0))
+    return sat(unit(y + .45 * unit(whip)), 2.0)
+def load_groan(r, v):
+    """What is left takes up the load: slow stick-slip, falling, with stone grinding under it."""
+    d = r.uniform(1.6, 2.4)
+    n = N(d + 1.2)
+    amp = env(n, (0, 0), (d * .12, 1), (d * .5, .7), (d, 0)) * (.5 + .5 * wander(n, r, 5))
+    y = strain(r, n, r.uniform(52, 74), r.uniform(18, 26), 2.8, .02, amp, 1.4, .25, 150)
+    grit = bp(crackle(n, r, 220, t=.001), 180, 1600) * amp
+    return sat(unit(hp(unit(y) + .55 * unit(grit), 32)), 2.1)
+def pack_open(r, v):
+    """A pack lets go: ropes crack one after another, then tonnes of stone knock loose."""
+    n = N(4.6)
+    y = np.zeros(n)
+    for k in range(4): add(y, rod_snap(r, k), .02 + k * r.uniform(.05, .1), [1, .7, .6, .45][k])
+    at = .16
+    for k in range(9):
+        at += r.uniform(.05, .2) * (1 + k * .22)
+        add(y, hit_stone(r, k, 2 if k < 6 else 1), at, r.uniform(.6, 1.1) * .88 ** k)
+    y = y[:n]
+    y += 1.2 * unit(resonate(pulse(n, .02, .1) + pulse(n, .03, .35, .6), [31, 47, 78], [1, .8, .5], [.9, .6, .4]))
+    y += .5 * unit(bp(crackle(n, r, 500, t=.0008), 250, 4200) * env(n, (0, 0), (.15, 1), (1.2, .5), (3.4, 0)))
+    return sat(unit(y), 1.9)
+
 def _b(fn, k, lufs, cat, name=None): BANK[name or fn.__name__.rstrip('_')] = (fn, k, lufs, cat)
 for a in [(bump_soft, 4, -23, 'suit'), (bump_hard, 4, -18, 'suit'), (hurt, 4, -16, 'suit'), (shot, 6, -19, 'cutter'), (reload, 4, -34, 'cutter'), (tink, 6, -34, 'tool'), (cut_weld, 6, -16, 'tool'), (cut_plug, 4, -17, 'tool'),
           (slice_l, 4, -17, 'tool'), (slice_h, 4, -14, 'tool'), (creak, 6, -24, 'ship'), (groan, 5, -19, 'ship'), (grab, 4, -21, 'tool'), (grab_off, 4, -25, 'tool'),
@@ -585,3 +642,5 @@ for a in [(bump_soft, 4, -23, 'suit'), (bump_hard, 4, -18, 'suit'), (hurt, 4, -1
           (alarm_fire, 2, -20, 'alarm'), (alarm_ember, 2, -19, 'alarm'), (refill, 4, -25, 'suit'), (breath_in, 5, -28, 'breath'), (breath_out, 5, -29.5, 'breath'),
           (gasp_in, 5, -24, 'breath'), (gasp_out, 5, -25, 'breath'), (heart, 4, -25, 'breath'), (click, 4, -27, 'ui'), (hover, 4, -36, 'ui'), (ui_open, 3, -27, 'ui'),
           (ui_close, 3, -27, 'ui'), (deny, 4, -22, 'ui'), (buy, 3, -21, 'ui'), (pay, 4, -21, 'ui'), (order, 3, -19, 'ui'), (done, 3, -24, 'ui')]: _b(*a)
+for a in [(rod_snap, 4, -15, 'tool'), (stay_snap, 4, -13, 'hazard'), (load_groan, 5, -18, 'ship'), (pack_open, 3, -10, 'hazard')]: _b(*a)
+for i, lv in enumerate(LV): BANK[f'hit_stone_{lv}'] = ((lambda i: lambda r, v: hit_stone(r, v, i))(i), 4, [-25, -20, -15][i], 'impact')

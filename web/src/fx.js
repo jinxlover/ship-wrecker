@@ -28,6 +28,11 @@ export class Fx {
     else if (name === 'zap' || name === 'arc' || name === 'spark' || name === 'surge') { const big = name === 'spark' ? .5 : 1.5; this.sparks(p, to, 12 * big + 6 | 0, 5, 2.4); this.glow(p, 1.4 * big, [4, 6, 13], .22); if (name === 'surge') { this.flash = Math.max(this.flash, .25); this.rings.push({ p, t: 0, life: .6, r: 7, col: [3, 1.2, .4] }) } }
     else if (name === 'intake') this.glow(p, 3, [2, 1.6, 1.1], .5);
     else if (name === 'push') this.rings.push({ p: vadd(cam.eye, vmul(cam.fwd, 1.4)), t: 0, life: .3, r: .7, col: [.25, .5, .7] });
+    // a rope parts: the ends glow, and a line of grit jumps off it
+    else if (name === 'twang') { this.sparks(p, to, 26, 9, 2.2, 1.2); this.glow(p, 1.3, [5, 3, 1.4], .25); this.shock = Math.max(this.shock, k ? 2.2 : 1.4); this.rings.push({ p, t: 0, life: .22, r: k ? 3.2 : 1.8, col: [1.2, 1, .7] }) }
+    else if (name === 'strain') { for (let i = 0; i < 26 * m; i++) this.add(DROP, vadd(p, vmul(rdir(), 2.2)), vmul(rdir(), .5), rr(.8, 2), rr(.004, .011), [.5, .45, .36], .4) }
+    // a pack opens: stone dust and chips, thrown out from the middle
+    else if (name === 'packopen') { this.shock = Math.max(this.shock, 5); for (let i = 0; i < 60; i++) { const d = rdir(); this.smoke(vadd(p, vmul(d, rr(.6, 2.2))), vmul(d, rr(.5, 2.6)), 1, rr(.4, 1.1), .42, 4.2, .34) } for (let i = 0; i < 90; i++) { const d = rdir(); this.add(DROP, vadd(p, vmul(d, 1.6)), vmul(d, rr(1, 6)), rr(1, 3.2), rr(.008, .035), [.5, .46, .38], .3) } this.sparks(p, to, 40, 9, 6) }
     else if (name === 'done' || name === 'valve') this.glow(p, .7, [.5, 2.4, 1.5], .5) }
   every(k, rate, dt) { const v = (this.acc[k] || 0) + rate * dt, n = Math.floor(v); this.acc[k] = v - n; return Math.min(n, 30) }
   jag(a, b, r, col, w = .02) { const d = vsub(b, a), l = len(d), n = Math.max(3, Math.min(9, l / .35 | 0)); let p = a; for (let i = 1; i <= n; i++) { const q = i === n ? b : vadd(vadd(a, vmul(d, i / n)), vmul(rdir(), r * l * .16)); this.e.card(5, p, w, q, w, col); p = q } }

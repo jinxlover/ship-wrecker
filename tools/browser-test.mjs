@@ -1,10 +1,10 @@
 // Tests of the built page in headless Chromium.
 //   node tools/browser-test.mjs            everything, a few jobs at a time
-//   node tools/browser-test.mjs flow|zip|presets|ship0..ship4 [--keep]     one job (--keep saves pictures to docs/shots/after)
+//   node tools/browser-test.mjs flow|zip|presets|ship0..ship5 [--keep]     one job (--keep saves pictures to docs/shots/after)
 import { createRequire } from 'node:module'; import { dirname, join } from 'node:path'; import { fileURLToPath } from 'node:url';
 import { spawn, execFileSync } from 'node:child_process'; import { mkdtempSync, mkdirSync, rmSync, readFileSync } from 'node:fs'; import { tmpdir } from 'node:os';
 const me = fileURLToPath(import.meta.url), root = join(dirname(me), '..'), [job, ...rest] = process.argv.slice(2).filter(a => a !== '--keep'), keep = process.argv.includes('--keep');
-const JOBS = ['flow', 'zip', 'presets', 'ship0', 'ship1', 'ship2', 'ship3', 'ship4'];
+const JOBS = ['flow', 'zip', 'presets', 'ship0', 'ship1', 'ship2', 'ship3', 'ship4', 'ship5'];
 if (!job) {
   const left = [...JOBS]; let bad = 0; const one = () => new Promise(done => { const j = left.shift(); if (!j) return done(); const t = Date.now(), c = spawn(process.execPath, [me, j, ...(keep ? ['--keep'] : [])]); let out = ''; c.stdout.on('data', d => out += d); c.stderr.on('data', d => out += d); c.on('close', k => { if (k) bad++; console.log(`${k ? 'FAIL' : 'ok  '} ${j} (${((Date.now() - t) / 1000).toFixed(0)} s)\n${out.trim().replace(/^/gm, '     ')}`); one().then(done) }) });
   await Promise.all([one(), one(), one()]); console.log(bad ? `${bad} failed` : 'All browser tests passed'); process.exit(bad ? 1 : 0);
@@ -23,7 +23,7 @@ if (job === 'flow' || job === 'zip') {
   // an old save: 900 marks, first upgrade once, the tug at 60%
   await p.goto(`file://${dir}/style.css`); await p.evaluate(() => { localStorage.clear(); localStorage.setItem('lw-qual', '0.25'); localStorage.setItem('lw-save', '900,1,0,0,0,0,0,60,0,0,0,0') }); await open('q=0');
   const s0 = await p.evaluate(() => ({ m: SW.S.money, u: SW.S.up, b: SW.S.best, open: [...document.querySelectorAll('#berths [data-i]')].map(b => !b.disabled), snd: !!SW.snd.ctx }));
-  check(s0.m === 900 && s0.u[0] === 1 && s0.b[0] === 60, 'old save loads'); check(s0.open.join() === 'true,true,false,false,false', 'ships unlock in order'); check(!s0.snd, 'no sound before a click');
+  check(s0.m === 900 && s0.u[0] === 1 && s0.b[0] === 60, 'old save loads'); check(s0.open.join() === 'true,true,false,false,false,false', 'ships unlock in order'); check(!s0.snd, 'no sound before a click');
   await p.click('#shopb'); await p.click('#ups [data-u="1"]'); const s1 = await p.evaluate(() => SW.S.money); check(s1 < 900, `bought an upgrade, ${s1} marks left`); await p.click('#shopx');
   await p.click('#berths [data-i="0"]'); await p.waitForFunction(() => SW.S.ship === 0 && !SW.hold); await p.click('#go'); await p.waitForFunction(() => SW.S.phase === 1 && !SW.hold); check(await seen('#hud'), 'shift starts'); check(await p.evaluate(() => SW.snd.ctx?.state === 'running'), 'sound runs after a click');
   await p.keyboard.down('KeyW'); await p.waitForFunction(() => SW.S.speed > .5); await p.keyboard.up('KeyW'); check(true, 'W flies');
@@ -40,8 +40,8 @@ if (job === 'flow' || job === 'zip') {
 } else if (job === 'presets') {
   await open('mute&frozen&q=0&ship=4'); for (const q of [0, 1, 2, 3]) { const r = await p.evaluate(q => { SW.hold = true; SW.setting('gfx', q); SW.go(.05, 1000); const n = q ? 4 : 12, t = []; for (let i = 0; i < n; i++) { SW.go(.05, 1050 + i * 50); t.push(SW.perf.tris) } return { ...SW.perf, tris: t.reduce((a, b) => a + b) / n, most: Math.max(...t), err: SW.E.g.gl.getError() } }, q); check(!r.err && r.draws > 0 && r.tris < [1.2e6, 1.8e6, 2.5e6, 3e6][q], `${['Low', 'Medium', 'High', 'Ultra'][q]}: ${r.draws} draws, ${(r.tris / 1e6).toFixed(2)}M triangles a frame on average (most ${(r.most / 1e6).toFixed(2)}M), ${r.textureMB} MB textures`); }
 } else {
-  const n = +job.slice(4), VIEW = [[[-9, 3, 9, 0, 0, 0], [0, .3, 3.4, 0, -.2, -4]], [[-16, 6, 16, 0, 0, 0], [0, .3, 3.6, 0, 0, -3]], [[-20, 8, 18, 0, 0, 0], [0, .2, -13.8, 0, -.2, -17]], [[-22, 8, 22, 0, 0, 0], [0, .4, -2.8, 0, -.2, -8]], [[-24, 10, 28, 0, 0, 0], [0, .6, 14.5, 0, -1.4, 8]]][n], shots = join(root, 'docs/shots/after');
-  await p.addInitScript(() => { if (!localStorage.getItem('lw-save')) localStorage.setItem('lw-save', '0,0,0,0,0,0,0,95,95,95,95,0') }); await open(`mute&frozen&q=2&ship=${n}`); if (keep) mkdirSync(shots, { recursive: true });
+  const n = +job.slice(4), VIEW = [[[-9, 3, 9, 0, 0, 0], [0, .3, 3.4, 0, -.2, -4]], [[-16, 6, 16, 0, 0, 0], [0, .3, 3.6, 0, 0, -3]], [[-20, 8, 18, 0, 0, 0], [0, .2, -13.8, 0, -.2, -17]], [[-22, 8, 22, 0, 0, 0], [0, .4, -2.8, 0, -.2, -8]], [[-24, 10, 28, 0, 0, 0], [0, .6, 14.5, 0, -1.4, 8]], [[-19, 9, 24, 0, 0, 2], [0, .2, -9.95, -.2, -.3, -13]]][n], shots = join(root, 'docs/shots/after');
+  await p.addInitScript(n => { if (!localStorage.getItem('lw-save')) { localStorage.setItem('lw-save', '0,0,0,0,0,0,0,95,95,95,95,0'); if (n === 5) localStorage.setItem('lw-ext', '1,0,0,0,0,0,0,0,0,0,0,0,0,650,31') } }, n); await open(`mute&frozen&q=2&ship=${n}`); if (keep) mkdirSync(shots, { recursive: true });
   const snap = async (name, min = 60) => { const j = await p.screenshot({ type: 'jpeg', quality: 86, ...(keep ? { path: join(shots, `ship${n + 1}-${name}.jpg`) } : {}) }); check(j.length > min * 1024, `${name} picture has detail (${j.length >> 10} KB)`) };
   await p.evaluate(() => { SW.hold = true; document.getElementById('load').style.display = 'none'; SW.go(.05, 1000); SW.go(.05, 1050) }); await snap('menu'); await p.evaluate(async i => { await SW.begin(i); SW.hold = true }, n);
   for (const [w, h] of [[1280, 720], [1920, 1080]]) { await p.setViewportSize({ width: w, height: h }); for (const [k, v] of VIEW.entries()) { await p.evaluate(v => { SW.X.debug_view(...v); SW.go(.05, performance.now()); SW.X.debug_view(...v); SW.go(.05, performance.now()) }, v); await snap(`${k ? 'inside' : 'outside'}-${h}`) }

@@ -3,8 +3,8 @@
 // Two ways to be heard. Air: full range, placed in space, with the room's echo. Body: what comes through hull, boots and
 // glove, dull and close, the only way in vacuum. `atmos` blends them, and only for sources that share the player's room.
 
-const MATS = ['paint', 'steel', 'steel', 'paint', 'tank', 'rubber', 'paint', 'glass', 'rubber', 'wood', 'glass'];   // same order as Mat in src/ships
-const MATRATE = [1, 1, .84, .9, 1.08, 1, 1.35, 1, 1.25, 1, 1.12];
+const MATS = ['paint', 'steel', 'steel', 'paint', 'tank', 'rubber', 'paint', 'glass', 'rubber', 'wood', 'glass', 'stone'];   // same order as Mat in src/ships
+const MATRATE = [1, 1, .84, .9, 1.08, 1, 1.35, 1, 1.25, 1, 1.12, 1];
 const LIMIT = { impact: 10, tool: 8, cutter: 4, ship: 4, machine: 7, hazard: 9, alarm: 3, suit: 6, breath: 4, ui: 6, sting: 2 };
 const MIX = { music: 1.35, effects: 1, ambience: 1.25, interface: .83 };
 const TOTAL = 40, SOFT = 34, LOOPS = 20;      // everything that sounds, music included; past SOFT the quietest make way
@@ -48,6 +48,10 @@ export const EVENTS = {
   hurt: () => ['hurt', { suit: 1, duck: .55 }],
   buy: () => ['buy', { ui: 1 }], pay: () => ['pay', { ui: 1, duck: .15 }], order: () => ['order', { ui: 1, duck: .45 }], done: () => ['done', { ui: 1 }],
   click: () => ['click', { ui: 1 }], deny: () => ['deny', { ui: 1 }],
+  // ropes and packs under load: m is tonnes on the rope, k is 1 for a long stay and 0 for a rod
+  twang: (e, S) => { const n = S.snap(); return n > 2 ? [] : [e.k ? 'stay_snap' : 'rod_snap', { touch: .9, size: e.k ? 6 : 2.5, gain: (.55 + e.m / 22) * [1, .7, .5][n], rate: 1.12 - e.m / 60, at: .015 + .05 * n, duck: n ? 0 : .35 }]; },
+  strain: (e) => ['load_groan', { touch: .7, size: 5, gain: .35 + .65 * Math.min(1, e.m), at: .25, rate: 1.1 - .2 * e.m }],
+  packopen: (e) => ['pack_open', { touch: .8, size: 7, gain: .6 + .4 * e.m, duck: .7 }],
   win: () => ['win', { ui: 1, duck: .9, hold: 6 }], fail: () => ['fail', { ui: 1, duck: .9, hold: 6 }],
 };
 const UI = { click: 'click', hover: 'hover', deny: 'deny', buy: 'buy', open: 'ui_open', close: 'ui_close', pay: 'pay', order: 'order' };
@@ -280,6 +284,7 @@ export class Sound {
   /** A held trigger settles down over its first few shots, so a long run does not wear on the ear. */
   rapid() { const t = this.ctx.currentTime; this.run = t - (this.shotAt ?? -9) < .42 ? Math.min(4, this.run + 1) : 0; this.shotAt = t; return 1 - .08 * this.run; }
   /** How many seams have already parted in this same blow. */
+  snap() { const t = this.ctx.currentTime, b = this.rope; if (b && t - b.t < .09) return ++b.n; this.rope = { t, n: 0 }; return 0; }
   nth() { const t = this.ctx.currentTime, b = this.blow; if (b && t - b.t < .09) return ++b.n; this.blow = { t, n: 0 }; return 0; }
   ui(name) { const b = UI[name]; if (b) this.play(b, { ui: 1 }); }
 

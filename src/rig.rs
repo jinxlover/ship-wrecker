@@ -57,7 +57,7 @@ impl Rig {
 #[derive(Clone, Debug)]
 pub struct Look {
     pub rig: usize, pub now: [f32; 2], pub limit: f32, pub next: [f32; 2], pub next_limit: f32,
-    pub cuts: Vec<usize>, pub bad: bool, pub frees: bool, pub stuck: bool, pub path: bool,
+    pub cuts: Vec<usize>, pub guy: Option<[f32; 2]>, pub bad: bool, pub frees: bool, pub stuck: bool, pub path: bool,
 }
 
 fn seg(p: V3, a: V3, b: V3) -> f32 { let d = b - a; let t = ((p - a).dot(d) / d.dot(d).max(1e-6)).clamp(0.0, 1.0); (p - a - d * t).len() }
@@ -151,7 +151,7 @@ impl Game {
         let rest = (0..g.ties.len()).any(|i| g.ties[i].on && !cuts.contains(&i));
         let frees = rest && self.frees(r, live);
         let stuck = (0..g.ties.len()).filter(|&i| g.ties[i].on).all(|i| { let (m, l) = after(&[i]); l > 0.0 && !Rig::holds(m, l) });
-        Look { rig: r, now, limit, next, next_limit, bad: frees || rest && !Rig::holds(next, next_limit), frees, stuck, path: cuts.iter().any(|&i| self.in_path(&g.ties[i])), cuts }
+        Look { rig: r, now, limit, next, next_limit, bad: frees || rest && !Rig::holds(next, next_limit), frees, stuck, guy, path: cuts.iter().any(|&i| self.in_path(&g.ties[i])), cuts }
     }
 
     /// Runs once a step, after the tools, so a whole shot is judged at once.

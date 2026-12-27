@@ -202,7 +202,7 @@ fn state(g: &mut Game, s: &mut String) {
         // a pack under load on the blade's line: how it leans now, and after this shot
         if let Some(l) = g.look_rig() {
             let r = &g.rigs[l.rig];
-            let _ = write!(s, ",\"rig\":{{\"name\":{:?},\"now\":[{:.2},{:.2}],\"limit\":{:.2},\"next\":[{:.2},{:.2}],\"nextLimit\":{:.2},\"bad\":{},\"frees\":{},\"stuck\":{},\"path\":{},\"cuts\":{},\"ties\":[", r.name, l.now[0], l.now[1], l.limit, l.next[0], l.next[1], l.next_limit, l.bad, l.frees, l.stuck, l.path, l.cuts.len());
+            let _ = write!(s, ",\"rig\":{{\"name\":{:?},\"now\":[{:.2},{:.2}],\"limit\":{:.2},\"next\":[{:.2},{:.2}],\"nextLimit\":{:.2},\"bad\":{},\"frees\":{},\"stuck\":{},\"path\":{},\"cuts\":{},\"guy\":[{:.2},{:.2}],\"u\":[{:.3},{:.3},{:.3}],\"v\":[{:.3},{:.3},{:.3}],\"stay\":{},\"fwd\":[{:.3},{:.3},{:.3}],\"up\":[{:.3},{:.3},{:.3}],\"ties\":[", r.name, l.now[0], l.now[1], l.limit, l.next[0], l.next[1], l.next_limit, l.bad, l.frees, l.stuck, l.path, l.cuts.len(), l.guy.map_or(0.0, |g| g[0]), l.guy.map_or(0.0, |g| g[1]), r.u.x, r.u.y, r.u.z, r.v.x, r.v.y, r.v.z, r.ties[0].path.len() == 3, g.fwd().x, g.fwd().y, g.fwd().z, g.up().x, g.up().y, g.up().z);
             for (i, t) in r.ties.iter().enumerate().filter(|(_, t)| t.on).enumerate().map(|(n, (i, t))| ((n, i), t)) { let _ = write!(s, "{}[{},{},{}]", if i.0 > 0 { "," } else { "" }, t.ang, t.load, l.cuts.contains(&i.1) as i32); }
             s.push_str("]}");
         }

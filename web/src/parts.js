@@ -78,10 +78,37 @@ const T = {
   'Coolant pump|Coolant line': 'Carries heat from the ember to the spires. Run it before you cut a latch',
   'Davit|Lifeboat': 'Lifeboat gear. Must work with no power at all',
   'Chart organ|Music box|Silver case|Painting crate|Clock crate|Wine chest': 'Goods from the hold. Handle with care: the Vault pays for whole ones',
+  'Stone slab|Long block|Stone drum|Kerb stone': 'Cut stone for storm walls. A metre of it stops what a hull cannot',
+  'Main stay': 'Wire rope, 70 mm. Eight of them pull the spine straight. The tag shows its load in tonnes',
+  'Tie rod': 'Squeezes a pack between its two frames. The tag shows its load in tonnes',
+  'Parted tie': 'A tie that let go years ago. The other five have leaned the pack ever since',
+  'Lashing': 'Holds the kerb stones down. Four, all pulled to the same load',
+  'Spar|Spar hub': 'Holds the stays away from the spine. A good thing to tether to',
+  'Spar light': 'Work light at the head of a spar',
+  'Spine': 'Steel tube that keeps the two rings apart. The stays squeeze it and hold it straight',
+  'Tow ring|Tail ring': 'Eight stays end here. Each pulls against the one across from it',
+  'Slab frame|Drum frame|Kerb cap|Kerb pallet': 'Clamps the stone. It comes free when the last tie is off',
+  'Tow leg': 'Ties the tug to the tow ring. All the pull goes through four of these',
+  'Haul engine': 'Turned outward, so the exhaust misses the load it is pulling',
+  'Engine arm|Blast plate|Plate bracket': 'Keeps the exhaust off the wire',
+  'Tug console': 'Flight controls. Gold contacts and rare earths, worth the Workshop',
+  'Hauling winch': 'Pulled the packs along the rail one at a time',
+  'Loading rail|Rail hanger': 'The packs were slid on along this, from the tail',
+  'Trim tank': 'Small tank at the tail. Shifting fuel keeps the pull through the middle of the load',
+  'Trim line': 'Fuel line from tail to tug. It runs through every pack',
+  'Purge pump': 'Blows the lines out with nitrogen. Nothing burns in nitrogen',
+  'House leg|House front|House back': 'The hut the riggers rode in, to watch the load',
+  'Load window|Cabin window': 'Fused silica in three layers. The outer one takes the grit',
+  'Tow door|House door': 'Pressure door. Slides, so air on one side cannot slam it',
+  'Tension pump': 'Oil pump that pulled the stays tight. Their screws have since welded solid',
+  'Load board': 'Dials for all eight stays. Dead since the power went',
+  'Rigging bench|Shackle crate': 'Shackles, wedges and spare tags',
+  'Signal mast': 'Aerial and lights. A tow this long has to be seen',
+  'Bow fender': 'Rubber over steel. Spreads the load on a hull being pushed',
 };
 const MAP = new Map(); for (const [k, v] of Object.entries(T)) for (const n of k.split('|')) MAP.set(n, v);
 export const about = n => MAP.get(n) || '';
 /** Small stencils on the skins: first the ones every yard hand knows, then the ones for this ship. */
 const ALL = ['NO STEP', 'LIFT HERE', 'INSPECT', 'JACK POINT', 'EARTH POINT', 'KEEP DRY', 'TEST FOR GAS', 'AL-LI 8 MM', 'FRAME 14'];
-const SHIP = [['CRANE SWINGS', 'MAX PUSH 90 KN', 'STAYS UNDER LOAD'], ['CABIN PRESSURE', 'CONFINED SPACE', 'VENT BEFORE CUTTING'], ['NO HOT WORK', 'PURGE WITH NITROGEN', 'MIXED FUEL'], ['LOCK OUT FIRST', 'COILS HOLD CHARGE', 'RING UNDER LOAD'], ['CONFINED SPACE', 'CORE STAYS HOT', 'STRINGER UNDER LOAD', 'NO HOT WORK']];
+const SHIP = [['CRANE SWINGS', 'MAX PUSH 90 KN', 'STAYS UNDER LOAD'], ['CABIN PRESSURE', 'CONFINED SPACE', 'VENT BEFORE CUTTING'], ['NO HOT WORK', 'PURGE WITH NITROGEN', 'MIXED FUEL'], ['LOCK OUT FIRST', 'COILS HOLD CHARGE', 'RING UNDER LOAD'], ['CONFINED SPACE', 'CORE STAYS HOT', 'STRINGER UNDER LOAD', 'NO HOT WORK'], ['STAND CLEAR OF WIRE', 'READ THE TAG', 'TAKE OFF IN PAIRS', 'MAX PULL 60 KN']];
 export const stencils = which => [...ALL, ...(SHIP[which] || []), ...(SHIP[which] || [])];

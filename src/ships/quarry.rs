@@ -45,7 +45,7 @@ fn pinwheel(b: &mut Builder, name: &'static str, tint: V3, z: f32, hz: f32, flip
         let y = dir(90.0 * k as f32);
         let x = side(y);
         let shade = 0.88 + 0.06 * ((k * 3 + wear * 5) % 5) as f32;
-        let i = b.part(name, Style::Stone, Bay::Vault, Mat::Wood, tint * shade, vec![Prim::new(Form::Box, v((r + s) * 0.5 - 0.012, (r - s) * 0.5 - 0.012, hz - 0.012))], y * ((r + s) * 0.5) + x * (m * (r - s) * 0.5) + Z * z, Q::axes(x, y, x.cross(y)));
+        let i = b.part(name, Style::Stone, Bay::Vault, Mat::Stone, tint * shade, vec![Prim::new(Form::Box, v((r + s) * 0.5 - 0.012, (r - s) * 0.5 - 0.012, hz - 0.012))], y * ((r + s) * 0.5) + x * (m * (r - s) * 0.5) + Z * z, Q::axes(x, y, x.cross(y)));
         weigh(b, i);
         i
     }).collect()
@@ -185,7 +185,7 @@ pub fn build(mut b: Builder) -> Ship {
     let mut drums = Site::new("drums", "Let the drum pack open", 40, 7.0, 0.1, v(0.0, 0.0, z0), v(0.0, 0.0, z1 - z0), X, Y);
     for k in 0..6 {
         let d = dir(30.0 + 60.0 * k as f32);
-        let i = b.rod("Stone drum", Style::Stone, Bay::Vault, Mat::Wood, pink * (0.9 + 0.05 * (k * 2 % 5) as f32), at(d, 1.4, z0 + 0.34), at(d, 1.4, z1 - 0.34), 0.67, 0.67);
+        let i = b.rod("Stone drum", Style::Stone, Bay::Vault, Mat::Stone, pink * (0.9 + 0.05 * (k * 2 % 5) as f32), at(d, 1.4, z0 + 0.34), at(d, 1.4, z1 - 0.34), 0.67, 0.67);
         weigh(&mut b, i);
         for (f, z) in [(fc[0], z0 + 0.33), (fc[1], z1 - 0.33)] { b.join_as(i, f, at(d, 2.6, z), Kind::Latch, Line::None); }
         drums.rig.stones.push(i);
@@ -373,7 +373,7 @@ pub fn build(mut b: Builder) -> Ship {
     let y1 = yb + 0.1 + 0.2 + hs;
     let mut kerb = vec![];
     for l in 0..2 { for x in [-1.0f32, 1.0] {
-        let i = b.bx("Kerb stone", Style::Stone, Bay::Vault, Mat::Wood, pale * (0.92 + 0.06 * l as f32), v(x * 0.38, y1 + l as f32 * (hs * 2.0 + 0.01), zk), v(0.36, hs, 1.15));
+        let i = b.bx("Kerb stone", Style::Stone, Bay::Vault, Mat::Stone, pale * (0.92 + 0.06 * l as f32), v(x * 0.38, y1 + l as f32 * (hs * 2.0 + 0.01), zk), v(0.36, hs, 1.15));
         weigh(&mut b, i);
         if l == 0 { b.join_as(i, pallet, v(x * 0.9, y1 - hs, zk + 0.5 * x), Kind::Latch, Line::None); } else { b.join_as(i, kerb[if x < 0.0 { 0 } else { 1 }], v(x * 1.0, y1 + hs, zk - 0.45 * x), Kind::Latch, Line::None); }
         kerb.push(i);
