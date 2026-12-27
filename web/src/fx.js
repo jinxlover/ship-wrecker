@@ -28,7 +28,9 @@ export class Fx {
     else if (name === 'vent') this.gas(p, to, 26, 5, .3, .22);
     else if (name === 'ignite') { this.glow(p, 2.6, [14, 6, 1.6], .5); for (let i = 0; i < 9; i++) this.add(FIRE, p, vmul(rdir(), rr(.4, 2)), rr(.3, .7), rr(.2, .5), [6, 3, 1], 2) }
     else if (name === 'zap' || name === 'arc' || name === 'spark' || name === 'surge') { const big = name === 'spark' ? .5 : 1.5; this.sparks(p, to, 12 * big + 6 | 0, 5, 2.4); this.glow(p, 1.4 * big, [4, 6, 13], .22); if (name === 'surge') { this.flash = Math.max(this.flash, .25); this.rings.push({ p, t: 0, life: .6, r: 7, col: [3, 1.2, .4] }) } }
-    else if (name === 'intake') this.glow(p, 3, [2, 1.6, 1.1], .5);
+    else if (name === 'intake' || name === 'swallow') { // dust thrown out round the mouth, a wave across it, and for a big piece a flash over the yard
+      const b = this.bays?.[k]; if (!b) return; const big = name === 'swallow' ? .8 : Math.min(1.4, m / 700), c = b.col, up = Math.abs(b.d[1]) > .9 ? [1, 0, 0] : [0, 1, 0], sd = cross(up, b.d); this.glow(vadd(p, vmul(b.d, .5)), 2.5 + 7 * big, vmul(c, 5 + 9 * big), .35 + .5 * big); if (big > .3) { this.shock = Math.max(this.shock, 1.5 + 2.5 * big); if (big > .8) this.flash = Math.max(this.flash, .1) }
+      for (let i = 0; i < 10 + 70 * big; i++) { const a = R() * 6.283, o = vadd(vmul(up, Math.cos(a)), vmul(sd, Math.sin(a))), q = vadd(vadd(b.p, vmul(o, 9.7 * b.size)), vmul(b.d, .6)); this.add(SPARK, q, vadd(vmul(o, rr(1, 7) * (.5 + big)), vmul(b.d, rr(1, 8) * (.4 + big))), rr(.3, 1.3), rr(.008, .022), i % 3 ? [9, 5, 1.6] : vmul(c, 8), .8); if (i % 3 === 0) this.add(SMOKE, q, vadd(vmul(o, rr(.5, 2)), vmul(b.d, rr(.4, 2.4))), rr(1.2, 3), rr(.4, 1.1) * (.6 + big), [.10 + .10 * c[0], .10 + .10 * c[1], .10 + .10 * c[2], .32], .7) } }
     else if (name === 'push') this.rings.push({ p: vadd(cam.eye, vmul(cam.fwd, 1.4)), t: 0, life: .3, r: .7, col: [.25, .5, .7] });
     else if (name === 'done' || name === 'valve') this.glow(p, .7, [.5, 2.4, 1.5], .5) }
   every(k, rate, dt) { const v = (this.acc[k] || 0) + rate * dt, n = Math.floor(v); this.acc[k] = v - n; return Math.min(n, 30) }
