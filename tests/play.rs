@@ -10,9 +10,9 @@ type Cell = (i32, i32, i32);
 fn cell(p: V3) -> Cell { ((p.x / CELL).round() as i32, (p.y / CELL).round() as i32, (p.z / CELL).round() as i32) }
 fn spot(c: Cell) -> V3 { v(c.0 as f32 * CELL, c.1 as f32 * CELL, c.2 as f32 * CELL) }
 
-struct Bot { g: Game, secs: f32, skip: HashMap<usize, u32>, rng: Rng, why: Vec<String>, lazy: bool, taps: Vec<f32>, missed: u32, again: f32, pause: f32 }
+struct Bot { g: Game, secs: f32, skip: HashMap<usize, u32>, rng: Rng, why: Vec<String>, lazy: bool, cold: bool, taps: Vec<f32>, missed: u32, again: f32, pause: f32 }
 impl Bot {
-    fn new(s: usize) -> Bot { let mut g = Game::new(); g.save.ext.open = 126; g.save.up = [s.min(4) as u8; 6]; g.start(s); Bot { g, secs: 0.0, skip: HashMap::new(), rng: Rng(std::env::var("SEED").ok().and_then(|s| s.parse().ok()).unwrap_or(99)), why: vec![], lazy: false, taps: vec![], missed: 0, again: 0.0, pause: std::env::var("SLOW").ok().and_then(|s| s.parse().ok()).unwrap_or(0.0) } }
+    fn new(s: usize) -> Bot { let mut g = Game::new(); g.save.ext.open = 126; g.save.up = [s.min(4) as u8; 6]; g.start(s); Bot { g, secs: 0.0, skip: HashMap::new(), rng: Rng(std::env::var("SEED").ok().and_then(|s| s.parse().ok()).unwrap_or(99)), why: vec![], lazy: false, cold: false, taps: vec![], missed: 0, again: 0.0, pause: std::env::var("SLOW").ok().and_then(|s| s.parse().ok()).unwrap_or(0.0) } }
     fn over(&self) -> bool { self.g.phase != Phase::Play }
     fn step(&mut self) {
         self.g.step();
@@ -173,20 +173,31 @@ impl Bot {
         let mut bad: HashMap<usize, u32> = HashMap::new();
         for _ in 0..80 {
             if self.over() || !self.full("Furnace") && !self.full("Holding pot") { return; }
+            let oil = common::burners(&self.g);
             let list: Vec<_> = pours(&self.g).into_iter().filter(|x| self.g.parts[x.0].name != "Hot top").collect();
             // clear shots first, then whatever is in the way that carries no power, then the rest
             let next = list.iter().filter_map(|x| if let Lands::Mould(m) = x.3 { Some((x.0, x.1, m)) } else { None }).min_by(|a, b| { let k = |x: &(usize, V3, usize)| (x.1 - self.g.eye).len() + 30.0 * *bad.get(&x.2).unwrap_or(&0) as f32; k(a).total_cmp(&k(b)) });
             if let Some((i, p, m)) = next { if !self.fire(i, p) { *bad.entry(m).or_default() += 1; } continue; }
             let mut way: Vec<usize> = list.iter().filter_map(|x| if let Lands::Part(i) = x.3 { Some(i) } else { None }).collect();
             way.sort_by_key(|&i| (self.g.powered(i), *bad.get(&i).unwrap_or(&0)));
+            // on a ship with burners, take the pipe whose flame costs least
+            if oil { way.retain(|&i| self.g.liquid(i) < 0.5); way.sort_by_key(|&i| (common::cost(&self.g, i) + 20.0 * *bad.get(&i).unwrap_or(&0) as f32) as i32); }
             if std::env::var("TRACE").is_ok() { println!("{:.0}s way {:?} bad {bad:?}", self.secs, way.iter().map(|&i| (self.g.parts[i].name, self.g.powered(i), self.g.loose(i))).collect::<Vec<_>>()); }
             let Some(&i) = way.first() else { self.rest(0.5); continue };
             if self.g.powered(i) { self.open("Furnace breaker"); }
             if self.g.loose(i) { if !self.send() { self.rest(0.5); } *bad.entry(i).or_default() += 1; continue; }
+            if oil && self.g.volatile(i) { if !self.empty(i) { *bad.entry(i).or_default() += 1; } continue; }
             let seams: Vec<usize> = (0..self.g.joints.len()).filter(|&k| self.g.joints[k].alive && (self.g.joints[k].a == i || self.g.joints[k].b == i)).collect();
             if !self.cut_of(|k| seams.contains(&k)) { *bad.entry(i).or_default() += 1; self.rest(0.2); }
         }
         self.why.push("metal left in a vessel".into());
+    }
+    /// Shut the valve behind a fuel pipe and wait for its flame to burn it dry.
+    fn empty(&mut self, i: usize) -> bool {
+        for k in common::valves(&self.g, common::supply(&self.g, i)) { for _ in 0..4 { if !self.g.parts[k].on || self.switch(k) { break; } } }
+        for _ in 0..12 { if !self.g.volatile(i) || self.over() { break; } self.rest(0.5); }
+        if self.g.volatile(i) { for k in self.all(Role::Purge) { if self.switch(k) { self.rest(4.0); } } }
+        !self.g.volatile(i)
     }
     fn open(&mut self, name: &str) { for b in self.all(Role::Breaker) { if self.g.parts[b].on && self.g.parts[b].name == name { for _ in 0..4 { if self.switch(b) { break; } } } } }
     /// The hot top: straight up as soon as the way is clear, then dead, bare and out of both sides.
@@ -202,9 +213,11 @@ impl Bot {
     }
     fn needed(&self, cut: &[usize]) -> bool { !self.lazy && common::needed(&self.g, cut) }
     fn make_safe(&mut self) {
+        // the shortcut on a ship with burners: put every flame out first, then see what can be saved
+        if self.cold || self.lazy && common::burners(&self.g) { for l in ["", "1", "2", "3", "4", "5"] { for k in common::valves(&self.g, l) { for _ in 0..4 { if !self.g.parts[k].on || self.switch(k) { break; } } } } }
         if !self.lazy { self.pour(); }
         for (r, wait) in [(Role::FuelValve, 0.2), (Role::Purge, 4.0), (Role::Breaker, DRAIN + 1.0), (Role::Feed, 0.2), (Role::AirValve, 0.2), (Role::Coolant, 13.0)] {
-            for i in self.all(r) { if r == Role::AirValve && self.g.rooms[self.g.parts[i].rooms[0] as usize].p <= 0.0 { continue; } if r == Role::Breaker && (!self.g.parts[i].on || !self.lazy && self.full("Hot top") && self.g.parts[i].name == "Hot top breaker") { continue; } let mut ok = false; for _ in 0..4 { if self.switch(i) { ok = true; break; } } if !ok { self.why.push(format!("could not reach {}", self.g.parts[i].name)); } self.rest(wait); if self.over() { return; } }
+            for i in self.all(r) { if common::burners(&self.g) && (r == Role::FuelValve && !self.g.parts[i].on || r == Role::Purge && !self.g.parts.iter().any(|p| p.alive && p.role == Role::FuelLine && p.content > 0.05)) { continue; } if r == Role::AirValve && self.g.rooms[self.g.parts[i].rooms[0] as usize].p <= 0.0 { continue; } if r == Role::Breaker && (!self.g.parts[i].on || !self.lazy && self.full("Hot top") && self.g.parts[i].name == "Hot top breaker") { continue; } let mut ok = false; for _ in 0..4 { if self.switch(i) { ok = true; break; } } if !ok { self.why.push(format!("could not reach {}", self.g.parts[i].name)); } self.rest(wait); if self.over() { return; } }
         }
         for _ in 0..40 { if self.g.rooms.iter().all(|r| r.p < 0.03) { break; } self.rest(0.5); }
     }
@@ -257,7 +270,7 @@ impl Bot {
         let ember = |g: &Game, k: usize| [g.joints[k].a, g.joints[k].b].iter().any(|&i| g.parts[i].role == Role::Ember);
         let holds = |g: &Game, k: usize| { let cradle = |i: usize| g.joints.iter().any(|j| j.alive && (j.a == i && g.parts[j.b].role == Role::Ember || j.b == i && g.parts[j.a].role == Role::Ember)); cradle(g.joints[k].a) || cradle(g.joints[k].b) };
         let pump = |g: &Game, k: usize| [g.joints[k].a, g.joints[k].b].iter().any(|&i| g.parts[i].role == Role::Coolant) && g.parts.iter().any(|p| p.alive && p.role == Role::Ember);
-        let mut list: Vec<(f32, usize)> = (0..self.g.joints.len()).filter(|&k| self.g.joints[k].alive && want(k) && !self.g.wet_seam(k) && !(self.g.powered(self.g.joints[k].a) && self.g.powered(self.g.joints[k].b) && self.g.joints[k].line == Line::Power && self.full("Hot top") && !self.lazy)).map(|k| ((self.g.jpos(k) - e).len() + 40.0 * *self.skip.get(&k).unwrap_or(&0) as f32 + if ember(&self.g, k) { 500.0 } else if pump(&self.g, k) || holds(&self.g, k) { 900.0 } else { 0.0 }, k)).collect();
+        let mut list: Vec<(f32, usize)> = (0..self.g.joints.len()).filter(|&k| self.g.joints[k].alive && want(k) && !self.g.wet_seam(k) && !(common::burners(&self.g) && common::full_fuel(&self.g, k)) && !(self.g.powered(self.g.joints[k].a) && self.g.powered(self.g.joints[k].b) && self.g.joints[k].line == Line::Power && self.full("Hot top") && !self.lazy)).map(|k| ((self.g.jpos(k) - e).len() + 40.0 * *self.skip.get(&k).unwrap_or(&0) as f32 + if ember(&self.g, k) { 500.0 } else if pump(&self.g, k) || holds(&self.g, k) { 900.0 } else { 0.0 }, k)).collect();
         list.sort_by(|a, b| a.0.total_cmp(&b.0));
         for (_, k) in list.into_iter().take(12) {
             if self.needed(&[k]) { continue; }
@@ -270,7 +283,7 @@ impl Bot {
             if !here && !self.go(to) { *self.skip.entry(k).or_default() += 1; continue; }
             self.look_at(to, |g| g.jpos(k));
             // something still liquid on the blade's line: turn the blade, or come back later
-            let wet = |g: &Game| g.fan().1.iter().any(|&m| g.joints[m].alive && (g.wet_seam(m) || g.powered(g.joints[m].a) && g.powered(g.joints[m].b) || !want(m) && [g.joints[m].a, g.joints[m].b].iter().any(|&i| g.parts[i].role == Role::Mould || g.parts[i].name == "Mould hanger") && g.melts.iter().any(|q| q.kind == Hold::Vessel && q.liquid() > 0.5)));
+            let wet = |g: &Game| g.fan().1.iter().any(|&m| g.joints[m].alive && (g.wet_seam(m) || common::burners(g) && common::full_fuel(g, m) || g.powered(g.joints[m].a) && g.powered(g.joints[m].b) || !want(m) && [g.joints[m].a, g.joints[m].b].iter().any(|&i| g.parts[i].role == Role::Mould || g.parts[i].name == "Mould hanger") && g.melts.iter().any(|q| q.kind == Hold::Vessel && q.liquid() > 0.5)));
             if !self.g.melts.is_empty() {
                 self.rest(0.1);
                 if wet(&self.g) || self.needed(&self.g.fan().1) { self.tap(14); self.rest(0.1); }
@@ -328,6 +341,14 @@ fn finish(s: usize) {
 #[test] fn plays_the_quiet_thunder() { finish(3) }
 #[test] fn plays_the_winter_assembly() { finish(4) }
 #[test] fn plays_the_unrung_bell() { finish(5) }
+#[test] fn plays_the_crooked_kettle() { finish(6) }
+/// Two ways to skip the work on Crooked Kettle: put every flame out and walk away, or put them all out and then hurry.
+#[test] fn putting_every_flame_out_first_does_not_pay() {
+    let play = |cold: bool| { let mut b = Bot::new(6); (b.cold, b.lazy) = (cold, !cold); b.play(); let sc = b.g.score(); println!("{}: {}% {sc:?} = {} in {:.0} s, taps {:?}, {:?}", if cold { "cold" } else { "lazy" }, b.g.pct(), sc.iter().sum::<u32>(), b.secs, b.taps.iter().map(|t| t.round()).collect::<Vec<_>>(), b.g.slips.iter().map(|x| (x.name, x.count)).collect::<Vec<_>>()); sc };
+    let (cold, lazy) = std::thread::scope(|s| { let a = s.spawn(|| play(true)); (a.join().unwrap(), s.spawn(|| play(false)).join().unwrap()) });
+    assert!(lazy.iter().sum::<u32>() < 750 && lazy[2] < 100, "{lazy:?}");
+    assert!(cold[2] < 200, "{cold:?}");
+}
 /// Skipping the new job on Unrung Bell must not pay: open the breaker, let every drop freeze, cut the rest as usual.
 #[test] fn ignoring_the_metal_does_not_pay() {
     let mut b = Bot::new(5);

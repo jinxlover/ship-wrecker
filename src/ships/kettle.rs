@@ -36,6 +36,10 @@ fn mould(b: &mut Builder, mouth: V3, face: V3, metal: &'static str, glow: V3, ti
     b.melts.push(Melt::mould(m, i, size));
     m
 }
+/// A valve with a handwheel on a stem, clear of the pipe collars at both ends. The wheel is what the player looks at.
+fn wheel(b: &mut Builder, name: &'static str, tint: V3, at: V3, h: V3) -> usize {
+    b.part(name, Style::Wheel, Bay::Workshop, Mat::Paint, tint, vec![block(v(0.19, 0.05, 0.19), v(0.0, 0.46, 0.0)), block(v(0.045, 0.2, 0.045), v(0.0, 0.26, 0.0)), block(h, ZERO)], at, QI)
+}
 /// Work out the size of a part again after a piece was added to it.
 fn refit(b: &mut Builder, i: usize) {
     let p = &mut b.parts[i];
@@ -447,7 +451,7 @@ pub fn build(mut b: Builder) -> Ship {
     b.seam(header, riser, v(FX + 0.17, hyy, hz), Y, -Z, X, v(0.18, 0.18, 0.13), Kind::Collar, Line::Fuel, false);
     for x in [-2.6f32, 0.6] { b.join(header, front, v(x, -1.5, 9.5)); }
     for (k, (x, z)) in [(-3.1f32, 10.1f32), (-1.25, 10.25)].into_iter().enumerate() {
-        let i = b.bx("Tank valve", Style::Valve, Bay::Workshop, Mat::Paint, red, v(x, 2.35, z), v(0.2, 0.2, if k == 0 { 0.16 } else { 0.28 }));
+        let i = wheel(&mut b, "Tank valve", red, v(x, 2.35, z), v(0.16, 0.18, if k == 0 { 0.16 } else { 0.28 }));
         b.role(i, Role::FuelValve); b.role(tanks[k], Role::Tank);
         b.join_as(i, tanks[k], v(x, 2.8, z + 0.3), Kind::Collar, Line::Fuel);
         b.join_as(i, riser, v(x, 2.8, 9.95), Kind::Collar, Line::Fuel);
@@ -458,7 +462,7 @@ pub fn build(mut b: Builder) -> Ship {
     // the arms: gap, lane on the floor, x of the plate, furnace it stands in front of, middle and half height of the plate
     let arms = [(-3.0f32, 0.9f32, -1.3f32, 1usize, HIGH, 0.42f32), (-0.2, 0.45, -1.3, 2, 0.3, 0.86), (2.6, 0.0, -1.3, 3, LOW, 0.42), (5.1, -0.45, -1.0, 4, LOW, 0.42), (5.72, -0.9, -1.5, 3, HIGH, 0.42)];
     for (n, (gz, lane, ax, who, py, ph)) in arms.into_iter().enumerate() {
-        let vb = b.bx(["Burner valve 1", "Burner valve 2", "Burner valve 3", "Burner valve 4", "Burner valve 5"][n], Style::Valve, Bay::Workshop, Mat::Paint, red, v(lane, hyy, 9.02), v(0.17, 0.17, 0.17));
+        let vb = wheel(&mut b, ["Burner valve 1", "Burner valve 2", "Burner valve 3", "Burner valve 4", "Burner valve 5"][n], red, v(lane, hyy, 9.02), v(0.13, 0.15, 0.17));
         b.role(vb, Role::FuelValve);
         b.label(vb, digit[n]);
         b.join_as(vb, header, v(lane, -1.3, 9.2), Kind::Collar, Line::Fuel);

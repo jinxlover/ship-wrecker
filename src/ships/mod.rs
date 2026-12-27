@@ -36,7 +36,7 @@ pub enum Style {
     Mast, Coil, Battery, Radiator, Wing, Tree, Tray, Door, Cradle, Ember,
     Pump, Bunk, Fender, Winch, Gauge, Spire, Pylon, Pod, Organ, Table,
     Furnace, Winding, Mould, Casting, Track, Ladder,
-    Belt, Roller, Sat, Solar, Mirror, Bale, Arm, Burner, Flue, Motor, Bin,
+    Belt, Roller, Sat, Solar, Mirror, Bale, Arm, Burner, Flue, Motor, Bin, Wheel,
 }
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum Mat { Paint = 0, Steel, Dark, Rust, Copper, Rubber, Foil, Glass, Leaf, Wood, Glow }

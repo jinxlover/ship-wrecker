@@ -53,8 +53,11 @@ pub fn wait(g: &mut Game, secs: f32, done: impl Fn(&Game) -> bool) -> bool {
 }
 /// Follow the safe procedure for everything the ship carries.
 pub fn make_safe(g: &mut Game) {
-    for i in roles(g, Role::FuelValve) { use_part(g, i); }
-    for i in roles(g, Role::Purge) { use_part(g, i); assert!(wait(g, 5.0, |g| g.purge <= 0.0), "purge never ended"); }
+    if burners(g) { make_kettle_safe(g); }
+    for i in roles(g, Role::FuelValve) { if g.parts[i].on { use_part(g, i); } }
+    // on a ship with burners the last flame has already emptied the lines
+    let dry = burners(g) && !g.parts.iter().any(|p| p.alive && p.role == Role::FuelLine && p.content > 0.05);
+    for i in roles(g, Role::Purge) { if dry { break; } use_part(g, i); assert!(wait(g, 5.0, |g| g.purge <= 0.0), "purge never ended"); }
     pour_all(g);
     for i in roles(g, Role::Breaker) { if g.parts[i].on { use_part(g, i); } }
     for i in roles(g, Role::AirValve) { use_part(g, i); }
@@ -63,6 +66,18 @@ pub fn make_safe(g: &mut Game) {
     for i in roles(g, Role::Coolant) { use_part(g, i); assert!(wait(g, 14.0, |g| g.coolant <= 0.0)); }
     assert!(!g.parts.iter().any(|p| p.role == Role::FuelLine && p.content > 0.05), "fuel left in a line");
     assert!(!roles(g, Role::Coil).iter().any(|&i| g.powered(i)), "a coil still has power");
+}
+/// Is this a ship whose furnaces burn fuel?
+pub fn burners(g: &Game) -> bool { g.melts.iter().any(|m| m.heat.iter().any(|&h| g.parts[h].role == Role::FuelLine)) }
+/// The valve with this number, or the two on the tanks for "".
+pub fn valves(g: &Game, label: &str) -> Vec<usize> { roles(g, Role::FuelValve).into_iter().filter(|&i| g.parts[i].label == label).collect() }
+/// The number painted on a fuel pipe's valve, and the furnace whose flame the pipe feeds. "" is the riser, that all of them hang on.
+pub fn supply(g: &Game, pipe: usize) -> &'static str { g.parts[pipe].label }
+/// Pour everything while the burners are lit, then let the last flames empty the pipes.
+pub fn make_kettle_safe(g: &mut Game) {
+    pour_all(g);
+    for l in ["", "1", "2", "3", "4", "5"] { for i in valves(g, l) { if g.parts[i].on { use_part(g, i); } } }
+    wait(g, 12.0, |g| !g.parts.iter().any(|p| p.alive && p.role == Role::FuelLine && p.content > 0.05));
 }
 /// Every open mould with the spot on a full vessel that faces it: vessel, spot, normal, and where the metal would go now.
 pub fn pours(g: &Game) -> Vec<(usize, V3, V3, Lands)> {
@@ -100,7 +115,24 @@ pub fn needed(g: &Game, cut: &[usize]) -> bool {
     };
     lost(cut) > lost(&[])
 }
+/// Shut the valve behind a pipe and wait for its flame to empty it. The riser needs both tanks shut and a flame still lit.
+pub fn empty(g: &mut Game, i: usize) {
+    for k in valves(g, supply(g, i)) { if g.parts[k].on { use_part(g, k); } }
+    g.eye = v(12.0, 14.0, -12.0);
+    if !wait(g, 8.0, |g| !g.volatile(i)) { for k in roles(g, Role::Purge) { use_part(g, k); } }
+    assert!(wait(g, 8.0, |g| !g.volatile(i)), "the {} never emptied", g.parts[i].name);
+}
 fn clear_view(g: &Game, i: usize, p: V3) -> Option<V3> { (1..12).find_map(|s| vantage(g, p, Hit::Part(i), s * 77).filter(|e| { let a = g.cast(*e, (p - *e).norm(), 20.0, false); matches!(g.lands(i, a.p, a.n).0, Lands::Mould(_)) })) }
+/// Would cutting this seam open a pipe with fuel in it?
+pub fn full_fuel(g: &Game, k: usize) -> bool { let j = &g.joints[k]; j.line == Line::Fuel && [j.a, j.b].iter().any(|&i| g.volatile(i) || g.parts[i].role == Role::FuelValve && g.parts[i].on && g.fed[i]) }
+/// Metal that starts to set if this part is taken out of the way: a fuel pipe has to be emptied first, and its flame with it.
+pub fn cost(g: &Game, i: usize) -> f32 {
+    // a full furnace in front of another one is not a thing to clear away
+    if g.liquid(i) > 0.5 { return 1e6; }
+    if g.parts[i].role != Role::FuelLine { return 0.0; }
+    let l = supply(g, i);
+    g.melts.iter().filter(|m| m.kind == Hold::Vessel && m.set <= 0.0 && m.heat.iter().any(|&h| g.flame(h)) && (l.is_empty() || g.parts[m.part].label == l)).map(|m| m.liquid()).sum::<f32>() - if l.is_empty() { 1.0 } else { 0.0 }
+}
 /// Drain every vessel through real shots, clearing what is in the way, then wait for the metal to set.
 pub fn pour_all(g: &mut Game) {
     for _ in 0..90 {
@@ -129,7 +161,8 @@ pub fn pour_all(g: &mut Game) {
             assert!(wait(g, 9.0, |g| g.streams.is_empty()), "a tap never ended");
             continue;
         }
-        let i = rest.or_else(|| list.iter().find_map(|x| if let Lands::Part(i) = x.3 { Some(i) } else { None })).unwrap_or_else(|| panic!("metal left and nowhere to pour it: loose moulds {:?} {:?} {:?} {:?}", g.melts.iter().filter(|m| m.kind == Hold::Mould && !m.spent).map(|m| (g.parts[m.part].name, g.ppos(m.part), g.parts[m.part].alive, g.loose(m.part))).collect::<Vec<_>>(), list.iter().map(|x| (g.parts[x.0].name, x.2, x.3)).collect::<Vec<_>>(), g.slips.iter().map(|x| x.name).collect::<Vec<_>>(), g.melts.iter().map(|m| (m.kind, m.amount, m.set, m.spent, g.parts[m.body()].alive)).collect::<Vec<_>>()));
+        let i = rest.or_else(|| list.iter().filter_map(|x| if let Lands::Part(i) = x.3 { Some(i) } else { None }).min_by(|&a, &b| cost(g, a).total_cmp(&cost(g, b)))).unwrap_or_else(|| panic!("metal left and nowhere to pour it: loose moulds {:?} {:?} {:?} {:?}", g.melts.iter().filter(|m| m.kind == Hold::Mould && !m.spent).map(|m| (g.parts[m.part].name, g.ppos(m.part), g.parts[m.part].alive, g.loose(m.part))).collect::<Vec<_>>(), list.iter().map(|x| (g.parts[x.0].name, x.2, x.3)).collect::<Vec<_>>(), g.slips.iter().map(|x| x.name).collect::<Vec<_>>(), g.melts.iter().map(|m| (m.kind, m.amount, m.set, m.spent, g.parts[m.body()].alive)).collect::<Vec<_>>()));
+        if g.volatile(i) { empty(g, i); }
         // open only the breaker that feeds it: the other vessel stays hot
         for b in roles(g, Role::Breaker) { if g.powered(i) && g.parts[b].on { g.parts[b].on = false; g.nets(); let dead = !g.powered(i); g.parts[b].on = true; g.nets(); if dead { use_part(g, b); } } }
         while let Some(k) = (0..g.joints.len()).find(|&k| g.joints[k].alive && (g.joints[k].a == i || g.joints[k].b == i)) {
@@ -142,12 +175,13 @@ pub fn pour_all(g: &mut Game) {
                 g.vel = ZERO;
                 aim_at(g, t);
                 for _ in 0..5 { g.step(); }
-                g.aim.hit == Hit::Joint(k) && !needed(g, &g.marked) && g.marked.iter().all(|&m| { let j = &g.joints[m]; j.a == i || j.b == i || !(g.wet_seam(m) || g.powered(j.a) && g.powered(j.b) || [j.a, j.b].iter().any(|&q| g.parts[q].role == Role::Mould || g.parts[q].name == "Mould hanger")) })
+                g.aim.hit == Hit::Joint(k) && !needed(g, &g.marked) && !g.marked.iter().any(|&m| full_fuel(g, m)) && g.marked.iter().all(|&m| { let j = &g.joints[m]; j.a == i || j.b == i || !(g.wet_seam(m) || g.powered(j.a) && g.powered(j.b) || [j.a, j.b].iter().any(|&q| g.parts[q].role == Role::Mould || g.parts[q].name == "Mould hanger")) })
             });
             assert!(clean, "no clean cut on the {}: {:?}", g.parts[i].name, g.marked.iter().map(|&m| (g.parts[g.joints[m].a].name, g.parts[g.joints[m].b].name)).collect::<Vec<_>>());
             g.input.laser = true;
             for _ in 0..200 { if !g.joints[k].alive { break; } let t = g.jpos(k); aim_at(g, t); g.step(); }
             g.input.laser = false;
+            if std::env::var("TRACE").is_ok() { println!("{:.0}s cut {} / {}: volatile {:?} {:?}", g.time, g.parts[g.joints[k].a].name, g.parts[g.joints[k].b].name, (0..g.parts.len()).filter(|&i| g.volatile(i)).map(|i| (g.parts[i].name, g.parts[i].content)).collect::<Vec<_>>(), g.slips.iter().map(|x| (x.name, x.count)).collect::<Vec<_>>()); }
         }
         // taken away, as a tether would
         let b = g.parts[i].body;
