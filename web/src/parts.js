@@ -141,9 +141,10 @@ const T = {
   'Keel stay': 'Pulls the strongroom down onto the keel so it cannot sway. Tight, so stand to one side',
   'Keel girder': 'Squeezed by the stretched beams. It jumps when cut, so stand to one side',
   'Pipe guard': 'Keeps loose boxes off the pressure line behind it',
+  'Live plate': 'Warns of the bar the arms draw power from. It bites until the breaker is open',
   'Notice plate': 'The handles, pins and breaker for the arms hang on the back of the last racks',
   'First arm pin|Second arm pin|Shutter pin|Bridge pin': 'Locks one machine at its mark. It only goes in while the mark lines up',
-  'Arm bottle|Gate bottle|Bridge bottle': 'Holds the pressure that drives a machine. Bleed it once the machine is pinned',
+  'Arm bottle|Front bottle': 'Holds the pressure that drives a machine. Bleed it once the machine is pinned',
   'Outer door': 'Way in from the station side. No air behind it',
   'Boarding bridge': 'Slides out to the station for customers',
 };

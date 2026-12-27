@@ -16,14 +16,14 @@ A bank that wants nobody to look twice at its ship.
 - **Outside:** drab stone grey and dun primer, no company name, only a hull number, `41`. No windows but one slit. No bells sticking out.
 - **Inside:** green and white marble, polished steel, a little brass. The name is over the counter and on the round door, nowhere else.
 - **Building habits.** *Two of everything, because no one is let near the boxes alone:* seats in pairs, two keyholes on each lock, a stop handle and a pin on every machine. Panels, racks and boxes are numbered in one run, so a missing one shows.
-- Lettering: `41`, `DUNMARROW DEPOSIT`, `TWO KEYS`, `PANEL 07`, `BOXES 001-120`, `STAND CLEAR`, `KEEP LEFT`, `ARM CONTROLS BEHIND RACKS`.
+- Lettering: `41`, `DUNMARROW DEPOSIT`, `TWO KEYS`, `PANEL 07`, `BOXES 001-120`, `STAND CLEAR`, `KEEP LEFT`, `ARM CONTROLS`, `BEHIND RACKS`, `LIVE BAR`.
 
 ## Drive, and why it is this shape
 - **Tall.** Box stores on Earth are one aisle with racks on both sides and a machine that runs along it. To hold more boxes you go up. Hull 6.9 m wide, 10.8 m high.
 - **Thrust beams outside.** The strongroom with its boxes is the heaviest single thing aboard. Two heavy frames, one at each end of it, are held by eight mounts to four beams that run *outside* the skin. A cross-shaped thrust frame at the stern joins the beams to the engine. The skin carries nothing, so it is thin and dull. The beams are stretched when fitted, so they are under load.
 - **A squeezed keel and three stays.** Beams under tension need something to push back, and that is the keel. Its three lengths jump when cut, like the beams. Three short stays pull the strongroom down onto it. The yard holds the ship by two keel lengths and by the strongroom's aft frame, the heavy core, so the rest does not wander off while it is worked on.
-- **Two open bands.** The skin stops short at each strongroom frame, all the way round, to let the mounts through. The polished frames show there.
-- **Axe bow.** The hull narrows forward in width only, because in front of the strongroom there is only a counter to cover.
+- **Open gaps.** The skin stops well short of each strongroom frame, all the way round, to let the mounts through. The polished steel shows there, and it is the only bright thing outside.
+- **Axe bow.** The hull narrows forward, and the chin rises to the outer door, because in front of the strongroom there is only a counter to cover.
 - **A flat plug engine.** Two upright rows of burners fire along a wedge 8 m high. It is short and leaves no bells standing out behind. Pattern: the XRS-2200 of the 1990s.
 - **Open stern.** Nothing is skinned behind the strongroom: two upright tanks stand in the open between it and the thrust frame. Emptied before the tow.
 - **A walk all round the strongroom,** 1.1 m, so a guard can see every wall of it. It opens to the stern.
@@ -35,16 +35,17 @@ Section: vertical sides, flat top and bottom, cut corners (0.75, 0.75). Sides sp
 | z | What | Numbers |
 |---|---|---|
 | -12.3 to -8.4 | Boarding bridge under the outer door | parked -10.4 to -8.5, out to -12.4; top 0.1 below the sill |
-| -8.2 to -3.95 | Axe bow | half width 2.3 to 3.45, half height 5.4 |
+| -8.2 to -3.95 | Axe bow | half width 2.3 to 3.45; roof at 5.4, chin rising from -5.4 to -4.1 |
 | -8.0 to -3.8 | Below: **banking hall**, y -3.4 to -0.1. Above: **counter room**, y 0 to 5 | marble floors at y -3.5 and 0; the upper one stops 0.5 short of the strongroom |
 | -6.6 to -4.2 | **Watch cab** on the roof: slit window, console, two seats, own lining | 1.4 half width, 1.9 high inside, reached by a 1.0 m hatch from the counter room |
-| -3.95 to -3.25 | Open band, front mounts | |
+| -3.95 to -2.2 | Open gap, front mounts | the strongroom's steel shows |
+| -2.2 to 3.2 | Middle hull | the only skin over the strongroom |
 | -3.75 to 4.7 | **Strongroom**: 0.2 m panels between two frames | outer half width 2.0, y -3.6 to 3.6 |
-| 4.2 to 4.9 | Open band, aft mounts | |
+| 3.2 to 4.9 | Open again, aft mounts | the strongroom stands 1.5 m proud of the skin |
 | 5.1 to 7.5 | Two upright tanks on rails | radius 1.0, 6.2 high |
 | 7.6 to 8.1 | Thrust frame: a column and four arms | beams at x 4.2, y 3.0, 0.5 square, in two lengths of 5.8 |
 | 8.1 to 10.4 | Plug engine: three wedges, six burner blocks | 8 m high |
-| -8.3 to 8.1 | Keel, y -5.65 to -5.25 | three lengths, joints at -2.4 and 2.6 |
+| -3.9 to 8.1 | Keel, y -5.65 to -5.25 | three lengths, joints at -1.4 and 2.6 |
 
 **Strongroom inside** (z): racks -3.5 to -1.1, rack gap -1.1 to 0.1, racks 0.1 to 2.5, alcoves 2.5 to 4.5. Racks fill x 1.2 to 1.8, two high. The arms are 0.4 wide at x -0.3 and 0.3, 0.6 long, so their outside edge is at 0.5.
 - In the rack gap a player at x 1.0 has their edge at 0.58. Clear by 0.08 there, 0.4 pressed to the wall.
@@ -213,3 +214,25 @@ Taken in part: **the opening pays slowly.** The round door and the desks, first 
 Not taken: something valuable outside on a live machine. The bridge is that already and is now worth six times as much. The thrust column stays 9.2 m long: it is a bar, and Tin Orchard's spine is 15.7 m.
 
 For the lead's rule: a torn machine still counts for its work order.
+
+### Review 5, pictures and sound
+Eighteen findings, from about seventy pictures beside ships 3 to 6 and a replay of the sound code. Verdict: weakest silhouette in the yard. It was right.
+
+| Fault | What changed |
+|---|---|
+| Outside read as a grey shed | Chin rises to the bow. The gap behind the bow is 1.75 m, was 0.7, and the stern skirt ends 1 m sooner, so bright steel shows and the outline has notches. One paint to a section, and near-black beams |
+| The sign to the arm controls was covered and tiny | Two plates at eye height, clear of their clamps |
+| Handles and pins said bottle 0 | Real numbers, 1 and 2 |
+| The bridge ran off its rails | Rails 1.1 m longer and deeper |
+| Bank only half built | Marble and steel strips on the bow wall and in the cab, a steel ceiling in the hall, stronger veins |
+| Lettering covered or cut | Clamps moved off STOP, the name plate and the notices; pin names shrunk; ribs leave room for words |
+| The live bar looked like trim | One rail over each arm, and LIVE BAR on the ceiling in two places |
+| Riding clamps passed through fixed ones, 27 places | Tracks, ties, pins and lines moved. A new test checks every clamp over a whole beat |
+| Walk, underside and gate too dark | Lamps on both walks and below, a stronger one inside the gate |
+| Round door looked like a pie chart | Panel lines taken off its face |
+| The first arm's warning hiss was dropped | The gate closes 0.15 s later |
+| Big arms and the small shutter sounded alike | The arms creep faster and hiss louder, the shutter less |
+| Marble rang like steel plate | Its own entry. Nobody has heard it |
+
+Not changed: **the menu picture.** The camera circles the ship and shows the bow within a minute; it is shared by every ship. **The breaker's name stays behind its plugs:** the prompt names it.
+For the lead's rule: loudness follows leak speed and not size; a creeping machine is silent; the line that lists three machines to pin is clumsy; the end cheeks of every ship's clamps flicker with their straps.

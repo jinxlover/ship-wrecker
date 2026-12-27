@@ -3,8 +3,8 @@
 // Two ways to be heard. Air: full range, placed in space, with the room's echo. Body: what comes through hull, boots and
 // glove, dull and close, the only way in vacuum. `atmos` blends them, and only for sources that share the player's room.
 
-const MATS = ['paint', 'steel', 'steel', 'paint', 'tank', 'rubber', 'paint', 'glass', 'rubber', 'wood', 'glass'];   // same order as Mat in src/ships
-const MATRATE = [1, 1, .84, .9, 1.08, 1, 1.35, 1, 1.25, 1, 1.12];
+const MATS = ['paint', 'steel', 'steel', 'paint', 'tank', 'rubber', 'paint', 'glass', 'rubber', 'wood', 'glass', 'glass'];   // same order as Mat in src/ships
+const MATRATE = [1, 1, .84, .9, 1.08, 1, 1.35, 1, 1.25, 1, 1.12, .72];
 const LIMIT = { impact: 10, tool: 8, cutter: 4, ship: 4, machine: 7, hazard: 9, alarm: 3, suit: 6, breath: 4, ui: 6, sting: 2 };
 const MIX = { music: 1.35, effects: 1, ambience: 1.25, interface: .83 };
 const TOTAL = 40, SOFT = 34, LOOPS = 20;      // everything that sounds, music included; past SOFT the quietest make way

@@ -37,6 +37,35 @@ fn deep(g: &Game, i: usize, k: usize) -> f32 {
         for u in &a[x].prims { u.samples(&mut pts); for l in &pts { assert!(b[y].sdf(a[x].pos + a[x].rot.rot(u.pos + u.rot.rot(*l))).0 > 0.0, "{} meets {}", a[x].name, b[y].name); } }
     } } } }
 }
+/// A clamp that rides on a machine meets no fixed clamp on the way.
+#[test] fn riding_clamps_run_clear_of_fixed_ones() {
+    let mut g = quiet();
+    let mover = |g: &Game, i: usize| g.machines.iter().any(|m| m.plan.movers.contains(&i));
+    let mut bad = std::collections::BTreeMap::new();
+    let ride: Vec<usize> = (0..g.joints.len()).filter(|&k| mover(&g, g.joints[k].a) || mover(&g, g.joints[k].b)).collect();
+    assert!(ride.len() >= 10);
+    for t in 0..60 {
+        put(&mut g, t as f32 * 0.2);
+        for &k in &ride { for o in 0..g.joints.len() {
+            if ride.contains(&o) { continue; }
+            let (a, b) = (&g.joints[k], &g.joints[o]);
+            let box_of = |j: &Joint| (j.pos, j.rot, j.half);
+            let ((p, q, h), (u, w, e)) = (box_of(a), box_of(b));
+            if (p - u).len() > h.len() + e.len() { continue; }
+            let axes = [X, Y, Z];
+            let gap = axes.iter().map(|&x| q.rot(x)).chain(axes.iter().map(|&x| w.rot(x))).map(|n| {
+                let r = |q: Q, h: V3| (q.rot(X).dot(n) * h.x).abs() + (q.rot(Y).dot(n) * h.y).abs() + (q.rot(Z).dot(n) * h.z).abs();
+                (p - u).dot(n).abs() - r(q, h) - r(w, e)
+            }).fold(-9.0f32, f32::max);
+            if gap < -0.01 {
+                let name = |j: &Joint| (g.parts[j.a].name, g.parts[j.b].name);
+                let e = bad.entry((k, o)).or_insert((gap, String::new()));
+                if gap <= e.0 { *e = (gap, format!("{:?} at {p:.2?} meets {:?} at {u:.2?} size {e2:.2?}, {gap:.2} riding {:.2?} at {:.1} s", name(a), name(b), a.half, t as f32 * 0.2, e2 = b.half)); }
+            }
+        } }
+    }
+    assert!(bad.is_empty(), "{}", bad.values().map(|x| x.1.clone()).collect::<Vec<_>>().join("\n"));
+}
 /// The arms cannot be made safe from the door: nothing that stops or feeds them can be used or shot from the door, the front of the aisle or the gap between the racks.
 #[test] fn arm_controls_are_hidden_from_the_front() {
     let g = quiet();
@@ -93,14 +122,14 @@ fn deep(g: &Game, i: usize, k: usize) -> f32 {
     let mut g = quiet();
     let (b, brk) = (find(&g, "Arm bottle"), find(&g, "Breaker"));
     for m in &mut g.machines { m.run = Run::Pinned; }
-    for n in ["Arm bottle", "Gate bottle"] { let i = find(&g, n); assert!(g.filling(i), "{n} is not on the pump"); }
+    for n in ["Arm bottle", "Front bottle"] { let i = find(&g, n); assert!(g.filling(i), "{n} is not on the pump"); }
     g.parts[b].on = true;
     run(&mut g, 20.0);
     assert!(g.parts[b].content >= 0.5);
     g.parts[brk].on = false; g.nets();
     run(&mut g, 6.0);
     assert!(g.parts[b].content <= EMPTY);
-    for n in ["Gate bottle"] { let i = find(&g, n); assert!(g.parts[i].content > 0.9, "{n} emptied too"); }
+    for n in ["Front bottle"] { let i = find(&g, n); assert!(g.parts[i].content > 0.9, "{n} emptied too"); }
     let (a, c) = (machine(&g, "first arm"), machine(&g, "day gate"));
     assert!(g.dead(a) && !g.dead(c));
 }
