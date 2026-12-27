@@ -69,8 +69,8 @@ Salvage 500, speed 250, safety 250. The clock only counts toward the score. It n
 | Tin Orchard | 6:08 | 12:15 | 600 |
 | Quiet Thunder | 7:06 | 14:10 | 650 |
 | Winter Assembly | 19:34 | 39:10 | 700 |
-| Patient Hammer | | 21:45 | 750 |
-| Slow Avalanche | 11:44 | 23:30 | |
+| Patient Hammer | 11:46 | 23:30 | 750 |
+| Slow Avalanche | 13:33 | 27:05 | |
 
 - **Par** is double the fastest of eight scripted shifts, rounded to 5 seconds. The scripted player carries one more upgrade level on each later ship. All the pars are in one line, `PAR` in `src/ships/mod.rs`, ready for the owner's own times.
 - **Speed** is full at half of par, two thirds at par and gone at twice par.

@@ -53,7 +53,7 @@ pub struct Machine {
     pub reach: Vec<(V3, V3)>,
     /// Seconds it is behind the beat after being started again. It makes this up slowly while it runs.
     pub lag: f32,
-    base: Vec<(V3, Q)>, seams: Vec<usize>, calm: f32, knocked: bool, batted: Vec<usize>,
+    base: Vec<(V3, Q)>, seams: Vec<usize>, calm: f32, knocked: bool, batted: Vec<usize>, torn: bool,
 }
 
 impl Path {
@@ -121,7 +121,7 @@ impl Game {
                     for w in ends.windows(2) { let (lo, hi) = (w[0].0.min(w[1].0), w[0].1.max(w[1].1)); reach.push(((lo + hi) * 0.5, (hi - lo) * 0.5)); }
                 }
             }
-            Machine { plan, run: Run::Running, t: self.time % BEAT, rate: 1.0, reach, lag: 0.0, base, seams, calm: 0.0, knocked: false, batted: vec![] }
+            Machine { plan, run: Run::Running, t: self.time % BEAT, rate: 1.0, reach, lag: 0.0, base, seams, calm: 0.0, knocked: false, batted: vec![], torn: false }
         }).collect();
         for m in 0..self.machines.len() { self.set_place(m); }
     }
@@ -131,6 +131,8 @@ impl Game {
     pub fn dead(&self, m: usize) -> bool { match self.machines[m].run { Run::Wrecked => true, Run::Pinned => self.pressure(m) <= EMPTY, _ => false } }
     /// The machine whose live reach a point is in.
     pub fn reached(&self, p: V3, pad: f32) -> Option<usize> { (0..self.machines.len()).find(|&m| !matches!(self.machines[m].run, Run::Pinned | Run::Wrecked) && self.machines[m].in_reach(p, pad)) }
+    /// Part of a machine that was torn loose. No work order pays for it.
+    pub fn ruined(&self, i: usize) -> bool { self.machine_of(i).is_some_and(|m| self.machines[m].torn) }
     /// The machine a part belongs to.
     pub fn machine_of(&self, i: usize) -> Option<usize> { self.machines.iter().position(|m| m.owns(i)) }
 
@@ -341,6 +343,7 @@ impl Game {
     fn wreck(&mut self, m: usize) {
         let mc = &mut self.machines[m];
         mc.run = Run::Wrecked;
+        mc.torn = true;
         let (name, h, movers) = (mc.plan.broke, mc.plan.stop, [&mc.plan.movers[..], &mc.plan.holds[..]].concat());
         self.slip(name, 20);
         // it wrenches what holds it as well
@@ -440,6 +443,10 @@ impl Game {
             if frees(p.stop) || frees(p.pin) || p.movers.iter().any(|&i| frees(i)) { return Some((4, format!("This frees a live machine. {}", self.standing(m)))); }
         }
         (0..self.parts.len()).any(|b| self.parts[b].role == Role::Bottle && self.parts[b].content > EMPTY && frees(b)).then(|| (5, gas.into()))
+    }
+    /// Splitting a plate that carries a live handle or pin may take it off with one half.
+    pub fn carries(&self, i: usize) -> Option<usize> {
+        (0..self.machines.len()).find(|&m| !self.dead(m) && self.joints.iter().any(|j| { let p = &self.machines[m].plan; j.alive && [(j.a, j.b), (j.b, j.a)].iter().any(|&(x, y)| x == i && (y == p.stop || y == p.pin)) }))
     }
     /// Whose reach the player floats in, and how long they have.
     pub fn machine_near(&self) -> String {

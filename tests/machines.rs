@@ -217,3 +217,36 @@ fn hold(g: &Game, m: usize) -> usize { let p = &g.machines[m].plan; (0..g.joints
     println!("tearing all five loose loses {:.0} of {:.0}", g.lost, g.total);
     assert!(g.lost > g.total * 0.08);
 }
+
+/// The hammer's own bottle is out of reach until the floor or the belly is opened, and until it is empty the tower stays live.
+#[test] fn the_hammer_keeps_its_pressure_until_the_pit_is_open() {
+    let mut g = fresh(S, 0);
+    for m in 0..5 { pin_machine(&mut g, m); }
+    let b = g.machines[2].plan.bottle;
+    let q = g.parts[b].prims[0];
+    let ends: Vec<V3> = [-1.0, 0.0, 1.0].iter().map(|k| g.world(b, q.pos + q.rot.rot(Z) * (q.half.z * k))).collect();
+    assert!(ends.iter().all(|&t| (0..4).all(|s| vantage(&g, t, Hit::Part(b), 5 + s).is_none())), "the bottle shows without opening anything");
+    for i in roles(&g, Role::Breaker) { use_part(&mut g, i); }
+    run(&mut g, 60.0);
+    assert!(!g.dead(2) && g.standing(2).contains("bottle 4"), "{}", g.standing(2));
+    open_pit(&mut g);
+    use_part(&mut g, b);
+    run(&mut g, 6.0);
+    assert!(g.dead(2) && g.slips.is_empty());
+}
+/// The hammer order is for a whole hammer.
+#[test] fn a_torn_hammer_fills_no_order() {
+    for torn in [false, true] {
+        let mut g = fresh(S, 0);
+        if !torn { make_safe(&mut g); }
+        let k = hold(&g, 2);
+        g.cut_joint(k);
+        let head = g.machines[2].plan.movers[0];
+        for k in 0..g.joints.len() { if g.joints[k].alive && (g.joints[k].a == head || g.joints[k].b == head) { g.cut_joint(k); } }
+        let (b, bay) = (g.parts[head].body, g.parts[head].bay as usize);
+        g.bodies[b].pos = g.bays[bay].pos;
+        run(&mut g, 0.1);
+        assert!(!g.parts[head].alive, "the hammer was not taken in");
+        assert_eq!(g.jobs[0], !torn as u32);
+    }
+}

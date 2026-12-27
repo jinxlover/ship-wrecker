@@ -834,6 +834,8 @@ impl Game {
             if mine.len() > 1 { self.cuts.remove(mine[0]); }
             self.cuts.push(Slice { part: i, line: [x, z, l.x * x + l.z * z], lo: lo - 0.03, hi: hi + 0.03, hot: 0.9 });
         }
+        // a live machine's seam that drifts into line as the trigger is pulled had no warning on it, so it is not cut
+        let seams: Vec<usize> = if self.machines.is_empty() { seams } else { seams.into_iter().filter(|k| self.marked.contains(k) || self.machine_risk(&[*k]).is_none()).collect() };
         for k in seams { if self.phase == Phase::Play && self.joints[k].alive { self.cut_joint(k); } }
         if let Some((i, cut)) = split {
             if self.parts[i].alive { self.cut_part(i, cut); if self.tut == 6 { self.tut = 7; } }
@@ -1027,7 +1029,7 @@ impl Game {
             for i in 0..self.parts.len() {
                 let p = &self.parts[i];
                 if !p.alive || p.body != b { continue; }
-                if p.bay as usize == k { good += p.value; got.push(p.name); if name.is_empty() { name = p.name; } } else { bad += p.value; }
+                if p.bay as usize == k { good += p.value; if !self.ruined(i) { got.push(p.name); } if name.is_empty() { name = p.name; } } else { bad += p.value; }
                 self.drop_part(i);
             }
             for n in got { self.credit(n); }

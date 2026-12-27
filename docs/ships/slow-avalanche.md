@@ -178,7 +178,7 @@ These were read as search summaries, not in full.
 That is what the searches showed. It is not a clearance.
 
 ## Lead's rule
-Branch `claude/serene-lovelace-ojwjct`. Merged at `0ab2d64` (rule), `8c6efb0` (models, words) and `27106c7` (sounds, spoken states, warnings). Its `src/machines.rs` is used as it is; the stand-in this ship first ran on is gone.
+Branch `claude/serene-lovelace-ojwjct`. Merged at `0ab2d64` (rule), `8c6efb0` (models, words), `27106c7` (sounds, spoken states, warnings) and `34ff725` (split plates warned, torn machines pay no order). Its `src/machines.rs` is used as it is; the stand-in this ship first ran on is gone.
 - The lead's newer rule warns about any cut that frees a live handle or pin, so this ship's own longer lists of what holds a machine are gone.
 - The drag plate's straight slide is given to the rule as an arc of 800 m radius, because a straight slide is guarded by one upright box and this one climbs a slope.
 
@@ -264,7 +264,7 @@ Not taken: more drag far out for loose lumps. That is every ship's physics, not 
 
 Still true: a player who makes the whole ship safe first is done with the machines in about 90 seconds of a shift three times that of a small ship. The rest is stripping, loaded struts, and keeping clear of what floats.
 
-Par: eight shifts took 845 to 1082 seconds, all 100%, so 1690. (Now 1410, see review 5.)
+Par: eight shifts took 845 to 1082 seconds, all 100%, so 1690. (Now 1625, see the end of review 6.)
 
 ### Review 5 of 7: pictures and sound, beside the other ships
 Verdict: do not ship yet. Twelve faults.
@@ -305,3 +305,7 @@ Not taken, and why:
 - **Low and Medium go over the triangle budget inside a shift** (1.52 M of 1.2, 2.14 of 1.8). True, but the budget check has always been made in the menu, and Winter Assembly (1.72, 2.41) and Patient Hammer (1.79, 2.41) go over by more. It is the renderer's to settle for all ships. High and Ultra are inside.
 - **Patient Hammer's par** (1305; the reviewer's fastest run was 665 s, so 1330). The lead's number, left to the lead.
 - **A damaged `lw-save` resets.** The same as before either ship.
+
+After the lead's `34ff725` the scripted player steers round marked seams, so it is slower: eight shifts took 813 to 1104 seconds, all 100%, scores 891 to 987 against the old par. Par is now 1625.
+
+Triangles are a guide on High and Ultra, not a limit (the owner's decision). Nothing was trimmed from this ship to meet it. In a shift: 1.52 M at Low, 2.14 M at Medium, 2.16 M at High, 2.21 M at Ultra.
