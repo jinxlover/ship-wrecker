@@ -144,7 +144,7 @@ impl Game {
         self.say(if self.soak > 0.0 { "The ember is out and cold. Get it to the Vault before it heats up." } else { "The ember is out and hot. Move fast. Press E on it to cool it." }, 2);
         self.beep_at_eye("alarm");
     }
-    fn beep_at_eye(&mut self, n: &'static str) { let p = self.eye; self.emit(n, p, 1.0); }
+    pub(crate) fn beep_at_eye(&mut self, n: &'static str) { let p = self.eye; self.emit(n, p, 1.0); }
     /// A racing frame is tight all through: a big piece of it stays under load until it is taken apart. On the older ships a big piece goes slack.
     pub fn tight(&self) -> bool { self.which == LINNET }
     /// Which way a loaded part springs: away from the ship's middle line, or from the middle of the loose piece it leaves.

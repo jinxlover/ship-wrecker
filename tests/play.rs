@@ -260,46 +260,151 @@ impl Bot {
         }
         if self.g.hot().next().is_some() { self.heat_source(); if self.over() { return; } }
         for _ in 0..40 { if self.g.rooms.iter().all(|r| r.p < 0.03) { break; } self.rest(0.5); }
+        self.close_magnets();
     }
     /// Tether every loose piece in reach, nearest first.
     fn send(&mut self) -> bool {
         if self.g.tethers.len() >= self.g.tether_max() { return false; }
         let used = |g: &Game, b: usize| g.tethers.iter().any(|t| matches!(t.a, End::Part(k, _) if g.parts[k].body == b)) || g.intake.iter().any(|n| n.body == b) || (0..3).any(|k| (g.bodies[b].sent == Some(k) || g.belongs(b, k)) && g.bays[k].gap(g.bodies[b].pos) < 18.0 && g.bays[k].place(g.bodies[b].pos).0 > 3.0);
-        let mut list: Vec<(f32, usize)> = (0..self.g.parts.len()).filter(|&i| { let g = &self.g; g.parts[i].alive && g.loose(i) && !(0..g.parts.len()).any(|q| g.wet(q) && g.parts[q].body == g.parts[i].body) && !used(g, g.parts[i].body) && !g.parts.iter().any(|q| q.alive && q.body == g.parts[i].body && q.bay != g.parts[i].bay) && !g.hot_load(g.parts[i].body) })
+        let mut list: Vec<(f32, usize)> = (0..self.g.parts.len()).filter(|&i| { let g = &self.g; g.parts[i].alive && !(g.parts[i].role == Role::Keeper && g.last_keeper(i).is_some()) && g.loose(i) && g.held(g.parts[i].body).is_none() && !(0..g.parts.len()).any(|q| g.wet(q) && g.parts[q].body == g.parts[i].body) && !used(g, g.parts[i].body) && !g.parts.iter().any(|q| q.alive && q.body == g.parts[i].body && q.bay != g.parts[i].bay) && !g.hot_load(g.parts[i].body) })
             .map(|i| (if matches!(self.g.parts[i].role, Role::Ember | Role::ColdTank) || ship_wrecker::hot::heat(&self.g.parts[i]) > 0.0 { 0.0 } else { (self.g.ppos(i) - self.g.eye).len() }, i)).collect();
         list.sort_by(|a, b| a.0.total_cmp(&b.0));
-        for (d, i) in list.into_iter().take(4) {
-            let same = |g: &Game, a: &Aim| match a.hit { Hit::Part(k) => g.parts[k].body == g.parts[i].body, _ => false };
-            let c = self.g.world(i, self.g.parts[i].prims[0].pos);
-            let bay = self.g.parts[i].bay as usize;
-            let open = |g: &Game, e: V3| [ZERO, v(0.0, 2.5, 0.0), v(0.0, -2.5, 0.0), v(0.0, 0.0, 2.5)].into_iter().map(|o| g.bays[bay].pos + o).find(|p| g.cast(e, (*p - e).norm(), 80.0, true).hit == Hit::Bay(bay));
-            let here = d < 18.0 && (c - self.g.eye).len() < 18.0 && same(&self.g, &self.g.cast(self.g.eye, (c - self.g.eye).norm(), 22.0, false)) && open(&self.g, self.g.eye).is_some();
-            if !here {
-                let e = self.stand(c, |g, a| same(g, a) && open(g, a.p - (a.p - c).norm() * 0.0).is_some() || same(g, a), 2.0, 13.0);
-                let Some(e) = e else { continue };
-                if !self.go(e) { continue; }
-            }
-            let stay = self.g.eye;
-            self.look_at(stay, |g| g.world(i, g.parts[i].prims[0].pos));
-            if !same(&self.g, &self.g.cast(self.g.eye, self.g.fwd(), 23.0, false)) { continue; }
-            self.tap(10);
-            if self.g.pending.is_none() { continue; }
-            // find somewhere the bay can be seen from
-            let mut aim = open(&self.g, self.g.eye);
-            for _ in 0..12 {
-                if aim.is_some() || self.over() { break; }
-                let mut to = self.g.eye;
-                for _ in 0..9 { to = self.g.eye.norm() * (self.g.bodies[0].radius + 3.0) + self.rng.dir() * 5.0; if self.g.bays.iter().all(|b| b.gap(to) > 15.0) { break; } }
-                self.go(to);
-                aim = open(&self.g, self.g.eye);
-            }
-            let Some(p) = aim else { self.tap(11); continue };
-            let stay = self.g.eye;
-            self.look_at(stay, |_| p);
-            self.tap(10);
-            return true;
+        list.into_iter().take(4).any(|(d, i)| self.tie(d, i))
+    }
+    fn tie(&mut self, d: f32, i: usize) -> bool {
+        let same = |g: &Game, a: &Aim| match a.hit { Hit::Part(k) => g.parts[k].body == g.parts[i].body, _ => false };
+        let c = self.g.world(i, self.g.parts[i].prims[0].pos);
+        let bay = self.g.parts[i].bay as usize;
+        let open = |g: &Game, e: V3| [ZERO, v(0.0, 2.5, 0.0), v(0.0, -2.5, 0.0), v(0.0, 0.0, 2.5)].into_iter().map(|o| g.bays[bay].pos + o).find(|p| g.cast(e, (*p - e).norm(), 80.0, true).hit == Hit::Bay(bay));
+        let here = d < 18.0 && (c - self.g.eye).len() < 18.0 && same(&self.g, &self.g.cast(self.g.eye, (c - self.g.eye).norm(), 22.0, false)) && open(&self.g, self.g.eye).is_some();
+        if !here {
+            let e = self.stand(c, |g, a| same(g, a) && open(g, a.p - (a.p - c).norm() * 0.0).is_some() || same(g, a), 2.0, 13.0);
+            let Some(e) = e else { return false };
+            if !self.go(e) { return false; }
         }
-        false
+        let stay = self.g.eye;
+        self.look_at(stay, |g| g.world(i, g.parts[i].prims[0].pos));
+        if !same(&self.g, &self.g.cast(self.g.eye, self.g.fwd(), 23.0, false)) { return false; }
+        self.tap(10);
+        if self.g.pending.is_none() { return false; }
+        // find somewhere the bay can be seen from
+        let mut aim = open(&self.g, self.g.eye);
+        for _ in 0..12 {
+            if aim.is_some() || self.over() { break; }
+            let mut to = self.g.eye;
+            for _ in 0..9 { to = self.g.eye.norm() * (self.g.bodies[0].radius + 3.0) + self.rng.dir() * 5.0; if self.g.bays.iter().all(|b| b.gap(to) > 15.0) { break; } }
+            self.go(to);
+            aim = open(&self.g, self.g.eye);
+        }
+        let Some(p) = aim else { self.tap(11); return false };
+        let stay = self.g.eye;
+        self.look_at(stay, |_| p);
+        self.tap(10);
+        true
+    }
+    /// Stand by a piece, look at it and take it with the grapple.
+    fn take(&mut self, i: usize, e: V3) -> bool {
+        self.look_at(e, |g| g.ppos(i));
+        self.g.key(8, true);
+        self.step();
+        matches!(self.g.grab, Some((k, _, _)) if self.g.parts[k].body == self.g.parts[i].body)
+    }
+    /// Fly along points with a piece in the grapple, looking the way it goes.
+    fn haul(&mut self, i: usize, way: &[V3], look: impl Fn(V3) -> V3, top: f32) -> bool {
+        for (n, &p) in way.iter().enumerate() {
+            let end = self.secs + 25.0;
+            while (p - self.g.eye).len() > if n + 1 == way.len() { 0.35 } else { 1.0 } {
+                if self.over() || self.secs > end || self.g.grab.is_none() { return false; }
+                let d = p - self.g.eye;
+                self.drive(d.norm() * (d.len() * 1.5).min(top));
+                let at = look(self.g.eye);
+                self.turn(at);
+                self.step();
+            }
+        }
+        let _ = i;
+        true
+    }
+    /// The nearest free keeper, cut off its rack and carried to the poles.
+    fn carry(&mut self, m: usize) -> bool {
+        let (at, n) = self.g.poles(m);
+        let mut free: Vec<usize> = self.all(Role::Keeper).into_iter().filter(|&i| self.g.held(self.g.parts[i].body).is_none_or(|h| !h.seat)).collect();
+        free.sort_by(|&a, &b| (self.g.ppos(a) - at).len().total_cmp(&(self.g.ppos(b) - at).len()));
+        let Some(&i) = free.first() else { return false };
+        while let Some(k) = (0..self.g.joints.len()).find(|&k| self.g.joints[k].alive && (self.g.joints[k].a == i || self.g.joints[k].b == i)) {
+            let t = self.g.jpos(k);
+            let Some(e) = self.stand(t, |_, a| a.hit == Hit::Joint(k), 2.0, 6.0) else { return false };
+            if !self.go(e) { return false; }
+            self.look_at(e, |g| g.jpos(k));
+            for _ in 0..120 { if !self.g.joints[k].alive || self.over() { break; } let t = self.g.jpos(k); self.hold(e); self.turn(t); self.g.key(7, true); self.step(); self.g.key(7, false); }
+        }
+        self.rest(0.6);
+        if self.g.closed(m) { return true; }
+        let c = self.g.ppos(i);
+        let Some(e) = self.stand(c, |g, a| matches!(a.hit, Hit::Part(k) if g.parts[k].body == g.parts[i].body), 2.6, 4.0) else { return false };
+        if !self.go(e) || !self.take(i, e) { self.g.key(8, false); return false; }
+        // out from the hull, along above everything, then down to the poles from behind and above
+        let side = if c.x >= 0.0 { 1.0 } else { -1.0 };
+        let x = at.x + n.x;
+        let way = if n.y > 0.5 && (c - at).len() > 7.0 && c.y > at.y + 3.0 { vec![at + n * 6.0] } else if n.y > 0.5 { vec![v(side * 9.0, 4.0, c.z), at + v(side * 5.0, 7.0, 0.0), at + n * 6.0] } else { vec![v(side * 9.0, 4.0, c.z), v(side * 9.0, 7.0, -2.0), at + v((x - at.x) * 0.5, 6.0, 5.0)] };
+        if !self.haul(i, &way, |e| e + v(0.0, -0.1, -1.0) * 5.0, 4.5) { self.g.key(8, false); return false; }
+        // over the poles: stop, look down and let the bar stop swinging before it goes any closer
+        if n.y > 0.5 { let stay = at + n * 6.8; for _ in 0..110 { if self.g.grab.is_none() || self.over() { break; } self.hold(stay); self.turn(at); self.step(); } }
+        let end = self.secs + 20.0;
+        while !self.g.closed(m) && self.secs < end && !self.over() && self.g.grab.is_some() {
+            let to = at + n * 0.3;
+            let d = (self.g.eye - to).norm();
+            let want = to + d * (self.g.grab.unwrap().2);
+            self.drive((want - self.g.eye).limit(1.1));
+            self.turn(to);
+            self.step();
+        }
+        self.g.key(8, false);
+        self.rest(0.3);
+        self.g.closed(m)
+    }
+    /// Tether what lies across the poles, then drag it sideways until the field lets go.
+    fn unblock(&mut self, m: usize) {
+        let (at, n) = self.g.poles(m);
+        let list: Vec<usize> = self.g.mag.holds.iter().filter(|h| h.magnet == m && !h.seat).filter_map(|h| (0..self.g.parts.len()).find(|&i| self.g.parts[i].alive && self.g.parts[i].body == h.body)).collect();
+        for i in list {
+            if !self.g.blocked(m) { return; }
+            if !self.go(at + n * 5.0 + v(0.0, 3.5, 0.0)) { continue; }
+            let d = (self.g.ppos(i) - self.g.eye).len();
+            let tied = self.g.tethers.iter().any(|t| matches!(t.a, End::Part(k, _) if self.g.parts[k].body == self.g.parts[i].body));
+            if !tied && self.g.parts[i].role != Role::Keeper && !self.tie(d, i) { self.why.push(format!("{:.0}s no tether on {}", self.secs, self.g.parts[i].name)); }
+            let e = at + n * 3.0 + v(0.0, 3.0, 0.0);
+            if !self.go(e) || !self.take(i, e) { self.g.key(8, false); continue; }
+            for _ in 0..240 { let (up, back) = if n.y > 0.5 { (v(0.0, 1.0, 9.0), v(0.0, 0.6, 2.0)) } else { (v(0.0, 9.0, 1.0), v(0.0, 2.0, 0.6)) }; let aim = at + up; self.drive(back); self.turn(aim); self.step(); if self.over() { return; } }
+            self.g.key(8, false);
+            self.rest(1.0);
+        }
+    }
+    /// What a magnet lets go of flies to the next open one, unless a tether has it first.
+    fn tie_catch(&mut self, m: usize) {
+// the display says when closing this one throws something at another
+        let list: Vec<usize> = self.g.mag.holds.iter().filter(|h| h.magnet == m && !h.seat).filter_map(|h| (0..self.g.parts.len()).find(|&i| self.g.parts[i].alive && self.g.parts[i].body == h.body)).collect();
+        for i in list {
+            if self.g.threat(i).is_none() || self.g.tethers.len() >= self.g.tether_max() || self.g.tethers.iter().any(|t| matches!(t.a, End::Part(k, _) if self.g.parts[k].body == self.g.parts[i].body)) { continue; }
+            let d = (self.g.ppos(i) - self.g.eye).len();
+            self.tie(d, i);
+        }
+    }
+    fn close_magnets(&mut self) {
+        let mut order: Vec<usize> = self.g.magnets().into_iter().filter(|&m| !self.g.shielded(m)).collect();
+        // from one end to the other, so that no catch is let go between two open magnets
+        order.sort_by_key(|&m| ["HOLD", "PORT", "MIDDLE", "STARBOARD"].iter().position(|l| *l == self.g.parts[m].label));
+        for m in order {
+            for _ in 0..4 {
+                if self.g.closed(m) || self.over() { break; }
+                self.tie_catch(m);
+                if self.g.blocked(m) { self.unblock(m); }
+                // the display says something still lies there: no use bringing a keeper yet
+                if self.g.blocked(m) { self.rest(1.0); continue; }
+                if !self.carry(m) { self.why.push(format!("{:.0}s carry failed: blocked {}, keepers {}, eye {:?} grab {}", self.secs, self.g.blocked(m), self.all(Role::Keeper).into_iter().filter(|&i| self.g.held(self.g.parts[i].body).is_none()).count(), self.g.eye, self.g.grab.is_some())); }
+            }
+            if !self.g.closed(m) { self.why.push(format!("{:.0}s {} left open", self.secs, self.g.magnet_name(m))); }
+        }
     }
     /// Pick a seam in reach, fly to it and shoot until it parts.
     fn cut(&mut self) -> bool {
@@ -317,7 +422,7 @@ impl Bot {
         let shade = |g: &Game, k: usize| { let j = &g.joints[k]; let n = [g.parts[j.a].name, g.parts[j.b].name]; if !drying { if n.iter().any(|n| ["Nitrogen tank", "Tank valve", "Tank spur"].contains(n)) { -60.0 } else if n.iter().any(|n| n.starts_with("Shade") || n.ends_with("shade panel")) && !self.all(Role::ColdTank).is_empty() { 60.0 } else { 0.0 } } else if n.contains(&"Low shade panel") { 8.0 * g.jpos(k).z - 120.0 } else if n.iter().any(|n| n.starts_with("Shade") || n.ends_with("shade panel")) { 300.0 } else { 0.0 } };
         // a core in its own cask goes to the Vault in it
         let kept = |g: &Game, k: usize| { let (a, b) = (&g.parts[g.joints[k].a], &g.parts[g.joints[k].b]); ship_wrecker::hot::heat(a) > 0.0 && b.style == Style::Cask };
-        let mut list: Vec<(f32, usize)> = (0..self.g.joints.len()).filter(|&k| { let j = &self.g.joints[k]; j.alive && !kept(&self.g, k) && !(j.line == Line::Cold && (self.g.wet(j.a) || self.g.wet(j.b))) }).map(|k| (shade(&self.g, k) + (self.g.jpos(k) - e).len() + 40.0 * *self.skip.get(&k).unwrap_or(&0) as f32 + if ember(&self.g, k) { 500.0 } else if pump(&self.g, k) || holds(&self.g, k) { 900.0 } else { 0.0 }, k)).collect();
+        let mut list: Vec<(f32, usize)> = (0..self.g.joints.len()).filter(|&k| { let j = &self.g.joints[k]; j.alive && !self.waits(k) && !kept(&self.g, k) && !(j.line == Line::Cold && (self.g.wet(j.a) || self.g.wet(j.b))) }).map(|k| (shade(&self.g, k) + (self.g.jpos(k) - e).len() + 40.0 * *self.skip.get(&k).unwrap_or(&0) as f32 + if ember(&self.g, k) { 500.0 } else if pump(&self.g, k) || holds(&self.g, k) { 900.0 } else { 0.0 }, k)).collect();
         list.sort_by(|a, b| a.0.total_cmp(&b.0));
         for (_, k) in list.into_iter().take(6) {
             // cool it again right before letting it go
@@ -342,16 +447,94 @@ impl Bot {
         }
         false
     }
+    /// "Have a keeper ready": a keeper cut off its rack beside an open magnet flies at it, so one comes off first and waits out of reach.
+    fn ready(&mut self, m: usize) {
+        let at = self.g.poles(m).0;
+        for _ in 0..3 {
+            let mut free: Vec<usize> = self.all(Role::Keeper).into_iter().filter(|&i| self.g.held(self.g.parts[i].body).is_none_or(|h| !h.seat)).collect();
+            free.sort_by(|&a, &b| (self.g.ppos(a) - at).len().total_cmp(&(self.g.ppos(b) - at).len()));
+            let Some(&i) = free.first() else { return };
+            if self.g.loose(i) && (self.g.ppos(i) - at).len() > 8.5 { return; }
+            while let Some(k) = (0..self.g.joints.len()).find(|&k| self.g.joints[k].alive && (self.g.joints[k].a == i || self.g.joints[k].b == i)) {
+                let t = self.g.jpos(k);
+                let Some(e) = self.stand(t, |_, a| a.hit == Hit::Joint(k), 2.0, 6.0) else { return };
+                if !self.go(e) { return; }
+                self.look_at(e, |g| g.jpos(k));
+                for _ in 0..120 { if !self.g.joints[k].alive || self.over() { break; } let t = self.g.jpos(k); self.hold(e); self.turn(t); self.g.key(7, true); self.step(); self.g.key(7, false); }
+            }
+            let c = self.g.ppos(i);
+            let side = if c.x >= 0.0 { 1.0 } else { -1.0 };
+            let Some(e) = self.stand(c, |g, a| matches!(a.hit, Hit::Part(k) if g.parts[k].body == g.parts[i].body), 2.6, 4.0) else { continue };
+            if self.go(e) && self.take(i, e) { self.haul(i, &[v(c.x * 0.5, 7.0, c.z - 1.0), v(side * 9.0, 7.0, c.z), at + v(side * 7.0, 9.0, 0.0)], |e| e + v(side, 0.3, 0.0) * 5.0, 3.0); let stay = self.g.eye; for _ in 0..90 { self.hold(stay); self.step(); } }
+            self.g.key(8, false);
+        }
+    }
+    /// Its keeper hangs inside the machine room. Take off whatever is over it, one panel at a time, and send that away. True once there is sky above.
+    fn uncover(&mut self) -> bool {
+        for _ in 0..8 {
+            let Some(i) = self.all(Role::Keeper).into_iter().find(|&i| self.g.held(self.g.parts[i].body).is_none_or(|h| !h.seat)) else { return true };
+            let c = self.g.ppos(i);
+            let over = [ZERO, v(-1.1, 0.0, 0.0), v(1.1, 0.0, 0.0), v(0.0, 0.0, -0.3)].into_iter().find_map(|o| { let a = self.g.cast(c + o + v(0.0, 0.5, 0.0), v(0.0, 1.0, 0.0), 12.0, false); a.part.filter(|&p| p != i) });
+            let Some(p) = over else { return true };
+            for k in (0..self.g.joints.len()).filter(|&k| { let j = &self.g.joints[k]; j.alive && (j.a == p || j.b == p) }).collect::<Vec<_>>() {
+                let t = self.g.jpos(k);
+                let Some(e) = self.stand(t, |_, a| a.hit == Hit::Joint(k), 1.5, 6.0) else { continue };
+                if !self.go(e) { continue; }
+                self.look_at(e, |g| g.jpos(k));
+                for _ in 0..160 { if !self.g.joints[k].alive || self.over() { break; } let t = self.g.jpos(k); self.hold(e); self.turn(t); self.g.key(7, true); self.step(); self.g.key(7, false); }
+            }
+            if self.g.loose(p) { let d = (self.g.ppos(p) - self.g.eye).len(); self.tie(d, p); self.rest(2.0); }
+        }
+        false
+    }
+    /// The engine magnet, once most of the ship is gone: cut its shield, tether that, slide it off and lay the last keeper.
+    fn engine(&mut self) {
+        let Some(m) = self.g.magnets().into_iter().find(|&m| self.g.shielded(m)) else { return };
+        if !self.uncover() { return; }
+        self.ready(m);
+        for k in (0..self.g.joints.len()).filter(|&k| { let j = &self.g.joints[k]; j.alive && [j.a, j.b].iter().any(|&i| self.g.parts[i].role == Role::Shield) }).collect::<Vec<_>>() {
+            let t = self.g.jpos(k);
+            let Some(e) = self.stand(t, |_, a| a.hit == Hit::Joint(k), 1.5, 6.0) else { continue };
+            if !self.go(e) { continue; }
+            self.look_at(e, |g| g.jpos(k));
+            for _ in 0..160 { if !self.g.joints[k].alive || self.over() { break; } let t = self.g.jpos(k); self.hold(e); self.turn(t); self.g.key(7, true); self.step(); self.g.key(7, false); }
+        }
+        if self.g.shielded(m) { return; }
+        self.rest(0.5);
+        self.close_magnets();
+        println!("  last magnet closed at {:.0} s, {}% salvaged", self.secs, self.g.pct());
+    }
+    fn burn(&mut self, m: usize) {
+        let t = self.g.poles(m).0;
+        let Some(e) = self.stand(t, |_, a| a.hit == Hit::Part(m), 2.5, 9.0) else { return };
+        if !self.go(e) { return; }
+        let end = self.secs + 9.0;
+        while self.g.pulls(m) && self.secs < end && !self.over() { let t = self.g.poles(m).0; self.hold(e); self.turn(t); self.g.key(7, true); self.step(); self.g.key(7, false); }
+    }
+    /// Seams that wait: the shield, the keeper it needs, and what the engine magnet hangs on.
+    fn waits(&self, k: usize) -> bool {
+        let j = &self.g.joints[k];
+        let Some(m) = self.g.magnets().into_iter().find(|&m| self.g.parts[m].label == "ENGINE" && self.g.parts[m].content > 0.0 && !self.g.mag.holds.iter().any(|h| h.seat && h.magnet == m)) else { return false };
+        // and the stern stays bolted to the ship: a live magnet adrift is nobody's friend
+        [j.a, j.b].iter().any(|&i| i == m || self.g.parts[i].role == Role::Keeper) || !self.g.loose(m) && self.g.cluster(self.g.leaves(k)).contains(&m)
+    }
     fn play(&mut self) {
         self.make_safe();
-        let mut idle = 0;
+        let (mut idle, mut tries) = (0, 0);
         let mut slack = self.secs;
         while !self.over() && self.secs < 3600.0 && idle < 60 {
             // a tank that is loose but still here after a minute has a snagged tether: let go and send it again
             if !self.all(Role::ColdTank).iter().any(|&i| self.g.loose(i)) { slack = self.secs; } else if self.secs > slack + 60.0 { self.tap(11); slack = self.secs; }
            
+            if self.g.which == HARROW && self.g.joints.iter().filter(|j| j.alive).count() < 100 { self.engine(); }
+            // an open magnet comes first; when nothing else works, heat does
+            if let Some(m) = self.g.magnets().into_iter().find(|&m| self.g.pulls(m)) {
+                tries += 1;
+                if tries < 8 { self.close_magnets(); } else { self.burn(m); }
+            }
             if self.send() || self.cut() { idle = 0; continue; }
             idle += 1;
+            if idle == 3 { self.engine(); }
             // tethers in flight: wait a little, then free any that never arrive
             self.rest(1.5);
             if idle % 12 == 11 { self.tap(11); }
@@ -360,7 +543,7 @@ impl Bot {
 }
 fn sdf_fixed(g: &Game, p: V3) -> f32 { let _ = sdf; let mut m = 9.0f32; for q in g.parts.iter().filter(|q| q.alive) { let b = &g.bodies[q.body]; if !b.fixed { continue; } let l = b.rot.inv(p - b.pos); if (l - q.pos).len() - q.radius < m { m = m.min(q.sdf(l).0); } } m }
 
-/// Set SEED to try another player. The pars come from the fastest of seeds 1, 2, 3, 5, 8, 13, 21 and 99.
+/// Set SEED to try another player, and TOOLS (0 to 4) for one with worse tools. The pars come from the fastest of seeds 1, 2, 3, 5, 8, 13, 21 and 99.
 fn finish(s: usize) {
     let mut b = Bot::new(s);
     b.play();
@@ -401,3 +584,4 @@ fn finish(s: usize) {
 #[test] fn plays_the_slow_burdock_with_the_first_kit() { let mut b = Bot::at(BURDOCK, 0); b.play(); println!("first kit: {}% in {:.0} s, suit {:.0}, {:?}", b.g.pct(), b.g.clock, b.g.suit, b.g.score()); assert!(b.g.pct() >= 95 && b.g.score().iter().sum::<u32>() > 700, "{}% {:?} {}", b.g.pct(), b.g.score(), b.g.why); }
 #[test] fn plays_the_borrowed_shade() { finish(SHADE) }
 #[test] fn plays_the_lean_almanac() { finish(ALMANAC) }
+#[test] fn plays_the_patient_harrow() { finish(HARROW) }

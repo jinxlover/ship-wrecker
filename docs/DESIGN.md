@@ -40,6 +40,7 @@ A reviewer must fail a ship if small parts are held by clamps, if clamps repeat 
 | Slow Burdock | Nothing new: sprung legs with a fuel tank inside them |
 | Borrowed Shade | Cold liquid shut in pipes: valves, vents, sunlight |
 | Lean Almanac | Radiation from several bare sources at once, beside power |
+| Patient Harrow | Magnets: pull, grip, slams, keepers |
 
 - Air leaves through real holes: a cut seam leaks slowly, a missing panel empties a room at once. Doors equalise. The prompt on a door or valve gives the pressure on the other side.
 - Fuel burns along the line at 1.6 m/s towards the tank. A closed valve ahead of the fire stops it. So does a cut that parts the line there, but cutting a full line lights it too, so the game only advises the valve. If the fire is under two seconds from a tank there is no time for that, and the game says to get clear instead. Full lines stay dangerous until purged. A line cut off from both the tanks and the purge port empties itself in about 10 seconds, with a hiss and gas at the line, and the game says when it is done.
@@ -62,6 +63,7 @@ People live around many stars. Nothing carries a message faster than a ship, and
 | Slow Burdock | Grips an asteroid and drills out a core | Engine, drill and leg rams on one fuel line | Fuel trapped between shut valves. Sprung legs around a tank | Mineral drilling |
 | Borrowed Shade | Carries liquid nitrogen to stations that need it for air | Four electric engines that blow out the gas that boils off | Give the liquid a way out before the sun reaches it | Cryogenic pipework, gas carriers |
 | Lean Almanac | Drills cores out of dead moons and reads their age | Two ion engines, a gentle push for months, set wide of the stem | A source cannot be switched off. Time, distance, lead, and thinking about the way out before it moves | Isotope handling, health physics |
+| Patient Harrow | Sweeps loose steel out of shipping lanes | One argon engine and wide radiators. A long beam out front with magnets that never switch off | Loose steel flies to an open magnet. Close it with its keeper before you free steel nearby | Magnet handlers, lifting magnets |
 
 ### Real practice behind each hazard
 - **Stored charge.** Lockout rules treat residual energy as live until it is released and checked. Opening the breaker stops the supply; the coils take 14 seconds to drain, and the display counts it down.
@@ -91,7 +93,8 @@ Salvage 500, speed 250, safety 250. The clock only counts toward the score. It n
 | Quiet Thunder | 10:27 | 20:55 | 600 |
 | Borrowed Shade | 18:43 | 37:25 | 650 |
 | Winter Assembly | 24:18 | 48:35 |  |
-| Lean Almanac | 7:45 | 15:30 | |
+| Lean Almanac | 7:45 | 15:30 | 700 |
+| Patient Harrow | 10:55 | 21:50 | |
 
 - **Par** is double the fastest of eight scripted shifts, rounded to 5 seconds, all measured with the seamless welds and the pulling bays in place. The scripted player carries one more upgrade level on each later ship, up to four. All the pars are in one line, `PAR` in `src/ships/mod.rs`, ready for the owner's own times. Scores already earned are kept as they are.
 - **Speed** is full at half of par, two thirds at par and gone at twice par.

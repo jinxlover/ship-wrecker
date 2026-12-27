@@ -344,7 +344,7 @@ if u.len() < LASER_RANGE && g.cast(e, u.norm(), LASER_RANGE + 1.0, false).hit ==
     let core = named(&g, "Hot core").into_iter().min_by(|a, b| g.ppos(*a).z.total_cmp(&g.ppos(*b).z)).unwrap();
     let k = (0..g.joints.len()).find(|&k| g.joints[k].a == core || g.joints[k].b == core).unwrap();
     let views = |g: &Game| { let (t, mut r) = (g.jpos(k), Rng(5)); (0..20000).filter(|_| { let d = r.dir(); let e = t + d * r.r(0.8, 4.0); sdf(g, e) > 0.4 && g.cast(e, -d, 5.0, false).hit == Hit::Joint(k) }).count() };
-    assert_eq!(g.held(core), 1);
+    assert_eq!(g.clamps_on(core), 1);
     let covered = views(&g);
     let cover = named(&g, "Lead cover")[0];
     free(&mut g, cover); g.step();

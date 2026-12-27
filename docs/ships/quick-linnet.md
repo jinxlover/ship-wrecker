@@ -2,7 +2,7 @@
 
 A one-seat racing skiff from **Halvane Race Engines**, a racing team that sells engines. Hazards: **fuel** and **loaded steel**. Ship index 5, opened by a score on Winter Assembly. Smaller than Mudlark (target under 60 parts, 90 seams, and a hull half as wide).
 
-Status: built and playable. 48 parts, 81 seams. Source: `src/ships/linnet.rs`. Its own tests: `tests/linnet.rs`.
+Status: ready to cut. 48 parts, 81 seams. Source: `src/ships/linnet.rs`. Its own tests: `tests/linnet.rs`.
 
 ## Job
 Races around marker buoys: hard burn, turn end for end, hard burn again. It carries one pilot, one race of fuel and nothing else. What the team really sells is the engine, so the ship is built to be taken apart round it.
@@ -163,7 +163,7 @@ Fourteen faults. The layout was drawn again.
 | Weak outline: ball narrower than what is beside it | Fixed: the ball is now the widest part of the hull |
 | Pay claim wrong | Fixed: 2700 |
 
-### Review 3 of 7: first playable
+### Review 3 of 7: first build ready to cut
 Eleven faults.
 
 | Fault found | Answer |

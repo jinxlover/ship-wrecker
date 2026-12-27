@@ -215,7 +215,7 @@ Reviewer ray-traced the drawing with the game's own sun. Verdict: not buildable 
 | 11. "Lights the pipe ahead" was overstated | **Fixed.** 1 m at the pipes |
 | 12. No lock, a valve named two ways, an empty walkway | **Fixed.** Lock added, names settled, skirts and pumps are worked from the walkway |
 
-### Review 3: is the hazard clear, fair and impossible to cheat or ignore? (first playable build)
+### Review 3: is the hazard clear, fair and impossible to cheat or ignore? (first build ready to cut)
 Reviewer wrote experiments against the rules and changed the scripted player. Verdict: not good enough. Ten faults, nearly all proven by running.
 
 | Fault | Answer |

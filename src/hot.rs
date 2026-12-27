@@ -61,7 +61,7 @@ impl Game {
         (0..self.parts.len()).filter(|&i| { let p = &self.parts[i]; p.alive && p.role == Role::Coil && p.content > 0.02 && !self.powered(i) })
     }
     /// How many clamps still hold a source.
-    pub fn held(&self, i: usize) -> usize { if heat(&self.parts[i]) > 0.0 { self.joints.iter().filter(|j| j.alive && (j.a == i || j.b == i)).count() } else { 0 } }
+    pub fn clamps_on(&self, i: usize) -> usize { if heat(&self.parts[i]) > 0.0 { self.joints.iter().filter(|j| j.alive && (j.a == i || j.b == i)).count() } else { 0 } }
     /// Whether the coils' warning is any use here. This ship has sources to warn of too, so it speaks only near a coil that could strike.
     pub fn coil_near(&self) -> bool {
         self.which != ALMANAC || (0..self.parts.len()).any(|i| { let p = self.ppos(i); self.parts[i].role == Role::Coil && self.parts[i].alive && self.powered(i) && (p - self.eye).len() < 7.0 && self.room_at(p).is_none_or(|r| self.room_at(self.eye) == Some(r)) })

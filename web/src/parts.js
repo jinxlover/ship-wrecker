@@ -212,10 +212,39 @@ const T = {
   'Gas tank|Gas line': 'Xenon for the engines. Heavy, and it does not burn',
   'Thruster pod': 'Turns the ship on the spot. Cold gas, no flame',
   'Adapter plate': 'Joins two hulls that were never meant to meet. Steel, 160 mm',
+  'Sweep magnet|Hold magnet': 'Permanent magnet in a steel yoke. Needs no power and never switches off. A keeper across the poles shuts the field in',
+  'Keeper': 'Bar of soft steel, 600 kg. Across the poles it gives the field a short way round, so nothing outside is pulled',
+  'Keeper rack|Hold truss': 'Holds a keeper clear of the poles. Aluminium, so it does not pull',
+  'Swept scrap|Scrap bale|Lost girder|Lost hatch': 'Steel swept out of a shipping lane. It was moving faster than a shell',
+  'Lost anchor': 'Lost by a freighter. The best find of the last sweep, and it lies right across the poles',
+  'Sweep beam|Beam post': 'Carries the magnets ahead of the ship. Titanium, so they do not pull on it',
+  'Tine': 'Turns big pieces aside before they hit a magnet. Bronze, because steel would stick',
+  'Boom|Brace foot': 'Holds the beam out in front. Titanium',
+  'Boom brace': 'Steel stay to the end of the beam. Pulled tight, so it is under load',
+  'Steering jet': 'Swings the long beam round. Steel, and close to a magnet',
+  'Chute floor|Chute wall': 'Leads the catch into the hold. Bronze and titanium, so nothing sticks on the way',
+  'Chute rail': 'Steel edge that takes the scrape of the catch',
+  'Chute gate|Gate winch': 'Shuts the hold when the ship brakes. Steel, because everything hits it',
+  'Hold coaming': 'Outer skin of the hold. Titanium, 12 mm',
+  'Wear plate': 'Steel lining. Scrap wears it away and it gets changed',
+  'Cab front|Cab stand': 'The cab stands high, so the crew can see over the hold to the poles',
+  'Sweep desk': 'Shows where each magnet is and what is on it',
+  'Lane plotter': 'Chart of the lanes and what has been reported lost in them',
+  'Lane radar|Radar bar': 'Finds scrap down to the size of a bolt',
+  'Slow engine': 'One big arc jet that runs on argon. Little push, for weeks on end',
+  'Engine magnet': 'Holds the hot argon off the walls of the engine. Permanent, so it never switches off',
+  'Field shield': 'Thick steel bolted across the engine magnet. It keeps the field in',
+  'Argon tank': 'Argon gas. It does not burn',
+  'Argon pump': 'Feeds the engine. Drained by the last crew',
+  'Switchboard': 'Power for the pump, the cab and the lamps. Dead now',
+  'Spare argon': 'Two bottles in reserve. Aluminium, so no magnet moves them',
+  'Power plant': 'Sealed unit. Run down and cold',
+  'Finds crate': 'Small things worth keeping, sorted by the crew',
+  'Tool chest': 'Bronze tools for work near the poles. The chest is steel',
 };
 const MAP = new Map(); for (const [k, v] of Object.entries(T)) for (const n of k.split('|')) MAP.set(n, v);
 export const about = n => MAP.get(n) || '';
 /** Small stencils on the skins: first the ones every yard hand knows, then the ones for this ship. */
 const ALL = ['NO STEP', 'LIFT HERE', 'INSPECT', 'JACK POINT', 'EARTH POINT', 'KEEP DRY', 'TEST FOR GAS', 'AL-LI 8 MM', 'FRAME 14'];
-const SHIP = [['CRANE SWINGS', 'MAX PUSH 90 KN', 'STAYS UNDER LOAD'], ['CABIN PRESSURE', 'CONFINED SPACE', 'VENT BEFORE CUTTING'], ['NO HOT WORK', 'PURGE WITH NITROGEN', 'MIXED FUEL'], ['LOCK OUT FIRST', 'COILS HOLD CHARGE', 'RING UNDER LOAD'], ['CONFINED SPACE', 'CORE STAYS HOT', 'STRINGER UNDER LOAD', 'NO HOT WORK'], ['STAYS UNDER LOAD', 'CHECK TORQUE', 'NO STEP'], ['HIRE UNIT 31', 'LEGS UNDER LOAD', 'KEEP OUT OF CLAW', 'RETURN CORE BOXES'], ['VENT BEFORE CUTTING', 'KEEP OUT OF SUN', 'LIQUID NITROGEN', 'RAIL UNDER LOAD'], ['TEST BY 09', 'STAY IN SHADOW', 'LEAD LINED', 'OUT OF USE']];
+const SHIP = [['CRANE SWINGS', 'MAX PUSH 90 KN', 'STAYS UNDER LOAD'], ['CABIN PRESSURE', 'CONFINED SPACE', 'VENT BEFORE CUTTING'], ['NO HOT WORK', 'PURGE WITH NITROGEN', 'MIXED FUEL'], ['LOCK OUT FIRST', 'COILS HOLD CHARGE', 'RING UNDER LOAD'], ['CONFINED SPACE', 'CORE STAYS HOT', 'STRINGER UNDER LOAD', 'NO HOT WORK'], ['STAYS UNDER LOAD', 'CHECK TORQUE', 'NO STEP'], ['HIRE UNIT 31', 'LEGS UNDER LOAD', 'KEEP OUT OF CLAW', 'RETURN CORE BOXES'], ['VENT BEFORE CUTTING', 'KEEP OUT OF SUN', 'LIQUID NITROGEN', 'RAIL UNDER LOAD'], ['TEST BY 09', 'STAY IN SHADOW', 'LEAD LINED', 'OUT OF USE'], ['BARE METAL IS STEEL', 'POLES NEVER OFF', 'KEEPER ON BEFORE WORK']];
 export const stencils = which => [...ALL, ...(SHIP[which] || []), ...(SHIP[which] || [])];

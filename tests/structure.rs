@@ -112,3 +112,4 @@ fn every_seam_at(s: usize, lv: u8) {
     assert!(g.slips.iter().all(|x| x.name == "Stood in front of a loaded part") && 100.0 - g.suit <= sprung as f32 * 10.0 * g.armour() + 0.1, "{} hurt a careful player: {} {:?}", SHIPS[s].name, g.suit, g.slips.iter().map(|x| x.name).collect::<Vec<_>>());
 }
 #[test] fn seams_of_the_lean_almanac() { every_seam_can_be_cut(ALMANAC) }
+#[test] fn seams_of_the_patient_harrow() { every_seam_can_be_cut(HARROW) }
