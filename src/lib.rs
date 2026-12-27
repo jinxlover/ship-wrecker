@@ -164,7 +164,7 @@ fn state(g: &mut Game, s: &mut String) {
     s.push(']');
     let (on, left, sees, shots) = g.charge_state();
     if left > 0 || g.horn > 0.0 { let _ = write!(s, ",\"charges\":[{on},{left}],\"horn\":{:.1},\"open_to\":{sees},\"shots_on\":{shots}", g.horn); }
-    if g.horn > 0.0 && g.sleeves_full() { s.push_str(",\"full\":1"); }
+    if g.horn > 0.0 && g.sleeves_full(g.horn_at) { s.push_str(",\"full\":1"); }
     if let Some(p) = g.procedure() { let _ = write!(s, ",\"steps\":{p:?}"); }
     s.push_str(",\"jobs\":[");
     for (i, j) in ships::JOBS[g.which].iter().enumerate() { let _ = write!(s, "{}[{:?},{},{},{}]", if i > 0 { "," } else { "" }, j.text, g.jobs[i], j.need, j.pay); }
@@ -224,7 +224,7 @@ fn state(g: &mut Game, s: &mut String) {
         s.push_str(",\"lines\":[");
         for (i, t) in g.tethers.iter().enumerate() { let (a, b) = (g.end_pos(t.a), g.end_pos(t.b)); let _ = write!(s, "{}[{:.2},{:.2},{:.2},{:.2},{:.2},{:.2},{}]", if i > 0 { "," } else { "" }, a.x, a.y, a.z, b.x, b.y, b.z, (t.detour > 0.0) as i32); }
         s.push(']');
-        if let Some((i, mut u)) = g.usable() { if g.parts[i].role == ships::Role::Firing && g.horn <= 0.0 && g.sleeves_full() { u += ". Rooms are still full of air"; } let _ = write!(s, ",\"use\":{u:?}"); }
+        if let Some((i, mut u)) = g.usable() { if g.parts[i].role == ships::Role::Firing && g.horn <= 0.0 && g.sleeves_full(i) { u += ". Rooms are still full of air"; } let _ = write!(s, ",\"use\":{u:?}"); }
     }
     s.push_str(",\"intake\":[");
     for (i, n) in g.intake.iter().enumerate() { let _ = write!(s, "{}[{},{:.3}]", if i > 0 { "," } else { "" }, n.bay, n.t / n.dur); }

@@ -8,7 +8,7 @@ A settlement company sells plots on other worlds and delivers the town in one pi
 
 This one is in the yard as built: legs folded, rooms full of air, every separation bolt loaded. The breaker takes it apart without letting it do what it was built to do.
 
-**Menu text.** Kind: Colony lander. Blurb: "Falls to a new world as one ship and lands as three buildings." Warning: "Vent all four rooms and pull the leads off the three parachute shots. Then fire the bolts from the box and get behind steel."
+**Menu text.** Kind: Colony lander. Blurb: "Falls to a new world as one ship and lands as three buildings." Warning: "Vent all four rooms and pull the leads off the three parachute shots. Then fire the bolts from behind steel. There are two boxes, one on the beam and one in the landing hall."
 
 ## What drives it, and why it looks like this
 It falls. The only push it needs is a few minutes to leave orbit.
@@ -45,7 +45,7 @@ Shows only in paint, lettering and habits:
 | -0.4 to 1.2 | Waist C | | 4 bolts, trunk |
 | 1.2 to 4.8 | **Landing hall** | 2.45 to 2.1 | Twelve-sided. Six panes, three walls, three legs folded over the other three |
 | 4.8 to 6.4 | Waist D | | 3 bolts, hall roof hatch |
-| 6.4 to 10.4 | Drop frame | 2.3 | Two rings and four struts, 3.8 m clear down the middle. The firing box sits on the carry beam under it, in the open |
+| 6.4 to 10.4 | Drop frame | 2.3 | Two rings and four struts, 3.8 m clear down the middle. It only rests on its two saddles: the bolts of waist D are all that hold it. The first firing box sits on the carry beam under it, in the open |
 | 8 to 13 | Four engines and bells, two tanks | 3.8 | On the outside of the frame |
 | -10.4 to 10.6, y -5.6 | Carry beam in three lengths | | The middle length is the anchor. It spans z -3.4 to 4.0. The yard clamps meet beam at z 0 and about 6, clear of the joints |
 
@@ -103,15 +103,17 @@ The rule is the lead's: everything joined to the firing line goes when the box i
 
 What is different on this ship:
 - **Sixteen release bolts do here what they were made for.** Fire them and the stack is in pieces, held by its cradle.
-- **The gaps aim them.** A bolt sits between two broad walls, so its pieces fly out in a flat ring through the waist. Within a metre of a wall is safe. In line with a waist is not, even 15 m off. That is the skill: read the gaps, not the distance.
-- **Three parachute shots** are on the same line and must not be fired. One is outside on the hall, one in the plant room behind two doors, one in the works beside the seed bank.
+- **The gaps aim them.** A bolt sits between two broad walls, so its pieces fly out in a flat ring through the waist. Close beside a wall is safe. In line with a waist is not, at any distance. That is the skill: read the gaps, not the distance.
+- **Two boxes, two lines.** The box on the beam fires waists C and D: seven bolts and two shots. The box in the landing hall fires waists A and B: nine bolts and the works shot. The beam box stands in the open and its bolts can see it. The hall box can only be reached by going in, but the hall is steel all round.
+- **Firing does something.** The drop frame backs away with its engines and tanks, and an empty trunk slides out. The buildings stay in their saddles.
+- **Three parachute shots** are on those lines and must not be fired. One is outside on the hall, one in the plant room behind two doors, one in the works over the seed bank. They stay dangerous until they are out: walls, pipes and the prize are clamped within a metre of them.
 
 ### Why air and bolts matter to each other
 Each building carries its own air load in its walls. The trunk is different: it is a sleeve that slides, so that the buildings can part. A sleeve cannot pull, so the air in it pushes the two buildings apart. At 1.7 square metres and 101 kPa that is 17 tonnes, and **the bolts in that waist are what holds it**.
 
 | Fire waist B or C | |
 |---|---|
-| Trunk vented | The buildings stay in their saddles |
+| Trunk vented | The buildings stay in their saddles and the trunk slides free |
 | Trunk full | The sleeve comes apart and the room in front of it bursts |
 
 So a player who fires at once loses rooms. A player who vents first loses a few seconds. A player who takes the leads off B and C can fire A and D while the rooms are still venting.
@@ -123,19 +125,18 @@ So a player who fires at once loses rooms. A player who vents first loses a few 
 - The tanks are marked EMPTY, because they are.
 
 ### The prize
-The **seed bank** in the works: a cold box the size of a car, the most valuable part, Vault. It stands by the ramp, off the centre line, so a tether pulls it straight out once the ramp is gone. The Works' shot sits beside it. A shot that goes off there costs the prize a good part of its value.
+The **seed bank** in the works: a cold box the size of a car, the most valuable part, Vault. It stands against the top wall of the works, bolted to the floor and strapped to the wall. The works shot hangs right over it, 0.8 m from the straps, so the shot has to be drawn before the straps are cut. If it goes off there the prize loses about a third of its value. A tether takes it out once the upper half of the roof is off.
 
 ## Order of work
-1. From the start point: bolts, valves and the firing box are all in view. Vent the hall, bunk hall and works on the way round.
-2. Hall shot: lead off, draw it, send it.
-3. In by the roof hatch, down through the hall and the bunk hall, plant room, its valve and its shot. Out again.
-4. Works shot: down one more trunk, or leave it with its lead off and come back when the ramp is open.
-5. Fire the box. Stand beside a wall.
-6. Drop frame, hall, Homes. The shield stands in the way of work at the front, so its upper tiles are worth taking early.
-7. Works: ramp, shot, seed bank. This is where the last charge and the prize are, two thirds of the way in.
-8. Walls, hub, cap, saddles, beam.
+1. From the start point: bolts, valves and the beam box are in view. Vent the hall, bunk hall and works on the way round.
+2. In by the roof hatch, down through the hall and the bunk hall to the plant room: its valve and its shot lead. Down one more trunk for the works shot lead. The hall shot lead is outside.
+3. Hall box: fire A and B from inside. Beam box: fire C and D and get behind a wall. The drop frame backs off and the trunks slide free.
+4. Hall shot: carry it off sideways and send it. Then the drop frame, the hall, the shield petals.
+5. Each hidden shot once there is a clear run from it: draw it, carry it by hand into the open, then tether it. Leave the wall it hangs on until it is out.
+6. Seed bank, once its shot is gone and the upper roof is off.
+7. Walls, hub, cap, saddles, beam.
 
-Nothing but the rules forces this order.
+Nothing but the rules forces this order. A shot may be left to the end, but not the wall it hangs on.
 
 ## Safety practice behind it
 General rules only: treat every charge as live until its circuit has been isolated and proved dead, stay out of the line it would move in, take it out before hot work near it. Air is as on Paper Heron.
@@ -218,9 +219,28 @@ Rejected: 24 rim edges. The rim is 18 edges of 2.9 m, and four more plates a qua
 | Box and valves out of sight from the start | The start moved to the port quarter, below the beam. The box and three valves are in view |
 | Prompts said "survey shot" | This ship's text says "parachute shot". The line about the firing line is corrected |
 
+### 4, whole shift: flow, value, par
+| Fault | Answer |
+|---|---|
+| Firing the line correctly freed nothing | The drop frame is now held by its bolts alone and backs away. An empty trunk slides free when its last bolt goes. Twenty-odd parts instead of none |
+| The prize was the easiest money on the ship, paid at 59 s | It moved from beside the ramp to under the works shot, with two straps within a metre of it. In the scripted shifts it is now paid between 240 s and 930 s, and it lost a third of its value whenever its shot was knocked |
+| All hazard was over after 50 s | Two boxes on two lines, one of them inside. Pipes, straps and walls clamped close to the shots. Scripted shifts draw the last shot between 360 s and 940 s |
+| Only 10.5% of the value needed any charge dealt with | 22% now, with a test. Slate Cricket has 28% |
+| Skipping the whole procedure was cheap | The lead's fix (each shot counts) is merged |
+| A shot was worth less than a shield tile | 555 marks each, from 193 |
+| Work orders filled themselves | "Deliver the parachute shots" replaces "Deliver the drop engines" |
+| 18 identical tiles, 36 cuts | Half rejected. A petal of three tiles, rim and rib already comes away in one piece with four cuts, so it is six petals. A test now shows that. The tiles stay narrow because wide flat ones make the dish a nine-sided box |
+| Gaps of 75 s and 93 s with no pay | They were the scripted player waiting for a clear line to carry a shot. Longest now 35 to 83 s in four shifts. Still longer than Winter Assembly's 27 s |
+| A stripped building sold whole | Works and Homes are now too wide for a bay until they are opened up, like the shield. Tested |
+| The landing hall had nothing to do | The second firing box is there |
+| No strong finish | Rejected. The end is whatever the player leaves. With the prize and two shots moved late, the end is no longer only tiles |
+
+Par: fastest of the eight scripted shifts was 888 s, so 1780 s. It is measured again after the last review, because every change to the hull changes the shifts. The scripted player had to learn to carry a shot by hand into the open before tethering it, and to leave the wall a shot hangs on until last.
+
 ## Status
 - [x] Review 1, paper
 - [x] Review 2, paper
 - [x] Hull, rooms and look (first pass)
 - [x] Lead's rule merged, then the lead's playable build `dc3c5cd` with its models, sounds and words
 - [x] Review 3, first playable
+- [x] Review 4, whole shift

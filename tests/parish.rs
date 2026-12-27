@@ -5,7 +5,9 @@ use ship_wrecker::{charges::*, math::*, ships::*, sim::*};
 
 fn ship() -> Game { fresh(6, 0) }
 fn kind(g: &Game, shot: bool) -> Vec<usize> { g.charge_ids().into_iter().filter(|&i| g.is_shot(i) == shot).collect() }
-fn box_of(g: &Game) -> usize { named(g, "Firing box")[0] }
+/// The box on the beam and the one in the hall.
+fn boxes(g: &Game) -> [usize; 2] { let b = roles(g, Role::Firing); [b[0], b[1]] }
+fn says(g: &Game) -> [String; 2] { boxes(g).map(|b| g.box_use(b).unwrap()) }
 fn named(g: &Game, n: &str) -> Vec<usize> { (0..g.parts.len()).filter(|&i| g.parts[i].alive && g.parts[i].name == n).collect() }
 fn cost(g: &Game, name: &str) -> u32 { g.slips.iter().filter(|s| s.name == name).map(|s| s.count * s.cost).sum() }
 fn slips(g: &Game) -> Vec<(&'static str, u32)> { g.slips.iter().map(|s| (s.name, s.count)).collect() }
@@ -17,31 +19,32 @@ fn covered(g: &Game) -> V3 {
     let on: Vec<usize> = g.on_line().into_iter().filter(|&i| !g.is_shot(i)).collect();
     (0..20000).map(|_| v(-8.0, 0.0, -2.5) + r.dir() * r.r(0.0, 5.0)).find(|&e| sdf(g, e) > 1.0 && on.iter().all(|&i| !g.exposed(i, e))).expect("no cover beside the Homes")
 }
-fn fire_from(g: &mut Game, e: V3) { let b = roles(g, Role::Firing)[0]; use_part(g, b); assert!(g.horn > 0.0); g.eye = e; assert!(wait(g, HORN + 0.5, |g| g.horn <= 0.0)); wait(g, 1.0, |_| false); }
+fn fire_from(g: &mut Game, e: V3) { for b in boxes(g) { if !g.on_box(b).is_empty() { g.press_box(b); assert!(g.horn > 0.0); g.eye = e; assert!(wait(g, HORN + 0.5, |g| g.horn <= 0.0)); wait(g, 1.0, |_| false); } } }
 
 #[test] fn the_box_counts_the_whole_ship() {
     let g = ship();
-    assert_eq!(g.box_use(box_of(&g)).unwrap(), "Fire the line: 16 bolts, 3 shots");
+    assert_eq!(says(&g), ["Fire the line: 7 bolts, 2 shots", "Fire the line: 9 bolts, 1 shot"]);
     assert!(g.bodies[0].fixed && (0..g.parts.len()).all(|i| !g.loose(i)));
 }
 #[test] fn a_careful_firing_costs_nothing() {
     let mut g = ship();
     vent(&mut g);
     for i in kind(&g, true) { lead(&mut g, i, false); }
-    assert_eq!(g.box_use(box_of(&g)).unwrap(), "Fire the line: 16 bolts");
+    assert_eq!(says(&g), ["Fire the line: 7 bolts", "Fire the line: 9 bolts"]);
     let e = covered(&g);
     fire_from(&mut g, e);
     assert!(g.slips.is_empty(), "blamed for {:?}", slips(&g));
     assert_eq!((g.suit, g.lost, kind(&g, false).len(), kind(&g, true).len()), (100.0, 0.0, 0, 3));
-    // the cradle still holds everything where it was, and the empty sleeves stay shut
-    for n in ["Shield hub", "Works floor", "Homes floor", "Hall floor", "Trunk", "Firing box"] { assert!(named(&g, n).iter().all(|&i| !g.loose(i)), "{n} came loose"); }
+    // the cradle still holds the buildings and the shield, the drop frame backs away and the empty sleeves slide free
+    for n in ["Shield hub", "Works floor", "Homes floor", "Hall floor", "Firing box"] { assert!(named(&g, n).iter().all(|&i| !g.loose(i)), "{n} came loose"); }
+    for n in ["Trunk", "Drop engine", "Frame strut", "Empty tank"] { assert!(named(&g, n).iter().all(|&i| g.loose(i)), "{n} is still held"); }
 }
 #[test] fn a_full_sleeve_bursts_once_when_its_bolts_go() {
     let mut g = ship();
     for i in kind(&g, true) { lead(&mut g, i, false); }
     let e = covered(&g);
     fire_from(&mut g, e);
-    assert_eq!(slips(&g), vec![("Burst a pressurised room", 1)]);
+    assert_eq!(slips(&g), vec![("Burst a pressurised room", 2)]);
     assert!(named(&g, "Trunk").iter().all(|&i| g.loose(i)));
     assert!(g.phase == Phase::Play && g.suit > 0.0);
 }
@@ -50,7 +53,7 @@ fn fire_from(g: &mut Game, e: V3) { let b = roles(g, Role::Firing)[0]; use_part(
     for i in kind(&g, true) { lead(&mut g, i, false); }
     // the player may fire the two ends while the middle is still full of air
     for i in kind(&g, false) { let z = g.ppos(i).z; if (-7.0..2.0).contains(&z) { lead(&mut g, i, false); } }
-    assert_eq!(g.box_use(box_of(&g)).unwrap(), "Fire the line: 8 bolts");
+    assert_eq!(says(&g), ["Fire the line: 3 bolts", "Fire the line: 5 bolts"]);
     let e = covered(&g);
     fire_from(&mut g, e);
     assert!(g.slips.is_empty(), "blamed for {:?}", slips(&g));
@@ -58,7 +61,7 @@ fn fire_from(g: &mut Game, e: V3) { let b = roles(g, Role::Firing)[0]; use_part(
     // and the rest can still go on the line afterwards
     vent(&mut g);
     for i in kind(&g, false) { lead(&mut g, i, true); }
-    assert_eq!(g.box_use(box_of(&g)).unwrap(), "Fire the line: 8 bolts");
+    assert_eq!(says(&g), ["Fire the line: 4 bolts", "Fire the line: 4 bolts"]);
     let e = covered(&g);
     fire_from(&mut g, e);
     assert!(g.slips.is_empty() && kind(&g, false).is_empty());
@@ -88,9 +91,8 @@ fn fire_from(g: &mut Game, e: V3) { let b = roles(g, Role::Firing)[0]; use_part(
             for k in 0..g.rooms.len() { g.rooms[k].p = base.rooms[k].p; }
             g.nets();
             g.eye = e;
-            g.press_box(b);
-            wait(&mut g, HORN + 1.5, |_| false);
-            assert!(kind(&g, false).is_empty());
+            for b in boxes(&g) { g.eye = e; g.press_box(b); wait(&mut g, HORN + 1.5, |_| false); }
+            assert!(!what.starts_with("shots") && kind(&g, false).is_empty() || g.on_box(boxes(&g)[0]).is_empty());
             if g.suit < worst.0 { worst = (g.suit, e); }
         }
         println!("{what}: {worst:?}");
@@ -112,12 +114,12 @@ fn fire_from(g: &mut Game, e: V3) { let b = roles(g, Role::Firing)[0]; use_part(
     assert_eq!(slips(&g), vec![("Burst a pressurised room", 1)]);
     assert!(g.suit > 55.0, "suit {}", g.suit);
 }
-/// With the shield still on, the ramp off and nothing else touched, a tether takes the prize to the Vault.
-#[test] fn the_seed_bank_leaves_through_the_ramp() {
+/// It stands against the top wall, under a shot. With the upper half of the roof off, a tether takes it to the Vault.
+#[test] fn the_seed_bank_leaves_past_the_roof() {
     let mut g = ship();
     vent(&mut g);
     for i in kind(&g, true) { lead(&mut g, i, false); }
-    let (ramp, bank) = (named(&g, "Loading ramp")[0], named(&g, "Seed bank")[0]);
+    let (ramp, bank) = (named(&g, "Works roof")[0], named(&g, "Seed bank")[0]);
     for w in [ramp, bank] { for k in 0..g.joints.len() { if g.joints[k].alive && (g.joints[k].a == w || g.joints[k].b == w) { g.cut_joint(k); } } }
     let b = g.parts[ramp].body; g.bodies[b].pos = v(40.0, -30.0, -30.0); g.bodies[b].vel = ZERO;
     assert!(g.loose(bank));
@@ -173,7 +175,7 @@ fn views(g: &mut Game, k: usize, n: usize) -> (usize, usize) {
     let runs = named(&g, "Firing cable");
     let k = (0..g.joints.len()).find(|&k| g.joints[k].line == Line::Firing && [g.joints[k].a, g.joints[k].b].iter().all(|i| runs.contains(i))).unwrap();
     let off = g.orphans(&[k]);
-    assert!(off > 5);
+    assert!(off > 3);
     g.cut_joint(k);
     g.step();
     assert_eq!(g.on_line().len(), 19 - off);
@@ -194,13 +196,14 @@ fn views(g: &mut Game, k: usize, n: usize) -> (usize, usize) {
         let lead = (0..g.joints.len()).find(|&k| g.joints[k].line == Line::Firing && (g.joints[k].a == s || g.joints[k].b == s)).unwrap();
         let wire = g.joints[lead].a + g.joints[lead].b - s;
         for j in g.joints.iter().filter(|j| j.line == Line::Firing && (j.a == wire || j.b == wire)) { assert!(g.rooms[r].has(j.pos - out * 0.2), "a plug on the shot in the {} is outside at {:?}", g.rooms[r].name, j.pos); }
-        for j in g.joints.iter().filter(|j| j.a != s && j.b != s && !g.rooms.iter().any(|r| r.has(j.pos))) { assert!((j.pos - at).len() > HEAT + 0.15, "{} / {} is {:.2} m from a shot nobody can see", g.parts[j.a].name, g.parts[j.b].name, (j.pos - at).len()); }
+        for j in g.joints.iter().filter(|j| j.a != s && j.b != s && !g.rooms.iter().any(|r| r.has(j.pos - (j.pos - v(0.0, 0.0, j.pos.z)).norm() * 0.5))) { assert!((j.pos - at).len() > HEAT + 0.15, "{} / {} is {:.2} m from a shot nobody can see", g.parts[j.a].name, g.parts[j.b].name, (j.pos - at).len()); }
     }
     assert_eq!(hidden, 2);
 }
 #[test] fn nobody_presses_the_box_and_stays_there() {
     let g = ship();
-    let (b, on) = (roles(&g, Role::Firing)[0], g.on_line().into_iter().filter(|&i| !g.is_shot(i)).collect::<Vec<_>>());
+    let b = boxes(&g)[0];
+    let on = g.on_box(b).into_iter().filter(|&i| !g.is_shot(i)).collect::<Vec<_>>();
     let (at, mut r) = (g.ppos(b), Rng(3));
     let (mut n, mut hid) = (0, 0);
     for _ in 0..60000 { if n == 1500 { break; } let e = at + r.dir() * r.r(0.8, 5.9); if sdf(&g, e) > 0.55 && g.cast(e, (at - e).norm(), 6.0, false).hit == Hit::Part(b) { n += 1; hid += on.iter().all(|&i| !g.exposed(i, e)) as usize; } }
@@ -234,4 +237,47 @@ fn views(g: &mut Game, k: usize, n: usize) -> (usize, usize) {
     let f = g.fwd();
     let see = |r| roles(&g, r).into_iter().filter(|&i| { let d = g.ppos(i) - g.eye; d.norm().dot(f) > 0.82 && d.len() < 30.0 && g.cast(g.eye, d.norm(), 60.0, true).hit == Hit::Part(i) }).count();
     assert!(see(Role::Firing) == 1 && see(Role::AirValve) >= 1, "box {}, valves {}", see(Role::Firing), see(Role::AirValve));
+}
+
+// ---- what the fourth review found ----
+/// Three tiles, their rim and its rib come away together, so the shield is six petals and not eighteen tiles.
+#[test] fn a_petal_of_the_shield_leaves_in_one_piece() {
+    let mut g = ship();
+    let hub = named(&g, "Shield hub")[0];
+    let rim = named(&g, "Shield rim")[0];
+    let near = |g: &Game, i: usize| g.joints.iter().filter(|j| j.alive && (j.a == i || j.b == i)).map(|j| j.a + j.b - i).collect::<Vec<_>>();
+    let mine = near(&g, rim);
+    let cuts: Vec<usize> = (0..g.joints.len()).filter(|&k| { let j = &g.joints[k]; j.alive && (j.a == hub && mine.contains(&j.b) || j.b == hub && mine.contains(&j.a)) }).collect();
+    assert_eq!(cuts.len(), 4);
+    for k in cuts { g.cut_joint(k); }
+    let b = g.parts[rim].body;
+    let got: Vec<&str> = g.parts.iter().filter(|p| p.alive && p.body == b).map(|p| p.name).collect();
+    assert!(g.loose(rim) && got.iter().filter(|n| **n == "Shield tile").count() == 3 && got.len() == 5, "{got:?}");
+    assert!(!g.too_wide(b));
+}
+/// The bolts and the shots matter: a good part of the ship cannot be had by cutting only where no charge is near.
+#[test] fn the_charges_hold_a_good_part_of_the_ship() {
+    let mut g = ship();
+    for r in &mut g.rooms { r.p = 0.0; }
+    let ids = g.charge_ids();
+    let far: Vec<usize> = (0..g.joints.len()).filter(|&k| g.joints[k].line != Line::Firing && ids.iter().all(|&i| (g.ppos(i) - g.jpos(k)).len() >= HEAT + 0.05)).collect();
+    for k in far { if g.joints[k].alive { g.cut_joint(k); } }
+    let held: f32 = (0..g.parts.len()).filter(|&i| g.parts[i].alive && g.joints.iter().any(|j| j.alive && j.line != Line::Firing && (j.a == i || j.b == i))).map(|i| g.parts[i].value).sum();
+    println!("held by what is near a charge: {:.1}%", held / g.total * 100.0);
+    assert!(held / g.total > 0.22);
+}
+/// A whole building does not go into a bay ten metres across.
+#[test] fn a_whole_building_is_too_wide() {
+    for (n, lo, hi) in [("Works floor", -11.0f32, -5.9f32), ("Homes floor", -5.0, -0.2)] {
+        let mut g = ship();
+        vent(&mut g);
+        for i in 0..g.joints.len() {
+            let j = &g.joints[i];
+            if !j.alive { continue; }
+            let inside = |i: usize| { let p = &g.parts[i]; (lo..hi).contains(&p.pos.z) && !["Saddle", "Carry beam", "Trunk", "Release bolt", "Bolt lead", "Firing cable"].contains(&p.name) };
+            if inside(j.a) != inside(j.b) { g.cut_joint(i); }
+        }
+        let f = named(&g, n)[0];
+        assert!(g.loose(f) && g.too_wide(g.parts[f].body), "{n}: {:.1} m", g.bodies[g.parts[f].body].radius);
+    }
 }

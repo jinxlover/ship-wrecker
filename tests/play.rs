@@ -12,9 +12,9 @@ fn spot(c: Cell) -> V3 { v(c.0 as f32 * CELL, c.1 as f32 * CELL, c.2 as f32 * CE
 
 /// Parts and seams share one list of things to leave for later; parts start here.
 const WAIT: usize = 1 << 20;
-struct Bot { g: Game, secs: f32, skip: HashMap<usize, u32>, rng: Rng, why: Vec<String>, /** Boxed in: cut what can be seen from here. */ jam: bool }
+struct Bot { g: Game, secs: f32, skip: HashMap<usize, u32>, rng: Rng, why: Vec<String>, /** Boxed in: cut what can be seen from here. */ jam: bool, /** A shot may be tethered now. */ tow: bool, /** Nothing else is left to do: cut what a shot hangs on after all. */ last: bool }
 impl Bot {
-    fn new(s: usize) -> Bot { let mut g = Game::new(); g.save.ext.open = !0; g.save.up = [s.min(4) as u8; 6]; g.start(s); Bot { g, secs: 0.0, skip: HashMap::new(), rng: Rng(std::env::var("SEED").ok().and_then(|s| s.parse().ok()).unwrap_or(99)), why: vec![], jam: false } }
+    fn new(s: usize) -> Bot { let mut g = Game::new(); g.save.ext.open = !0; g.save.up = [s.min(4) as u8; 6]; g.start(s); Bot { g, secs: 0.0, skip: HashMap::new(), rng: Rng(std::env::var("SEED").ok().and_then(|s| s.parse().ok()).unwrap_or(99)), why: vec![], jam: false, tow: false, last: false } }
     fn over(&self) -> bool { self.g.phase != Phase::Play }
     fn step(&mut self) { self.g.step(); self.secs += DT; self.g.ev.clear(); for (m, k) in std::mem::take(&mut self.g.msgs) { if k == 2 { self.why.push(format!("{:.0}s {m}", self.secs)); } } }
     fn tap(&mut self, k: u32) { self.g.key(k, true); self.step(); self.g.key(k, false); }
@@ -169,34 +169,55 @@ impl Bot {
     /// Leads off the shots, then fire the box and get out of sight of every bolt on the line.
     fn fire_line(&mut self) {
         for i in self.g.charge_ids() { if self.g.is_shot(i) && self.g.parts[i].on { let ok = (0..12).any(|_| self.switch(i)); if !ok { self.why.push(format!("could not reach {}", self.g.parts[i].name)); } } }
-        let Some(&b) = self.all(Role::Firing).first() else { return };
-        for _ in 0..4 {
-            let on = self.g.on_line();
-            if on.is_empty() || self.over() { return; }
+        // where there are several boxes the shorter line goes last
+        let mut boxes = self.all(Role::Firing);
+        boxes.sort_by_key(|&b| std::cmp::Reverse(self.g.on_box(b).len()));
+        for b in boxes { for _ in 0..4 {
+            let on = self.g.on_box(b);
+            if on.is_empty() || self.over() { break; }
             if on.iter().any(|&i| self.g.is_shot(i)) || !self.switch(b) { continue; }
             let from = self.g.eye;
             let mut spots: Vec<V3> = (0..4000).map(|_| from + self.rng.dir() * self.rng.r(0.5, 14.0)).filter(|&e| sdf_fixed(&self.g, e) > 0.6 && on.iter().all(|&i| !self.g.exposed(i, e))).collect();
             spots.sort_by(|a, b| (*a - from).len().total_cmp(&(*b - from).len()));
             if let Some(e) = spots.into_iter().take(12).find(|&e| self.path(e).is_some_and(|w| w.len() < 40)) { self.go(e); }
             while self.g.horn > 0.0 && !self.over() { self.rest(0.2); }
-        }
+        } }
     }
-    /// Draw a shot once there is a clear way from it to the Vault and nothing else is on the move, then see it all the way there.
+    /// Is there an open run from here to the Vault, wide enough for a shot, and not across its mouth?
+    fn run_in(&self, a: V3) -> bool {
+        let (g, bay) = (&self.g, self.g.bays[2].pos);
+        let d = (bay - a).norm();
+        let s = d.cross(Y).norm() * 0.4;
+        let u = s.cross(d).norm() * 0.4;
+        (g.which != 6 || d.dot(g.bays[2].dir) < -0.75) && [ZERO, s, -s, u, -u].iter().all(|&o| g.cast(a + d * 0.6 + o, d, 90.0, true).hit == Hit::Bay(2))
+    }
+    /// Draw a shot once there is a clear way from it to the Vault, or carry it by hand to where there is one, then see it all the way there.
     fn clear_shots(&mut self, anyway: bool) -> bool {
         for i in self.g.charge_ids() {
-            if !self.g.is_shot(i) || !self.g.seated(i) || self.g.parts[i].on { continue; }
-            let (at, bay) = (self.g.ppos(i), self.g.bays[2].pos);
-            let d = (bay - at).norm();
-            let side = d.cross(Y).norm() * 0.35;
-            let up = side.cross(d).norm() * 0.35;
-            if (anyway || [ZERO, side, -side, up, -up].iter().all(|&o| self.g.cast(at + d * 0.7 + o, d, 90.0, true).hit == Hit::Bay(2))) && {
-                for _ in 0..40 { if self.g.tethers.is_empty() { break; } self.rest(0.5); }
-                self.switch(i)
-            } {
-                for _ in 0..5 { if self.g.parts[i].alive && self.send() { break; } }
-                for _ in 0..60 { if !self.g.parts[i].alive || self.g.tethers.is_empty() { break; } self.rest(0.5); }
-                return true;
+            if !self.g.is_shot(i) || self.g.parts[i].on { continue; }
+            let at = self.g.ppos(i);
+            let clear = self.run_in(at);
+            if !clear && self.g.which != 6 { if !anyway || !self.g.seated(i) { continue; } } else if !clear {
+                let free = |g: &Game, d: V3, n: f32| { let s = d.cross(v(0.3, 0.9, 0.2)).norm() * 0.45; let u = s.cross(d).norm() * 0.45; [ZERO, s, -s, u, -u].iter().all(|&o| g.cast(at + d * 0.5 + o, d, n, true).t >= n - 0.01) };
+                let ways: Vec<V3> = (0..160).map(|_| self.rng.dir()).collect();
+                let way = ways.iter().copied().find(|&u| free(&self.g, u, 8.0) && self.run_in(at + u * 4.5)).or_else(|| ways.iter().copied().filter(|_| !self.g.seated(i)).find(|&u| free(&self.g, u, 6.0)));
+                if let Some(u) = way {
+                    let e = (0..200).map(|_| at + (u + self.rng.dir() * 0.4).norm() * self.rng.r(2.4, 3.8)).find(|&e| self.g.cast(e, (at - e).norm(), 9.0, false).hit == Hit::Part(i) && sdf_fixed(&self.g, e) > 0.6);
+                    if let Some(e) = e { if self.go(e) {
+                        self.look_at(e, |g| g.ppos(i));
+                        if self.g.seated(i) { if self.g.usable().is_some_and(|x| x.0 == i) { self.tap(13); } else { continue; } }
+                        self.haul(i, u * 4.5);
+                        if !self.run_in(self.g.ppos(i)) { return true; }
+                    } else { continue; } } else { continue; }
+                } else if !anyway || !self.g.seated(i) && !self.last { continue; }
             }
+            for _ in 0..40 { if self.g.tethers.is_empty() { break; } self.rest(0.5); }
+            if self.g.seated(i) && !self.switch(i) { continue; }
+            self.tow = true;
+            for _ in 0..5 { if self.g.parts[i].alive && self.send() { break; } }
+            self.tow = false;
+            for _ in 0..60 { if !self.g.parts[i].alive || self.g.tethers.is_empty() { break; } self.rest(0.5); }
+            return true;
         }
         false
     }
@@ -204,7 +225,7 @@ impl Bot {
     fn send(&mut self) -> bool {
         if self.g.tethers.len() >= self.g.tether_max() { return false; }
         let used = |g: &Game, b: usize| g.tethers.iter().any(|t| matches!(t.a, End::Part(k, _) if g.parts[k].body == b)) || g.intake.iter().any(|n| n.body == b);
-        let mut list: Vec<(f32, usize)> = (0..self.g.parts.len()).filter(|&i| { let g = &self.g; g.parts[i].alive && g.loose(i) && !g.too_wide(g.parts[i].body) && !used(g, g.parts[i].body) && !g.parts.iter().any(|q| q.alive && q.body == g.parts[i].body && q.bay != g.parts[i].bay) })
+        let mut list: Vec<(f32, usize)> = (0..self.g.parts.len()).filter(|&i| { let g = &self.g; g.parts[i].alive && g.loose(i) && !g.too_wide(g.parts[i].body) && (g.which != 6 || self.tow || g.parts[i].role != Role::Charge) && !used(g, g.parts[i].body) && !g.parts.iter().any(|q| q.alive && q.body == g.parts[i].body && q.bay != g.parts[i].bay) })
             .map(|i| (if matches!(self.g.parts[i].role, Role::Ember | Role::Charge) { 0.0 } else { (self.g.ppos(i) - self.g.eye).len() }, i)).collect();
         // a piece no bay could be seen from waits while other things are cut
         list.retain(|&(_, i)| { let n = self.skip.entry(WAIT + i).or_default(); if *n > 0 { *n = n.saturating_sub(1); } *n == 0 });
@@ -250,7 +271,11 @@ impl Bot {
         let pump = |g: &Game, k: usize| [g.joints[k].a, g.joints[k].b].iter().any(|&i| g.parts[i].role == Role::Coolant) && g.parts.iter().any(|p| p.alive && p.role == Role::Ember);
         // nothing is cut close to a charge, or while one is being carried out
         let near = |g: &Game, k: usize| g.charge_ids().iter().any(|&i| (g.ppos(i) - g.jpos(k)).len() < 1.5);
-        let mut list: Vec<(f32, usize)> = (0..self.g.joints.len()).filter(|&k| self.g.joints[k].alive && !near(&self.g, k)).map(|k| ((self.g.jpos(k) - e).len() + 40.0 * *self.skip.get(&k).unwrap_or(&0) as f32 + if ember(&self.g, k) { 500.0 } else if pump(&self.g, k) || holds(&self.g, k) { 900.0 } else { 0.0 }, k)).collect();
+        // what a shot is fixed to stays on the ship until the shot is out
+        let g = &self.g;
+        let mounts: Vec<usize> = g.charge_ids().into_iter().filter(|&i| g.is_shot(i) && g.seated(i)).map(|i| g.parts[i].param[1] as usize).collect();
+        let keep = |k: usize| g.which == 6 && !mounts.is_empty() && [g.joints[k].a, g.joints[k].b].iter().any(|&i| mounts.contains(&i) || g.parts[i].name == "Saddle");
+        let mut list: Vec<(f32, usize)> = (0..self.g.joints.len()).filter(|&k| self.g.joints[k].alive && !near(&self.g, k) && (self.last || !keep(k))).map(|k| ((self.g.jpos(k) - e).len() + 40.0 * *self.skip.get(&k).unwrap_or(&0) as f32 + if ember(&self.g, k) { 500.0 } else if pump(&self.g, k) || holds(&self.g, k) { 900.0 } else { 0.0 }, k)).collect();
         if self.jam { for x in &mut list { let t = self.g.jpos(x.1); if self.g.cast(e, (t - e).norm(), LASER_RANGE - 1.0, false).hit == Hit::Joint(x.1) { x.0 -= 2000.0; } } self.jam = false; }
         list.sort_by(|a, b| a.0.total_cmp(&b.0));
         for (_, k) in list.into_iter().take(6) {
@@ -404,7 +429,8 @@ impl Bot {
         while !self.over() && self.secs < 3600.0 && idle < 60 {
             if std::env::var("TRACE").is_ok() && self.secs - said > 60.0 { said = self.secs; let g = &self.g; println!("{:.0} s: {}% idle {idle}, {} parts, {} charges, suit {:.0}, {} tethers, {:?}", self.secs, g.pct(), g.parts.iter().filter(|p| p.alive).count(), g.charge_ids().len(), g.suit, g.tethers.len(), self.why.last()); }
             if let Some(i) = self.all(Role::Plain).into_iter().find(|&i| self.g.parts[i].style == Style::Wire && self.g.splice(i).is_some()) { self.switch(i); }
-            if self.clear_shots(idle > 6) || self.send() || self.cut() { idle = 0; continue; }
+            self.last = idle > 12;
+            if self.clear_shots(idle > 4) || self.send() || self.cut() { idle = 0; continue; }
             idle += 1;
             // tethers in flight: wait a little, then free any that never arrive
             self.rest(1.5);
