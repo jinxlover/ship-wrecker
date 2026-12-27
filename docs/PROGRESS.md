@@ -13,6 +13,11 @@
 - [ ] Reviews 6 and 7
 - [ ] The owner decides whether it joins the game
 
+## Slow Abacus (seventh ship, on its own branch)
+- [x] Ship, native and browser tests. It uses the magnet rule of Patient Harrow. Design, sources and review log: [ships/slow-abacus.md](ships/slow-abacus.md)
+- [ ] Review 7
+- [ ] The owner decides whether it joins the game
+
 ## Tests
 - `npm test`, or `cargo test --release` and `node tools/browser-test.mjs`
 - `cargo run --release --example look -- 0 out.ppm` draws a ship's shapes without a browser. `--example names` lists every part.

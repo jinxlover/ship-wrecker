@@ -40,8 +40,8 @@ impl Body {
 /// The end of a tether. Offsets are in the part's own frame.
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum End { Part(usize, V3), Bay(usize) }
-pub struct Tether { pub a: End, pub b: End, pub snag: f32, pub detour: f32, pub tries: u32, pub free: bool, /** Seconds spent inside a loose section it cannot get out of. */ pub shut: f32 }
-impl Tether { pub fn new(a: End, b: End) -> Tether { Tether { a, b, snag: 0.0, detour: 0.0, tries: 0, free: false, shut: 0.0 } } }
+pub struct Tether { pub a: End, pub b: End, pub snag: f32, pub detour: f32, pub tries: u32, pub free: bool, /** Seconds against a heavier loose piece with no gain. */ pub shut: f32, /** The closest it has been to its bay. */ pub best: f32 }
+impl Tether { pub fn new(a: End, b: End) -> Tether { Tether { a, b, snag: 0.0, detour: 0.0, tries: 0, free: false, shut: 0.0, best: f32::MAX } } }
 pub struct BayBox { pub pos: V3, pub dir: V3 }
 pub const BAY_HALF: V3 = v(4.2, 4.2, 4.2);
 /// A piece the bay machinery is pulling in. It is already paid for.
@@ -884,11 +884,13 @@ impl Game {
                         if a.part.is_some_and(|q| self.bodies[self.parts[q].body].fixed) { self.tethers[t].detour = 2.5; }
                     }
                 }
-                // inside a loose section it would only drive the whole section about, so it lets go after a while
-                if matches!(b, End::Bay(_)) && !self.bodies[k].fixed && (self.time * 2.0).fract() < DT * 2.0 {
-                    let shut = if self.caught(k) { self.tethers[t].shut + 0.5 } else { 0.0 };
-                    self.tethers[t].shut = shut;
-                    if shut > 6.0 { drop.push(t); continue; }
+                // shut inside a loose section it would only drive that about for good. No closer to its bay in 20 s: let go.
+                // Only on Slow Abacus, which comes apart in closed rooms. On the other ships a stuck piece works itself free
+                if self.which == 6 && matches!(b, End::Bay(_)) && !self.bodies[k].fixed && (self.time * 2.0).fract() < DT * 2.0 {
+                    let caught = self.caught(k);
+                    let tw = &mut self.tethers[t];
+                    if l < tw.best - 0.5 { (tw.best, tw.shut) = (l, 0.0); } else if caught { tw.shut += 0.5; }
+                    if tw.shut > 20.0 { drop.push(t); continue; }
                 }
                 let bd = &mut self.bodies[self.parts[i].body];
                 if bd.fixed || l < 0.8 { continue; }
@@ -911,7 +913,6 @@ impl Game {
                     if tw.snag > 1.3 {
                         tw.snag = 0.0; tw.tries += 1; tw.detour = 2.5 + 0.45 * tw.tries.min(8) as f32;
                         if tw.tries == 5 { stuck = true; }
-
                     }
                 }
                 // steel is led round open magnets, not past their poles

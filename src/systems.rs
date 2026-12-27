@@ -353,7 +353,8 @@ impl Game {
             if let Some(c) = cue { if !rung.iter().any(|&q| (q - p).len() < 3.2) { self.emit(["charge", "arc"][c], p, 1.0); rung.push(p); } }
             if t > 3.6 && self.arc_gap(i) < 0.0 { near = true; }
         }
-        if was > 0.0 && now <= 0.0 { self.say(if live { "Coils on that breaker are drained. The others are still live." } else { "Coils drained. Safe to cut." }, 3); let p = self.eye; self.emit("done", p, 1.0); }
+        let off = self.parts.iter().any(|p| p.role == Role::Breaker && !(p.alive && p.on));
+        if was > 0.0 && now <= 0.0 && (off || !live) { self.say(if live { "Coils on that breaker are drained. The others are still live." } else { "Coils drained. Safe to cut." }, 3); let p = self.eye; self.emit("done", p, 1.0); }
         self.arcs.retain(|a| self.parts[a.part].alive && self.live.get(a.part).copied().unwrap_or(false));
         for a in self.arcs.clone() {
             let p = self.world(a.part, a.at);

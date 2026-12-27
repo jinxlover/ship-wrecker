@@ -17,7 +17,7 @@ impl Bot {
     fn step(&mut self) {
         let tied: Vec<usize> = self.g.tethers.iter().filter_map(|t| if let End::Part(k, _) = t.a { Some(self.g.parts[k].body) } else { None }).collect();
         self.g.step();
-        if self.g.msgs.iter().any(|m| m.0.starts_with("Tether let go")) { for b in tied { if !self.g.tethers.iter().any(|t| matches!(t.a, End::Part(k, _) if self.g.parts[k].body == b)) { self.held.insert(b, self.secs + 90.0); } } }
+        if self.g.msgs.iter().any(|m| m.0.starts_with("Tether let go")) { for b in tied { if !self.g.tethers.iter().any(|t| matches!(t.a, End::Part(k, _) if self.g.parts[k].body == b)) { self.held.insert(b, self.secs + if self.g.which == 6 { 90.0 } else { 0.0 }); } } }
         self.secs += DT; self.g.ev.clear(); for (m, k) in std::mem::take(&mut self.g.msgs) { if k == 2 { self.why.push(format!("{:.0}s {m}", self.secs)); } } }
     fn tap(&mut self, k: u32) { self.g.key(k, true); self.step(); self.g.key(k, false); }
     fn stop(&mut self) { for k in 0..9 { self.g.key(k, false); } }
@@ -141,7 +141,7 @@ impl Bot {
             let d = self.rng.dir();
             let e = t + d * self.rng.r(near, far);
             let a = self.g.cast(e, -d, 20.0, false);
-            if want(&self.g, &a) && sdf_fixed(&self.g, e) > 0.6 && Self::off_coils(&self.g, e) && !self.g.bays.iter().any(|b| (e - b.pos).len() < 9.0) { found.push(e); if found.len() > 7 { break; } }
+            if want(&self.g, &a) && sdf_fixed(&self.g, e) > 0.6 && (self.g.which != 6 || Self::off_coils(&self.g, e)) && !self.g.bays.iter().any(|b| (e - b.pos).len() < 9.0) { found.push(e); if found.len() > 7 { break; } }
         }
         found.sort_by(|a, b| (*a - from).len().total_cmp(&(*b - from).len()));
         found.into_iter().take(3).find(|e| self.path(*e).is_some())
@@ -372,8 +372,7 @@ impl Bot {
         }
     }
     /// Fly to a seam and shoot until it parts.
-    fn seam(&mut self, k: usize) -> bool {
-        let e = self.g.eye;
+    fn seam(&mut self, k: usize, e: V3) -> bool {
         let t = self.g.jpos(k);
         let here = self.g.cast(e, (t - e).norm(), LASER_RANGE - 1.0, false).hit == Hit::Joint(k);
         let to = if here { Some(e) } else { self.stand(t, |_, a| a.hit == Hit::Joint(k), 1.2, 6.0) };
@@ -394,12 +393,12 @@ impl Bot {
         let pump = |g: &Game, k: usize| [g.joints[k].a, g.joints[k].b].iter().any(|&i| g.parts[i].role == Role::Coolant) && g.parts.iter().any(|p| p.alive && p.role == Role::Ember);
         let mut list: Vec<(f32, usize)> = (0..self.g.joints.len()).filter(|&k| self.g.joints[k].alive && !self.waits(k)).map(|k| ((self.g.jpos(k) - e).len() + 40.0 * *self.skip.get(&k).unwrap_or(&0) as f32 + if ember(&self.g, k) { 500.0 } else if pump(&self.g, k) || holds(&self.g, k) { 900.0 } else { 0.0 }, k)).collect();
         // leave live cables and charged coils alone
-        list.retain(|&(_, k)| !bites(&self.g, k));
+        if self.g.which == 6 { list.retain(|&(_, k)| !bites(&self.g, k)); }
         list.sort_by(|a, b| a.0.total_cmp(&b.0));
         for (_, k) in list.into_iter().take(6) {
             // cool it again right before letting it go
             if ember(&self.g, k) && self.g.soak < 15.0 { for i in self.all(Role::Coolant) { if self.switch(i) { self.rest(12.0); } } }
-            if self.seam(k) { return true; }
+            if self.seam(k, if self.g.which == 6 { self.g.eye } else { e }) { return true; }
         }
         false
     }
@@ -459,7 +458,7 @@ impl Bot {
         let (mut shut, mut tries) = (0, 0);
         while !self.over() && self.secs < 3600.0 && idle < 60 {
             shut += 1;
-            if shut % 6 == 0 { self.breakers(); if self.g.which == 6 && self.g.magnets().iter().any(|&m| self.g.parts[m].content > 0.0 && !self.g.closed(m) && !self.g.loose(m)) { self.close_magnets(); } }
+            if self.g.which == 6 && shut % 6 == 0 { self.breakers(); if self.g.magnets().iter().any(|&m| self.g.parts[m].content > 0.0 && !self.g.closed(m) && !self.g.loose(m)) { self.close_magnets(); } }
             if self.g.which == 5 && self.g.joints.iter().filter(|j| j.alive).count() < 190 { self.engine(); }
             // an open magnet comes first; when nothing else works, heat does
             if let Some(m) = self.g.magnets().into_iter().find(|&m| self.g.which == 5 && self.g.pulls(m)) {
@@ -487,6 +486,8 @@ fn finish(s: usize) {
     println!("{}: {}% in {:.0} s of play, {} shots, suit {:.0}, lost {:.0}, {:?}, left {left:?}\n  {:?} {}", SHIPS[s].name, g.pct(), b.secs, g.shot.n, g.suit, g.lost, g.phase, b.why, g.towed);
     let (sc, slips) = (g.score(), g.slips.iter().map(|x| (x.name, x.count)).collect::<Vec<_>>());
     println!("  score {sc:?} = {}, clock {:.0} s of a {:.0} s target, mishaps {slips:?}", sc.iter().sum::<u32>(), g.clock, SHIPS[s].par);
+    // the ships from before this rule never needed it
+    assert!(s >= 6 || !b.why.iter().any(|m| m.contains("Tether let go")), "a good tether was dropped: {:?}", b.why);
     assert!(g.pct() >= 95, "{} reached {}%", SHIPS[s].name, g.pct());
     assert!(sc[0] >= 475 && sc[1] >= 200 && g.save.ext.score[s] as u32 >= OPENS.get(s).copied().unwrap_or(0), "a good, quick shift scores well: {sc:?}");
 }

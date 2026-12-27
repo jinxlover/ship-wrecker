@@ -109,7 +109,7 @@ fn close(g: &mut Game, m: usize) -> bool {
     }
 }
 #[test] fn a_box_or_a_beam_takes_the_arc() {
-    for (e, hurts) in [(v(-4.8, 1.5, -0.0), true), (v(-4.8, -1.5, 0.0), false), (v(0.0, 0.9, 1.9), true)] {
+    for (e, hurts) in [(v(-4.8, 1.5, -0.0), true), (v(-4.8, -1.5, 0.0), false), (v(0.0, 0.9, 1.9), true), (v(0.0, 3.7, 1.2), false)] {
         let mut g = fresh(SHIP, 0);
         for _ in 0..(5.0 / DT) as usize { (g.eye, g.vel) = (e, ZERO); g.step(); }
         assert_eq!(count(&g, "Flew into an arc") > 0, hurts, "at {e:?}");
@@ -139,25 +139,37 @@ fn close(g: &mut Game, m: usize) -> bool {
     let n = ways(&g);
     assert!(n > 50, "{n} spots");
 }
-/// A small piece shut inside a loose section must not drag the section round the yard for ever.
+/// A room's door jammed inside the loose stern is let go. A bunk that works its way out of the same room is not.
 #[test] fn a_tether_lets_go_inside_a_loose_section() {
-    let mut g = fresh(SHIP, 4);
-    away(&mut g);
-    no_power(&mut g);
-    close_magnets(&mut g);
-    // the after third of the ship comes loose in one piece, with a cut bunk shut in its middle room
-    let i = g.parts.iter().position(|p| p.name == "Crew bunk").unwrap();
-    let k = g.parts.iter().position(|p| p.name == "Tail frame").unwrap();
-    for j in 0..g.joints.len() {
-        let (a, b) = (g.joints[j].a, g.joints[j].b);
-        let beam = |k: usize| g.parts[k].name.ends_with("beam");
-        if g.joints[j].alive && (a == i || b == i || beam(a) && beam(b)) { g.cut_joint(j); }
+    for (name, jams) in [("Bunk room door", true), ("Crew bunk", false)] {
+        let mut g = fresh(SHIP, 4);
+        away(&mut g);
+        no_power(&mut g);
+        close_magnets(&mut g);
+        let i = g.parts.iter().position(|p| p.name == name).unwrap();
+        let k = g.parts.iter().position(|p| p.name == "Tail frame").unwrap();
+        for j in 0..g.joints.len() {
+            let (a, b) = (g.joints[j].a, g.joints[j].b);
+            let beam = |k: usize| g.parts[k].name.ends_with("beam");
+            if g.joints[j].alive && (a == i || b == i || beam(a) && beam(b)) { g.cut_joint(j); }
+        }
+        assert!(!g.bodies[g.parts[k].body].fixed && g.parts[i].body != g.parts[k].body, "nothing came loose");
+        g.tethers.push(Tether::new(End::Part(i, ZERO), End::Bay(g.parts[i].bay as usize)));
+        let body = g.parts[i].body;
+        assert!(run(&mut g, 100.0, |g| g.tethers.is_empty()), "{name}: still tied");
+        assert_eq!((g.bodies[body].alive, g.msgs.iter().any(|m| m.0.starts_with("Tether let go"))), (jams, jams), "{name}");
     }
-    assert!(!g.bodies[g.parts[k].body].fixed && g.parts[i].body != g.parts[k].body, "nothing came loose");
-    g.tethers.push(Tether::new(End::Part(i, ZERO), End::Bay(g.parts[i].bay as usize)));
-    let (body, whole) = (g.parts[i].body, g.parts[k].body);
-    assert!(run(&mut g, 30.0, |g| g.tethers.is_empty()), "still tied after half a minute");
-    assert!(g.bodies[body].alive && g.msgs.iter().any(|m| m.0.starts_with("Tether let go")));
-    run(&mut g, 40.0, |_| false);
-    assert!(g.bodies[whole].vel.len() < 1.0, "the section is still flying at {}", g.bodies[whole].vel.len());
+}
+/// Twelve clamps fire at once. They are heard once a cycle at each station, and the warning shows only near them.
+#[test] fn a_station_arcs_with_one_sound() {
+    let mut g = fresh(SHIP, 0);
+    away(&mut g);
+    let mut n = [0, 0];
+    for _ in 0..(5.0 / DT) as usize { g.ev.clear(); g.step(); for e in &g.ev { if e.name == "charge" { n[0] += 1; } if e.name == "arc" { n[1] += 1; } } }
+    assert_eq!(n, [3, 3]);
+    assert!(!g.arcs_near());
+    g.eye = v(-4.8, 1.5, 0.0);
+    assert!(g.arcs_near());
+    no_power(&mut g);
+    assert!(!g.arcs_near());
 }

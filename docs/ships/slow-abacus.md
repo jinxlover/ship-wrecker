@@ -158,7 +158,7 @@ Searched on 2026-12-27 with a web search engine, US results. "No match found" is
 | `src/sim.rs` | Save arrays sized by `SHIPS.len()`, one score at the end of `OPENS` |
 | `src/magnets.rs` (lead's file) | Three names in `magnet_name`. No rule changed |
 | `src/lib.rs` | `apply_ext` and `save_ext` work for any number of ships, in the order Patient Harrow chose |
-| `src/sim.rs` | A tether lets go of a piece that sits inside a heavier loose section for 6 s (`caught`). Any ship |
+| `src/sim.rs` | On this ship only, a tether lets go of a piece that lies against a heavier loose section and gets no closer to its bay in 20 s (`caught`) |
 | `src/systems.rs` | Several breakers: each circuit's drain is told apart, boxes and beams shield arcs, `arcs_near` |
 | `web/src/ui.js` | Charge messages name the station; coil warnings only near a live coil; incoming steel comes first |
 | `web/src/models.js` | Import and six model names; the FE stamp also on this ship |
@@ -214,7 +214,7 @@ Rejected: "the crew boxes are the same boxes as the load". That is the point of 
 | With weak tools guide 2 caught the box from guide 3 and nothing could move it | The box is 680 kg instead of 1500, so it can be dragged. V view says to close the middle guide first. Test with the first tools, both orders |
 | Nothing said that the first breaker is shut in | Ship card, latch message and the cover's line say where it is |
 | Clamps shocked through a solid box | Freight boxes and beams take the arc. Test |
-| Scripted claim overstated, one seed failed | Claim corrected above. All eight seeds pass now |
+| Scripted claim overstated, one seed failed | Claim corrected above. All eight seeds finished then |
 | Keepers hard to find | The card and the guide's message say "under the keel" |
 
 Kept: cutting station 1's live latch from 7.9 m for one mishap and no shock. That is a fair price for a player who thinks of it.
@@ -250,7 +250,7 @@ Lead commit `045f3dc` merged first: its bare-steel finish, magnet dust and sound
 |---|---|
 | Keeper lettered 600 kg, weighs 280 | Lettered 280 kg. No number in the V text |
 | A live clamp looked like a dead one from the walk | Three lit windows on the side you cut it from go out one by one as it drains |
-| Open and closed breaker differed by a lamp colour | The lever drops and the plate reads ON or OFF. Shared model, so every ship with a breaker has it |
+| Open and closed breaker differed by a lamp colour | The lever drops and the plate reads ON or OFF. On Quiet Thunder and Winter Assembly the same face is turned to a battery and cannot be read |
 | Steel painted like aluminium | Steel is bare, dark and rusty here too. Paint means it does not fly. The two end frames, which are painted, are plum |
 | Box frame described as aluminium | Own line. The open box's frame has its own name |
 | FE stamps cut by ribs, floating or missing | Set on flat patches of the folded sheet, on the long sides too, and on slanted plates |
@@ -268,3 +268,25 @@ Rejected or passed on:
 - Burning out a magnet plays the "done" sound; sliding ignores weight in part. Both are the lead's rule and sounds. Passed on in the report.
 - A hollow boom for empty boxes. Needs a new recording for one part. The steel knock is right for the material.
 - A tether that gives up sounds like a delivery. It also beeps and says why.
+
+### Review 6 of 7: damage elsewhere
+The lead's branch had nothing newer than `045f3dc`.
+
+| Fault | What changed |
+|---|---|
+| The tether rule dropped good tethers on four older ships | It holds on this ship only, and needs 20 s with no gain. All six older ships take the same time to the second as before this ship was added, with the scripted player from before it. The test checks a door that jams and a bunk that gets out by itself |
+| The scripted player's new habits had slowed the older ships | They are for this ship only |
+| One seed of eight misses the speed the test asks for | Still true, see below |
+| Breaker sign claimed for ships that hide it | Claim withdrawn |
+| Tests that could not fail | New cases: standing behind a beam, one arc sound a station, the warning only near live clamps. Each fails when its rule is taken out |
+| Step time was only measured on a whole ship | Measured with every seam cut, and written in DESIGN: 5.0 ms against a budget of 4. Winter Assembly was already at 5.7. `examples/bench.rs` started Mudlark seven times; it starts each ship now |
+| README, DESIGN and PROGRESS did not know this ship | Rows added |
+| "The others are still live" said when a coil was cut off and no breaker was open | Only said once a breaker is open or gone |
+| An old build wipes the scores of later ships | Written in DESIGN. The save format is not this ship's to change |
+
+The eight seeds at full tools, in seconds: 655, 1068, 631, 948, 698, 749, 854, 733. All deliver 99 or 100%. Two have no mishap. Seed 2 takes 1068 s and gets 193 for speed, below the 200 the test asks for; `cargo test` runs seed 99.
+
+Rejected:
+- Turn the breakers of ships 3 and 4 towards the aisle. Their look belongs to those ships.
+- Mark shielding parts with a flag instead of a name. No other ship uses those names, and a flag would touch every part.
+- Rebuild `dist`. It must not be committed here.
