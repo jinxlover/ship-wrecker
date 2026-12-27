@@ -3,7 +3,7 @@
 A solar furnace tender, medium size, built by Vennimore Optical. Sixth ship on this branch.
 New hazard: **mirrors**. Original hazard it is paired with: **power**.
 
-Status: paper design built and playable; reviews 3 to 7 to come.
+Status: built and playable; reviews 4 to 7 to come.
 
 Menu words
 - Kind: Solar furnace tender
@@ -42,18 +42,27 @@ It shows only in how things are made and marked. It must not read as another whi
 **Seen before firing, every time any part of the blade is on polish**, not only when the crosshair is:
 - the stretch where the bounced part lands is drawn on the far surface, joined to the mirror by one dashed line;
 - seams it would part light up like any other marked seam;
-- one short line of words under the crosshair, in place of the usual one, for the worst thing that would happen: `Comes back at you`, `Bounces onto live power`, `Bounces to Furnace / Tower`, `Bounces off into space`.
+- one short line of words under the crosshair, in place of the usual one, for the costliest thing that would happen, a plain live seam beside the glass included: `Live power on this line`, `Comes back at you`, `Bounces onto live power`, `Bounces to Furnace / Tower`, `Bounces off into space`.
+
+- a red cross on every pane that would crack. Each dashed line is red only if its own landing does harm.
+
+**The cutter waits for the warning.** It will not fire through a warning about glass or a bounce until that same warning has been up for a quarter of a second. Hold the trigger and it fires then; let go and nothing is lost. A flick past a mirror never costs anything that was not on screen first. The preview is worked out every step on ships with glass, every fourth step on the rest as before.
+
+A cracked pane counts as value lost, so the bonus for losing nothing goes with the first one, and every pane is a mishap of its own.
 
 Nothing is on screen when no polish is on the blade, so the display stays empty on every other ship.
 
 ## Hazard two: power (existing rules)
 Two circuits, each with its own battery and breaker, named **Furnace breaker** and **Shell breaker** on the part, in the prompt and in the message.
 - **Furnace circuit**: a live cable climbs the tower on the side that faces the shell.
-- **Shell circuit**: five motors hold the shell open. **When they lose power, springs fold it shut**, polish inwards, to keep the faces clean. It takes three seconds and stops against you softly.
+- **Shell circuit**: five motors hold the shell open. **When they lose power, springs fold it shut**, polish inwards, to keep the faces clean. It takes three seconds. A petal that meets you pushes you aside and does no harm.
 
 The order matters because of the **sight mast**. It stands in the shell's way while the ship is working. **A leaf that folds into something stops there and cracks its glass.** So:
 - Furnace breaker, then the mast and whatever else you like in front of the open shell, then the shell breaker. Nothing is lost.
 - Both breakers in one dive is quicker and costs the three upper mirrors half their value. Closing the breaker opens them again but does not mend them.
+- Taking a petal off the open shell at its hinge means cutting a live collar: a shock. The feed that warms the glass runs through it.
+- Unclipping the glass first, off the open shell, is a fair other way. It is ten careful cuts among polish and live motors, and the prompt still names the mast.
+- Any live seam that would drop the shell on to the mast says so under the crosshair.
 - The shell breaker's prompt says so before you press: `Open the shell breaker. The sight mast is in the shell's way`.
 
 With the shell power off, each petal can be **swung by hand** (E), one at a time, either way.
@@ -98,7 +107,18 @@ Ways in: hatchway in the deck at z -6 (1.4 m square) into the control room, anot
 
 **Holding on.** Everything hangs off something: hull plates on frames, frames on keel; tower, post, bin, rack and store on deck plates; petals on hub on post.
 
-**Where bounces go.** The old table was traced on a layout that is gone. It will be measured on the built ship at review 3.
+**Where bounces go.** Measured on the built ship: 400 shots at the shell's mirror clips, each from a random clear spot 1.2 to 6 m away, blade as first aimed (`tests/careful.rs`, `clip_shots_really_do_bounce`).
+
+| What the words say | Shell open | Shell folded, mast up |
+|---|---|---|
+| Cracks Shell mirror | 139 | 221 |
+| Onto another clip or rib seam of the shell | 102 | 62 |
+| Off into space | 50 | few |
+| Live power on this line | 19 | 0 |
+| Onto a sighting lens seam | 11 | 0 |
+| Nothing: neither polish nor glass edge | 22 | 28 |
+
+So a careless shot at a clip cracks glass about one time in three, and folding first makes the clips harder, not easier. The rest of each column is spread over single parts.
 
 **Order of work a good player finds**: lesson at the bow, furnace breaker (control room), mast, furnace and foredeck, shell breaker (machine room, in by the stern door), shell, hold, machine room, then hull bow to stern, keel last. The keel is where the yard holds the ship.
 
@@ -154,4 +174,22 @@ Reviewer verdict: not good enough to build from, 3 fatal, 8 serious, 3 minor.
 - *Silhouette weak below the fan, claim untrue.* Bow house and mast added, claim corrected.
 - *Cover numbers, bay list.* Fixed.
 
-Not taken: *the whole shell can be cut off at the post and towed clear.* Left in as a choice. It has to be unpowered, so it goes folded, with every clip on the inside, and glass still cracks.
+Not taken: *the whole shell can be cut off at the post and towed clear.* Left in as a choice. Cutting the live feed to do it folds the shell first.
+
+
+### 3 of 7, first playable
+Reviewer verdict: not good enough, 0 fatal, 4 serious, 5 minor. The reviewer ran 4,533 shots, moving players and 12 random shifts on a copy.
+- *A shock hid behind "Cracks Shell mirror"* in 36 of 141 live cuts near glass. The costliest harm now speaks, with a test.
+- *Five petals could be cut free with the power on for nothing, which skipped the order.* The hinge collars now carry the live feed. Unclipping the glass first is still allowed, and the page now says so instead of claiming there is one order.
+- *The bonus for losing nothing was paid with every pane broken.* Cracks now count as lost value.
+- *A moving player was hurt by shots the last picture had not warned about*, 10 to 15 percent of harmful shots. Preview every step, and the cutter waits until a warning has been up for a quarter of a second.
+- *The red line pointed at the wrong place.* Each line carries its own colour and each pane its own cross.
+- *Some polish let the cut through to a seam behind it*, up to 9 percent of square shots. Fixed.
+- *Eight panes in a row counted as one mishap.* One each now.
+- *Cutting live shell power did not mention the mast.* It does, and a test cuts every live seam on the ship and compares the words with what cracks.
+- *Open hatch covers passed through the ram and the tower.* They slide sideways now, with a test.
+- *"Stops against you softly" was untrue.* Corrected here.
+
+The reviewer could not get a player stuck, wedged or hurt by a folding petal, nor find a clip without a harmless place to shoot it from.
+
+After these changes the scripted player finished the ship on all eight seeds: 604, 659, 672, 720, 867, 933, 980 and 1,480 seconds, 97 to 99 percent. The slowest is the script getting wedged against big loose pieces, which it does not plan around.

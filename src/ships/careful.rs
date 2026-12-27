@@ -98,10 +98,10 @@ pub fn build(mut b: Builder) -> Ship {
 
     // ---- covers ----
     let sheet = |b: &mut Builder, pos: V3, rot: Q, half: V3, label: &'static str| { let i = b.part("Cover", Style::Cover, Bay::Press, Mat::Paint, pale, vec![Prim::new(Form::Box, half)], pos, rot); b.parts[i].role = Role::Cover; b.label(i, label); i };
-    for (z, on, side_, label, dz) in [(-6.0f32, fore, side[2], "COVER 2", 1.55f32), (1.8, mids, side[4], "COVER 3", -1.62)] {
+    for (z, on, side_, label, dx) in [(-6.0f32, fore, side[2], "COVER 2", 1.55f32), (1.8, mids, side[4], "COVER 3", 1.55)] {
         let h = sheet(&mut b, v(0.0, 0.045, z), QI, v(0.78, 0.035, 0.78), label);
-        b.parts[h].slide = v(0.0, 0.0, dz);
-        b.join(h, on, v(0.45, 0.6, z + dz * 0.52));
+        b.parts[h].slide = v(dx, 0.0, 0.0);
+        b.join(h, on, v(0.45, 0.6, z + 0.82));
         b.join(h, side_, v(-1.0, 0.5, z));
     }
 
@@ -271,7 +271,8 @@ pub fn build(mut b: Builder) -> Ship {
         b.polish(glass, 12.5, 8.5);
         b.label(glass, ["M1", "M2", "M3", "M4", "M5"][k]);
         b.label(back, ["1", "2", "3", "4", "5"][k]);
-        b.join_as(rib, mo, pin - Z * 0.6 + d * 0.1, Kind::Collar, Line::None);
+        // the motor's feed runs on through the collar to warm the glass, so the collar is live for as long as the shell is held open
+        b.join_as(rib, mo, pin - Z * 0.6 + d * 0.1, Kind::Collar, Line::Power);
         b.join(back, rib, at(1.6, -0.6) + x * 0.5);
         b.join(back, rib, at(4.0, -0.6) - x * 0.5);
         for (u, s) in [(1.7f32, 1.0f32), (4.1, -1.0)] {

@@ -1,5 +1,5 @@
 //! Lists the seams of a ship that are hardest to get a straight shot at: how many of 3000 directions are open. cargo run --release --example hidden -- 5
-use ship_wrecker::{math::*, ships::*, sim::*};
+use ship_wrecker::{math::*, sim::*};
 fn main() {
     let s: usize = std::env::args().nth(1).and_then(|x| x.parse().ok()).unwrap_or(5);
     let mut g = Game::new(); g.save.ext.open = 62; g.start(s);

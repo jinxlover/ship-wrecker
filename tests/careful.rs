@@ -146,3 +146,46 @@ fn the_inspection_mirrors_earn_their_place() {
         assert!(good * 12 > spots, "only {good} of {spots}");
     }
 }
+
+/// Taking the shell's power away, or a petal off a working shell, always says what it costs first.
+#[test]
+fn there_is_no_free_way_round_the_order() {
+    let g = fresh(S, 0);
+    let live = |k: usize| g.joints[k].line == Line::Power && g.powered(g.joints[k].a) && g.powered(g.joints[k].b);
+    let collars: Vec<usize> = (0..g.joints.len()).filter(|&k| g.parts[g.joints[k].a].name == "Shell rib" && g.parts[g.joints[k].b].name == "Shell motor").collect();
+    assert_eq!(collars.len(), 5);
+    assert!(collars.iter().all(|&k| live(k)), "a petal comes off a working shell for nothing");
+    let mut told = 0;
+    for k in (0..g.joints.len()).filter(|&k| live(k)) {
+        let mut a = fresh(S, 0);
+        a.marked = vec![k];
+        let word = a.bounce_word().is_some_and(|w| w.0.contains("fold into the sight mast"));
+        a.cut_joint(k);
+        a.eye = v(0.0, 2.0, -30.0);
+        wait(&mut a, 4.0, |_| false);
+        let cracked = named(&a, "Shell mirror").iter().filter(|&&i| a.parts[i].param[2] > 0.0).count();
+        assert_eq!(word, cracked > 0, "{} / {}: {cracked} cracked", g.parts[g.joints[k].a].name, g.parts[g.joints[k].b].name);
+        told += word as u32;
+    }
+    println!("{told} live seams fold the shell on to the mast, and all say so");
+    assert!(told >= 4);
+}
+
+#[test]
+fn open_covers_clear_everything() {
+    let mut g = fresh(S, 0);
+    g.eye = v(0.0, 2.0, -30.0);
+    let covers: Vec<usize> = (0..g.parts.len()).filter(|&i| g.parts[i].role == Role::Cover && g.parts[i].slide != ZERO).collect();
+    for &i in &covers { g.parts[i].on = true; }
+    wait(&mut g, 4.0, |_| false);
+    let mut pts = vec![];
+    for &i in &covers {
+        assert!(g.parts[i].open > 0.99);
+        for (k, q) in g.parts.iter().enumerate().filter(|(k, q)| *k != i && q.alive) {
+            let p = &g.parts[i];
+            p.prims[0].samples(&mut pts);
+            let deep = pts.iter().map(|l| -q.sdf(p.pos + p.rot.rot(p.prims[0].pos + *l)).0).fold(0.0f32, f32::max);
+            assert!(deep < 0.02, "an open cover is {deep:.3} m inside {} ({k}) at {:?}", q.name, q.pos);
+        }
+    }
+}

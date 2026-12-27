@@ -28,7 +28,7 @@ fn weld(g: &mut Game, a: usize, b: usize, pos: V3, line: Line) -> usize {
     g.nets();
     g.joints.len() - 1
 }
-fn look(g: &mut Game) { g.input = Input::default(); let e = g.eye; for _ in 0..5 { g.step(); g.eye = e; g.vel = ZERO; } }
+fn look(g: &mut Game) { g.input = Input::default(); let e = g.eye; for _ in 0..20 { g.step(); g.eye = e; g.vel = ZERO; } }
 fn shoot(g: &mut Game) { look(g); g.input.laser = true; g.step(); g.input.laser = false; }
 /// A mirror 4 m ahead that turns the cut to the right.
 fn corner(g: &mut Game) -> usize { slab(g, Role::Mirror, v(0.0, 0.0, -4.0), v(Y45.sin(), 0.0, Y45.cos()), v(1.5, 0.05, 1.5), "Mirror") }
@@ -230,5 +230,62 @@ fn older_ships_never_bounce() {
             for ray in g.fan().0 { assert!(ray.via.is_empty() && !ray.back); }
             assert_eq!(g.bounce_word(), None);
         }
+    }
+}
+
+#[test]
+fn the_costliest_harm_speaks() {
+    let mut g = bench();
+    slab(&mut g, Role::Lens, v(-0.5, 0.0, -4.0), Z, v(0.4, 0.05, 1.5), "Glass");
+    let (a, b) = (slab(&mut g, Role::Source, v(0.6, 1.0, -4.0), Z, v(0.3, 0.1, 0.5), "Battery"), slab(&mut g, Role::Wire, v(0.6, -1.0, -4.0), Z, v(0.3, 0.1, 0.5), "Cable"));
+    let k = weld(&mut g, a, b, v(0.6, 0.0, -3.9), Line::Power);
+    look(&mut g);
+    assert!(g.marked.contains(&k) && !g.cracks().is_empty(), "the blade should be on both");
+    assert_eq!(g.bounce_word(), Some(("Live power on this line. Open the breaker".into(), true)));
+    g.joints[k].alive = false; g.nets();
+    look(&mut g);
+    assert_eq!(g.bounce_word(), Some(("Cracks Glass".into(), true)));
+}
+
+#[test]
+fn a_warning_can_be_read_before_it_bites() {
+    let mut g = bench();
+    let t = slab(&mut g, Role::Lens, v(0.0, 0.0, -4.0), Z, v(1.5, 0.05, 1.5), "Glass");
+    let worth = g.parts[t].value;
+    g.look(3.0, 0.0);
+    look(&mut g);
+    assert_eq!(g.bounce_word(), None);
+    // swing on to it with the trigger already down
+    g.look(-3.0, 0.0);
+    let was = g.shot.n;
+    g.input.laser = true;
+    let mut held = 0;
+    while g.parts[t].value == worth && held < 200 { g.step(); g.eye = ZERO; g.vel = ZERO; held += 1; if held < 14 { assert_eq!(g.shot.n, was, "fired after {held} steps"); } }
+    assert!((14..20).contains(&held), "it bit after {held} steps");
+    // plain steel is cut at once
+    let mut g = bench();
+    slab(&mut g, Role::Plain, v(0.0, 0.0, -4.0), Z, v(1.5, 0.05, 1.5), "Plate");
+    g.input.laser = true; g.step();
+    assert_eq!(g.shot.n, was + 1);
+}
+
+#[test]
+fn cracked_glass_is_lost_value_and_every_pane_a_mishap() {
+    let mut g = bench();
+    let t: Vec<usize> = (0..3).map(|i| slab(&mut g, Role::Lens, v(i as f32, 0.0, -4.0), Z, v(0.4, 0.05, 0.4), "Glass")).collect();
+    let worth: f32 = t.iter().map(|&i| g.parts[i].value).sum();
+    for i in t { g.crack(i); g.crack(i); }
+    assert!((g.lost - worth * 0.5).abs() < 0.01, "lost {}", g.lost);
+    assert_eq!(g.slips.iter().map(|s| s.count).sum::<u32>(), 3);
+}
+
+#[test]
+fn nothing_is_cut_through_polish() {
+    for (role, cut) in [(Role::Mirror, false), (Role::Plain, true)] {
+        let mut g = bench();
+        let (a, b) = (slab(&mut g, role, v(0.0, 0.0, -4.0), Z, v(1.5, 0.03, 1.5), "Front"), slab(&mut g, Role::Plain, v(0.0, 0.0, -4.4), Z, v(1.5, 0.03, 1.5), "Behind"));
+        let k = weld(&mut g, a, b, v(0.0, 0.0, -4.4), Line::None);
+        look(&mut g);
+        assert_eq!(g.marked.contains(&k), cut, "{role:?}");
     }
 }

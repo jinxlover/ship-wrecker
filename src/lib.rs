@@ -203,8 +203,8 @@ fn state(g: &mut Game, s: &mut String) {
         let _ = write!(s, ",\"blade\":{{\"half\":{:.2},\"turned\":{},\"seams\":{},\"risk\":{risk},\"kpa\":{kpa:.0},\"load\":{:.2}}}", g.blade(), g.turned, g.marked.len(), 1.0 - g.reload / sim::RELOAD[sv.up[0] as usize]);
         if let Some((w, bad)) = g.bounce_word() {
             let _ = write!(s, ",\"bounce\":{{\"word\":{w:?},\"bad\":{bad},\"paths\":[");
-            for (i, b) in g.bounces().iter().enumerate() { if i > 0 { s.push(','); } s.push_str("{\"n\":0"); list(s, "path", b.path.iter().copied()); list(s, "land", b.land.iter().copied()); s.push('}'); }
-            s.push_str("]}");
+            for (i, b) in g.bounces().iter().enumerate() { if i > 0 { s.push(','); } let _ = write!(s, "{{\"bad\":{}", b.bad); list(s, "path", b.path.iter().copied()); list(s, "land", b.land.iter().copied()); s.push('}'); }
+            s.push(']'); list(s, "crack", g.cracks().into_iter()); s.push('}');
         }
         let _ = write!(s, ",\"shot\":{}", g.shot.n);
         if g.shot.age < 0.1 { list(s, "line", g.shot.line.iter().copied()); }

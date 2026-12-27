@@ -16,6 +16,8 @@ pub const BOUNCES: usize = 4;
 /// How close to the eye a returning ray has to pass to hit the suit.
 pub const SUIT: f32 = 0.42;
 pub const BITE: f32 = 16.0;
+/// How long a warning about glass or a bounce has to have been up, in seconds, before the cutter will fire through it.
+pub const READ: f32 = 0.25;
 
 /// One ray of the blade: where it ends, and the mirrors it touched on the way.
 #[derive(Clone, Debug)]
@@ -32,7 +34,7 @@ pub struct Ray {
 }
 /// Part of the blade that goes round a corner together, for the display.
 #[derive(Clone, Debug)]
-pub struct Bounce { pub path: Vec<V3>, pub land: Vec<V3> }
+pub struct Bounce { pub path: Vec<V3>, pub land: Vec<V3>, pub bad: bool }
 
 /// Parts that turn together about a line. `Part::hinge` holds the number of its hinge, counted from one.
 #[derive(Clone, Debug)]
@@ -89,9 +91,12 @@ impl Game {
         if self.parts[i].param[2] > 0.0 { return; }
         self.parts[i].param[2] = 1.0;
         self.parts[i].value *= 0.5;
+        self.lost += self.parts[i].value;
         self.dirty.push(i);
         let at = self.ppos(i);
         self.emit("glass", at, 1.0);
+        // every pane is a mishap of its own, however quickly they go
+        if let Some(s) = self.slips.iter_mut().find(|s| s.name == "Cracked the glass") { s.last = -9.0; }
         self.slip("Cracked the glass", 6);
     }
     /// Crack whatever glass this shot landed on.
@@ -135,28 +140,67 @@ impl Game {
             if !self.rays[k].via.is_empty() {
                 let mid = &self.rays[(k + e) / 2];
                 let path = mid.via.iter().map(|v| v.1).chain([mid.aim.p]).collect();
-                out.push(Bounce { path, land: self.rays[k..e].iter().filter(|r| !matches!(r.aim.hit, Hit::None | Hit::Bay(_))).map(|r| r.aim.p + r.aim.n * 0.02).collect() });
+                let bad = self.rays[k..e].iter().any(|r| r.back || self.brittle(&r.aim).is_some() || match r.aim.hit { Hit::Part(i) => self.volatile(i), Hit::Joint(j) => self.sting(j).is_some(), _ => false });
+                out.push(Bounce { path, bad, land: self.rays[k..e].iter().filter(|r| !matches!(r.aim.hit, Hit::None | Hit::Bay(_))).map(|r| r.aim.p + r.aim.n * 0.02).collect() });
             }
             k = e;
         }
         out
     }
-    /// What a mirror or bare glass on the line would make of this cut, worst first, and whether it is bad.
+    /// Where this cut would crack glass, one spot for each pane.
+    pub fn cracks(&self) -> Vec<V3> {
+        let mut seen: Vec<usize> = vec![];
+        self.rays.iter().filter_map(|r| { let i = self.brittle(&r.aim)?; if seen.contains(&i) { return None; } seen.push(i); Some(r.aim.p + r.aim.n * 0.03) }).collect()
+    }
+    /// What parting this seam would do to the player.
+    fn sting(&self, k: usize) -> Option<&'static str> {
+        let j = &self.joints[k];
+        if !j.alive { return None; }
+        if j.line == Line::Fuel && (self.volatile(j.a) || self.volatile(j.b)) { return Some("Fuel on this line. Shut the valves and purge"); }
+        if j.line == Line::Power && self.powered(j.a) && self.powered(j.b) { return Some("Live power on this line. Open the breaker"); }
+        (self.charge(j.a).max(self.charge(j.b)) > 0.05).then_some("Charged coil. Open the breaker, then let it drain")
+    }
+    /// What would fold into what if this seam took the power away.
+    fn trips(&self, k: usize) -> Option<(&'static str, &'static str)> {
+        if self.joints[k].line != Line::Power || !self.joints[k].alive { return None; }
+        self.hinges.iter().enumerate().find_map(|(h, i)| {
+            let f = i.foul?.0;
+            if !self.driven(h) || !self.parts[f].alive || self.loose(f) || !(0..self.parts.len()).any(|i| self.carried(h, i)) { return None; }
+            let (mut seen, mut next) = (vec![i.drive?], vec![i.drive?]);
+            while let Some(p) = next.pop() {
+                if self.parts[p].role == Role::Source { return None; }
+                for (j, q) in self.links(p, Line::Power) { if j != k && !seen.contains(&q) && (self.parts[q].role != Role::Breaker || self.parts[q].on) { seen.push(q); next.push(q); } }
+            }
+            Some((i.what, self.parts[f].name))
+        })
+    }
+    /// What a mirror or bare glass on the line would make of this cut, and whether it is bad. The costliest harm speaks,
+    /// also when it is a plain live seam beside the glass.
     pub fn bounce_word(&self) -> Option<(String, bool)> {
+        if let Some((w, f)) = self.marked.iter().find_map(|&k| self.trips(k)) { return Some((format!("Live power. The {w} would fold into the {}", f.to_lowercase()), true)); }
         let b: Vec<&Ray> = self.rays.iter().filter(|r| !r.via.is_empty()).collect();
         let crack = self.rays.iter().find_map(|r| self.brittle(&r.aim)).map(|i| (format!("Cracks {}", self.parts[i].name), true));
-        if b.is_empty() { return crack; }
-        if b.iter().any(|r| r.back) { return Some(("Comes back at you".into(), true)); }
-        let seam = |live: bool| b.iter().find_map(|r| match r.aim.hit { Hit::Joint(k) if self.joints[k].alive && (!live || self.joints[k].line == Line::Power && self.powered(self.joints[k].a) && self.powered(self.joints[k].b)) => Some(k), _ => None });
-        let name = |k: usize| format!("{} / {}", self.parts[self.joints[k].a].name, self.parts[self.joints[k].b].name);
-        if seam(true).is_some() { return Some(("Bounces onto live power".into(), true)); }
+        if b.is_empty() && crack.is_none() { return None; }
         if let Some(i) = b.iter().find_map(|r| match r.aim.hit { Hit::Part(i) if self.volatile(i) => Some(i), _ => None }) { return Some((format!("Bounces onto fuel: {}", self.parts[i].name), true)); }
+        if let Some(w) = self.rays.iter().filter(|r| r.via.is_empty()).find_map(|r| match r.aim.hit { Hit::Joint(k) => self.sting(k), _ => None }) { return Some((w.into(), true)); }
+        if let Some(w) = b.iter().find_map(|r| match r.aim.hit { Hit::Joint(k) => self.sting(k), _ => None }) { return Some((if w.starts_with("Live") { "Bounces onto live power".into() } else { format!("Bounce: {}", w.to_lowercase()) }, true)); }
+        if b.iter().any(|r| r.back) { return Some(("Comes back at you".into(), true)); }
         if crack.is_some() { return crack; }
-        if let Some(k) = seam(false) { return Some((format!("Bounces to {}", name(k)), false)); }
+        let name = |k: usize| format!("{} / {}", self.parts[self.joints[k].a].name, self.parts[self.joints[k].b].name);
+        if let Some(k) = b.iter().find_map(|r| match r.aim.hit { Hit::Joint(k) if self.joints[k].alive => Some(k), _ => None }) { return Some((format!("Bounces to {}", name(k)), false)); }
         // the ray nearest the crosshair speaks for the rest
         let m = b.iter().filter(|r| r.aim.hit != Hit::None).min_by(|a, b| a.x.abs().total_cmp(&b.x.abs()));
         Some((match m.map(|r| r.aim.hit) { Some(Hit::Part(i)) => format!("Bounces to {}", self.parts[i].name), Some(Hit::Bay(_)) => "Bounces into a bay".into(), _ => "Bounces off into space".into() }, false))
     }
+    /// Keep count of how long the same warning has been up.
+    pub fn heed(&mut self) {
+        let w = self.bounce_word().filter(|w| w.1).map(|w| w.0);
+        if w.is_some() && w == self.threat.0 { self.threat.1 += DT; } else { self.threat = (w, 0.0); }
+    }
+    /// True while a warning is too new to have been read. The cutter waits for it, so a flick past glass never costs any.
+    pub fn unread(&self) -> bool { self.threat.0.is_some() && self.threat.1 < READ }
+    /// True if anything on this ship can bounce or crack, so that the display has to keep up with every step.
+    pub fn glassy(&self) -> bool { self.parts.iter().any(|p| p.alive && matches!(p.role, Role::Mirror | Role::Lens)) }
     /// The first polish of a shift is announced, whichever mirror it is.
     pub fn glint(&mut self) {
         if !self.warned && self.rays.iter().any(|r| !r.via.is_empty()) { self.warned = true; self.say("Polished. Your cut will bounce. Follow the dashed line.", 1); }
