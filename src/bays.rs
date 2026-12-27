@@ -1,0 +1,184 @@
+//! The three bays: great round mouths that draw loose pieces in.
+//!
+//! `BayBox::pos` is the middle of the mouth and `dir` points out of it, towards the ship. A piece is taken the moment
+//! its centre crosses the mouth. The pull never acts on anything the yard still holds, so work at the ship is not disturbed.
+use crate::math::*;
+use crate::sim::*;
+
+pub const BAY_NAMES: [&str; 3] = ["Press", "Workshop", "Vault"];
+/// Radius of the opening, radius of the steel round it, how far the steel stands out in front of the mouth and how deep it goes.
+pub const MOUTH: f32 = 9.5;
+pub const COLLAR: f32 = 12.6;
+pub const LIP: f32 = 0.9;
+pub const DEEP: f32 = 6.5;
+/// How far from the mouth a loose piece starts to be drawn, and how far the player is.
+pub const REACH: f32 = 22.0;
+pub const TOW: f32 = 18.0;
+/// The mouth stands at least this far from the ship's side, so nothing still on the ship is ever in reach.
+pub const STAND: f32 = 27.0;
+/// Damage, before armour, for going through a mouth in a suit.
+pub const SWALLOW: f32 = 60.0;
+
+/// What the bays are doing to the player: how strong the pull is from 0 to 1, which bay it is, and whether to say so.
+#[derive(Default, Clone, Copy, Debug)]
+pub struct Pull { pub level: f32, pub bay: usize, pub warn: f32, safe: f32 }
+
+impl BayBox {
+    /// How far in front of the mouth a point is, and how far to the side of its middle.
+    pub fn place(&self, p: V3) -> (f32, V3) { let d = p - self.pos; let s = d.dot(self.dir); (s, d - self.dir * s) }
+    /// Distance from the opening itself.
+    pub fn gap(&self, p: V3) -> f32 { let (s, o) = self.place(p); let r = (o.len() - MOUTH).max(0.0); (s * s + r * r).sqrt() }
+    /// How much of the pull reaches a point: all of it in front, none beside or behind the steel.
+    fn front(&self, p: V3) -> f32 { let (s, o) = self.place(p); ((s + 1.0 - 0.6 * (o.len() - MOUTH).max(0.0)) * 0.5).clamp(0.0, 1.0) }
+    /// The way a point is drawn: through the opening, a little towards its middle.
+    fn way(&self, p: V3) -> V3 { let (_, o) = self.place(p); (self.pos - self.dir * 1.5 + o.limit(MOUTH * 0.5) - p).norm() }
+    /// Is the line from `p` along `d` going to cross the mouth from the front?
+    pub fn ahead(&self, p: V3, d: V3, wide: f32) -> bool {
+        let (s, o) = self.place(p);
+        let f = -d.dot(self.dir);
+        s > 0.0 && f > 1e-3 && (o + d.off(self.dir) * (s / f)).len() < wide
+    }
+    /// Distance to the steel, and the way out of it: a thick ring, closed behind.
+    pub fn solid(&self, p: V3) -> (f32, V3) {
+        let (s, o) = self.place(p);
+        let (r, side) = (o.len(), o.norm());
+        let mut best = (f32::MAX, ZERO);
+        for (r0, r1, s0, s1) in [(MOUTH, COLLAR, -DEEP, LIP), (-COLLAR, COLLAR, -DEEP, -1.6)] {
+            let (cr, cs, hr, hs) = ((r0 + r1) * 0.5, (s0 + s1) * 0.5, (r1 - r0) * 0.5, (s1 - s0) * 0.5);
+            let (x, y) = (r - cr, s - cs);
+            let (ax, ay) = (x.abs() - hr, y.abs() - hs);
+            let (ux, uy) = (side * x.signum(), self.dir * y.signum());
+            let (d, n) = if ax > 0.0 && ay > 0.0 { let l = (ax * ax + ay * ay).sqrt(); (l, (ux * ax + uy * ay) * (1.0 / l)) } else if ax > ay { (ax, ux) } else { (ay, uy) };
+            if d < best.0 { best = (d, n); }
+        }
+        best
+    }
+    /// Where a line of sight meets the bay.
+    pub fn ray(&self, o: V3, d: V3) -> Option<(f32, V3)> {
+        let deep = self.dir.abs();
+        ray_box(o - (self.pos + self.dir * ((LIP - DEEP) * 0.5)), d, (v(1.0, 1.0, 1.0) - deep) * COLLAR + deep * ((LIP + DEEP) * 0.5))
+    }
+}
+
+/// How hard a loose piece is drawn, in metres per second each second: a hint at the edge, hard close up.
+pub fn draw(gap: f32) -> f32 { let u = (1.0 - gap / REACH).max(0.0); 0.35 * (u * 10.0).min(1.0) + 8.5 * u * u * u }
+/// The same for the player. It stays below what the first thrusters can give until the last step before the mouth.
+pub fn tow(gap: f32) -> f32 { let u = (1.0 - gap / TOW).max(0.0); 0.12 * (u * 8.0).min(1.0) + 5.2 * u.powf(2.2) + 5.0 * (1.0 - gap / 1.5).max(0.0) }
+/// Share of a mixed load that is paid. What does not belong spoils as much of the good metal as its own share.
+pub fn keeps(good: f32, bad: f32) -> f32 { if bad <= 0.0 { 1.0 } else { good / (good + bad) } }
+
+pub fn places(rear: f32, wide: f32, start: V3) -> [BayBox; 3] {
+    [
+        BayBox { pos: v(-wide - STAND, 1.0, 0.0), dir: v(1.0, 0.0, 0.0) },
+        BayBox { pos: v(wide + STAND, 1.0, 0.0), dir: v(-1.0, 0.0, 0.0) },
+        // the vault also stays clear of where the shift starts
+        BayBox { pos: v(0.0, 0.0, (rear + STAND).max(start.z + 19.0)), dir: v(0.0, 0.0, -1.0) },
+    ]
+}
+
+impl Game {
+    /// Would this bay pay for every part of the piece?
+    pub fn belongs(&self, b: usize, k: usize) -> bool { !(0..self.parts.len()).any(|i| { let p = &self.parts[i]; p.alive && p.body == b && (p.bay as usize != k || self.wet(i)) }) }
+    /// The bay a freed piece has been thrown at or carried to, if any.
+    fn aimed(&self, b: usize) -> Option<usize> {
+        let b = &self.bodies[b];
+        (0..3).find(|&k| { let y = &self.bays[k]; let s = y.place(b.pos).0; s > -1.0 && y.gap(b.pos) < 7.0 && b.vel.dot(y.dir) < 2.0 || b.vel.len() > 0.6 && s < 60.0 && y.ahead(b.pos, b.vel, MOUTH + 1.0) })
+    }
+    /// The player let go of a piece, shoved it or dropped its tether: note which bay it was sent to, if any.
+    pub fn let_go(&mut self, b: usize) { if !self.bodies[b].fixed { self.bodies[b].sent = self.aimed(b); } }
+    pub fn bays_step(&mut self) {
+        let held = self.grab.map(|g| self.parts[g.0].body);
+        if let Some(b) = held { self.bodies[b].sent = None; }
+        // once a tethered piece is on its way and well inside the pull, the bay has it and the tether is free again
+        for t in (0..self.tethers.len()).rev() {
+            let (End::Part(i, _), End::Bay(k)) = (self.tethers[t].a, self.tethers[t].b) else { continue };
+            let b = self.parts[i].body;
+            if self.bodies[b].fixed { continue; }
+            self.bodies[b].sent = Some(k);
+            let (y, bd) = (&self.bays[k], &self.bodies[b]);
+            if y.gap(bd.pos) < 15.0 && y.front(bd.pos) > 0.9 && bd.vel.dot(y.way(bd.pos)) > 1.5 { self.tethers.remove(t); }
+        }
+        for b in 0..self.bodies.len() {
+            if !self.bodies[b].alive || self.bodies[b].fixed { continue; }
+            let pos = self.bodies[b].pos;
+            let Some(k) = (0..3).find(|&k| self.bays[k].gap(pos) < REACH) else { continue };
+            let (gap, w) = (self.bays[k].gap(pos), self.bays[k].front(pos));
+            if w <= 0.0 { continue; }
+            let mine = Some(b) == held;
+            if self.belongs(b, k) || self.bodies[b].sent == Some(k) {
+                let way = self.bays[k].way(pos);
+                let turn = if gap < 15.0 && !mine { self.long_way(b) } else { None };
+                let dir = self.bays[k].dir;
+                let bd = &mut self.bodies[b];
+                // the heavier it is the slower it comes, and a piece in the player's grip is only tugged at
+                let (slow, top) = (1.0 / (1.0 + bd.mass / 2500.0), 4.5 + 9.0 / (1.0 + bd.mass / 900.0));
+                let a = draw(gap) * w * slow * if mine { 0.3 } else { 1.0 };
+                if bd.vel.dot(way) < top { bd.vel += way * (a * DT); }
+                if mine { continue; }
+                let near = (1.0 - gap / 12.0).max(0.0);
+                bd.vel -= bd.vel.off(way) * (1.6 * near * DT);
+                // long pieces turn end on, so they go in clean
+                if let Some(l) = turn { let t = if l.dot(dir) > 0.0 { dir } else { -dir }; bd.w += l.cross(t) * (5.0 * near * DT); bd.w *= 1.0 - 2.4 * near * DT; }
+            } else if !mine && gap < 13.0 {
+                // it belongs elsewhere and nobody sent it: the mouth breathes it back out
+                let dir = self.bays[k].dir;
+                let bd = &mut self.bodies[b];
+                bd.vel += dir * ((3.0 * (1.0 - gap / 13.0) + 0.9 * (-bd.vel.dot(dir)).max(0.0)) * w * DT);
+            }
+        }
+    }
+    /// The longest way through a piece, or nothing if it is about as long as it is wide.
+    fn long_way(&self, b: usize) -> Option<V3> {
+        let bd = &self.bodies[b];
+        let on: Vec<&crate::ships::Part> = self.parts.iter().filter(|p| p.alive && p.body == b).collect();
+        let big = on.iter().max_by(|a, b| a.radius.total_cmp(&b.radius))?;
+        let ax = [v(1.0, 0.0, 0.0), v(0.0, 1.0, 0.0), v(0.0, 0.0, 1.0)].map(|a| big.rot.rot(a));
+        let ex = ax.map(|a| on.iter().map(|p| { let l = p.rot.inv(a); p.pos.dot(a).abs() + l.x.abs() * p.half.x + l.y.abs() * p.half.y + l.z.abs() * p.half.z }).fold(0.0, f32::max));
+        let m = (0..3).max_by(|&a, &b| ex[a].total_cmp(&ex[b]))?;
+        (ex[m] > 1.6 && ex[m] > ex[(m + 1) % 3].min(ex[(m + 2) % 3]) * 1.3).then(|| bd.rot.rot(ax[m]))
+    }
+    /// The steel round each mouth, the pull on the player, and what happens to a player who goes in.
+    pub fn bays_player(&mut self) {
+        let rad = 0.42;
+        for k in 0..3 {
+            let (d, n) = self.bays[k].solid(self.eye);
+            if d >= rad { continue; }
+            self.eye += n * (rad - d).min(0.2);
+            let vn = self.vel.dot(n);
+            if vn < 0.0 {
+                self.vel -= n * (vn * 1.12) + self.vel.off(n) * 0.04;
+                if vn < -1.2 { let at = self.eye - n * rad; self.emit_k("bump", at, -vn, 1); }
+                if vn < -8.5 { self.slip("Hit something at speed", 5); self.hit((-vn - 7.0) * 5.0, "You hit the yard frame too fast and the suit failed."); }
+            }
+        }
+        self.pull.safe = (self.pull.safe - DT).max(0.0);
+        self.pull.warn = (self.pull.warn - DT).max(0.0);
+        let k = (0..3).min_by(|&a, &b| self.bays[a].gap(self.eye).total_cmp(&self.bays[b].gap(self.eye))).unwrap_or(0);
+        let b = &self.bays[k];
+        let (gap, w) = (b.gap(self.eye), b.front(self.eye));
+        let (s, o) = b.place(self.eye);
+        let (dir, way) = (b.dir, b.way(self.eye));
+        // said early: well before the pull is strong, and at any distance to someone about to fly in
+        let close = -self.vel.dot(dir);
+        let soon = close > 1.0 && s < close * 2.3 && s < 36.0 && b.ahead(self.eye, self.vel, MOUTH + 1.5);
+        let near = w > 0.3 && (gap < 10.0 || gap < TOW && close > 0.3 && self.pushing.dot(dir) < -0.3);
+        if self.pull.safe <= 0.0 {
+            if near || soon { self.pull.warn = 0.6; self.pull.bay = k; }
+            if gap < TOW && w > 0.0 { self.pull.bay = k; self.vel += way * (tow(gap) * w * DT); }
+        }
+        let want = if self.pull.safe > 0.0 { 0.0 } else { ((1.0 - gap / TOW).max(0.0) * w).max(if soon { 0.55 } else { 0.0 }) };
+        self.pull.level += (want - self.pull.level) * (6.0 * DT);
+        if s < 0.35 && s > -1.6 && o.len() < MOUTH && self.pull.safe <= 0.0 {
+            self.pull.safe = 1.6; self.pull.warn = 0.0;
+            self.grab = None;
+            self.eye += dir * (0.7 - s);
+            self.vel = dir * 13.0 + self.vel.off(dir) * 0.2;
+            self.slip_each("Went into a bay", 15);
+            self.say(format!("You went into the {}. It threw you back out.", BAY_NAMES[k]), 2);
+            let at = self.eye - dir;
+            self.emit_k("swallow", at, 1.0, k as u8);
+            self.shake = 1.0;
+            self.hit(SWALLOW, ["You went into the Press with the suit already badly damaged.", "You went into the Workshop with the suit already badly damaged.", "You went into the Vault with the suit already badly damaged."][k]);
+        }
+    }
+}

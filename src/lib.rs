@@ -1,4 +1,5 @@
 //! Ship Wrecker: everything the browser page calls.
+pub mod bays;
 pub mod cold;
 pub mod light;
 pub mod math;
@@ -97,8 +98,8 @@ pub fn apply_save(g: &mut Game, s: &str) {
         a.f.draw(&a.g);
         let g = &mut a.g;
         a.cam = if g.phase == Phase::Menu {
-            let t = g.time * 0.05 + match g.which { ships::BURDOCK => 2.65, ships::SHADE => -0.75, _ => 0.85 };
-            let d = 7.0 + (g.bays[2].pos.z - 23.0) * 1.5;
+            let t = (g.time * 0.11).sin() * 0.24 + match g.which { ships::BURDOCK => 2.65, ships::SHADE => -0.75, _ => 0.85 };
+            let d = 7.0 + g.rear * 1.5;
             let e = math::v(t.sin() * d, d * (0.2 + 0.06 * (g.time * 0.07).sin()), t.cos() * d);
             let f = (math::v(0.0, 0.8, 0.0) - e).norm();
             [e.x, e.y, e.z, f.x, f.y, f.z, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
@@ -189,7 +190,7 @@ pub fn state(g: &mut Game, s: &mut String) {
     s.push_str(",\"jobs\":[");
     for (i, j) in ships::JOBS[g.which].iter().enumerate() { let _ = write!(s, "{}[{:?},{},{},{}]", if i > 0 { "," } else { "" }, j.text, g.jobs[i], j.need, j.pay); }
     s.push(']');
-    list(s, "bays", g.bays.iter().map(|b| b.pos + math::v(0.0, 7.4, 0.0)));
+    list(s, "bays", g.bays.iter().map(|b| b.pos + math::v(0.0, 15.6, 0.0)));
     list(s, "fires", g.fires.iter().map(|f| g.fire_pos(f)));
     let _ = write!(s, ",\"near\":{}", g.fire_near());
     let _ = write!(s, ",\"cook\":{}", g.fires.iter().any(|f| g.parts[f.part].role == ships::Role::Tank));
@@ -244,6 +245,7 @@ pub fn state(g: &mut Game, s: &mut String) {
         s.push(']');
         if let Some((_, u)) = g.usable() { let _ = write!(s, ",\"use\":{u:?}"); }
     }
+    if g.phase == Phase::Play { let p = &g.pull; let _ = write!(s, ",\"pull\":[{},{:.3},{}]", p.bay, p.level, p.warn > 0.0); }
     s.push_str(",\"intake\":[");
     for (i, n) in g.intake.iter().enumerate() { let _ = write!(s, "{}[{},{:.3}]", if i > 0 { "," } else { "" }, n.bay, n.t / n.dur); }
     let _ = write!(s, "],\"dirty\":{:?},\"ev\":[", g.dirty);
