@@ -29,7 +29,7 @@ fn with<R>(f: impl FnOnce(&mut App) -> R) -> R { APP.with(|a| f(a.borrow_mut().a
 #[no_mangle] pub extern "C" fn load_ext(n: usize) {
     with(|a| { let s = String::from_utf8_lossy(&a.inbuf[..n.min(256)]).to_string(); apply_ext(&mut a.g, &s); })
 }
-/// Later additions, under their own key: version, shifts, marks earned, five work order marks, hints seen, five best scores, which ships are open.
+/// Later additions, under their own key: version, shifts, marks earned, five work order marks, hints seen, five best scores, which ships are open. Then, for the sixth ship: order marks, score, best salvage.
 pub fn apply_ext(g: &mut Game, s: &str) {
     let n: Vec<u32> = s.split(',').filter_map(|x| x.trim().parse().ok()).collect();
     if n.len() < 9 || n[0] < 1 { return; }
@@ -47,7 +47,7 @@ pub fn save_ext(g: &Game) -> String { let e = &g.save.ext; let mut s = format!("
     if seven || e.orders[5] as u16 + e.score[5] + g.save.best[5] as u16 > 0 { let _ = write!(s, ",{},{},{}", e.orders[5], e.score[5], g.save.best[5]); }
     if seven { let _ = write!(s, ",{},{},{}", e.orders[6], e.score[6], g.save.best[6]); } s }
 pub fn save_text(g: &Game) -> String { let mut s = g.save.money.to_string(); for x in g.save.up.iter().chain(&g.save.best[..5]) { let _ = write!(s, ",{x}"); } s }
-/// Save format: money, six upgrade levels, five best salvage percentages, comma separated. Never changed, so old and new builds share it.
+/// Save format: money, six upgrade levels, best salvage percentages of the first five ships, comma separated. Never changed, so old and new builds share it.
 pub fn apply_save(g: &mut Game, s: &str) {
     let n: Vec<u32> = s.split(',').filter_map(|x| x.trim().parse().ok()).collect();
     if n.len() != 12 { return; }

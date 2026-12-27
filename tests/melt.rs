@@ -267,3 +267,175 @@ fn clean_spots(g: &Game, vessel: &str, n: V3, r: f32, hy: f32) -> usize {
         for m in g.melts.iter().filter(|m| m.kind == Hold::Vessel) { assert_eq!(m.set > 0.0, cold.contains(&g.parts[m.part].name), "{name}: {}", g.parts[m.part].name); }
     }
 }
+fn cost(g: &Game, name: &str) -> u32 { g.slips.iter().find(|s| s.name == name).map_or(0, |s| s.cost) }
+fn vat(g: &Game, name: &str) -> usize { let i = named(g, name); g.melts.iter().position(|m| m.kind == Hold::Vessel && m.part == i).unwrap() }
+/// Pour one casting and leave it as fresh as it gets. Gives the mould and the casting.
+fn cast_one(g: &mut Game) -> (usize, usize) {
+    let (i, p, n, m) = clear_shot(g);
+    away(g);
+    g.tap(i, p, n);
+    assert!(wait(g, 9.0, |g| g.streams.is_empty()));
+    (m, g.melts.iter().find(|x| x.part == m).unwrap().pig)
+}
+#[test] fn the_clocks_are_as_long_as_the_design_says() {
+    // one tap runs for six seconds
+    let mut g = bell();
+    let (i, p, n, _) = clear_shot(&g);
+    away(&mut g);
+    g.tap(i, p, n);
+    let mut t = 0.0;
+    while !g.streams.is_empty() { g.step(); t += DT; }
+    assert!((5.5..6.5).contains(&t), "a tap took {t} s");
+    for (name, lo, hi) in [("Holding pot", 125.0, 145.0), ("Furnace", 255.0, 285.0), ("Hot top", 275.0, 310.0)] { let t = g.melts[vat(&g, name)].time; assert!((lo..hi).contains(&t), "{name} sets in {t} s"); }
+    let pig = g.melts.iter().find(|m| m.kind == Hold::Mould && m.amount > 0.0).unwrap().time;
+    assert!((75.0..88.0).contains(&pig), "a pig sets in {pig} s");
+}
+#[test] fn power_back_in_time_melts_it_again() {
+    let mut g = bell();
+    let b = named(&g, "Furnace breaker");
+    use_part(&mut g, b);
+    away(&mut g);
+    wait(&mut g, 80.0, |_| false);
+    let k = vat(&g, "Holding pot");
+    assert!(g.melts[k].set > 0.4);
+    use_part(&mut g, b);
+    away(&mut g);
+    wait(&mut g, 30.0, |_| false);
+    assert_eq!(g.melts[k].set, 0.0);
+}
+#[test] fn the_stream_burns_and_shoves_and_the_suit_upgrade_helps() {
+    let burn = |lv: u8| {
+        let mut g = fresh(5, lv);
+        let (i, p, n, _) = clear_shot(&g);
+        g.eye = p + n * 0.6; g.vel = ZERO;
+        g.tap(i, p, n);
+        g.step(); g.step();
+        let shove = g.vel.dot(n);
+        for _ in 0..58 { g.eye = p + n * 0.6; g.vel = ZERO; g.step(); }
+        (100.0 - g.suit, shove, cost(&g, "Stood in the metal"))
+    };
+    let (a, b) = (burn(0), burn(4));
+    assert!((20.0..28.0).contains(&a.0) && b.0 < a.0 * 0.8 && b.0 > 1.0, "one second costs {} bare, {} with the upgrade", a.0, b.0);
+    assert!(a.1 > 0.05 && a.2 == 10, "shove {}, cost {}", a.1, a.2);
+}
+#[test] fn a_full_furnace_bursting_hurts_a_lot() {
+    let mut g = bell();
+    let f = named(&g, "Furnace");
+    let k = (0..g.joints.len()).find(|&k| g.joints[k].a == f || g.joints[k].b == f).unwrap();
+    g.eye = g.jpos(k) + v(1.0, 0.0, 1.0).norm() * 2.0;
+    g.cut_joint(k);
+    assert!(g.suit < 80.0, "suit {}", g.suit);
+    assert_eq!(cost(&g, "Cut a full furnace loose"), 20);
+}
+#[test] fn a_furnace_torn_off_has_no_heat() {
+    let mut g = bell();
+    away(&mut g);
+    let k = vat(&g, "Furnace");
+    assert!(g.heated(k));
+    // off the ship with its windings still on it and, as far as they can tell, still live
+    let i = g.melts[k].part;
+    g.bodies.push(g.bodies[0].clone());
+    let b = g.bodies.len() - 1;
+    g.bodies[b].fixed = false;
+    g.parts[i].body = b;
+    assert!(g.loose(i) && g.melts[k].heat.iter().any(|&h| g.powered(h)) && !g.heated(k));
+}
+#[test] fn what_stands_in_a_stream_is_spoilt_and_a_spill_costs_fifteen() {
+    let mut g = bell();
+    let (i, p, n, l) = pours(&g).into_iter().find(|x| matches!(x.3, Lands::Part(_))).unwrap();
+    let Lands::Part(hit) = l else { unreachable!() };
+    away(&mut g);
+    let was = g.parts[hit].value;
+    g.tap(i, p, n);
+    wait(&mut g, 9.0, |g| g.streams.is_empty());
+    let share = g.parts[hit].value / was;
+    assert!((0.82..0.90).contains(&share), "{} kept {share}", g.parts[hit].name);
+    assert_eq!(cost(&g, "Spilled metal"), 15);
+}
+#[test] fn the_aim_line_tells_the_truth() {
+    let mut g = bell();
+    away(&mut g);
+    let mut seen = [0; 2];
+    for (i, p, n, l) in pours(&g) {
+        let (text, ok) = g.outlook(i, p, n);
+        match l {
+            Lands::Mould(m) => { seen[0] += 1; assert_eq!((text, ok), (format!("Runs into the {}", g.parts[m].name.to_lowercase()), true)); }
+            Lands::Part(k) => { seen[1] += 1; assert_eq!((text, ok), (format!("Will hit the {}", g.parts[k].name.to_lowercase()), false)); }
+            _ => {}
+        }
+    }
+    assert!(seen[0] > 0 && seen[1] > 0);
+    let f = named(&g, "Furnace");
+    assert_eq!(g.outlook(f, g.ppos(f) + v(0.0, 0.6, -0.9), v(0.0, 0.0, -1.0)), ("Runs into open space".into(), false));
+    // the back of a mould takes nothing
+    let (i, p, n, m) = clear_shot(&g);
+    g.parts[m].rot = Q::axis(Y, std::f32::consts::PI).mul(g.parts[m].rot);
+    assert_eq!(g.lands(i, p, n).0, Lands::Part(m));
+    assert!(!g.outlook(i, p, n).1);
+}
+#[test] fn a_casting_belongs_to_its_mould_wherever_that_is() {
+    let mut g = bell();
+    let (i, p, n, m) = clear_shot(&g);
+    away(&mut g);
+    for k in 0..g.joints.len() { if g.joints[k].alive && (g.joints[k].a == m || g.joints[k].b == m) { g.cut_joint(k); } }
+    assert!(g.loose(m));
+    let b = g.parts[m].body;
+    g.bodies[b].vel = ZERO; g.bodies[b].w = ZERO;
+    g.bodies[b].pos += n * 0.25;
+    g.tap(i, p, n);
+    wait(&mut g, 2.0, |_| false);
+    let pig = g.melts.iter().find(|x| x.part == m).unwrap().pig;
+    assert!(g.parts[pig].alive && g.parts[pig].body == b, "the casting is not in the mould");
+    for k in 0..g.joints.len() { if g.joints[k].alive && (g.joints[k].a == pig || g.joints[k].b == pig) { assert!((g.jpos(k) - g.ppos(m)).len() < g.parts[m].radius + 0.4, "a clamp was left behind"); } }
+}
+#[test] fn a_casting_cut_early_is_charged_and_explained() {
+    let mut g = bell();
+    let (_, pig) = cast_one(&mut g);
+    let k = (0..g.joints.len()).find(|&k| g.joints[k].alive && (g.joints[k].a == pig || g.joints[k].b == pig)).unwrap();
+    assert!(g.wet_seam(k), "nothing warns the player");
+    g.msgs.clear();
+    g.cut_joint(k);
+    assert_eq!(cost(&g, "Cut a casting before it set"), 15);
+    assert!(g.msgs.iter().any(|m| m.0.contains("still liquid")));
+}
+#[test] fn a_bay_pays_little_for_a_casting_still_liquid() {
+    let paid = |set: f32| {
+        let mut g = bell();
+        let (m, pig) = cast_one(&mut g);
+        for k in 0..g.joints.len() { let j = &g.joints[k]; if j.alive && (j.a == m || j.b == m) && j.a != pig && j.b != pig { g.cut_joint(k); } }
+        assert!(g.loose(pig));
+        wait(&mut g, 1.0, |_| false);
+        let q = g.melts.iter().position(|x| x.pig == pig).unwrap();
+        g.melts[q].set = set;
+        let (b, bay) = (g.parts[pig].body, g.parts[pig].bay as usize);
+        g.tethers.push(Tether::new(End::Part(pig, ZERO), End::Bay(bay)));
+        g.bodies[b].pos = g.bays[bay].pos;
+        g.step();
+        assert!(!g.parts[pig].alive);
+        (g.paid, cost(&g, "Sent liquid metal to a bay"))
+    };
+    let (wet, dry) = (paid(0.1), paid(1.0));
+    assert!(wet.0 < dry.0 * 0.4 && wet.1 == 15 && dry.1 == 0, "{wet:?} {dry:?}");
+}
+#[test] fn the_pig_order_takes_eight() {
+    let j = &JOBS[5];
+    assert_eq!((j[0].part, j[0].need, j[1].part, j[1].need), ("Copper pig", 8, "New bell", 2));
+    let g = bell();
+    assert_eq!(g.melts.iter().filter(|m| m.kind == Hold::Mould && g.parts[m.pig].name == "Copper pig").count(), 10, "two may be lost");
+}
+/// Loaded beams on a ship that stands on its engines spring away from its upright axis.
+#[test] fn loaded_beams_spring_outward() {
+    let mut n = 0;
+    for i in 0..bell().parts.len() {
+        let mut g = bell();
+        if !g.parts[i].load { continue; }
+        let at = g.ppos(i);
+        away(&mut g);
+        for m in &mut g.melts { if m.amount > 0.0 { m.set = 1.0; } }
+        for k in 0..g.joints.len() { if g.joints[k].alive && (g.joints[k].a == i || g.joints[k].b == i) { g.cut_joint(k); } }
+        let v0 = g.bodies[g.parts[i].body].vel;
+        assert!(v0.norm().dot(v(at.x, 0.0, at.z).norm()) > 0.9 && v0.len() > 0.5, "{} left at {v0:?} from {at:?}", g.parts[i].name);
+        n += 1;
+    }
+    assert!(n >= 4, "{n} loaded beams");
+}

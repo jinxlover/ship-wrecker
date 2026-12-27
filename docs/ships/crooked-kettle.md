@@ -189,19 +189,19 @@ That is what was found, not a promise that nothing exists. No word is shared wit
 | `src/sim.rs`, `src/lib.rs` | One more ship in the arrays and the save; opened by 750 on Unrung Bell; flames and furnace numbers in the page data |
 | `src/melt.rs` | A burner counts as heat; the aim line and a landing stream ask the burner rule about fuel |
 | `src/systems.rs` | Burner step, valve text, purge starts at the port that was pressed |
-| `docs/DESIGN.md` | "All five pars" is now "All the pars" |
+| `docs/DESIGN.md`, `docs/PROGRESS.md`, `README.md` | One row or word for the seventh ship; "five pars" is now "All the pars" |
 | `web/src/kettle.js` (new), `models.js`, `parts.js`, `fx.js`, `audio.js`, `ui.js`, `main.js` | Models, part lines, stencils, flames, sound, two warnings, accent colour |
 | `web/src/engine.js` | Room for 1800 parts and seams, up from 1200. This ship has the most seams and overran it |
 | `tests/`, `tools/`, `examples/` | One more ship; the scripted player can wait for a flame, and pours the cheapest line first |
 
 ## Lead commit used
-`3d12bc8`, merged.
+`3d12bc8`, then `4f6aec0` (their review 6) before our review 6. Both merged, nothing of theirs changed.
 
 ## Numbers
 | | |
 |---|---|
-| Scripted shifts, seeds 1, 2, 3, 5, 8, 13, 21, 99 | 1092, 938, 990, 1164, 998, 1020, 1064, **937** s. 98 to 100% each. Scores 883 to 976 |
-| Par | 1875 s, double the fastest |
+| Scripted shifts, seeds 1, 2, 3, 5, 8, 13, 21, 99 | 988, **753**, 989, 884, 1047, 1010, 1060, 1094 s, after the lead's better scripted player was merged. 98 to 100% each. Scores 934 to 1000 |
+| Par | 1505 s, double the fastest |
 | Last fuel pipe made safe | 71 to 81% of the way through the shift |
 | "Lose nothing" order earned | 4 of 8. Two let a furnace freeze, two let a loose part hang in a pour |
 | With 1.5 s of thought before each act: proper order, all flames out first, never pouring | 846, 620, 545 points |

@@ -401,7 +401,7 @@ impl Game {
             Role::Purge if self.burns() && !self.net(i).iter().any(|&k| self.parts[k].role == Role::FuelLine && self.parts[k].content > 0.05) => return None,
             Role::Purge if self.burns() && self.purge <= 0.0 => "Purge this pipe".into(),
             Role::Purge if self.purge <= 0.0 && self.parts.iter().any(|q| q.alive && q.role == Role::FuelLine && q.content > 0.05) => "Purge the fuel lines".into(),
-            Role::Breaker => if p.on { "Open the breaker".into() } else { "Close the breaker".into() },
+            Role::Breaker => format!("{} the {}", if p.on { "Open" } else { "Close" }, p.name.to_lowercase()),
             Role::Feed => if p.on { "Shut the ember feed".into() } else { "Open the ember feed".into() },
             Role::Coolant if self.coolant <= 0.0 && !self.core_loose => "Run the coolant pump".into(),
             Role::Ember if self.core_loose && self.quench <= 0.0 => "Cool the ember".into(),
