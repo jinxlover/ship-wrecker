@@ -44,6 +44,7 @@ export const EVENTS = {
   plug: () => ['plug', { size: 1.2, touch: .5 }],
   set: () => ['set', { size: 2.2, touch: .5 }],
   valve: () => ['valve', { touch: .8 }],
+  flameout: () => ['vent', { size: 1.2, touch: .35, gain: .5, rate: .72 }],
   breaker: () => ['breaker', { touch: .8 }],
   door: () => ['door', { touch: .6, size: 1.5 }],
   latch: () => ['latch', { touch: .8 }],
@@ -380,6 +381,8 @@ export class Sound {
       this.hold('pour' + id + f, 'pour', f ? 1.15 : .85, { pos: q, size: 2.5, touch: .3, tau: .08, rate: f ? .82 : .97 + .03 * (id % 4) });
       if (q[6] < 13.5) this.hold('land' + id + f, 'pour', .6, { pos: [q[0] + q[3] * q[6], q[1] + q[4] * q[6], q[2] + q[5] * q[6]], size: 1.5, touch: .2, tau: .12, rate: .68 }); });
     this.nearest(s.fires, 3).forEach((q, i) => this.hold('fire' + i, 'fire', 1, { pos: q.p, size: 2, touch: .12, tau: .15, rate: 1 - .06 * i }));
+    // burners: the fire loop, small and low, so a real fire still stands out
+    this.nearest(s.flames, 2).forEach((q, i) => this.hold('flame' + q.i, 'fire', .34 * clamp(num(q.p[3], 1)), { pos: q.p, size: 1.2, touch: .1, tau: .2, rate: .62 + .05 * (q.i % 3) }));
     this.nearest(s.leaks, 3).forEach((q, i) => this.hold('leak' + i, 'leak', clamp(num(q.p[3], .5) * 1.2, .1, 1), { pos: q.p, size: 1, touch: .15, tau: .1, rate: .85 + .3 * clamp(num(q.p[3], .5)) }));
     this.tidyLoops(t);
   }

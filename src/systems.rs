@@ -394,6 +394,7 @@ impl Game {
                 let far = if p.rooms[0] == near { p.rooms[1] } else { p.rooms[0] };
                 if p.rooms == [NOROOM; 2] { "Open the door".into() } else { name(far) }
             },
+            Role::FuelValve if !p.label.is_empty() => format!("{} fuel valve {}", if p.on { "Close" } else { "Open" }, p.label),
             Role::FuelValve => if p.on { "Close the fuel valve".into() } else { "Open the fuel valve".into() },
             Role::Purge if self.purge <= 0.0 && self.parts.iter().any(|q| q.alive && q.role == Role::FuelLine && q.content > 0.05) => "Purge the fuel lines".into(),
             Role::Breaker => if p.on { "Open the breaker".into() } else { "Close the breaker".into() },

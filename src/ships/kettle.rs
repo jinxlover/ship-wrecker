@@ -381,7 +381,7 @@ pub fn build(mut b: Builder) -> Ship {
         let up = r + 0.075;
         let k = b.part("Furnace cradle", Style::Cradle, Bay::Press, Mat::Dark, soot, vec![block(v(0.55, 0.07, up + 0.06), v(0.0, 0.0, 0.0)), block(v(0.34, 0.84, 0.06), v(0.0, 0.91, up)), block(v(0.34, 0.84, 0.06), v(0.0, 0.91, -up))], v(FX, -2.07, z), QI);
         for x in [-1.0f32, 1.0] { b.join(k, row[n], v(FX + x * 0.4, -2.0, z + 0.45 * x)); }
-        let f = b.part("Furnace", Style::Furnace, Bay::Workshop, Mat::Dark, if n % 2 == 0 { orange } else { dull }, drum(r, hy), v(FX, cy, z), QI);
+        let f = b.part("Furnace", Style::Crucible, Bay::Workshop, Mat::Dark, if n % 2 == 0 { orange } else { dull }, drum(r, hy), v(FX, cy, z), QI);
         b.label(f, digit[n]);
         b.role(f, Role::Vessel);
         for s in [-1.0f32, 1.0] { b.join(f, k, v(FX, 0.1, z + s * (r + 0.5))); }
