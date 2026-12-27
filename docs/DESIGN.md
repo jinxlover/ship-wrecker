@@ -100,16 +100,16 @@ A submarine is the nearest real thing to a ship people live in for months with d
 | A strong round hull on ring frames holds the air. A light outer hull of another shape stands round it | A circle bears pressure best. The outer one only has to be smooth | Every section is a round strong hull on frames, with thin casing plates on ribs outside it |
 | The gap between them is open to the sea and full of tanks, air bottles and pipes | It costs nothing to flood | The gap is open to space, can be crawled, and is a second way round when a passage is shut |
 | Few openings, all flush: rows of slots that let water in and out, hatches, tiles glued over all | Anything that sticks out makes noise | Slots, hatches, tile joints and marks lie flat on the plates. Nothing stands out unless it has work to do |
-| Bulkheads with small round doors, a high sill and a wheel that throws bolts all round | One flooded length must not take the next | Ring bulkheads across the long passages. Doors stand open, or are jammed and send one round |
+| Bulkheads with small round doors, a high sill and a wheel that throws bolts all round | One flooded length must not take the next | Ring bulkheads across the long passages. Their doors stand open |
 | Pipes run overhead, painted by what is in them, with name and arrow | One must find the right valve in the dark | Six colours: water blue, air green, heat red, power bone, wash light blue, drain grey. They are the same in every passage |
-| Bunks in threes, food hung in passages until it is eaten | There is never room | Nets of stores in the berths |
-| Heavy machines stand on a raft on rubber feet | Quiet, and shocks do not reach them | To come, aft |
-| An escape trunk: a small lock between two hatches | The way out when all else fails, and the way in for divers | The side locks, reached through the gap |
+| Bunks in threes, food hung in passages until it is eaten | There is never room | Nets of stores in the long passages, and the stokers sleep three high |
+| Heavy machines stand on a raft on rubber feet | Quiet, and shocks do not reach them | Pumps, governors, winches and heat exchangers stand on rails with rubber feet |
+| An escape trunk: a small lock between two hatches | The way out when all else fails, and the way in for divers | Still to come. The side locks are only shut doors so far |
 | Breakers drain the systems, take the ends off, then cut the hull ring by ring | Thick steel comes off best in rings | Peel the casing, clear the gap, check the air behind a plate, then cut frame by frame |
 
 Read for this: public articles on hull types, escape trunks and the dismantling of retired boats. The rest is general knowledge of such ships and has not been checked against one source each.
 
-Done so far on the Vigil: the casing and the gap run from the bow to the engines, the chapel is the sail, and the long passages have rings, pipes and stores. Still to come: machines on rafts, jammed doors, a tight control room and escape trunks.
+Done so far on the Vigil: the casing and the gap run from the bow to the engines, with lamps in the gap, and the chapel is the sail. One can crawl from the hole in the bow to the engine house without going through a room, and a test checks it. The long passages have rings, pipes and stores. Still to come: jammed round doors, a tight control room, and escape trunks that open.
 
 ## Names
 Code, saves and tests use the yard's names in this file. Players see the names their operators gave them: the table is in [COMBINE.md](COMBINE.md) and the rules for naming in [WORLD.md](WORLD.md).

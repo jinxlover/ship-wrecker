@@ -351,3 +351,41 @@ fn a_maze_with_more_ways_than_one() {
     }
     assert_eq!(stop, Some(vec![]), "a passage leads nowhere");
 }
+
+/// The gap between the two hulls is a second way round: from the hole in the side of the bow one can crawl aft between them,
+/// without going through a room, to the holes in the berths, the grain store and the engine house.
+#[test]
+fn the_gap_is_a_way_round() {
+    for (which, story) in all() {
+        let s = build_big(which, story);
+        let near = Near::new(&s);
+        const C: f32 = 0.4;
+        let cell = |p: V3| ((p.x / C).round() as i32, (p.y / C).round() as i32, (p.z / C).round() as i32);
+        let spot = |c: (i32, i32, i32)| v(c.0 as f32, c.1 as f32, c.2 as f32) * C;
+        // between the hulls: going straight out one meets the casing, or a slot in it, but never the strong hull
+        let within = |p: V3| {
+            let out = v(p.x, p.y + 0.6, 0.0).norm();
+            (0..60).map(|n| p + out * (n as f32 * 0.12)).any(|q| near.at(q).iter().any(|&i| { let a = &s.parts[i]; (a.style == Style::Skin && a.name != "Casing plate" && a.name != "Sail fairing" || a.name.ends_with(" window") || a.name == "Hull frame") && a.sdf(q).0 < 0.07 }))
+        };
+        let ok = |p: V3| {
+            let r = (p - v(0.0, -0.6, p.z)).len();
+            let out = 14.0 + (p.z + 100.0).clamp(0.0, 120.0) * 0.033;
+            r > 7.6 && r < out && !(p.x.abs() < 6.0 && p.z > -26.0 && p.z < 2.0) && near.at(p).iter().all(|&i| s.parts[i].sdf(p).0 > 0.35)
+                && near.at(p).iter().all(|&i| s.parts[i].style != Style::Deck || s.parts[i].sdf(p).0 > 1.0) && !within(p)
+        };
+        let from = v(-9.6, 3.2, -99.0);
+        let start = (-8..=8).flat_map(|x| (-8..=8).map(move |y| from + v(x as f32, y as f32, 0.0) * C)).find(|&p| ok(spot(cell(p)))).expect("no gap by the bow");
+        let mut seen = std::collections::HashSet::from([cell(start)]);
+        let mut todo = std::collections::VecDeque::from([cell(start)]);
+        while let Some(c) = todo.pop_front() {
+            for d in [(1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1)] {
+                let e = (c.0 + d.0, c.1 + d.1, c.2 + d.2);
+                if spot(e).z.abs() < 104.0 && !seen.contains(&e) && ok(spot(e)) { seen.insert(e); todo.push_back(e); }
+            }
+        }
+        for (name, p) in [("berths", v(-6.0, 11.4, -69.0)), ("grain store", v(-9.6, -10.6, -33.0)), ("engine house", v(-10.0, 0.0, 102.0))] {
+            let d = seen.iter().map(|&c| (spot(c) - p).len()).fold(99.0, f32::min);
+            assert!(d < 2.6, "story {story}: the gap stops {d:.1} m short of the {name}");
+        }
+    }
+}

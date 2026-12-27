@@ -32,7 +32,7 @@ fn inward(t: &Kit, near: &[usize], from: V3, dir: V3) -> Option<(usize, V3)> {
 
 /// Where the ribs stand: just aft of the frames of the strong hull, on whole plates, and in the waist between the radiators.
 fn stations() -> Vec<f32> {
-    [-133.4f32, -131.0, -126.0].into_iter().chain((0..8).map(|n| t_z(n * 2) + 0.6)).chain([-23.4, -11.4, 0.6, 8.3, 15.7, 23.4, 35.4, 47.4, 59.4, 65.4, 71.4, 83.4, 95.4, 104.4]).collect()
+    [-133.4f32, -131.0, -126.0].into_iter().chain((0..8).map(|n| t_z(n * 2) + 0.6)).chain([-23.4, -11.4, 0.6, 8.3, 23.4, 35.4, 47.4, 59.4, 65.4, 71.4, 83.4, 95.4, 104.4]).collect()
 }
 /// What is left out: slots in front of windows and radiators, the mouth of the boat hall, the stacks, the place where the sail
 /// comes through, the places where the yard holds the keel, and what the yard took off.
@@ -111,6 +111,7 @@ pub(super) fn raise(t: &mut Kit, k: &Ink) {
     sail(t, k);
     fins(t, k);
     gap(t, k, &skins, &keels);
+    lit(t, k, &skins);
 }
 /// The casing plate over a point, on the outside of it.
 fn over(t: &Kit, p: V3) -> usize { (0..t.b.parts.len()).filter(|&i| t.b.parts[i].name == "Casing plate").min_by(|&a, &b| t.b.parts[a].sdf(p).0.total_cmp(&t.b.parts[b].sdf(p).0)).unwrap() }
@@ -159,7 +160,7 @@ fn fins(t: &mut Kit, k: &Ink) {
         let x = y.cross(Z);
         let foot = t.b.part("Fin root", Style::Pylon, Bay::Press, Mat::Steel, k.grey, vec![Prim::new(Form::Box, v(0.35, 0.16, 3.2))], c - y * 0.02, Q::axes(x, y, x.cross(y)));
         for e in [-1.0f32, 1.0] { t.b.join(foot, on, c + x * (e * 0.8) - y * 0.3); }
-        let f = t.b.part("Cooling fin", Style::Radiator, Bay::Workshop, Mat::Steel, k.bone, vec![Prim::new(Form::Box, v(3.4, 0.1, 3.0))], c + y * (0.16 + 3.42), Q::axes(y, -x, y.cross(-x)));
+        let f = t.b.part("Stern fin", Style::Radiator, Bay::Workshop, Mat::Steel, k.bone, vec![Prim::new(Form::Box, v(3.4, 0.1, 3.0))], c + y * (0.16 + 3.42), Q::axes(y, -x, y.cross(-x)));
         for e in [-1.0f32, 1.0] { t.b.join(f, foot, c + y * 0.2 + x * (e * 0.6)); }
     }
 }
@@ -197,6 +198,30 @@ fn gap(t: &mut Kit, k: &Ink, skins: &[usize], keels: &[f32]) {
         for (i, name, l, r, half, row) in [(13.6f32, "Ballast tank", tank, 0.85f32, 4.2f32, 1usize), (10.4, "Ballast tank", tank, 0.85, 4.2, 1), (15.4, "Air bottles", bottle, 0.24, 1.3, 4), (8.6, "Air bottles", bottle, 0.24, 1.3, 4), (0.0, "Trim pipe", (Style::Pipe, Bay::Workshop, Mat::Steel, k.patina), 0.16, 5.3, 2), (7.4, "Trim pipe", (Style::Pipe, Bay::Workshop, Mat::Steel, k.ochre), 0.16, 5.3, 2)] {
             if keel && (i - 12.0).abs() < 1.0 { continue; }
             lie(t, i, name, l, r, half, row);
+        }
+    }
+}
+
+/// A caged lamp on the strong hull every twelve metres down both sides of the gap, so that one can find the way round in it.
+fn lit(t: &mut Kit, k: &Ink, skins: &[usize]) {
+    let at = stations();
+    for (n, w) in at.windows(2).enumerate() {
+        let z = if (w[1] - w[0]) > 8.0 { w[0] + 3.6 } else { continue };
+        for s in [-1.0f32, 1.0] {
+            t.enter(((z - t.z0) / SEG).clamp(0.0, t.segs as f32 - 1.0) as usize);
+            let near: Vec<usize> = skins.iter().copied().filter(|&i| (t.b.parts[i].pos.z - z).abs() < 8.0).collect();
+            let y = if n % 2 == 0 { 1.6f32 } else { 2.6 };
+            let Some((on, p)) = inward(t, &near, v(s * (wide(z) - 0.9), y, z), v(-s, 0.0, 0.0)) else { continue };
+            let out = t.b.parts[on].sdf(p + v(s * 0.1, 0.0, 0.0)).1;
+            let c = p + out * 0.14;
+            if !super::passage::free(t, c + v(s * 0.1, 0.0, 0.0), v(0.12, 0.3, 0.3)) { continue; }
+            let up = Z.cross(out) * Z.cross(out).y.signum();
+            let q = t.b.part("Gap lamp", Style::Mast, Bay::Vault, Mat::Copper, k.ochre, vec![Prim::new(Form::Box, v(0.16, 0.11, 0.12))], c, Q::axes(Z, out, Z.cross(out)));
+            t.b.join(q, on, p + up * 0.35 + out * 0.05);
+            let far = wide(z) + 0.2;
+            let (a, b) = (p.x.abs().min(far - 0.5), far);
+            let (lo, hi) = if s > 0.0 { (v(a, -8.0, z - 8.0), v(b, 9.0, z + 8.0)) } else { (v(-b, -8.0, z - 8.0), v(-a, 9.0, z + 8.0)) };
+            t.b.lamp(q, c + out * 0.16, out, v(1.0, 0.7, 0.4) * 5.0, lo, hi);
         }
     }
 }
