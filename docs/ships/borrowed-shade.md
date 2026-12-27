@@ -163,12 +163,13 @@ Added at the end of a list or beside like lines, unless it says otherwise.
 | `src/render.rs` | lit state of the new valves and pipes |
 | `src/lib.rs` | save tail for later ships, six-long lists in the state, crosshair words, gas and pressure in the state, menu camera starts to port for this ship |
 | `src/cold.rs` | new file: the whole system |
-| `web/src/models.js` | four styles, cold pipe, cold valve, room lining, a flat hatch in `Door`, `param[3]` turns a breaker to face the room, no sill words over a window. **Seen on other ships too:** MIND THE SILL now sits on a small plate clear of the ribs, box-shaped `Gauge` parts get dials (Quiet Thunder's Barometer rack was a blank box), upright `Pump` parts lose a stray slab (Quiet Thunder's gyro) |
+| `web/src/models.js` | four styles, cold pipe, cold valve, room lining, a flat hatch in `Door`, `param[3]` turns a breaker to face the room, no sill words over a window. **Seen on other ships too:** MIND THE SILL now sits on a small plate clear of the ribs, box-shaped `Gauge` parts get dials (Quiet Thunder's Barometer rack was a blank box), upright `Pump` parts swap a stray slab for a round foot (Quiet Thunder's gyro) |
 | `web/src/shaders.js`, `geo.js` | solar cell material, level and pressure lamps |
 | `web/src/parts.js`, `ui.js`, `main.js`, `fx.js`, `audio.js` | words, one hazard line, one warning, accent colour, gas jets, five sounds; the menu starts on the last open ship for any number of ships |
 | `tools/audio/sfx.py`, `loops.py` | `flash`, `pipe_burst`, `pipe_tick`, `boiloff`, `simmer` |
 | `tools/browser-test.mjs`, `shot.mjs` | sixth ship |
 | `tools/scenes.js` | **A bug fixed:** `T.pos` read a piece's rotation as its position, so the older browser tests aimed near the origin and passed by luck. They still pass now that it reads the position |
+| `web/style.css` | the ship list is set a little smaller so six names fit where five did; a smaller title on windows under 480 px high |
 | `tests/` | loops over six ships, a structure test for this ship, the scripted player learns the cold valves |
 
 **Saves.** The 12-number save is unchanged. The second key gains three numbers at its end, only once this ship has been scored. A player who had already scored 700 on Winter Assembly finds this ship open.
@@ -279,3 +280,17 @@ Reviewer took about sixty pictures beside the other five ships and measured the 
 | 15. Signs cut by ribs and clamps | **Fixed.** Sign plates, and the breaker label fits its box |
 
 Also: `boiloff` measured too close to the old `vent`, so it is now darker and chugs.
+
+### Review 6: damage to the rest
+Reviewer compared this build with the one before it: 30 shifts of the same random input on the five older ships, 259,428 steps, state and save strings identical. Eighteen old and damaged saves lost nothing. Then they broke 36 rules on purpose. Verdict: older ships intact, two visible faults outside the ship, and tests that miss rules.
+
+| Fault | Answer |
+|---|---|
+| 1. At the biggest UI size the sixth name in the menu was half hidden, and fully on a phone-sized window | **Fixed.** The list is tighter. The browser test now checks every name at every size on three windows |
+| 2. Paper Heron's suit locker got this ship's words, because the same key was in the list twice | **Fixed.** Tested for every key |
+| 3. The test named after the damage limit passed without the limit | **Fixed.** A new test sets off several bursts at once beside the player. The old test is unchanged |
+| 4. Five more rules could break unseen: drained tank fills the order, bursts and wet cuts cost nothing, bursts dent nothing, an old save with 700 does not open the ship, pressure lamps dark | **Fixed.** One test each. Each rule was broken again and each test failed |
+| 5. A part without words or a sound without a file was silent. Floor plate and Fender had no words | **Fixed.** Words added, both tested |
+| 6. An old build that opens a new save drops the sixth ship's score | **Kept, now stated** in `DESIGN.md`. Old saves loading here is what was promised |
+| 7. With every seam cut at once the rules step is 4.7 ms, over the 4 ms budget | **Not fixed.** Winter Assembly already takes 5.0 ms in the same test. Making loose pieces cheaper is a change to the shared core. Now stated in `DESIGN.md` |
+| 8. The quality presets were only tested on ship 5 of 5, budgets out of date, a round foot not mentioned | **Fixed** |

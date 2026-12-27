@@ -16,7 +16,7 @@ h1,h2,h3{font-family:var(--head);font-weight:400;text-transform:uppercase;line-h
 #sheet{position:absolute;left:0;top:0;height:100%;width:calc(590px*var(--z))}
 #hangar h1{position:absolute;left:38px;top:52px;font-size:50px;color:var(--ochre);transform:skewY(-7deg);transform-origin:0 0;white-space:nowrap}
 #berths{position:absolute;left:28px;top:128px;transform:skewY(-7deg);transform-origin:0 0}
-.berth{display:flex;gap:12px;align-items:baseline;padding:1px 11px;font:400 29px/1.28 var(--head);text-transform:uppercase;white-space:nowrap}
+.berth{display:flex;gap:12px;align-items:baseline;padding:1px 11px;font:400 26px/1.17 var(--head);text-transform:uppercase;white-space:nowrap}
 .berth b{font-weight:400;color:var(--ochre)}.berth:hover:not(:disabled){color:var(--ochre)}.berth[aria-pressed=true]{background:var(--paper);color:var(--ink);clip-path:var(--r2)}.berth[aria-pressed=true] b{color:var(--red)}
 .berth:disabled{color:#0000;-webkit-text-stroke:1px #a89c86;cursor:default}
 #detail{position:absolute;left:0;bottom:26px}
@@ -65,6 +65,7 @@ kbd{font:400 .95em/1.35 var(--head);background:var(--paper);color:var(--ink);pad
 .tot{display:flex;justify-content:space-between;border-bottom:2px solid #3a332c;padding:4px 0}.tot b{font-weight:600}.sc{display:grid;grid-template-columns:92px 1fr auto 48px;gap:8px;align-items:baseline}.sc>span,.sc>b{font:400 23px/1.25 var(--head);text-transform:uppercase}.sc small,.sc i{color:var(--dim);font-style:normal;font-size:15px}
 .slip{padding:3px 0 3px 100px;color:var(--bad);font-size:16px}.sum{align-items:center;border:0;padding:10px 0 0;font:400 34px/1 var(--head);text-transform:uppercase}.sum b{font:400 88px/1 var(--head);color:var(--ochre);text-shadow:4px 3px 0 var(--red)}
 #jobs{margin-top:16px;font-size:15px}#jobs div{display:flex;justify-content:space-between;gap:10px;padding:2px 0}#jobs .ok{color:var(--good)}
+@media(max-height:480px){#detail h2{font-size:62px;padding:12px 40px 16px 34px;margin-bottom:8px}}
 @media(max-width:900px){.two{grid-template-columns:1fr}}
 /* everything grows with the window and with the UI size setting */
 #hangar h1,#berths,#detail,#corner,#tl,#bl,#aim,#stat,#keys,#top,#log,.card{zoom:var(--z)}

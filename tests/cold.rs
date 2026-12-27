@@ -288,3 +288,82 @@ fn valve(g: &Game, r: Role, n: f32) -> usize { roles(g, r).into_iter().find(|&i|
     }
     assert!(s.iter().any(|&i| !g.loose(i)), "no stub stayed in its clamp");
 }
+#[test] fn many_bursts_at_once_cost_the_suit_no_more_than_the_limit() {
+    let mut g = ship(0);
+    shut_tanks(&mut g);
+    strip(&mut g, "Low shade panel");
+    run(&mut g, 2.0);
+    let at = v(3.4, 1.6, 0.8);
+    for i in roles(&g, Role::ColdLine) { g.parts[i].kpa = BURST - 1.0; }
+    for _ in 0..90 { g.eye = at; g.vel = ZERO; g.step(); }
+    let n = g.slips.iter().find(|s| s.name == "Burst a pipe").map_or(0, |s| s.count);
+    assert!(n >= 3 && (54.9..70.0).contains(&g.suit), "{n} bursts left the suit at {}", g.suit);
+}
+#[test] fn a_burst_and_a_wet_cut_cost_safety_and_dent_what_is_near() {
+    let mut g = ship(0);
+    shut_tanks(&mut g);
+    strip(&mut g, "Low shade panel");
+    let near = { let m = g.ppos(one(&g, "Middle line")); (0..g.parts.len()).filter(|&i| g.parts[i].alive && g.parts[i].role == Role::Plain && (g.ppos(i) - m).len() < 2.0).collect::<Vec<_>>() };
+    let was: Vec<f32> = near.iter().map(|&i| g.parts[i].value).collect();
+    assert!(!near.is_empty() && wait(&mut g, 60.0, |g| slipped(g, "Burst a pipe")));
+    assert_eq!(g.slips.iter().find(|s| s.name == "Burst a pipe").unwrap().cost, 20 * g.slips.iter().find(|s| s.name == "Burst a pipe").unwrap().count);
+    run(&mut g, 5.0);
+    assert!(near.iter().zip(&was).any(|(&i, &v)| g.parts[i].alive && g.parts[i].value < v - 0.01), "nothing near a burst lost value");
+    let mut g = ship(0);
+    let (f, x) = (one(&g, "Front line"), valve(&g, Role::ColdValve, 1.0));
+    let k = seam(&g, f, x);
+    g.cut_joint(k);
+    let s = g.slips.iter().find(|s| s.name == "Cut a pipe with liquid in it").expect("a wet cut is free");
+    assert_eq!(s.cost, 15 * s.count);
+}
+#[test] fn a_drained_tank_does_not_fill_the_order() {
+    for (load, counts) in [(1.0f32, true), (0.76, true), (0.6, false)] {
+        let mut g = ship(0);
+        let t = roles(&g, Role::ColdTank)[0];
+        g.parts[t].content = load;
+        for k in 0..g.joints.len() { if g.joints[k].a == t || g.joints[k].b == t { g.joints[k].alive = false; } }
+        let (was, at) = (g.parts[t].body, g.ppos(t));
+        g.rebuild(was, at);
+        let b = g.parts[t].body;
+        g.bodies[b].pos = g.bays[2].pos; g.bodies[b].vel = ZERO;
+        g.grab = Some((t, ZERO, 1.0));
+        g.step();
+        assert!(!g.parts[t].alive, "the bay did not take the tank");
+        assert_eq!(g.jobs[0] == 1, counts, "a tank {load} full");
+    }
+}
+#[test] fn an_old_save_that_earned_it_opens_this_ship() {
+    for (score, open) in [(699, false), (700, true)] {
+        let mut g = Game::new();
+        ship_wrecker::apply_save(&mut g, "900,1,0,0,0,0,0,100,80,60,50,90");
+        ship_wrecker::apply_ext(&mut g, &format!("1,7,12000,1,3,7,0,2,255,900,900,900,900,{score},31"));
+        assert_eq!(g.unlocked(5), open, "{score} on Winter Assembly");
+    }
+}
+#[test] fn the_lamps_on_a_pipe_show_its_pressure() {
+    let mut g = ship(0);
+    let f = one(&g, "Front line");
+    let mut d = ship_wrecker::render::Frame { ents: vec![], cuts: vec![], lamps: vec![] };
+    let mut row = |g: &Game| { d.draw(g); let w = d.ents.len() / (g.joints.len() * 2 + g.parts.len()); let at = (g.joints.len() * 2 + f) * w; (d.ents[at + 25], d.ents[at + 36]) };
+    let (rest, full) = row(&g);
+    g.parts[f].kpa = BURST * 0.75; g.parts[f].content = 0.4;
+    let (high, less) = row(&g);
+    assert!((rest - REST / BURST).abs() < 1e-3 && full == 1.0 && (high - 0.75).abs() < 1e-3 && (less - 0.4).abs() < 1e-3, "{rest} {full} {high} {less}");
+}
+#[test] fn every_part_has_one_line_and_every_sound_a_file() {
+    let (words, sound, files) = (include_str!("../web/src/parts.js"), include_str!("../web/src/audio.js"), include_str!("../web/audio/manifest.json"));
+    let table = &words[..words.find("const MAP").unwrap()];
+    let keys: Vec<&str> = table.lines().filter_map(|l| l.trim_start().strip_prefix('\'')?.split_once("': ").map(|k| k.0)).flat_map(|k| k.split('|')).collect();
+    for (i, k) in keys.iter().enumerate() { assert!(!keys[..i].contains(k), "{k} is in the list twice"); }
+    for s in 0..SHIPS.len() { let mut g = Game::new(); g.save.ext.open = 63; g.start(s); for p in &g.parts { assert!(keys.contains(&p.name), "{} has no words", p.name); } }
+    assert!(keys.contains(&"Burst pipe"));
+    // the names in the table that turns events into sounds
+    let from = sound.find("  boom: ").unwrap();
+    let map = &sound[from..from + sound[from..].find("\n};").unwrap()];
+    let mut n = 0;
+    for l in map.lines().filter(|l| l.starts_with("  flash:") || l.starts_with("  creak:") || l.starts_with("  burst:") || l.starts_with("  leak:")) {
+        for w in l.split('\'').skip(1).step_by(2) { n += 1; assert!(files.contains(&format!("\"{w}_1\"")) || files.contains(&format!("{w}_1.ogg")), "no file for {w}"); }
+    }
+    assert!(n >= 5, "read only {n} sound names");
+    for w in ["boiloff", "simmer"] { assert!(sound.contains(&format!("'{w}'")) && files.contains(&format!("{w}.ogg")), "{w}"); }
+}
