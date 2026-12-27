@@ -6,15 +6,17 @@ use crate::ships::*;
 use crate::sim::*;
 
 /// Seconds in the open, one metre from the source, that use up the whole dose limit. Four times as long at two metres.
-pub const STAY: f32 = 1.2;
+pub const STAY: f32 = 0.8;
 /// How fast the motor winds the source along its tube, in metres a second. The hand crank manages a third of it.
-pub const WIND: f32 = 1.5;
+pub const WIND: f32 = 1.0;
 /// How near the winding gear you have to be to turn it by hand.
 pub const CRANK_REACH: f32 = 3.2;
+/// What it costs in safety to be done with the source without winding it home.
+pub const BARE: u32 = 60;
 /// The share of the dose limit that fogs a film box.
-pub const FOG: f32 = 0.12;
-/// Shares of the dose limit that count as mishaps, and what each costs.
-pub const MARKS: [(f32, &str, u32); 3] = [(0.25, "Took a quarter of the dose limit", 10), (0.5, "Took half the dose limit", 15), (0.75, "Took three quarters of the dose limit", 25)];
+pub const FOG: f32 = 0.03;
+/// Every twentieth of the dose limit costs this much safety, so the whole limit costs all of it.
+pub const TWENTIETH: u32 = 5;
 
 /// A point in lit air for the suit's camera to show: where, which way the ray goes, how strong, and whether it is only what a cut would light.
 #[derive(Clone, Copy, Debug)]
@@ -27,7 +29,11 @@ pub struct Rad {
     pub s: f32, pub goal: Option<f32>, pub home: bool,
     /// Share of the limit taken so far, and how much more each second here.
     pub dose: f32, pub rate: f32, pub motes: Vec<Mote>,
-    pub marks: usize, pub n: u32,
+    /// Would cutting the shield under the crosshair light the film?
+    pub film: bool,
+    /// What has been said once: film fogging, flask open, no way left to wind.
+    pub told: [bool; 3],
+    pub marks: u32, pub n: u32,
 }
 /// Length of the path from the tip to one of its points.
 pub fn mile(k: usize) -> f32 { PATH[..=k].windows(2).map(|w| (w[1] - w[0]).len()).sum() }
@@ -39,8 +45,10 @@ pub fn on_path(s: f32) -> V3 {
 }
 /// What one part lets through.
 pub fn passes(p: &Part) -> f32 {
+    // the flask and its plug are a hand's breadth of lead: closed, it is safe to hug
+    if matches!(p.role, Role::Flask | Role::Plug) { return 0.0002; }
     match p.style {
-        Style::Lead | Style::Flask => 0.01,
+        Style::Lead => 0.01,
         Style::Tank | Style::Engine | Style::Battery | Style::Winch | Style::Pump | Style::Cradle => 0.3,
         Style::Skin | Style::Deck | Style::Bulkhead | Style::Frame | Style::Beam | Style::Pylon | Style::Door | Style::Locker | Style::Console | Style::Holder | Style::Breaker => 0.7,
         _ => 1.0,
@@ -89,7 +97,8 @@ impl Game {
     fn piece(&self, r: Role) -> Option<usize> { (0..self.parts.len()).find(|&i| self.parts[i].alive && self.parts[i].role == r && !self.loose(i)) }
     /// Something still fixed to the ship and lying on the tube, somewhere between two places.
     pub fn jammed(&self, a: f32, b: f32) -> Option<usize> {
-        (0..self.parts.len()).find(|&i| { let p = &self.parts[i]; p.alive && p.role == Role::Jam && !self.loose(i) && p.param[0] > a.min(b) && p.param[0] < a.max(b) })
+        (0..self.parts.len()).filter(|&i| { let p = &self.parts[i]; p.alive && p.role == Role::Jam && !self.loose(i) && p.param[0] > a.min(b) && p.param[0] < a.max(b) })
+            .min_by(|&i, &j| (self.parts[i].param[0] - a).abs().total_cmp(&(self.parts[j].param[0] - a).abs()))
     }
     /// The next stop inward or outward.
     fn stop(&self, inward: bool) -> Option<f32> {
@@ -102,7 +111,7 @@ impl Game {
         if self.rad.part.is_some_and(|i| self.loose(i)) { return Some("The tube holding the source has come off the ship. It cannot be wound."); }
         if self.piece(Role::Winder).is_none() { return Some("The winding gear is gone."); }
         if self.piece(Role::Flask).is_none() { return Some("The flask is gone. There is nowhere to wind the source to."); }
-        if let Some(i) = self.jammed(s, goal) { return Some(if self.parts[i].param[0] < 10.0 { "Stuck. A broken lead block is clamped across the tube at the middle cup." } else { "Stuck. A slab of the wall has slipped onto the tube." }); }
+        if let Some(i) = self.jammed(s, goal) { return Some(if self.parts[i].param[0] < 10.0 { "Stuck. A broken lead block is clamped across the tube at the middle cup." } else if self.parts[i].param[0] < 12.0 { "Stuck. A bent brace is pressing on the tube between the middle cup and the wall." } else { "Stuck. A slab of the wall has slipped onto the tube." }); }
         let n = ((goal - s).abs() / 0.4).ceil() as i32;
         if (0..=n).any(|k| { let m = s + (goal - s) * k as f32 / n as f32; m < mile(5) + 0.9 && self.tube_at(m).is_none() }) { return Some("The tube is cut. The source cannot pass."); }
         None
@@ -132,13 +141,15 @@ impl Game {
         let r = self.dose_at(self.eye, usize::MAX);
         self.rad.rate = r;
         self.rad.dose += r * DT;
-        while self.rad.marks < 3 && self.rad.dose >= MARKS[self.rad.marks].0 {
-            let (_, name, cost) = MARKS[self.rad.marks];
+        while self.rad.marks < 20 && self.rad.dose * 20.0 >= (self.rad.marks + 1) as f32 {
             self.rad.marks += 1;
-            self.slip(name, cost);
-            self.say(["A quarter of your dose limit is gone. It does not come back.", "Half your dose limit is gone. Get metal between you and the source.", "Three quarters gone. Get out of the light."][self.rad.marks - 1], 2);
+            // strong light can take several in one second, and each of them counts
+            match self.slips.iter_mut().find(|s| s.cost == TWENTIETH && s.name.starts_with("Took a dose")) { Some(s) => { s.count += 1; } None => self.slip("Took a dose, a twentieth of the limit", TWENTIETH) }
+            if self.rad.marks % 5 != 0 && self.rad.marks != 1 { continue; }
+            self.say(match self.rad.marks { 1 => "You are taking a dose. It does not come back, and it costs safety.", 5 => "A quarter of your dose limit is gone.", 10 => "Half your dose limit is gone. Get metal between you and the source.", _ => "Three quarters gone. Get out of the light." }, 2);
             let p = self.eye; self.emit("alarm", p, 1.0);
         }
+        self.tell();
         if self.rad.dose >= 1.0 { self.rad.dose = 1.0; self.suit = 0.0; self.why = "You reached your dose limit and the yard pulled you out. Keep metal between you and the source, or stay further off."; }
         if self.rad.n % 15 == 0 {
             for i in 0..self.parts.len() {
@@ -146,6 +157,7 @@ impl Game {
                 let p = self.ppos(i);
                 let d = self.dose_at(p, i) * DT * 15.0 / FOG;
                 self.parts[i].content -= d;
+                if self.parts[i].content < 0.6 && !self.rad.told[0] { self.rad.told[0] = true; self.say("The film is fogging. Wind the source back to a cup, or get lead in its way.", 2); let e = self.eye; self.emit("alarm", e, 1.0); }
                 if self.parts[i].content > 0.0 { continue; }
                 self.parts[i].content = 0.0;
                 self.spoil(i, 0.25, "Fogged film");
@@ -189,6 +201,9 @@ impl Game {
         let Some(s) = self.source() else { return };
         // aiming at a shield: what would light up if it went?
         let ghost = self.aim.part.filter(|&i| self.aim.t < LASER_RANGE && passes(&self.parts[i]) < 0.1);
+        if self.rad.n % 15 == 0 {
+            self.rad.film = ghost.is_some_and(|i| (0..self.parts.len()).any(|f| { let q = &self.parts[f]; q.alive && q.role == Role::Film && q.content > 0.0 && { let p = self.ppos(f); let then = self.dose_at(p, i); then > self.dose_at(p, usize::MAX) * 4.0 && then * 300.0 > FOG } }));
+        }
         for k in 0..12 {
             let z = 1.2 + 17.0 * self.rng.f().powf(0.8);
             let p = e + f * z + r * (z * self.rng.r(-0.95, 0.95)) + u * (z * self.rng.r(-0.6, 0.6));
@@ -205,10 +220,29 @@ impl Game {
             if !self.plugged() { self.slip("Sent an open flask to the yard", 20); self.say("That flask went out with its back open.", 2); }
         } else if self.rad.part == Some(i) {
             self.rad.part = None; self.rad.goal = None;
-            self.slip("Sent a bare source to the yard", 40);
+            self.slip("Sent a bare source to the yard", BARE);
             self.say("That piece held the source, bare. The flask is worth little without it.", 2);
             self.empty_flask();
         } else if self.parts[i].role == Role::Flask && !self.rad.home { self.empty_flask(); }
+    }
+    /// Things the player must hear of the moment they happen: the flask opened, or the last way to wind the source gone.
+    fn tell(&mut self) {
+        if self.rad.home {
+            if !self.rad.told[1] && !self.plugged() { self.rad.told[1] = true; self.say("The flask is open and its back is shining. Stay in front of it, and get it to the Vault.", 2); let p = self.eye; self.emit("alarm", p, 1.0); }
+        } else if !self.rad.told[2] && (self.piece(Role::WindIn).is_none() || self.piece(Role::Winder).is_none() || self.piece(Role::Flask).is_none() || self.rad.part.is_some_and(|i| self.loose(i))) {
+            self.rad.told[2] = true; self.say("That was the way to wind the source home. Now it can only go in bare.", 2); let p = self.eye; self.emit("alarm", p, 1.0);
+        }
+    }
+    /// Seams under a steel lip: a wide blade beside them does nothing, only a shot aimed straight at one.
+    /// The flask's plug always, and the tube's own collars while the source still needs them.
+    pub fn guarded(&self, k: usize) -> bool { let j = &self.joints[k]; matches!((self.parts[j.a].role, self.parts[j.b].role), (Role::Plug, Role::Flask) | (Role::Flask, Role::Plug))
+        || self.rad.part.is_some() && !self.rad.home && matches!((self.parts[j.a].role, self.parts[j.b].role), (Role::GuideTube, Role::GuideTube) | (Role::GuideTube, Role::Flask) | (Role::Flask, Role::GuideTube)) }
+    /// The shift is ending. A source still bare on the ship is somebody else's dose.
+    pub fn left_out(&mut self) {
+        if self.rad.part.is_none() || self.rad.home { return; }
+        self.slip("Left the source out", BARE);
+        let l = self.parts.iter().filter(|p| p.role == Role::Flask && p.name == "Flask").map(|p| p.value).sum::<f32>();
+        self.lost += l;
     }
     /// Is the lead plug still bolted to the back of the flask?
     pub fn plugged(&self) -> bool { self.joints.iter().any(|j| j.alive && [(j.a, j.b), (j.b, j.a)].iter().any(|&(x, y)| self.parts[x].role == Role::Plug && self.parts[y].role == Role::Flask)) }

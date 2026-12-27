@@ -2,7 +2,7 @@
 //! It only ever calls `key`, `look` and `step`. It reads the ship to decide what to do, but never moves anything itself.
 mod common;
 use common::sdf;
-use ship_wrecker::{systems::DRAIN, math::*, ships::*, sim::*};
+use ship_wrecker::{rays::mile, ships::shadow::STOPS, systems::DRAIN, math::*, ships::*, sim::*};
 use std::collections::{BinaryHeap, HashMap, HashSet};
 
 const CELL: f32 = 0.5;
@@ -175,6 +175,8 @@ impl Bot {
         for (n, jam) in jams.into_iter().enumerate() {
             shield(self, jam);
             if self.over() { return; }
+            let next = [6.0f32, 40.0].into_iter().find(|&m| m > self.g.rad.s + 0.1).unwrap();
+            if self.g.stuck(next.min(mile(STOPS[2]))).is_some() { continue; }
             for i in self.all(Role::WindIn) {
                 if !(0..4).any(|n| { if n > 0 { self.travel(v(0.2, 0.3, 5.4)); } self.switch(i) }) { self.why.push(format!("could not reach the handle from {:?}", self.g.eye)); }
                 for _ in 0..80 { if self.g.rad.goal.is_none() || self.over() { break; } self.rest(0.25); }

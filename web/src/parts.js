@@ -89,6 +89,7 @@ const T = {
   'Wall slab': 'Lead in a steel frame. Keeps the source off the hull behind it. Heavy, and worth little',
   'Slipped slab': 'A wall slab that has slid down and pinched the tube. The source cannot pass until it is off',
   'Broken block': 'Rear block of the tip cup, broken off and clamped across the tube. The source cannot pass it',
+  'Bent brace': 'Struck and pushed down over the tube. Still sprung, so it is under load. The source cannot pass it',
   'Cup shoe': 'Carries a cup and slides on the jaw',
   'Cup block': 'Lead. A cup is open on the film side only, so the source shines one way',
   'Guide tube': 'The source runs inside it on a cable. Cut it and nothing can bring the source home',

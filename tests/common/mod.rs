@@ -67,7 +67,7 @@ pub fn home_source(g: &mut Game) {
     }
     calm(g);
     for _ in 0..2 { for i in roles(g, Role::WindIn) { use_part(g, i); } assert!(wait(g, 30.0, |g| g.rad.goal.is_none()), "the source never arrived"); calm(g); }
-    assert!(g.rad.home, "the source is not home");
+    assert!(g.rad.home, "the source is not home: {:?}", g.msgs);
 }
 /// Follow the safe procedure for everything the ship carries.
 pub fn make_safe(g: &mut Game) {
