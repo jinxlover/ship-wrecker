@@ -5,6 +5,7 @@
 use crate::math::*;
 use crate::shape::*;
 
+mod careful;
 mod heron;
 mod mudlark;
 mod orchard;
@@ -23,6 +24,8 @@ pub enum Role {
     Tank, FuelLine, FuelValve, Purge,
     Source, Wire, Breaker, Coil,
     Ember, Feed, Coolant,
+    /// Polished on one face, a bare lens, a cover for either, and a motor. See `mirrors.rs`.
+    Mirror, Lens, Cover, Drive,
 }
 /// Which model builder draws the part. The numbers are shared with `web/src/models.js`.
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -30,7 +33,7 @@ pub enum Style {
     Skin = 0, Frame, Deck, Bulkhead, Beam, Truss, Engine, Bell, Tank, Pipe,
     Wire, Valve, Breaker, Crate, Locker, Console, Seat, Glass, Dome, Dish,
     Mast, Coil, Battery, Radiator, Wing, Tree, Tray, Door, Cradle, Ember,
-    Pump, Bunk, Fender, Winch, Gauge, Spire, Pylon, Pod, Organ, Table,
+    Pump, Bunk, Fender, Winch, Gauge, Spire, Pylon, Pod, Organ, Table, Mirror, Lens, Cover, Case, Ingot,
 }
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum Mat { Paint = 0, Steel, Dark, Rust, Copper, Rubber, Foil, Glass, Leaf, Wood, Glow }
@@ -65,6 +68,8 @@ pub struct Part {
     pub tex: V3,
     /// The part this one was cut from, or itself.
     pub src: usize,
+    /// Which hinge carries it, counted from one, or 0.
+    pub hinge: u8,
     pub param: [f32; 4],
 }
 impl Part {
@@ -99,14 +104,15 @@ impl Room {
 pub struct Lamp { pub pos: V3, pub dir: V3, pub col: V3, pub part: usize, pub at: V3, pub lo: V3, pub hi: V3 }
 
 /// Par for each ship, in seconds: double the fastest shift of the scripted player in `tests/play.rs`. Change these to retune the speed score.
-pub const PAR: [f32; 5] = [255.0, 605.0, 735.0, 850.0, 2350.0];
+pub const PAR: [f32; 6] = [255.0, 605.0, 735.0, 850.0, 2350.0, 1500.0];
 pub struct ShipInfo { pub name: &'static str, pub kind: &'static str, pub blurb: &'static str, pub warn: &'static str, pub worth: f32, pub tough: f32, /** Target time for a full speed score, in seconds. */ pub par: f32 }
-pub const SHIPS: [ShipInfo; 5] = [
+pub const SHIPS: [ShipInfo; 6] = [
     ShipInfo { name: "Mudlark", kind: "Harbour tug", blurb: "Pushes dead hulls into dock and lifts the heavy parts off them.", warn: "The crane legs are under load. Stand to one side when you free them.", worth: 1400.0, tough: 1.0, par: PAR[0] },
     ShipInfo { name: "Paper Heron", kind: "Mail courier", blurb: "Carries letters and data. No signal outruns a ship, so couriers do.", warn: "Two rooms still hold air. Vent them with the blue valves before you cut the skin.", worth: 3000.0, tough: 1.5, par: PAR[1] },
     ShipInfo { name: "Tin Orchard", kind: "Greenhouse hauler", blurb: "Feeds dry stations. The trees ride along so the fruit arrives fresh.", warn: "The fuel carries its own oxygen, so it burns in a vacuum. Close the red valves, purge, then cut.", worth: 5600.0, tough: 2.1, par: PAR[2] },
     ShipInfo { name: "Quiet Thunder", kind: "Storm surveyor", blurb: "Reads the storms on gas giants, so fuel skimmers know where to fly.", warn: "Open the breaker, then wait. The coils hold their charge after the power is off.", worth: 9800.0, tough: 2.9, par: PAR[3] },
     ShipInfo { name: "Winter Assembly", kind: "Ember liner", blurb: "Carried passengers between stars for forty years on a single ember.", warn: "Air, fuel and power, plus an ember. Shut the feed, cool it, release it, then move fast.", worth: 19000.0, tough: 3.8, par: PAR[4] },
+    ShipInfo { name: "Careful Noon", kind: "Solar furnace tender", blurb: "Melts copper ore with sunlight for camps too small to own a smelter.", warn: "Mirrors bounce your cut. The dashed line shows where it lands. The shell folds shut if it loses power.", worth: 14000.0, tough: 2.9, par: PAR[5] },
 ];
 
 /// A bonus job: deliver `need` parts called `part` to the right bay. An empty name means lose nothing.
@@ -114,16 +120,17 @@ pub struct Job { pub text: &'static str, pub part: &'static str, pub need: u32, 
 const fn job(text: &'static str, part: &'static str, need: u32, pay: u32) -> Job { Job { text, part, need, pay } }
 /// Members the builders left under tension: crane stays, wing spars, truss braces, the storm ring, hull stringers.
 const LOADED: [&str; 5] = ["Crane leg", "Wing spar", "Truss brace", "Ring section", "Side stringer"];
-pub const JOBS: [[Job; 3]; 5] = [
+pub const JOBS: [[Job; 3]; 6] = [
     [job("Deliver both tug engines", "Tug engine", 2, 120), job("Deliver the tool crate", "Tool crate", 1, 60), job("Lose nothing, salvage 75%", "", 1, 150)],
     [job("Deliver both courier engines", "Courier engine", 2, 250), job("Deliver the letter crates", "Letter crate", 3, 200), job("Lose nothing, salvage 75%", "", 1, 300)],
     [job("Deliver the lemon trees", "Lemon tree", 2, 350), job("Deliver the fuel tanks", "Fuel tank", 3, 500), job("Lose nothing, salvage 75%", "", 1, 550)],
     [job("Deliver the storm coils", "Storm coil", 6, 900), job("Deliver the storm glass", "Storm glass", 3, 500), job("Lose nothing, salvage 75%", "", 1, 900)],
     [job("Deliver the ember", "Ember", 1, 2000), job("Deliver the liner engines", "Liner engine", 4, 1200), job("Lose nothing, salvage 75%", "", 1, 1800)],
+    [job("Deliver the shell mirrors", "Shell mirror", 5, 1300), job("Deliver the copper", "Copper ingot", 4, 500), job("Lose nothing, salvage 75%", "", 1, 1300)],
 ];
 
 pub struct Ship {
-    pub parts: Vec<Part>, pub joints: Vec<Joint>, pub rooms: Vec<Room>, pub lamps: Vec<Lamp>,
+    pub parts: Vec<Part>, pub joints: Vec<Joint>, pub rooms: Vec<Room>, pub lamps: Vec<Lamp>, pub hinges: Vec<crate::mirrors::Hinge>,
     pub rear: f32, pub wide: f32, pub start: V3,
 }
 
@@ -163,9 +170,9 @@ pub struct Skin { pub name: &'static str, pub label: &'static str, pub style: St
 pub fn skin(name: &'static str, tint: V3) -> Option<Skin> { Some(Skin { name, label: "", style: Style::Skin, mat: Mat::Paint, bay: Bay::Press, tint }) }
 pub fn glazed(name: &'static str) -> Option<Skin> { Some(Skin { name, label: "", style: Style::Glass, mat: Mat::Glass, bay: Bay::Vault, tint: c(0xbfd9e6) }) }
 
-pub struct Builder { pub parts: Vec<Part>, pub joints: Vec<Joint>, pub rooms: Vec<Room>, pub lamps: Vec<Lamp>, tough: f32 }
+pub struct Builder { pub parts: Vec<Part>, pub joints: Vec<Joint>, pub rooms: Vec<Room>, pub lamps: Vec<Lamp>, pub hinges: Vec<crate::mirrors::Hinge>, tough: f32 }
 impl Builder {
-    fn new(which: usize) -> Builder { Builder { parts: vec![], joints: vec![], rooms: vec![], lamps: vec![], tough: SHIPS[which].tough } }
+    fn new(which: usize) -> Builder { Builder { parts: vec![], joints: vec![], rooms: vec![], lamps: vec![], hinges: vec![], tough: SHIPS[which].tough } }
 
     // ---- parts ----
     #[allow(clippy::too_many_arguments)]
@@ -181,7 +188,7 @@ impl Builder {
         self.parts.push(Part {
             name, label: "", bay, role: Role::Plain, style, mat, tint, prims, pos, rot, half, radius, value: worth, mass: (vol * dens).max(8.0),
             rooms: [NOROOM; 2], anchor: false, alive: true, body: 0, glow: 0.0, heat: 0.0, hot: [0.0; 6], slant: [0.0; 4], burnt: [false; 6],
-            on: false, content: 0.0, load: false, slide: ZERO, open: 0.0, tex: ZERO, src: n, param: [0.0; 4],
+            on: false, content: 0.0, load: false, slide: ZERO, open: 0.0, tex: ZERO, src: n, hinge: 0, param: [0.0; 4],
         });
         n
     }
@@ -401,11 +408,11 @@ impl Builder {
         let reach = |f: fn(&Part) -> f32| self.parts.iter().map(f).fold(0.0, f32::max);
         let rear = reach(|p| p.prims.iter().map(|q| p.pos.z + p.rot.rot(q.pos).z + p.rot.rot(q.rot.rot(Z)).z.abs() * q.half.z + q.half.x.min(q.half.y)).fold(0.0, f32::max));
         let wide = reach(|p| p.prims.iter().map(|q| { let r = p.rot.mul(q.rot); (p.pos + p.rot.rot(q.pos)).x.abs() + r.rot(X).x.abs() * q.half.x + r.rot(Y).x.abs() * q.half.y + r.rot(Z).x.abs() * q.half.z }).fold(0.0, f32::max));
-        Ship { parts: self.parts, joints: self.joints, rooms: self.rooms, lamps: self.lamps, rear, wide, start }
+        Ship { parts: self.parts, joints: self.joints, rooms: self.rooms, lamps: self.lamps, hinges: self.hinges, rear, wide, start }
     }
 }
 
 pub fn build(which: usize) -> Ship {
     let b = Builder::new(which);
-    match which { 0 => mudlark::build(b), 1 => heron::build(b), 2 => orchard::build(b), 3 => thunder::build(b), _ => winter::build(b) }
+    match which { 0 => mudlark::build(b), 1 => heron::build(b), 2 => orchard::build(b), 3 => thunder::build(b), 4 => winter::build(b), _ => careful::build(b) }
 }

@@ -1,0 +1,227 @@
+//! Polished faces throw the player's own cutter back. A mirror is any part with `Role::Mirror`: the +y face of its
+//! first piece is polished, everything else on it is plain. `param[0]` is the radius it is ground to along z, in metres, or
+//! 0 for flat glass; `param[1]` is the radius along x where that differs.
+//!
+//! Cut glass cracks: the back and edge of a mirror and any `Role::Lens` lose half their value to the first cut that
+//! lands on them. `param[2]` is 1 once cracked.
+//!
+//! Also here: hinges, which turn a group of parts together. A hinge with a drive stays open while the drive has power
+//! and springs shut without it; any other is moved by hand. `Role::Cover` is a cover on a hinge or on a `slide`.
+use crate::math::*;
+use crate::ships::*;
+use crate::sim::*;
+
+/// The most times one ray is followed off a mirror.
+pub const BOUNCES: usize = 4;
+/// How close to the eye a returning ray has to pass to hit the suit.
+pub const SUIT: f32 = 0.42;
+pub const BITE: f32 = 16.0;
+
+/// One ray of the blade: where it ends, and the mirrors it touched on the way.
+#[derive(Clone, Debug)]
+pub struct Ray {
+    pub aim: Aim,
+    /// How far across the blade it left, in metres.
+    pub x: f32,
+    /// The flat of the blade where the ray lands, as a normal. A mirror turns it over with the ray.
+    pub plane: V3,
+    /// Each mirror touched, and where.
+    pub via: Vec<(usize, V3)>,
+    /// It came back through the player.
+    pub back: bool,
+}
+/// Part of the blade that goes round a corner together, for the display.
+#[derive(Clone, Debug)]
+pub struct Bounce { pub path: Vec<V3>, pub land: Vec<V3> }
+
+/// Parts that turn together about a line. `Part::hinge` holds the number of its hinge, counted from one.
+#[derive(Clone, Debug)]
+pub struct Hinge {
+    /// What the player calls the thing it moves, as in "The shell lost power".
+    pub what: &'static str,
+    pub pivot: V3, pub axis: V3,
+    /// Radians from where it was built to its other stop, and seconds to get there.
+    pub angle: f32, pub secs: f32,
+    /// 0 as built, 1 at the other stop.
+    pub at: f32, pub want: bool,
+    /// The hinge that carries this one.
+    pub on: Option<usize>,
+    /// The part that holds it where it was built for as long as it has power.
+    pub drive: Option<usize>,
+    pub held: bool,
+    /// A part it runs into, and how far round (0 to 1) it is when it does. The glass it carries cracks.
+    pub foul: Option<(usize, f32)>,
+}
+
+impl Builder {
+    /// A line that parts can turn about: how far in degrees, and how long it takes.
+    #[allow(clippy::too_many_arguments)]
+    pub fn hinge(&mut self, what: &'static str, pivot: V3, axis: V3, degrees: f32, secs: f32, on: Option<usize>, drive: Option<usize>) -> usize {
+        self.hinges.push(Hinge { what, pivot, axis: axis.norm(), angle: degrees.to_radians(), secs, at: 0.0, want: false, on, drive, held: true, foul: None });
+        self.hinges.len() - 1
+    }
+    pub fn carry(&mut self, h: usize, parts: &[usize]) { for &i in parts { self.parts[i].hinge = h as u8 + 1; } }
+    /// Polish the +y face of a part's first piece. The radii are along its z and x, or 0 for flat.
+    pub fn polish(&mut self, i: usize, along: f32, across: f32) { self.parts[i].role = Role::Mirror; self.parts[i].param = [along, across, 0.0, 0.0]; }
+}
+
+impl Game {
+    /// The way the glass faces at a point on it, or nothing if that point is not polished.
+    pub fn gloss(&self, i: usize, p: V3) -> Option<V3> {
+        let m = &self.parts[i];
+        if m.role != Role::Mirror { return None; }
+        let (q, l) = (m.prims[0], self.local(i, p));
+        let l = q.rot.inv(l - q.pos);
+        if (l.y - q.half.y).abs() > 2e-3 || l.x.abs() > q.half.x + 1e-3 || l.z.abs() > q.half.z + 1e-3 { return None; }
+        let k = |r: f32| if r > 0.0 { 1.0 / r } else { 0.0 };
+        let (kz, kx) = (k(m.param[0]), k(if m.param[1] > 0.0 { m.param[1] } else { m.param[0] }));
+        Some(self.pose(i).1.rot(q.rot.rot(v(-l.x * kx, 1.0, -l.z * kz).norm())))
+    }
+    /// The glass a cut would crack by landing here.
+    pub fn brittle(&self, a: &Aim) -> Option<usize> {
+        let Hit::Part(i) = a.hit else { return None };
+        let m = &self.parts[i];
+        if !matches!(m.role, Role::Mirror | Role::Lens) || m.param[2] > 0.0 { return None; }
+        let (q, l) = (m.prims[0], self.local(i, a.p));
+        (q.sdf(q.rot.inv(l - q.pos)).0 < 5e-3 && self.gloss(i, a.p).is_none()).then_some(i)
+    }
+    pub fn crack(&mut self, i: usize) {
+        if self.parts[i].param[2] > 0.0 { return; }
+        self.parts[i].param[2] = 1.0;
+        self.parts[i].value *= 0.5;
+        self.dirty.push(i);
+        let at = self.ppos(i);
+        self.emit("glass", at, 1.0);
+        self.slip("Cracked the glass", 6);
+    }
+    /// Crack whatever glass this shot landed on.
+    pub fn shatter(&mut self, hits: &[Ray]) {
+        let mut hurt: Vec<usize> = hits.iter().filter_map(|r| self.brittle(&r.aim)).collect();
+        hurt.dedup();
+        for i in hurt { if self.parts[i].alive && self.parts[i].param[2] == 0.0 { self.crack(i); let n = self.parts[i].name; self.say(format!("{n} cracked. It is worth half."), 2); } }
+    }
+    /// Follow a ray of the cutter from the eye. All its legs share one reach.
+    pub fn beam(&self, d: V3, x: f32, plane: V3) -> Ray {
+        let mut r = Ray { aim: self.cast(self.eye, d, LASER_RANGE, true), x, plane, via: vec![], back: false };
+        let (mut d, mut left) = (d, LASER_RANGE);
+        while r.via.len() < BOUNCES {
+            let Hit::Part(i) = r.aim.hit else { break };
+            let Some(n) = self.gloss(i, r.aim.p) else { break };
+            left -= r.aim.t;
+            if left < 0.05 { break; }
+            let turn = |a: V3| a - n * (2.0 * a.dot(n));
+            d = turn(d);
+            r.plane = turn(r.plane);
+            let from = r.aim.p + r.aim.n * 0.004;
+            r.via.push((i, r.aim.p));
+            r.aim = self.cast(from, d, left, true);
+            let t = (self.eye - from).dot(d).clamp(0.0, r.aim.t);
+            if (from + d * t - self.eye).len() < SUIT {
+                r.back = true;
+                r.aim = Aim { hit: Hit::None, t, n: -d, p: from + d * t, part: None };
+                break;
+            }
+        }
+        r
+    }
+    /// The bounced parts of the blade, one for each set of mirrors it goes by.
+    pub fn bounces(&self) -> Vec<Bounce> {
+        let mut out: Vec<Bounce> = vec![];
+        let way = |r: &Ray| r.via.iter().map(|v| v.0).collect::<Vec<_>>();
+        let mut k = 0;
+        while k < self.rays.len() {
+            let mut e = k + 1;
+            while e < self.rays.len() && way(&self.rays[e]) == way(&self.rays[k]) { e += 1; }
+            if !self.rays[k].via.is_empty() {
+                let mid = &self.rays[(k + e) / 2];
+                let path = mid.via.iter().map(|v| v.1).chain([mid.aim.p]).collect();
+                out.push(Bounce { path, land: self.rays[k..e].iter().filter(|r| !matches!(r.aim.hit, Hit::None | Hit::Bay(_))).map(|r| r.aim.p + r.aim.n * 0.02).collect() });
+            }
+            k = e;
+        }
+        out
+    }
+    /// What a mirror or bare glass on the line would make of this cut, worst first, and whether it is bad.
+    pub fn bounce_word(&self) -> Option<(String, bool)> {
+        let b: Vec<&Ray> = self.rays.iter().filter(|r| !r.via.is_empty()).collect();
+        let crack = self.rays.iter().find_map(|r| self.brittle(&r.aim)).map(|i| (format!("Cracks {}", self.parts[i].name), true));
+        if b.is_empty() { return crack; }
+        if b.iter().any(|r| r.back) { return Some(("Comes back at you".into(), true)); }
+        let seam = |live: bool| b.iter().find_map(|r| match r.aim.hit { Hit::Joint(k) if self.joints[k].alive && (!live || self.joints[k].line == Line::Power && self.powered(self.joints[k].a) && self.powered(self.joints[k].b)) => Some(k), _ => None });
+        let name = |k: usize| format!("{} / {}", self.parts[self.joints[k].a].name, self.parts[self.joints[k].b].name);
+        if seam(true).is_some() { return Some(("Bounces onto live power".into(), true)); }
+        if let Some(i) = b.iter().find_map(|r| match r.aim.hit { Hit::Part(i) if self.volatile(i) => Some(i), _ => None }) { return Some((format!("Bounces onto fuel: {}", self.parts[i].name), true)); }
+        if crack.is_some() { return crack; }
+        if let Some(k) = seam(false) { return Some((format!("Bounces to {}", name(k)), false)); }
+        // the ray nearest the crosshair speaks for the rest
+        let m = b.iter().filter(|r| r.aim.hit != Hit::None).min_by(|a, b| a.x.abs().total_cmp(&b.x.abs()));
+        Some((match m.map(|r| r.aim.hit) { Some(Hit::Part(i)) => format!("Bounces to {}", self.parts[i].name), Some(Hit::Bay(_)) => "Bounces into a bay".into(), _ => "Bounces off into space".into() }, false))
+    }
+    /// The first polish of a shift is announced, whichever mirror it is.
+    pub fn glint(&mut self) {
+        if !self.warned && self.rays.iter().any(|r| !r.via.is_empty()) { self.warned = true; self.say("Polished. Your cut will bounce. Follow the dashed line.", 1); }
+    }
+
+    // ---- hinges ----
+    fn carried(&self, h: usize, i: usize) -> bool { let k = self.parts[i].hinge as usize; k > 0 && (k - 1 == h || self.hinges[k - 1].on == Some(h)) && self.parts[i].alive && !self.loose(i) }
+    /// What the leaves held open through this breaker would run into if it were opened now.
+    pub fn in_the_way(&self, brk: usize) -> Option<(&'static str, &'static str)> {
+        self.hinges.iter().enumerate().find_map(|(h, k)| {
+            let f = k.foul?.0;
+            if !self.driven(h) || !self.parts[f].alive || self.loose(f) || !(0..self.parts.len()).any(|i| self.carried(h, i)) { return None; }
+            let (mut seen, mut next) = (vec![brk], vec![brk]);
+            while let Some(i) = next.pop() { for (_, j) in self.links(i, Line::Power) { if !seen.contains(&j) { seen.push(j); next.push(j); } } }
+            seen.contains(&k.drive?).then_some((k.what, self.parts[f].name))
+        })
+    }
+    fn driven(&self, h: usize) -> bool { self.hinges[h].drive.is_some_and(|d| self.parts[d].alive && !self.loose(d) && self.powered(d)) }
+    /// The hinge a press of E on this part would move.
+    pub fn hand(&self, i: usize) -> Option<usize> {
+        let h = (self.parts[i].hinge as usize).checked_sub(1)?;
+        (!self.loose(i) && !self.driven(h)).then_some(h)
+    }
+    /// True while a cover is shut. All of them are built shut.
+    pub fn covering(&self, i: usize) -> bool { let p = &self.parts[i]; if p.hinge > 0 { !self.hinges[p.hinge as usize - 1].want } else { !p.on } }
+    pub fn turn_hinges(&mut self) {
+        for h in 0..self.hinges.len() {
+            if self.hinges[h].drive.is_some() {
+                let on = self.driven(h);
+                if on != self.hinges[h].held {
+                    self.hinges[h].held = on;
+                    self.hinges[h].want = !on;
+                    if (0..self.parts.len()).any(|i| self.carried(h, i)) {
+                        let p = self.hinges[h].pivot;
+                        self.emit("door", p, 1.0);
+                        let w = self.hinges[h].what;
+                        let t = if on { format!("The {w} has power. It is opening.") } else { format!("The {w} lost power. It is folding shut.") };
+                        if !self.msgs.iter().any(|m| m.0 == t) { self.say(t, 1); }
+                    }
+                }
+            }
+            let k = &self.hinges[h];
+            let blocked = k.foul.filter(|f| self.parts[f.0].alive && !self.loose(f.0));
+            let end = if k.want { blocked.map_or(1.0, |f| f.1) } else { 0.0 };
+            let step = (end - k.at).clamp(-DT / k.secs, DT / k.secs);
+            if step == 0.0 { continue; }
+            if let (true, Some(f)) = (k.want && k.at + step >= end, blocked) {
+                let glass: Vec<usize> = (0..self.parts.len()).filter(|&i| self.carried(h, i) && matches!(self.parts[i].role, Role::Mirror | Role::Lens) && self.parts[i].param[2] == 0.0).collect();
+                if !glass.is_empty() { let t = format!("The {} folded into the {}. Glass cracked.", self.hinges[h].what, self.parts[f.0].name.to_lowercase()); if !self.msgs.iter().any(|m| m.0 == t) { self.say(t, 2); } }
+                for i in glass { self.crack(i); }
+            }
+            self.hinges[h].at += step;
+            let k = self.hinges[h].clone();
+            // a hinge riding on another turns about wherever that one has carried its line
+            let (piv, axis) = match k.on { Some(u) => { let u = &self.hinges[u]; let q = Q::axis(u.axis, u.angle * u.at); (u.pivot + q.rot(k.pivot - u.pivot), q.rot(k.axis)) } None => (k.pivot, k.axis) };
+            let q = Q::axis(axis, k.angle * step);
+            let mine: Vec<bool> = (0..self.parts.len()).map(|i| self.carried(h, i)).collect();
+            if !mine.contains(&true) { continue; }
+            self.changed += 1;
+            for (_, p) in self.parts.iter_mut().enumerate().filter(|(i, _)| mine[*i]) { p.pos = piv + q.rot(p.pos - piv); p.rot = q.mul(p.rot).norm(); }
+            for j in self.joints.iter_mut().filter(|j| j.alive && (mine[j.a] || mine[j.b])) {
+                if mine[j.a] && mine[j.b] { j.pos = piv + q.rot(j.pos - piv); j.rot = q.mul(j.rot).norm(); continue; }
+                // the seam on the hinge line stays put, and the moving half slides round under it
+                for o in j.on.iter_mut().filter(|o| mine[o.0]) { let p = &self.parts[o.0]; *o = (o.0, p.rot.inv(j.pos - p.pos), p.rot.conj().mul(j.rot)); }
+            }
+        }
+    }
+}

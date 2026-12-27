@@ -1,6 +1,6 @@
 // Mesh building kit. Everything in the world is written through this, so every surface carries
 // real-size texture coordinates, distances to its panel edges, a material and an owner.
-export const M = { PAINT: 0, STEEL: 1, DARK: 2, RUST: 3, COPPER: 4, RUBBER: 5, FOIL: 6, GLASS: 7, LEAF: 8, WOOD: 9, GLOW: 10, TREAD: 11, CUT: 12, LAMP: 13, DECAL: 14, HAZARD: 15, SCREEN: 16, SEAM: 17, SOIL: 18, ROCK: 19, HOLE: 20, EMBER: 21, TELL: 22, SKINDECAL: 23, CLOTH: 24 };
+export const M = { PAINT: 0, STEEL: 1, DARK: 2, RUST: 3, COPPER: 4, RUBBER: 5, FOIL: 6, GLASS: 7, LEAF: 8, WOOD: 9, GLOW: 10, TREAD: 11, CUT: 12, LAMP: 13, DECAL: 14, HAZARD: 15, SCREEN: 16, SEAM: 17, SOIL: 18, ROCK: 19, HOLE: 20, EMBER: 21, TELL: 22, SKINDECAL: 23, CLOTH: 24, MIRROR: 25 };
 // flags: rivets along the edges, panel lines, streaks run along v, faces its owner's lit state
 export const F = { RIVET: 1, LINES: 2, TURN: 4, LIT: 8 };
 export const vadd = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]], vsub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], vmul = (a, k) => [a[0] * k, a[1] * k, a[2] * k];
@@ -20,7 +20,7 @@ export const rng = s => { s = (s * 2654435761 >>> 0) || 7; const f = () => { s ^
 const FAR = 9;
 
 export class Geo {
-  constructor() { this.pos = []; this.nrm = []; this.uv = []; this.edge = []; this.info = []; this.tint = []; this.idx = [[], [], []]; this.lod = 0; this.q = [0, 0, 0, 1]; this.p = [0, 0, 0]; this.stack = []; this.shift = [0, 0, 0]; this.set(M.PAINT, [.5, .5, .5]) }
+  constructor() { this.clean = 1; this.pos = []; this.nrm = []; this.uv = []; this.edge = []; this.info = []; this.tint = []; this.idx = [[], [], []]; this.lod = 0; this.q = [0, 0, 0, 1]; this.p = [0, 0, 0]; this.stack = []; this.shift = [0, 0, 0]; this.set(M.PAINT, [.5, .5, .5]) }
   get count() { return this.pos.length / 3 }
   /** Material, colour (linear), wear 0-1, flags and baked shade 0-1 for what follows. */
   set(mat, tint, wear = .5, flags = 0, ao = 1) { this.mat = mat; if (tint) this.col = tint; this.wear = wear; this.flags = flags; this.ao = ao; return this }
@@ -32,7 +32,7 @@ export class Geo {
   vert(p, n, uv, e) {
     const w = vadd(this.p, qrot(this.q, p)), m = qrot(this.q, n);
     this.pos.push(w[0], w[1], w[2]); this.nrm.push(m[0], m[1], m[2]); this.uv.push(uv[0], uv[1]); this.edge.push(e ? e[0] : FAR, e ? e[1] : FAR, e ? e[2] : FAR, e ? e[3] : FAR);
-    this.info.push(this.mat, this.wear * 255, this.ao * 255, this.flags); const c = this.col; this.tint.push(Math.sqrt(c[0]) * 255, Math.sqrt(c[1]) * 255, Math.sqrt(c[2]) * 255, 255); return this.count - 1
+    this.info.push(this.mat, this.wear * this.clean * 255, this.ao * 255, this.flags); const c = this.col; this.tint.push(Math.sqrt(c[0]) * 255, Math.sqrt(c[1]) * 255, Math.sqrt(c[2]) * 255, 255); return this.count - 1
   }
   tri(a, b, c) { this.idx[this.lod].push(a, b, c) }
   /** Flat four-sided face, corners in order. `edges` turns on distances to its sides; `uv` overrides the pattern. */

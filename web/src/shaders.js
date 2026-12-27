@@ -120,6 +120,7 @@ void main(){
   al=mix(al,rc,rust);me*=1.-rust*.95;ro=mix(ro,.88,rust);float d=smoothstep(.4,.95,g.r+.4*(1.-bao))*.55;al=mix(al,vec3(.04,.035,.03),d*.7);me*=1.-d*.7;ro=mix(ro,.85,d*.7);al*=1.-.4*g.b*g.b;
  }else if(m==${M.RUBBER}||m==${M.CLOTH}){vec4 s=S(5.,u,m==${M.CLOTH}?2.4:1.3,.8);al=vT*mix(.6,1.5,s.r);ro=mix(.6,.95,s.g);if(m==${M.CLOTH}){float w=.5+.25*sin(vU.x*900.)*sin(vU.y*900.);al*=.8+.3*w;ro=.95;}al=mix(al,vec3(.09,.085,.075),smoothstep(.5,1.,nz)*.4);}
  else if(m==${M.FOIL}){vec4 s=S(4.,u,.8,1.5);me=.95;al=vT*mix(.55,1.25,s.r);ro=mix(.16,.42,s.g);cav=mix(1.,.55,s.b*s.b);}
+ else if(m==${M.MIRROR}){me=1.;al=vec3(.93,.95,.96);ro=mix(.28,.05,smoothstep(0.,.04,e));}
  else if(m==${M.LEAF}){vec2 q=vU*2.-1.;float sh=q.x*q.x*(1.6+q.y)+q.y*q.y;if(sh>1.)discard;al=vT*(.75+.5*nz);al=mix(al,vec3(.28,.17,.05),smoothstep(.55,.8,nz)*.6);al*=1.-.3*band(q.x,.06);ro=.55;}
  else if(m==${M.WOOD}){vec4 s=S(1.,u,.8,.6);al=vT*mix(.5,1.4,s.r);ro=mix(.4,.7,s.g);float k=smoothstep(.03,0.,e);al=mix(al,vT*1.7,k*.5);}
  else if(m==${M.SOIL}||m==${M.ROCK}){vec4 s=S(2.,u,m==${M.ROCK}?.16:.9,1.8),s2=S(2.,u,1.3,1.);al=vT*mix(.35,1.5,s.r)*mix(.6,1.3,s2.r);ro=.93;}
@@ -160,7 +161,10 @@ void main(){
  if(viewmodel<.5){vec2 g=gl_FragCoord.xy*aoS;float vz=-(view*vec4(vW,1.)).z;vec2 ts=vec2(textureSize(aoT,0));vec2 q=g*ts-.5,f=fract(q);ivec2 i=ivec2(floor(q));float s=0.,w=1e-4;for(int k=0;k<4;k++){ivec2 d=ivec2(k&1,k>>1);vec2 t=texelFetch(aoT,clamp(i+d,ivec2(0),ivec2(ts)-1),0).rg;float b=(d.x==1?f.x:1.-f.x)*(d.y==1?f.y:1.-f.y)+.001;b*=1./(1.+60.*abs(t.g-vz)/vz);s+=t.r*b;w+=b;}ao=s/w;}
 #endif
  float occ=ao*cav;vec3 amb=textureLod(env,bent,5.5).rgb*1.5;vec3 col=al*(amb*vis*mix(.45,1.,sat(dot(bent,N)*.5+.5))*2.+bou*1.6)*occ;
- vec3 R=reflect(-V,N);float so=sat(pow(nv+occ,exp2(-16.*ro-1.))-1.+occ)*sat(vis*1.25+.0);vec3 er=textureLod(env,R,ro*(1.9-.7*ro)*5.2).rgb*1.35;col+=envb(f0,ro,nv)*(er*so+bou*(1.-vis)*.9*occ);
+ vec3 R=reflect(-V,N);float so=sat(pow(nv+occ,exp2(-16.*ro-1.))-1.+occ)*sat(vis*1.25+.0);vec3 er=textureLod(env,R,ro*(1.9-.7*ro)*5.2).rgb*1.35;
+ // polish also shows the ship: walk the light volume along the reflected ray until something solid
+ if(m==${M.MIRROR}){float s=volCell.x*(1.25+.3*ign(gl_FragCoord.xy)),st=volCell.x*.5,hit=0.;vec3 c=vec3(0);for(int i=0;i<44;i++){vec3 q=(vW+R*s-volLo)*volInv;if(any(lessThan(q,vec3(0)))||any(greaterThan(q,vec3(1))))break;float a=textureLod(volA,q,0.).a;if(a<.45){vec3 w=vW+R*(s-st*1.7);vec4 b=textureLod(volA,(w-volLo)*volInv,0.);vec3 k=b.a>.04?b.rgb/b.a:vec3(.1);c=k*k*(1.+.7*sunlit(w,vec3(0)));hit=1.;break;}s+=st;st*=1.05;}er=mix(er,c,hit);so=1.;vis=1.;}
+ col+=envb(f0,ro,nv)*(er*so+bou*(1.-vis)*.9*occ);
  // sun, helmet lamp, work lamps, torch and fires
  float nls=dot(G,SUN);if(nls>-.05||m==${M.LEAF}){float s=viewmodel>.5?sunlit(eye,vec3(0)):sunlit(vW,G);if(s>0.){col+=brdf(N,V,SUN,al,f0,ro)*SUNCOL*s;if(m==${M.LEAF})col+=al*sat(-dot(N,SUN))*.25*SUNCOL*s;}}
  vec3 l;float k=viewmodel>.5?.10*sat(dot(N,normalize(lampP-vW))+.3):cone(vW,l);if(lampC.w>0.&&k>0.){if(viewmodel>.5)l=normalize(lampP-vW);float s=viewmodel>.5?1.:lampsh(vW,G);if(s>0.)col+=brdf(N,V,l,al,f0,ro)*lampC.rgb*lampC.w*k*s;}

@@ -1,0 +1,119 @@
+//! Careful Noon: the shell folds without hitting itself, the order matters, and bounces go where the design says.
+mod common;
+use common::*;
+use ship_wrecker::{math::*, ships::*, sim::*};
+use std::collections::BTreeMap;
+
+const S: usize = 5;
+fn named(g: &Game, n: &str) -> Vec<usize> { (0..g.parts.len()).filter(|&i| g.parts[i].alive && g.parts[i].name == n).collect() }
+/// Drop the shell's power the quick way and let it settle.
+fn fold(g: &mut Game) { let b = named(g, "Shell breaker")[0]; g.parts[b].on = false; g.nets(); g.eye = v(0.0, 2.0, -30.0); assert!(wait(g, 4.0, |_| false) || true); }
+/// How deep any part of a petal sits in something it does not belong to.
+fn clash(g: &Game) -> Vec<String> {
+    let mut out = vec![];
+    let mut pts = vec![];
+    for (i, p) in g.parts.iter().enumerate().filter(|(_, p)| p.alive && p.hinge > 0) {
+        for (k, q) in g.parts.iter().enumerate().filter(|(k, q)| *k != i && q.alive && q.hinge != p.hinge) {
+            let _ = k;
+            if (p.pos - q.pos).len() > p.radius + q.radius { continue; }
+            let mut deep = 0.0f32;
+            for x in &p.prims { x.samples(&mut pts); for l in &pts { deep = deep.max(-q.sdf(p.pos + p.rot.rot(x.pos + x.rot.rot(*l))).0); } }
+            if deep > 0.05 { out.push(format!("{} is {deep:.2} m inside {}", p.name, q.name)); }
+        }
+    }
+    out.sort(); out.dedup();
+    out
+}
+
+#[test]
+fn the_shell_folds_clear_of_everything_once_the_mast_is_gone() {
+    let mut g = fresh(S, 0);
+    assert_eq!(clash(&g), Vec::<String>::new(), "built open");
+    let mast = named(&g, "Sight mast")[0];
+    g.parts[mast].alive = false;
+    for l in named(&g, "Sighting lens") { g.parts[l].alive = false; }
+    let b = named(&g, "Shell breaker")[0];
+    g.parts[b].on = false; g.nets();
+    let mut worst = vec![];
+    for _ in 0..20 { g.eye = v(0.0, 2.0, -30.0); g.vel = ZERO; for _ in 0..11 { g.step(); } worst.extend(clash(&g)); }
+    worst.sort(); worst.dedup();
+    assert!(g.hinges.iter().filter(|h| h.what == "shell").all(|h| h.at == 1.0));
+    assert!(worst.is_empty(), "{worst:#?}");
+    assert!(g.slips.is_empty(), "folding in good order cost something");
+}
+
+#[test]
+fn folding_on_to_the_mast_costs_three_mirrors_and_the_prompt_says_so() {
+    let mut g = fresh(S, 0);
+    let b = named(&g, "Shell breaker")[0];
+    assert_eq!(g.in_the_way(b), Some(("shell", "Sight mast")));
+    assert_eq!(g.in_the_way(named(&g, "Furnace breaker")[0]), None);
+    let before: f32 = named(&g, "Shell mirror").iter().map(|&i| g.parts[i].value).sum();
+    fold(&mut g);
+    let after: f32 = named(&g, "Shell mirror").iter().map(|&i| g.parts[i].value).sum();
+    assert!((after / before - 0.7).abs() < 0.01, "kept {:.2}", after / before);
+    // it stops where it touches: not short of the mast, not through it
+    let mast = named(&g, "Sight mast")[0];
+    for m in named(&g, "Shell mirror").into_iter().skip(1).take(3) {
+        let mut pts = vec![];
+        let p = &g.parts[m];
+        p.prims[0].samples(&mut pts);
+        let d = pts.iter().map(|l| g.parts[mast].sdf(p.pos + p.rot.rot(*l)).0).fold(9.0, f32::min);
+        println!("{} stops {d:.2} m from the mast", p.label);
+        assert!(d > -0.15 && d < 0.45, "{} stops {d:.2} m from the mast", p.label);
+    }
+}
+
+/// The start of the shift: the lesson mirror is in reach and its bounce lands on the clamp of cover 1.
+#[test]
+fn the_lesson_works_from_the_way_in() {
+    let mut g = fresh(S, 0);
+    let (m, s) = (named(&g, "Sighting mirror")[0], g.eye);
+    let near = (0..g.parts.len()).filter(|&i| g.parts[i].role == Role::Mirror).min_by(|&a, &b| (g.ppos(a) - s).len().total_cmp(&(g.ppos(b) - s).len()));
+    assert_eq!(near, Some(m), "another mirror is nearer the start");
+    let k = (0..g.joints.len()).find(|&k| { let j = &g.joints[k]; g.parts[j.a].label == "COVER 1" }).unwrap();
+    let mut told = false;
+    let hits = (0..20).filter(|i| {
+        g.eye = s.lerp(g.ppos(m), 0.3 + 0.025 * *i as f32); g.vel = ZERO;
+        let t = g.ppos(m); aim_at(&mut g, t);
+        for _ in 0..5 { g.step(); }
+        if i % 5 == 0 { println!("{i}: {:?} from {:?}, clamp {:?}, lands {:?}", g.bounce_word(), g.eye, g.jpos(k), g.rays[g.rays.len() / 2].aim.p); }
+        told |= g.msgs.iter().any(|m| m.0.starts_with("Polished"));
+        assert!(!g.rays.iter().any(|r| r.back), "the lesson bites");
+        g.marked.contains(&k) && g.rays.iter().any(|r| !r.via.is_empty())
+    }).count();
+    assert!(told && hits >= 12, "lit the clamp from {hits} of 20 places on the way in");
+}
+
+/// Prints where cuts at the shell clips end up. Run with --nocapture.
+#[test]
+fn clip_shots_really_do_bounce() {
+    let mut out = BTreeMap::new();
+    for folded in [false, true] {
+        let mut g = fresh(S, 0);
+        if folded { let m = named(&g, "Sight mast")[0]; g.parts[m].alive = false; for l in named(&g, "Sighting lens") { g.parts[l].alive = false; } fold(&mut g); }
+        let clips: Vec<usize> = (0..g.joints.len()).filter(|&k| g.parts[g.joints[k].a].name == "Shell mirror").collect();
+        assert_eq!(clips.len(), 10);
+        let mut r = Rng(5);
+        let (mut n, mut clean, mut bounced) = (0, 0, 0);
+        for _ in 0..6000 {
+            if n == 400 { break; }
+            let k = clips[r.r(0.0, 9.99) as usize];
+            let t = g.jpos(k);
+            let e = t + r.dir() * r.r(1.5, 7.0);
+            if g.cast(e, (t - e).norm(), 20.0, false).hit != Hit::Joint(k) || sdf(&g, e) < 0.5 { continue; }
+            n += 1;
+            g.eye = e; g.turned = r.r(0.0, 1.0) < 0.5; aim_at(&mut g, t);
+            g.aim = g.cast(g.eye, g.fwd(), 80.0, true);
+            g.rays = g.fan().0;
+            let b = g.rays.iter().any(|r| !r.via.is_empty());
+            let word = g.bounce_word();
+            bounced += b as usize;
+            if !b && !word.as_ref().is_some_and(|w| w.1) { clean += 1; }
+            *out.entry((folded, word.map_or("nothing".to_string(), |w| w.0))).or_insert(0) += 1;
+        }
+        println!("folded {folded}: {n} shots, {bounced} bounce, {clean} touch neither polish nor glass edge");
+        assert!(n == 400 && clean * 10 < n, "{clean} of {n} shots avoid the glass altogether");
+    }
+    for ((f, w), c) in out { if c > 7 { println!("{f:5} {c:4} {w}"); } }
+}

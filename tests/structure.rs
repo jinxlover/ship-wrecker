@@ -5,7 +5,7 @@ use ship_wrecker::{math::*, ships::*, sim::*};
 
 #[test] fn seams_touch_both_parts() {
     let mut bad = vec![];
-    for s in 0..5 {
+    for s in 0..SHIPS.len() {
         let ship = build(s);
         for j in &ship.joints {
             for i in [j.a, j.b] {
@@ -17,7 +17,7 @@ use ship_wrecker::{math::*, ships::*, sim::*};
     assert!(bad.is_empty(), "{} bad seams:\n{}", bad.len(), bad.join("\n"));
 }
 #[test] fn nothing_floats_free_at_the_start() {
-    for s in 0..5 {
+    for s in 0..SHIPS.len() {
         let g = fresh(s, 0);
         let mut seen = vec![false; g.parts.len()];
         let mut q = vec![g.parts.iter().position(|p| p.anchor).expect("no anchor")];
@@ -32,7 +32,7 @@ use ship_wrecker::{math::*, ships::*, sim::*};
 /// Solid parts may touch, but one should not sit deep inside another.
 #[test] fn parts_do_not_overlap() {
     let mut bad = vec![];
-    for s in 0..5 {
+    for s in 0..SHIPS.len() {
         let ship = build(s);
         let mut pts = vec![];
         for (i, p) in ship.parts.iter().enumerate() {
@@ -47,17 +47,35 @@ use ship_wrecker::{math::*, ships::*, sim::*};
     bad.sort(); bad.dedup();
     assert!(bad.is_empty(), "{} overlaps:\n{}", bad.len(), bad.join("\n"));
 }
+/// True if a shot at this seam from here would come back, crack glass or land on live power.
+fn bites(g: &mut Game, e: V3, k: usize) -> bool {
+    if g.hinges.is_empty() { return false; }
+    let was = (g.eye, g.view);
+    g.eye = e;
+    let t = g.jpos(k);
+    aim_at(g, t);
+    g.aim = g.cast(g.eye, g.fwd(), 80.0, true);
+    let (rays, seams) = g.fan();
+    g.rays = rays;
+    let bad = g.bounce_word().is_some_and(|w| w.1) || seams.iter().any(|&k| g.joints[k].line == Line::Power && g.powered(g.joints[k].a) && g.powered(g.joints[k].b));
+    (g.eye, g.view) = was;
+    bad
+}
 /// Stand somewhere with a clear view of each seam, fire, and see it part, with the ship made safe first.
 fn every_seam_can_be_cut(s: usize) {
     {
-        let mut g = fresh(s, s as u8);
+        let mut g = fresh(s, s.min(4) as u8);
         make_safe(&mut g);
         let (n, mut secs) = (g.joints.len(), 0.0);
         loop {
             g.core = 0.0;
-            let left: Vec<usize> = (0..n).filter(|&k| g.joints[k].alive).collect();
+            open_breakers(&mut g);
+            assert!(wait(&mut g, 5.0, |g| g.hinges.iter().all(|h| h.at == 0.0 || h.at == 1.0)), "a hinge stuck");
+            let mut left: Vec<usize> = (0..n).filter(|&k| g.joints[k].alive).collect();
             if left.is_empty() { break; }
-            let Some((k, e)) = left.iter().find_map(|&k| vantage(&g, g.jpos(k), Hit::Joint(k), 77 + k as u32).map(|e| (k, e))) else {
+            // what is still live waits for its breaker
+            left.retain(|&k| !(g.joints[k].line == Line::Power && g.powered(g.joints[k].a) && g.powered(g.joints[k].b)));
+            let Some((k, e)) = left.iter().find_map(|&k| (0..12).find_map(|n| vantage(&g, g.jpos(k), Hit::Joint(k), 77 + k as u32 + n * 1000).filter(|&e| !bites(&mut g, e, k))).map(|e| (k, e))) else {
                 panic!("{}: buried seams: {:?}", SHIPS[s].name, left.iter().map(|&k| (g.parts[g.joints[k].a].name, g.parts[g.joints[k].b].name)).collect::<Vec<_>>())
             };
             g.eye = e;
@@ -78,3 +96,4 @@ fn every_seam_can_be_cut(s: usize) {
 #[test] fn seams_of_the_tin_orchard() { every_seam_can_be_cut(2) }
 #[test] fn seams_of_the_quiet_thunder() { every_seam_can_be_cut(3) }
 #[test] fn seams_of_the_winter_assembly() { every_seam_can_be_cut(4) }
+#[test] fn seams_of_the_careful_noon() { every_seam_can_be_cut(5) }

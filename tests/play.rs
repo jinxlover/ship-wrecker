@@ -7,12 +7,14 @@ use std::collections::{BinaryHeap, HashMap, HashSet};
 
 const CELL: f32 = 0.5;
 type Cell = (i32, i32, i32);
+/// Anything that slides out of a doorway at the press of a key.
+fn opens(p: &Part) -> bool { p.role == Role::Door || p.role == Role::Cover && p.hinge == 0 && p.slide != ZERO }
 fn cell(p: V3) -> Cell { ((p.x / CELL).round() as i32, (p.y / CELL).round() as i32, (p.z / CELL).round() as i32) }
 fn spot(c: Cell) -> V3 { v(c.0 as f32 * CELL, c.1 as f32 * CELL, c.2 as f32 * CELL) }
 
 struct Bot { g: Game, secs: f32, skip: HashMap<usize, u32>, rng: Rng, why: Vec<String> }
 impl Bot {
-    fn new(s: usize) -> Bot { let mut g = Game::new(); g.save.ext.open = 30; g.save.up = [s.min(4) as u8; 6]; g.start(s); Bot { g, secs: 0.0, skip: HashMap::new(), rng: Rng(std::env::var("SEED").ok().and_then(|s| s.parse().ok()).unwrap_or(99)), why: vec![] } }
+    fn new(s: usize) -> Bot { let mut g = Game::new(); g.save.ext.open = 62; g.save.up = [s.min(4) as u8; 6]; g.start(s); Bot { g, secs: 0.0, skip: HashMap::new(), rng: Rng(std::env::var("SEED").ok().and_then(|s| s.parse().ok()).unwrap_or(99)), why: vec![] } }
     fn over(&self) -> bool { self.g.phase != Phase::Play }
     fn step(&mut self) { self.g.step(); self.secs += DT; self.g.ev.clear(); for (m, k) in std::mem::take(&mut self.g.msgs) { if k == 2 { self.why.push(format!("{:.0}s {m}", self.secs)); } } }
     fn tap(&mut self, k: u32) { self.g.key(k, true); self.step(); self.g.key(k, false); }
@@ -42,7 +44,7 @@ impl Bot {
             for (c, h) in &g.yard { let d = p - *c; if d.x.abs() < h.x + 0.7 && d.y.abs() < h.y + 0.7 && d.z.abs() < h.z + 0.7 { return -1.0; } }
             for b in &g.bays { let d = p - b.pos; if d.x.abs() < 5.6 && d.y.abs() < 5.6 && d.z.abs() < 5.6 { return -1.0; } }
             let mut m = 9.0f32;
-            for q in g.parts.iter().filter(|q| q.alive && !(q.role == Role::Door && !q.on)) { let b = &g.bodies[q.body]; if !b.fixed { continue; } let l = b.rot.inv(p - b.pos); if (l - q.pos).len() - q.radius < m { m = m.min(q.sdf(l).0); } }
+            for q in g.parts.iter().filter(|q| q.alive && !(opens(q) && !q.on)) { let b = &g.bodies[q.body]; if !b.fixed { continue; } let l = b.rot.inv(p - b.pos); if (l - q.pos).len() - q.radius < m { m = m.min(q.sdf(l).0); } }
             m
         })
     }
@@ -107,7 +109,7 @@ impl Bot {
             if d.len() < if way.len() == 1 { 0.2 } else { 0.45 } { way.remove(0); continue; }
             // a closed door ahead is opened, not rammed
             let ahead = self.g.cast(self.g.eye, d.norm(), d.len().min(3.0), false);
-            if let Some(i) = ahead.part { if self.g.parts[i].role == Role::Door && !self.g.parts[i].on && !self.g.loose(i) {
+            if let Some(i) = ahead.part { if opens(&self.g.parts[i]) && !self.g.parts[i].on && !self.g.loose(i) {
                 for _ in 0..90 { let p = ahead.p; self.drive(ZERO); let on = self.turn(p); self.step(); if on { break; } }
                 if self.g.usable().is_some_and(|u| u.0 == i) { self.tap(13); }
                 let e = self.g.eye;
@@ -150,7 +152,7 @@ impl Bot {
     fn all(&self, r: Role) -> Vec<usize> { (0..self.g.parts.len()).filter(|&i| self.g.parts[i].alive && self.g.parts[i].role == r).collect() }
     fn make_safe(&mut self) {
         for (r, wait) in [(Role::FuelValve, 0.2), (Role::Purge, 4.0), (Role::Breaker, DRAIN + 1.0), (Role::Feed, 0.2), (Role::AirValve, 0.2), (Role::Coolant, 13.0)] {
-            for i in self.all(r) { let mut ok = false; for _ in 0..4 { if self.switch(i) { ok = true; break; } } if !ok { self.why.push(format!("could not reach {}", self.g.parts[i].name)); } self.rest(wait); if self.over() { return; } }
+            for i in self.all(r) { if r == Role::Breaker && self.g.in_the_way(i).is_some() { continue; } let mut ok = false; for _ in 0..4 { if self.switch(i) { ok = true; break; } } if !ok { self.why.push(format!("could not reach {}", self.g.parts[i].name)); } self.rest(wait); if self.over() { return; } }
         }
         for _ in 0..40 { if self.g.rooms.iter().all(|r| r.p < 0.03) { break; } self.rest(0.5); }
     }
@@ -205,12 +207,23 @@ impl Bot {
         for (_, k) in list.into_iter().take(6) {
             // cool it again right before letting it go
             if ember(&self.g, k) && self.g.soak < 15.0 { for i in self.all(Role::Coolant) { if self.switch(i) { self.rest(12.0); } } }
+            // a live one waits for its breaker, and that for whatever is in the way
+            let (a, b) = (self.g.joints[k].a, self.g.joints[k].b);
+            if self.g.joints[k].line == Line::Power && self.g.powered(a) && self.g.powered(b) && !self.g.hinges.is_empty() {
+                if let Some(i) = self.all(Role::Breaker).into_iter().find(|&i| self.g.parts[i].on && self.g.in_the_way(i).is_none()) { if self.switch(i) { self.rest(DRAIN); return true; } }
+                *self.skip.entry(k).or_default() += 1; continue;
+            }
             let t = self.g.jpos(k);
             let here = self.g.cast(e, (t - e).norm(), LASER_RANGE - 1.0, false).hit == Hit::Joint(k);
             let to = if here { Some(e) } else { self.stand(t, |_, a| a.hit == Hit::Joint(k), 1.2, 6.0) };
             let Some(to) = to else { *self.skip.entry(k).or_default() += 1; continue };
             if !here && !self.go(to) { *self.skip.entry(k).or_default() += 1; continue; }
             self.look_at(to, |g| g.jpos(k));
+            // read the line under the crosshair; turn the blade if it is a bad one, or try from somewhere else
+            if !self.g.hinges.is_empty() {
+                let bad = |b: &mut Bot| { for _ in 0..5 { b.hold(to); let t = b.g.jpos(k); b.turn(t); b.step(); } b.g.bounce_word().is_some_and(|w| w.1) };
+                if bad(self) { self.tap(14); if bad(self) { *self.skip.entry(k).or_default() += 1; let to = to + self.rng.dir() * 2.5; self.go(to); return true; } }
+            }
             for _ in 0..90 { if !self.g.joints[k].alive || self.over() { break; } let t = self.g.jpos(k); self.hold(to); self.turn(t); self.g.key(7, true); self.step(); self.g.key(7, false); }
             if !self.g.joints[k].alive { return true; }
             *self.skip.entry(k).or_default() += 1;
@@ -222,6 +235,7 @@ impl Bot {
         let mut idle = 0;
         while !self.over() && self.secs < 3600.0 && idle < 60 {
            
+            if let Some(i) = self.all(Role::Breaker).into_iter().find(|&i| !self.g.hinges.is_empty() && self.g.parts[i].on && self.g.in_the_way(i).is_none()) { if self.switch(i) { self.rest(3.5); } }
             if self.send() || self.cut() { idle = 0; continue; }
             idle += 1;
             // tethers in flight: wait a little, then free any that never arrive
@@ -249,3 +263,4 @@ fn finish(s: usize) {
 #[test] fn plays_the_tin_orchard() { finish(2) }
 #[test] fn plays_the_quiet_thunder() { finish(3) }
 #[test] fn plays_the_winter_assembly() { finish(4) }
+#[test] fn plays_the_careful_noon() { finish(5) }

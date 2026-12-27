@@ -1,0 +1,234 @@
+//! The mirror rule and the hinges, on a bare bench with nothing else in the way. See `src/mirrors.rs`.
+mod common;
+use common::*;
+use ship_wrecker::{math::*, mirrors::*, shape::*, ships::*, sim::*};
+
+const Y45: f32 = std::f32::consts::FRAC_PI_4;
+/// An empty yard with the player at the origin looking along -z.
+fn bench() -> Game {
+    let mut g = fresh(0, 0);
+    g.parts.clear(); g.joints.clear(); g.rooms.clear(); g.hinges.clear(); g.lamps.clear();
+    g.eye = ZERO; g.vel = ZERO; g.view = QI; g.roll = 0.0;
+    g.msgs.clear();
+    g
+}
+/// A box whose +y face looks along `face`.
+fn slab(g: &mut Game, role: Role, pos: V3, face: V3, half: V3, name: &'static str) -> usize {
+    let mut p = build(0).parts.into_iter().find(|p| p.role == Role::Plain && p.prims.len() == 1).unwrap();
+    p.name = name; p.role = role; p.prims = vec![Prim::new(Form::Box, half)]; p.pos = pos; p.half = half; p.radius = half.len(); p.param = [0.0; 4];
+    p.rot = { let z = v(0.0, 1.0, 0.0).off(face).norm(); let z = if z == ZERO { X } else { z }; Q::axes(face.cross(z), face, z) };
+    p.bay = Bay::Vault; p.src = g.parts.len(); p.rooms = [NOROOM; 2]; p.load = false; p.anchor = false;
+    g.parts.push(p);
+    g.nets();
+    g.parts.len() - 1
+}
+fn weld(g: &mut Game, a: usize, b: usize, pos: V3, line: Line) -> usize {
+    let on = [a, b].map(|i| (i, g.parts[i].rot.inv(pos - g.parts[i].pos), g.parts[i].rot.conj()));
+    g.joints.push(Joint { a, b, pos, rot: QI, half: v(0.3, 0.3, 0.3), heat: 0.0, hot: 0.0, tough: 1.0, alive: true, kind: Kind::Bracket, line, seal: false, on });
+    g.nets();
+    g.joints.len() - 1
+}
+fn look(g: &mut Game) { g.input = Input::default(); let e = g.eye; for _ in 0..5 { g.step(); g.eye = e; g.vel = ZERO; } }
+fn shoot(g: &mut Game) { look(g); g.input.laser = true; g.step(); g.input.laser = false; }
+/// A mirror 4 m ahead that turns the cut to the right.
+fn corner(g: &mut Game) -> usize { slab(g, Role::Mirror, v(0.0, 0.0, -4.0), v(Y45.sin(), 0.0, Y45.cos()), v(1.5, 0.05, 1.5), "Mirror") }
+
+#[test]
+fn a_bounce_leaves_at_the_angle_it_came_in() {
+    let mut g = bench();
+    corner(&mut g);
+    let t = slab(&mut g, Role::Plain, v(5.0, 0.0, -4.0), v(-1.0, 0.0, 0.0), v(1.0, 0.1, 1.0), "Target");
+    look(&mut g);
+    let r = g.beam(g.fwd(), 0.0, Y);
+    assert_eq!(r.via.len(), 1);
+    assert_eq!(r.aim.hit, Hit::Part(t));
+    assert!((r.aim.p - v(4.9, 0.0, -3.93)).len() < 0.1, "landed at {:?}", r.aim.p);
+    assert_eq!(g.bounce_word(), Some(("Bounces to Target".into(), false)));
+    // the hook, the tether and the crosshair still stop at the glass
+    assert_eq!(g.aim.hit, Hit::Part(0));
+}
+
+#[test]
+fn a_seam_round_the_corner_can_be_cut_and_lights_up_first() {
+    let mut g = bench();
+    corner(&mut g);
+    let (a, b) = (slab(&mut g, Role::Plain, v(5.0, 1.0, -4.0), v(-1.0, 0.0, 0.0), v(0.9, 0.1, 0.9), "Upper"), slab(&mut g, Role::Plain, v(5.0, -1.0, -4.0), v(-1.0, 0.0, 0.0), v(0.9, 0.1, 0.9), "Lower"));
+    let k = weld(&mut g, a, b, v(4.8, 0.0, -4.0), Line::None);
+    look(&mut g);
+    assert_eq!(g.marked, vec![k], "the seam did not light up");
+    assert_eq!(g.bounce_word(), Some(("Bounces to Upper / Lower".into(), false)));
+    shoot(&mut g);
+    assert!(!g.joints[k].alive, "the seam held");
+    assert_eq!(g.suit, 100.0);
+}
+
+#[test]
+fn only_the_polished_face_bounces() {
+    for (face, what) in [(v(0.0, 0.0, -1.0), "back"), (v(1.0, 0.0, 0.0), "edge")] {
+        let mut g = bench();
+        slab(&mut g, Role::Mirror, v(0.0, 0.0, -4.0), face, v(0.8, 0.3, 0.8), "Mirror");
+        look(&mut g);
+        assert!(g.rays.iter().all(|r| r.via.is_empty()), "the {what} bounced");
+        assert!(g.bounces().is_empty());
+    }
+}
+
+#[test]
+fn square_on_it_comes_back_and_says_so_first() {
+    let mut g = bench();
+    slab(&mut g, Role::Mirror, v(0.0, 0.0, -4.0), v(0.0, 0.0, 1.0), v(1.5, 0.05, 1.5), "Mirror");
+    look(&mut g);
+    assert_eq!(g.bounce_word(), Some(("Comes back at you".into(), true)));
+    assert!(g.msgs.iter().any(|m| m.0.starts_with("Polished.")), "the first polish was not announced");
+    shoot(&mut g);
+    assert!((g.suit - (100.0 - BITE)).abs() < 0.01, "suit at {}", g.suit);
+    assert_eq!(g.slips.iter().map(|s| s.count).sum::<u32>(), 1, "one shot is one mishap");
+    // a step to the side is enough to be safe
+    g.eye = v(1.2, 0.0, 0.0);
+    aim_at(&mut g, v(0.0, 0.0, -3.95));
+    look(&mut g);
+    assert!(!g.rays.iter().any(|r| r.back), "still coming back from 1.2 m aside");
+}
+
+#[test]
+fn all_legs_share_one_reach() {
+    for (x, hit) in [(9.5, true), (11.0, false)] {
+        let mut g = bench();
+        corner(&mut g);
+        slab(&mut g, Role::Plain, v(x, 0.0, -4.0), v(-1.0, 0.0, 0.0), v(3.0, 0.1, 3.0), "Target");
+        assert_eq!(matches!(g.beam(g.fwd(), 0.0, Y).aim.hit, Hit::Part(1)), hit, "target {x} m past the glass");
+    }
+}
+
+#[test]
+fn a_ray_gives_up_after_four_mirrors() {
+    let mut g = bench();
+    g.eye = v(0.0, 0.0, 0.0);
+    slab(&mut g, Role::Mirror, v(0.5, 0.0, -4.0), v(-1.0, 0.0, 0.0), v(4.0, 0.05, 4.0), "Right");
+    slab(&mut g, Role::Mirror, v(-0.5, 0.0, -4.0), v(1.0, 0.0, 0.0), v(4.0, 0.05, 4.0), "Left");
+    let r = g.beam(v(1.0, 0.0, -0.6).norm(), 0.0, Y);
+    assert_eq!(r.via.len(), BOUNCES);
+}
+
+#[test]
+fn a_cover_stops_it() {
+    let mut g = bench();
+    corner(&mut g);
+    slab(&mut g, Role::Cover, v(0.09, 0.0, -3.91), v(Y45.sin(), 0.0, Y45.cos()), v(1.5, 0.03, 1.5), "Cover");
+    look(&mut g);
+    assert!(g.rays.iter().all(|r| r.via.is_empty()));
+}
+
+#[test]
+fn half_a_blade_on_glass_cuts_in_two_places() {
+    let mut g = bench();
+    let m = corner(&mut g);
+    // slide the glass so that only the right half of the blade meets it
+    g.parts[m].pos = v(1.12, 0.0, -5.12);
+    let (a, b) = (slab(&mut g, Role::Plain, v(-0.6, 0.0, -9.0), Z, v(0.5, 0.1, 0.5), "Ahead"), slab(&mut g, Role::Plain, v(6.0, 0.0, -4.0), -X, v(1.5, 0.1, 1.5), "Aside"));
+    look(&mut g);
+    let on = |t| g.rays.iter().any(|r| r.aim.hit == Hit::Part(t));
+    assert!(on(a) && on(b), "blade reached {:?}", g.rays.iter().map(|r| r.aim.hit).collect::<Vec<_>>());
+    assert!(g.bounce_word().is_some(), "no warning although part of the blade bounces");
+}
+
+#[test]
+fn curved_glass_gathers_light() {
+    let mut g = bench();
+    let m = slab(&mut g, Role::Mirror, v(0.0, 0.0, -4.0), Z, v(1.5, 0.05, 1.5), "Mirror");
+    g.parts[m].param[0] = 6.0;
+    // rays running straight in cross half a radius out
+    for x in [-1.0f32, -0.5, 0.5, 1.0] {
+        g.eye = v(x, 0.3, 4.0);
+        let r = g.beam(-Z, 0.0, Y);
+        let (p, d) = (r.via[0].1, (r.aim.p - r.via[0].1).norm());
+        let at = p + d * (-p.x / d.x);
+        assert!((at.z - (-3.95 + 3.0)).abs() < 0.2, "a ray at {x} crosses the middle at z {:.2}", at.z);
+    }
+}
+
+#[test]
+fn a_powered_hinge_springs_shut_and_opens_again_in_place() {
+    let mut g = bench();
+    let post = slab(&mut g, Role::Source, v(0.0, 0.0, -6.0), Y, v(0.3, 0.3, 0.3), "Battery");
+    let brk = slab(&mut g, Role::Breaker, v(0.0, 1.0, -6.0), Y, v(0.3, 0.3, 0.3), "Breaker");
+    let motor = slab(&mut g, Role::Drive, v(0.0, 2.0, -6.0), Y, v(0.3, 0.3, 0.3), "Motor");
+    let leaf = slab(&mut g, Role::Mirror, v(0.0, 4.0, -6.0), Z, v(0.5, 0.05, 1.6), "Leaf");
+    g.parts[brk].on = true;
+    weld(&mut g, post, brk, v(0.0, 0.5, -6.0), Line::Power);
+    weld(&mut g, brk, motor, v(0.0, 1.5, -6.0), Line::Power);
+    let pin = weld(&mut g, leaf, motor, v(0.0, 2.3, -6.0), Line::None);
+    g.hinges.push(Hinge { what: "shell", pivot: v(0.0, 2.3, -6.0), axis: X, angle: 1.0, secs: 1.0, at: 0.0, want: false, on: None, drive: Some(motor), held: true, foul: None });
+    g.parts[leaf].hinge = 1;
+    let (was, spin) = (g.parts[leaf].pos, g.parts[leaf].rot);
+    let run = |g: &mut Game| { g.msgs.clear(); for _ in 0..90 { g.eye = v(0.0, 0.0, 6.0); g.vel = ZERO; g.step(); } };
+    run(&mut g);
+    assert_eq!(g.parts[leaf].pos, was, "it moved with the power on");
+    assert_eq!(g.hand(leaf), None, "nobody moves it by hand against the motor");
+    g.parts[brk].on = false; g.nets();
+    let mut said = false;
+    for _ in 0..90 { g.step(); said |= g.msgs.iter().any(|m| m.0.contains("lost power")); }
+    assert!(said, "nothing said that it was folding");
+    assert!((g.parts[leaf].pos - was).len() > 1.0);
+    // the seam stays on the pin, on both halves
+    let o = g.joints[pin].on[0];
+    assert!((g.parts[leaf].pos + g.parts[leaf].rot.rot(o.1) - g.joints[pin].pos).len() < 1e-3);
+    assert_eq!(g.hand(leaf), Some(0));
+    g.parts[brk].on = true; g.nets();
+    run(&mut g);
+    // with something in its way it stops there and cracks, and goes on once that is gone
+    let mast = slab(&mut g, Role::Plain, v(0.0, 9.0, -6.0), Y, v(0.3, 0.3, 0.3), "Mast");
+    g.hinges[0].foul = Some((mast, 0.5));
+    assert_eq!(g.in_the_way(brk), Some(("shell", "Mast")));
+    let worth = g.parts[leaf].value;
+    g.parts[brk].on = false; g.nets();
+    run(&mut g);
+    assert!((g.hinges[0].at - 0.5).abs() < 1e-3);
+    assert_eq!(g.parts[leaf].value, worth * 0.5);
+    g.parts[mast].alive = false;
+    run(&mut g);
+    assert!((g.hinges[0].at - 1.0).abs() < 1e-3);
+    g.parts[brk].on = true; g.nets();
+    run(&mut g);
+    assert!((g.parts[leaf].pos - was).len() < 1e-3 && (g.parts[leaf].rot.rot(Y) - spin.rot(Y)).len() < 1e-3, "it did not come back to where it was");
+}
+
+#[test]
+fn cut_glass_cracks_once_and_says_so_first() {
+    for (role, face) in [(Role::Lens, Z), (Role::Mirror, -Z)] {
+        let mut g = bench();
+        let t = slab(&mut g, role, v(0.0, 0.0, -4.0), face, v(1.5, 0.05, 1.5), "Glass");
+        let worth = g.parts[t].value;
+        look(&mut g);
+        assert_eq!(g.bounce_word(), Some(("Cracks Glass".into(), true)));
+        shoot(&mut g);
+        assert_eq!(g.parts[t].value, worth * 0.5);
+        for _ in 0..200 { g.step(); g.eye = ZERO; g.vel = ZERO; }
+        assert_eq!(g.bounce_word(), None, "it cannot crack twice");
+        shoot(&mut g);
+        assert_eq!(g.parts[t].value, worth * 0.5);
+    }
+    // on the polish it does no harm to the mirror
+    let mut g = bench();
+    let m = corner(&mut g);
+    let worth = g.parts[m].value;
+    shoot(&mut g);
+    assert_eq!(g.parts[m].value, worth);
+}
+
+/// Ships built before mirrors have none, so the blade has to follow exactly the same rays as ever.
+#[test]
+fn older_ships_never_bounce() {
+    for s in 0..5 {
+        let mut g = fresh(s, 2);
+        assert!(g.hinges.is_empty() && !g.parts.iter().any(|p| matches!(p.role, Role::Mirror | Role::Cover | Role::Drive)));
+        let mut r = Rng(s as u32 + 9);
+        for _ in 0..40 {
+            let t = g.ppos(r.r(0.0, g.parts.len() as f32) as usize);
+            aim_at(&mut g, t);
+            g.aim = g.cast(g.eye, g.fwd(), 80.0, true);
+            for ray in g.fan().0 { assert!(ray.via.is_empty() && !ray.back); }
+            assert_eq!(g.bounce_word(), None);
+        }
+    }
+}

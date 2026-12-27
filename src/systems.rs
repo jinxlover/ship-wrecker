@@ -42,7 +42,7 @@ impl Game {
             if line == Line::Power { self.live = seen; } else { self.fed = seen; }
         }
     }
-    fn links(&self, i: usize, line: Line) -> Vec<(usize, usize)> {
+    pub fn links(&self, i: usize, line: Line) -> Vec<(usize, usize)> {
         (0..self.joints.len()).filter(|&k| self.joints[k].alive && self.joints[k].line == line).filter_map(|k| {
             let j = &self.joints[k];
             if j.a == i { Some((k, j.b)) } else if j.b == i { Some((k, j.a)) } else { None }
@@ -393,9 +393,11 @@ impl Game {
                 let far = if p.rooms[0] == near { p.rooms[1] } else { p.rooms[0] };
                 if p.rooms == [NOROOM; 2] { "Open the door".into() } else { name(far) }
             },
+            Role::Cover if !self.loose(i) && (p.hinge == 0 || self.hand(i).is_some()) => if self.covering(i) { "Open the cover".into() } else { "Close the cover".into() },
+            _ if self.hand(i).is_some() => { let h = &self.hinges[p.hinge as usize - 1]; if h.drive.is_none() { "Turn the mirror" } else if h.want { "Swing it open" } else { "Fold it in" }.into() }
             Role::FuelValve => if p.on { "Close the fuel valve".into() } else { "Open the fuel valve".into() },
             Role::Purge if self.purge <= 0.0 && self.parts.iter().any(|q| q.alive && q.role == Role::FuelLine && q.content > 0.05) => "Purge the fuel lines".into(),
-            Role::Breaker => if p.on { "Open the breaker".into() } else { "Close the breaker".into() },
+            Role::Breaker => { let n = p.name.to_lowercase(); match self.in_the_way(i) { Some((w, f)) if p.on => format!("Open the {n}. The {} is in the {w}'s way", f.to_lowercase()), _ => format!("{} the {n}", if p.on { "Open" } else { "Close" }) } }
             Role::Feed => if p.on { "Shut the ember feed".into() } else { "Open the ember feed".into() },
             Role::Coolant if self.coolant <= 0.0 && !self.core_loose => "Run the coolant pump".into(),
             Role::Ember if self.core_loose && self.quench <= 0.0 => "Cool the ember".into(),
@@ -408,7 +410,9 @@ impl Game {
         let Some((i, _)) = self.usable() else { return };
         let at = self.ppos(i);
         let on = self.parts[i].on;
+        if let Some(h) = self.hand(i) { self.hinges[h].want = !self.hinges[h].want; self.emit("door", at, 1.0); return; }
         match self.parts[i].role {
+            Role::Cover => { self.parts[i].on = !on; self.emit("door", at, 1.0); }
             Role::AirValve => { let r = self.parts[i].rooms[0] as usize; self.venting[r] = true; self.parts[i].on = true; self.emit("vent", at, 1.0); let n = self.rooms[r].name; self.say(format!("Venting the {n}."), 0); }
             Role::Door => {
                 self.parts[i].on = !on;
@@ -432,7 +436,8 @@ impl Game {
                 self.parts[i].on = !on;
                 self.nets();
                 self.emit("breaker", at, 1.0);
-                self.say(if on { if self.parts.iter().any(|p| p.alive && p.role == Role::Coil && p.content > 0.0) { "Supply off. The coils still hold charge. Wait for them to drain." } else { "Breaker open. That circuit is dead." } } else { "Breaker closed. That circuit is live." }, if on { 3 } else { 1 });
+                let n = self.parts[i].name;
+                self.say(if !on { format!("{n} closed. That circuit is live.") } else if self.parts.iter().any(|p| p.alive && p.role == Role::Coil && p.content > 0.0) { "Supply off. The coils still hold charge. Wait for them to drain.".into() } else { format!("{n} open. That circuit is dead.") }, if on { 3 } else { 1 });
             }
             Role::Feed => {
                 self.parts[i].on = !on;
@@ -450,7 +455,7 @@ impl Game {
     }
     fn doors(&mut self) {
         for i in 0..self.parts.len() {
-            if self.parts[i].role != Role::Door || !self.parts[i].alive { continue; }
+            if self.parts[i].role != Role::Door && self.parts[i].role != Role::Cover || !self.parts[i].alive { continue; }
             let p = &mut self.parts[i];
             let want = p.on as i32 as f32;
             let step = (want - p.open).clamp(-1.6 * DT, 1.6 * DT);
@@ -462,6 +467,7 @@ impl Game {
     }
     pub fn systems(&mut self) {
         self.doors();
+        self.turn_hinges();
         self.air_flow();
         self.fuel();
         self.electric();
