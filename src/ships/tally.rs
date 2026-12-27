@@ -125,7 +125,7 @@ pub fn build(mut b: Builder) -> Ship {
     b.join(w_top, sk[1][7].unwrap(), v(0.0, 2.1, zc + 0.1));
 
     // ---- blue valves: one in the dock for the bay, one in the cabin for the cabin ----
-    for (name, wall, p, n, room) in [("Bay valve", w1, v(1.46, 0.3, -4.86), -Z, bay), ("Cabin valve", w3, v(-1.46, 0.3, 1.46), Z, cabin)] {
+    for (name, wall, p, n, room) in [("Bay valve", w1, v(1.52, 0.3, -4.86), -Z, bay), ("Cabin valve", w3, v(-1.52, 0.3, 1.46), Z, cabin)] {
         let i = b.part(name, Style::Valve, Bay::Workshop, Mat::Paint, c(0x2f6fb0), vec![Prim::new(Form::Box, v(0.19, 0.17, 0.19))], p, Q::frame(Y, n));
         b.role(i, Role::AirValve);
         b.parts[i].rooms = [room, NOROOM];
@@ -148,7 +148,7 @@ pub fn build(mut b: Builder) -> Ship {
     for x in [-1.0f32, 1.0] {
         let f = b.rod("Bow fender", Style::Fender, Bay::Press, Mat::Rubber, ink, v(x * (cw + 0.02), c0.y - 1.35, -6.97), v(x * (cw + 0.02), c0.y + 1.35, -6.97), 0.15, 0.15);
         for y in [-0.9f32, 0.9] { b.join(f, collar, v(x * 3.1, c0.y + y, -6.85)); }
-        let arm = b.beam("Docking arm", Style::Truss, Bay::Workshop, Mat::Paint, slate, v(x * 1.75, 2.06, -6.1), v(x * 1.55, 1.6, -8.3), 0.12, 0.14);
+        let arm = b.beam("Docking arm", Style::Truss, Bay::Workshop, Mat::Paint, slate, v(x * 1.75, 2.17, -6.6), v(x * 1.55, 1.6, -8.3), 0.12, 0.14);
         b.join(arm, collar, v(x * 1.7, 2.6, -6.9));
         let jaw = b.bx("Arm pad", Style::Fender, Bay::Press, Mat::Rubber, ink, v(x * 1.53, 1.4, -8.46), v(0.24, 0.34, 0.14));
         b.join(jaw, arm, v(x * 2.3, 1.8, -8.3));
@@ -159,21 +159,22 @@ pub fn build(mut b: Builder) -> Ship {
     let warn = b.part("Scanner sign", Style::Wing, Bay::Press, Mat::Paint, stone, vec![Prim::new(Form::Box, v(1.0, 0.03, 0.2))], v(0.0, 1.85, -6.86), Q::axes(X, -Z, Y));
     b.label(warn, "ARC ZONE");
     b.join(warn, collar, v(0.85, 2.3, -7.0));
-    let ramp = b.beam("Goods ramp", Style::Deck, Bay::Press, Mat::Steel, slate, v(0.0, -1.5, -6.86), v(0.0, -1.72, -8.1), 1.1, 0.05);
-    for x in [-0.7f32, 0.7] { b.join(ramp, collar, v(x, -0.9, -6.95)); }
+    let ramp = b.beam("Goods ramp", Style::Deck, Bay::Press, Mat::Steel, slate, v(0.0, -0.76, -6.36), v(0.0, -1.22, -8.1), 1.1, 0.05);
+    // hinged on the end of the dock floor
+    for x in [0.1f32, 0.9] { b.join(ramp, dock, v(x, -0.4, -6.33)); }
     let win = b.rod("Winch", Style::Winch, Bay::Workshop, Mat::Steel, steel, v(-1.05, -0.42, -5.85), v(-0.35, -0.42, -5.85), 0.27, 0.27);
     b.join(win, dock, v(-0.7, -0.4, -6.3));
 
     // ---- roof: owner's board, stop lamps, mast, radiators ----
     let mut posts = vec![];
     for z in [-1.4f32, 0.4] {
-        let p = b.rod("Sign post", Style::Mast, Bay::Workshop, Mat::Steel, steel, v(0.0, 1.5, z), v(0.0, 1.92, z), 0.08, 0.08);
+        let p = b.rod("Sign post", Style::Mast, Bay::Workshop, Mat::Steel, steel, v(0.0, 1.5, z), v(0.0, 2.07, z), 0.08, 0.08);
         b.join(p, sk[2][7].unwrap(), v(0.6, 1.7, z));
         posts.push(p);
     }
-    let sign = b.part("Owner's board", Style::Wing, Bay::Press, Mat::Paint, stone, vec![Prim::new(Form::Box, v(0.28, 0.05, 1.5))], v(0.0, 2.2, -0.5), Q::axes(Y, X, -Z));
+    let sign = b.part("Owner's board", Style::Wing, Bay::Press, Mat::Paint, stone, vec![Prim::new(Form::Box, v(0.28, 0.05, 1.5))], v(0.0, 2.35, -0.5), Q::axes(Y, X, -Z));
     b.label(sign, "TOLMERE PORT DUES");
-    for (p, z) in posts.iter().zip([-1.4f32, 0.4]) { b.join(sign, *p, v(0.7, 1.9, z)); }
+    for (p, z) in posts.iter().zip([-1.4f32, 0.4]) { b.join(sign, *p, v(0.7, 1.95, z)); }
     let roof = sk[4][7].unwrap();
     // an arch over the cabin carries what has to see and be heard over a customer's hull
     let m = v(0.0, 3.2, 4.0);
@@ -241,7 +242,7 @@ pub fn build(mut b: Builder) -> Ship {
     let table = b.bx("Inspection table", Style::Table, Bay::Workshop, Mat::Steel, steel, v(-0.98, -0.4, -1.15), v(0.26, 0.3, 0.55));
     b.join(table, floor, v(-0.4, -0.5, -1.15));
     let m = v(-0.95, -0.35, -2.35);
-    let scale = b.part("Weigh scale", Style::Pod, Bay::Workshop, Mat::Paint, brass, boxes(&[(v(-0.92, -0.64, -2.35), v(0.26, 0.055, 0.25)), (v(-1.08, -0.3, -2.35), v(0.05, 0.3, 0.05)), (v(-1.04, 0.08, -2.35), v(0.09, 0.14, 0.17))], m), m, QI);
+    let scale = b.part("Weigh scale", Style::Pod, Bay::Workshop, Mat::Copper, c(0xb98b4a), boxes(&[(v(-0.92, -0.64, -2.35), v(0.26, 0.055, 0.25)), (v(-1.08, -0.3, -2.35), v(0.05, 0.3, 0.05)), (v(-1.04, 0.12, -2.35), v(0.09, 0.2, 0.2))], m), m, QI);
     b.join(scale, floor, v(-0.4, -0.5, -2.35));
     // a barred cage for goods held as proof, floor to roof on the left just inside the front door
     let (cx, cz) = (-1.02f32, -3.4f32);

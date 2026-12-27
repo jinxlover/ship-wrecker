@@ -139,8 +139,9 @@ All small, all for a sixth ship. Nothing changes what the first five ships do.
 | `src/sim.rs` | Fifth value in `OPENS` (700 on Winter Assembly), save arrays from five to six, limits taken from the ship list |
 | `src/lib.rs` | Three numbers added at the end of `lw-ext`: work orders, best score and best salvage of ship six. The 12 numbers of `lw-save` are untouched. A save from before with 700 or more on Winter Assembly opens ship six |
 | `src/systems.rs` | One message the first time an arc hits |
+| `src/lib.rs` (page data) | A draining coil is still listed, so it hums and glows |
 | `web/src/main.js` | Accent colour, menu start index from the list |
-| `web/src/models.js` | Lining for ship six, a painted label on deck plates that have one (only the wait plate does) |
+| `web/src/models.js` | Lining, light wear outside, brass doors, desk, scale dial and label size for ship six, a painted label on deck plates that have one (only the wait plate does) |
 | `web/src/parts.js` | One line for each new part name, stencils |
 | `tests/`, `examples/`, `tools/` | Loops cover every ship. `make_safe` in `tests/common` now also waits for the coils to drain. `tests/tally.rs` is new |
 
@@ -213,7 +214,26 @@ No blockers. Every order of work tried reached 100% with nothing lost: front doo
 
 **Rejected:** harder work orders. They are met by any clean full shift on all six ships, and changing that rule is the owner's call.
 
-Known and left: at par 515 the slowest seed (1) would miss the 200 speed points `tests/play.rs` asks of its default seed. The rule sets par from the fastest run, so slow runs score lower.
+### Review 5, pictures and sound
+Compared with all five ships. No flicker in six pairs of pictures a centimetre apart, and no part floats.
+
+| Fault found | What was done |
+|---|---|
+| Too rusty outside for a ship that is kept up | Hull, collar, arms, arch, board, racks and mounts wear far less on this ship. Inside stays worn |
+| The brass is mustard paint | Doors and scale are real brass metal |
+| The scale looks like a mallet | It has a dial with ticks and a needle, and a tread plate |
+| The owner's name is hard to read | Letters larger, board raised clear of its clamps |
+| The goods ramp leads nowhere | Hinged on the end of the dock floor |
+| Two tables are the same orange slab | Bay table is bare steel. Fee desk has drawers |
+| Docking arms run through the collar | They start on top of it |
+| Bay and cabin valves cut into the doors | Moved 6 cm clear |
+| `MIND THE SILL` is covered by a clamp | Left off this ship |
+| Draining coils are silent | They hum and glow until they are empty. Quiet Thunder does the same now |
+| `DUES 6` covered by a thruster | Thruster moved to the bilge |
+
+**Rejected:** hiding the inner halves of clamps that hold outside parts. Every ship shows them, and they mark where a part lets go. A different menu angle: that view is shared.
+
+**Par after this review:** eight seeds took 371, 329, 265, 284, 317, 403, 363, 295 s, all 100% with nothing lost. Par 530.
 
 ## Status
-Whole shift works. Reviews 1 to 4 done.
+Reviews 1 to 5 done.
