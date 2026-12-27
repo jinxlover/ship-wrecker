@@ -661,7 +661,7 @@ impl Game {
     }
     pub fn press_release(&mut self) {
         // a guy that is all that holds a pack shut is not dropped by accident
-        if self.guy_needed() && self.time - self.let_go > 3.0 { self.let_go = self.time; self.say("A guy is holding a pack shut. Press G again to let it go.", 2); self.beep("deny"); return; }
+        if self.guy_needed() && self.time - self.let_go > 3.0 { self.let_go = self.time; self.say("A tether is holding a pack shut. Press G again to let it go.", 2); self.beep("deny"); return; }
         if !self.tethers.is_empty() || self.pending.is_some() { self.tethers.clear(); self.pending = None; self.beep("click"); }
     }
     pub fn press_push(&mut self) {

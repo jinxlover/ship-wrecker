@@ -537,7 +537,8 @@ fn leave(g: &mut Game, r: usize, m: u32) { for i in 0..g.rigs[r].ties.len() { if
     g.eye = v(0.0, 60.0, 0.0);
     g.cut_joint(t.seams[4]); g.step();
     let z = t.parts[2];
-    let shape = |g: &Game| g.parts[z].prims.iter().map(|q| g.world(z, q.pos)).collect::<Vec<_>>();
+    // in the wire's own frame: the spine it hangs on takes longer to come to rest
+    let shape = |g: &Game| g.parts[z].prims.iter().map(|q| q.pos).collect::<Vec<_>>();
     let a = shape(&g);
     assert_eq!(a.len(), 12);
     for _ in 0..15 { g.step(); }
@@ -697,4 +698,74 @@ fn leave(g: &mut Game, r: usize, m: u32) { for i in 0..g.rigs[r].ties.len() { if
     assert!(!g.has_pack(End::Part(i, ZERO)));
     let q = quarry(0);
     assert!(q.has_pack(End::Part(q.rigs[1].stones[0], ZERO)));
+}
+
+// ---- review 7: a parted stay, and the spine ----
+/// Whichever end of whichever stay is cut, the slack wire rests clear of the stone and everything else it is not tied to.
+#[test] fn a_slack_stay_lies_clear_of_the_load() {
+    let base = quarry(0);
+    let (r, q) = rig(&base, "spine");
+    let mut seen = 0;
+    for (i, t) in q.ties.iter().enumerate() { for &k in &t.seams {
+        let mut g = base.clone();
+        g.eye = v(0.0, 60.0, 0.0);
+        g.cut_joint(k);
+        for _ in 0..90 { g.step(); }
+        // one of them is a bad first cut, and what flies then is another matter
+        if g.rigs[r].state != Pack::Tight { continue; }
+        seen += 1;
+        for &p in &t.parts { if g.parts[p].prims.len() < 2 { continue; }
+            let pts: Vec<V3> = g.parts[p].prims.iter().flat_map(|c| (-3..=3).map(|s| g.world(p, c.pos + c.rot.rot(Z * (c.half.z * s as f32 / 3.0)))).collect::<Vec<_>>()).collect();
+            for (n, o) in g.parts.iter().enumerate() {
+                if t.parts.contains(&n) || ["Tow ring", "Tail ring", "Spar"].contains(&o.name) { continue; }
+                for w in &pts { let d = o.sdf(*w).0; assert!(d > -0.02, "stay {i} cut at {k}: its wire is {:.2} m inside {}", -d, o.name); }
+            }
+        }
+    } }
+    assert_eq!(seen, 35);
+}
+/// With a stay parted and lying where it falls, the drums beside it still go home on one line.
+#[test] fn a_drum_beside_a_slack_stay_goes_home() {
+    let base = quarry(0);
+    let (s, d) = (rig(&base, "spine").0, rig(&base, "drums").0);
+    for stay in [1usize, 4] { for &drum in &base.rigs[d].stones {
+        let mut g = base.clone();
+        make_safe(&mut g);
+        g.eye = v(0.0, 60.0, 0.0);
+        let k = *g.rigs[s].ties[stay].seams.last().unwrap();
+        g.cut_joint(k);
+        for _ in 0..70 { g.step(); }
+        for t in g.rigs[d].ties.clone() { for k in t.seams { if g.joints[k].alive { g.cut_joint(k); } } }
+        g.rigs[d].state = Pack::Off;
+        for t in &mut g.rigs[d].ties { t.on = false; }
+        for k in 0..g.joints.len() { if g.joints[k].alive && (g.joints[k].a == drum || g.joints[k].b == drum) { g.cut_joint(k); } }
+        g.tethers.push(Tether::new(End::Part(drum, ZERO), End::Bay(2)));
+        let mut t = 0.0;
+        while g.parts[drum].alive && t < 90.0 { (g.eye, g.vel) = (v(0.0, 70.0, 0.0), ZERO); g.step(); t += DT; }
+        assert!(!g.parts[drum].alive, "stay {stay} pins drum {drum}");
+    } }
+}
+/// The spine bends too: the tail house swings the way the dial goes, and nothing on it is left behind.
+#[test] fn the_spine_bends_and_carries_the_tail() {
+    let mut g = quarry(0);
+    let r = rig(&g, "spine").0;
+    g.eye = v(0.0, 60.0, 0.0);
+    for _ in 0..300 { g.step(); }
+    let i = g.parts.iter().position(|p| p.name == "House back").unwrap();
+    let was = g.ppos(i);
+    let k = (0..8).find(|&k| ok(&g.rigs[r], full(&g.rigs[r]) & !(1 << k), None)).unwrap();
+    g.rigs[r].ties[k].on = false;
+    let (m, _) = g.lean(r);
+    for _ in 0..400 { g.step(); }
+    let d = g.ppos(i) - was;
+    let q = &g.rigs[r];
+    assert!(d.len() > 0.05 && d.len() < 0.25 && d.norm().dot((q.u * m[0] + q.v * m[1]).norm()) > 0.95, "{d:?}");
+    for j in &g.joints { for i in [j.a, j.b] { let d = g.parts[i].sdf(j.pos).0; assert!(d < 0.4, "{} is {d:.2} m from its seam", g.parts[i].name); } }
+}
+/// Nobody new to the trade has to know what a guy is.
+#[test] fn no_line_calls_a_tether_a_guy() {
+    for f in ["src/rig.rs", "src/sim.rs", "web/src/ui.js", "web/src/parts.js"] {
+        let s = std::fs::read_to_string(f).unwrap();
+        for l in s.lines() { for (n, w) in l.split(['"', '\'']).enumerate() { if n % 2 == 1 && w.contains(' ') && !w.contains(['(', '{', ';', '=']) { assert!(!w.to_lowercase().split(|c: char| !c.is_alphabetic()).any(|w| w == "guy"), "{f}: {w}"); } } }
+    }
 }

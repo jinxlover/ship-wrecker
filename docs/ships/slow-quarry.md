@@ -9,7 +9,7 @@ Stations need heavy walls to shelter behind when a sun flares. Cut stone is dens
 - Four engines sit at the **front**, on the tug, turned 30 degrees outward so the exhaust clears the load. That costs an eighth of the thrust. The fuel tanks sit ahead of the engines, out of the exhaust, and blast plates guard the tow ring. The tug pulls. A pulled ship can be held by wire, which weighs far less than a hull stiff enough to be pushed (see Valkyrie, below).
 - There is no hull. One **spine** runs down the middle: a steel tube that only keeps things apart. Eight wire stays run from the tow ring behind the tug, out over the heads of four spars, and in to the tail ring. They keep the long spine straight, as the guys keep a mast straight.
 - The stone rides on the spine in three packs. The stone packs are **not** in the path of the stays. Slabs and drums are each squeezed between two end frames by their own tie rods, so nothing can shift under thrust. Bare spine shows between the packs.
-- The spars are raked 12 degrees forward, so that the stays push each head straight back along its spar and not sideways.
+- The spars are raked 14 degrees forward, so that the stays push each head straight back along its spar and not sideways.
 - **Loading:** each pack was made up at the quarry, tied, and slid on from the tail along the loading rail under the spine, before the tail house went on. The kerb load was lashed on last.
 - **Why not just slacken the screws?** Every rope and rod has a tightening screw, and it is on show. Bare steel threads left tight in vacuum weld themselves together. That is why the ship is being cut.
 
@@ -26,7 +26,7 @@ Silhouette: a kite of taut banded wire about 18 m across, a tug at the point wit
 | 2.2 to 6.3 | Course B, **slabs**: 12 thick slabs, three layers of four in a pinwheel, 6 ties with unequal loads |
 | 8.5 to 13 | Course C, **drums**: 6 round drums, 5 ties between them; the sixth parted years ago |
 | 15.2 | Tail ring: eight stay sockets on a circle 2.3 m in radius |
-| 16.3 to 20.1 | Tail house: one small pressurised room where the riggers rode, window on the load, door aft. Trim tank beside it |
+| 16.3 to 20.1 | Tail house: one small pressurised room where the riggers rode. A wide window on the drums, a pane each side that looks up along the stays, door aft. Trim tank beside it |
 | 18.2 | **Kerb load**: a small bundle of kerb stones on the tail house roof, under 4 lashings. The first thing in front of you when the shift starts, and the opening message sends you there |
 
 The gaps before, between and after the packs are about 2.2 m, enough to stand in. A fuel trim line and a power cable run along the spine through the packs. A loading rail hangs under the spine from the hub to the tail house; the yard's second clamp holds that, not the stone.
@@ -71,9 +71,9 @@ So the warning on the display is fair but does not play the game: following it b
 Each set is its own line on the score sheet, so two at once count twice. 40 is as much as the worst existing mishap. A test plays a "let everything go" shift and checks it scores well below a careful one.
 
 ### How the player sees it
-- In the world: a tag with the load on each rope, frames that really lean, taut ropes straight and slack ones in curves.
+- In the world: a tag with the load on each rope, frames that really lean (the spine bends at its aft joint and carries the drums, the tail ring and the house with it), taut ropes straight and slack ones in curves.
 - In the ear: the pack creaks as it nears the limit, a cut rope twangs.
-- On the display, only while something loaded is on the blade's line: one small dial. The limit as a ring, the lean as a dot, a mark for each rope still on, its length the load, and a hollow dot for where this shot leaves it. If that is past the ring the ring breaks and the words say so. When no cut is safe it says to hook a guy.
+- On the display, only while something loaded is on the blade's line: one small dial. The limit as a ring, the lean as a dot, a mark for each rope still on, its length the load, and a hollow dot for where this shot leaves it. The first time it shows, one line says what the dot and the ring are. If that is past the ring the ring breaks and the words say so. When no cut is safe it says to tether the pack to something. The player is never shown the word guy.
 
 ### What it teaches that the other ships do not
 Mudlark's loaded beams ask one thing: stand to one side. Fuel, power and air ask you to find a switch and wait. Here there is no switch, and every cut changes what the next cut will do. The player plans several cuts ahead, and can buy speed with skill: one blade line through two ropes that cancel, or a guy to hold a side.
@@ -126,11 +126,11 @@ Millions a frame, averaged over a few frames at 1280 by 720, all passes counted.
 
 | View | Low | Medium | High | Ultra |
 |---|---|---|---|---|
-| Menu | 1.00 (1.09) | 1.32 (1.22) | 2.08 (1.83) | 2.04 |
-| Start of the shift | 1.41 (1.18) | 2.00 (1.39) | 2.37 (2.04) | 2.38 |
-| Whole ship from the side | 1.18 (1.32) | 1.64 (1.73) | 2.11 (2.12) | 2.11 |
-| Close to the load | 1.39 (1.34) | 1.97 (1.96) | 1.97 (1.97) | 2.08 |
-| Along the load from astern | 1.61 (1.71) | 2.40 (2.39) | 2.46 (2.58) | 2.49 |
+| Menu | 0.99 (1.09) | 1.28 (1.22) | 2.01 (1.83) | 1.97 |
+| Start of the shift | 1.39 (1.18) | 1.95 (1.39) | 2.30 (2.04) | 2.32 |
+| Whole ship from the side | 1.17 (1.32) | 1.60 (1.73) | 2.06 (2.12) | 2.06 |
+| Close to the load | 1.34 (1.34) | 1.88 (1.96) | 1.88 (1.97) | 1.98 |
+| Along the load from astern | 1.58 (1.71) | 2.32 (2.39) | 2.38 (2.58) | 2.41 |
 
 ## Shared lines touched
 (kept current as it is built)
@@ -150,8 +150,8 @@ Millions a frame, averaged over a few frames at 1280 by 720, all passes counted.
 | `tools/scenes.js` | `T.pos` gave a part's rotation where it promised its position. An old fault: the browser tests passed because they scan until something fits |
 | `web/src/geo.js`, `web/src/shaders.js` | `STONE: 25` and its branch |
 | `web/src/parts.js` | Part lines at the end; sixth list of stencils |
-| `web/src/main.js` | Sixth accent; rope creak |
-| `web/src/ui.js`, `web/style.css`, `web/index.html` | `dial()`, its style, one `<svg>`; rope words before the other cutting warnings |
+| `web/src/main.js` | Sixth accent; rope creak; the yard opens on the newest ship, however many there are (it stopped at the fifth) |
+| `web/src/ui.js`, `web/style.css`, `web/index.html` | `dial()`, its style, one `<svg>`; rope words before the other cutting warnings; a line in the log stays up as long as it takes to read, 4.2 s or more |
 | `web/src/fx.js`, `web/src/audio.js`, `tools/audio/sfx.py` | `twang`, `strain`, `packopen`; stone knocks; 28 new sound files |
 | `tests/common/mod.rs`, `tests/play.rs` | Test saves open six ships, not five; rope handling in the scripted player and one new test |
 | `tools/browser-test.mjs`, `tools/shot.mjs` | Job `ship5`; the test save opens the sixth ship; `ship5` also tests the dial, one shot and the swinging stays; the dial is on the list of things that may not cover the middle of the view, for every ship. The unlock check gained a sixth `false`: there is one more locked ship, so the old line could not hold |
@@ -273,6 +273,28 @@ The reviewer ran old and new builds side by side, tried 41 deliberate faults in 
 | 11 | Eight faults in the code that no test caught: the pack not leaning, wrong numbers on the tags, a finished pack keeping its guy, no word at a dead end, stones flying the wrong way, a silent groan, better tethers holding no more, wires still swinging in a new shift | A test for each, seen to fail with the fault put back |
 
 Held up: the first five ships gave the same rules, scores and saves in 30 random runs, and the same picture to the pixel in 15 views; 16 old saves; the budgets; 80 minutes of random play on this ship; no private details in the files.
+
+### Review 7 of 7: a cold look, as a new player and as the owner
+| # | Fault found | What was done |
+|---|---|---|
+| 1 | A parted stay bent whichever way its part number said. Two of the eight went through a drum and pinned it there for good, in the very order this document recommends | It springs outward, away from the spine. Tests cut every seam of every stay, and send every drum home past the two that used to pin it |
+| 2 | With all six ships open, the yard still opened on the fifth | It opens on the newest, and a browser test checks |
+| 3 | "Guy" is trade talk and reads as a person | The player is told "tether", everywhere. A test keeps it so |
+| 4 | The biggest set, the stays, never moved anything, though this document said it did | The spine bends at its aft joint, up to about 19 cm at the house door, and carries everything aft with it |
+| 5 | The opening message was gone before it could be read, and nothing said what the dial shows | Shorter, and messages stay up by their length. One line explains the dial the first time |
+| 6 | The load board was described as dead while its needles moved, and its numbers matched nothing | The dials are set out like the stays themselves, each with its tonnes |
+| 7 | The riggers' window looked at the end of the spine | It is wider, and panes on both shoulders look up along the stays |
+| 8 | At the biggest UI size the key list covered the dial | The dial moves to the left while the list is open. Tested at all four sizes |
+| 9 | Screws and sockets bent like rubber on a slack stay | They move as one piece. Only wire and paint bend |
+| 10 | The wire looked like rusty pipe close up | Six round strands laid round a dark core, with a truer lay. Fewer triangles than before |
+| 11 | "E Close the valve" hid the warning that a shot would open a pack | The warning stays above it |
+| 12 | The numbers on the small dial were too small | Half as large again |
+| 13 | The winch wire was a plain pipe, the first tags lay on their side, and the shackles looked broken | Laid wire, upright numbers, shackles with proper pins |
+| 14 | The rake of the spars was given as 12 degrees | It is 14 |
+
+Checked after: 47 native tests of this ship, the rest of the native tests, and every browser job. All eight scripted shifts reach 100% salvage, in 657 to 1232 s (seeds 1, 2, 3, 5, 8, 13, 21, 99: 857, 1123, 1191, 799, 1232, 657, 789, 895). Before this round they took 596 to 883 s. With either rule change taken out, the four seeds tried still moved by hundreds of seconds both ways, and a traced slow shift had no single place where it stuck, so the cause of the slower times is not known. Par follows the owner's rule from the new fastest: 1315 s.
+
+Held up: the balance figures, worked out again from nothing; the limits, costs and prices; one line for every part; the silhouette; the hazard as something new.
 
 ### When this is merged with other new ships
 - Index 5 is fixed in: `PAR`, `SHIPS`, `JOBS`, `build`, `OPENS`, `ACCENTS`, `STENCILS` order, `quarryLining`, `const S` in `tests/quarry.rs`, and `ship5`.

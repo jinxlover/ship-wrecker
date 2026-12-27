@@ -20,7 +20,7 @@ struct Site { rig: Rig }
 impl Site {
     #[allow(clippy::too_many_arguments)]
     fn new(name: &'static str, slip: &'static str, cost: u32, frame: f32, share: f32, pivot: V3, arm: V3, u: V3, v: V3) -> Site {
-        Site { rig: Rig { name, ties: vec![], held: vec![], stones: vec![], posts: vec![], lines: vec![], tilt: vec![], pivot, arm, u, v, frame, share, cost, slip, state: Pack::Tight, shown: [0.0; 2] } }
+        Site { rig: Rig { name, ties: vec![], held: vec![], stones: vec![], posts: vec![], lines: vec![], tilt: vec![], sway: vec![], bend: 0.035, pivot, arm, u, v, frame, share, cost, slip, state: Pack::Tight, shown: [0.0; 2] } }
     }
 }
 
@@ -324,7 +324,7 @@ pub fn build(mut b: Builder) -> Ship {
     let ho = chamfered(0.6, 0.55);
     let hs = [Station(16.4, 1.75, 1.55, 0.0), Station(20.0, 1.75, 1.55, 0.0)];
     let house = b.room("tail house", v(-1.68, -1.48, 16.5), v(1.68, 1.48, 19.9), 1.0);
-    let hf = b.bulkhead("House front", hs[0], &ho, 0.0, 0.16, chalk, Some((0.0, 0.85, -0.25, 0.95)));
+    let hf = b.bulkhead("House front", hs[0], &ho, 0.0, 0.16, chalk, Some((0.0, 1.2, -0.25, 0.95)));
     let dh = (0.0f32, 0.72f32, -1.05f32, 0.95f32);
     let hb = b.bulkhead("House back", hs[1], &ho, 0.0, 0.16, chalk, Some(dh));
     b.parts[hf].rooms = [house, NOROOM];
@@ -332,16 +332,18 @@ pub fn build(mut b: Builder) -> Ship {
     let hk = b.loft(&hs, &ho, &[hf, hb], &[house], |_, i| {
         let p = |name, tint, label| Some(Skin { label, ..skin(name, tint).unwrap() });
         match i {
-            1 | 5 => p("Side plate", bottle, "RIGGERS"),
+            1 => p("Side plate", bottle, "RIGGERS"),
+            5 => p("Side plate", bottle, "SQ-12"),
             3 => skin("Belly plate", ink),
             7 => skin("Roof plate", chalk),
             2 | 4 => skin("Bilge plate", slate),
-            _ => p("Shoulder plate", chalk, "SQ-12"),
+            // panes that look up along the stays
+            _ => glazed("Load window"),
         }
     })[0].clone();
-    let win = b.part("Load window", Style::Glass, Bay::Vault, Mat::Glass, c(0xbfd9e6), vec![Prim::new(Form::Plate([-0.95, 0.95, -0.95, 0.95]), v(0.95, 0.045, 0.7))], v(0.0, 0.35, 16.27), Q::axes(X, -Z, Y));
+    let win = b.part("Load window", Style::Glass, Bay::Vault, Mat::Glass, c(0xbfd9e6), vec![Prim::new(Form::Plate([-1.3, 1.3, -1.3, 1.3]), v(1.3, 0.045, 0.7))], v(0.0, 0.35, 16.27), Q::axes(X, -Z, Y));
     b.parts[win].rooms = [house, NOROOM];
-    for x in [-1.0f32, 1.0] { let k = b.join(win, hf, v(x * 0.9, 0.35, 15.8)); b.joints[k].seal = true; }
+    for x in [-1.0f32, 1.0] { let k = b.join(win, hf, v(x * 1.25, 0.35, 15.8)); b.joints[k].seal = true; }
     b.door("House door", hb, dh, 1.0, 1.0, [house, NOROOM], amber);
     let hd = b.bx("Deck plate", Style::Deck, Bay::Press, Mat::Steel, slate, v(0.0, -1.2, 18.2), v(1.2, 0.045, 1.66));
     b.join(hd, hf, v(0.9, -0.7, 17.0)); b.join(hd, hb, v(-0.9, -0.7, 19.4));
@@ -488,6 +490,10 @@ pub fn build(mut b: Builder) -> Ship {
     // stone sells for less than its size: the ship is worth more than the load
     for p in b.parts.iter_mut().filter(|p| p.style == Style::Stone) { p.value *= 0.6; }
     b.parts[pl].param = board(&stays.rig.ties);
+    // the spine bends at its aft joint and swings all that hangs on it: the drums, the tail ring, the house and the wire up to its middle sockets
+    let aft = |i: usize| { let p = &b.parts[i]; if p.style == Style::Stay { p.param[2] > 0.0 } else { p.pos.z > 7.45 } };
+    stays.rig.sway = (0..b.parts.len()).filter(|&i| aft(i)).collect();
+    stays.rig.bend = 0.015;
     b.rigs = vec![kerbs.rig, stays.rig, slabs.rig, drums.rig];
     b.finish(5, v(6.5, 5.0, 29.0))
 }

@@ -18,7 +18,7 @@ pub struct Tie {
 pub enum Pack { Tight, Off, Open }
 /// A rope that has just parted, on its way to rest: its straight line in the part's own frame and which ends still hold.
 #[derive(Clone, Copy)]
-pub struct Whip { pub part: usize, a: V3, b: V3, fa: bool, fb: bool, rad: f32, t: f32 }
+pub struct Whip { pub part: usize, a: V3, b: V3, fa: bool, fb: bool, rad: f32, out: V3, t: f32 }
 /// Eight loads for the load board's needles, four to a number.
 pub fn board(t: &[Tie]) -> [f32; 4] { let f = |k: usize| t.iter().skip(k).take(4).enumerate().fold(0.0, |s, (i, t)| s + if t.on { t.load } else { 0.0 } * 16f32.powi(i as i32)); [f(0), f(4), 0.0, 0.0] }
 /// Lengths a slack rope is made of.
@@ -34,6 +34,8 @@ pub struct Rig {
     pub lines: Vec<usize>,
     /// Members that tilt with the lean, about `pivot`. A guy can be hooked to any of these or to a stone.
     pub tilt: Vec<usize>, pub pivot: V3, pub arm: V3,
+    /// Everything else that is carried along when it leans, and how far it goes at the limit, in radians.
+    pub sway: Vec<usize>, pub bend: f32,
     /// The pack's own right and top, seen from the end you work at.
     pub u: V3, pub v: V3,
     /// Tonnes of lean the clamp frame holds by itself, and the share it gains from each tonne still squeezing.
@@ -111,7 +113,7 @@ impl Game {
         if matches!(b, End::Part(i, _) if self.rigs[r].owns(i)) { return Some("Both ends are on the same pack."); }
         let Some(g) = self.pull_to(r, a, b, &|e| self.fast(e)) else { return if same { Some("Too short to hold. Tether to something 4 metres off.") } else { None } };
         let (m, l) = self.rigs[r].sum(|i| self.rigs[r].ties[i].on);
-        if !Rig::holds(Rig::guyed(m, Some(g)), l) { return Some("The old guy is holding this pack shut, and the new one pulls the wrong way."); }
+        if !Rig::holds(Rig::guyed(m, Some(g)), l) { return Some("The tether already there is holding this pack shut. The new one pulls the wrong way."); }
         let old: Vec<bool> = self.tethers.iter().map(self.guys_of(r)).collect();
         let mut k = old.into_iter();
         self.tethers.retain(|_| !k.next().unwrap());
@@ -275,7 +277,10 @@ impl Game {
         let z = c.rot.rot(Z);
         let (a, b) = (c.pos - z * c.half.z, c.pos + z * c.half.z);
         let fast = |e: V3| self.joints.iter().any(|j| j.alive && j.on.iter().any(|o| o.0 == p && (o.1 - e).len() < 1.0));
-        let w = Whip { part: p, a, b, fa: fast(a), fb: fast(b), rad: c.half.x, t: 0.0 };
+        // it springs away from the spine, clear of the stone inside the wire
+        let mid = self.world(p, c.pos);
+        let out = self.parts[p].rot.inv(self.bodies[self.parts[p].body].rot.inv(v(mid.x, mid.y, 0.0)));
+        let w = Whip { part: p, a, b, fa: fast(a), fb: fast(b), rad: c.half.x, out, t: 0.0 };
         let w = self.curl(w);
         self.whips.push(w);
     }
@@ -295,8 +300,8 @@ impl Game {
         let (len, z) = ((b - a).len(), (b - a).norm());
         // springs past its rest and back
         let k = if w.t > 0.895 { 1.0 } else { 1.0 - 0.7 * (-w.t * 3.5).exp() * (w.t * 9.0).cos() };
-        let side = if z.y.abs() > 0.9 { X } else { Y }.off(z).norm();
-        let (n, turn) = (CURL, if p % 2 == 0 { k } else { -k });
+        let side = w.out.off(z).norm();
+        let (n, turn) = (CURL, k);
         let mut pts = vec![];
         if w.fa && w.fb {
             // both ends hold: it bows out
@@ -365,23 +370,25 @@ impl Game {
         let g = self.rigs[r].clone();
         self.tethers.retain(|t| !matches!((t.a, t.b), (End::Part(a, _), End::Part(..)) if g.owns(a)));
     }
-    /// The pack really leans, a couple of degrees at the limit.
+    /// The pack really leans, a couple of degrees at the limit. The spine bends less, and takes everything aft with it.
     fn tilt(&mut self, r: usize) {
         let g = &self.rigs[r];
-        if g.tilt.is_empty() || g.state == Pack::Open { return; }
+        if g.tilt.is_empty() && g.sway.is_empty() || g.state == Pack::Open { return; }
         let (m, l) = if g.state == Pack::Tight { self.lean(r) } else { ([0.0; 2], 1.0) };
         let g = &self.rigs[r];
-        let want = [m[0] / l.max(0.1) * 0.035, m[1] / l.max(0.1) * 0.035];
+        let want = [m[0] / l.max(0.1) * g.bend, m[1] / l.max(0.1) * g.bend];
         let d = [(want[0] - g.shown[0]) * (3.0 * DT), (want[1] - g.shown[1]) * (3.0 * DT)];
         let way = g.u * d[0] + g.v * d[1];
         let a = way.len();
         if a < 1e-6 { return; }
-        let (axis, pivot, set) = (g.arm.norm().cross(way.norm()).norm(), g.pivot, g.tilt.clone());
+        let (axis, pivot, set) = (g.arm.norm().cross(way.norm()).norm(), g.pivot, [&g.tilt[..], &g.sway[..]].concat());
         let q = Q::axis(axis, a);
         self.rigs[r].shown[0] += d[0];
         self.rigs[r].shown[1] += d[1];
         let on: Vec<usize> = set.into_iter().filter(|&i| self.parts[i].alive && !self.loose(i)).collect();
         for &i in &on { let p = &mut self.parts[i]; p.pos = pivot + q.rot(p.pos - pivot); p.rot = q.mul(p.rot).norm(); }
-        for j in self.joints.iter_mut().filter(|j| j.alive && on.contains(&j.a) && on.contains(&j.b)) { j.pos = pivot + q.rot(j.pos - pivot); j.rot = q.mul(j.rot).norm(); }
+        let mut moved = vec![false; self.parts.len()];
+        for &i in &on { moved[i] = true; }
+        for j in self.joints.iter_mut().filter(|j| j.alive && moved[j.a] && moved[j.b]) { j.pos = pivot + q.rot(j.pos - pivot); j.rot = q.mul(j.rot).norm(); }
     }
 }
