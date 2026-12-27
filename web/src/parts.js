@@ -131,6 +131,7 @@ const T = {
   'Unfinished section': 'One side was still to be plated. Good steel',
   'Plate rolls': 'Three rollers bend a flat plate into a hull',
   'Pillar drill|Welding set|Line-up bench': 'Shop machine, bolted down. Workshops always want one',
+  'Tool board': 'Spanners, clamps and welding leads, each on its own peg',
   'Tool locker|Spares case|Chain bin': 'Steel box of tools. Sold as one lot',
   'Hoist rope|Crane hook': 'Left hanging where the last lift ended. Steel, right under a magnet',
   'Sling rail|Lifting hook': 'Slings and blocks, hung up where they can be checked',

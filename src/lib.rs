@@ -189,7 +189,10 @@ fn state(g: &mut Game, s: &mut String) {
     list(s, "fires", g.fires.iter().map(|f| g.fire_pos(f)));
     list(s, "sparks", g.arcs.iter().map(|a| g.world(a.part, a.at)));
     if play {
-        list(s, "coils", g.parts.iter().enumerate().filter(|(i, p)| p.alive && p.role == ships::Role::Coil && g.powered(*i)).map(|(i, _)| g.ppos(i)));
+        // with the part's number, so a hum stays with its coil when others go dead
+        s.push_str(",\"coils\":[");
+        for (n, i) in (0..g.parts.len()).filter(|&i| g.parts[i].alive && g.parts[i].role == ships::Role::Coil && g.powered(i)).enumerate() { let p = g.ppos(i); let _ = write!(s, "{}[{:.2},{:.2},{:.2},{i}]", if n > 0 { "," } else { "" }, p.x, p.y, p.z); }
+        s.push(']');
         if let Some(i) = (0..g.parts.len()).find(|&i| g.parts[i].alive && g.parts[i].role == ships::Role::Ember) { vec3(s, "ember", g.ppos(i)); }
         s.push_str(",\"leaks\":[");
         let mut n = 0;

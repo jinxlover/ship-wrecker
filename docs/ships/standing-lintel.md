@@ -1,6 +1,6 @@
 # Standing Lintel, a station builder
 
-Status: playable. The scripted player finishes on eight of eight seeds with the best tools and seven of eight with the first ones. Reviews 5 to 7 to come. Branch `claude/eloquent-faraday-8341mn`, from `claude/beautiful-rubin-hh42kg`.
+Status: playable. The scripted player finishes on eight of eight seeds with the best tools and seven of eight with the first ones. Reviews 6 and 7 to come. Branch `claude/eloquent-faraday-8341mn`, from `claude/beautiful-rubin-hh42kg`.
 Hazards: **strong magnets** (rule by the lead ship, Patient Harrow, branch `claude/wonderful-tesla-4in1ux`) with **live power**. No air, no fuel, no loaded beams, no ember.
 
 ## Job
@@ -110,7 +110,7 @@ No fixed order. Two that work, the first played by the scripted player in `tests
 - **Quick.** Leave the starboard circuit live and set the long arm's keeper between arcs. Use the time on the stern.
 
 ## Part budget
-Planned: 220. Built: 240 (the one-piece battery house and crane seat paid for the hall magnet and its cover). Winter Assembly has about 215. The extra ones are the keepers, their racks and proper floors in the cab and mess.
+Planned: 220. Built: 242 (the one-piece battery house and crane seat paid for the hall magnet and its cover). Winter Assembly has about 215. The extra ones are the keepers, their racks and proper floors in the cab and mess.
 | Arms and what stands on them | Hall | Aft hull | Battery house, stock | Mess and cab | Portal | Engines, jets, tanks | Racks, keepers, node, cables, small parts |
 |---|---|---|---|---|---|---|---|
 | 50 | 34 | 30 | 9 | 26 | 12 | 17 | 40 |
@@ -149,6 +149,7 @@ Searched 2026-12-27.
 | `web/src/models.js` | Import of `lintel.js`, three hooks, an export, `FE` stamps from the sixth ship on |
 | `web/src/parts.js` | Part texts, one stencil list |
 | `web/src/main.js` | One accent colour |
+| `src/lib.rs`, `web/src/audio.js`, `web/src/main.js` | A coil carries its part number, so its hum stays with it. Danger music only near a live coil |
 | `src/magnets.rs` (second line), `src/sim.rs` | Any magnet may sleep under a shield, not only one labelled ENGINE. A tether that loses to a magnet says which one |
 | `src/systems.rs` | The "drained" message goes by the coils that are off, since this ship has two circuits. Nothing changes on a ship with one |
 | `web/src/ui.js`, `src/lib.rs` | Number of closed breakers on a ship with more than one, drain shown per circuit, each magnet called by its own name |
@@ -233,3 +234,25 @@ Verdict: not good enough. The ship peaked in the first four minutes, and two of 
 Rejected: pay per minute below Patient Harrow. That was measured before the lead cut the Harrow's worth from 26000 to 17000. Rejected: burning magnets earns more marks per minute. It does, and it costs about 300 points of 1000; the score is what opens ships.
 
 What it cost: shifts are longer and rougher than before this review. The scripted player had to learn to clear the hall first, to wait until no steel drifts near it, and to stop a keeper before letting go. Heating the hall magnet until it dies stays as the way out.
+
+### Review 5 of 7, pictures and sound
+Verdict: not good enough. The outline and the outside held up against the other ships. Several things faced the wrong way, and the hall looked unfinished.
+
+| Fault | What was done |
+|---|---|
+| 1. Both breakers showed their backs | Fixed. The starboard one faces the doorway. The port one faces the room, between two banks that moved apart for it. Now a test |
+| 2. The hall magnet's cover looked like scrap plate | Fixed. A ribbed lid with a hazard edge, lifting eyes and MAGNET UNDER, twice |
+| 3. Weights and contract numbers upside down to port | Fixed |
+| 4. Starboard keepers upside down | Fixed |
+| 5. Bare hall, lockers facing the wall | Fixed. Lockers turned, two tool boards on the rear wall, a brighter lamp aimed there |
+| 6. Ship and owner names behind other parts | Fixed. STANDING LINTEL is on the aft half of the hall's sides, the owner's name on top of the long arm |
+| 7. Old paint looked like one stamp | Fixed. Four kinds now: a masked band along a seam, a ragged cloud, a painted-out block, and rollers |
+| 8, 9. Battery house a plain, dim box | Fixed. Corner posts, drip edge, louvres, lifting eyes, a patch. The lamp hangs forward of the breaker |
+| 10. Door signs cut by ribs | Fixed on this ship: they sit on small plates |
+| 11, 12. Plain coil arms and stern plate | Fixed. Fabricated brackets with a cable; pads, rungs, capped pipes and lettering |
+| 13. A coil's hum jumped to another coil when a breaker opened | Fixed. Each hum belongs to its part |
+| 14. Danger music far from the arcs | Fixed for every ship: only within 25 m of a live coil |
+
+Rejected: nothing. Nobody has listened to it.
+
+Triangles in the heaviest view found, from the machine room through the ship: 1.96 M at Low, 2.90 M at Medium, 2.92 M at High, 2.94 M at Ultra, in 39 draws. Winter Assembly at Medium, from inside: 2.62 M.

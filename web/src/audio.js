@@ -373,7 +373,7 @@ export class Sound {
     });
     const core = clamp(num(s.core));
     if (vec(s.emberPos)) this.hold('ember', 'ember', .45 + .7 * core, { pos: s.emberPos, size: 3, touch: .25, rate: .86 + .5 * core, tau: .2 });
-    this.nearest(s.coils, 2).forEach(q => this.hold('coil' + q.i, 'coil', .6 + (s.charging ? .5 : 0) + (s.arcing ? .3 : 0), { pos: q.p, size: 2.5, touch: .15, rate: s.charging ? 1.12 : 1, tau: .3 }));
+    this.nearest(s.coils, 2).forEach(q => this.hold('coil' + q.p[3], 'coil', .6 + (s.charging ? .5 : 0) + (s.arcing ? .3 : 0), { pos: q.p, size: 2.5, touch: .15, rate: s.charging ? 1.12 : 1, tau: .3 }));
     this.nearest(s.mags, 2).forEach(q => this.hold('mag' + q.p[9], 'magnet', .8, { pos: q.p, size: 3, touch: .1 + .5 * clamp(num(s.field)), rate: .94 + .05 * (q.p[9] % 5), tau: .3 }));
     // the suit's field meter clicks faster the closer the poles are
     if (num(s.field) > .04 && t > (this.tickAt || 0)) { const f = clamp(s.field); this.play('mag_tick', { suit: 1, gain: .4 + .5 * f }); this.tickAt = t + lerp(1.4, .28, Math.sqrt(f)) * (.8 + .4 * this.random()); }

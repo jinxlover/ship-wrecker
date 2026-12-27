@@ -148,3 +148,16 @@ fn close(g: &mut Game, l: &str) {
     for _ in 0..240 { let b = g.parts[i].body; if g.held(b).is_none() { g.bodies[b].pos = at + n * 2.4; g.bodies[b].vel = ZERO; } away(&mut g, 1.0 / 30.0); }
     assert!(g.msgs.iter().any(|m| m.0.contains("stock magnet holds back")), "{:?}", g.msgs);
 }
+#[test] fn both_breakers_show_their_front() {
+    let g = fresh(ship(), 0);
+    let all: Vec<usize> = (0..g.parts.len()).filter(|&i| g.parts[i].role == Role::Breaker).collect();
+    assert_eq!(all.len(), 2);
+    for i in all {
+        // the model puts the handle on the thin axis: away from the ship's side, or along the part's own +z
+        let (p, h, at) = (&g.parts[i], g.parts[i].half, g.ppos(i));
+        let n = if h.x <= h.z { v(-at.x.signum(), 0.0, 0.0) } else { p.rot.rot(v(0.0, 0.0, 1.0)) };
+        for dy in [-0.3f32, 0.0, 0.3] {
+            assert!(g.cast(at + n * 1.1 + v(0.0, dy, 0.0), -n, 2.0, false).hit == Hit::Part(i), "something stands before the breaker at {at:?}");
+        }
+    }
+}

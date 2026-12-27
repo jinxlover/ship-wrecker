@@ -68,7 +68,7 @@ pub fn build(mut b: Builder) -> Ship {
         (_, 5) => skin("Belly plate", coat(s + 5)),
         (_, 4) | (_, 6) => skin("Belly plate", coat(s * 3 + i)),
         (_, 3) | (_, 7) => skin("Bilge plate", coat(s * 2 + i)),
-        (0, 2) | (0, 8) => tag("Side plate", teal, "STANDING LINTEL"),
+        (1, 2) | (1, 8) => tag("Side plate", teal, "STANDING LINTEL"),
         (_, 2) | (_, 8) => skin("Side plate", coat(i)),
         (0, 11) => tag("Roof plate", cream, "NO STEP"),
         (_, 0) | (_, 10) | (_, 11) => skin("Roof plate", coat(s + i)),
@@ -136,10 +136,12 @@ pub fn build(mut b: Builder) -> Ship {
             match i {
                 // open above the magnet, or nothing could be lifted
                 5 if window => None,
+                // the girder rack hides the side of this arm, so the owner's name is on top
+                5 if s == 0 && x > 0.0 => tag("Roof plate", cream, "STADDLE & COPE"),
                 5 => skin("Roof plate", coat(k)),
                 2 => skin("Belly plate", coat(k + 2)),
                 i if i == inner => if window { None } else { skin("Side plate", coat(k)) },
-                1 | 3 => if s == 0 { tag("Side plate", teal, "STADDLE & COPE") } else if s + 2 == n { tag("Side plate", brick, if x > 0.0 { "LONG ARM" } else { "SHORT ARM" }) } else { skin("Side plate", coat(k)) },
+                1 | 3 => if s == 0 && x < 0.0 { tag("Side plate", teal, "STADDLE & COPE") } else if s + 2 == n { tag("Side plate", brick, if x > 0.0 { "LONG ARM" } else { "SHORT ARM" }) } else { skin("Side plate", coat(k)) },
                 _ => skin("Shoulder plate", coat(k + 1)),
             }
         });
@@ -334,7 +336,7 @@ pub fn build(mut b: Builder) -> Ship {
         for &y in ys {
             let r = b.bx("Keeper rack", Style::Frame, Bay::Press, Mat::Paint, ochre, v(x * 3.28, y, z), v(0.07, 0.3, 1.0));
             b.join(r, side, v(x * 3.3, y * 1.36, z - 0.4));
-            let k = b.part("Keeper", Style::Keeper, Bay::Vault, Mat::Steel, dark, vec![Prim::new(Form::Box, v(0.36, 0.13, 1.15))], v(x * 3.5, y, z), Q::axes((X * x).cross(Z), X * x, Z));
+            let k = b.part("Keeper", Style::Keeper, Bay::Vault, Mat::Steel, dark, vec![Prim::new(Form::Box, v(0.36, 0.13, 1.15))], v(x * 3.5, y, z), Q::axes(Y, X * x, Z * -x));
             b.role(k, Role::Keeper);
             for dz in [-0.9f32, 0.9] { b.join_as(k, r, v(x * 3.37, y * 1.37, z + dz), Kind::Latch, Line::None); }
         }
@@ -379,7 +381,7 @@ pub fn build(mut b: Builder) -> Ship {
     for z in [0.3f32, 1.7] { b.join(jig, floor[0], v(2.5, hf + 0.2, z)); }
     // the spare magnet, stowed on the floor under its own steel cover: asleep until the yard takes that off
     let sp = magnet(&mut b, v(1.2, hf + 0.35, 0.6), Q::axes(-Z, -X, Y), "HALL", floor[0], [v(1.9, hf + 0.2, -0.2), v(1.9, hf + 0.2, 1.4)]);
-    let cov = b.bx("Magnet cover", Style::Deck, Bay::Press, Mat::Steel, steel, v(1.2, hf + 0.75, 0.6), v(0.5, 0.05, 1.12));
+    let cov = b.bx("Magnet cover", Style::Deck, Bay::Press, Mat::Steel, steel, v(1.2, hf + 0.79, 0.6), v(0.5, 0.09, 1.12));
     b.role(cov, Role::Shield);
     for z in [-0.75f32, 0.75] { b.join(cov, sp, v(1.2 + z.signum() * 0.6, hf + 0.65, 0.6 + z)); }
     let hub = v(4.1, -0.43, 1.0);
@@ -399,7 +401,13 @@ pub fn build(mut b: Builder) -> Ship {
     for z in [-0.4f32, 0.8] { b.join(bs, hall[0][11].unwrap(), v(-0.6, 2.9, z)); }
     for x in [1.0f32, -1.0] {
         let k = b.bx("Tool locker", Style::Locker, Bay::Vault, Mat::Steel, if x > 0.0 { teal } else { brick }, v(x * 2.75, hf + 1.02, 6.5), v(0.85, 1.0, 0.33));
+        b.parts[k].rot = Q::axes(-X, Y, -Z);
         b.join(k, floor[if x > 0.0 { 2 } else { 3 }], v(x * 2.3, hf + 0.3, 5.8));
+    }
+    // tools hang on boards either side of the way aft
+    for (x, w) in [(-2.45f32, 1.55f32), (2.75, 1.15)] {
+        let t = b.bx("Tool board", Style::Table, Bay::Workshop, Mat::Wood, c(0xa08c66), v(x, 0.95, 6.76), v(w, 0.8, 0.05));
+        for dx in [-0.7f32, 0.7] { b.join(t, back, v(x + dx * w, 1.9, 6.7)); }
     }
     let hrl = b.bx("Hoist rail", Style::Beam, Bay::Press, Mat::Steel, steel, v(0.0, 2.2, 3.0), v(0.12, 0.13, 3.9));
     for (f, z) in [(front, -0.3f32), (mid, 3.6), (back, 6.4)] { b.join(hrl, f, v(0.6, 1.9, z)); }
@@ -428,14 +436,14 @@ pub fn build(mut b: Builder) -> Ship {
     let wt = c(0x1c1d20);
     let green = c(0x46584a);
     let bank = |b: &mut Builder, p: V3, h: V3, on: usize| { let i = b.bx("Battery bank", Style::Battery, Bay::Workshop, Mat::Dark, green, p, h); b.role(i, Role::Source); b.join(i, on, v(p.x * 0.6, p.y - h.y + 0.2, p.z)); i };
-    let (b0, b1) = (bank(&mut b, v(-1.55, fl + 0.56, 7.98), v(0.45, 0.55, 0.45), sw), bank(&mut b, v(-1.55, fl + 0.56, 9.44), v(0.45, 0.55, 0.6), sw));
-    let brk = b.bx("Breaker", Style::Breaker, Bay::Workshop, Mat::Paint, ochre, v(-1.5, fl + 0.61, 8.63), v(0.4, 0.6, 0.17));
+    let (b0, b1) = (bank(&mut b, v(-1.55, fl + 0.56, 7.98), v(0.45, 0.55, 0.45), sw), bank(&mut b, v(-1.55, fl + 0.56, 9.84), v(0.45, 0.55, 0.6), sw));
+    let brk = b.bx("Breaker", Style::Breaker, Bay::Workshop, Mat::Paint, ochre, v(-1.25, fl + 0.61, 8.835), v(0.17, 0.6, 0.38));
     b.role(brk, Role::Breaker);
-    b.join(brk, sw, v(-0.7, fl + 0.3, 8.63));
-    for i in [b0, b1] { b.join_as(i, brk, v(-1.5, fl + 2.0, 8.63), Kind::Plug, Line::Power); }
+    b.join(brk, sw, v(-0.9, fl + 0.2, 8.835));
+    for (i, z) in [(b0, 8.45f32), (b1, 9.22)] { b.join_as(i, brk, v(-1.4, fl + 2.0, z), Kind::Plug, Line::Power); }
     let run = |b: &mut Builder, p: &[V3]| b.run("Power run", Role::Wire, p, 0.08, wt);
-    let p1 = run(&mut b, &[v(-1.5, fl + 1.3, 8.63), v(-1.5, 1.95, 8.6), v(-2.2, 1.95, 7.2), v(-3.4, 1.95, 5.8)]);
-    b.join_as(p1, brk, v(-1.0, fl + 1.6, 8.7), Kind::Plug, Line::Power);
+    let p1 = run(&mut b, &[v(-1.25, fl + 1.3, 8.835), v(-1.25, 1.95, 8.8), v(-2.2, 1.95, 7.2), v(-3.4, 1.95, 5.8)]);
+    b.join_as(p1, brk, v(-0.9, fl + 1.6, 8.9), Kind::Plug, Line::Power);
     let p2 = run(&mut b, &[v(-3.52, 1.95, 5.68), v(-6.3, 1.9, 1.6), v(-6.3, 1.2, -0.6)]);
     b.join_as(p2, p1, v(-3.4, 1.4, 5.6), Kind::Plug, Line::Power);
     b.join(p2, front, v(-6.0, 0.9, -0.4));
@@ -449,6 +457,8 @@ pub fn build(mut b: Builder) -> Ship {
     let hs1 = hall[0][0].unwrap();
     let b2 = bank(&mut b, v(4.0, hr + 0.62, 2.9), v(0.4, 0.58, 0.6), hs1);
     let br2 = b.bx("Breaker", Style::Breaker, Bay::Workshop, Mat::Paint, ochre, v(5.0, hr + 0.62, 2.9), v(0.4, 0.58, 0.17));
+    // its front to the doorway
+    b.parts[br2].rot = Q::axes(-X, Y, -Z);
     b.role(br2, Role::Breaker);
     b.join(br2, hs1, v(5.0, hr + 0.3, 2.5));
     b.join_as(b2, br2, v(4.5, hr + 1.4, 2.8), Kind::Plug, Line::Power);
@@ -513,10 +523,10 @@ pub fn build(mut b: Builder) -> Ship {
     for (name, lo, hi, on, at, d, col) in [
         ("long gallery", v(4.15, -1.7, -18.9), v(7.05, 1.7, -1.3), arms[0].2[1], v(5.6, 1.3, -13.2), v(0.0, -0.8, -0.6), cool),
         ("rigging loft", v(-7.05, -1.7, -12.9), v(-4.15, 1.7, -1.3), arms[1].2[1], v(-5.6, 1.3, -7.2), v(0.0, -0.8, -0.6), warm),
-        ("fabrication hall", v(-7.0, -2.6, -0.9), v(7.0, 2.6, 6.9), mid, v(0.0, 2.2, 2.8), v(0.0, -1.0, -0.2), work),
+        ("fabrication hall", v(-7.0, -2.6, -0.9), v(7.0, 2.6, 6.9), mid, v(0.0, 2.2, 2.8), v(0.0, -1.0, 0.25), work * 1.7),
         ("switch room", v(-3.1, -2.5, 7.1), v(3.1, 2.5, 10.9), a1, v(0.0, 1.9, 10.8), v(0.0, -0.8, -0.6), warm),
         ("machine room", v(-3.1, -2.5, 11.1), v(3.1, 2.5, 14.9), a2, v(0.0, 1.9, 14.8), v(0.0, -0.8, -0.6), cool),
-        ("battery house", v(3.45, 2.75, 1.2), v(5.95, 4.8, 3.95), house, v(4.7, 4.4, 3.85), v(0.0, -0.7, -0.6), warm),
+        ("battery house", v(3.45, 2.75, 1.2), v(5.95, 4.8, 3.95), house, v(4.7, 4.55, 1.7), v(0.0, -0.8, 0.55), warm),
         ("mess", v(-6.25, 2.75, -0.7), v(-2.55, 5.15, 3.9), m1, v(-4.4, 4.7, 3.85), v(0.0, -0.7, -0.7), warm),
         ("control cab", v(-6.15, 5.32, -2.1), v(-2.65, 7.5, 2.1), c1, v(-4.4, 7.2, 2.05), v(0.0, -0.8, -0.6), cool)] {
         b.room(name, lo, hi, 0.0);
