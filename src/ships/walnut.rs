@@ -115,7 +115,7 @@ pub fn build(mut b: Builder) -> Ship {
     for (s, &x) in SIDES.iter().enumerate() {
         let mut rail = [0; 2];
         for (h, &y) in SIDES.iter().enumerate() {
-            rail[h] = b.bx("Rack rail", Style::Beam, Bay::Workshop, Mat::Steel, ink, v(x * 1.5, y * 3.335, -0.47), v(0.2, 0.055, 2.95));
+            rail[h] = b.bx("Box rail", Style::Beam, Bay::Workshop, Mat::Steel, ink, v(x * 1.5, y * 3.335, -0.47), v(0.2, 0.055, 2.95));
             for z in [-0.75f32, -0.25] { let k = (z > zm) as usize; b.join(rail[h], flat[h][k], v(x * 0.9, y * 3.1, z)); }
         }
         for (k, (z0, z1)) in bays.into_iter().enumerate() {
