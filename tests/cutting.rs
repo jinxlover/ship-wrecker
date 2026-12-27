@@ -259,3 +259,26 @@ for _ in 0..shots { g.key(7, true); g.step(); g.key(7, false); while g.reload > 
     println!("{cuts} cuts, {slants} slanted");
     assert!(cuts > 40 && slants > 20);
 }
+/// A winch is drawn as a drum on feet, so its seam shows in the gap under the drum. Aimed at that line, the blade closes on it.
+#[test] fn the_seam_under_a_winch_can_be_cut_where_it_shows() {
+    let mut g = fresh(0, 1);
+    let i = g.parts.iter().position(|p| p.name == "Winch").unwrap();
+    let k = (0..g.joints.len()).find(|&k| g.joints[k].alive && (g.joints[k].a == i || g.joints[k].b == i)).unwrap();
+    let t = g.seam_at(k, 0.0);
+    for high in [1.4, 2.2] {
+        g.eye = t + v(0.6, high, 6.0);
+        g.focus = None;
+        aim_at(&mut g, t);
+        g.vel = ZERO;
+        g.step();
+        assert!(matches!(g.aim.hit, Hit::Part(p) if p == i) || g.aim.hit == Hit::Joint(k), "looking at {:?}", g.aim.hit);
+        assert_eq!(g.focus.map(|f| f.0), Some(k), "from {high} m up");
+    }
+    // but not from above, with the drum in the way
+    g.eye = t + v(0.0, 6.0, 0.0);
+    g.focus = None;
+    let mid = g.bodies[g.parts[i].body].at(g.parts[i].pos);
+    aim_at(&mut g, mid);
+    g.step();
+    assert_eq!((g.aim.hit, g.focus), (Hit::Part(i), None));
+}

@@ -76,3 +76,62 @@ On Mudlark, a mouth that fills the view takes 8% longer than the ship does on Lo
 `tools/audio-check.py` passes: the mixed scene is -18.5 LUFS with a true peak of -2.6 dBTP.
 
 **Every part through its bay.** On Mudlark, Winter Assembly and Borrowed Shade every part was cut loose and thrown at its own bay in the real page. None was left over. Winter Assembly lost 5 of its 231 parts to blown tanks, because everything was cut at once.
+
+## First-time player
+
+A fresh save, the normal page, real keys and mouse, acting only on what the screen shows. The player here is a script steered from pictures, so it shows what the screen says and how the game answers. It cannot show whether anyone enjoys it. Drawing was slow (software), so times are in game seconds.
+
+### Round 1. Pulled in from behind, with no word until it was too late. **Kept.**
+- **Seen.** The third thing tried was S, then Shift: 0.6 s backwards. That stops in the Vault's pull, and the Vault is behind the player. With no key held the player drifted for 5 s in silence. The warning came between second 7 and 9, the mouth took them by second 11: suit at 40%, 15 safety gone, and nothing seen coming. "Fly away from it" does not help with a bay that is not in view.
+- **Against it.** The script sat still, and a person might have moved on. But someone reading the tip at the top of the screen does sit still.
+- **Changed.** The warning now also counts being drawn in, not only flying in, and it says where the bay is and which key leads away: "The Vault on your left is pulling you in. Hold D". The pull itself is the same.
+- **After.** Same keys: warned at 4.7 s. One key for under a second, and the suit stayed at 100%. Work at the ship still sets off no warning (`tests/bays.rs`). [Picture](shots/play/first-warning.jpg).
+
+### Round 2. The sixth tip taught the wrong thing. **Kept.**
+- **Seen.** After the first piece was paid for, the tip said "Shoot the middle of a big plate to split it. Cutting metal burns a little of its worth", and stayed until the player did it. The player followed it: four shots into the wheelhouse back, 7 seconds, 4 marks burned, and the plate was still held by its seam. Someone who cut well kept that tip on screen for the whole shift (it was still there at 72% salvaged). The next tip, about sorting parts by bay, never came.
+- **Against it.** Splitting a plate is a real tool. But no part of Mudlark needs it, and the key list in the pause card explains it.
+- **Changed.** "Keep to the green lines. Cutting plain metal burns its worth", for 12 s, then the sorting tip for 12 s, then no more tips. The clock for this is the shift clock, so pausing does not use it up.
+- **After.** Same opening, no wasted shot. The last tip is gone 24 s after the first pay.
+
+### Round 3. Which bay does this piece want? **Kept.**
+- **Seen.** The dot beside a part's name says which bay it needs. But the name goes as soon as the player looks away to find the bay. From then on the screen showed all three bays the same way, and "F to tether here" at any of them, right or wrong. A wrong bay costs the whole piece and 10 safety. The marks also hid each other: "Press" sat under the clock, and later under the tip.
+- **Against it.** Three bays with three colours can be learned. But the red rope locker belongs in the Vault, and nothing on screen says so once it is hooked.
+- **Changed.** With a piece held or hooked, only its own bay is marked. The corner line names it ("Aim at the Workshop, press F") and the wrong mouth says "Wrong bay for this piece". Tethering there still works. Marks keep clear of the clock and the tip. V still shows all three.
+- **After.** The winch was hooked and the Press was in view: one mark, pointing at the Workshop, and the Press said no. Less on screen than before. [Picture](shots/play/first-bay.jpg).
+
+### Round 4. The cutter would not close on a green line that was in plain view. **Kept.**
+- **Seen.** Mudlark's winch says "1 seam left", and the seam glows in the gap under the drum. With the crosshair exactly on that line the cutter stayed open and white. Four tries, no cut. Two shots there burned 4 marks off the winch and left the seam whole.
+- **Against it.** The first tries were 20 pixels off, which is the script's hand. The last was on the line. The cause is in the game: the winch is a solid cylinder to the aim, but it is drawn as a drum on feet with a gap under it.
+- **Changed.** Aimed through that gap, the cutter closes on the winch's own seam. From above, with the drum in the way, it still does not. New test in `tests/cutting.rs`; it fails without the change.
+- **After.** Same spot, same two clicks: the winch is free and nothing is burned. [Before and after](shots/play/first-winch.jpg).
+
+### Round 5. When am I done? **Kept.**
+- **Seen.** A shift ends by itself only when every part is gone. Otherwise the player has to know that Esc has an "End shift" button, and that the score is already enough. At 72% salvaged, with 699 points against the 500 needed, nothing on screen said either. The speed score was running down.
+- **Against it.** Most people press Esc sooner or later. But they would not know they can stop with a good score, and the last few parts of a ship are the slowest.
+- **Changed.** The first time a score is enough for the next ship, one line shows for 14 s: "That is enough to unlock CCV Market Leader. Carry on, or press Esc to end the shift." It never shows once that ship is open. No new thing on screen: it uses the tip's place.
+- **After.** It showed at 727 points. Getting there was skipped with a test call, so nobody has yet played a whole shift up to this line.
+
+### Round 6. "Stay 1 is about to tear loose. Cut it. 9." Which one? **Kept.**
+- **Seen.** On CCV Market Leader the player freed one stay and the countdown began. Nothing in the picture showed which of the five others was Stay 1. After three seconds the player was still looking. "Stay" also reads as an order to someone who does not know the word.
+- **Against it.** The V view tells what a stay is, and the creak comes from the right place. Neither helps inside ten seconds.
+- **Changed.** A red "Cut 9" points at the seam to cut, and counts down there instead of in the warning. The warning now reads "A wire stay is about to tear loose. Cut it".
+- **After.** Seen, aimed and cut in one shot, with 8 s left and no mishap. [Before and after](shots/play/first-stay.jpg).
+
+### Round 7. The cutter said "do not" while the words said "clear". **Kept.**
+- **Seen.** At the end of a loaded stay the cutter closed in red, as it does on a live power line, with "Under load. You are clear of it" in amber below. The player stopped to look twice before shooting.
+- **Against it.** Red could mean "take care". But everywhere else it means a shot will hurt you or cost you.
+- **Changed.** Red now only when the player stands in the way. Out of its path, the cutter and the line are green, as on any other seam.
+- **After.** Same seam, same place: green, one shot, nothing hit.
+
+### Round 8. The small print. **Kept.**
+- **Seen.** The next ship in the list said "500 to open", with "Upgrades 1,137" across the screen. That reads as a price the player can already pay. At "very small" on a 1280 by 720 window, that line and the par time were 7 pixels high.
+- **Against it.** The pay slip had just said "Score 500 here to unlock". But the list is where the player looks later, and "very small" is the player's own choice, so only the smallest words needed a floor.
+- **Changed.** "Score 500 to open". At "very small" the par time, that line and the bay names are now about 10 pixels at 720p. The other sizes did not change.
+- **After.** Both can be read at the smallest size, and the list still fits.
+
+### Seen and left alone
+- The wheelhouse roof says "3 seams left" and none show from above, because the roof hangs over them. Flying lower shows them. That is the puzzle.
+- Short taps carry the player far, and Shift takes about a second to stop them. The script overshot often, but its key presses are coarser than a finger's. A person must judge this.
+- The yard's advice for a ship shows for about 4 s at the start of the shift. It is also on the menu, and the cutter warns again at each seam.
+- CCV Priority Dispatch was only looked at for its first ten seconds or so. Nothing there needed a change.
+- Nobody has played a whole ship this way. The end of the Mudlark shift was reached by skipping time.

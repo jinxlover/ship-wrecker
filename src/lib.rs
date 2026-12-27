@@ -219,7 +219,7 @@ pub fn state(g: &mut Game, s: &mut String) {
     // charges still aboard or adrift, how many of them are loose, and how many are warm
     let live = g.charge_ids();
     if !live.is_empty() { let _ = write!(s, ",\"charges\":[{},{},{}]", live.len(), live.iter().filter(|&&i| !g.fitted(i)).count(), live.iter().filter(|&&i| g.parts[i].open > 0.5).count()); }
-    if let Some(t) = g.strain.iter().min_by(|a, b| a.1.total_cmp(&b.1)) { let _ = write!(s, ",\"strain\":[{:?},{}]", g.parts[t.0].label, t.1.ceil()); }
+    if let Some(t) = g.strain.iter().min_by(|a, b| a.1.total_cmp(&b.1)) { let p = g.strained(t.0); let _ = write!(s, ",\"strain\":[{:?},{},{:.2},{:.2},{:.2}]", g.parts[t.0].label, t.1.ceil(), p.x, p.y, p.z); }
     list(s, "sparks", g.arcs.iter().map(|a| g.world(a.part, a.at)));
     if play {
         list(s, "coils", g.parts.iter().enumerate().filter(|(i, p)| p.alive && p.role == ships::Role::Coil && g.powered(*i)).map(|(i, _)| g.ppos(i)));
@@ -290,6 +290,8 @@ pub fn state(g: &mut Game, s: &mut String) {
         if g.shot.age < 0.1 { list(s, "line", g.shot.line.iter().copied()); }
         if let Some((i, l, d)) = g.grab { vec3(s, "grab", g.end_pos(End::Part(i, l))); let _ = write!(s, ",\"reach\":{d:.2}"); }
         if let Some(e) = g.pending { vec3(s, "from", g.end_pos(e)); }
+        // the bay that pays for the piece in hand
+        if let Some(i) = match g.pending { Some(crate::sim::End::Part(i, _)) => Some(i), _ => g.grab.map(|x| x.0) } { let _ = write!(s, ",\"want\":{}", g.parts[i].bay as usize); }
         s.push_str(",\"lines\":[");
         for (i, t) in g.tethers.iter().enumerate() { let (a, b) = (g.end_pos(t.a), g.end_pos(t.b)); let w = g.bend(a + (b - a).limit(4.0)); let _ = write!(s, "{}[{:.2},{:.2},{:.2},{:.2},{:.2},{:.2},{},{:.2},{:.2},{:.2}]", if i > 0 { "," } else { "" }, a.x, a.y, a.z, b.x, b.y, b.z, (t.detour > 0.0) as i32, w.x, w.y, w.z); }
         s.push(']');

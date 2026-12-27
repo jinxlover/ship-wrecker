@@ -188,7 +188,8 @@ impl Game {
         // said early: well before the pull is strong, and at any distance to someone about to fly in
         let close = -self.vel.dot(dir);
         let soon = close > 1.0 && s < close * 2.3 && s < 36.0 * size && b.ahead(self.eye, self.vel, b.mouth() + 1.5);
-        let near = w > 0.3 && (gap < 10.0 * size || gap < far && close > 0.3 && self.pushing.dot(dir) < -0.3);
+        // being drawn in counts as well as flying in: someone who has let go of the keys must hear of it while a tap still saves them
+        let near = w > 0.3 && (gap < 10.0 * size || gap < far && (close > 0.3 && self.pushing.dot(dir) < -0.3 || close > 0.8));
         if self.pull.safe <= 0.0 {
             if near || soon {
                 if self.pull.warn <= 0.0 && self.time > self.pull.said + 2.5 { self.pull.said = self.time; let at = self.eye; self.emit_k("pull", at, 1.0, k as u8); }
