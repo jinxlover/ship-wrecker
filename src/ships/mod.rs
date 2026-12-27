@@ -35,7 +35,7 @@ pub enum Style {
     Wire, Valve, Breaker, Crate, Locker, Console, Seat, Glass, Dome, Dish,
     Mast, Coil, Battery, Radiator, Wing, Tree, Tray, Door, Cradle, Ember,
     Pump, Bunk, Fender, Winch, Gauge, Spire, Pylon, Pod, Organ, Table,
-    Trap, Soda, Sheet, Jaw, Drum, Lever, Meter, Arch,
+    Trap, Soda, Sheet, Jaw, Drum, Lever, Meter, Arch, Coats,
 }
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum Mat { Paint = 0, Steel, Dark, Rust, Copper, Rubber, Foil, Glass, Leaf, Wood, Glow }
@@ -119,7 +119,7 @@ pub const SHIPS: [ShipInfo; 7] = [
     ShipInfo { name: "Quiet Thunder", kind: "Storm surveyor", blurb: "Reads the storms on gas giants, so fuel skimmers know where to fly.", warn: "Open the breaker, then wait. The coils hold their charge after the power is off.", worth: 9800.0, tough: 2.9, par: PAR[3] },
     ShipInfo { name: "Winter Assembly", kind: "Ember liner", blurb: "Carried passengers between stars for forty years on a single ember.", warn: "Air, fuel and power, plus an ember. Shut the feed, cool it, release it, then move fast.", worth: 19000.0, tough: 3.8, par: PAR[4] },
     ShipInfo { name: "Iron Laundry", kind: "Pickling ship", blurb: "Strips the rust off old steel plate with acid, so it can be welded again.", warn: "Two levers above the cab blow the acid out with the pump room's air. Dead legs keep theirs. Look where the slot points.", worth: 32000.0, tough: 4.6, par: PAR[5] },
-    ShipInfo { name: "Carbolic Sunday", kind: "Hull washer", blurb: "Strips old paint and scale off other ships with acid, one strip at a time.", warn: "Blow both acid lines clear with the pump room's air before you cut them. Dead legs keep theirs: look where the slot points.", worth: 9000.0, tough: 3.8, par: PAR[6] },
+    ShipInfo { name: "Carbolic Sunday", kind: "Hull washer", blurb: "Strips old paint and scale off other ships with acid, one strip at a time.", warn: "Blow both acid lines clear before you cut them. One lever is by the tanks, one inside the hood. Dead ends keep their acid: look where the slot points.", worth: 9000.0, tough: 3.8, par: PAR[6] },
 ];
 
 /// A bonus job: deliver `need` parts called `part` to the right bay. An empty name means lose nothing.

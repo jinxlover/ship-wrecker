@@ -37,12 +37,52 @@ fn traps(g: &Game) -> Vec<usize> { (0..g.joints.len()).filter(|&k| { let j = &g.
     blow(&mut g);
     assert_eq!((g.wet_pipes(0), g.wet_pipes(1)), (0, 0));
 }
-/// Every slot on a dead end points at something, so there is always a choice to make about it.
-#[test] fn every_dead_end_points_at_something() {
+/// Where the dead ends point is the puzzle, so it is pinned: eight at good parts, five at scrap that can take it.
+#[test] fn dead_ends_point_where_they_were_meant_to() {
     let g = washer();
-    let mut hit = std::collections::BTreeSet::new();
-    for k in traps(&g) { let (i, far) = g.lands(k).unwrap_or_else(|| panic!("slot {k} points at nothing")); assert!(far > 0.4, "{} is {far:.1} m off", g.parts[i].name); hit.insert(g.parts[i].name); }
-    assert!(hit.len() >= 6, "they point at too few kinds of thing: {hit:?}");
+    let mut hit: Vec<_> = traps(&g).into_iter().map(|k| { let (i, far) = g.lands(k).unwrap_or_else(|| panic!("slot {k} points at nothing")); assert!(far > 0.4, "{} is {far:.1} m off", g.parts[i].name); (g.spoils(i), g.parts[i].name) }).collect();
+    hit.sort();
+    assert_eq!(hit, [(false, "Eave plate"), (false, "Hood root"), (false, "Rinse gantry"), (false, "Side plate"), (true, "Catch grille"), (true, "Hood window"), (true, "Hood window"), (true, "Paste crate"), (true, "Paste crate"), (true, "Pressing engine"), (true, "Rinse duct"), (true, "Rinse duct"), (true, "Strainer")]);
+}
+/// Nobody starts the shift inside acid, and no drop hangs in steel or in front of a lever.
+#[test] fn hanging_drops_are_fair() {
+    let g = washer();
+    assert!(g.acid.beads.len() >= 3);
+    for b in &g.acid.beads {
+        assert!(sdf(&g, b.p) > b.r + 0.1, "a drop at {:?} sits in something", b.p);
+        assert!((b.p - g.eye).len() > 5.0);
+        for i in roles(&g, Role::Lever) { assert!((b.p - g.ppos(i)).len() > 1.8, "a drop at {:?} hangs {:.1} m from a lever", b.p, (b.p - g.ppos(i)).len()); }
+    }
+}
+/// Cutting the whole network loose and sending it full is a way out of the job, so it has to cost more than doing the job.
+#[test] fn sending_the_network_whole_costs_a_tenth_of_the_ship() {
+    let mut g = washer();
+    blow(&mut g);
+    for r in &mut g.rooms { r.p = 0.0; }
+    let net = |g: &Game, i: usize| matches!(g.parts[i].role, Role::Acid | Role::Trap);
+    g.eye = v(0.0, 90.0, 0.0);
+    for k in 0..g.joints.len() { let (a, b) = (g.joints[k].a, g.joints[k].b); if g.joints[k].alive && net(&g, a) != net(&g, b) { g.cut_joint(k); } }
+    calm(&mut g);
+    let all: Vec<usize> = (0..g.parts.len()).filter(|&i| net(&g, i)).collect();
+    let bodies: std::collections::BTreeSet<usize> = all.iter().map(|&i| g.parts[i].body).collect();
+    let (paid, bay) = (g.paid, Bay::Workshop as usize);
+    for b in bodies {
+        g.eye = g.bays[bay].pos + g.bays[bay].dir * 6.0;
+        g.bodies[b].pos = g.bays[bay].pos;
+        g.input.grab = true;
+        g.grab = Some((*all.iter().find(|&&i| g.parts[i].body == b).unwrap(), ZERO, 6.0));
+        g.step();
+    }
+    assert!(all.iter().all(|&i| !g.parts[i].alive), "some of it never arrived");
+    assert!(g.paid > paid && g.lost > g.total * 0.09, "lost only {:.1}%", g.lost / g.total * 100.0);
+}
+/// One full pipe cut is one mishap at full price.
+#[test] fn a_full_pipe_costs_safety() {
+    let mut g = washer();
+    g.eye = v(0.0, 90.0, 0.0);
+    let k = (0..g.joints.len()).find(|&k| { let j = &g.joints[k]; j.line == Line::Acid && [j.a, j.b].iter().all(|&i| g.parts[i].role == Role::Acid) }).unwrap();
+    g.cut_joint(k);
+    assert_eq!(g.safety(), 80);
 }
 /// Opening one dead end with its target in the way costs the target. With the target gone it does not.
 #[test] fn clearing_the_way_first_saves_the_part() {

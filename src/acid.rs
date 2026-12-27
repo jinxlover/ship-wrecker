@@ -29,6 +29,8 @@ fn left_hanging(ship: usize) -> &'static [(f32, f32, f32, f32)] {
 }
 /// What the two runs are called aboard, by the levers that blow them.
 pub fn runs(ship: usize) -> [&'static str; 2] { if ship == 6 { ["feed", "spent"] } else { ["top", "bottom"] } }
+/// Where to look for the lever of each run.
+pub fn lever_at(ship: usize) -> [&'static str; 2] { if ship == 6 { ["by the acid tanks", "inside the hood"] } else { ["above the cab"; 2] } }
 impl Acid { pub fn spilling(&self) -> bool { !self.spills.is_empty() } }
 pub const RADIUS: f32 = 0.13;
 /// Beads in a dead leg, and in each full pipe.
@@ -81,6 +83,28 @@ impl Game {
             m = m.min((d - u * d.dot(u).max(0.0)).len());
         }
         m
+    }
+    /// True if only a dead end is wet here: the pipe beside it has been blown.
+    pub fn dead_end(&self, k: usize) -> bool { let j = &self.joints[k]; ![j.a, j.b].iter().any(|&i| self.parts[i].role == Role::Acid && self.wet(i)) }
+    /// One line about an acid part, for whoever aims at it.
+    pub fn acid_note(&self, i: usize) -> &'static str {
+        let p = &self.parts[i];
+        match p.role {
+            Role::Trap if self.wet(i) => "Holds acid. It comes out of the slot",
+            Role::Acid if self.wet(i) => "Full of acid",
+            Role::Lever if self.wet_pipes(p.param[0] as usize) > 0 && self.piped(p.param[0] as usize).len() < 2 => "Cut off from its pipes",
+            Role::Lever if self.wet_pipes(p.param[0] as usize) == 0 => "Its pipes are clear",
+            _ => "",
+        }
+    }
+    /// Where the lever for a full pipe is, or what the slot of a dead end faces.
+    pub fn acid_hint(&self, k: usize) -> String {
+        let j = &self.joints[k];
+        if j.line != Line::Acid { return String::new(); }
+        match [j.a, j.b].into_iter().find(|&i| self.parts[i].role == Role::Acid && self.wet(i)) {
+            Some(i) => lever_at(self.which)[self.parts[i].param[0] as usize].into(),
+            None => self.lands(k).map_or("open space".into(), |(i, _)| format!("the {}", self.parts[i].name.to_lowercase())),
+        }
     }
     fn pump_room(&self) -> f32 { self.rooms.first().map_or(0.0, |r| r.p) }
     /// Everything still piped to a run's lever.

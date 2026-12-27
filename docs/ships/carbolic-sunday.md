@@ -11,7 +11,7 @@ The acid is a thick paste that hardly boils in a vacuum. The front gantry throws
 Menu text
 - Kind: Hull washer
 - Blurb: Strips old paint and scale off other ships with acid, one strip at a time.
-- Warning: Blow both acid lines clear with the pump room's air before you cut them. Dead legs keep theirs: look where the slot points.
+- Warning: Blow both acid lines clear before you cut them. One lever is by the tanks, one inside the hood. Dead ends keep their acid: look where the slot points.
 
 ## Shape, from job and drive
 A cross seen from above. x is starboard, y is up, z is aft, metres. Three rooms in line with a hood gaping out of the **port** side, so the heavy hood plates have a short trip to the Press and the tanks a short trip to the Workshop.
@@ -70,7 +70,7 @@ Thirteen dead ends keep their acid after both blows: four spray heads and nine b
 4. Pump room: paste crates and strainer out through the lock or the opened port wall, then the overhead stubs.
 5. Lock, cab, engines, tanks, frames. Keel last.
 
-Any order works. This one costs nothing.
+Any order works. Done this way it costs nothing: two of three careful scripted shifts finish with every mark and no mishap. Cutting a pipe away with its dead ends still on and emptying it in open space also works. It takes longer, and that is a fair trade.
 
 ## Build
 219 parts and 350 seams, more than the 135 planned: the hood needed quarters and strips to be liftable.
@@ -93,14 +93,15 @@ All searches on 27 December 2026. "Nothing found" means these searches found not
 On top of the lead's branch:
 - `src/ships/mod.rs`: `mod`, one line in `PAR`, `SHIPS`, `JOBS` and `build`.
 - `src/ships/laundry.rs`: `acid`, `flange` and `dead_leg` made `pub(super)` so this ship builds pipe the same way.
-- `src/acid.rs`: which drops hang loose at the start, and what the two runs are called, now depend on the ship (`left_hanging`, `runs`). The rule itself is untouched.
+- `src/acid.rs`: which drops hang loose at the start, and what the two runs are called, now depend on the ship (`left_hanging`, `runs`). The rule itself is untouched. Three read-only helpers were added for the words on screen (`acid_note`, `acid_hint`, `dead_end`).
 - `src/sim.rs`: one more score in `OPENS`; save arrays sized for seven ships; two limits read `SHIPS.len()`.
 - `src/lib.rs`: `lw-ext` has three numbers at its end for each ship after the fifth, in the lead's order. `lw-save` still has 12 numbers.
+- `src/lib.rs`, `web/src/ui.js`: the warnings at a seam say where the lever is or what the slot faces, and a part says if it holds acid.
 - `web/src/parts.js`, `models.js` (`lining`, big lettering), `main.js` (which berth opens first).
 - `tests/play.rs`: the scripted player does not cut corners through hanging acid; `careless` takes a ship. Tests, examples and tools that counted ships ask `SHIPS.len()`.
 
 ## Lead commit used
-`daa754e` on `claude/fervent-gauss-sy493v`. Iron Laundry is ship 6, this one is ship 7.
+`4c9dbc4` on `claude/fervent-gauss-sy493v`. Iron Laundry is ship 6, this one is ship 7.
 
 ## Review log
 
@@ -112,3 +113,8 @@ On top of the lead's branch:
 **Review 2, engineering.** Fourteen faults.
 - Fixed: the hatch between the engines had no safe side, so the outer door moved to the wash lock and the stern is solid. The whole ship was mirrored: hood to the Press side, tanks to the Workshop side. Hood ends closed with cheeks cut to a curve. Player now starts off the open mouth. Hood root spans three frames and is welded beside each. Stays rebuilt as triangles. Pressing engines sit on frames and clear of the tanks. Hood is eight-sided on outside hoops, in liftable quarters, from its own sideways loft. Grille in three parts, no show panels behind it. Cab window looks into the hood through a hood window. Keel exposed for the yard clamps. Claims that the gantries block the mouth and that the tanks balance the hood were dropped.
 - Rejected: run the acid pipe under the deck. There is 0.25 m under it, and overhead leaves the way clear and puts the pipe where it can be seen.
+
+**Review 3, first playable.** Thirteen faults.
+- Fixed: the best score came from cutting the whole acid network loose and sending it full. The wet pieces now hold a tenth of the ship's worth (tantalum nozzles, solid lead stubs, nozzles go to the Vault), and a test holds it there. The two careless tests depended on the seed and proved little: one test now plays three seeds three ways and compares them, and another checks the price of a full pipe. Targets of the dead ends and the places of hanging drops are pinned by tests. Two collars were buried in the pump room wall with their slots hidden, and moved inside. Warnings say where the lever is, or what the slot faces. A part that holds acid says so when aimed at, as does a lever whose pipes are clear or cut off. Spray heads carry the same stripes as the stubs. FEED can be read.
+- Not fixed, belongs to the lead: a bundle of wet pieces counts as one mishap however many it holds; a lever that is cut off still offers to blow and wastes the air; the flask says the room is full when its wall is leaking. Listed here for them.
+- Rejected: "emptying pipes in open space sidesteps the puzzle". It costs time and is something a player can be proud of finding.

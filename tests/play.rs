@@ -277,6 +277,12 @@ fn careless(ship: usize, care: Care) -> u32 {
 #[test] fn opening_dead_legs_without_looking_costs() { let s = careless(5, Care::NoLook); assert!(s < 760, "{s}"); }
 #[test] fn cutting_the_iron_laundry_wet_costs_more() { let s = careless(5, Care::Wet); assert!(s < 700, "{s}"); }
 #[test] fn plays_the_carbolic_sunday() { finish(6) }
-#[test] fn washer_dead_legs_opened_blind_cost() { let s = careless(6, Care::NoLook); assert!(s < 800, "{s}"); }
-/// The washer's hood gives room to stand clear, so cutting wet costs the whole safety score rather than the suit.
-#[test] fn cutting_the_washer_wet_costs_the_safety_score() { let s = careless(6, Care::Wet); assert!(s < 750, "{s}"); }
+/// The same three players, each three ways: by the book, not looking where the slots point, and cutting everything wet.
+#[test] fn care_pays_on_the_carbolic_sunday() {
+    let one = |seed: u32, care: Care| { let mut b = Bot::new(6); (b.rng, b.care) = (Rng(seed), care); b.play(); let (s, wet) = (b.g.score(), b.g.slips.iter().filter(|x| x.name == "Cut a full acid pipe").map(|x| x.count).sum::<u32>()); println!("{seed} {care:?}: {}% {s:?} = {} in {:.0} s, suit {:.0}, {:?}", b.g.pct(), s.iter().sum::<u32>(), b.secs, b.g.suit, b.g.slips.iter().map(|x| (x.name, x.count)).collect::<Vec<_>>()); (s.iter().sum::<u32>(), wet) };
+    let all: Vec<Vec<(u32, u32)>> = std::thread::scope(|sc| { let h: Vec<_> = [Care::Book, Care::NoLook, Care::Wet].into_iter().map(|c| sc.spawn(move || [1, 2, 99].map(|s| one(s, c)).to_vec())).collect(); h.into_iter().map(|h| h.join().unwrap()).collect() });
+    let mean = |i: usize| all[i].iter().map(|x| x.0).sum::<u32>() / 3;
+    assert!(mean(0) >= mean(1) + 75, "looking is worth too little: {all:?}");
+    assert!(mean(0) >= mean(2) + 125, "blowing the pipes is worth too little: {all:?}");
+    assert!(all[0].iter().all(|x| x.1 == 0) && all[2].iter().all(|x| x.1 >= 5), "{all:?}");
+}

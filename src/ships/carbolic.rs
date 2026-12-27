@@ -271,11 +271,11 @@ pub fn build(mut b: Builder) -> Ship {
     }
     let air = b.run("Air pipe", Role::Plain, &[v(2.08, 0.62, 3.2), v(3.05, 0.62, 3.2), v(3.05, 0.1, 3.1)], 0.06, c(0x2f6fb0));
     b.join(air, sk[4][1].unwrap(), v(2.3, 1.0, 3.2));
-    b.join(air, l0, v(3.4, 0.1, 3.1));
-    let feed = acid(&mut b, 0, &mut n, &[v(2.66, 0.0, zc), v(2.16, 0.0, zc)], sour);
+    b.join(air, l0, v(2.9, 0.1, 3.7));
+    let feed = acid(&mut b, 0, &mut n, &[v(2.66, 0.0, zc), v(1.72, 0.0, zc)], sour);
     flange(&mut b, feed, l0, v(2.72, 0.0, zc), X, Z);
-    let inlet = acid(&mut b, 0, &mut n, &[v(1.74, 0.0, zc), v(1.1, 0.0, zc), v(1.1, -0.24, zc)], sour);
-    flange(&mut b, feed, inlet, v(1.95, 0.0, zc), X, Y);
+    let inlet = acid(&mut b, 0, &mut n, &[v(1.4, 0.0, zc), v(1.1, 0.0, zc), v(1.1, -0.24, zc)], sour);
+    flange(&mut b, feed, inlet, v(1.56, 0.0, zc), X, Y);
     let ap = b.bx("Acid pump", Style::Pump, Bay::Workshop, Mat::Paint, coral, v(1.1, -0.82, zc), v(0.42, 0.42, 0.45));
     (b.parts[ap].role, b.parts[ap].content, b.parts[ap].param) = (Role::Acid, 1.0, [0.0, n[0], 0.0, 0.0]);
     n[0] += 1.0;
@@ -283,11 +283,11 @@ pub fn build(mut b: Builder) -> Ship {
     flange(&mut b, ap, inlet, v(1.1, -0.36, zc), Y, -X);
     let riser = acid(&mut b, 0, &mut n, &[v(1.1, -0.7, 2.12), v(1.1, 1.1, 2.12), v(-1.1, 1.1, 2.12)], sour);
     flange(&mut b, riser, ap, v(1.1, -0.7, 2.26), Z, -X);
-    let over = acid(&mut b, 0, &mut n, &[v(-1.1, 1.1, 1.9), v(-1.1, 1.1, -1.45), v(-1.1, 0.5, -1.45), v(-1.74, 0.5, -1.45)], sour);
+    let over = acid(&mut b, 0, &mut n, &[v(-1.1, 1.1, 1.9), v(-1.1, 1.1, -1.45), v(-1.1, 0.5, -1.45), v(-1.3, 0.5, -1.45)], sour);
     flange(&mut b, over, riser, v(-1.1, 1.1, 1.98), Z, X);
     b.join(over, f4, v(-0.8, 0.9, 0.3));
-    let s1 = acid(&mut b, 0, &mut n, &[v(-2.16, 0.5, -1.45), v(-4.35, 0.5, -1.45)], sour);
-    flange(&mut b, s1, over, v(-1.95, 0.5, -1.45), X, Y);
+    let s1 = acid(&mut b, 0, &mut n, &[v(-1.62, 0.5, -1.45), v(-4.35, 0.5, -1.45)], sour);
+    flange(&mut b, s1, over, v(-1.46, 0.5, -1.45), X, -Y);
     let s2 = acid(&mut b, 0, &mut n, &[v(-4.6, 0.46, -1.57), v(-6.36, 0.0, -3.1)], sour);
     flange(&mut b, s2, s1, v(-4.47, 0.48, -1.5), v(-0.9, 0.0, -0.4), Y);
     let zp = -3.31f32;
@@ -299,7 +299,7 @@ pub fn build(mut b: Builder) -> Ship {
         // each head keeps the acid behind its nozzle
         for (a, slot) in [(0.75f32, Z), (2.3, if y > 0.0 { Y } else { Z })] {
             let u = path(a, 0.0);
-            let h = b.rod("Spray head", Style::Gauge, Bay::Workshop, Mat::Steel, steel, v(u - 0.22, y * a, zp), v(u - 0.75, y * a, zp), 0.13, 0.2);
+            let h = b.rod("Spray head", Style::Gauge, Bay::Vault, Mat::Steel, steel, v(u - 0.22, y * a, zp), v(u - 0.75, y * a, zp), 0.13, 0.2);
             (b.parts[h].role, b.parts[h].content) = (Role::Trap, 1.0);
             flange(&mut b, h, bar, v(u - 0.17, y * a, zp), X, slot);
         }
@@ -475,6 +475,9 @@ pub fn build(mut b: Builder) -> Ship {
     b.lamp(f4, v(0.4, 1.32, 0.15), v(0.0, -1.0, 0.5), sick, lo, hi);
     b.lamp(w3, v(0.3, 1.3, -4.15), v(0.0, -0.9, 0.5), sick, lo, hi);
     for (n, z) in [(0usize, 2.2f32), (3, -2.2)] { b.lamp(hoop[1][n], v(-4.4, 2.1, z), v(-0.5, -1.0, 0.0), sick, v(-9.0, -3.7, -5.8), v(-2.0, 3.7, 5.8)); }
+    // the nozzles are tantalum, the dearest metal aboard, and the stubs are solid lead: worth emptying, not binning full
+    let rest: f32 = b.parts.iter().filter(|p| p.role != Role::Trap).map(|p| p.value).sum();
+    for p in b.parts.iter_mut().filter(|p| p.role == Role::Trap) { p.value = rest * if p.name == "Spray head" { 0.018 } else { 0.005 }; }
     b.finish(6, v(-20.0, 6.0, -15.0))
 }
 
