@@ -12,7 +12,8 @@ fn spot(c: Cell) -> V3 { v(c.0 as f32 * CELL, c.1 as f32 * CELL, c.2 as f32 * CE
 
 struct Bot { g: Game, secs: f32, skip: HashMap<usize, u32>, rng: Rng, why: Vec<String> }
 impl Bot {
-    fn new(s: usize) -> Bot { let mut g = Game::new(); g.save.ext.open = 62; g.save.up = [s.min(4) as u8; 6]; g.start(s); Bot { g, secs: 0.0, skip: HashMap::new(), rng: Rng(std::env::var("SEED").ok().and_then(|s| s.parse().ok()).unwrap_or(99)), why: vec![] } }
+    fn new(s: usize) -> Bot { Bot::at(s, s.min(4) as u8) }
+    fn at(s: usize, lv: u8) -> Bot { let mut g = Game::new(); g.save.ext.open = 62; g.save.up = [lv; 6]; g.start(s); Bot { g, secs: 0.0, skip: HashMap::new(), rng: Rng(std::env::var("SEED").ok().and_then(|s| s.parse().ok()).unwrap_or(99)), why: vec![] } }
     fn over(&self) -> bool { self.g.phase != Phase::Play }
     fn step(&mut self) { self.g.step(); self.secs += DT; self.g.ev.clear(); for (m, k) in std::mem::take(&mut self.g.msgs) { if k == 2 { self.why.push(format!("{:.0}s {m}", self.secs)); } } }
     fn tap(&mut self, k: u32) { self.g.key(k, true); self.step(); self.g.key(k, false); }
@@ -251,3 +252,4 @@ fn finish(s: usize) {
 #[test] fn plays_the_quiet_thunder() { finish(3) }
 #[test] fn plays_the_winter_assembly() { finish(4) }
 #[test] fn plays_the_slow_burdock() { finish(5) }
+#[test] fn plays_the_slow_burdock_with_the_first_kit() { let mut b = Bot::at(5, 0); b.play(); println!("first kit: {}% in {:.0} s, suit {:.0}, {:?}", b.g.pct(), b.g.clock, b.g.suit, b.g.score()); assert!(b.g.pct() >= 95 && b.g.score().iter().sum::<u32>() > 700, "{}% {:?} {}", b.g.pct(), b.g.score(), b.g.why); }

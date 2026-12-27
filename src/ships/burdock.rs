@@ -43,8 +43,10 @@ pub fn build(mut b: Builder) -> Ship {
         _ => skin("Drum plate", putty),
     });
     let keel = b.bx("Keel beam", Style::Beam, Bay::Press, Mat::Paint, ink, v(0.0, -1.5, 1.41), v(0.22, 0.14, 3.79));
+    // the yard's clamp takes the keel and the bulkhead over it, so cutting the keel does not set the whole ship loose
     b.parts[keel].anchor = true;
-    b.join(keel, front, v(0.8, -1.2, -2.2));
+    b.parts[mid].anchor = true;
+    b.join(keel, front, v(-0.8, -0.9, -2.0));
     b.join(keel, mid, v(0.8, -1.4, 0.6));
     b.join(keel, after, v(0.7, -1.5, 3.6));
     let deck = [("Core room deck", -1.1f32, front, mid), ("Cabin deck", 1.7, mid, after)].map(|(n, z, f, a)| {
@@ -297,8 +299,8 @@ pub fn build(mut b: Builder) -> Ship {
     }
     let lock = b.bx("Tool locker", Style::Locker, Bay::Workshop, Mat::Paint, primer, v(0.95, -0.85, -1.85), v(0.33, 0.4, 0.42));
     b.join(lock, deck[0], v(0.2, -1.1, -1.85));
-    let win = b.rod("Core winch", Style::Winch, Bay::Workshop, Mat::Steel, steel, v(1.08, -0.93, -0.95), v(1.08, -0.93, -0.2), 0.3, 0.3);
-    b.join(win, deck[0], v(0.4, -0.9, -0.6));
+    let win = b.rod("Core winch", Style::Winch, Bay::Workshop, Mat::Steel, steel, v(1.06, -0.86, -0.66), v(1.06, -0.86, 0.12), 0.3, 0.3);
+    b.join(win, mid, v(1.0, -0.2, -0.3));
     let barrel = b.rod("Core barrel", Style::Mast, Bay::Workshop, Mat::Steel, steel, v(-0.92, -0.72, -0.98), v(-0.92, -0.72, 0.1), 0.1, 0.1);
     b.join(barrel, under, v(-0.4, -0.5, -0.45));
 

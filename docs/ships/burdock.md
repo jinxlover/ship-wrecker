@@ -126,7 +126,7 @@ Searched on 2026-12-27 with a general web search. A search that finds nothing do
 - `tests/`, `examples/`, `tools/`: ship lists. The scripted routines leave a valve open if it is not on a tank. New file `tests/burdock.rs`.
 
 ## Numbers
-Scripted shifts, seeds 1 2 3 5 8 13 21 99: 212, 245, 205, 179, 198, 210, 327, 172 s. All eight delivered 100%, one was hit by a leg. Fastest 172 s, so par is 345 s. It opens on a score of 700 on the Winter Assembly.
+Scripted shifts, seeds 1 2 3 5 8 13 21 99: 286, 203, 208, 210, 321, 166, 193, 198 s. All eight delivered 100%, two were hit by a leg. Fastest 166 s, so par is 330 s. With the first kit it takes 412 s. It opens on a score of 700 on the Winter Assembly.
 
 ## Review log
 ### Review 1: idea, job, corporation, hazards (paper)
@@ -157,3 +157,18 @@ Twenty-one points. Changed:
 - Reach is now the 2.5 m claimed. The drill tank has a rock shield. Spare rods moved next to the drill. All pipes routed. Decks, lights, thrusters, aerial added. The core room is a suited workroom, so an open cab and hatch make sense. The hip blocks tie into the skins. Order of work is one pass aft, then apart.
 
 Not taken: moving the drill tank out of the claw. That is where the two hazards meet, and feeding the drill from beside it is short and plausible.
+
+### Review 3: first playable
+Eleven points, from a reviewer who ran its own shifts. Changed:
+- Four keel cuts set the whole ship loose as one lump, worth a score of 638 in 19 s. The yard clamp now holds the middle bulkhead as well as the keel, so the ship no longer comes away in one piece.
+- Fuel could be cut off from the purge port for good, while the game kept saying to open a valve. It now says the fuel is cut off and has to burn. A port that has come away offers no purge.
+- The counter and the messages counted the cross valve, which pushed players into trapping the fuel. They count tank valves only, and the prompt names the valve.
+- Only the thigh of a leg was dangerous, and the claw passed through people. Now the whole outside of a leg hits. This applies only to loaded parts made of three or more pieces, which no other ship has.
+- Nothing warned the player where they aim. On the last cut that holds a loaded part, the brackets turn red and the display says so. This shows on every ship.
+- The keel clamp sat beside the fuel collar. Moved to the other side of the keel.
+- The warning now says where the purge port is. The core winch could not be reached with the first cutter. Added tests with the first kit for every seam and for a whole shift.
+
+Not taken:
+- Springs go slack when the legs come off as one bundle on the stand. With the hips cut and the claws latched there is nothing left for the springs to push against, and it costs more cuts.
+- A leg hit costs too little. It costs the same on every ship, and there are three legs to be hit by. Raising it would change ships that are not mine.
+- A blown pipe tears many seams. It already scores worse than doing it properly.

@@ -142,6 +142,36 @@ impl Game {
         self.beep_at_eye("alarm");
     }
     fn beep_at_eye(&mut self, n: &'static str) { let p = self.eye; self.emit(n, p, 1.0); }
+    /// Would cutting these seams at once let a loaded part spring? Large lumps come away without a kick.
+    pub fn springs(&self, cut: &[usize]) -> bool {
+        cut.iter().filter(|&&k| self.joints[k].alive).flat_map(|&k| [self.joints[k].a, self.joints[k].b]).filter(|&i| !self.loose(i)).any(|i| {
+            let mut set = vec![i];
+            let mut n = 0;
+            while n < set.len() && set.len() < 5 {
+                for (k, j) in self.joints.iter().enumerate() {
+                    if !j.alive || cut.contains(&k) { continue; }
+                    let o = if j.a == set[n] { j.b } else if j.b == set[n] { j.a } else { continue };
+                    if !set.contains(&o) { set.push(o); }
+                }
+                n += 1;
+            }
+            set.len() < 5 && set.iter().any(|&i| self.parts[i].load)
+        })
+    }
+    /// A valve that stands between a tank and its lines, open.
+    pub fn tank_valve_open(&self, i: usize) -> bool {
+        let p = &self.parts[i];
+        p.alive && p.role == Role::FuelValve && p.on && self.fed[i] && self.links(i, Line::Fuel).iter().any(|&(_, k)| self.parts[k].role == Role::Tank)
+    }
+    /// Fuel left after a purge: behind a shut valve, or no longer joined to the port at all.
+    fn purged(&mut self, port: usize) {
+        let left = |g: &Self, i: usize| { let p = &g.parts[i]; p.alive && p.role == Role::FuelLine && p.content > 0.05 && !g.loose(i) };
+        let (mut q, mut seen) = (vec![port], vec![port]);
+        while let Some(i) = q.pop() { for (_, k) in self.links(i, Line::Fuel) { if self.parts[k].role != Role::Tank && !seen.contains(&k) { seen.push(k); q.push(k); } } }
+        if !(0..self.parts.len()).any(|i| left(self, i)) { self.say("Lines purged. Safe to cut.", 3); }
+        else if seen.iter().any(|&i| left(self, i)) { self.say("Purged as far as a shut valve. Fuel is trapped behind it. Open it, then purge again.", 2); }
+        else { self.say("The fuel still left is cut off from the purge port. Cut that line from a distance and let it burn off.", 2); }
+    }
     /// Parts that have just left the ship as body `b`.
     pub fn detached(&mut self, set: &[usize], b: usize) {
         // a member built in under tension lets go of it all at once
@@ -153,7 +183,10 @@ impl Game {
             self.bodies[b].vel += out * kick;
             self.emit("clank", at, 60.0);
             let d = self.eye - at;
-            if d.len() < 4.0 && d.norm().dot(out) > 0.6 {
+            // a jointed member reaches past its own middle: all along its outer side counts
+            let gap = |e: V3| { let q = &self.bodies[b]; self.parts[i].sdf(q.rot.inv(e - q.pos)).0 };
+            let swept = self.parts[i].prims.len() > 2 && gap(self.eye) < 1.8 && gap(self.eye - out * 0.5) < gap(self.eye) - 0.3;
+            if d.len() < 4.0 && d.norm().dot(out) > 0.6 || swept {
                 self.slip("Stood in front of a loaded beam", 10);
                 self.hit(10.0, "A loaded beam sprang into you and the suit failed. Stand to one side when you free one.");
                 self.vel += out * 3.0;
@@ -228,7 +261,7 @@ impl Game {
                     if !self.fed[i] || self.parts[i].role == Role::FuelLine { self.parts[i].content = (self.parts[i].content - 0.42 * DT * kit).max(0.0); }
                     for (_, k) in self.links(i, Line::Fuel) { if !seen.contains(&k) { seen.push(k); q.push(k); } }
                 }
-                if self.purge <= 0.0 { let p = self.ppos(port); self.emit("done", p, 1.0); if self.parts.iter().any(|p| p.alive && p.role == Role::FuelLine && p.content > 0.05 && self.bodies[p.body].fixed) { self.say("Purged as far as a shut valve. Fuel is trapped behind it. Open it, then purge again.", 2); } else { self.say("Lines purged. Safe to cut.", 3); } }
+                if self.purge <= 0.0 { let p = self.ppos(port); self.emit("done", p, 1.0); self.purged(port); }
             }
         } else {
             for i in 0..self.parts.len() {
@@ -393,8 +426,8 @@ impl Game {
                 let far = if p.rooms[0] == near { p.rooms[1] } else { p.rooms[0] };
                 if p.rooms == [NOROOM; 2] { "Open the door".into() } else { name(far) }
             },
-            Role::FuelValve => if p.on { "Close the fuel valve".into() } else { "Open the fuel valve".into() },
-            Role::Purge if self.purge <= 0.0 && self.parts.iter().any(|q| q.alive && q.role == Role::FuelLine && q.content > 0.05) => "Purge the fuel lines".into(),
+            Role::FuelValve => if p.on { format!("Close the {}", p.name.to_lowercase()) } else { format!("Open the {}", p.name.to_lowercase()) },
+            Role::Purge if !self.loose(i) && self.purge <= 0.0 && self.parts.iter().any(|q| q.alive && q.role == Role::FuelLine && q.content > 0.05) => "Purge the fuel lines".into(),
             Role::Breaker => if p.on { "Open the breaker".into() } else { "Close the breaker".into() },
             Role::Feed => if p.on { "Shut the ember feed".into() } else { "Open the ember feed".into() },
             Role::Coolant if self.coolant <= 0.0 && !self.core_loose => "Run the coolant pump".into(),
@@ -421,9 +454,8 @@ impl Game {
                 self.parts[i].on = !on;
                 self.nets();
                 self.emit("valve", at, 1.0);
-                // a valve with no tank behind it is not feeding anything
-                let open = self.parts.iter().enumerate().filter(|(k, p)| p.alive && p.role == Role::FuelValve && p.on && self.fed[*k]).count();
-                self.say(if on { if open == 0 { "Every tank is shut off. Purge the lines next.".to_string() } else { format!("Valve closed. {open} still open.") } } else { if self.fed[i] { "Valve open. The line is filling." } else { "Valve open. No tank feeds it." }.to_string() }, if on { 3 } else { 1 });
+                let open = (0..self.parts.len()).filter(|&k| self.tank_valve_open(k)).count();
+                self.say(if on { if open == 0 { "Every tank is shut off. Purge the lines next.".to_string() } else { format!("Valve closed. {open} still open on {}.", if open == 1 { "a tank" } else { "tanks" }) } } else { if self.fed[i] { "Valve open. The line is filling." } else { "Valve open. No tank feeds it." }.to_string() }, if on { 3 } else { 1 });
             }
             Role::Purge => {
                 if self.fed[i] { self.say("A tank still feeds this line. Close every red valve on a tank first.", 2); self.emit("deny", at, 1.0); }

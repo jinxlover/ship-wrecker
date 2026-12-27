@@ -81,7 +81,7 @@ fn seams(g: &Game, i: usize) -> Vec<usize> { (0..g.joints.len()).filter(|&k| g.j
             let mut found = false;
             for s in 1..60 {
                 let Some(e) = vantage(&g, p, Hit::Joint(k), s) else { continue };
-                if (e - at).len() < 4.5 && (e - at).norm().dot(out) > 0.4 { continue; }
+                    if (e - at).len() < 4.5 && (e - at).norm().dot(out) > 0.4 || g.parts[i].sdf(e).0 < 2.2 && g.parts[i].sdf(e - out * 0.5).0 < g.parts[i].sdf(e).0 { continue; }
                 g.eye = e; found = true; break;
             }
             assert!(found, "no safe place to cut this seam from");
@@ -110,4 +110,47 @@ fn seams(g: &Game, i: usize) -> Vec<usize> { (0..g.joints.len()).filter(|&k| g.j
     assert_eq!((h.save.best[5], &h.save.ext), (88, &g.save.ext));
     apply_ext(&mut h, "1,0,0,0,0,0,0,0,0,0,0,0,0,0,63,999,99,99999");
     assert!(h.save.best[5] <= 100 && h.save.ext.orders[5] < 8 && h.save.ext.score[5] <= 1000);
+}
+
+/// Anywhere along the outside of a leg is in its way; beside it and inside the claw is not.
+#[test] fn the_whole_outside_of_a_leg_is_in_its_way() {
+    for (e, hit) in [(v(0.0, 6.0, -4.0), true), (v(0.0, 5.0, -7.0), true), (v(0.0, 4.0, -9.5), true), (v(3.0, 3.0, -4.5), false), (v(0.0, 1.8, -7.0), false), (v(2.0, 3.6, -8.0), false), (v(0.0, 9.0, -6.0), false)] {
+        let mut g = fresh(S, 0);
+        make_safe(&mut g);
+        let i = named(&g, "Grab leg")[0];
+        g.eye = e;
+        let ks = seams(&g, i);
+        assert!(!g.springs(&ks[..1]) && g.springs(&ks), "the warning is wrong");
+        for (n, &k) in ks.iter().enumerate() {
+            // the warning comes with the last cut and not before
+            assert_eq!(g.springs(&[k]), n + 1 == ks.len());
+            g.cut_joint(k);
+        }
+        assert_eq!(g.slips.iter().any(|s| s.name == "Stood in front of a loaded beam"), hit, "standing at {e:?}");
+    }
+}
+#[test] fn fuel_cut_off_from_the_port_is_called_that() {
+    let mut g = fresh(S, 0);
+    let cross = named(&g, "Cross valve")[0];
+    let purge = roles(&g, Role::Purge)[0];
+    for i in roles(&g, Role::FuelValve) { use_part(&mut g, i); }
+    use_part(&mut g, purge);
+    assert!(wait(&mut g, 9.0, |g| g.purge <= 0.0));
+    // the stern line is dry; part it from the cross line, then do what the game said
+    let k = seams(&g, cross).into_iter().find(|&k| { let j = &g.joints[k]; j.line == Line::Fuel && g.parts[if j.a == cross { j.b } else { j.a }].content < 0.05 }).unwrap();
+    g.cut_joint(k);
+    use_part(&mut g, cross);
+    g.msgs.clear();
+    use_part(&mut g, purge);
+    assert!(wait(&mut g, 9.0, |g| g.purge <= 0.0));
+    assert!(said(&g, "cut off from the purge port") && !said(&g, "purge again"));
+}
+/// No short cut: the most value a few seams hold up as one lump.
+#[test] fn cutting_the_keel_free_does_not_set_the_ship_loose() {
+    let mut g = fresh(S, 0);
+    let keel = named(&g, "Keel beam")[0];
+    g.eye = v(0.0, 0.0, -30.0);
+    for k in seams(&g, keel) { g.cut_joint(k); }
+    let held: f32 = g.parts.iter().filter(|p| p.alive && g.bodies[p.body].fixed).map(|p| p.value).sum();
+    assert!(held > g.total * 0.9, "{held} of {} still held", g.total);
 }
