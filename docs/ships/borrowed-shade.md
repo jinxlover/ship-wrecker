@@ -56,24 +56,25 @@ The one rule: **sunlight boils the liquid in a pipe. With a way out, that emptie
 
 The hood is what makes the pipes dangerous to cut and also what keeps them quiet. In the shade the liquid just sits there, as it has for months. There is no purge button. The only way to dry a pipe is to let the sun on it, and that has to be set up first.
 
-Closed valves divide the pipes into sections. An open end, where a valve or pipe has been cut away, counts as a way out.
+Closed valves divide the pipes into sections. An open end, where a valve or pipe has been cut away, counts as one more vent. In the shade it freezes over and nothing leaves, so no cut can empty a pipe without the sun. That is what liquid nitrogen does at a hole into a vacuum.
 
 | Section is | In the shade | In sunlight |
 |---|---|---|
-| Open to a vent or an open end, no tank | Sits full | Boils dry in about 20 s when fully lit, slower when partly lit. Safe while the vent keeps up |
+| Open to a vent or an open end, no tank | Sits full | Boils dry in about 10 s when fully lit, slower when partly lit. Safe while the vent keeps up |
 | Open to a tank | Sits full | Never dries. The boil-off comes out of that tank: the load is lost, which is money |
 | Shut in | Sits full at 300 kPa | Pressure climbs to 2000 kPa in about 25 s when fully lit. Ticks and knocks from a third of the way, alarm for the last 8 s, then it bursts |
 | Dry | Safe to cut | Safe to cut |
 
-**A vent has a limit.** One vent carries off the boil from 4.5 m of lit pipe, about one line. The service kit upgrade raises that. Light more than that at once and the pressure climbs anyway, slowly. So the hood comes off at the pace the vents can take. Two vents, or cross valves that keep the lines apart, let you go faster. This is the ordinary sizing rule for a blowdown.
+**A vent has a limit.** One vent carries off the boil from 4.5 m of lit pipe, about one line. Upgrades do not change that. Light more than that at once and the pressure climbs anyway, slowly. So the hood comes off at the pace the vents can take. Two vents, or cross valves that keep the lines apart, let you go faster. This is the ordinary sizing rule for a blowdown.
 
 **Sunlight is real.** The rules cast rays from points along each pipe and tank towards the sun, against the same convex pieces the laser uses. What looks sunlit is sunlit. Anything casts a shadow: a panel, a tank, the hull, or a loose plate the player holds or parks there. Holding a panel in front of a climbing pipe stops the climb.
 
 **Tanks** have their own working relief valve and thick lagging. They never burst. The lagging soaks up about 90 seconds of full sun before the load starts to boil. After that a tank empties in about two and a half minutes. A tow to the Vault costs nothing. Leaving a tank in the sun does. A strip of windows on the tank and the words under the crosshair show how full it is. A tank has a check valve of its own, so taking its valve off does not empty it.
 
 **What goes wrong**
-- *Burst.* Hurts within 6 m, by pressure, at most 45 of 100 before armour, and destroys that pipe.
-- *Cutting a wet pipe.* The liquid flashes to gas and jets out: a shove, up to 45 damage by pressure, 12 at the resting 300 kPa, a safety cost, and the rest of that section empties through the cut. If a tank is still open to it, the tank empties too until its valve is shut.
+- *Burst.* Hurts within 6 m, by pressure, and destroys that pipe. Steel in between stops it. However many lines let go together, they take at most 45 of 100 before armour.
+- *Cutting a wet pipe.* The liquid flashes to gas and jets out: a shove, up to 45 damage by pressure, 12 at the resting 300 kPa, a safety cost for every pipe cut, half of that pipe's price and a third of the line's liquid. The rest freezes at the cut and still has to be dried. If a tank is still open to it, the tank runs out until its valve is shut. The collar between an open tank valve and its tank counts as wet too.
+- *Sending a wet pipe to a bay.* The bay pays nothing for it, and it is a mishap.
 - *Opening a vent while a tank feeds a sunlit pipe.* The load goes overboard.
 
 Nothing is random. Nothing moves until the player lets the sun in.
@@ -82,9 +83,9 @@ Nothing is random. Nothing moves until the player lets the sun in.
 
 **As found.** Tank valves 1 and 2 open, 3 shut. Both cross valves, both vents and the loading valve shut. Every pipe is full, everything is in the shade, and nothing moves.
 
-**How the player sees it.** There is no air here, so no frost. Each pipe has a window with the liquid level in it and a strip of eight lamps that fills as the pressure climbs, blue, then amber, then red. A valve lever lies along the pipe when it is open and across it when it is shut. The gas from a working vent is a visible plume, and it stops when the section is dry. Under the crosshair, only when aimed at a pipe: "Full, in the shade", "Boiling off, 40% left", "Shut in, 1400 kPa. Open a way out". In the hazard list at most one line, and only while a pressure is climbing. Sound: ticking and creaking that rises with pressure.
+**How the player sees it.** There is no air here, so no frost. Each pipe has a window with the liquid level in it and a strip of eight lamps that fills as the pressure climbs, blue, then amber, then red. A valve lever lies along the pipe when it is open and across it when it is shut. The gas from a working vent is a visible plume, and it stops when the section is dry. Under the crosshair, only when aimed at a pipe: "Shut in, in the shade, 300 kPa", "Boiling off, 40% left, 150 kPa", "70% full, end frozen over, in the shade", "Dry, safe to cut". In the hazard list at most one line, and only while a pressure is climbing. It names the line: "Aft line 1550 of 2000 kPa". The warnings name every line that is shut in the sun, and offer only what can still be done: a vent, a valve, or shade. Sound: ticking and creaking that rises with pressure.
 
-**Prompts.** "Shut tank valve 1", "Open the bow vent", "Open the stern vent, through the engines", "Open the cross valve: joins the front and middle lines", "Open the loading valve: joins the loading line to the front line". The three lines are stencilled FRONT, MIDDLE and AFT.
+**Prompts.** "Shut tank valve 1", "Open the bow vent", "Open the stern vent, through the engines", "Open the valve between the front and middle lines", "Open the valve between the front and loading lines". The three lines are stencilled FRONT, MIDDLE and AFT.
 
 **The new skill.** On the other ships you make the danger go away and then take the ship apart. Here taking the ship apart is what changes the danger. The player asks two questions before every panel: where will the light land, and where will the gas go?
 
@@ -205,3 +206,23 @@ Reviewer ray-traced the drawing with the game's own sun. Verdict: not buildable 
 | 10. A false claim about round shapes, and a menu camera that would show only the hood | **Fixed.** Claim removed, camera to port |
 | 11. "Lights the pipe ahead" was overstated | **Fixed.** 1 m at the pipes |
 | 12. No lock, a valve named two ways, an empty walkway | **Fixed.** Lock added, names settled, skirts and pumps are worked from the walkway |
+
+### Review 3: is the hazard clear, fair and impossible to cheat or ignore? (first playable build)
+Reviewer wrote experiments against the rules and changed the scripted player. Verdict: not good enough. Ten faults, nearly all proven by running.
+
+| Fault | Answer |
+|---|---|
+| 1. One cut on the plain weld between an open valve and its tank emptied every pipe in the shade, free | **Fixed.** That joint is now a marked cold collar that bites when wet, and an open end no longer empties anything in the shade. A test cuts every seam on the pipework in turn and checks that nothing dries |
+| 2. The warning named a tank or a spur while another line went on to burst | **Fixed.** A line on its way to a burst is named first, and all of them in one message. The display and the banner name the worst one |
+| 3. A burst hurt through the deck, and three at once took 71 suit | **Fixed.** Steel stops it. Together they take at most 45 in two seconds. Each burst is its own mishap |
+| 4. Ignoring the cold cost only 120 to 175 points | **Fixed.** Each wet cut counts and halves the price of the pipe. The same careless player now loses all 250 safety points, 450 to 1,200 marks and 30 suit, for 11 to 108 seconds saved, worth nothing in speed points |
+| 5. One cut from out of range dried everything | **Fixed** with 1 |
+| 6. "Open a vent" when both were already open | **Fixed.** The words come from what is still shut |
+| 7. A full pipe earned full pay | **Fixed.** It earns nothing and is a mishap |
+| 8. Opening a valve onto a missing pipe drained in the shade | **Fixed** with 1 |
+| 9. The service kit upgrade removed the pacing | **Fixed.** Upgrades do not change the vents |
+| 10. A dry pipe could refill without a word | **Fixed.** "Open. Liquid ran into a dry pipe. It is not safe to cut now." |
+
+Two existing checks, both written for this ship, were changed because the rule changed. A cut end used to empty its pipe within 4 s in the shade; now it must not, and must dry it once the sun is on it. The browser test looks for the name of the line instead of the word "Pipe".
+
+It found no way to get stuck. It did not cover a held plate as shade, a split hull with a pipe attached, taking the ship out from under the hood, the breaker left on, or a loose tank in the sun.

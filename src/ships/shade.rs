@@ -174,7 +174,7 @@ pub fn build(mut b: Builder) -> Ship {
         let z = TANKS[i] + 1.5;
         let n = i as f32 + 1.0;
         let k = valve(&mut b, "Tank valve", Role::TankValve, v(1.6, 0.6, z), v(1.95, 0.6, z), i < 2, n);
-        b.join(k, tanks[i], v(1.7, 1.4, z + 0.2));
+        b.join_as(k, tanks[i], v(1.7, 1.4, z + 0.2), Kind::Collar, Line::Cold);
         let l = line(&mut b, "Tank spur", &[v(2.08, 0.6, z), v(px, 0.6, z), v(px, 0.0, z)], n);
         cold(&mut b, k, l, v(2.0, 1.3, z + 0.1));
         cold(&mut b, l, [front, middle, aft][i], v(px + 0.5, 0.1, z));
