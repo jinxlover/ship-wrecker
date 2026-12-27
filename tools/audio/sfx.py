@@ -766,6 +766,51 @@ def mag_tick(r, v):
     f = r.uniform(1500, 1700)
     return unit(resonate(pulse(n, .0004, .001), [f, f * 1.9, f * 3.1], [1, .5, .25], [.005, .004, .003]))
 def _b(fn, k, lufs, cat, name=None): BANK[name or fn.__name__.rstrip('_')] = (fn, k, lufs, cat)
+def brake_on(r, v):
+    """A contactor slams, then the magnets take hold."""
+    n = N(1.1)
+    f, a = plate(r, .35, .22, .008, 60)
+    y = strike(r, n, f, a, damp(f, .14, 1800), .0008, 2, .02)
+    t = tt(n)
+    grip = sum(np.sin(2 * np.pi * q * np.cumsum(128 + 40 * np.exp(-t * 7)) / SR) / q for q in (1, 2, 3, 4)) * env(n, (0, 0), (.03, 0), (.09, 1), (.4, .5), (1.1, 0))
+    return sat(unit(y + .7 * unit(grip)), 1.7)
+def brake_off(r, v):
+    n = N(.7)
+    f, a = plate(r, .35, .22, .008, 60)
+    y = strike(r, n, f, a, damp(f, .11, 1600), .001, 1, .03)
+    return sat(unit(y + .35 * unit(bp(noise(n, r), 700, 4200, 1) * decay(n, .14))), 1.4)
+def burnout(r, v):
+    """The windings let go: a thump through the frame, a crack, a spitting short, then the hiss of varnish."""
+    n = N(2.4)
+    y = unit(resonate(pulse(n, .0012), r.uniform(180, 900, 5), 1, .09)) + .8 * unit(hp(noise(n, r), 900) * decay(n, .05))
+    s = crackle(n, r, 120, .03) * env(n, (0, 1), (.7, .6), (1.3, 0), (2.4, 0))
+    low = unit(resonate(pulse(n, .004), [92, 148, 231, 387], [1, .9, .7, .4], [.35, .3, .22, .15]))
+    return sat(unit(1.6 * low + y + .5 * unit(bp(s, 600, 8000, 1)) + .3 * unit(bp(noise(n, r), 1200, 6000, 1) * env(n, (0, 0), (.1, 1), (2.4, 0)))), 1.8)
+def pin(r, v):
+    """A steel bolt as thick as an arm finds its hole, and the cage rocks once against it."""
+    n = N(2.8)
+    f, a = plate(r, 1.7, .6, .016, 80)
+    y = strike(r, n, f, a, damp(f, 1.1, 1300), .0016, 0, .05)
+    z = np.zeros(n)
+    m = N(1.6)
+    add(z, unit(resonate(pulse(m, .004), [58, 97, 171, 268], [1, .8, .5, .3], [.4, .3, .2, .15])), .012, 1)
+    add(z, unit(resonate(pulse(m, .003), f, a, damp(f, .5, 900))), .2 + r.uniform(0, .05), .3)
+    return sat(unit(y + z), 1.7)
+def throw(r, v):
+    """A bobbin tears out of its cradle: brackets part, then the heave as the load is gone."""
+    n = N(3)
+    y = metal_hit(r, 2, .9, 900, .014, 2, 1.4, .3, 2)
+    y = np.r_[y, np.zeros(max(0, n - len(y)))][:n]
+    z = np.zeros(n)
+    for k in range(3):
+        m = N(1.2)
+        f, a = plate(r, r.uniform(.4, .9), .4, .01, 50)
+        add(z, unit(resonate(pulse(m, .0009), f, a, damp(f, .3, 1500))), .02 + .07 * k + r.uniform(0, .03), .8 - .2 * k)
+    t = tt(n)
+    whoosh = bp(noise(n, r), 120, 900, 1) * env(n, (0, 0), (.12, .2), (.4, 1), (1.3, 0), (3, 0))
+    return sat(unit(y + .7 * z + .45 * unit(whoosh)), 1.8)
+
+
 for a in [(bump_soft, 4, -23, 'suit'), (bump_hard, 4, -18, 'suit'), (hurt, 4, -16, 'suit'), (shot, 6, -19, 'cutter'), (reload, 4, -34, 'cutter'), (tink, 6, -34, 'tool'), (cut_weld, 6, -16, 'tool'), (cut_plug, 4, -17, 'tool'),
           (slice_l, 4, -17, 'tool'), (slice_h, 4, -14, 'tool'), (creak, 6, -24, 'ship'), (groan, 5, -19, 'ship'), (grab, 4, -21, 'tool'), (grab_off, 4, -25, 'tool'),
           (tether, 4, -20, 'tool'), (tether_off, 4, -24, 'tool'), (shove, 4, -20, 'suit'), (puff_on, 4, -28, 'suit'), (puff_off, 4, -31, 'suit'),
@@ -777,5 +822,6 @@ for a in [(bump_soft, 4, -23, 'suit'), (bump_hard, 4, -18, 'suit'), (hurt, 4, -1
           (gasp_in, 5, -24, 'breath'), (gasp_out, 5, -25, 'breath'), (heart, 4, -25, 'breath'), (click, 4, -27, 'ui'), (hover, 4, -36, 'ui'), (ui_open, 3, -27, 'ui'),
           (lead, 4, -21, 'machine'), (draw, 3, -20, 'machine'), (tick, 4, -23, 'alarm'), (cook, 3, -20, 'hazard'), (ui_close, 3, -27, 'ui'), (deny, 4, -22, 'ui'), (buy, 3, -21, 'ui'), (pay, 4, -21, 'ui'), (order, 3, -19, 'ui'), (done, 3, -24, 'ui'),
           (mag_slam, 3, -12, 'hazard'), (mag_grip, 4, -19, 'hazard'), (mag_seat, 3, -16, 'machine'), (mag_slide, 5, -23, 'tool'), (mag_free, 3, -20, 'tool'), (mag_tick, 4, -46, 'suit'),
+          (brake_on, 3, -19, 'fx'), (brake_off, 3, -22, 'fx'), (burnout, 3, -16, 'fx'), (pin, 3, -15, 'fx'), (throw, 3, -13, 'fx'),
           (mach_hiss, 4, -21, 'machine'), (mach_ram, 4, -20, 'machine'), (mach_slam, 4, -12, 'machine'), (mach_seat, 4, -19, 'machine'), (mach_knock, 3, -17, 'machine'), (mach_lever, 4, -18, 'machine'),
           (mach_pin, 4, -17, 'machine'), (mach_struck, 4, -13, 'hazard'), (mach_tear, 3, -12, 'hazard')]: _b(*a)

@@ -1,13 +1,14 @@
 // Turns each ship part into a detailed model. The convex pieces from the game core set the outline;
 // this adds plating, frames, bolts, pipes and markings inside that outline.
-import { LINNET, BURDOCK, SHADE, ALMANAC, HARROW, COURTESY, AVALANCHE } from './ships.js';
+import { LINNET, BURDOCK, SHADE, ALMANAC, HARROW, COURTESY, AVALANCHE, ROPEWALK } from './ships.js';
 import { own as orecarrier, lining as orelining } from './avalanche.js';
+import { own as ropelayer, lining as ropelining } from './ropewalk.js';
 import { room as hall, own_, after, moved } from './courtesy.js';
 import { painted } from './factions.js';
 import { stencils } from './parts.js';
 import { own, covers, hole } from './burdock.js';
 import { cross, M, F, rng, mix, vadd, vsub, vmul, unit, len, qrot, qlook, qaxis } from './geo.js';
-const S = ['Skin', 'Frame', 'Deck', 'Bulkhead', 'Beam', 'Truss', 'Engine', 'Bell', 'Tank', 'Pipe', 'Wire', 'Valve', 'Breaker', 'Crate', 'Locker', 'Console', 'Seat', 'Glass', 'Dome', 'Dish', 'Mast', 'Coil', 'Battery', 'Radiator', 'Wing', 'Tree', 'Tray', 'Door', 'Cradle', 'Ember', 'Pump', 'Bunk', 'Fender', 'Winch', 'Gauge', 'Spire', 'Pylon', 'Pod', 'Organ', 'Table', 'Cover', 'Stay', 'Liner', 'Tube', 'Jet', 'Dewar', 'Skirt', 'Cells', 'Rail', 'Lead', 'Cask', 'Core', 'Isotope', 'Oven', 'Probe', 'Rig', 'Magnet', 'Keeper', 'Scrap', 'Tine', 'Brace', 'Stop', 'Pin', 'Bottle'];
+const S = ['Skin', 'Frame', 'Deck', 'Bulkhead', 'Beam', 'Truss', 'Engine', 'Bell', 'Tank', 'Pipe', 'Wire', 'Valve', 'Breaker', 'Crate', 'Locker', 'Console', 'Seat', 'Glass', 'Dome', 'Dish', 'Mast', 'Coil', 'Battery', 'Radiator', 'Wing', 'Tree', 'Tray', 'Door', 'Cradle', 'Ember', 'Pump', 'Bunk', 'Fender', 'Winch', 'Gauge', 'Spire', 'Pylon', 'Pod', 'Organ', 'Table', 'Cover', 'Stay', 'Liner', 'Tube', 'Jet', 'Dewar', 'Skirt', 'Cells', 'Rail', 'Lead', 'Cask', 'Core', 'Isotope', 'Oven', 'Probe', 'Rig', 'Magnet', 'Keeper', 'Scrap', 'Tine', 'Brace', 'Stop', 'Pin', 'Bottle', 'Bobbin', 'Retarder', 'Drum', 'Rope', 'Lock'];
 const srgb = h => [16, 8, 0].map(s => ((h >> s & 255) / 255) ** 2.2);
 export const C = { steel: srgb(0x9aa0a6), dark: srgb(0x3a3d42), black: srgb(0x1c1d20), bone: srgb(0xc9c1ad), yellow: srgb(0xc98f1e), red: srgb(0x9c2f20), blue: srgb(0x2b5d96), green: srgb(0x3f6b4a), copper: srgb(0xa8623c), foil: srgb(0xc9a052), silver: srgb(0xb9bdc2), orange: srgb(0xc2571e), lamp: [1, .82, .55], cold: [.75, .9, 1], mint: [.35, 1, .72], rubber: srgb(0x26272a), wood: srgb(0x7a5533), white: srgb(0xd8d6cf) };
 export const shade = (c, k) => c.map(x => Math.min(1, x * k));
@@ -17,25 +18,25 @@ export const each = (g, p, f) => p.prims.forEach((q, i) => { const r = P(q); g.w
 const X = [1, 0, 0], Y = [0, 1, 0], Z = [0, 0, 1], NX = [-1, 0, 0], NY = [0, -1, 0], NZ = [0, 0, -1];
 
 /** Run f with the longest side of a box along z. */
-function long(g, h, f) { if (h[2] >= h[0] && h[2] >= h[1]) return f(h); if (h[0] >= h[1]) return g.with([0, 0, 0], qaxis(Y, Math.PI / 2), () => f([h[2], h[1], h[0]])); g.with([0, 0, 0], qaxis(X, -Math.PI / 2), () => f([h[0], h[2], h[1]])) }
+export function long(g, h, f) { if (h[2] >= h[0] && h[2] >= h[1]) return f(h); if (h[0] >= h[1]) return g.with([0, 0, 0], qaxis(Y, Math.PI / 2), () => f([h[2], h[1], h[0]])); g.with([0, 0, 0], qaxis(X, -Math.PI / 2), () => f([h[0], h[2], h[1]])) }
 /** Ladder rail or grab handle on a face: two feet and a bar. */
 export function handle(g, a, b, n, out = .07, r = .013) { g.detail(() => { g.set(M.STEEL, C.yellow, .8); g.tube([a, vadd(a, vmul(n, out)), vadd(b, vmul(n, out)), b], r, 6, .03) }) }
 export function boltRow(g, a, b, n, count, r = .014) { g.fine(() => { g.set(M.STEEL, C.steel, .7); for (let i = 0; i < count; i++) g.bolt(vadd(a, vmul(vsub(b, a), count > 1 ? i / (count - 1) : .5)), n, r) }) }
 /** Open-section beam along z: two flanges, a web, stiffeners and lightening holes. */
-function ibeam(g, h, mat, tint, wear = .55) {
+export function ibeam(g, h, mat, tint, wear = .55, near = 'detail') {
   const t = Math.min(.022, h[1] * .3), w = Math.min(.018, h[0] * .3); g.set(mat, tint, wear, 0);
   if (Math.min(h[0], h[1]) < .085) { g.box(h, .012); return }
   g.with([0, h[1] - t, 0], null, () => g.box([h[0], t, h[2]], .007)); g.with([0, -h[1] + t, 0], null, () => g.box([h[0], t, h[2]], .007));
   g.set(mat, shade(tint, .82), wear, 0, .8); g.with([0, 0, 0], null, () => g.box([w, h[1] - t, h[2] - .004], .004, { flat: true }));
   const n = Math.max(1, Math.round(h[2] * 2 / .75)), s = h[2] * 2 / n, r = Math.min(h[1] * .5, .13);
-  g.detail(() => { for (let i = 0; i <= n; i++) { const z = Math.max(-h[2] + .012, Math.min(h[2] - .012, -h[2] + i * s)); g.with([0, 0, z], null, () => g.box([h[0] * .94, h[1] - t * 2, .009], .003, { flat: true })) }
+  g[near](() => { for (let i = 0; i <= n; i++) { const z = Math.max(-h[2] + .012, Math.min(h[2] - .012, -h[2] + i * s)); g.with([0, 0, z], null, () => g.box([h[0] * .94, h[1] - t * 2, .009], .003, { flat: true })) }
     if (r > .035) for (let i = 0; i < n; i++) for (const x of [-1, 1]) g.with([x * (w + .002), 0, -h[2] + (i + .5) * s], qlook([x, 0, 0]), () => { g.set(M.HOLE, C.black, .5, 0, .3).lathe([[0, 0], [r * .82, 0]], 14); g.set(mat, tint, .9).lathe([[r * .8, .001], [r * .8, .016], [r, .016], [r, 0]], 14) }) });
   boltRow(g, [h[0] * .6, h[1], -h[2] + .06], [h[0] * .6, h[1], h[2] - .06], Y, Math.min(12, Math.ceil(h[2] / .16)));
 }
 /** Four chords with diagonal bracing, along z. */
-function truss(g, h, tint) {
+export function truss(g, h, tint, step = Math.max(.35, h[0] * 2.6)) {
   const r = Math.min(.035, h[0] * .3), a = h[0] - r, b = h[1] - r; if (h[0] < .07) { g.set(M.PAINT, tint, .6).box(h, .012); return } g.set(M.PAINT, tint, .65);
-  const q = [[a, b], [-a, b], [-a, -b], [a, -b]]; for (const [x, y] of q) g.with([x, y, 0], null, () => g.box([r, r, h[2]], .008)); const n = Math.max(2, Math.round(h[2] * 2 / Math.max(.35, h[0] * 2.6))), s = h[2] * 2 / n;
+  const q = [[a, b], [-a, b], [-a, -b], [a, -b]]; for (const [x, y] of q) g.with([x, y, 0], null, () => g.box([r, r, h[2]], .008)); const n = Math.max(2, Math.round(h[2] * 2 / step)), s = h[2] * 2 / n;
   for (let i = 0; i < 4; i++) { const [p, o] = [q[i], q[(i + 1) % 4]]; for (let k = 0; k <= n; k++) { const z = Math.min(h[2] - r, Math.max(-h[2] + r, -h[2] + k * s)); g.bar([...p, z], [...o, z], r * .7, r * .7, .005); if (k < n) { const u = k % 2 ? p : o, v = k % 2 ? o : p; g.rod([...u, -h[2] + k * s + r], [...v, -h[2] + (k + 1) * s - r], r * .55, 6, false) } } }
 }
 /** Hatch lid, vent or patch: things found on a hull. All sit on the +y face, centred at the origin. */
@@ -59,6 +60,7 @@ function lining(p, ctx, r) {
   if (ctx.which === LINNET) return [M.CLOTH, srgb(0x35507e), .3, F.QUILT, .85];
   if (ctx.which === SHADE) return z > 7 && ctx.home(p)[1] > -.4 ? [M.CLOTH, r() < .3 ? srgb(0x5f6b64) : srgb(0x8f9486), .4, 0, .85] : z > 6.4 ? [M.PAINT, r() < .3 ? srgb(0x4f6a5e) : srgb(0x5d7a6c), .5, F.RIVET | F.LINES, .8] : z > 4.6 ? [M.PAINT, r() < .4 ? srgb(0xb9b39c) : srgb(0xc6c0aa), .45, F.LINES, .85] : [M.FOIL, r() < .75 ? srgb(0x9aa3a6) : srgb(0x7c8a90), .5, 0, .8];
   if (ctx.which === AVALANCHE) return orelining(ctx.home(p), r);
+  if (ctx.which === ROPEWALK) return ropelining(z, r);
   if (ctx.which === COURTESY) return hall(ctx.home(p), r);
   if (ctx.which === HARROW) return z < 3.2 ? [M.PAINT, r() < .3 ? srgb(0x9fa79c) : srgb(0xb1b6aa), .3, F.LINES, .8] : z > 7 ? [M.FOIL, r() < .7 ? C.silver : srgb(0x8d9298), .5, 0, .8] : ctx.home(p)[1] > 2.4 ? [M.CLOTH, r() < .3 ? srgb(0x51604f) : srgb(0x5f6d5b), .4, 0, .85] : [M.PAINT, r() < .25 ? srgb(0x9aa58f) : srgb(0xb4b8a4), .4, F.LINES, .85];
   return foil }
@@ -369,7 +371,7 @@ function hotEnds(g, p, ctx) {
 
 /** Build one part into `g` (solid) and ctx.glass. */
 export function model(g, p, ctx) { g.keep = ctx.which === LINNET ? .1 : 1; ctx.st.plain = ctx.which === LINNET; // painted on, not stencilled
-  const f = ctx.which === BURDOCK && own[p.name] ? (g, p, ctx) => own[p.name](g, p, ctx, { P, C, truss, long, make }) : make[S[p.style]] || generic; g.upright = (p, x, n) => stands(p, qrot(p.rot, cross(n, x))) ? x : vmul(x, -1); if (ctx.which === HARROW) finish(g, p); try { if (!own_(g, p, ctx) && !orecarrier(g, p, ctx)) f(g, p, ctx); after(g, p, ctx) } catch (e) { console.error('model', p.name, e); generic(g, p) } delete g.set; if (p.load && p.name !== 'Stay cable') loaded(g, p); if (ctx.which === HARROW) iron(g, p, ctx) }
+  const f = ctx.which === BURDOCK && own[p.name] ? (g, p, ctx) => own[p.name](g, p, ctx, { P, C, truss, long, make }) : make[S[p.style]] || generic; g.upright = (p, x, n) => stands(p, qrot(p.rot, cross(n, x))) ? x : vmul(x, -1); if (ctx.which === HARROW) finish(g, p); try { if (!own_(g, p, ctx) && !orecarrier(g, p, ctx) && !ropelayer(g, p, ctx, S[p.style], f)) f(g, p, ctx); after(g, p, ctx) } catch (e) { console.error('model', p.name, e); generic(g, p) } delete g.set; if (p.load && p.name !== 'Stay cable') loaded(g, p); if (ctx.which === HARROW) iron(g, p, ctx) }
 /** Letters stand up on a wall. On a flat top they are read from outboard, so their tops point at the middle of the ship. */
 const stands = (p, u) => Math.abs(u[1]) > .3 ? u[1] > 0 : Math.abs(p.pos[0]) > .1 && Math.abs(u[0]) > .3 ? u[0] * p.pos[0] < 0 : true;
 const isSteel = p => p.mat === 1 || p.mat === 3, IRON = srgb(0x565a60);

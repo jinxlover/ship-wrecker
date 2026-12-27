@@ -4,7 +4,7 @@ use common::*;
 use ship_wrecker::{math::*, ships::*, sim::*};
 
 fn shoot(g: &mut Game) { g.key(7, true); g.step(); g.key(7, false); for _ in 0..60 { g.step(); } }
-fn quiet(g: &mut Game) { for m in &mut g.machines { m.run = ship_wrecker::machines::Run::Pinned; } for r in &mut g.rooms { r.p = 0.0; } for p in &mut g.parts { if matches!(p.role, Role::Breaker | Role::FuelValve | Role::Feed) { p.on = false; } if matches!(p.role, Role::FuelLine | Role::Bottle) { p.content = 0.0; } } g.nets(); }
+fn quiet(g: &mut Game) { for r in &mut g.rotors { r.w = 0.0; r.driven = false; r.pinned = true; } for m in &mut g.machines { m.run = ship_wrecker::machines::Run::Pinned; } for r in &mut g.rooms { r.p = 0.0; } for p in &mut g.parts { if matches!(p.role, Role::Breaker | Role::FuelValve | Role::Feed) { p.on = false; } if matches!(p.role, Role::FuelLine | Role::Bottle) { p.content = 0.0; } } g.nets(); }
 fn total(g: &Game) -> (f32, f32) { g.parts.iter().filter(|p| p.alive).fold((0.0, 0.0), |a, p| (a.0 + p.mass, a.1 + p.value)) }
 
 #[test] fn one_shot_parts_one_seam() {
@@ -142,7 +142,9 @@ fn off(g: &Game, k: usize, p: V3) -> f32 { let h = g.joints[k].half.x; let l = (
 }
 /// A big plate, seen from a spot where neither the plate's own seams nor anything else is under the crosshair.
 fn plate(g: &Game) -> (usize, V3, V3) {
-    (0..g.parts.len()).filter(|&i| g.parts[i].half.x > 1.0 && g.parts[i].half.z > 0.75 && g.parts[i].bay == Bay::Press && g.parts[i].prims.len() == 1).find_map(|i| {
+    // the houses of the Evening Ropewalk are small, and so are their plates
+    let (w, l) = if g.which == ROPEWALK { (0.8, 0.6) } else { (1.0, 0.75) };
+    (0..g.parts.len()).filter(|&i| g.parts[i].half.x > w && g.parts[i].half.z > l && g.parts[i].bay == Bay::Press && g.parts[i].prims.len() == 1).find_map(|i| {
         let t = g.ppos(i);
         let e = vantage(g, t, Hit::Part(i), 31)?;
         // skimming along a plate, the blade reaches the seams at its ends, and a seam always goes first

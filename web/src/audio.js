@@ -59,6 +59,10 @@ export const EVENTS = {
   latch: () => ['latch', { touch: .8 }],
   // machines that still run; felt through the hull, so they carry even in rooms with no air
   hiss: (e) => ['mach_hiss', { size: 2.2, touch: .55, gain: Math.min(1.1, .6 + .5 * e.m) }], ram: (e) => ['mach_ram', { size: 3, touch: .45, rate: Math.min(1.25, Math.max(.7, 2.4 / Math.max(1, e.m))), gain: .8 }],
+  snap: () => ['cut_plug', { touch: .8, rate: .8 }],  // a tether torn off by a turning cage
+  brake_on: () => ['brake_on', { touch: .4, size: 1.5 }], brake_off: (e) => ['brake_off', { touch: .4, size: 1.5, gain: .5 + .5 * e.m }],
+  burnout: () => ['burnout', { size: 2.5, touch: .8, duck: .5 }], lock_pin: () => ['pin', { size: 2.5, touch: .7, duck: .3 }],
+  throw: (e) => ['throw', { size: 4, touch: .45, gain: .5 + .6 * Math.min(1, e.m), duck: .5 * Math.min(1, e.m) }],
   mach_slam: (e) => ['mach_slam', { size: 5, touch: .7, gain: Math.min(1.25, .45 + .4 * e.m), rate: e.m > 1.8 ? .9 : 1.2, duck: .25 }], mach_seat: () => ['mach_seat', { size: 2.5, touch: .5 }],
   knock: () => ['mach_knock', { size: 3, touch: .8, duck: .2 }], lever: () => ['mach_lever', { touch: 1 }], pin: () => ['mach_pin', { touch: 1, duck: .2 }],
   struck: () => ['mach_struck', { touch: 1, duck: .5 }], tear: () => ['mach_tear', { size: 5, touch: .8, duck: .6 }],
@@ -362,6 +366,9 @@ export class Sound {
 
     // places
     this.hold('suit', 'suit', 1, { bus: this.amb, tau: .5 });
+    (Array.isArray(s.cages) ? s.cages : []).forEach((c, i) => { // the pitch is the speed: a player can hear a cage come down
+      const w = clamp(num(c[1])), at = [c[10], c[11], c[12]], up = clamp(w * 6); this.hold('cage' + i, 'cage', up * (.35 + .65 * w), { pos: at, size: 5, touch: .2, tau: .12, rate: (.42 + .7 * w) * (c[0] === 'Cage B' ? .89 : 1) });
+      this.hold('whine' + i, 'retarder', c[7] ? .8 + .2 * clamp(num(c[5])) : 0, { pos: at, size: 2, touch: .6, tau: .08, rate: .55 + .75 * w }); this.hold('shake' + i, 'shake', clamp(num(c[6]) * 1.3), { pos: at, size: 4, touch: .45, tau: .1, rate: .9 + .3 * w }) });
     this.hold('room', 'room', Math.max(wet * .9, num(s.shell)), { bus: this.amb, tau: .5, rate: 1 + .12 * (1 - big), tone: 700 + 12000 * wet });
     this.hold('yard', 'yard', 1 - .8 * wet, { bus: this.amb, tau: .8 });
     this.hold('engine', 'engine', num(s.engine, room > 250 ? .6 * wet : 0), { bus: this.amb, tau: .5 });

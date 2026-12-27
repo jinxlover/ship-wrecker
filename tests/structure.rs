@@ -62,8 +62,10 @@ fn every_seam_at(s: usize, lv: u8) {
             g.rad.dose = 0.0;
             // sources that are parts cannot be switched off first, and this test is about seams
             if g.hot().next().is_some() { g.slips.retain(|x| !x.name.starts_with("Took a dose")); }
-            let left: Vec<usize> = (0..n).filter(|&k| g.joints[k].alive).collect();
+            let mut left: Vec<usize> = (0..n).filter(|&k| g.joints[k].alive).collect();
             if left.is_empty() { break; }
+            // what holds a lock pin comes off after the bobbins, as the warning says
+            left.sort_by_key(|&k| g.cage_risk(k) == 6);
             // any whole stretch of the seam will do: a player aims at the part they can see
             let look = |g: &Game| { let spots = |k: usize| { let mut s = vec![g.jpos(k)]; for (a, b) in g.joints[k].runs() { for t in [0.5, 0.05, 0.95] { s.push(g.seam_at(k, mix(a, b, t))); } } s };
                 left.iter().find_map(|&k| spots(k).into_iter().find_map(|t| vantage(g, t, Hit::Joint(k), 77 + (k + tries[k] * 1000) as u32).map(|e| (k, e, (t != g.jpos(k)).then_some(t))))) };
@@ -130,3 +132,4 @@ fn every_seam_at(s: usize, lv: u8) {
 #[test] fn seams_of_the_patient_harrow() { every_seam_can_be_cut(HARROW) }
 #[test] fn seams_of_the_grave_courtesy() { every_seam_can_be_cut(COURTESY) }
 #[test] fn seams_of_the_slow_avalanche() { every_seam_can_be_cut(AVALANCHE) }
+#[test] fn seams_of_the_evening_ropewalk() { every_seam_can_be_cut(ROPEWALK) }

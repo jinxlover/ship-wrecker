@@ -3,7 +3,7 @@ mod common;
 use common::*;
 use ship_wrecker::{math::*, ships::*, sim::*};
 
-fn dead(g: &mut Game) { for m in &mut g.machines { m.run = ship_wrecker::machines::Run::Pinned; } for r in &mut g.rooms { r.p = 0.0; } for p in &mut g.parts { p.on = p.role == Role::Door; if !matches!(p.role, Role::Tank | Role::ColdTank) { p.content = 0.0; } } g.nets(); }
+fn dead(g: &mut Game) { for r in &mut g.rotors { r.w = 0.0; r.driven = false; r.pinned = true; } for m in &mut g.machines { m.run = ship_wrecker::machines::Run::Pinned; } for r in &mut g.rooms { r.p = 0.0; } for p in &mut g.parts { p.on = p.role == Role::Door; if !matches!(p.role, Role::Tank | Role::ColdTank) { p.content = 0.0; } } g.nets(); }
 fn park(g: &mut Game) { (g.core, g.eye, g.vel) = (0.0, v(0.0, 80.0, 0.0), ZERO); }
 
 #[test] fn tethers_deliver_whole_ships() {

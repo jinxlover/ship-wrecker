@@ -14,7 +14,7 @@ pub const COSTS: [[u32; 4]; 6] = [
     [180, 500, 1250, 2700], // suit
 ];
 /// The score that opens the next ship, by place in `ORDER`. Everything delivered with no speed or safety is 500, so later ships ask for clean, quick work.
-pub const OPENS: [u32; SHIPS.len() - 1] = [500, 500, 550, 550, 600, 600, 650, 650, 700, 700, 700];
+pub const OPENS: [u32; SHIPS.len() - 1] = [500, 500, 550, 550, 600, 600, 650, 650, 700, 700, 700, 700];
 /// The score on this ship that opens the next one, or nothing for the last ship.
 pub fn opens(ship: usize) -> Option<u32> { OPENS.get(place(ship)).copied() }
 /// What a perfect shift is worth: salvage, speed, safety.
@@ -68,6 +68,8 @@ pub struct Shot { pub n: u32, pub age: f32, pub line: Vec<V3>, pub on: bool }
 pub struct Ev { pub name: &'static str, pub p: V3, pub m: f32, pub k: u8 }
 #[derive(Default, Clone, Copy)]
 pub struct Input { pub f: bool, pub b: bool, pub l: bool, pub r: bool, pub up: bool, pub down: bool, pub brake: bool, pub roll_l: bool, pub roll_r: bool, pub laser: bool, pub grab: bool }
+/// Room for parts and halves of seams in the picture: the size of the ship's batch in `web/src/engine.js`.
+pub const MOST_DRAWN: usize = 2400;
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum Phase { Menu, Play, Done }
 
@@ -78,7 +80,7 @@ pub struct Ext { pub shifts: u32, pub earned: u32, pub orders: [u8; SHIPS.len()]
     /// One bit for each ship that is open. Once open, a ship stays open.
     pub open: u32 }
 /// Something done unsafely: what it was, the safety it costs each time, and how often.
-pub struct Slip { pub name: &'static str, pub cost: u32, pub count: u32, last: f32 }
+pub struct Slip { pub name: &'static str, pub cost: u32, pub count: u32, pub last: f32 }
 
 pub struct Game {
     pub save: Save, pub phase: Phase, pub which: usize, pub time: f32, acc: f32,
@@ -97,6 +99,7 @@ pub struct Game {
     /// Stays that carry their arm alone, and the seconds they still hold.
     pub strain: Vec<(usize, f32)>, pub fee: u32, pub old_open: u32, pub old_score: u16, pub clock: f32, pub slips: Vec<Slip>, pub towed: &'static str,
     pub ev: Vec<Ev>, pub msgs: Vec<(String, u8)>, pub rng: Rng, pub jobs: [u32; 3], pub tut: u8, pub has: [bool; 4], pub dirty: Vec<usize>, pub changed: u32, pub rad: Rad, frame: u32, scratch: Vec<V3>, pub mag: Magnets,
+    pub rotors: Vec<crate::spin::Rotor>, /** Said once a shift: how to let a brake off, and what the striped band is. */ pub spin_said: [bool; 2],
     pub machines: Vec<crate::machines::Machine>, /** Being thrown clear of a machine: where to, and steps left. */ pub fling: Option<(V3, u32)>, /** Seconds the blade has rested on the same seam. */ pub steady: f32,
 }
 
@@ -115,7 +118,7 @@ impl Game {
             eye: ZERO, vel: ZERO, view: QI, roll: 0.0, thrust: 0.0, pushing: ZERO, input: Input::default(), suit: 100.0, hurt: 0.0, shake: 0.0, why: "",
             aim: NOAIM, cuts: vec![], shot: Shot::default(), reload: 0.0, turned: false, marked: vec![], scan: false, tool: 0.0,
             grab: None, tethers: vec![], pending: None, intake: vec![],
-            total: 1.0, paid: 0.0, lost: 0.0, burned: 0.0, focus: None, strain: vec![], fee: 0, old_open: 0, old_score: 0, clock: 0.0, slips: vec![], towed: "", ev: vec![], msgs: vec![], rng: Rng(0x1234567), jobs: [0; 3], tut: 0, has: [false; 4], dirty: vec![], changed: 0, rad: Rad::default(), frame: 0, scratch: vec![], mag: Magnets::default(), machines: vec![], fling: None, steady: 0.0,
+            total: 1.0, paid: 0.0, lost: 0.0, burned: 0.0, focus: None, strain: vec![], fee: 0, old_open: 0, old_score: 0, clock: 0.0, slips: vec![], towed: "", ev: vec![], msgs: vec![], rng: Rng(0x1234567), jobs: [0; 3], tut: 0, has: [false; 4], dirty: vec![], changed: 0, rad: Rad::default(), frame: 0, scratch: vec![], mag: Magnets::default(), rotors: vec![], spin_said: [false; 2], machines: vec![], fling: None, steady: 0.0,
         };
         g.load_ship(0);
         g
@@ -203,6 +206,7 @@ impl Game {
         self.aim = NOAIM; self.dirty.clear(); self.changed += 1;
         self.input = Input::default(); self.hurt = 0.0; self.shake = 0.0; self.suit = 100.0;
         self.load_machines(s.machines);
+        self.rotors = s.rotors; self.spin_said = [false; 2];
         self.build_yard();
         self.magnet_catch();
         self.nets();
@@ -343,6 +347,8 @@ impl Game {
     /// plates how far the cut leans from one end to the other. Nothing if the strip on either side would be too narrow.
     pub fn split_at(&self, i: usize, n: V3, at: V3) -> Option<Split> {
         self.spans(i)?;
+        // the picture has room for so many pieces and seams, and no more
+        if self.parts.len() + self.joints.len() * 2 >= MOST_DRAWN { return None; }
         let g = self.parts[i].prims[0];
         let straight = if g.clipped() { None } else { self.split_straight(i, n, at) };
         let plate = matches!(g.form, Form::Plate(_)) || (g.half.y < 0.2 && g.half.x > 0.35 && g.half.z > 0.35);
@@ -463,12 +469,13 @@ impl Game {
             let pos = old.at(com);
             // a cut pushes a piece off a little, unless an open magnet has it already
             let push = if set.iter().any(|&i| self.taker(i).is_some()) { 0.0 } else { 0.14 };
-            let (vel, w) = if old.fixed { ((pos - from).norm() * push, self.rng.dir() * 0.015) } else { (old.vel_at(pos), old.w) };
+            let (vel, w) = if old.fixed { let (u, t) = self.flung(&set, com); ((pos - from).norm() * push + u, self.rng.dir() * 0.015 + t) } else { (old.vel_at(pos), old.w) };
             let n = self.bodies.len();
             self.bodies.push(Body { pos, rot: old.rot, vel, w, mass, inertia: inertia.max(1.0), radius, fixed: false, alive: true, sent: old.sent });
             for j in &mut self.joints { if j.alive && set.contains(&j.a) { j.pos -= com; } }
             for &i in &set { self.parts[i].pos -= com; self.parts[i].body = n; }
             self.detached(&set, n, if old.fixed { None } else { Some(old.pos) });
+            if old.fixed { self.flew(&set, n); }
         }
         if !kept { self.bodies[b].alive = false; }
     }
@@ -485,6 +492,7 @@ impl Game {
     pub fn cut_joint(&mut self, k: usize) {
         let (a, b, at) = (self.joints[k].a, self.joints[k].b, self.jpos(k));
         let before = self.cut_state(k);
+        self.nick(&[a, b]);
         self.joints[k].alive = false;
         self.joints[k].left = 0;
         self.joints[k].hot = 1.0;
@@ -781,7 +789,7 @@ impl Game {
                 let bi = self.parts[i].body;
                 self.eye += n * (rad - d).min(0.2);
                 let at = self.eye - n * rad;
-                let rel = self.vel - self.bodies[bi].vel_at(at);
+                let rel = self.vel - self.surface(i, at);
                 let vn = rel.dot(n);
                 if vn < 0.0 {
                     let heavy = if self.bodies[bi].fixed { 1.0 } else { let m = self.bodies[bi].mass; m / (m + 110.0) };
@@ -789,7 +797,8 @@ impl Game {
                     self.vel -= n * (vn * 1.12 * heavy) + rel.off(n) * (0.04 * heavy);
                     self.bodies[bi].push(n * (vn * 110.0 * heavy), at);
                     if vn < -1.2 { let m = self.parts[i].mat as u8; self.emit_k("bump", at, -vn, m); }
-                    if vn < -8.5 && heavy > 0.5 { self.slip("Hit something at speed", 5); self.hit((-vn - 7.0) * 5.0, "You hit the hull too fast and the suit failed."); }
+                    if self.rotor_of(i).is_some() && self.surface(i, at).dot(n) > crate::spin::STRIKE { if self.hurt < 0.6 { self.slip("Hit by a turning cage", 5); self.hit((-vn - 1.0) * 4.0, "A turning cage struck you and the suit failed. Stay clear until it is pinned."); self.say("The cage hit you. Stay clear until it is pinned.", 2); } }
+                    else if vn < -8.5 && heavy > 0.5 && !self.slips.iter().any(|s| s.name == "Hit by a turning cage" && self.time - s.last < 1.0) { self.slip("Hit something at speed", 5); self.hit((-vn - 7.0) * 5.0, "You hit the hull too fast and the suit failed."); }
                 }
                 break;
             }
@@ -827,8 +836,8 @@ impl Game {
         if self.input.laser && self.grab.is_none() && self.reload <= 0.0 && self.warned() { self.fire(); }
         self.grapple();
     }
-    /// The seams of a running machine slide past the blade. A cut that would tear one loose waits until its warning has stood for a quarter of a second.
-    fn warned(&self) -> bool { self.machines.is_empty() || self.steady >= 0.25 || self.machine_risk(&self.marked).is_none() }
+    /// The seams of a running machine or a turning cage slide past the blade. A cut that would tear one loose waits until its warning has stood for a quarter of a second.
+    fn warned(&self) -> bool { self.machines.is_empty() && self.rotors.is_empty() || self.steady >= 0.25 || self.machine_risk(&self.marked).is_none() && self.marked.iter().all(|&k| self.cage_risk(k) == 0) }
     /// Follow the blade out from the eye: every place it lands.
     fn fan(&self) -> Vec<(Aim, f32)> {
         let (half, edge, f) = (self.blade(), self.edge(), self.fwd());
@@ -941,6 +950,8 @@ impl Game {
             let pb = if let End::Bay(k) = b { self.bays[k].lead(pa) } else { self.end_pos(b) };
             let d = pb - pa;
             let (l, n) = (d.len(), d.norm());
+            // two loose pieces pull on each other equally: the light one sets how hard
+            let least = [a, b].iter().filter_map(|e| if let End::Part(i, _) = e { Some(&self.bodies[self.parts[*i].body]) } else { None }).filter(|b| !b.fixed).map(|b| b.mass).fold(9e9, f32::min);
             for (e, s, p) in [(a, 1.0, pa), (b, -1.0, pb)] {
                 let End::Part(i, _) = e else { continue };
                 // the moment a piece comes loose: if the hull stands between it and its bay, move clear of the hull first
@@ -983,7 +994,7 @@ impl Game {
                 // steer out sideways drift so pieces fly straight to the bay
                 let side = bd.vel.off(lead);
                 bd.vel -= side * (0.9 * DT);
-                if close < if matches!(b, End::Bay(_)) { 11.0 } else { 8.0 } { let f = tug.min(bd.mass * 12.0); bd.push(lead * (f * DT), p); }
+                if close < if matches!(b, End::Bay(_)) { 11.0 } else { 8.0 } { let f = tug.min(least * 12.0); bd.push(lead * (f * DT), p); }
                 bd.w *= 1.0 - 0.9 * DT;
             }
         }
@@ -1030,12 +1041,17 @@ impl Game {
             let (pk, qk) = self.pose(k);
             let px = self.parts[i].prims[x];
             let c = pa + qa.rot(px.pos);
-            let near: Vec<usize> = (0..self.parts[k].prims.len()).filter(|&y| { let q = &self.parts[k].prims[y]; (pk + qk.rot(q.pos) - c).len() < q.radius() + px.radius() }).collect();
+            // most pieces of a wheel or a cage are nowhere near the other part
+            let far = self.parts[k].radius;
+            let (l, rx) = (qk.inv(c - pk), px.radius());
+            if l.len() >= far + rx { continue; }
+            let near: Vec<usize> = (0..self.parts[k].prims.len()).filter(|&y| { let q = &self.parts[k].prims[y]; let d = l - q.pos; d.dot(d) < (q.radius() + rx).powi(2) }).collect();
             if near.is_empty() { continue; }
             px.samples(&mut pts);
             for s in &pts {
                 let (pa, qa) = self.pose(i);
                 let w = pa + qa.rot(px.pos + px.rot.rot(*s));
+                if (w - self.ppos(k)).len() > far { continue; }
                 for &y in &near {
                     let (pk, qk) = self.pose(k);
                     let q = self.parts[k].prims[y];
@@ -1045,7 +1061,7 @@ impl Game {
                     let (ba, bb) = (&self.bodies[a], &self.bodies[b]);
                     let inv = |b: &Body| if b.fixed { 0.0 } else { let r = (w - b.pos).cross(n); 1.0 / b.mass + r.dot(r) / b.inertia };
                     let sum = inv(ba) + inv(bb);
-                    let rel = ba.vel_at(w) - bb.vel_at(w);
+                    let rel = self.surface(i, w) - self.surface(k, w);
                     let vn = rel.dot(n);
                     if vn < -KNOCK { for (q, w) in [(i, a), (k, b)] { if self.parts[q].role == Role::Charge && self.bodies[w].vel.len() > KNOCK * 0.6 { self.knocks.push(q); } } }
                     if self.touchy(i, k) { self.mag.hits.push((i, k, rel.len(), w)); }

@@ -1,7 +1,7 @@
 //! A scripted player that finishes every ship the way a person would: flying, looking, clicking and pressing keys.
 //! It only ever calls `key`, `look` and `step`. It reads the ship to decide what to do, but never moves anything itself.
 mod common;
-use common::{on_a_tank, sdf};
+use common::{brake_wants, on_a_tank, sdf};
 use ship_wrecker::{charges::HEAT, machines::Run, systems::DRAIN, math::*, ships::*, sim::*};
 use std::collections::{BinaryHeap, HashMap, HashSet};
 
@@ -45,6 +45,7 @@ impl Bot {
             let g = &self.g;
             for (c, h) in &g.yard { let d = p - *c; if d.x.abs() < h.x + 0.7 && d.y.abs() < h.y + 0.7 && d.z.abs() < h.z + 0.7 { return -1.0; } }
             for b in &g.bays { if b.gap(p) < 8.0 || b.solid(p).0 < 0.7 { return -1.0; } }
+            if swept(g, p) { return -1.0; }
             // nobody flies through a machine that can still strike; one that is stopped and only creeping is just steel in the way
             if g.machines.iter().any(|m| !matches!(m.run, Run::Pinned | Run::Wrecked | Run::Creeping) && m.in_reach(p, 0.5)) { return -1.0; }
             let mut m = 9.0f32;
@@ -170,7 +171,9 @@ impl Bot {
     fn look_at(&mut self, stay: V3, t: impl Fn(&Game) -> V3) { for _ in 0..80 { let p = t(&self.g); self.hold(stay); let on = self.turn(p); self.step(); if on || self.over() { break; } } }
     fn switch(&mut self, i: usize) -> bool {
         let t = self.g.world(i, self.g.parts[i].prims[0].pos);
-        let Some(e) = self.stand(t, |_, a| a.hit == Hit::Part(i), 1.2, 4.5) else { return false };
+        // never by looking through a turning wheel
+        let from = |g: &Game, a: &Aim| { let e = t + (a.p - t).norm() * ((a.p - t).len() + a.t); (0..16).all(|n| !swept(g, t + (e - t) * (n as f32 / 16.0))) };
+        let Some(e) = self.stand(t, |g, a| a.hit == Hit::Part(i) && from(g, a), 1.2, 4.5) else { return false };
         if !self.go(e) { return false; }
         self.look_at(e, |g| g.world(i, g.parts[i].prims[0].pos));
         if self.g.usable().is_some_and(|u| u.0 == i) { self.tap(13); return true; }
@@ -305,6 +308,24 @@ impl Bot {
         self.tap(13);
         if std::env::var("TALK").is_ok() { let q = &self.g.machines[m]; println!("    {:?} place {:.2} off {:.2} m, {:?}", q.run, q.place(), (q.place() - mark) * q.plan.path.len(), self.g.aim.t); }
     }
+    /// One cage at a time, and never away from one that is coasting towards its band.
+    fn cages(&mut self) {
+        let fit = |g: &Game, r: Role, k: usize| (0..g.parts.len()).find(|&i| g.parts[i].alive && g.parts[i].role == r && g.parts[i].param[3] as usize == k).unwrap();
+        while !self.over() && self.secs < 400.0 {
+            let g = &self.g;
+            let Some(k) = (0..g.rotors.len()).find(|&k| !g.locked(k)) else { return };
+            let n = k..k + 1;
+            let act = n.clone().find(|&k| g.rotors[k].on && !brake_wants(&g.rotors[k], 0.62)).map(|k| fit(g, Role::Brake, k))
+                .or_else(|| if n.clone().any(|k| g.rotors[k].on) { None } else { n.clone().find(|&k| !g.locked(k) && !g.rotors[k].pinning && brake_wants(&g.rotors[k], 0.62)).map(|k| fit(g, Role::Brake, k))
+                    .or_else(|| n.clone().find(|&k| !g.locked(k) && !g.rotors[k].pinning && g.rotors[k].w <= ship_wrecker::spin::CRAWL).map(|k| fit(g, Role::Lock, k))) });
+            match act {
+                Some(i) if self.g.usable().is_some_and(|u| u.0 == i) => { self.tap(13); }
+                Some(i) if { let e = self.g.eye; (self.g.world(i, self.g.parts[i].prims[0].pos) - e).len() < 5.0 && { self.look_at(e, |g| g.world(i, g.parts[i].prims[0].pos)); self.g.usable().is_some_and(|u| u.0 == i) } } => { self.tap(13); }
+                Some(i) => { if !self.switch(i) { self.why.push(format!("{:.0}s could not reach {} from {:?}, using {:?}", self.secs, self.g.parts[i].name, self.g.eye, self.g.usable())); self.rest(0.3); } }
+                None => self.rest(0.05),
+            }
+        }
+    }
     /// Bow to stern, one machine opening the way to the next. The supply is beyond the last of them, then the bottles.
     fn machines(&mut self) {
         for m in 0..self.g.machines.len() {
@@ -320,6 +341,7 @@ impl Bot {
     }
     fn make_safe(&mut self) {
         if !self.g.machines.is_empty() { self.machines(); if self.over() { return; } }
+        self.cages();
         if self.g.which == LINNET {
             for i in self.all(Role::FuelValve) { if self.g.parts[i].name == "Tank valve" { self.switch(i); } }
             self.open_bay();
@@ -503,7 +525,7 @@ impl Bot {
         // a core in its own cask goes to the Vault in it
         let kept = |g: &Game, k: usize| { let (a, b) = (&g.parts[g.joints[k].a], &g.parts[g.joints[k].b]); ship_wrecker::hot::heat(a) > 0.0 && b.style == Style::Cask };
         let hurry = |g: &Game, k: usize| if g.strain.iter().any(|s| s.0 == g.joints[k].a || s.0 == g.joints[k].b) { -200.0 } else { 0.0 };
-        let mut list: Vec<(f32, usize)> = (0..self.g.joints.len()).filter(|&k| { let j = &self.g.joints[k]; j.alive && !self.waits(k) && self.g.machine_risk(&[k]).is_none() && !kept(&self.g, k) && !(j.line == Line::Cold && (self.g.wet(j.a) || self.g.wet(j.b))) }).map(|k| (hurry(&self.g, k) + shade(&self.g, k) + self.order(k) + (self.g.jpos(k) - e).len() + 40.0 * *self.skip.get(&k).unwrap_or(&0) as f32 + if ember(&self.g, k) { 500.0 } else if pump(&self.g, k) || holds(&self.g, k) { 900.0 } else { 0.0 }, k)).collect();
+        let mut list: Vec<(f32, usize)> = (0..self.g.joints.len()).filter(|&k| { let j = &self.g.joints[k]; j.alive && !self.waits(k) && self.g.machine_risk(&[k]).is_none() && !kept(&self.g, k) && !(j.line == Line::Cold && (self.g.wet(j.a) || self.g.wet(j.b))) }).map(|k| (hurry(&self.g, k) + shade(&self.g, k) + self.order(k) + (self.g.jpos(k) - e).len() + 40.0 * *self.skip.get(&k).unwrap_or(&0) as f32 + if self.g.cage_risk(k) == 6 { 600.0 } else if ember(&self.g, k) { 500.0 } else if pump(&self.g, k) || holds(&self.g, k) { 900.0 } else { 0.0 }, k)).collect();
         list.sort_by(|a, b| a.0.total_cmp(&b.0));
         // what sits beside a charge, or would let sprung steel go with one on it, waits until that charge is out
         let live = self.g.charge_ids();
@@ -706,7 +728,14 @@ impl Bot {
         }
     }
 }
-fn sdf_fixed(g: &Game, p: V3) -> f32 { let _ = sdf; let mut m = 9.0f32; for q in g.parts.iter().filter(|q| q.alive) { let b = &g.bodies[q.body]; if !b.fixed { continue; } let l = b.rot.inv(p - b.pos); if (l - q.pos).len() - q.radius < m { m = m.min(q.sdf(l).0); } } m }
+/// Inside the space a turning cage sweeps.
+fn swept(g: &Game, p: V3) -> bool {
+    (0..g.rotors.len()).any(|k| g.rotors[k].w > 0.0 && g.caged(k) && (p.x * p.x + p.y * p.y).sqrt() < 4.1 && {
+        let z: Vec<f32> = (0..g.parts.len()).filter(|&i| g.rotor_of(i) == Some(k) && g.parts[i].name == "Wheel spider").map(|i| g.parts[i].pos.z).collect();
+        !z.is_empty() && p.z > z.iter().fold(99.0, |a: f32, &b| a.min(b)) - 0.65 && p.z < z.iter().fold(-99.0, |a: f32, &b| a.max(b)) + 0.8
+    })
+}
+fn sdf_fixed(g: &Game, p: V3) -> f32 { let _ = sdf; if swept(g, p) { return -1.0; } let mut m = 9.0f32; for q in g.parts.iter().filter(|q| q.alive) { let b = &g.bodies[q.body]; if !b.fixed { continue; } let l = b.rot.inv(p - b.pos); if (l - q.pos).len() - q.radius < m { m = m.min(q.sdf(l).0); } } m }
 
 /// Set SEED to try another player, and TOOLS (0 to 4) for one with worse tools. The pars come from the fastest of seeds 1, 2, 3, 5, 8, 13, 21 and 99.
 fn finish(s: usize) {
@@ -752,3 +781,4 @@ fn finish(s: usize) {
 #[test] fn plays_the_patient_harrow() { finish(HARROW) }
 #[test] fn plays_the_grave_courtesy() { finish(COURTESY) }
 #[test] fn plays_the_slow_avalanche() { finish(AVALANCHE) }
+#[test] fn plays_the_evening_ropewalk() { finish(ROPEWALK) }

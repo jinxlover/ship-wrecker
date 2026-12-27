@@ -14,7 +14,7 @@ const FXN = 3000;
 export class Engine {
   constructor(canvas) {
     this.cv = canvas; const g = this.g = new GL(canvas), gl = g.gl; this.scale = 1; this.frameNo = 0; this.dyn = 1;
-    this.ship = new Batch(g, 'ship', 1200, 700000, 1600000); this.glass = new Batch(g, 'glass', 1200, 30000, 60000); g.gl.deleteTexture(this.glass.tex.t); delete g.bytes['glass poses']; this.glass.tex = this.ship.tex; this.glass.data = this.ship.data; this.yard = new Batch(g, 'yard', 600, 200000, 400000); this.hand = new Batch(g, 'hand', 40, 30000, 60000);
+    this.ship = new Batch(g, 'ship', 2400, 700000, 1600000); this.glass = new Batch(g, 'glass', 2400, 30000, 60000); g.gl.deleteTexture(this.glass.tex.t); delete g.bytes['glass poses']; this.glass.tex = this.ship.tex; this.glass.data = this.ship.data; this.yard = new Batch(g, 'yard', 600, 200000, 400000); this.hand = new Batch(g, 'hand', 40, 30000, 60000);
     this.cuts = g.tex('cuts', { w: 4, h: 24, fmt: 'RG32F', filter: 'near' }); this.ink = g.tex('ink', { w: 2048, h: 2048, fmt: 'R8', mips: true }); this.vol = null;
     this.fx = new Float32Array(FXN * 16); this.fxn = 0; this.fxb = gl.createBuffer(); this.fxa = gl.createVertexArray(); gl.bindVertexArray(this.fxa); gl.bindBuffer(gl.ARRAY_BUFFER, this.fxb); gl.bufferData(gl.ARRAY_BUFFER, this.fx.byteLength, gl.DYNAMIC_DRAW); for (let i = 0; i < 4; i++) { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, 4, gl.FLOAT, false, 64, i * 16); gl.vertexAttribDivisor(i, 1) } gl.bindVertexArray(null);
     this.portals = new Portals(g); this.lost = false; canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); this.lost = true; this.onlost?.() });

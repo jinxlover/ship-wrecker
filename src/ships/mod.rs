@@ -17,6 +17,7 @@ mod thunder;
 mod winter;
 pub mod almanac;
 pub mod avalanche;
+mod ropewalk;
 
 /// Where a part is paid for.
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -39,6 +40,8 @@ pub enum Role {
     Charge,
     /// A machine still running: the handle that stops it, the pin that locks it, the bottle that drives it and the pump that fills the bottle.
     Stop, Pin, Bottle, Pump,
+    /// The magnet brake and the lock pin of a turning cage. `Part::param[3]` says which cage.
+    Brake, Lock,
 }
 /// Which model builder draws the part. The numbers are shared with `web/src/models.js`.
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -52,6 +55,7 @@ pub enum Style {
     Lead, Cask, Core, Isotope, Oven, Probe, Rig,
     Magnet, Keeper, Scrap, Tine, Brace,
     Stop, Pin, Bottle,
+    Bobbin, Retarder, Drum, Rope, Lock,
 }
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum Mat { Paint = 0, Steel, Dark, Rust, Copper, Rubber, Foil, Glass, Leaf, Wood, Glow }
@@ -95,6 +99,8 @@ pub struct Part {
     /// Marks burned off it by cutting into it.
     pub spoilt: f32,
     pub param: [f32; 4],
+    /// Which turning cage this belongs to, counted from 1, or 0.
+    pub spin: u8,
 }
 impl Part {
     /// Distance and outward direction from a point in body space.
@@ -145,13 +151,14 @@ pub const ALMANAC: usize = 8;
 pub const HARROW: usize = 9;
 pub const COURTESY: usize = 10;
 pub const AVALANCHE: usize = 11;
+pub const ROPEWALK: usize = 12;
 /// The order in which ships open, first to last. The menu lists them this way too.
-pub const ORDER: [usize; SHIPS.len()] = [0, LINNET, 1, 2, BURDOCK, 3, SHADE, ALMANAC, HARROW, COURTESY, AVALANCHE, 4];
+pub const ORDER: [usize; SHIPS.len()] = [0, LINNET, 1, 2, BURDOCK, 3, SHADE, ALMANAC, HARROW, COURTESY, ROPEWALK, AVALANCHE, 4];
 /// Where a ship stands in `ORDER`.
 pub fn place(ship: usize) -> usize { ORDER.iter().position(|&s| s == ship).unwrap_or(0) }
 
 /// Par for each ship, in seconds: double the fastest shift of the scripted player in `tests/play.rs`. Change these to retune the speed score.
-pub const PAR: &[f32] = &[410.0, 740.0, 1035.0, 1255.0, 2915.0, 330.0, 640.0, 2245.0, 1610.0, 1870.0, 1860.0, 2290.0];
+pub const PAR: &[f32] = &[410.0, 740.0, 1035.0, 1255.0, 2915.0, 330.0, 640.0, 2245.0, 1610.0, 1870.0, 1860.0, 2290.0, 1740.0];
 pub struct ShipInfo { pub name: &'static str, pub kind: &'static str, pub blurb: &'static str, pub warn: &'static str, pub worth: f32, pub tough: f32, /** Target time for a full speed score, in seconds. */ pub par: f32 }
 pub const SHIPS: &[ShipInfo] = &[
     ShipInfo { name: "Mudlark", kind: "Harbour tug", blurb: "Pushes dead hulls into dock and lifts the heavy parts off them.", warn: "The crane legs are under load. Stand to one side when you free them.", worth: 1400.0, tough: 1.0, par: PAR[0] },
@@ -166,13 +173,14 @@ pub const SHIPS: &[ShipInfo] = &[
     ShipInfo { name: "Patient Harrow", kind: "Lane sweeper", blurb: "Combs lost steel out of the shipping lanes, so nothing hits it at speed.", warn: "The magnets never switch off. Loose steel flies to them. Cover the poles with a keeper first.", worth: 17000.0, tough: 4.4, par: PAR[9] },
     ShipInfo { name: "Grave Courtesy", kind: "Patrol frigate", blurb: "Stopped smugglers. Two hulls, so one could be lost.", warn: "Six charges are still fitted. Look for the word CHARGE before you cut, and pull each one out before you free the steel it sits on.", worth: 30000.0, tough: 4.6, par: PAR[10] },
     ShipInfo { name: "Slow Avalanche", kind: "Ore carrier", blurb: "Crushes ore on the way home and throws the waste out behind it.", warn: "Every machine is still running. Stop it, pin it, then bleed it. The coils stay live until the breaker is open.", worth: 24000.0, tough: 4.2, par: PAR[11] },
+    ShipInfo { name: "Evening Ropewalk", kind: "Rope layer", blurb: "Lays the long ropes that stations hang on, in the place they will hang.", warn: "Two cages are turning. Brake and pin both, then open the breaker. Two rooms hold air.", worth: 26000.0, tough: 4.4, par: PAR[12] },
 ];
 
 /// A bonus job: deliver `need` parts called `part` to the right bay. An empty name means lose nothing.
 pub struct Job { pub text: &'static str, pub part: &'static str, pub need: u32, pub pay: u32 }
 const fn job(text: &'static str, part: &'static str, need: u32, pay: u32) -> Job { Job { text, part, need, pay } }
 /// Members the builders left under tension: crane stays, wing spars, truss braces, the storm ring, hull stringers, sprung legs, the shade's edge rails.
-const LOADED: &[&str] = &["Crane leg", "Wing spar", "Truss brace", "Ring section", "Side stringer", "Stay", "Pump cover", "Grab leg", "Shade rail", "Thrust strut", "Stay cable", "Drill pipe", "Boom brace", "Drum tie", "Roof slab", "Bow strut", "Thrower strut"];
+const LOADED: &[&str] = &["Crane leg", "Wing spar", "Truss brace", "Ring section", "Side stringer", "Stay", "Pump cover", "Grab leg", "Shade rail", "Thrust strut", "Stay cable", "Drill pipe", "Boom brace", "Drum tie", "Roof slab", "Bow strut", "Thrower strut", "Bed tie", "Bed keel"];
 pub const JOBS: [[Job; 3]; SHIPS.len()] = [
     [job("Deliver both tug engines", "Tug engine", 2, 120), job("Deliver the tool crate", "Tool crate", 1, 60), job("Lose nothing, salvage 75%", "", 1, 150)],
     [job("Deliver both courier engines", "Courier engine", 2, 250), job("Deliver the letter crates", "Letter crate", 3, 200), job("Lose nothing, salvage 75%", "", 1, 300)],
@@ -186,11 +194,12 @@ pub const JOBS: [[Job; 3]; SHIPS.len()] = [
     [job("Deliver the sweep magnets closed", "Sweep magnet", 3, 1800), job("Deliver the engine magnet closed", "Engine magnet", 1, 1200), job("Lose nothing, salvage 75%", "", 1, 2400)],
     [job("Deliver the gun rings", "Gun ring", 4, 2000), job("Deliver five of the charges", "Release charge", 5, 1800), job("Lose nothing, salvage 75%", "", 1, 2900)],
     [job("Deliver the set ore", "Set ore", 6, 2200), job("Deliver the thrower hoops", "Thrower hoop", 3, 1400), job("Lose nothing, salvage 75%", "", 1, 2200)],
+    [job("Deliver the bobbins", "Bobbin", 18, 2400), job("Deliver the haul wheels", "Haul wheel", 2, 1400), job("Lose nothing, salvage 75%", "", 1, 2400)],
 ];
 
 #[derive(Clone)]
 pub struct Ship {
-    pub parts: Vec<Part>, pub joints: Vec<Joint>, pub rooms: Vec<Room>, pub lamps: Vec<Lamp>, pub machines: Vec<crate::machines::Plan>,
+    pub parts: Vec<Part>, pub joints: Vec<Joint>, pub rooms: Vec<Room>, pub lamps: Vec<Lamp>, pub machines: Vec<crate::machines::Plan>, pub rotors: Vec<crate::spin::Rotor>,
     pub rear: f32, pub wide: f32, pub start: V3,
 }
 
@@ -230,9 +239,9 @@ pub struct Skin { pub name: &'static str, pub label: &'static str, pub style: St
 pub fn skin(name: &'static str, tint: V3) -> Option<Skin> { Some(Skin { name, label: "", style: Style::Skin, mat: Mat::Paint, bay: Bay::Press, tint }) }
 pub fn glazed(name: &'static str) -> Option<Skin> { Some(Skin { name, label: "", style: Style::Glass, mat: Mat::Glass, bay: Bay::Vault, tint: c(0xbfd9e6) }) }
 
-pub struct Builder { pub parts: Vec<Part>, pub joints: Vec<Joint>, pub rooms: Vec<Room>, pub lamps: Vec<Lamp>, pub machines: Vec<crate::machines::Plan>, tough: f32 }
+pub struct Builder { pub parts: Vec<Part>, pub joints: Vec<Joint>, pub rooms: Vec<Room>, pub lamps: Vec<Lamp>, pub machines: Vec<crate::machines::Plan>, pub rotors: Vec<crate::spin::Rotor>, tough: f32 }
 impl Builder {
-    fn new(which: usize) -> Builder { Builder { parts: vec![], joints: vec![], rooms: vec![], lamps: vec![], machines: vec![], tough: SHIPS[which].tough } }
+    fn new(which: usize) -> Builder { Builder { parts: vec![], joints: vec![], rooms: vec![], lamps: vec![], machines: vec![], rotors: vec![], tough: SHIPS[which].tough } }
 
     // ---- parts ----
     #[allow(clippy::too_many_arguments)]
@@ -248,7 +257,7 @@ impl Builder {
         self.parts.push(Part {
             name, label: "", bay, role: Role::Plain, style, mat, tint, prims, pos, rot, half, radius, value: worth, mass: (vol * dens).max(8.0),
             rooms: [NOROOM; 2], anchor: false, alive: true, body: 0, glow: 0.0, heat: 0.0, hot: [0.0; 6], slant: [0.0; 4], burnt: [false; 6],
-            on: false, content: 0.0, kpa: 0.0, sun: 0.0, load: false, slide: ZERO, open: 0.0, tex: ZERO, src: n, cuts: 0, spoilt: 0.0, param: [0.0; 4],
+            on: false, content: 0.0, kpa: 0.0, sun: 0.0, load: false, slide: ZERO, open: 0.0, tex: ZERO, src: n, cuts: 0, spoilt: 0.0, param: [0.0; 4], spin: 0,
         });
         n
     }
@@ -468,7 +477,7 @@ impl Builder {
         let reach = |f: fn(&Part) -> f32| self.parts.iter().map(f).fold(0.0, f32::max);
         let rear = reach(|p| p.prims.iter().map(|q| p.pos.z + p.rot.rot(q.pos).z + p.rot.rot(q.rot.rot(Z)).z.abs() * q.half.z + q.half.x.min(q.half.y)).fold(0.0, f32::max));
         let wide = reach(|p| p.prims.iter().map(|q| { let r = p.rot.mul(q.rot); (p.pos + p.rot.rot(q.pos)).x.abs() + r.rot(X).x.abs() * q.half.x + r.rot(Y).x.abs() * q.half.y + r.rot(Z).x.abs() * q.half.z }).fold(0.0, f32::max));
-        Ship { parts: self.parts, joints: self.joints, rooms: self.rooms, lamps: self.lamps, machines: self.machines, rear, wide, start }
+        Ship { parts: self.parts, joints: self.joints, rooms: self.rooms, lamps: self.lamps, machines: self.machines, rotors: self.rotors, rear, wide, start }
     }
 }
 
@@ -479,7 +488,7 @@ pub fn build(which: usize) -> Ship {
 }
 fn make(which: usize) -> Ship {
     let b = Builder::new(which);
-    let mut s = match which { 0 => mudlark::build(b), 1 => heron::build(b), 2 => orchard::build(b), 3 => thunder::build(b), LINNET => linnet::build(b), BURDOCK => burdock::build(b), SHADE => shade::build(b), ALMANAC => almanac::build(b), HARROW => harrow::build(b), COURTESY => courtesy::build(b), AVALANCHE => avalanche::build(b), _ => winter::build(b) };
+    let mut s = match which { 0 => mudlark::build(b), 1 => heron::build(b), 2 => orchard::build(b), 3 => thunder::build(b), LINNET => linnet::build(b), BURDOCK => burdock::build(b), SHADE => shade::build(b), ALMANAC => almanac::build(b), HARROW => harrow::build(b), COURTESY => courtesy::build(b), AVALANCHE => avalanche::build(b), ROPEWALK => ropewalk::build(b), _ => winter::build(b) };
     crate::weld::fit(&mut s);
     s
 }
