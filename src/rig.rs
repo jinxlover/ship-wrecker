@@ -58,7 +58,11 @@ impl Rig {
 pub struct Look {
     pub rig: usize, pub now: [f32; 2], pub limit: f32, pub next: [f32; 2], pub next_limit: f32,
     pub cuts: Vec<usize>, pub guy: Option<[f32; 2]>, pub bad: bool, pub frees: bool, pub stuck: bool, pub path: bool,
+    /// A tether is hooked to the pack and `next` is how it would stand with the far end where the crosshair is.
+    pub hook: bool,
 }
+/// A guy shorter than this holds nothing: it pulls along the pack instead of across it.
+pub const GUY_MIN: f32 = 4.0;
 
 fn seg(p: V3, a: V3, b: V3) -> f32 { let d = b - a; let t = ((p - a).dot(d) / d.dot(d).max(1e-6)).clamp(0.0, 1.0); (p - a - d * t).len() }
 /// Distance from a point to the flat triangle a rope sweeps when it snaps straight.
@@ -73,23 +77,35 @@ impl Game {
     pub fn guy_hold(&self) -> f32 { [5.0, 6.0, 7.0, 8.0, 9.0][self.save.up[2] as usize] }
     /// The pack a member belongs to while it is still under load.
     fn pack_of(&self, i: usize) -> Option<usize> { self.rigs.iter().position(|r| r.state == Pack::Tight && r.owns(i)) }
-    /// True if a line between these two ends would brace a pack.
-    pub fn braces(&self, a: End, b: End) -> bool {
-        let rig = |e: End| if let End::Part(i, _) = e { self.pack_of(i) } else { None };
-        rig(a) != rig(b)
-    }
-    /// One guy a pack: the first one hooked to it.
-    fn guy(&self, r: usize) -> Option<[f32; 2]> {
+    pub fn loaded(&self) -> bool { self.rigs.iter().any(|r| r.state == Pack::Tight) }
+    /// What a line from this pack to that end would hold, whichever parts are still fast. It has to reach well clear of the pack.
+    pub fn pull_to(&self, r: usize, a: End, b: End, fast: &dyn Fn(End) -> bool) -> Option<[f32; 2]> {
         let g = &self.rigs[r];
         let mine = |e: End| matches!(e, End::Part(i, _) if g.owns(i));
-        self.tethers.iter().find_map(|t| {
-            let (a, b) = match (mine(t.a), mine(t.b)) { (true, false) => (t.a, t.b), (false, true) => (t.b, t.a), _ => return None };
-            // the far end has to be held fast
-            if let End::Part(i, _) = b { if self.loose(i) { return None; } }
-            let d = (self.end_pos(b) - self.end_pos(a)).norm();
-            let h = self.guy_hold();
-            Some([d.dot(g.u) * h, d.dot(g.v) * h])
-        })
+        if !mine(a) || mine(b) || !fast(b) { return None; }
+        let d = self.end_pos(b) - self.end_pos(a);
+        if d.len() < GUY_MIN { return None; }
+        let (d, h) = (d.norm(), self.guy_hold());
+        Some([d.dot(g.u) * h, d.dot(g.v) * h])
+    }
+    pub fn fast(&self, e: End) -> bool { match e { End::Bay(_) => true, End::Part(i, _) => self.parts[i].alive && !self.loose(i) } }
+    /// One guy a pack: the last line hooked to it first and then to something else.
+    fn guy(&self, r: usize) -> Option<[f32; 2]> { self.guy_if(r, &|e| self.fast(e)) }
+    fn guy_if(&self, r: usize, fast: &dyn Fn(End) -> bool) -> Option<[f32; 2]> { self.tethers.iter().rev().find_map(|t| self.pull_to(r, t.a, t.b, fast)) }
+    fn guys_of(&self, r: usize) -> impl Fn(&Tether) -> bool + '_ { move |t| matches!(t.a, End::Part(i, _) if self.rigs[r].owns(i)) }
+    pub fn has_guy(&self, e: End) -> bool { matches!(e, End::Part(i, _) if self.pack_of(i).is_some_and(|r| self.tethers.iter().any(self.guys_of(r)))) }
+    /// A line is about to go on between these ends. Says why not, or makes way for it: a pack has one guy, and a new one takes the old one's place.
+    pub fn rig_guy(&mut self, a: End, b: End, same: bool) -> Option<&'static str> {
+        let pack = |e: End| if let End::Part(i, _) = e { self.pack_of(i) } else { None };
+        let Some(r) = pack(a) else { return if !same { None } else if pack(b).is_some() { Some("Hook the loaded pack first, then what it is tied to.") } else { Some("Both ends are on the same piece.") } };
+        if matches!(b, End::Part(i, _) if self.rigs[r].owns(i)) { return Some("Both ends are on the same pack."); }
+        let Some(g) = self.pull_to(r, a, b, &|e| self.fast(e)) else { return if same { Some("Too short to hold. Tether to something 4 metres off.") } else { None } };
+        let (m, l) = self.rigs[r].sum(|i| self.rigs[r].ties[i].on);
+        if !Rig::holds(Rig::guyed(m, Some(g)), l) { return Some("The old guy is holding this pack shut, and the new one pulls the wrong way."); }
+        let old: Vec<bool> = self.tethers.iter().map(self.guys_of(r)).collect();
+        let mut k = old.into_iter();
+        self.tethers.retain(|_| !k.next().unwrap());
+        None
     }
     pub fn lean(&self, r: usize) -> ([f32; 2], f32) { let g = &self.rigs[r]; let (m, l) = g.sum(|i| g.ties[i].on); (Rig::guyed(m, self.guy(r)), l) }
     /// True while a guy is all that keeps some pack shut.
@@ -110,18 +126,30 @@ impl Game {
             _ => false,
         }
     }
-    /// Would parting these seams bring a member of the pack away from the ship?
-    fn frees(&self, r: usize, cut: &[usize]) -> bool {
-        let g = &self.rigs[r];
-        if g.posts.iter().any(|p| p.iter().all(|k| cut.contains(k) || !self.joints[*k].alive)) { return true; }
-        if !cut.iter().any(|&k| { let j = &self.joints[k]; j.alive && !(self.loose(j.a)) }) { return false; }
-        let Some(root) = self.parts.iter().position(|p| p.alive && p.anchor) else { return true };
-        let mut next: Vec<Vec<usize>> = vec![vec![]; self.parts.len()];
-        for (k, j) in self.joints.iter().enumerate() { if j.alive && !cut.contains(&k) { next[j.a].push(j.b); next[j.b].push(j.a); } }
-        let (mut seen, mut q) = (vec![false; self.parts.len()], vec![root]);
+    /// The plate or beam the next shot would divide.
+    fn splits(&self) -> Option<(usize, Split)> {
+        let l = self.line.as_ref()?;
+        let Hit::Part(i) = l.aim.hit else { return None };
+        if l.aim.t > LASER_RANGE || Self::on_seam(&l.hits) || self.volatile(i) || self.loose(i) { return None; }
+        self.split_at(i, l.aim.n, l.aim.p).map(|c| (i, c))
+    }
+    /// What would still be fast to the yard after a shot. A divided part counts as two: its far half is the last entry.
+    fn stays_fast(&self, cut: &[usize], split: &Option<(usize, Split)>) -> Vec<bool> {
+        let n = self.parts.len();
+        let half = |i: usize, l: V3| match split { Some((k, c)) if *k == i && c.far(l, self.parts[i].prims[0].half) => n, _ => i };
+        let mut next: Vec<Vec<usize>> = vec![vec![]; n + 1];
+        for (k, j) in self.joints.iter().enumerate() { if j.alive && !cut.contains(&k) { let [a, b] = j.on.map(|o| half(o.0, o.1)); next[a].push(b); next[b].push(a); } }
+        let mut seen = vec![false; n + 1];
+        let Some(root) = self.parts.iter().position(|p| p.alive && p.anchor) else { return seen };
+        let mut q = vec![root];
         seen[root] = true;
         while let Some(i) = q.pop() { for &n in &next[i] { if !seen[n] { seen[n] = true; q.push(n); } } }
-        g.held.iter().any(|&i| self.parts[i].alive && !seen[i])
+        seen
+    }
+    /// Would this shot bring a member of the pack away from the ship?
+    fn frees(&self, r: usize, cut: &[usize], fast: &[bool]) -> bool {
+        let g = &self.rigs[r];
+        g.posts.iter().any(|p| p.iter().all(|k| cut.contains(k) || !self.joints[*k].alive)) || g.held.iter().any(|&i| self.parts[i].alive && !fast[i])
     }
     /// What a shot would do to the pack on the blade's line, or how the pack being looked at stands.
     pub fn look_rig(&self) -> Option<Look> {
@@ -129,29 +157,58 @@ impl Game {
         let tied = |r: &Rig, k: usize| r.state == Pack::Tight && r.ties.iter().any(|t| t.on && t.seams.contains(&k));
         let part = if self.aim.t < LASER_RANGE + 6.0 { self.aim.part } else { None };
         let holds = |r: &Rig, i: usize| r.state == Pack::Tight && (r.held.contains(&i) || r.ties.iter().any(|t| t.on && t.parts.contains(&i)));
+        let split = self.splits();
+        let fast = self.stays_fast(&live, &split);
         // one shot can reach more than one pack: show the one it would open, or else the one it cuts into
         let mut best: Option<(u8, Look)> = None;
         for (r, g) in self.rigs.iter().enumerate() {
             let tie = live.iter().any(|&k| tied(g, k));
             let near = live.iter().any(|&k| holds(g, self.joints[k].a) || holds(g, self.joints[k].b));
             // a shot well away from a pack can still cut away what carries it
-            if g.state != Pack::Tight || !tie && !near && !part.is_some_and(|i| holds(g, i)) && !self.frees(r, &live) { continue; }
-            let l = self.look_at_rig(r, &live);
+            if g.state != Pack::Tight || !tie && !near && !part.is_some_and(|i| holds(g, i)) && !self.frees(r, &live, &fast) && Rig::holds(self.after(r, &[], &split, &fast).0, self.after(r, &[], &split, &fast).1) { continue; }
+            let l = self.look_at_rig(r, &live, &split, &fast);
             let rank = if l.bad { 4 } else if l.path { 3 } else if tie { 2 } else { near as u8 };
             if best.as_ref().is_none_or(|b| rank > b.0) { best = Some((rank, l)); }
         }
+        // while a line is being rigged from a pack, show what it would do, unless a shot from here would open something
+        if !best.as_ref().is_some_and(|b| b.0 == 4) { if let Some(l) = self.look_guy() { return Some(l); } }
         best.map(|b| b.1)
     }
-    fn look_at_rig(&self, r: usize, live: &[usize]) -> Look {
+    /// A tether is hooked to a pack: how the pack would stand with its other end where the crosshair is.
+    fn look_guy(&self) -> Option<Look> {
+        let Some(a @ End::Part(i, _)) = self.pending else { return None };
+        let r = self.pack_of(i)?;
+        let g = &self.rigs[r];
+        let b = match self.aim.hit { Hit::Bay(k) => Some(End::Bay(k)), Hit::Part(i) if self.aim.t < 24.0 => Some(End::Part(i, self.local(i, self.aim.p))), Hit::Joint(j) if self.aim.t < 24.0 => { let i = self.joints[j].a; Some(End::Part(i, self.local(i, self.aim.p))) } _ => None };
+        let new = b.and_then(|b| self.pull_to(r, a, b, &|e| self.fast(e)));
+        let (m, limit) = g.sum(|i| g.ties[i].on);
+        let (now, next) = (Rig::guyed(m, self.guy(r)), Rig::guyed(m, new.or(self.guy(r))));
+        Some(Look { rig: r, now, limit, next, next_limit: limit, cuts: vec![], guy: new, bad: !Rig::holds(next, limit), frees: false, stuck: self.stuck(r, new), path: false, hook: true })
+    }
+    /// With this guy, does every single cut open the pack?
+    fn stuck(&self, r: usize, guy: Option<[f32; 2]>) -> bool {
+        let g = &self.rigs[r];
+        (0..g.ties.len()).filter(|&i| g.ties[i].on).all(|i| { let (m, l) = g.sum(|k| k != i && g.ties[k].on); l > 0.0 && !Rig::holds(Rig::guyed(m, guy), l) })
+    }
+    /// The lean and the limit once these ropes are gone and only what is still fast can hold a guy.
+    fn after(&self, r: usize, gone: &[usize], split: &Option<(usize, Split)>, fast: &[bool]) -> ([f32; 2], f32) {
+        let g = &self.rigs[r];
+        let (m, l) = g.sum(|i| g.ties[i].on && !gone.contains(&i));
+        let still = |e: End| match e { End::Bay(_) => true, End::Part(i, l) => self.parts[i].alive && fast[match split { Some((k, c)) if *k == i && c.far(l, self.parts[i].prims[0].half) => self.parts.len(), _ => i }] };
+        (Rig::guyed(m, self.guy_if(r, &still)), l)
+    }
+    fn look_at_rig(&self, r: usize, live: &[usize], split: &Option<(usize, Split)>, fast: &[bool]) -> Look {
         let g = &self.rigs[r];
         let cuts: Vec<usize> = (0..g.ties.len()).filter(|&i| g.ties[i].on && g.ties[i].seams.iter().any(|k| live.contains(k))).collect();
-        let guy = self.guy(r);
-        let after = |gone: &[usize]| { let (m, l) = g.sum(|i| g.ties[i].on && !gone.contains(&i)); (Rig::guyed(m, guy), l) };
-        let ((now, limit), (next, next_limit)) = (after(&[]), after(&cuts));
+        let (now, limit) = self.lean(r);
+        let (next, next_limit) = self.after(r, &cuts, split, fast);
         let rest = (0..g.ties.len()).any(|i| g.ties[i].on && !cuts.contains(&i));
-        let frees = rest && self.frees(r, live);
-        let stuck = (0..g.ties.len()).filter(|&i| g.ties[i].on).all(|i| { let (m, l) = after(&[i]); l > 0.0 && !Rig::holds(m, l) });
-        Look { rig: r, now, limit, next, next_limit, bad: frees || rest && !Rig::holds(next, next_limit), frees, stuck, guy, path: cuts.iter().any(|&i| self.in_path(&g.ties[i])), cuts }
+        let frees = rest && self.frees(r, live, fast);
+        let guy = self.guy(r);
+        let bad = frees || rest && !Rig::holds(next, next_limit);
+        // when a pack opens, every rope left on it parts as well
+        let path = (0..g.ties.len()).any(|i| g.ties[i].on && (bad || cuts.contains(&i)) && self.in_path(&g.ties[i]));
+        Look { rig: r, now, limit, next, next_limit, bad, frees, stuck: self.stuck(r, guy), guy, path, cuts, hook: false }
     }
 
     /// Runs once a step, after the tools, so a whole shot is judged at once.
@@ -267,10 +324,10 @@ impl Game {
         self.drop_guys(r);
         for &i in &g.lines { if self.parts[i].alive && self.volatile(i) { let p = self.parts[i].prims[0].pos; let p = self.world(i, p); self.say("The pack tore a full fuel line.", 2); self.emit("ignite", p, 1.0); self.ignite(i, p); } }
     }
-    /// Lines rigged between two parts of the ship have done their work. Ones to a bay stay on, ready to pull.
+    /// This pack's own lines to other parts of the ship have done their work. Ones to a bay stay on, ready to pull.
     fn drop_guys(&mut self, r: usize) {
         let g = self.rigs[r].clone();
-        self.tethers.retain(|t| !matches!((t.a, t.b), (End::Part(a, _), End::Part(b, _)) if g.owns(a) || g.owns(b)));
+        self.tethers.retain(|t| !matches!((t.a, t.b), (End::Part(a, _), End::Part(..)) if g.owns(a)));
     }
     /// The pack really leans, a couple of degrees at the limit.
     fn tilt(&mut self, r: usize) {

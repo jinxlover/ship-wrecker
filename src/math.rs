@@ -54,6 +54,7 @@ impl Q {
     }
 }
 
+#[derive(Clone)]
 pub struct Rng(pub u32);
 impl Rng {
     pub fn f(&mut self) -> f32 { self.0 ^= self.0 << 13; self.0 ^= self.0 >> 17; self.0 ^= self.0 << 5; (self.0 >> 8) as f32 / 16777216.0 }

@@ -70,7 +70,7 @@ pub fn build(mut b: Builder) -> Ship {
     let mut hp = vec![];
     for i in 0..4 { let d = dir(90.0 * i as f32); hp.push(Prim::new(Form::Box, v(if i % 2 == 0 { 0.95 } else { 0.52 }, 0.21, 0.6)).at(at(d, 0.74, 0.0), Q::axes(side(d), d, side(d).cross(d)))); }
     let hub = b.part("Spar hub", Style::Frame, Bay::Press, Mat::Paint, bottle, hp, ZERO, QI);
-    for (x, z) in [(0.0f32, 0.9f32), (0.0, -0.9)] { b.join(hub, s1, v(x, 0.8, z)); }
+    let on_hub = [0.9f32, -0.9].map(|z| b.join(hub, s1, v(0.0, 0.8, z))).to_vec();
 
     // ---- tow ring and tail ring ----
     let ring = |b: &mut Builder, name: &'static str, z: f32, sp: usize| {
@@ -131,10 +131,11 @@ pub fn build(mut b: Builder) -> Ship {
         ];
         stays.rig.ties.push(Tie { load, ang: a, parts: vec![x, y, z], seams, path: vec![fa, head, ta], on: true });
     }
-    stays.rig.held = vec![s0, s2, tow, tail];
+    stays.rig.held = vec![s0, s2, hub, tow, tail];
     stays.rig.held.extend(spars.iter().map(|s| s.0));
     stays.rig.posts = post_spine;
     stays.rig.posts.extend(feet);
+    stays.rig.posts.push(on_hub);
     stays.rig.posts.push(tk);
     stays.rig.posts.push(rk);
 

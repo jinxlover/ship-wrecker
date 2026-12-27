@@ -283,6 +283,159 @@ fn guy(g: &mut Game, part: usize, to: End) { g.tethers.push(Tether::new(End::Par
     println!("{} parts, {} seams, {:.0} t", g.parts.len(), g.joints.len(), g.parts.iter().map(|p| p.mass).sum::<f32>() / 1000.0);
 }
 
+// ---- review 3: ways round the rule, and shots that did what the dial did not say ----
+/// Tight ropes of a pack as a mask, and setting them.
+fn leave(g: &mut Game, r: usize, m: u32) { for i in 0..g.rigs[r].ties.len() { if m >> i & 1 == 0 { g.rigs[r].ties[i].on = false; } } }
+/// Sweep the view across a pack at the speed of a hand and click at every moment. Nothing may open that the last frame did not warn of.
+#[test] fn a_shot_does_what_the_last_frame_showed() {
+    let base = quarry(2);
+    let (mut shots, mut opened) = (0, 0);
+    for r in 1..4 { for seed in 0..14u32 {
+        let i = seed as usize % base.rigs[r].ties.len();
+        let k = base.rigs[r].ties[i].seams[seed as usize % 2];
+        let Some(e) = vantage(&base, base.jpos(k), Hit::Joint(k), 900 + seed) else { continue };
+        let mut g = base.clone();
+        g.eye = e; let t = g.jpos(k); aim_at(&mut g, t); g.look(-0.3, 0.02 * (seed % 5) as f32); g.step();
+        for _ in 0..60 {
+            let shown = g.look_rig();
+            g.look(0.02, 0.0);
+            let mut h = g.clone();
+            h.key(7, true); h.step();
+            shots += (h.shot.n > g.shot.n) as u32;
+            for q in 0..h.rigs.len() { if h.rigs[q].state == Pack::Open { opened += 1; assert!(shown.as_ref().is_some_and(|l| l.bad), "{} opened unwarned, shown {shown:?}", h.rigs[q].name); } }
+            g.vel = ZERO; g.step();
+        }
+    } }
+    assert!(shots > 1500 && opened > 100, "{shots} shots, {opened} opened: the sweep proves nothing");
+}
+/// Every dead end can be got out of with one real line, hooked to a real place, at the lowest level. The pack's own short lines do not count.
+#[test] fn every_dead_end_has_a_real_guy() {
+    let base = quarry(0);
+    let anchors: Vec<End> = (0..3).map(End::Bay).chain((0..base.parts.len()).filter(|&i| !base.loose(i)).map(|i| End::Part(i, base.parts[i].prims[0].pos))).collect();
+    for r in 0..base.rigs.len() { for m in reach(&base.rigs[r]) { if m == 0 || !cuts(&base.rigs[r], m, None).is_empty() { continue; }
+        let mut g = base.clone();
+        leave(&mut g, r, m);
+        let hooks: Vec<usize> = (0..g.parts.len()).filter(|&i| g.rigs[r].owns(i)).collect();
+        let good = hooks.iter().flat_map(|&h| anchors.iter().map(move |&a| (h, a))).filter(|&(h, a)| {
+            g.pull_to(r, End::Part(h, ZERO), a, &|e| g.fast(e)).is_some_and(|p| ok(&g.rigs[r], m, Some(p)) && !cuts(&g.rigs[r], m, Some(p)).is_empty())
+        }).count();
+        println!("{} {m:b}: {good} lines open it", g.rigs[r].name);
+        assert!(good >= 8, "{} at {m:b}: only {good} real lines help", g.rigs[r].name);
+    } }
+}
+/// The slab dead end, out of it by key presses alone: F on the pack, F on another part of the ship, then the last ropes.
+#[test] fn a_dead_end_is_rescued_with_two_key_presses() {
+    let mut g = quarry(0);
+    make_safe(&mut g);
+    let r = rig(&g, "slabs").0;
+    leave(&mut g, r, 0b1001);
+    g.eye = v(0.0, 60.0, 0.0); g.step();
+    assert!(g.rigs[r].state == Pack::Tight && cuts(&g.rigs[r], 0b1001, None).is_empty());
+    let view = |g: &Game, i: usize, s: u32| { let c = g.world(i, g.parts[i].prims[0].pos); vantage(g, c, Hit::Part(i), s).map(|e| (e, c)) };
+    let tight = |g: &Game| g.rigs[r].state == Pack::Tight;
+    let mut done = false;
+    'all: for &h in &g.rigs[r].stones.clone() { let Some((e, c)) = view(&g, h, 7) else { continue };
+        for a in 0..g.parts.len() {
+            if g.rigs[r].owns(a) || g.loose(a) { continue; }
+            let Some((e2, c2)) = view(&g, a, 11) else { continue };
+            let mut q = g.clone();
+            q.eye = e; q.vel = ZERO; aim_at(&mut q, c); q.step(); q.key(10, true); q.key(10, false);
+            if q.pending.is_none() { continue; }
+            q.eye = e2; q.vel = ZERO; aim_at(&mut q, c2); q.step();
+            let Some(l) = q.look_rig().filter(|l| l.hook) else { continue };
+            q.key(10, true); q.key(10, false); q.step();
+            if q.tethers.is_empty() || !tight(&q) { continue; }
+            let p = l.guy.map(|p| cuts(&q.rigs[r], 0b1001, Some(p)));
+            assert_eq!(l.stuck, p.as_ref().is_none_or(|p| p.is_empty()), "the words say one thing and the rule another");
+            if l.stuck { continue; }
+            let first = (0..6).find(|&i| p.as_ref().unwrap().contains(&(0b1001 & !(1 << i)))).unwrap();
+            if !try_tie(&mut q, r, first, true) { continue; }
+            assert!(tight(&q), "the guy did not hold");
+            let last = if first == 0 { 3 } else { 0 };
+            if !try_tie(&mut q, r, last, true) { continue; }
+            assert!(q.rigs[r].state == Pack::Off && q.slips.is_empty(), "{:?} {:?}", q.rigs[r].state, q.slips.iter().map(|s| s.name).collect::<Vec<_>>());
+            println!("guyed {} to {}", q.parts[h].name, q.parts[a].name);
+            done = true;
+            break 'all;
+        }
+    }
+    assert!(done, "no way out by hand");
+}
+#[test] fn a_short_line_is_no_guy() {
+    let mut g = quarry(0);
+    let r = rig(&g, "slabs").0;
+    let slab = g.rigs[r].stones[0];
+    for i in 0..6 { if g.rigs[r].ties[i].ang > 180.0 { g.rigs[r].ties[i].on = false; } }
+    let bare = g.lean(r).0;
+    for i in 0..g.parts.len() { if (g.ppos(i) - g.ppos(slab)).len() < 3.9 { let mut h = g.clone(); guy(&mut h, slab, End::Part(i, ZERO)); assert_eq!(h.lean(r).0, bare, "{} held it", g.parts[i].name); } }
+}
+#[test] fn a_guy_to_a_spar_outlives_the_stays_and_warns_before_its_end_is_cut() {
+    let mut g = quarry(4);
+    let (r, s) = (rig(&g, "slabs").0, rig(&g, "spine").0);
+    leave(&mut g, r, 1 << 0 | 1 << 3); // 30 and 210 degrees, across from each other
+    // a spar that can hold this pack when only the first is left
+    let spars: Vec<usize> = (0..g.parts.len()).filter(|&i| g.parts[i].name == "Spar").collect();
+    let slab = g.rigs[r].stones[0];
+    let sp = spars.into_iter().find(|&i| { let mut h = g.clone(); h.rigs[r].ties[3].on = false; let head = h.parts[i].half.z * 0.9; h.tethers.push(Tether::new(End::Part(slab, ZERO), End::Part(i, v(0.0, 0.0, head)))); let (m, l) = h.lean(r); Rig::holds(m, l) }).expect("no spar helps");
+    let head = g.parts[sp].half.z * 0.9;
+    g.rigs[r].ties[3].on = false;
+    g.tethers.push(Tether::new(End::Part(slab, ZERO), End::Part(sp, v(0.0, 0.0, head))));
+    g.eye = v(0.0, 60.0, 0.0);
+    g.step();
+    assert_eq!(g.rigs[r].state, Pack::Tight);
+    // the stays come off: the guy is the slabs' own and stays on
+    for t in &mut g.rigs[s].ties { t.on = false; }
+    g.step();
+    assert_eq!((g.rigs[s].state, g.rigs[r].state, g.tethers.len()), (Pack::Off, Pack::Tight, 1), "finishing the stays took the slabs' guy");
+    // now part the spar's feet: the last one is warned of, and does open the pack
+    let feet: Vec<usize> = (0..g.joints.len()).filter(|&k| g.joints[k].alive && (g.joints[k].a == sp || g.joints[k].b == sp)).collect();
+    for &k in &feet[1..] { g.joints[k].alive = false; }
+    let last = feet[0];
+    let e = (1..80).find_map(|s| vantage(&g, g.jpos(last), Hit::Joint(last), s * 31)).expect("no view of the last foot");
+    g.eye = e; g.vel = ZERO; let t = g.jpos(last); aim_at(&mut g, t); g.step();
+    assert!(g.look_rig().is_some_and(|l| l.rig == r && l.bad), "no warning: {:?}", g.look_rig());
+}
+#[test] fn splitting_the_beam_that_carries_a_pack_is_warned_of() {
+    let base = quarry(4);
+    let r = rig(&base, "kerb load").0;
+    let mut warned = 0;
+    let legs: Vec<usize> = (0..base.parts.len()).filter(|&i| base.parts[i].name == "House leg").collect();
+    for &leg in &legs {
+        let mut g = base.clone();
+        make_safe(&mut g);
+        // everything else between the house and the tail is off
+        let house: Vec<usize> = { let mut s = vec![g.rigs[r].held[0]]; let mut i = 0; while i < s.len() { for j in &g.joints { for (a, b) in [(j.a, j.b), (j.b, j.a)] { if a == s[i] && !legs.contains(&b) && !s.contains(&b) && !["Tail ring", "Trim line", "Power run", "Loading rail"].contains(&g.parts[b].name) { s.push(b); } } } i += 1; } s };
+        for k in 0..g.joints.len() { let j = &g.joints[k]; if house.contains(&j.a) != house.contains(&j.b) && j.a != leg && j.b != leg { g.joints[k].alive = false; } }
+        let c = g.ppos(leg);
+        for s in 0..60u32 {
+            let Some(e) = vantage(&g, c, Hit::Part(leg), 40 + s) else { continue };
+            g.eye = e; g.vel = ZERO; aim_at(&mut g, c); g.step();
+            if g.rigs[r].state != Pack::Tight { break; }
+            let shown = g.look_rig();
+            let mut h = g.clone();
+            h.key(7, true); h.step();
+            if h.rigs[r].state == Pack::Open { assert!(shown.is_some_and(|l| l.bad), "opened with no warning"); warned += 1; break; }
+        }
+    }
+    assert!(warned > 0, "never split a leg that mattered");
+}
+/// One guy a pack. A new one takes the old one's place, never when that would open the pack, and never needs a spare tether.
+#[test] fn a_new_guy_takes_the_old_ones_place() {
+    let mut g = quarry(0);
+    let r = rig(&g, "slabs").0;
+    let slab = g.rigs[r].stones[0];
+    let (a, port, star) = (End::Part(slab, ZERO), End::Bay(0), End::Bay(1));
+    let put = |g: &mut Game, b| { let no = g.rig_guy(a, b, false); if no.is_none() { g.tethers.push(Tether::new(a, b)); } no };
+    assert!(put(&mut g, port).is_none() && put(&mut g, star).is_none());
+    assert_eq!(g.tethers.len(), 1, "two guys on one pack");
+    g.tethers.clear();
+    assert!(put(&mut g, port).is_none());
+    for i in 0..6 { if g.rigs[r].ties[i].ang > 180.0 { g.rigs[r].ties[i].on = false; } }
+    assert!(g.guy_needed());
+    assert!(put(&mut g, star).is_some(), "the guy that held it shut was given up for one that does not");
+    assert_eq!(g.tethers.len(), 1);
+}
+
 /// Progress on the sixth ship is kept, and nobody's old save loses anything.
 #[test] fn saves_carry_the_sixth_ship() {
     let mut g = fresh(5, 0);

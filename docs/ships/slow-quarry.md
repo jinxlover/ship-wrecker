@@ -40,11 +40,12 @@ Each aft stay is two lengths joined by a socket, so no piece is much over 9 m. S
 2. The **lean** is the sum of every load still on, each in its own direction. Balanced, it is zero. Cut a rope and the pack (or, for the stays, the spine) bends toward the ropes still tight.
 3. The **limit** is what the frames hold by themselves plus a share of the squeeze still on, so **the limit shrinks as ropes come off**.
 4. Past the limit it lets go: the ropes still on tear free, the stones jump out on the side you let go, they crack, and a full fuel line run through them catches fire. For the stays, the spine bows and throws the blocks of course A.
-5. Members in the path of the load cannot come out while it is on. Freeing one lets the lot go. For slabs and drums: the stones. For the stays: the spine, the spars, the tow ring and the tail ring. An end frame cut off the spine stays put while its own rods still clamp it, so that alone is safe; a whole pack coming away from the spine with its ropes tight is not. None of these can be cut in half.
+5. Members in the path of the load cannot come out while it is on. Freeing one lets the lot go. For slabs and drums: the stones. For the stays: the spine, the spars, the hub they stand on, the tow ring and the tail ring. An end frame cut off the spine stays put while its own rods still clamp it, so that alone is safe; a whole pack coming away from the spine with its ropes tight is not. None of these can be cut in half.
 6. **A shot is judged as a whole**, after everything on the blade's line has parted. Two ropes that cancel, cut in one shot, leave the balance as it was.
 7. A **rod or lashing** that parts under load shoots out along its own line, up to 6 m past each end, until something solid stops it. Behind cover is safe. So stand off to the side.
 8. A **stay** is bent over a spar head. When it parts it snaps straight and sweeps the inside of the bend. So stand **outside** the wire, not between the wire and the stones.
-9. **A yard tether as a guy.** Hook it first to a stone, frame, ring or spar of the pack, then to a bay or to another part of the ship. It holds back a lean away from its far end, only as much as is needed, up to 5, 6, 7, 8 or 9 tonnes by tether level. (It holds far more than it pulls, as a winch brake does.) What counts is how far it pulls across the ship: a guy to the Vault, straight astern, holds nothing. **One guy a pack**: the first one hooked. Letting go of a guy that is holding a pack shut asks twice.
+9. **A yard tether as a guy.** Hook it first to a stone, frame, ring or spar of the pack, then to a bay or to another part of the ship at least 4 metres off. It holds back a lean away from its far end, only as much as is needed, up to 5, 6, 7, 8 or 9 tonnes by tether level. (It holds far more than it pulls, as a winch brake does.) What counts is how far it pulls across the ship: a guy to the Vault, straight astern, holds nothing. **One guy a pack**: a new one takes the old one's place, unless the old one is holding the pack shut and the new one would not. While a line is hooked to a pack, the dial shows how the pack would stand with its other end where you are aiming. Letting go of a guy that is holding a pack shut asks twice.
+10. **A shot parts exactly what the last frame showed.** While any pack is loaded the blade's line is worked out every step and the next shot uses that same line.
 
 Worked out from the loads. Nothing is random. The same cuts always give the same result.
 
@@ -178,3 +179,22 @@ Settled on: **Slow Quarry**. Searched 2026-12-27: "Slow Quarry" with game, studi
 | 15 | 30 near-identical stones | 26 of four kinds; the eight blocks became four |
 
 **Rejected in part (10):** true stone weight. A block that size weighs about 15 t; every mass in the game is scaled down by about ten, and the stone is scaled with it so that the first tether can still move it.
+
+### Review 3 of 7: first playable build, trying to break it
+| # | Fault found | What was done |
+|---|---|---|
+| 1 | A shot could open a pack the dial had just called safe: the marks were refreshed every fourth step and the shot used a newer line. It caught the careful scripted player on two seeds of eight | While a pack is loaded the line is worked out every step, and a shot uses the line last shown. A test clicks at every moment of 42 sweeps across the ropes: nothing opens unwarned. All eight seeds now finish at 100% with no pack opened |
+| 2 | At the slab dead end the words sent the player to a side bay, which cannot help, and "from the side it must not go" reads backwards | New words: "Tether the pack to something on the side away from the dot". The hint after F says a bay or another part of the ship. The dial shows the effect of the line before it is hooked, with plain words for whether it is enough. A test gets out of this dead end by key presses alone |
+| 3 | A half-metre line to the spine worked as a full guy | A guy must be at least 4 metres long. A shorter one is refused with the reason |
+| 4 | Taking the last stay off removed the slabs' own guy to a spar, and the slabs opened | Only a pack's own lines are taken in when it is done |
+| 5 | Cutting away what a guy was tied to gave no warning | The dial works out which guys would still be fast after the shot |
+| 6 | Splitting a beam that carries a pack was never warned of | The split is part of the forecast |
+| 7 | One line could use up two packs' guys | A guy belongs to the pack it was hooked to first |
+| 8 | A guy could leave the player with no safe cut and no second guy | A new guy takes the old one's place, needs no spare tether, and is refused only if the pack would open |
+| 9 | Words vanished when the crosshair was just off a thin rope | The words follow the blade's line, not the crosshair |
+| 10 | The dial did not say which pack it meant | The pack's name is under it |
+| 11a | The spar hub could be cut off under full load with no effect | The hub is in the load path |
+| 11b | When a pack opens, ropes not aimed at could hit unwarned | "You are in line" now looks at every rope that would part |
+| 11c | From blade level 2 one shot can take all four kerb lashings | **Not changed.** Cutting all four at once is balanced, so the rule allows it. It takes a bought blade and a good angle, and the kerb is only the first lesson |
+
+Held up under attack: ignoring the rule (578 points against 975 to 1000, and no faster), all dead ends, one shot through a whole main pack, ending a shift, fire, the bay machinery.

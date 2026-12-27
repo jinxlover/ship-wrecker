@@ -39,11 +39,14 @@ impl Body {
 /// The end of a tether. Offsets are in the part's own frame.
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum End { Part(usize, V3), Bay(usize) }
+#[derive(Clone)]
 pub struct Tether { pub a: End, pub b: End, pub snag: f32, pub detour: f32, pub tries: u32, pub free: bool }
 impl Tether { pub fn new(a: End, b: End) -> Tether { Tether { a, b, snag: 0.0, detour: 0.0, tries: 0, free: false } } }
+#[derive(Clone)]
 pub struct BayBox { pub pos: V3, pub dir: V3 }
 pub const BAY_HALF: V3 = v(4.2, 4.2, 4.2);
 /// A piece the bay machinery is pulling in. It is already paid for.
+#[derive(Clone)]
 pub struct Intake { pub body: usize, pub bay: usize, pub t: f32, pub dur: f32 }
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum Hit { None, Part(usize), Joint(usize), Bay(usize) }
@@ -51,10 +54,18 @@ pub enum Hit { None, Part(usize), Joint(usize), Bay(usize) }
 pub struct Aim { pub hit: Hit, pub t: f32, pub n: V3, pub p: V3, pub part: Option<usize> }
 const NOAIM: Aim = Aim { hit: Hit::None, t: 99.0, n: ZERO, p: ZERO, part: None };
 /// A scar the blade left on a plate it crossed but did not split. `burn` is how deep each stretch is, `hot` how much it glows.
+#[derive(Clone)]
 pub struct Slice { pub part: usize, pub line: [f32; 3], pub lo: f32, pub hi: f32, pub hot: f32 }
 /// A cut through a plate or beam. A leaning cut has a different place at each end.
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub struct Split { pub axis: usize, pub along: usize, pub at: f32, pub end: f32, pub line: Option<[f32; 3]> }
+impl Split {
+    /// Which half a point on the part goes with.
+    pub fn far(&self, l: V3, h: V3) -> bool { if let Some([x, z, d]) = self.line { l.x * x + l.z * z > d } else if self.axis == 0 { l.x > mix(self.at, self.end, (l.z / h.z * 0.5 + 0.5).clamp(0.0, 1.0)) } else { l[self.axis] > self.at } }
+}
+/// The blade's line as the last step left it: where the eye was, what the crosshair was on, every hit and every seam.
+#[derive(Clone)]
+pub struct Swath { pub eye: V3, pub aim: Aim, pub hits: Vec<(Aim, f32)>, pub seams: Vec<usize> }
 /// The last shot: where the blade met something, end to end, and how long ago.
 #[derive(Clone, Default, Debug)]
 pub struct Shot { pub n: u32, pub age: f32, pub line: Vec<V3> }
@@ -66,6 +77,7 @@ pub struct Input { pub f: bool, pub b: bool, pub l: bool, pub r: bool, pub up: b
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum Phase { Menu, Play, Done }
 
+#[derive(Clone)]
 pub struct Save { pub money: u32, pub up: [u8; 6], pub best: [u8; 6], pub ext: Ext }
 /// Progress added since the first version. Kept under its own key, so an old save still loads and an old build still reads the rest.
 #[derive(Default, Clone, Copy, PartialEq, Debug)]
@@ -73,8 +85,10 @@ pub struct Ext { pub shifts: u32, pub earned: u32, pub orders: [u8; 6], pub taug
     /// One bit for each ship that is open. Once open, a ship stays open.
     pub open: u8 }
 /// Something done unsafely: what it was, the safety it costs each time, and how often.
+#[derive(Clone)]
 pub struct Slip { pub name: &'static str, pub cost: u32, pub count: u32, last: f32 }
 
+#[derive(Clone)]
 pub struct Game {
     pub save: Save, pub phase: Phase, pub which: usize, pub time: f32, acc: f32,
     pub rigs: Vec<crate::rig::Rig>, pub let_go: f32,
@@ -84,7 +98,7 @@ pub struct Game {
     pub core: f32, pub core_loose: bool, pub quench: f32, pub coolant: f32, pub soak: f32,
     pub eye: V3, pub vel: V3, pub view: Q, pub roll: f32, pub thrust: f32, pub pushing: V3, pub input: Input,
     pub suit: f32, pub hurt: f32, pub shake: f32, pub why: &'static str,
-    pub aim: Aim, pub cuts: Vec<Slice>, pub shot: Shot, pub reload: f32, pub turned: bool, pub marked: Vec<usize>, pub scan: bool, pub tool: f32,
+    pub aim: Aim, pub cuts: Vec<Slice>, pub shot: Shot, pub reload: f32, pub turned: bool, pub marked: Vec<usize>, pub line: Option<Swath>, pub scan: bool, pub tool: f32,
     pub grab: Option<(usize, V3, f32)>, pub tethers: Vec<Tether>, pub pending: Option<End>, pub intake: Vec<Intake>,
     pub total: f32, pub paid: f32, pub lost: f32, pub fee: u32, pub old_open: u8, pub old_score: u16, pub clock: f32, pub slips: Vec<Slip>, pub towed: &'static str,
     pub ev: Vec<Ev>, pub msgs: Vec<(String, u8)>, pub rng: Rng, pub jobs: [u32; 3], pub tut: u8, pub has: [bool; 4], pub dirty: Vec<usize>, pub changed: u32, frame: u32, scratch: Vec<V3>,
@@ -101,7 +115,7 @@ impl Game {
             rooms: vec![], lamps: vec![], leaks: vec![], venting: vec![], fires: vec![], live: vec![], fed: vec![], arcs: vec![], shocked: 0.0, purge: 0.0,
             core: 0.0, core_loose: false, quench: 0.0, coolant: 0.0, soak: 0.0,
             eye: ZERO, vel: ZERO, view: QI, roll: 0.0, thrust: 0.0, pushing: ZERO, input: Input::default(), suit: 100.0, hurt: 0.0, shake: 0.0, why: "",
-            aim: NOAIM, cuts: vec![], shot: Shot::default(), reload: 0.0, turned: false, marked: vec![], scan: false, tool: 0.0,
+            aim: NOAIM, cuts: vec![], shot: Shot::default(), reload: 0.0, turned: false, marked: vec![], line: None, scan: false, tool: 0.0,
             grab: None, tethers: vec![], pending: None, intake: vec![],
             total: 1.0, paid: 0.0, lost: 0.0, fee: 0, old_open: 0, old_score: 0, clock: 0.0, slips: vec![], towed: "", ev: vec![], msgs: vec![], rng: Rng(0x1234567), jobs: [0; 3], tut: 0, has: [false; 4], dirty: vec![], changed: 0, frame: 0, scratch: vec![],
         };
@@ -178,7 +192,7 @@ impl Game {
         self.look(d.x.atan2(-d.z), -d.y.asin());
         self.core = 0.45; self.core_loose = false; self.quench = 0.0; self.coolant = 0.0; self.soak = 0.0;
         self.paid = 0.0; self.lost = 0.0; self.fee = 0; self.clock = 0.0; self.slips.clear(); self.jobs = [0; 3]; self.towed = ""; self.why = "";
-        self.grab = None; self.tethers.clear(); self.pending = None; self.intake.clear(); self.cuts.clear(); self.marked.clear(); self.reload = 0.0; self.shot.age = 99.0; self.scan = false; self.tool = 0.0;
+        self.grab = None; self.tethers.clear(); self.pending = None; self.intake.clear(); self.cuts.clear(); self.marked.clear(); self.line = None; self.reload = 0.0; self.shot.age = 99.0; self.scan = false; self.tool = 0.0;
         self.aim = NOAIM; self.dirty.clear(); self.changed += 1;
         self.input = Input::default(); self.hurt = 0.0; self.shake = 0.0; self.suit = 100.0;
         self.build_yard();
@@ -523,7 +537,7 @@ impl Game {
         if let Some([x, z, d]) = cut.line { lp = v(x * d, 0.0, z * d); } else { lp[axis] = at; }
         let wp = self.bodies[body].at(self.parts[i].pos + rot.rot(lp - ca));
         // everything fixed to the old plate goes with the half it sits on
-        let far = |l: V3| if let Some([x, z, d]) = cut.line { l.x * x + l.z * z > d } else if axis == 0 { l.x > mix(cut.at, cut.end, (l.z / h.z * 0.5 + 0.5).clamp(0.0, 1.0)) } else { l[axis] > at };
+        let far = |l: V3| cut.far(l, h);
         let fix = |k: &mut usize, l: &mut V3| if *k == i { if far(*l) { *k = n; *l -= cb; } else { *l -= ca; } };
         self.parts.push(q);
         for j in &mut self.joints {
@@ -611,7 +625,7 @@ impl Game {
         let i = &mut self.input;
         match k { 0 => i.f = d, 1 => i.b = d, 2 => i.l = d, 3 => i.r = d, 4 => i.up = d, 5 => i.down = d, 6 => i.brake = d, 7 => i.laser = d, 8 => i.grab = d, 16 => i.roll_l = d, 17 => i.roll_r = d, _ => {} }
         if !d || self.phase != Phase::Play { return; }
-        match k { 10 => self.press_tether(), 11 => self.press_release(), 12 => self.press_push(), 13 => self.press_use(), 14 => { self.turned = !self.turned; self.marked = self.fan().1; self.beep("click"); } 15 => self.scan = !self.scan, _ => {} }
+        match k { 10 => self.press_tether(), 11 => self.press_release(), 12 => self.press_push(), 13 => self.press_use(), 14 => { self.turned = !self.turned; self.marked = self.fan().1; self.line = None; self.beep("click"); } 15 => self.scan = !self.scan, _ => {} }
     }
     pub fn press_tether(&mut self) {
         if self.phase != Phase::Play { return; }
@@ -629,15 +643,15 @@ impl Game {
         match self.pending {
             None => {
                 if let End::Bay(_) = e { self.say("Tether a piece first, then the bay.", 0); return; }
-                if self.tethers.len() >= self.tether_max() { self.say("All tethers are in use. Press G to release them.", 1); self.beep("deny"); return; }
+                if self.tethers.len() >= self.tether_max() && !self.has_guy(e) { self.say("All tethers are in use. Press G to release them.", 1); self.beep("deny"); return; }
                 self.pending = Some(e);
                 self.beep("click");
             }
             Some(a) => {
                 let body = |e: End| if let End::Part(i, _) = e { Some(self.parts[i].body) } else { None };
-                let same = body(a) == body(e) && !self.braces(a, e);
                 self.pending = None;
-                if same { self.say("Both ends are on the same piece.", 0); return; }
+                let same = body(a) == body(e);
+                if let Some(no) = self.rig_guy(a, e, same) { self.say(no, 1); self.beep("deny"); return; }
                 self.tethers.push(Tether::new(a, e));
                 let p = self.end_pos(a);
                 self.emit("tether", p, 1.0);
@@ -767,9 +781,13 @@ impl Game {
         self.tool = (self.tool - DT * 0.3).max(0.0);
         // what a shot would sever, refreshed often enough to feel live
         self.frame = self.frame.wrapping_add(1);
-        if self.frame % 4 == 0 { self.marked = self.fan().1; }
+        let packed = self.loaded();
+        if self.frame % 4 == 0 && !packed { self.marked = self.fan().1; }
         if self.input.laser && self.grab.is_none() && self.reload <= 0.0 { self.fire(); }
         self.grapple();
+        // with a pack under load the player acts on what the line shows, so it is kept exact, step by step
+        self.line = None;
+        if packed { let (hits, seams) = self.fan(); self.marked = seams.clone(); self.line = Some(Swath { eye: self.eye, aim: self.aim, hits, seams }); }
     }
     /// Follow the blade out from the eye: every place it lands, and the seams it would sever.
     fn fan(&self) -> (Vec<(Aim, f32)>, Vec<usize>) {
@@ -785,9 +803,11 @@ impl Game {
         }
         (hits, seams)
     }
+    pub fn on_seam(hits: &[(Aim, f32)]) -> bool { hits.iter().any(|(a, x)| x.abs() < 0.22 && matches!(a.hit, Hit::Joint(_))) }
     /// One shot. Every seam on the line parts at once, and so does the plate under the crosshair.
     fn fire(&mut self) {
-        let (hits, seams) = self.fan();
+        // near a loaded pack a shot parts just what the player was last shown, not what the line has swept on to since
+        let (centre, hits, seams) = match self.line.take() { Some(l) if (l.eye - self.eye).len() < 0.5 => (l.aim, l.hits, l.seams), _ => { let (h, s) = self.fan(); (self.aim, h, s) } };
         self.reload = RELOAD[self.save.up[0] as usize];
         self.tool = (self.tool + 0.34).min(1.0);
         self.shake = self.shake.max(0.22);
@@ -795,8 +815,7 @@ impl Game {
         let from = self.eye + self.fwd() * 0.6;
         self.emit("shot", from, seams.len() as f32);
         // aiming close to a seam means the seam, so a careful cut never takes the plate with it
-        let near = hits.iter().any(|(a, x)| x.abs() < 0.22 && matches!(a.hit, Hit::Joint(_)));
-        let centre = self.aim;
+        let near = Self::on_seam(&hits);
         let mut split = None;
         let mut seen: Vec<usize> = vec![];
         for (a, _) in &hits {
