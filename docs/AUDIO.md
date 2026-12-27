@@ -6,7 +6,7 @@ Nobody has listened to any of it: everything below is a measurement, not a judge
 ## What exists
 - `tools/audio/dsp.py` synthesis kit: plate and shell modes, stick and slip, shaped noise, spectral tones, measuring.
 - `tools/audio/sfx.py` one-shots, `loops.py` loops, `music.py` score, `rooms.py` impulse responses, `build.py` renders and encodes.
-- `web/audio/` 335 Ogg Opus files (9.5 MB) and `manifest.json`: file, category, loop points, and the gain that brings each to its planned loudness.
+- `web/audio/` 369 Ogg Opus files (9.8 MB) and `manifest.json`: file, category, loop points, and the gain that brings each to its planned loudness.
 - `web/src/audio.js` the engine, class `Sound`. No dependencies.
 
 Struck metal is the bending modes of a real plate size and thickness, hit at a different point for each take; damping follows the material. Creaks and groans are stick-slip through those same modes. Loops and music are computed on a ring, so the end already leads into the start.
@@ -21,6 +21,7 @@ Breath and heartbeat are single takes that the engine places one after another, 
 - **Limits:** 40 sounding at once in total, loops and music included, plus a limit per category. The quietest gives way.
 - **Cutter:** `shot` has six takes, each 0.75 s or less: crack, thump, short sizzle. Most of a take is over within 0.2 s, so fire at 0.28 s stays separate. A blade that parts many seams plays at most three clamps, 0.01 to 0.09 s apart and each quieter. The `reload` tick waits two frames, so it is silent while the trigger is held.
 - After a cut the hull sometimes answers with a creak or groan.
+- **Machines** (sixth ship): each move is announced by a hiss 0.8 s before it, so the beat can be heard as well as seen. `ram`, `slam` and `seat` follow the stroke; `lever`, `pin` and `knock` answer the three steps; `struck` and `tear` are the two mistakes. Nine banks, 34 files.
 - **Music** decides 0.3 s before each bar line and changes only on it. Alarms, blasts and stings duck music and ambience.
 - A missing or broken file is skipped; the rest plays on.
 - The mix was levelled at the default volumes: master .7, music .8, effects 1, ambience .9, interface .9 (the same as in `web/src/main.js`).
