@@ -110,3 +110,9 @@ A fresh save, the normal page, real keys and mouse, acting only on what the scre
 - **Against it.** Most people press Esc sooner or later. But they would not know they can stop with a good score, and the last few parts of a ship are the slowest.
 - **Changed.** The first time a score is enough for the next ship, one line shows for 14 s: "That is enough to unlock CCV Market Leader. Carry on, or press Esc to end the shift." It never shows once that ship is open. No new thing on screen: it uses the tip's place.
 - **After.** It showed at 727 points. Getting there was skipped with a test call, so nobody has yet played a whole shift up to this line.
+
+### Round 6. "Stay 1 is about to tear loose. Cut it. 9." Which one? **Kept.**
+- **Seen.** On CCV Market Leader the player freed one stay and the countdown began. Nothing in the picture showed which of the five others was Stay 1. After three seconds the player was still looking. "Stay" also reads as an order to someone who does not know the word.
+- **Against it.** The V view tells what a stay is, and the creak comes from the right place. Neither helps inside ten seconds.
+- **Changed.** A red "Cut 9" points at the seam to cut, and counts down there instead of in the warning. The warning now reads "A wire stay is about to tear loose. Cut it".
+- **After.** Seen, aimed and cut in one shot, with 8 s left and no mishap. [Before and after](shots/play/first-stay.jpg).

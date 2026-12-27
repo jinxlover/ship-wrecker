@@ -54,7 +54,7 @@ kbd{font:400 .95em/1.35 var(--head);background:var(--paper);color:var(--ink);pad
 #tip:empty,#steps:empty,#warn:empty{display:none}#warn{background:var(--red);font:400 26px/1.15 var(--head);padding:8px 26px;clip-path:var(--r2);transform:rotate(-1.2deg)}#tip{background:var(--ink);padding:6px 22px;font-size:18px;clip-path:var(--r3)}
 #steps{display:flex;gap:16px;background:var(--ink);padding:6px 22px;font-size:17px;clip-path:var(--r3)}#steps .ok{color:var(--good)}#steps .now{color:var(--ochre)}
 #log{position:absolute;right:24px;top:20px;width:min(300px,24vw);display:flex;flex-direction:column;align-items:flex-end;gap:4px;font-size:17px;line-height:1.2;text-align:right}#log div{transition:opacity .5s}
-.mark{position:absolute;left:0;top:0;font-size:calc(15px*var(--z));line-height:1.2;white-space:nowrap;text-align:center;transition:opacity .2s}.mark svg{display:block;margin:0 auto 1px;filter:drop-shadow(1.5px 1.5px 0 #14110f)}
+.mark{position:absolute;left:0;top:0;font-size:calc(15px*var(--z));line-height:1.2;white-space:nowrap;text-align:center;transition:opacity .2s}.mark .cut{font:400 calc(25px*var(--z))/1.1 var(--head);background:var(--red);padding:1px 9px}.mark .cut+svg{margin-top:0;filter:none}.mark svg{display:block;margin:0 auto 1px;filter:drop-shadow(1.5px 1.5px 0 #14110f)}
 .ic{display:inline-block;vertical-align:-1px}
 /* cards */
 .veil{position:fixed;inset:0;background:#14110fa8;display:grid;place-items:center;padding:12px;overflow:auto;z-index:5}
