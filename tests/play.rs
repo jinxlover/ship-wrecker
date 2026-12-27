@@ -10,9 +10,12 @@ type Cell = (i32, i32, i32);
 fn cell(p: V3) -> Cell { ((p.x / CELL).round() as i32, (p.y / CELL).round() as i32, (p.z / CELL).round() as i32) }
 fn spot(c: Cell) -> V3 { v(c.0 as f32 * CELL, c.1 as f32 * CELL, c.2 as f32 * CELL) }
 
-struct Bot { g: Game, secs: f32, skip: HashMap<usize, u32>, rng: Rng, why: Vec<String> }
+struct Bot { g: Game, secs: f32, skip: HashMap<usize, u32>, rng: Rng, why: Vec<String>, care: Care }
+/// How the player treats acid: by the book, blowing the pipes but opening dead legs without looking, or cutting everything wet.
+#[derive(Clone, Copy, PartialEq, Debug)]
+enum Care { Book, NoLook, Wet }
 impl Bot {
-    fn new(s: usize) -> Bot { let mut g = Game::new(); g.save.ext.open = ((1u32 << N) - 1) as u8; g.save.up = [s.min(4) as u8; 6]; g.start(s); Bot { g, secs: 0.0, skip: HashMap::new(), rng: Rng(std::env::var("SEED").ok().and_then(|s| s.parse().ok()).unwrap_or(99)), why: vec![] } }
+    fn new(s: usize) -> Bot { let mut g = Game::new(); g.save.ext.open = ((1u32 << N) - 1) as u8; g.save.up = [s.min(4) as u8; 6]; g.start(s); Bot { g, secs: 0.0, skip: HashMap::new(), rng: Rng(std::env::var("SEED").ok().and_then(|s| s.parse().ok()).unwrap_or(99)), why: vec![], care: Care::Book } }
     fn over(&self) -> bool { self.g.phase != Phase::Play }
     fn step(&mut self) { self.g.step(); self.secs += DT; self.g.ev.clear(); for (m, k) in std::mem::take(&mut self.g.msgs) { if k == 2 { self.why.push(format!("{:.0}s {m}", self.secs)); } } }
     fn tap(&mut self, k: u32) { self.g.key(k, true); self.step(); self.g.key(k, false); }
@@ -125,6 +128,8 @@ impl Bot {
         for _ in 0..40 { self.hold(to); self.step(); }
         !self.over()
     }
+    /// Out of the way of every slot that still has acid behind it.
+    fn dry(&self, e: V3) -> bool { self.care != Care::Book || self.g.acid_near(e) > 1.0 }
     /// Somewhere to float with a clear view of a point.
     fn stand(&mut self, t: V3, want: impl Fn(&Game, &Aim) -> bool, near: f32, far: f32) -> Option<V3> {
         let from = self.g.eye;
@@ -133,7 +138,7 @@ impl Bot {
             let d = self.rng.dir();
             let e = t + d * self.rng.r(near, far);
             let a = self.g.cast(e, -d, 20.0, false);
-            if want(&self.g, &a) && sdf_fixed(&self.g, e) > 0.6 && self.g.acid_near(e) > 1.0 && !self.g.bays.iter().any(|b| (e - b.pos).len() < 9.0) { found.push(e); if found.len() > 7 { break; } }
+            if want(&self.g, &a) && sdf_fixed(&self.g, e) > 0.6 && self.dry(e) && !self.g.bays.iter().any(|b| (e - b.pos).len() < 9.0) { found.push(e); if found.len() > 7 { break; } }
         }
         found.sort_by(|a, b| (*a - from).len().total_cmp(&(*b - from).len()));
         found.into_iter().take(3).find(|e| self.path(*e).is_some())
@@ -151,6 +156,7 @@ impl Bot {
     fn all(&self, r: Role) -> Vec<usize> { (0..self.g.parts.len()).filter(|&i| self.g.parts[i].alive && self.g.parts[i].role == r).collect() }
     fn make_safe(&mut self) {
         for (r, wait) in [(Role::Lever, 7.0), (Role::FuelValve, 0.2), (Role::Purge, 4.0), (Role::Breaker, DRAIN + 1.0), (Role::Feed, 0.2), (Role::AirValve, 0.2), (Role::Coolant, 13.0)] {
+            if r == Role::Lever && self.care == Care::Wet { continue; }
             for i in self.all(r) { let mut ok = false; for _ in 0..4 { if self.switch(i) { ok = true; break; } } if !ok { self.why.push(format!("could not reach {}", self.g.parts[i].name)); } self.rest(wait); if self.over() { return; } }
         }
         for _ in 0..40 { if self.g.rooms.iter().all(|r| r.p < 0.03) { break; } self.rest(0.5); }
@@ -159,7 +165,7 @@ impl Bot {
     fn send(&mut self) -> bool {
         if self.g.tethers.len() >= self.g.tether_max() { return false; }
         let used = |g: &Game, b: usize| g.tethers.iter().any(|t| matches!(t.a, End::Part(k, _) if g.parts[k].body == b)) || g.intake.iter().any(|n| n.body == b);
-        let mut list: Vec<(f32, usize)> = (0..self.g.parts.len()).filter(|&i| { let g = &self.g; g.parts[i].alive && g.loose(i) && !used(g, g.parts[i].body) && !g.parts.iter().enumerate().any(|(j, q)| q.alive && q.body == g.parts[i].body && (q.bay != g.parts[i].bay || g.wet(j))) })
+        let mut list: Vec<(f32, usize)> = (0..self.g.parts.len()).filter(|&i| { let g = &self.g; g.parts[i].alive && g.loose(i) && !used(g, g.parts[i].body) && !(0..g.parts.len()).any(|q| g.parts[q].alive && g.parts[q].body == g.parts[i].body && g.wet(q)) && !g.parts.iter().any(|q| q.alive && q.body == g.parts[i].body && q.bay != g.parts[i].bay) })
             .map(|i| (if self.g.parts[i].role == Role::Ember { 0.0 } else { (self.g.ppos(i) - self.g.eye).len() }, i)).collect();
         list.sort_by(|a, b| a.0.total_cmp(&b.0));
         for (d, i) in list.into_iter().take(4) {
@@ -202,19 +208,19 @@ impl Bot {
         let holds = |g: &Game, k: usize| { let cradle = |i: usize| g.joints.iter().any(|j| j.alive && (j.a == i && g.parts[j.b].role == Role::Ember || j.b == i && g.parts[j.a].role == Role::Ember)); cradle(g.joints[k].a) || cradle(g.joints[k].b) };
         let pump = |g: &Game, k: usize| [g.joints[k].a, g.joints[k].b].iter().any(|&i| g.parts[i].role == Role::Coolant) && g.parts.iter().any(|p| p.alive && p.role == Role::Ember);
         // a dead leg waits while its slot points at something worth more than sheet
-        let leg = |g: &Game, k: usize| [g.joints[k].a, g.joints[k].b].iter().any(|&i| g.parts[i].role == Role::Trap && g.wet(i)) && g.lands(k).is_some_and(|(i, _)| g.parts[i].bay != Bay::Press || g.parts[i].load);
-        let mut list: Vec<(f32, usize)> = (0..self.g.joints.len()).filter(|&k| self.g.joints[k].alive).map(|k| ((self.g.jpos(k) - e).len() + 40.0 * *self.skip.get(&k).unwrap_or(&0) as f32 + if ember(&self.g, k) { 500.0 } else if leg(&self.g, k) { 60.0 } else if pump(&self.g, k) || holds(&self.g, k) { 900.0 } else { 0.0 }, k)).collect();
+        let leg = |g: &Game, k: usize| [g.joints[k].a, g.joints[k].b].iter().any(|&i| g.parts[i].role == Role::Trap && g.wet(i)) && g.lands(k).is_some_and(|(i, _)| g.spoils(i) || g.parts[i].load);
+        let mut list: Vec<(f32, usize)> = (0..self.g.joints.len()).filter(|&k| self.g.joints[k].alive).map(|k| ((self.g.jpos(k) - e).len() + 40.0 * *self.skip.get(&k).unwrap_or(&0) as f32 + if ember(&self.g, k) { 500.0 } else if self.care == Care::Book && leg(&self.g, k) { 300.0 } else if pump(&self.g, k) || holds(&self.g, k) { 900.0 } else { 0.0 }, k)).collect();
         list.sort_by(|a, b| a.0.total_cmp(&b.0));
         for (_, k) in list.into_iter().take(6) {
             // cool it again right before letting it go
             if ember(&self.g, k) && self.g.soak < 15.0 { for i in self.all(Role::Coolant) { if self.switch(i) { self.rest(12.0); } } }
             let t = self.g.jpos(k);
-            let here = self.g.cast(e, (t - e).norm(), LASER_RANGE - 1.0, false).hit == Hit::Joint(k) && self.g.acid_near(e) > 1.0;
+            let here = self.g.cast(e, (t - e).norm(), LASER_RANGE - 1.0, false).hit == Hit::Joint(k) && self.dry(e);
             let to = if here { Some(e) } else { self.stand(t, |_, a| a.hit == Hit::Joint(k), 1.2, 6.0) };
             let Some(to) = to else { *self.skip.entry(k).or_default() += 1; continue };
             if !here && !self.go(to) { *self.skip.entry(k).or_default() += 1; continue; }
             self.look_at(to, |g| g.jpos(k));
-            for _ in 0..90 { if !self.g.joints[k].alive || self.over() { break; } let t = self.g.jpos(k); self.hold(to); self.turn(t); self.g.key(7, true); self.step(); self.g.key(7, false); }
+            for _ in 0..90 { if !self.g.joints[k].alive || self.over() { break; } let t = self.g.jpos(k); self.hold(to); self.turn(t); let slipped = matches!(self.g.aim.hit, Hit::Part(i) if matches!(self.g.parts[i].role, Role::Vat | Role::Soda)) || self.care == Care::Book && !leg(&self.g, k) && self.g.marked.iter().any(|&m| self.g.joints[m].alive && leg(&self.g, m)); self.g.key(7, !slipped); self.step(); self.g.key(7, false); }
             if !self.g.joints[k].alive { return true; }
             *self.skip.entry(k).or_default() += 1;
         }
@@ -253,4 +259,15 @@ fn finish(s: usize) {
 #[test] fn plays_the_quiet_thunder() { finish(3) }
 #[test] fn plays_the_winter_assembly() { finish(4) }
 #[test] fn plays_the_iron_laundry() { finish(5) }
+/// The rule has to be worth learning: the same player scores clearly worse for not looking, and worse again for not blowing the pipes.
+fn careless(care: Care) -> u32 {
+    let mut b = Bot::new(5);
+    b.care = care;
+    b.play();
+    let sc = b.g.score();
+    println!("{care:?}: {}% in {:.0} s, suit {:.0}, {:?} {sc:?} = {}, mishaps {:?}", b.g.pct(), b.secs, b.g.suit, b.g.phase, sc.iter().sum::<u32>(), b.g.slips.iter().map(|x| (x.name, x.count)).collect::<Vec<_>>());
+    sc.iter().sum()
+}
+#[test] fn opening_dead_legs_without_looking_costs() { let s = careless(Care::NoLook); assert!(s < 800, "{s}"); }
+#[test] fn cutting_the_iron_laundry_wet_fails_it() { let s = careless(Care::Wet); assert!(s < 600, "{s}"); }
 #[test] fn plays_the_cloud_ladle() { finish(6) }

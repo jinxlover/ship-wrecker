@@ -211,6 +211,7 @@ void main(){int t=int(k.x+.5);vec2 p=q;p.x=max(0.,abs(q.x)-len);float r=length(p
  else if(t==4){float s=.5+.5*sin(q.x*3.1416/max(1.,1.)+q.y*3.);float n=sqrt(max(0.,1.-q.y*q.y));float a=1.;if(abs(q.y)>1.)discard;o=vec4(c*(.25+.75*n)*(.6+.4*s),1.)*a;} // cable
  else if(t==5){float a=exp(-r*r*16.)+exp(-r*3.)*.25*(1.-r);o=vec4(c*max(a,0.),0.);} // arc
  else if(t==6){if(r>1.)discard;float a=smoothstep(1.,.86,r)*smoothstep(.72,.86,r);o=vec4(c*a*soft,0.);} // ring
+ else if(t==9){if(r>1.)discard;vec3 n=vec3(q,sqrt(1.-r*r));float l=sat(dot(n,normalize(vec3(-.4,.7,.6)))),f=pow(1.-n.z,3.);o=vec4(c*(.18+.75*l)+c*vec3(1.1,1.2,.7)*f+vec3(1.5)*pow(l,60.)+c*.6*sat(-n.y)*(1.-l),1.);} // bead of liquid: stand-in, see acid-standin.js
  else if(t==8){float x=q.x/max(len,.01)*.5+.5,y=1.-abs(q.y);if(y<0.)discard;o=vec4(c*y*y*pow(sat(1.-x),1.6)*smoothstep(0.,.02,x),0.);} // shaft of light
  else{if(r>1.)discard;float n=fbm(vec3(q*1.4+vec2(0.,-time*2.5),k.y+time),4);float a=sat((1.-r)*2.2*(n*1.6-.25))*soft;o=vec4(mix(c*vec3(1.,.25,.05),c*vec3(1.,.75,.4)*2.,a)*a,a*.25);} // fire
 }`;

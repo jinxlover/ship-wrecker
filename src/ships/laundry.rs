@@ -302,7 +302,7 @@ pub fn build(mut b: Builder) -> Ship {
         legs.push(dead_leg(&mut b, c2, q(-1.2, -2.6), v(-1.2, 3.3, -5.0), d, pale));
         legs.push(dead_leg(&mut b, c3, q(-1.6, -5.6), v(-4.0, deep(-4.1) + 0.12, -4.1), d, pale));
         legs.push(dead_leg(&mut b, c4, q(-1.6, -8.6), v(-5.0, deep(-7.4) + 0.5, -7.4), d, pale));
-        legs.push(dead_leg(&mut b, r3, v(2.45, 2.3, 1.4), v(-3.2, 1.0, 3.55), d, pale));
+        legs.push(dead_leg(&mut b, r3, v(2.45, 2.3, 1.4), v(-1.5, 2.74, 4.7), d, pale));
         legs.push(dead_leg(&mut b, r4, v(2.9, -2.1, 3.28), v(4.5, -2.75, 5.1), -Z, pale));
         legs.push(dead_leg(&mut b, i1, v(4.1, 0.85, -2.2), v(5.3, -0.05, -4.35), v(0.6, 0.8, 0.0), pale));
     }
@@ -348,7 +348,7 @@ pub fn build(mut b: Builder) -> Ship {
         flange(&mut b, r3, used, v(1.87, -3.57, 5.08), v(0.0, -0.4, 0.92), -Y);
         b.join(r2, arch[1][2], v(2.45, -2.5, -4.9));
         legs.push(dead_leg(&mut b, c1, q(-1.0, 0.4), v(-0.8, -0.8, 3.7), up, pale));
-        legs.push(dead_leg(&mut b, c1, q(1.0, 0.4), v(3.3, -0.8, 3.55), up, pale));
+        legs.push(dead_leg(&mut b, c1, q(1.0, 0.4), v(0.6, -4.3, 5.0), up, pale));
         legs.push(dead_leg(&mut b, c2, q(-0.4, -2.6), v(-0.4, -2.15, 4.0), up, pale));
         legs.push(dead_leg(&mut b, c3, q(1.2, -5.6), v(1.2, -3.3, -7.9), up, pale));
         legs.push(dead_leg(&mut b, s1, v(-2.9, -2.1, 3.28), v(-4.5, -2.75, 5.1), -Z, pale));

@@ -34,12 +34,12 @@ pub fn vantage(g: &Game, t: V3, want: Hit, seed: u32) -> Option<V3> {
 }
 pub fn roles(g: &Game, r: Role) -> Vec<usize> { (0..g.parts.len()).filter(|&i| g.parts[i].alive && g.parts[i].role == r).collect() }
 pub fn calm(g: &mut Game) { g.vel = ZERO; for b in &mut g.bodies { b.vel = ZERO; b.w = ZERO; } }
-/// Keep out of the way until acid on the move has landed and spent itself.
+/// Keep out of the way until acid on the move has landed and spent itself. Only the acid moves: the seam test leaves hundreds of loose parts about.
 pub fn settle(g: &mut Game) {
     let e = g.eye;
     for _ in 0..4800 {
         if !g.acid.beads.iter().any(|b| b.on.is_some() || b.v != ZERO) && !g.acid.spilling() { break; }
-        g.eye = v(0.0, 40.0, 0.0); g.vel = ZERO; g.step();
+        g.eye = v(0.0, 90.0, 0.0); g.acid_step();
     }
     g.eye = e;
 }

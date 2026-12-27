@@ -160,7 +160,7 @@ Searched the open web, 27 December 2026. Search results only show what was index
 | `tools/browser-test.mjs`, `tools/shot.mjs` | Know the new ship |
 
 ## Lead's rule
-Branch `claude/fervent-gauss-sy493v`. Merged at `ed03b6d` (first pass of the rule, no drawing yet).
+Branch `claude/fervent-gauss-sy493v`. Merged at `ed03b6d`, then `8504c11` (acid spoils good parts). Neither draws acid, so `web/src/acid-standin.js` does, with one card type in `shaders.js` and calls in `main.js` and `ui.js`. It is marked as a stand-in and goes when theirs arrives.
 
 ## Review log
 
