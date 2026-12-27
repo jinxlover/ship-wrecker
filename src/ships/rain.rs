@@ -72,7 +72,7 @@ fn drum(b: &mut Builder, n: usize, room: u8, open: [bool; 2], tint: [V3; 4]) -> 
     wall(-4.3, 2.7, hole, yt);
     wall(-4.3, 2.7, -yt, -hole);
     for (x0, x1) in [(-4.3, -HEAT - hole), (-HEAT + hole, HEAT - hole), (HEAT + hole, 2.7)] { wall(x0, x1, -hole, hole); }
-    let baffle = b.part("Baffle", Style::Bulkhead, Bay::Press, Mat::Paint, tint[1], prims, v(0.0, 0.0, BERTH[n]), QI);
+    let baffle = b.part("Baffle", Style::Bulkhead, Bay::Press, Mat::Paint, c(0xb9bdb0), prims, v(0.0, 0.0, BERTH[n]), QI);
     for (r, x) in [(1usize, -MID), (2, MID)] { for s in [1.0f32, -1.0] { b.join(baffle, rings[r], v(x + 0.1, s * 2.5, BERTH[n] - 0.9)); } }
     Drum { rings, top: mid[0][7].unwrap(), baffle, belly: [outer[0][2], mid[0][3].unwrap(), outer[1][2]], outer }
 }
@@ -365,11 +365,13 @@ pub fn build(mut b: Builder) -> Ship {
     let (lo, hi) = l(&b, cab);
     b.lamp(ring, v(0.0, 1.05, -15.6), v(0.0, -1.0, 0.3), warm, lo, hi);
     let (lo, hi) = l(&b, d1);
-    b.lamp(drums[0].rings[1], v(-1.4, 2.5, z1), v(0.2, -1.0, 0.0), white, lo, hi);
-    b.lamp(drums[0].rings[2], v(1.4, 2.5, z1), v(-0.2, -1.0, 0.0), white, lo, hi);
+    b.lamp(drums[0].rings[1], v(-1.4, 2.2, z1 - 1.6), v(0.3, -1.0, 0.1), white, lo, hi);
+    b.lamp(drums[0].rings[2], v(1.4, 2.2, z1 + 1.6), v(-0.3, -1.0, -0.1), white, lo, hi);
     let (lo, hi) = l(&b, pump);
     b.lamp(aft, v(0.0, 1.15, zq - 0.2), v(0.0, -1.0, -0.6), warm, lo, hi);
     let (lo, hi) = l(&b, d2);
-    b.lamp(drums[1].rings[2], v(1.4, 2.5, z2), v(-0.2, -1.0, 0.0), v(0.55, 0.8, 1.0) * 2.0, lo, hi);
+    let cold = v(0.55, 0.8, 1.0) * 2.6;
+    b.lamp(drums[1].rings[2], v(1.4, 2.2, z2 - 1.6), v(-0.3, -1.0, 0.1), cold, lo, hi);
+    b.lamp(drums[1].rings[1], v(-1.4, 2.2, z2 + 1.6), v(0.3, -1.0, -0.1), cold, lo, hi);
     b.finish(5, v(18.0, 6.0, -22.0))
 }
