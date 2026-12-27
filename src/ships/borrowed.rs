@@ -164,8 +164,7 @@ pub fn build(mut b: Builder) -> Ship {
     b.join(wp, wd, v(0.4, -0.6, 1.0));
     place(&mut b, p0, j0, v(0.08, 0.08, -12.3), Q::axis(Z, 0.12).mul(Q::axis(Y, -0.04)));
     for x in [-0.75f32, 0.75] {
-        let d = b.bx("Ramp dog", Style::Fender, Bay::Workshop, Mat::Steel, yellow, v(x, -1.24, -9.62), v(0.13, 0.37, 0.14));
-        b.parts[d].style = Style::Beam;
+        let d = b.bx("Ramp dog", Style::Beam, Bay::Workshop, Mat::Steel, yellow, v(x, -1.24, -9.62), v(0.13, 0.37, 0.14));
         b.join(d, ramp, v(x * 1.6, -1.4, -9.4));
         b.join(d, wr[1], v(x * 1.3, -0.7, -9.4));
     }

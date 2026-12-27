@@ -76,7 +76,7 @@ The lines are copper and go to the Vault. The tanks and valves go to the Worksho
 | Upper engine stay | One clamp to the stern wall, one to the long engine with its gas collar beside it |
 | Valve box, tank 4 | One clamp to the valve, inside the box |
 
-The boxes are closed on every other side, cannot be split, and their own clamps are inside, so they do not come away before the loaded piece does. A test cuts every other clamp on the ship that is not a gas joint, takes away every plate and beam that can be split, and still finds no line of sight to either valve.
+The boxes are closed on every other side, cannot be split, and their own clamps are inside, so they do not come away before the loaded piece does. A test cuts every other clamp on the ship that is not a gas joint, takes away every plate and beam that can be split, and still finds no line of sight to any of the three valves.
 
 ## Order of work
 1. Right side: shut tank 1.
@@ -132,7 +132,7 @@ Searched on 2026-12-27. A search shows what was found, not that a name is unused
 | Marl Slip, Rag Harvest, Hungry Magpie, Second Helping | web, with "game", "ship", "shipyard" | No match. Not used |
 
 ## Shared lines touched
-- `src/systems.rs`: purging starts from the port that was pressed, and the message no longer says every line is safe while gas is left behind a shut valve. Ships with one port and one side behave as before.
+- `src/systems.rs`: purging starts from the port that was pressed, and the message no longer says every line is safe while gas is left behind a shut valve. Ships with one port and one side are purged as before, except that letting a tank back in now stops the purge.
 - `src/ships/mod.rs`: module line, build arm, last entry of `SHIPS`, `PAR` and `JOBS`, five loaded names, three part styles.
 - `src/sim.rs`: ship count, the score on Winter Assembly that opens this ship (700).
 - `src/lib.rs`, `web/src/main.js`: sixth place in the menu, scores and saves. Three numbers are added at the end of the second save string, so old saves load as they are.
@@ -232,3 +232,19 @@ The reviewer took pictures from all sides, beside the five other ships and in Lo
 Sound was checked by reading the code only. Nobody has listened to it.
 
 The scripted player now cuts the small boxed valves out while the ship still holds them, and clears the stern gas at about 40 percent, before the stern is cut loose. It used to do both last, chase tumbling valves for minutes and sometimes burn. All eight shifts end at 100 percent with no gas accident: 9:03 to 12:54. Par 18:05, about 1,200 marks a minute at the fastest.
+
+### Review 6, damage elsewhere
+The reviewer compared this version with the one before the ship: 17 save strings both ways, five views of each old ship, 2,419 lines of rules output, eight seeds, and deliberate breaks to see which tests notice. Verdict: safe to put beside the other ships. Pay, par, jobs and scores of the old five are the same.
+
+| Fault | Result |
+|---|---|
+| Opening an older build wiped this ship's score, salvage and jobs | Fixed. The three numbers are kept a second time under `lw-six` and put back |
+| Nineteen promises had no test that could fail | Fixed. Three new native tests and seven new browser checks. Each break was made again and each one goes red |
+| The triangle budget was measured on Winter Assembly only | Fixed. `presets` measures both. Rope strands and sheet edges are left out at Low |
+| The step time given was for an untouched ship | Fixed. `examples/bench.rs` and `docs/DESIGN.md` have a figure for a shift under way |
+| One unreadable field in a save moved all later ones | Fixed. It counts as nothing and keeps its place |
+| Small wrong words in this page, a comment in the wrong place, a style set twice | Fixed |
+| The README picture shows five names in the menu | Rejected for now. It is a picture of Quiet Thunder, and it needs one new picture when it is settled which ships go in |
+| A hand-made save can open this ship | Rejected. No build of the game writes such a save |
+
+Triangles a frame on average from outside, this ship: Low 0.86 M, Medium 1.40 M, High 1.64 M, Ultra 1.64 M. Winter Assembly: 1.10, 1.42, 2.06, 2.06 M. Up to 2.0 M at High from close views of this ship.

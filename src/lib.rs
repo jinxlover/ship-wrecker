@@ -30,7 +30,8 @@ fn with<R>(f: impl FnOnce(&mut App) -> R) -> R { APP.with(|a| f(a.borrow_mut().a
 /// Later additions, under their own key: version, shifts, marks earned, five work order marks, hints seen, five best scores, which ships are open.
 /// Once the sixth ship has been played, three more: its work order marks, best score and best salvage.
 pub fn apply_ext(g: &mut Game, s: &str) {
-    let n: Vec<u32> = s.split(',').filter_map(|x| x.trim().parse().ok()).collect();
+    // a field that cannot be read counts as nothing and keeps its place, so the ones after it do not shift
+    let n: Vec<u32> = s.split(',').map(|x| x.trim().parse().unwrap_or(0)).collect();
     if n.len() < 9 || n[0] < 1 { return; }
     g.save.ext = Ext { shifts: n[1], earned: n[2], orders: [3, 4, 5, 6, 7, 15].map(|i| (n.get(i).copied().unwrap_or(0) & 7) as u8), taught: (n[8] & 255) as u8, score: [9, 10, 11, 12, 13, 16].map(|i| n.get(i).copied().unwrap_or(0).min(1000) as u16), open: n.get(14).map_or(g.save.ext.open, |&o| (o & 63) as u8) };
     g.save.best[5] = n.get(17).copied().unwrap_or(0).min(100) as u8;
@@ -132,7 +133,7 @@ fn list(s: &mut String, name: &str, it: impl Iterator<Item = math::V3>) {
     s.push(']');
 }
 fn vec3(s: &mut String, name: &str, p: math::V3) { let _ = write!(s, ",\"{name}\":[{:.3},{:.3},{:.3}]", p.x, p.y, p.z); }
-fn state(g: &mut Game, s: &mut String) {
+pub fn state(g: &mut Game, s: &mut String) {
     let sv = &g.save;
     let play = g.phase == Phase::Play;
     let _ = write!(s, "{{\"phase\":{},\"ship\":{},\"time\":{:.3},\"money\":{},\"up\":{:?},\"best\":{:?},\"open\":{:?},\"suit\":{:.1},\"pct\":{}",

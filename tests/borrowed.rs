@@ -182,3 +182,60 @@ fn touches(g: &Game, k: usize, i: usize) -> bool { g.joints[k].a == i || g.joint
         assert!(!g.parts.iter().any(|p| p.role == Role::FuelLine && p.tint != stern && p.content > 0.05), "port {keep} left gas behind");
     }
 }
+/// Question: does letting a tank back in stop a purge, and do the words for the valve and for a loaded clamp follow what is there?
+#[test] fn words_and_purge_follow_the_valves() {
+    let mut g = fresh(5, 0);
+    let (v1, cross, port) = (valve_of(&g, "GAS 1"), named(&g, "Cross valve")[0], roles(&g, Role::Purge)[0]);
+    let mut prompt = |g: &mut Game| { use_part(g, v1); g.usable().unwrap().1 };
+    assert_eq!([prompt(&mut g), prompt(&mut g)], ["Open the gas valve", "Close the gas valve"]);
+    use_part(&mut g, v1);
+    use_part(&mut g, cross);
+    use_part(&mut g, port);
+    assert!(g.purge > 0.0);
+    g.parts[v1].on = true;
+    g.nets();
+    g.step();
+    assert!(g.purge <= 0.0 && g.msgs.iter().any(|m| m.0.contains("The purge stopped")), "{:?}", g.msgs);
+    for (name, load) in [("Jaw arm", true), ("Wreck deck", false)] {
+        let mut g = fresh(5, 0);
+        let i = named(&g, name)[0];
+        let k = (0..g.joints.len()).find(|&k| touches(&g, k, i) && (load || !g.parts[g.joints[k].a].load && !g.parts[g.joints[k].b].load) && vantage(&g, g.jpos(k), Hit::Joint(k), 3).is_some()).unwrap();
+        let t = g.jpos(k);
+        g.eye = vantage(&g, t, Hit::Joint(k), 3).unwrap();
+        aim_at(&mut g, t);
+        g.step();
+        let mut s = String::new();
+        ship_wrecker::state(&mut g, &mut s);
+        let aim = s.split("\"kind\":\"seam\"").nth(1).unwrap_or_else(|| panic!("no clamp in view: {:?}", g.aim.hit));
+        assert!(aim[..aim.find('}').unwrap()].contains(&format!("\"load\":{load}")), "{name}: {aim:.120}");
+    }
+}
+/// Question: does a stretched cable crack like a cable, a stretched beam not, and a tank ring hollow on every ship?
+#[test] fn pieces_sound_like_what_they_are() {
+    for (name, whip) in [("Tow cable", true), ("Boom arm", false)] {
+        let mut g = fresh(5, 0);
+        g.eye = v(0.0, 70.0, 0.0);
+        let i = named(&g, name)[0];
+        g.ev.clear();
+        for k in 0..g.joints.len() { if touches(&g, k, i) && g.joints[k].alive { g.cut_joint(k); } }
+        assert!(g.ev.iter().any(|e| e.name == "clank" && e.k == g.parts[i].ring()), "{name} made no knock of its own");
+        assert_eq!(g.ev.iter().any(|e| e.name == "whip"), whip, "{name}");
+    }
+    for s in 0..6 { for p in build(s).parts.iter().filter(|p| p.role == Role::Tank) { assert_eq!(p.ring(), Mat::Copper as u8, "{}: {}", SHIPS[s].name, p.name); } }
+}
+/// Question: is the ship paid, timed and timbered like the five before it, and is the way out of the hold still open?
+#[test] fn pay_and_par_sit_among_the_old_ships() {
+    let rate = |s: usize| SHIPS[s].worth / SHIPS[s].par;
+    let jobs = |s: usize| JOBS[s].iter().map(|j| j.pay as f32).sum::<f32>() / SHIPS[s].worth;
+    let old = |f: &dyn Fn(usize) -> f32| (0..5).map(f).fold((f32::MAX, 0.0f32), |a, x| (a.0.min(x), a.1.max(x)));
+    let (r, j) = (old(&rate), old(&jobs));
+    assert!(rate(5) > r.0 && rate(5) < r.1, "{} marks a second of par, others {r:?}", rate(5));
+    assert!(jobs(5) > j.0 * 0.85 && jobs(5) < j.1 * 1.15, "jobs pay {} of the ship, others {j:?}", jobs(5));
+    assert!(SHIPS[5].tough >= SHIPS[3].tough && SHIPS[5].tough <= SHIPS[4].tough);
+    let mut g = fresh(5, 0);
+    g.menu(5);
+    assert_eq!((g.which, named(&g, "Jaw arm").len()), (5, 2), "the menu shows another ship");
+    // straight out of the right side of the hold, from beside the taken engine
+    let n = (0..100).filter(|&k| g.cast(v(1.9, 0.4 + (k / 10) as f32 * 0.06, 2.0 + (k % 10) as f32 * 0.14), X, 6.0, false).part.is_none()).count();
+    assert!(n > 90, "the open side of the hold is blocked: {n} of 100 lines are clear");
+}
