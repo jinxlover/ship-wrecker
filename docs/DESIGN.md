@@ -107,16 +107,16 @@ Salvage 500, speed 250, safety 250. The clock only counts toward the score. It n
 | Slow Burdock | 3:34 | 7:10 | 600 |
 | Quiet Thunder | 6:09 | 12:20 | 600 |
 | Lean Almanac | 8:21 | 16:40 | 650 |
-| Borrowed Shade | 11:43 | 23:25 | 650 |
+| Borrowed Shade | 11:23 | 22:45 | 650 |
 | Patient Harrow | 10:31 | 21:00 | 700 |
-| Slow Avalanche | 19:06 | 38:10 | 700 |
-| Careful Noon | 13:11 | 26:20 | 700 |
-| Evening Ropewalk | 26:40 | 53:20 | 700 |
-| Grave Courtesy | 12:27 | 24:55 | 700 |
-| Unrung Bell | 14:57 | 29:55 | 700 |
-| Winter Assembly | 24:18 | 48:35 |  |
+| Slow Avalanche | 11:36 | 23:10 | 700 |
+| Careful Noon | 9:03 | 18:05 | 700 |
+| Evening Ropewalk | 16:06 | 32:10 | 700 |
+| Grave Courtesy | 10:41 | 21:20 | 700 |
+| Unrung Bell | 10:32 | 21:05 | 700 |
+| Winter Assembly | 12:40 | 25:20 |  |
 
-- **Par** is double the fastest of eight scripted shifts, rounded to 5 seconds, all measured with pieces that find their own bay (F twice). A shift that sent a piece to the wrong bay does not count. Winter Assembly still has its old par: its shifts now take 12:50 to 37:55, too far apart to set one. The scripted player carries one more upgrade level on each later ship, up to four. All the pars are in one line, `PAR` in `src/ships/mod.rs`, ready for the owner's own times. Scores already earned are kept as they are.
+- **Par** is double the fastest of eight scripted shifts, rounded to 5 seconds, all measured with pieces that find their own bay (F twice). A shift that sent a piece to the wrong bay does not count. Winter Assembly's shifts are far apart, 12:41 to 36:46, because the scripted player often loses its way there: treat that par as the roughest. The scripted player carries one more upgrade level on each later ship, up to four. All the pars are in one line, `PAR` in `src/ships/mod.rs`, ready for the owner's own times. Scores already earned are kept as they are.
 - **Speed** is full at half of par, two thirds at par and gone at twice par.
 - **Unlocking** is by score (`OPENS` in `src/sim.rs`). A whole ship with no speed and no safety is 500, so each later ship asks for cleaner, quicker work. The ships are the tutorial: each one proves the skill the next one needs. Ships already open in an old save stay open.
 - **Suit** damage lasts for the whole shift. At zero the shift is lost: it scores nothing and costs 15% of what was earned. There is no air meter.

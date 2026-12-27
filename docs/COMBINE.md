@@ -6,7 +6,7 @@ Read this first if you pick the work up. It is kept current at every checkpoint.
 | Stage | State |
 |---|---|
 | Ships in the game | Mudlark, Paper Heron, Tin Orchard, Quiet Thunder, Winter Assembly, Quick Linnet, Slow Burdock, Borrowed Shade, Lean Almanac, Patient Harrow, Grave Courtesy, Slow Avalanche, Evening Ropewalk, Unrung Bell, Careful Noon |
-| Being merged | None left |
+| Being merged | None left. All fifteen are in |
 | Play notes: seamless welds, the cutter that closes on a seam, the cost of bad cuts | Done. See [PLAYTEST.md](PLAYTEST.md) |
 | Huge pulling bays | Done |
 | Pars | Measured again for all fifteen ships, from eight scripted shifts each |

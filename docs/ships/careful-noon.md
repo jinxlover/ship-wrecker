@@ -3,7 +3,7 @@
 A solar furnace tender, medium size, built by Vennimore Optical.
 New hazard: **mirrors**. Original hazard it is paired with: **power**.
 
-Status: ready to cut. All seven reviews done. Source: `src/ships/careful.rs` and `src/mirrors.rs`. Its own tests: `tests/careful.rs` and `tests/mirrors.rs`. 162 parts and 361 seams. Eight scripted shifts with seamless welds and the cutter that closes on one seam took 987 to 1135 s, with 99 to 100% salvaged and scores from 959 to 997 against a par that was a little shorter. Par is double the fastest: 1975 s. Nobody has listened to its sounds, played it as a real newcomer or measured it on a real graphics card.
+Status: ready to cut. All seven reviews done. Source: `src/ships/careful.rs` and `src/mirrors.rs`. Its own tests: `tests/careful.rs` and `tests/mirrors.rs`. 162 parts and 361 seams. Eight scripted shifts with seamless welds and the cutter that closes on one seam took 543 to 892 s, and all of them finished. Par is double the fastest: 18:05. Nobody has listened to its sounds, played it as a real newcomer or measured it on a real graphics card.
 
 It was the sixth ship when it was built, so the notes and reviews below compare it with five others, and count parts and times as they were then. It is number 14 now, and the cutter closes on one seam at a time. Numbers measured again since then say so. A few parts have new names, because Unrung Bell has a furnace too: `Sun furnace`, `Sun furnace breaker` and `Furnace shield`. Players see the name **Light of the First Citizen**.
 
