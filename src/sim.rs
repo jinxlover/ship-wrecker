@@ -1,4 +1,5 @@
 //! Game rules: bodies, cutting, grapple, tethers and pay. Air, fuel, power and the ember are in `systems.rs`.
+use crate::grid::Grid;
 use crate::math::*;
 use crate::shape::*;
 use crate::ships::*;
@@ -80,7 +81,7 @@ pub struct Slip { pub name: &'static str, pub cost: u32, pub count: u32, last: f
 pub struct Game {
     pub save: Save, pub phase: Phase, pub which: usize, pub time: f32, acc: f32,
     pub parts: Vec<Part>, pub joints: Vec<Joint>, pub bodies: Vec<Body>, pub bays: [BayBox; 3], pub yard: Vec<(V3, V3)>,
-    pub rooms: Vec<Room>, pub lamps: Vec<Lamp>, pub leaks: Vec<Leak>, pub venting: Vec<bool>,
+    pub rooms: Vec<Room>, pub lamps: Vec<Lamp>, pub sections: Vec<Section>, pub leaks: Vec<Leak>, pub venting: Vec<bool>,
     pub fires: Vec<Fire>, pub live: Vec<bool>, pub fed: Vec<bool>, pub arcs: Vec<Arc>, pub shocked: f32, pub purge: f32,
     /// Cold pipes whose pressure is climbing, whether this ship carries cold liquid at all, and when it last said so.
     pub climbing: Vec<usize>, pub gas: Vec<(V3, V3, f32)>, pub icy: bool, pub cold_tick: u32, pub cold_said: f32, pub cold_warned: f32, pub cold_told: Vec<(String, bool)>, pub cold_hurt: (f32, f32), pub draining: Option<usize>,
@@ -91,6 +92,8 @@ pub struct Game {
     pub grab: Option<(usize, V3, f32)>, pub tethers: Vec<Tether>, pub pending: Option<End>, pub intake: Vec<Intake>,
     pub total: f32, pub paid: f32, pub lost: f32, pub burned: f32, pub focus: Option<(usize, f32, f32)>, pub fee: u32, pub old_open: u32, pub old_score: u16, pub clock: f32, pub slips: Vec<Slip>, pub towed: &'static str,
     pub ev: Vec<Ev>, pub msgs: Vec<(String, u8)>, pub rng: Rng, pub jobs: [u32; 3], pub tut: u8, pub has: [bool; 4], pub dirty: Vec<usize>, pub changed: u32, frame: u32, scratch: Vec<V3>,
+    /// Where everything is, and whether this is a giant ship, where far things may rest.
+    pub grid: Grid, pub big: bool,
 }
 
 impl Game {
@@ -100,14 +103,14 @@ impl Game {
         let mut g = Game {
             save: Save { money: 0, up: [0; 6], best: [0; SHIPS.len()], ext: Ext::default() }, phase: Phase::Menu, which: 0, time: 0.0, acc: 0.0,
             parts: vec![], joints: vec![], bodies: vec![], bays: [bay(), bay(), bay()], yard: vec![],
-            rooms: vec![], lamps: vec![], leaks: vec![], venting: vec![], fires: vec![], live: vec![], fed: vec![], arcs: vec![], shocked: 0.0, purge: 0.0,
+            rooms: vec![], lamps: vec![], sections: vec![], leaks: vec![], venting: vec![], fires: vec![], live: vec![], fed: vec![], arcs: vec![], shocked: 0.0, purge: 0.0,
             blown: false, drip: vec![], dry: vec![],
             climbing: vec![], gas: vec![], icy: false, cold_tick: 0, cold_said: 0.0, cold_warned: 0.0, cold_told: vec![], cold_hurt: (0.0, 0.0), draining: None,
             core: 0.0, core_loose: false, quench: 0.0, coolant: 0.0, soak: 0.0,
             eye: ZERO, vel: ZERO, view: QI, roll: 0.0, thrust: 0.0, pushing: ZERO, input: Input::default(), suit: 100.0, hurt: 0.0, shake: 0.0, why: "",
             aim: NOAIM, cuts: vec![], shot: Shot::default(), reload: 0.0, turned: false, marked: vec![], scan: false, tool: 0.0,
             grab: None, tethers: vec![], pending: None, intake: vec![],
-            total: 1.0, paid: 0.0, lost: 0.0, burned: 0.0, focus: None, fee: 0, old_open: 0, old_score: 0, clock: 0.0, slips: vec![], towed: "", ev: vec![], msgs: vec![], rng: Rng(0x1234567), jobs: [0; 3], tut: 0, has: [false; 4], dirty: vec![], changed: 0, frame: 0, scratch: vec![],
+            total: 1.0, paid: 0.0, lost: 0.0, burned: 0.0, focus: None, fee: 0, old_open: 0, old_score: 0, clock: 0.0, slips: vec![], towed: "", ev: vec![], msgs: vec![], rng: Rng(0x1234567), jobs: [0; 3], tut: 0, has: [false; 4], dirty: vec![], changed: 0, frame: 0, scratch: vec![], grid: Grid::default(), big: false,
         };
         g.load_ship(0);
         g
@@ -164,7 +167,10 @@ impl Game {
     fn beep(&mut self, name: &'static str) { let p = self.eye; self.emit(name, p, 1.0); }
 
     pub fn load_ship(&mut self, i: usize) {
-        let s = build(i);
+        self.take_ship(i, build(i));
+    }
+    /// Put a finished ship in the yard.
+    pub fn take_ship(&mut self, i: usize, s: Ship) {
         self.which = i;
         self.bays = [
             BayBox { pos: v(-s.wide - 17.0, 1.0, 0.0), dir: v(1.0, 0.0, 0.0) },
@@ -184,6 +190,7 @@ impl Game {
         self.joints = s.joints;
         self.rooms = s.rooms;
         self.lamps = s.lamps;
+        self.sections = s.sections;
         self.venting = vec![false; self.rooms.len()];
         self.leaks.clear(); self.fires.clear(); self.arcs.clear(); self.shocked = 0.0; self.purge = 0.0;
         self.vel = ZERO; self.view = QI; self.roll = 0.0; self.thrust = 0.0; self.pushing = ZERO;
@@ -195,6 +202,7 @@ impl Game {
         self.grab = None; self.tethers.clear(); self.pending = None; self.intake.clear(); self.cuts.clear(); self.marked.clear(); self.drip.clear(); self.dry.clear(); self.reload = 0.0; self.shot.age = 99.0; self.scan = false; self.tool = 0.0;
         self.aim = NOAIM; self.dirty.clear(); self.changed += 1;
         self.input = Input::default(); self.hurt = 0.0; self.shake = 0.0; self.suit = 100.0;
+        self.file_ship();
         self.build_yard();
         self.nets();
     }
@@ -288,27 +296,43 @@ impl Game {
     /// Cast a ray that ignores one body.
     fn cast_past(&self, o: V3, d: V3, max: f32, bays: bool, skip: usize) -> Aim {
         let mut best = Aim { hit: Hit::None, t: max, n: ZERO, p: o + d * max, part: None };
-        for (i, p) in self.parts.iter().enumerate() {
-            if !p.alive || p.body == skip { continue; }
+        // of two things met at the same distance, the one that comes first in the ship counts
+        let part = |i: usize, best: &mut Aim| {
+            let p = &self.parts[i];
+            if !p.alive || p.body == skip { return; }
             let (pp, pq) = self.pose(i);
             let r = pp - o;
             let tc = r.dot(d).max(0.0);
-            if (r - d * tc).dot(r - d * tc) > p.radius * p.radius || tc - p.radius > best.t { continue; }
+            if (r - d * tc).dot(r - d * tc) > p.radius * p.radius || tc - p.radius > best.t { return; }
             let (lo, ld) = (pq.inv(o - pp), pq.inv(d));
             for q in &p.prims {
                 if let Some((t, n)) = q.ray(q.rot.inv(lo - q.pos), q.rot.inv(ld)) {
-                    if t < best.t { best = Aim { hit: Hit::Part(i), t, n: pq.rot(q.rot.rot(n)), p: o + d * t, part: Some(i) }; }
+                    if t < best.t || t == best.t && best.part.is_some_and(|k| i < k) { *best = Aim { hit: Hit::Part(i), t, n: pq.rot(q.rot.rot(n)), p: o + d * t, part: Some(i) }; }
                 }
             }
-        }
+        };
+        let drift: Vec<usize> = self.grid.loose.iter().copied().filter(|&b| {
+            let (b, r) = (&self.bodies[b], self.bodies[b].pos - o);
+            let (tc, l) = (r.dot(d).max(0.0), b.radius + 0.5);
+            b.alive && (r - d * tc).dot(r - d * tc) < l * l && tc - l < max
+        }).collect();
+        self.grid.parts.ray(o, d, max, |i| { part(i, &mut best); best.t + 0.01 });
+        for &b in &drift { for &i in &self.grid.by[b] { part(i, &mut best); } }
         let mut jt = best.t + 0.12;
-        for (i, j) in self.joints.iter().enumerate() {
-            if !j.alive { continue; }
-            let q = self.jrot(i);
-            if let Some((t, n)) = ray_box(q.inv(o - self.seam_at(i, 0.0)), q.inv(d), j.half + v(0.05, 0.05, 0.05)) {
-                if t < jt && t < max { jt = t; best.hit = Hit::Joint(i); best.t = t; best.n = q.rot(n); best.p = o + d * t; }
+        let mut on = usize::MAX;
+        let far = best.t + 0.13;
+        let mut seam = |i: usize| {
+            let j = &self.joints[i];
+            if j.alive {
+                let q = self.jrot(i);
+                if let Some((t, n)) = ray_box(q.inv(o - self.seam_at(i, 0.0)), q.inv(d), j.half + v(0.05, 0.05, 0.05)) {
+                    if (t < jt || t == jt && i < on) && t < max { jt = t; on = i; best.hit = Hit::Joint(i); best.t = t; best.n = q.rot(n); best.p = o + d * t; }
+                }
             }
-        }
+            jt + 0.01
+        };
+        self.grid.seams.ray(o, d, far, &mut seam);
+        for &b in &drift { for &i in &self.grid.by[b] { for &k in &self.grid.links[i] { if self.joints[k].a == i { seam(k); } } } }
         if bays {
             for (k, b) in self.bays.iter().enumerate() {
                 if let Some((t, n)) = ray_box(o - b.pos, d, BAY_HALF) {
@@ -425,14 +449,16 @@ impl Game {
     pub fn rebuild(&mut self, b: usize, from: V3) {
         fn root(g: &mut [usize], mut i: usize) -> usize { while g[i] != i { g[i] = g[g[i]]; i = g[i]; } i }
         self.changed += 1;
-        let ids: Vec<usize> = (0..self.parts.len()).filter(|&i| self.parts[i].alive && self.parts[i].body == b).collect();
+        let ids = self.grid.by[b].clone();
         if ids.is_empty() { self.bodies[b].alive = false; return; }
         let mut grp: Vec<usize> = (0..self.parts.len()).collect();
-        for j in self.joints.iter().filter(|j| j.alive) { let (x, y) = (root(&mut grp, j.a), root(&mut grp, j.b)); grp[x] = y; }
+        for &i in &ids { for k in self.seams_on(i) { let j = &self.joints[k]; if j.a == i { let (x, y) = (root(&mut grp, j.a), root(&mut grp, j.b)); grp[x] = y; } } }
         let mut sets: Vec<(usize, Vec<usize>)> = vec![];
+        let mut which = vec![usize::MAX; self.parts.len()];
         for &i in &ids {
             let r = root(&mut grp, i);
-            match sets.iter_mut().find(|s| s.0 == r) { Some(s) => s.1.push(i), None => sets.push((r, vec![i])) }
+            if which[r] == usize::MAX { which[r] = sets.len(); sets.push((r, vec![])); }
+            sets[which[r]].1.push(i);
         }
         let old = self.bodies[b].clone();
         if !old.fixed && sets.len() == 1 && (self.bodies[b].mass - ids.iter().map(|&i| self.parts[i].mass).sum::<f32>()).abs() < 0.01 { return; }
@@ -453,15 +479,25 @@ impl Game {
             let (vel, w) = if old.fixed { ((pos - from).norm() * 0.14, self.rng.dir() * 0.015) } else { (old.vel_at(pos), old.w) };
             let n = self.bodies.len();
             self.bodies.push(Body { pos, rot: old.rot, vel, w, mass, inertia: inertia.max(1.0), radius, fixed: false, alive: true });
-            for j in &mut self.joints { if j.alive && set.contains(&j.a) { j.pos -= com; } }
             for &i in &set { self.parts[i].pos -= com; self.parts[i].body = n; }
+            self.grid.by[b].retain(|&i| self.parts[i].body == b);
+            for &i in &set {
+                self.place(i);
+                for x in 0..self.grid.links[i].len() { let k = self.grid.links[i][x]; let j = &mut self.joints[k]; if j.alive && j.a == i { j.pos -= com; self.place_seam(k); } }
+            }
+            self.grid.by.push(set.clone());
+            self.grid.loose.push(n);
+            self.grid.awake.push(n);
             self.detached(&set, n, if old.fixed { None } else { Some(old.pos) });
         }
         if !kept { self.bodies[b].alive = false; }
     }
     pub fn drop_part(&mut self, i: usize) {
         self.parts[i].alive = false;
-        for j in &mut self.joints { if j.a == i || j.b == i { j.alive = false; } }
+        let b = self.parts[i].body;
+        self.grid.by[b].retain(|&k| k != i);
+        self.place(i);
+        for x in 0..self.grid.links[i].len() { let k = self.grid.links[i][x]; self.joints[k].alive = false; self.place_seam(k); if self.joints[k].hot > 0.0 { self.warm_seam(k); } }
         self.tethers.retain(|t| ![t.a, t.b].iter().any(|e| matches!(e, End::Part(k, _) if *k == i)));
         if matches!(self.pending, Some(End::Part(k, _)) if k == i) { self.pending = None; }
         if matches!(self.grab, Some((k, _, _)) if k == i) { self.grab = None; }
@@ -475,6 +511,8 @@ impl Game {
         self.joints[k].alive = false;
         self.joints[k].left = 0;
         self.joints[k].hot = 1.0;
+        self.warm_seam(k);
+        self.place_seam(k);
         self.emit_k("cut", at, 1.0, self.joints[k].kind as u8);
         self.nets();
         self.rebuild(self.parts[a].body, at);
@@ -551,7 +589,9 @@ impl Game {
         self.part_seams(i, far);
         let fix = |k: &mut usize, l: &mut V3| if *k == i { if far(*l) { *k = n; *l -= cb; } else { *l -= ca; } };
         self.parts.push(q);
-        for j in &mut self.joints {
+        self.file_part(n);
+        for x in 0..self.grid.links[i].len() {
+            let j = &mut self.joints[self.grid.links[i][x]];
             for (s, o) in j.on.iter_mut().enumerate() {
                 let was = o.0;
                 fix(&mut o.0, &mut o.1);
@@ -568,6 +608,10 @@ impl Game {
         self.cuts.retain(|c| c.part != i);
         self.dirty.push(i);
         self.dirty.push(n);
+        self.place(i);
+        self.relink(i, &[n]);
+        self.warm(i);
+        self.warm(n);
         self.emit_k("slice", wp, self.parts[i].mass.min(self.parts[n].mass), self.parts[i].mat as u8);
         self.nets();
         let len = h[if axis == 0 { 2 } else { 0 }] * 2.0;
@@ -598,11 +642,12 @@ impl Game {
             self.parts[i].value -= l;
             self.lost += l;
             self.parts[i].glow = 1.0;
+            self.warm(i);
         }
         if tear {
             let hit: Vec<usize> = (0..self.joints.len()).filter(|&k| self.joints[k].alive && (self.jpos(k) - at).len() < radius * 0.55).collect();
             let mut who = vec![];
-            for k in hit { who.push(self.joints[k].a); who.push(self.joints[k].b); self.joints[k].alive = false; self.joints[k].hot = 1.0; }
+            for k in hit { who.push(self.joints[k].a); who.push(self.joints[k].b); self.joints[k].alive = false; self.joints[k].hot = 1.0; self.warm_seam(k); self.place_seam(k); }
             let mut bs: Vec<usize> = who.iter().map(|&i| self.parts[i].body).collect();
             bs.sort();
             bs.dedup();
@@ -625,8 +670,8 @@ impl Game {
         self.nets();
         self.rebuild(body, at);
         self.blast(at, 8.0, 65.0, 7.0, true, why);
-        for k in 0..self.parts.len() {
-            if self.parts[k].alive && self.parts[k].role == Role::Tank && (self.ppos(k) - at).len() < 4.5 { self.explode(k, why); }
+        for k in self.of(Role::Tank).to_vec() {
+            if self.parts[k].alive && (self.ppos(k) - at).len() < 4.5 { self.explode(k, why); }
         }
         self.blown = was;
     }
@@ -697,9 +742,9 @@ impl Game {
         self.time += DT;
         self.hurt = (self.hurt - DT * 1.5).max(0.0);
         self.shake = (self.shake - DT * 1.6).max(0.0);
-        for p in &mut self.parts { p.glow = (p.glow - DT * 0.3).max(0.0); p.heat = (p.heat - DT * 0.2).max(0.0); for h in p.hot.iter_mut().chain(&mut p.slant) { *h = (*h - DT * 0.13).max(0.0); } }
+        self.cool();
         for c in &mut self.cuts { c.hot = (c.hot - DT * 0.16).max(0.0); }
-        for j in &mut self.joints { if !j.alive { j.hot = (j.hot - DT * 0.15).max(0.0); } }
+        self.rouse();
         self.feed_bays();
         if self.phase != Phase::Play { self.physics(); return; }
         self.clock += DT;
@@ -709,7 +754,7 @@ impl Game {
         self.systems();
         self.deliver();
         if self.suit <= 0.0 { self.suit = 0.0; let w = self.why; self.finish(w); }
-        else if !self.parts.iter().any(|p| p.alive) { self.finish(""); }
+        else if self.grid.by.iter().all(|b| b.is_empty()) { self.finish(""); }
     }
     fn player(&mut self) {
         let (f, r, i) = (self.fwd(), self.right(), self.input);
@@ -735,9 +780,8 @@ impl Game {
         if sp > top { self.vel *= 1.0 - (10.0 * DT * (sp / top - 1.0)).min(0.2); }
         self.eye += self.vel * DT;
         let rad = 0.42;
-        for i in 0..self.parts.len() {
+        for i in self.near(self.eye, rad + 0.8) {
             let p = &self.parts[i];
-            if !p.alive { continue; }
             let (pp, pq) = self.pose(i);
             let d = self.eye - pp;
             if d.dot(d) > (p.radius + rad) * (p.radius + rad) { continue; }
@@ -857,6 +901,7 @@ impl Game {
     /// A shot into something holding fuel. The first is a warning; another before it cools sets it off.
     fn scorch(&mut self, i: usize, p: V3) {
         self.parts[i].heat += 0.6;
+        self.warm(i);
         if self.parts[i].heat > 1.0 { self.overheat(i); } else { self.emit("alarm", p, 1.0); if !self.msgs.iter().any(|m| m.0.starts_with("Fuel alight")) { self.say("That holds fuel. Another shot will set it off.", 2); } }
     }
     fn grapple(&mut self) {
@@ -938,7 +983,9 @@ impl Game {
         let bays = [self.bays[0].pos, self.bays[1].pos, self.bays[2].pos];
         // thin rods vanish against the dark, so on the skiff nothing drifts more than about 14 m
         let slow = if self.tight() { 0.22 } else { 0.06 };
-        for b in self.bodies.iter_mut().filter(|b| b.alive && !b.fixed) {
+        for &b in &self.grid.awake {
+            let b = &mut self.bodies[b];
+            if !b.alive { continue; }
             for p in bays { let d = p - b.pos; if d.len() < 8.0 { b.vel += d.norm() * (3.0 * DT); } }
             let l = b.pos.len();
             if l > edge { b.vel -= b.pos * ((l - edge) * 0.004 * DT); }
@@ -951,18 +998,20 @@ impl Game {
         self.collide();
     }
     fn collide(&mut self) {
-        let mut by: Vec<Vec<usize>> = vec![vec![]; self.bodies.len()];
-        for (i, p) in self.parts.iter().enumerate() { if p.alive { by[p.body].push(i); } }
-        let live: Vec<usize> = (0..self.bodies.len()).filter(|&b| self.bodies[b].alive).collect();
+        let mut live: Vec<usize> = vec![];
+        if self.bodies[0].alive { live.push(0); }
+        live.extend(self.grid.awake.iter().filter(|&&b| self.bodies[b].alive));
+        // the parts of one body within reach of a ball: from the grid for the ship itself
+        let around = |g: &Game, b: usize, p: V3, r: f32| -> Vec<usize> { if b > 0 { return g.grid.by[b].clone(); } let (mut o, r) = (vec![], r + 0.6); g.grid.parts.near(p - v(r, r, r), p + v(r, r, r), &mut o); o };
         for &a in &live {
             for &b in &live {
-                if a == b || (self.bodies[a].fixed && self.bodies[b].fixed) { continue; }
+                if a == b { continue; }
                 if (self.bodies[a].pos - self.bodies[b].pos).len() > self.bodies[a].radius + self.bodies[b].radius { continue; }
-                for &i in &by[a] {
+                for i in around(self, a, self.bodies[b].pos, self.bodies[b].radius) {
                     let pi = self.ppos(i);
                     let ri = self.parts[i].radius;
                     if (pi - self.bodies[b].pos).len() > ri + self.bodies[b].radius { continue; }
-                    for &k in &by[b] {
+                    for k in around(self, b, pi, ri) {
                         if (pi - self.ppos(k)).len() < ri + self.parts[k].radius { self.touch(a, i, b, k); }
                     }
                 }
@@ -1028,22 +1077,21 @@ impl Game {
         }
     }
     fn deliver(&mut self) {
-        for b in 0..self.bodies.len() {
-            if !self.bodies[b].alive || self.bodies[b].fixed { continue; }
+        for b in self.grid.loose.clone() {
+            if !self.bodies[b].alive { continue; }
             let pos = self.bodies[b].pos;
             let inside = |k: &usize| { let d = pos - self.bays[*k].pos; d.x.abs() < BAY_HALF.x && d.y.abs() < BAY_HALF.y && d.z.abs() < BAY_HALF.z };
             let Some(k) = (0..3).find(inside) else { continue };
             // a stray that drifted into the wrong bay is bounced out; only pieces tethered or carried to it count
             let held = |e: &End| matches!(e, End::Part(i, _) if self.parts[*i].body == b);
             let sent = self.tethers.iter().any(|t| t.b == End::Bay(k) && held(&t.a)) || matches!(self.grab, Some((i, _, _)) if self.parts[i].body == b);
-            if !sent && self.parts.iter().any(|p| p.alive && p.body == b && p.bay as usize != k) {
+            if !sent && self.grid.by[b].iter().any(|&i| self.parts[i].bay as usize != k) {
                 self.bodies[b].vel = self.bays[k].dir * 6.0;
                 continue;
             }
             let (mut good, mut bad, mut wet, mut name, mut got) = (0.0, 0.0, 0.0, "", vec![]);
-            for i in 0..self.parts.len() {
+            for i in self.grid.by[b].clone() {
                 let p = &self.parts[i];
-                if !p.alive || p.body != b { continue; }
                 if p.role == Role::ColdTank && p.content < 0.75 && p.bay as usize == k { good += p.value; name = p.name; let t = format!("This tank is only {:.0}% full. It does not count for the work order.", p.content * 100.0); self.drop_part(i); self.say(t, 1); continue; }
                 if self.wet(i) { wet += p.value; } else if p.bay as usize == k { good += p.value; got.push(p.name); if name.is_empty() { name = p.name; } } else { bad += p.value; }
                 self.drop_part(i);

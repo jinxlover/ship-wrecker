@@ -79,6 +79,8 @@ pub struct Part {
     /// Marks burned off it by cutting into it.
     pub spoilt: f32,
     pub param: [f32; 4],
+    /// Which section of the ship it belongs to, as an index into the ship's list.
+    pub sec: u16,
 }
 impl Part {
     /// Distance and outward direction from a point in body space.
@@ -104,6 +106,9 @@ pub struct Joint {
     /// Where each half sits on its own part, so the halves stay behind once cut.
     pub on: [(usize, V3, Q); 2],
 }
+/// A stretch of a big ship: what its signs call it, and the box around it. An ordinary ship is one section with no name.
+#[derive(Clone, Debug)]
+pub struct Section { pub name: &'static str, pub lo: V3, pub hi: V3 }
 #[derive(Clone, Debug)]
 pub struct Room { pub name: &'static str, pub lo: V3, pub hi: V3, pub p: f32 }
 impl Room {
@@ -155,7 +160,7 @@ pub const JOBS: [[Job; 3]; SHIPS.len()] = [
 ];
 
 pub struct Ship {
-    pub parts: Vec<Part>, pub joints: Vec<Joint>, pub rooms: Vec<Room>, pub lamps: Vec<Lamp>,
+    pub parts: Vec<Part>, pub joints: Vec<Joint>, pub rooms: Vec<Room>, pub lamps: Vec<Lamp>, pub sections: Vec<Section>,
     pub rear: f32, pub wide: f32, pub start: V3,
 }
 
@@ -195,9 +200,14 @@ pub struct Skin { pub name: &'static str, pub label: &'static str, pub style: St
 pub fn skin(name: &'static str, tint: V3) -> Option<Skin> { Some(Skin { name, label: "", style: Style::Skin, mat: Mat::Paint, bay: Bay::Press, tint }) }
 pub fn glazed(name: &'static str) -> Option<Skin> { Some(Skin { name, label: "", style: Style::Glass, mat: Mat::Glass, bay: Bay::Vault, tint: c(0xbfd9e6) }) }
 
-pub struct Builder { pub parts: Vec<Part>, pub joints: Vec<Joint>, pub rooms: Vec<Room>, pub lamps: Vec<Lamp>, tough: f32 }
+pub struct Builder { pub parts: Vec<Part>, pub joints: Vec<Joint>, pub rooms: Vec<Room>, pub lamps: Vec<Lamp>, pub sections: Vec<Section>, sec: u16, tough: f32 }
 impl Builder {
-    fn new(which: usize) -> Builder { Builder { parts: vec![], joints: vec![], rooms: vec![], lamps: vec![], tough: SHIPS[which].tough } }
+    pub fn new(which: usize) -> Builder { Builder { parts: vec![], joints: vec![], rooms: vec![], lamps: vec![], sections: vec![Section { name: "", lo: ZERO, hi: ZERO }], sec: 0, tough: SHIPS[which].tough } }
+    /// Everything made from here on belongs to a named stretch of a big ship. A name used before goes back to that stretch.
+    pub fn section(&mut self, name: &'static str) {
+        if self.parts.is_empty() { self.sections.clear(); }
+        self.sec = self.sections.iter().position(|s| s.name == name).unwrap_or_else(|| { self.sections.push(Section { name, lo: ZERO, hi: ZERO }); self.sections.len() - 1 }) as u16;
+    }
 
     // ---- parts ----
     #[allow(clippy::too_many_arguments)]
@@ -213,7 +223,7 @@ impl Builder {
         self.parts.push(Part {
             name, label: "", bay, role: Role::Plain, style, mat, tint, prims, pos, rot, half, radius, value: worth, mass: (vol * dens).max(8.0),
             rooms: [NOROOM; 2], anchor: false, alive: true, body: 0, glow: 0.0, heat: 0.0, hot: [0.0; 6], slant: [0.0; 4], burnt: [false; 6],
-            on: false, content: 0.0, kpa: 0.0, sun: 0.0, load: false, slide: ZERO, open: 0.0, tex: ZERO, src: n, cuts: 0, spoilt: 0.0, param: [0.0; 4],
+            on: false, content: 0.0, kpa: 0.0, sun: 0.0, load: false, slide: ZERO, open: 0.0, tex: ZERO, src: n, cuts: 0, spoilt: 0.0, param: [0.0; 4], sec: self.sec,
         });
         n
     }
@@ -426,14 +436,19 @@ impl Builder {
     /// Machinery, painted or bare.
     pub fn crate_(&mut self, name: &'static str, tint: V3, pos: V3, half: V3) -> usize { self.bx(name, Style::Crate, Bay::Vault, Mat::Paint, tint, pos, half) }
 
-    fn finish(mut self, which: usize, start: V3) -> Ship {
+    pub fn finish(mut self, which: usize, start: V3) -> Ship {
         let sum: f32 = self.parts.iter().map(|p| p.value).sum();
         let k = SHIPS[which].worth / sum;
         for p in &mut self.parts { p.value *= k; p.load |= LOADED.contains(&p.name); }
         let reach = |f: fn(&Part) -> f32| self.parts.iter().map(f).fold(0.0, f32::max);
         let rear = reach(|p| p.prims.iter().map(|q| p.pos.z + p.rot.rot(q.pos).z + p.rot.rot(q.rot.rot(Z)).z.abs() * q.half.z + q.half.x.min(q.half.y)).fold(0.0, f32::max));
         let wide = reach(|p| p.prims.iter().map(|q| { let r = p.rot.mul(q.rot); (p.pos + p.rot.rot(q.pos)).x.abs() + r.rot(X).x.abs() * q.half.x + r.rot(Y).x.abs() * q.half.y + r.rot(Z).x.abs() * q.half.z }).fold(0.0, f32::max));
-        Ship { parts: self.parts, joints: self.joints, rooms: self.rooms, lamps: self.lamps, rear, wide, start }
+        for (n, s) in self.sections.iter_mut().enumerate() {
+            let (mut lo, mut hi) = (v(1e9, 1e9, 1e9), v(-1e9, -1e9, -1e9));
+            for p in self.parts.iter().filter(|p| p.sec as usize == n) { let b = crate::grid::part_box(p); lo = lo.min(b.0); hi = hi.max(b.1); }
+            (s.lo, s.hi) = (lo, hi);
+        }
+        Ship { parts: self.parts, joints: self.joints, rooms: self.rooms, lamps: self.lamps, sections: self.sections, rear, wide, start }
     }
 }
 
