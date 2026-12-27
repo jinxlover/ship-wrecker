@@ -1,3 +1,4 @@
+import { EVENTS as CHARGES } from './charges.js';
 // The game's sound. Everything it plays was rendered by tools/audio; this file decides what, where and how loud.
 //
 // Two ways to be heard. Air: full range, placed in space, with the room's echo. Body: what comes through hull, boots and
@@ -15,6 +16,7 @@ const FIRST = ['click', 'hover', 'deny', 'ui_open', 'ui_close', 'suit', 'shot', 
    or a list of them. touch: carried by something the player holds or stands on, so it stays close in vacuum. */
 const hitLevel = m => m > 55 ? 'h' : m > 16 ? 'm' : 'l';
 export const EVENTS = {
+  ...CHARGES,
   clank: (e) => [`hit_${MATS[e.k] || 'steel'}_${hitLevel(e.m)}`, { rate: (MATRATE[e.k] || 1) * Math.min(1.15, Math.max(.8, 1.18 - .1 * Math.log10(1 + e.m))), gain: Math.min(1.3, .55 + e.m / 90), size: .5 + e.m / 60 }],
   bump: (e) => [[e.m > 3 ? 'bump_hard' : 'bump_soft', { touch: 1, gain: Math.min(1.3, .45 + e.m / 6) }],
     [`hit_${MATS[e.k] || 'steel'}_l`, { touch: 1, gain: Math.min(.9, e.m / 9), rate: .85 * (MATRATE[e.k] || 1) }]],

@@ -198,7 +198,7 @@ pub fn build(mut b: Builder) -> Ship {
             Prim::new(Form::Box, v(0.3, 0.38, 0.07)).at(v(0.0, 0.08, 0.34), QI)], v(0.0, -0.61, z), QI);
         b.join(cr, ring[1], v(1.6, -0.9, z));
         for x in [-1.3f32, 1.3] {
-            let t = b.rod("Drum tie", Style::Truss, Bay::Press, Mat::Steel, steel, v(x, -1.46, z), v(x, 1.46, z), 0.09, 0.09);
+            let t = b.rod("Drum tie", Style::Truss, Bay::Press, Mat::Steel, steel, v(x, -1.36, z), v(x, 1.36, z), 0.09, 0.09);
             b.join_as(t, all_fr[0][f], v(x * 2.0, 1.0, z), Kind::Collar, Line::None);
             b.join_as(t, all_fr[1][f], v(x * 2.0, -1.0, z), Kind::Collar, Line::None);
             // fore charges near the top, aft ones near the bottom
@@ -249,8 +249,8 @@ pub fn build(mut b: Builder) -> Ship {
         let s = b.bx("Seat", Style::Seat, Bay::Workshop, Mat::Dark, quilt, v(x, y0 + 0.45, -5.52), v(0.28, 0.45, 0.3));
         b.join(s, d0, v(x * 1.9, y0 + 0.3, -5.52));
     }
-    let lk = b.bx("Chart locker", Style::Locker, Bay::Vault, Mat::Paint, egg, v(0.95, y0 + 0.7, -3.75), v(0.36, 0.7, 0.5));
-    b.join(lk, decks[0][1], v(0.1, y0 + 0.3, -3.75));
+    let lk = b.bx("Chart locker", Style::Locker, Bay::Vault, Mat::Paint, egg, v(0.95, y0 + 0.7, -3.92), v(0.36, 0.7, 0.33));
+    b.join(lk, decks[0][1], v(0.1, y0 + 0.3, -3.92));
     let board = b.bx("Charge board", Style::Breaker, Bay::Workshop, Mat::Paint, ink, v(0.9, CY + 0.35, -2.56), v(0.42, 0.34, 0.08));
     b.label(board, "6 FITTED");
     b.join(board, all_fr[0][3], v(0.9, CY + 1.0, -2.9));

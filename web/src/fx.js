@@ -1,4 +1,5 @@
 // Sparks, molten drops, smoke, gas, fire, arcs, beams and cables, all drawn as cards.
+import { effect } from './charges.js';
 import { vadd, vsub, vmul, unit, len, cross } from './geo.js';
 const N = 1500, R = Math.random, rr = (a, b) => a + (b - a) * R(), rdir = () => { let v; do v = [rr(-1, 1), rr(-1, 1), rr(-1, 1)]; while (len(v) > 1 || len(v) < .05); return unit(v) };
 const SPARK = 0, DROP = 1, SMOKE = 2, GAS = 3, FIRE = 4;
@@ -16,6 +17,7 @@ export class Fx {
   glow(p, r, col, life) { this.glows.push({ p, r, col, t: 0, life }) }
   event([name, x, y, z, m, k], s, cam) {
     const p = [x, y, z], to = unit(vsub(cam.eye, p)), air = s.atmos;
+    if (effect(this, name, p, to)) return;
     if (name === 'cut') { this.sparks(p, to, 14, 5, 1.3); this.drops(p, to, 4, 1.1); this.glow(p, .9, [5, 2.2, .8], .3); if (air > .1) this.smoke(p, [0, 0, 0], 4, .25) }
     else if (name === 'slice') { this.sparks(p, to, 24, 6, 1.6); this.drops(p, to, 12, 1.2); this.glow(p, 1.6, [6, 2.6, .9], .4) }
     else if (name === 'clank' && m > 14) this.sparks(p, to, Math.min(26, m / 4 | 0), 3 + Math.min(4, m / 40), 1.8, .8);
