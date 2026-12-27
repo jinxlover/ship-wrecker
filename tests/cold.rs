@@ -367,3 +367,58 @@ fn valve(g: &Game, r: Role, n: f32) -> usize { roles(g, r).into_iter().find(|&i|
     assert!(n >= 5, "read only {n} sound names");
     for w in ["boiloff", "simmer"] { assert!(sound.contains(&format!("'{w}'")) && files.contains(&format!("{w}.ogg")), "{w}"); }
 }
+#[test] fn pipes_dry_in_order_from_a_vent() {
+    // everything joined and both vents open: the same panels, taken in two orders
+    let go = |order: &[usize]| {
+        let mut g = ship(0);
+        shut_tanks(&mut g);
+        for n in [1.0, 2.0] { set(&mut g, Role::ColdValve, n, true); set(&mut g, Role::ColdVent, n, true); }
+        let l = named(&g, "Low shade panel");
+        let (mut top, mut said) = (vec![], false);
+        for &k in order {
+            gone(&mut g, &[l[k]]);
+            let mut t = 0.0f32;
+            for _ in 0..1800 { g.step(); t = t.max(g.cold_alarm()); }
+            said |= g.msgs.iter().any(|m| m.0.contains("behind a full pipe") && m.0.contains("dry the front line first"));
+            top.push(if slipped(&g, "Burst a pipe") { 9999.0 } else { t });
+        }
+        (top, said)
+    };
+    let (good, quiet) = go(&[0, 1, 2, 3]);
+    let (bad, told) = go(&[2, 0]);
+    println!("ORDER {good:?} {bad:?}");
+    assert!(good.iter().all(|&t| t < 1000.0) && !quiet, "from the bow back: {good:?}");
+    assert!(bad[0] > good[0] + 700.0 && told, "the far line first: {bad:?}, told {told}");
+}
+#[test] fn one_warning_names_the_pipe_that_bursts_and_is_not_repeated() {
+    let mut g = ship(0);
+    shut_tanks(&mut g);
+    let two = named(&g, "Low shade panel")[1..3].to_vec();
+    gone(&mut g, &two);
+    let (mut said, mut t) = (vec![], 0.0);
+    while t < 90.0 { g.step(); t += DT; said.extend(std::mem::take(&mut g.msgs).into_iter().map(|m| m.0)); }
+    let burst: Vec<&String> = said.iter().filter(|m| m.contains(" burst. ")).collect();
+    assert!(!burst.is_empty());
+    for b in burst { let n = b.strip_prefix("The ").unwrap().split(" burst").next().unwrap(); assert!(said.iter().any(|m| m.contains(&format!("on the {n} and it is shut in"))), "no warning named the {n}: {said:?}"); }
+    for m in said.iter().filter(|m| m.contains("shut in.")) { assert!(said.iter().filter(|q| *q == m).count() <= 2, "said too often: {m}"); }
+}
+#[test] fn a_room_with_a_hole_does_not_fill() {
+    let mut g = ship(0);
+    let r = g.rooms.iter().position(|r| r.name == "pump room").unwrap();
+    g.rooms[r].p = 0.0;
+    let i = (0..g.parts.len()).find(|&i| g.parts[i].alive && g.parts[i].name == "Side plate" && g.parts[i].rooms.contains(&(r as u8))).unwrap();
+    for k in 0..g.joints.len() { if g.joints[k].alive && (g.joints[k].a == i || g.joints[k].b == i) { g.cut_joint(k); } }
+    run(&mut g, 1.0);
+    g.msgs.clear();
+    g.cold_cut(ZERO, (300.0, Some(r)));
+    assert!(g.rooms[r].p < 0.3 && !g.msgs.iter().any(|m| m.0.contains("filling")), "{} {:?}", g.rooms[r].p, g.msgs);
+}
+#[test] fn the_advice_names_a_valve_that_leads_out() {
+    let mut g = ship(0);
+    shut_tanks(&mut g);
+    set(&mut g, Role::ColdVent, 1.0, true);
+    strip(&mut g, "Low shade panel");
+    run(&mut g, 2.0);
+    let m = g.msgs.iter().find(|m| m.0.contains("on the middle line")).expect("no warning");
+    assert!(m.0.contains("Open the valve between the front and middle lines or shade it"), "{}", m.0);
+}

@@ -420,5 +420,5 @@ pub fn build(mut b: Builder) -> Ship {
     b.lamp(cd, v(0.6, 2.18, 9.0), v(0.0, -1.0, 0.0), warm, lo, hi);
     b.lamp(t0, v(-0.7, 5.05, 7.25), v(-0.1, -0.8, 0.7), warm, lo, hi);
     b.lamp(cd, v(-0.9, 2.18, 7.6), v(-0.2, -0.9, 0.4), warm, lo, hi);
-    b.finish(5, v(7.0, 4.0, -18.0))
+    b.finish(5, v(4.2, 1.6, -17.0))
 }

@@ -16,7 +16,9 @@ pub const BURST: f32 = 2000.0;
 const CLIMB: f32 = 68.0;
 /// Metres of lit pipe one vent or open end can keep up with, and kPa a second for each metre past that.
 const VENT: f32 = 3.2;
-const CROWD: f32 = 16.0;
+const CROWD: f32 = 28.0;
+/// Share of the ways out that is left behind each full pipe between here and the nearest one: gas has to push past it.
+const CHOKE: f32 = 0.3;
 /// How far a burst shoves and dents things, in metres.
 const REACH: f32 = 3.5;
 /// Seconds for fully lit pipe to boil dry.
@@ -43,21 +45,58 @@ impl Section {
 }
 
 impl Game {
-    /// What to call a set of joined pipes: the longest one in it.
-    fn line_name(&self, s: &Section) -> String { s.pipes.iter().copied().max_by(|&a, &b| self.run_len(a).total_cmp(&self.run_len(b))).map_or(String::new(), |i| self.parts[i].name.to_lowercase()) }
+    /// The pipe in a set that will let go first: the longest one with the sun on it. Every warning names this one.
+    fn weak(&self, s: &Section) -> Option<usize> { s.pipes.iter().copied().filter(|&i| self.wet(i)).max_by(|&a, &b| { let k = |i: usize| self.run_len(i) + if self.parts[i].sun > 0.05 { 100.0 } else { 0.0 }; k(a).total_cmp(&k(b)) }) }
+    /// What to call a pipe. The three short ones go by the number of their tank.
+    fn pipe_name(&self, i: usize) -> String { let p = &self.parts[i]; if p.name == "Tank spur" { format!("tank {} spur", p.param[0]) } else { p.name.to_lowercase() } }
+    /// The full pipes that gas from each pipe in a set must push past on its way to each way out.
+    fn paths(&self, s: &Section) -> Vec<Vec<(usize, usize, Option<usize>)>> {
+        let starts = s.vents.iter().copied().map(|v| (v, None)).chain(s.ends.iter().map(|&k| { let j = &self.joints[k]; let i = if s.pipes.contains(&j.a) || self.parts[j.a].role == Role::ColdValve && self.parts[j.a].on { j.a } else { j.b }; (i, None) }));
+        starts.map(|(from, by): (usize, Option<usize>)| {
+            let mut best = vec![(from, 0usize, by)];
+            let mut at = 0;
+            // pipes run in a row with short branches, so the first way found to a pipe is the only one
+            while at < best.len() {
+                let (i, n, by) = best[at];
+                at += 1;
+                let (n, by) = if self.wet(i) { (n + 1, by.or(Some(i))) } else { (n, by) };
+                for j in self.joints.iter().filter(|j| j.alive && j.line == Line::Cold && (j.a == i || j.b == i)) {
+                    let k = if j.a == i { j.b } else { j.a };
+                    if best.iter().any(|b| b.0 == k) || !(self.parts[k].role == Role::ColdLine || self.parts[k].role == Role::ColdValve && self.parts[k].on) { continue; }
+                    best.push((k, n, by));
+                }
+            }
+            best
+        }).collect()
+    }
+    /// Metres of lit pipe the ways out can carry for one pipe, and the full pipe to dry first: the one next to the nearest of them.
+    fn way_out(&self, i: usize, paths: &[Vec<(usize, usize, Option<usize>)>]) -> (f32, Option<usize>) {
+        let to = || paths.iter().filter_map(|p| p.iter().find(|x| x.0 == i));
+        // of two ways as good as each other, name the one that can be reached without opening the hull
+        let near = to().min_by_key(|x| (x.1, x.2.is_some_and(|k| self.parts[k].param[1] > 0.5)));
+        (near.map_or(0.0, |x| VENT * paths.len() as f32 * CHOKE.powi(x.1 as i32)), near.and_then(|x| x.2))
+    }
+    /// A full pipe in the shade that holds back the gas of one in the sun.
+    fn plug(&self, i: usize, s: &Section) -> Option<usize> { self.way_out(i, &self.paths(s)).1.filter(|&k| self.parts[k].sun < 0.03) }
     /// What would help a line whose pressure is climbing: only things that can still be done.
-    fn remedy(&self, s: &Section) -> &'static str {
-        let mut help = "Shade it";
+    fn remedy(&self, s: &Section) -> String {
+        let (mut help, mut best) = ("Shade it".to_string(), 0u8);
         for j in self.joints.iter().filter(|j| j.alive && j.line == Line::Cold) {
             for (a, n) in [(j.a, j.b), (j.b, j.a)] {
                 if self.parts[n].on || !(s.pipes.contains(&a) || (self.parts[a].role == Role::ColdValve && self.parts[a].on && self.joints.iter().any(|q| q.alive && q.line == Line::Cold && (q.a == a && s.pipes.contains(&q.b) || q.b == a && s.pipes.contains(&q.a))))) { continue; }
                 match self.parts[n].role {
-                    Role::ColdVent => return if self.parts[n].param[0] < 1.5 { "Open the bow vent or shade it" } else { "Open the stern vent or shade it" },
-                    Role::ColdValve => help = "Open a valve on it or shade it",
+                    Role::ColdVent => return if self.parts[n].param[0] < 1.5 { "Open the bow vent or shade it" } else { "Open the stern vent or shade it" }.into(),
+                    // name the valve that leads to a way out. The one to the loading line leads nowhere until that line is cut open
+                    Role::ColdValve => {
+                        let on = self.joints.iter().filter(|q| q.alive && q.line == Line::Cold && (q.a == n || q.b == n)).map(|q| if q.a == n { q.b } else { q.a }).any(|k| self.parts[k].role == Role::ColdLine && !s.pipes.contains(&k) && { let f = self.section(k); f.tanks.is_empty() && !f.shut_in() });
+                        if !(on || best == 0 && (self.parts[n].param[0] < 2.5 || self.parts[a].name == "Loading line")) || best > on as u8 { continue; }
+                        if let Some(t) = self.cold_use(n) { help = format!("{t} or shade it"); best = 1 + on as u8; }
+                    }
                     _ => {}
                 }
             }
         }
+        if help == "Shade it" { if let Some(k) = self.weak(s).and_then(|i| self.plug(i, s)) { help = format!("Shade it, and dry the {} first", self.pipe_name(k)); } }
         help
     }
     pub fn wet(&self, i: usize) -> bool { let p = &self.parts[i]; p.alive && p.role == Role::ColdLine && p.content > 0.0 }
@@ -159,10 +198,10 @@ impl Game {
         if gone > 0.0 { self.draining = Some(i); }
     }
     /// The line closest to bursting: its name, its pressure and what would help.
-    pub fn cold_worst(&self) -> Option<(String, f32, &'static str)> {
+    pub fn cold_worst(&self) -> Option<(String, f32, String)> {
         let i = self.climbing.iter().copied().filter(|&i| self.wet(i)).max_by(|&a, &b| self.parts[a].kpa.total_cmp(&self.parts[b].kpa))?;
         let s = self.section(i);
-        Some((self.line_name(&s), self.parts[i].kpa, self.remedy(&s)))
+        Some((self.pipe_name(self.weak(&s)?), self.parts[i].kpa, self.remedy(&s)))
     }
     fn warn_cold(&mut self, s: String, kind: u8) { if self.time > self.cold_said { self.cold_said = self.time + 25.0; self.say(s, kind); } }
     /// Liquid let loose at a point: a jet of gas that shoves, hurts by pressure, and fills a closed room.
@@ -181,7 +220,8 @@ impl Game {
             self.hit(dmg, "A cold pipe let go beside you and the suit failed. Dry the pipes in the sun, with a vent open, before you cut them.");
             self.vel += (self.eye - at).norm() * (2.0 + 6.0 * hard) * f;
         }
-        if let Some(r) = inside {
+        // a room with a hole in it does not fill
+        if let Some(r) = inside.filter(|&r| !self.leaks.iter().any(|l| l.room as usize == r)) {
             let p = self.rooms[r].p;
             self.rooms[r].p = (p + 0.6).min(p.max(2.0));
             let (n, k) = (self.rooms[r].name, self.rooms[r].p * KPA);
@@ -199,6 +239,8 @@ impl Game {
         let i = [j.a, j.b].into_iter().chain([j.a, j.b].into_iter().filter_map(behind)).filter(|&i| self.wet(i)).max_by(|&a, &b| self.parts[a].kpa.total_cmp(&self.parts[b].kpa))?;
         Some((self.parts[i].kpa, [j.a, j.b].into_iter().find_map(|i| self.spill_room(i))))
     }
+    /// The state of the full pipe at a seam, for the words under the crosshair.
+    pub fn cold_seam(&self, k: usize) -> Option<String> { let j = &self.joints[k]; [j.a, j.b].into_iter().filter(|&i| self.wet(i)).max_by(|&a, &b| self.parts[a].kpa.total_cmp(&self.parts[b].kpa)).and_then(|i| self.cold_note(i)) }
     pub fn cold_cut(&mut self, at: V3, was: (f32, Option<usize>)) {
         self.slip_each("Cut a pipe with liquid in it", 15);
         // the cold shock splits the pipe that was cut, and part of the line goes overboard
@@ -216,13 +258,13 @@ impl Game {
         // it lets go where the sun is
         let q = self.parts[i].prims.iter().max_by(|a, b| a.half.z.total_cmp(&b.half.z)).copied().unwrap();
         let at = self.world(i, q.pos);
-        let (body, room, name) = (self.parts[i].body, self.spill_room(i), self.parts[i].name.to_lowercase());
+        let (body, room, name) = (self.parts[i].body, self.spill_room(i), self.pipe_name(i));
         self.slip_each("Burst a pipe", 20);
         self.lost += self.parts[i].value;
         let at = self.tear(i).unwrap_or(at);
         self.nets();
         self.rebuild(body, at);
-        self.say(format!("The {name} burst. Liquid was shut in it with the sun on it."), 2);
+        self.say(format!("The {name} burst. The sun was on it and its gas could not get out fast enough."), 2);
         // a hard shove and dented steel around it, but no fire: nothing here burns
         for k in 0..self.parts.len() {
             let d = (self.ppos(k) - at).len();
@@ -301,17 +343,19 @@ impl Game {
             for &i in &s.pipes { done[i] = true; }
             if let Some(shut) = self.boil(&s) { hot.push((shut, s)); }
         }
-        if !hot.is_empty() && self.time > self.cold_warned {
-            // a pipe on its way to a burst is named before anything else is said
-            self.cold_warned = self.time + 9.0;
+        // a pipe on its way to a burst is named before anything else is said: once, again if the way to help it changes, and once more past half way
+        if hot.is_empty() { if self.time > self.cold_warned { self.cold_told.clear(); } } else { self.cold_warned = self.time + 20.0; }
+        hot.sort_by_key(|h| !h.0);
+        for (shut, s) in &hot {
+            let Some(i) = self.weak(s) else { continue };
+            let (n, help) = (self.pipe_name(i), self.remedy(s));
+            let help = if help.contains("stern vent") { "Open the stern vent in the pump room, or shade it".into() } else { help };
+            let half = self.parts[i].kpa > BURST * 0.5;
+            let t = if *shut { format!("Sun is on the {n} and it is shut in. {help}.") } else if self.plug(i, s).is_some() { format!("The {n} is boiling behind a full pipe. {help}.") } else { format!("Too much pipe in the sun for the ways out. {help}.") };
+            if self.cold_told.iter().any(|q| q.0 == t && (q.1 || !half)) { continue; }
+            self.cold_told.retain(|q| q.0 != t);
+            self.cold_told.push((t.clone(), half));
             self.cold_said = self.cold_said.max(self.time + 5.0);
-            hot.sort_by_key(|h| !h.0);
-            let shut: Vec<String> = hot.iter().filter(|h| h.0).map(|h| self.line_name(&h.1)).collect();
-            let t = match &shut[..] {
-                [] => { let s = &hot[0].1; if self.remedy(s) == "Shade it" { "Too much pipe in the sun for the ways out. Shade some of it.".to_string() } else { format!("Too much pipe in the sun for the ways out. {}.", self.remedy(s)) } }
-                [n] => format!("Sun is on the {n} and it is shut in. {}.", self.remedy(&hot[0].1)),
-                [head @ .., last] => format!("Sun is on the {} and {last}, and they are shut in. Open ways out or shade them.", head.join(", ")),
-            };
             self.say(t, 1);
         }
         for i in 0..self.parts.len() {
@@ -340,7 +384,7 @@ impl Game {
         let mut kpa = wet.iter().map(|&i| self.parts[i].kpa).fold(0.0, f32::max);
         let ways = s.vents.len() + s.ends.len();
         let ease = |k: f32, to: f32, rate: f32| if k > to { (k - rate * DT).max(to) } else { (k + rate * DT).min(to) };
-        let hottest = |g: &Game| wet.iter().copied().max_by(|&a, &b| (g.run_len(a) * (0.1 + g.parts[a].sun)).total_cmp(&(g.run_len(b) * (0.1 + g.parts[b].sun)))).unwrap();
+        let hottest = |g: &Game| g.weak(s).unwrap_or(wet[0]);
         let (mut up, mut dried) = (false, None);
         if fed && !s.ends.is_empty() {
             // the tank pushes, so this end cannot freeze over
@@ -368,7 +412,9 @@ impl Game {
                     p.content -= (0.25 + 0.75 * p.sun) / BOIL * DT;
                     if p.content < 0.02 { p.content = 0.0; p.kpa = 0.0; if self.run_len(i) > 1.0 { dried = Some(i); } }
                 }
-                let over = lit - VENT * ways as f32;
+                // each pipe has only what is left of a way out behind the full pipes in between
+                let used: f32 = if lit > 0.0 { let p = self.paths(s); wet.iter().filter(|&&i| self.parts[i].sun > 0.0).map(|&i| self.run_len(i) * self.parts[i].sun / self.way_out(i, &p).0.max(0.02)).sum() } else { 0.0 };
+                let over = lit * (1.0 - 1.0 / used.max(1.0));
                 if over > 0.0 { kpa += over * CROWD * DT; up = true; } else { kpa = ease(kpa, if s.vents.is_empty() { 0.0 } else { 120.0 } + 60.0 * lit, 150.0); }
                 if lit > 0.05 {
                     let k = (lit / VENT / ways as f32).clamp(0.2, 1.0);
@@ -379,7 +425,7 @@ impl Game {
         }
         for &i in &s.pipes { let w = self.wet(i); self.parts[i].kpa = if w { kpa } else { 0.0 }; }
         if let Some(i) = dried {
-            let (n, at) = (self.parts[i].name.to_lowercase(), self.ppos(i));
+            let (n, at) = (self.pipe_name(i), self.ppos(i));
             let left = wet.iter().any(|&k| self.wet(k) && self.parts[k].sun < 0.03 && self.run_len(k) > 1.0);
             self.say(format!("The {n} is dry. Safe to cut.{}", if left { " Pipe still in the shade is not." } else { "" }), 3);
             self.emit("done", at, 1.0);
@@ -414,10 +460,11 @@ impl Game {
             Role::ColdLine => {
                 let s = self.section(i);
                 let lit = if s.shut_in() { s.pipes.iter().any(|&k| self.wet(k) && self.parts[k].sun > 0.02) } else { p.sun > 0.02 };
-                if !s.tanks.is_empty() { format!("Full, fed by tank {}", self.parts[s.tanks[0]].param[0]) }
-                else if !s.vents.is_empty() { if lit { format!("Boiling off, {}% left, {:.0} kPa", pc(p.content), p.kpa) } else { format!("{}% full, vent open. Needs sun", pc(p.content)) } }
-                else if !s.ends.is_empty() { if lit { format!("Boiling off, {}% left, {:.0} kPa", pc(p.content), p.kpa) } else { format!("{}% full, end frozen over. Needs sun", pc(p.content)) } }
-                else if lit { format!("Shut in, in the sun, {:.0} kPa", p.kpa) }
+                let off = || format!("Boiling off{}, {}% left, {:.0} kPa", self.plug(i, &s).map_or(String::new(), |k| format!(" past the full {}", self.pipe_name(k))), pc(p.content), p.kpa);
+                if !s.tanks.is_empty() { format!("Full, fed by tank {}. Shut its valve", self.parts[s.tanks[0]].param[0]) }
+                else if !s.vents.is_empty() { if lit { off() } else { format!("{}% full, vent open. Needs sun", pc(p.content)) } }
+                else if !s.ends.is_empty() { if lit { off() } else { format!("{}% full, end frozen over. Needs sun", pc(p.content)) } }
+                else if lit { format!("Shut in, in the sun, {:.0} kPa. Open a way out", p.kpa) }
                 else { format!("Shut in, in the shade, {:.0} kPa", p.kpa) }
             }
             _ => return None,
@@ -458,7 +505,7 @@ impl Game {
             (_, true) if refill => ("Open. The tank is filling a dry pipe. It is not safe to cut now.".into(), 1),
             (Role::TankValve, true) => (format!("Tank {n} is open to the pipes."), 1),
             (_, true) if fed => ("Open, but a tank still feeds this pipe. It will not dry.".into(), 1),
-            (Role::ColdVent, true) => ("Vent open. Now sunlight can dry the pipes it serves.".into(), 3),
+            (Role::ColdVent, true) => ("Vent open. Sunlight can dry the pipes now, the one nearest the vent first.".into(), 3),
             (_, true) => (if shut { "Open. Both pipes are still shut in.".into() } else { "Open. The two lines are joined.".to_string() }, if shut { 1 } else { 3 }),
             (_, false) => (if shut { "Shut. A pipe with liquid in it now has no way out.".into() } else { "Shut.".to_string() }, if shut { 1 } else { 0 }),
         };

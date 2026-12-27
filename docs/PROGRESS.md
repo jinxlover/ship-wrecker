@@ -32,6 +32,7 @@ Each rule was broken on purpose in a copy. A test failed every time.
 | A wet cut costs nothing, a wet pipe pays | `cold` |
 | A drained tank fills the order | `cold` |
 | Pressure lamps stay dark | `cold` |
+| Gas slips past full pipes, a warning repeats or names the wrong pipe, a holed room fills | `cold` |
 | Sixth ship open from the start, or shut to an old save that earned it | `cold` |
 | A part without words, or a cold sound without a file | `cold` |
 

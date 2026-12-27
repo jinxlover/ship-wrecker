@@ -52,7 +52,7 @@ The yard's sun is fixed: it comes from starboard, above and astern, (0.70, 0.53,
 Light also runs forward: about 1 m by the time it reaches the deck line, about 2 m at the tanks. The bay joints do not line up with the valves, so most low panels light parts of two lines.
 
 ## The new system: sunlight and shut-in liquid
-The one rule: **sunlight boils the liquid in a pipe. With a way out, that empties the pipe. With no way out, it bursts it.** Joined pipes share one pressure, but each dries only by the light that reaches it.
+The one rule: **sunlight boils the liquid in a pipe. With a way out, that empties the pipe. With no way out, it bursts it.** Joined pipes share one pressure, but each dries only by the light that reaches it. **Gas has to push past every full pipe between it and the nearest way out**, so pipes dry in order, from a vent inwards.
 
 The hood is what makes the pipes dangerous to cut and also what keeps them quiet. In the shade the liquid just sits there, as it has for months. There is no purge button. The only way to dry a pipe is to let the sun on it, and that has to be set up first.
 
@@ -65,7 +65,9 @@ Closed valves divide the pipes into sections. An open end, where a valve or pipe
 | Shut in | Sits full at 300 kPa | Pressure climbs to 2000 kPa in about 25 s when fully lit. Ticks and knocks from a third of the way, alarm for the last 8 s, then it bursts |
 | Dry | Safe to cut | Safe to cut |
 
-**A vent has a limit.** One vent carries off the boil from 3.2 m of lit pipe, less than one line. With both vents open, one or two low panels at a time is a fair pace. The whole low strip at once bursts a line even so. Upgrades do not change that. Light more than that at once and the pressure climbs anyway, slowly. So the hood comes off at the pace the vents can take. Two vents, or cross valves that keep the lines apart, let you go faster. This is the ordinary sizing rule for a blowdown.
+**A vent has a limit.** One vent carries off the boil from 3.2 m of lit pipe, less than one line. With both vents open, one or two low panels at a time from the bow back is a fair pace. The whole low strip at once bursts a line even so. Upgrades do not change that. Light more than that at once and the pressure climbs anyway, slowly. So the hood comes off at the pace the vents can take. Two vents, or cross valves that keep the lines apart, let you go faster. This is the ordinary sizing rule for a blowdown.
+
+**A full pipe is in the way.** Each full pipe between a boiling line and its nearest way out cuts what the ways out can carry to 0.3 of what it was. So with every valve set right, light on the front line does nothing, light on the middle line behind a full front line climbs to about 1770 kPa, and light on the aft line behind two full ones bursts it. From the bow back, the same panels stay under 300. The warning says which pipe to dry first: "The middle line is boiling behind a full pipe. Shade it, and dry the front line first." That liquid holds back the gas behind it is plain reasoning. No source was found for the figure 0.3, which is chosen for play.
 
 **Sunlight is real.** The rules cast rays from points along each pipe and tank towards the sun, against the same convex pieces the laser uses. What looks sunlit is sunlit. Anything casts a shadow: a panel, a tank, the hull, or a loose plate the player holds or parks there. Holding a panel in front of a climbing pipe stops the climb.
 
@@ -84,11 +86,11 @@ Nothing is random. Nothing moves until the player lets the sun in.
 2. The loading line crosses the deck between tanks 1 and 2 to a flange on the port side, where stations plug in. It lies behind the middle and high strips and behind tank 2, so the tanks have to go and most of the hood has to come off before the sun reaches it. It was left full with its valve shut. This is the real trap called a dead leg. Someone who forgets it gets a burst late in the shift.
 3. The engine line runs indoors, through the lock and the pump room. It stays full until the barge side over it is off, which means venting the rooms first.
 
-The scripted player's last pipe goes dry between 81 and 90% of the way through its shift.
+How late the last pipe goes dry depends on the route: anywhere from a third of the way through a scripted shift to its last minute.
 
 **As found.** Tank valves 1 and 2 open, 3 shut. Both cross valves, both vents and the loading valve shut. Every pipe is full, everything is in the shade, and nothing moves.
 
-**How the player sees it.** There is no air here, so no frost. Each pipe has a window with the liquid level in it and a strip of eight lamps that fills as the pressure climbs, blue, then amber, then red. A valve lever lies along the pipe when it is open and across it when it is shut. The gas from a working vent is a visible plume, and it stops when the section is dry. Under the crosshair, only when aimed at a pipe: "Shut in, in the shade, 300 kPa", "Boiling off, 40% left, 150 kPa", "70% full, end frozen over. Needs sun", "Dry, safe to cut". In the hazard list at most one line, and only while a pressure is climbing. It names the line: "Aft line 1550 of 2000 kPa". The warnings name every line that is shut in the sun, and offer only what can still be done: a vent, a valve, or shade. Sound: ticking and creaking that rises with pressure.
+**How the player sees it.** There is no air here, so no frost. Each pipe has a window with the liquid level in it and a strip of eight lamps that fills as the pressure climbs, blue, then amber, then red. A valve lever lies along the pipe when it is open and across it when it is shut. The gas from a working vent is a visible plume, and it stops when the section is dry. Under the crosshair, only when aimed at a pipe: "Shut in, in the shade, 300 kPa", "Boiling off, 40% left, 150 kPa", "70% full, end frozen over. Needs sun", "Dry, safe to cut". In the hazard list at most one line, and only while a pressure is climbing. It names the line: "Aft line 1550 of 2000 kPa". The warnings name the pipe that will let go, once, again past half way, and again if the way to help it changes. They offer only what can still be done: a vent, a named valve that leads to a way out, or shade. Sound: ticking and creaking that rises with pressure.
 
 **Prompts.** "Shut tank valve 1", "Open the bow vent", "Open the stern vent, through the engines", "Open the valve between the front and middle lines", "Open the valve between the front and loading lines". Every line carries its name in stencil, the same words the prompts use. Past half way to a burst its collars weep gas, more as the pressure climbs. A burst pipe is torn in two and the stubs stay in their clamps, worth nothing.
 
@@ -115,14 +117,14 @@ The scripted player's last pipe goes dry between 81 and 90% of the way through i
 
 ### Real practice
 Read only as search extracts, because this build machine cannot open the pages. Check them before quoting.
-- Liquid must not be shut in between two valves, and each such section needs its own relief: [Berkeley Lab](https://ehs.lbl.gov/service/cryogenic-liquid-safety/pressurization-and-explosion-hazards/), [Argonne National Laboratory](https://www.phy.anl.gov/division/esh/Cryogenic/4%20methods.htm) (liquid nitrogen trapped in a transfer line by a wrongly operated valve), [CGA PS-28](https://webstore.ansi.org/standards/cga/cgaps282006r2013) on the small relief valves fitted for it.
+- Liquid must not be shut in between two valves, and each such section needs its own relief: [Berkeley Lab](https://ehs.lbl.gov/service/cryogenic-liquid-safety/pressurization-and-explosion-hazards/), [Argonne National Laboratory](https://www.phy.anl.gov/division/esh/Cryogenic/4%20methods.htm) (liquid nitrogen trapped in a transfer line by a wrongly operated valve), [CGA PS-28](https://webstore.ansi.org/standards/cga/cgaps28) on the small relief valves fitted for it.
 - Why this ship has no working pipe reliefs: the tow crew capped them, because a pipe venting to space pushes a towed ship off line. The caps are on the model.
 - One litre of liquid makes about 700 litres of gas ([University of Glasgow](https://www.gla.ac.uk/myglasgow/seps/az/cryogenicsubstances/) gives 750 as a rough figure).
 - Liquid nitrogen let straight out into a vacuum partly freezes. The vents hold back pressure for that reason, and only gas leaves them. A cut pipe does throw some snow.
 - Balls on skirts with a heat break: [Moss-Rosenberg patents](https://patents.google.com/patent/US4220255).
 - Gas carriers drain their lines and warm them before a dry dock ([outline](https://sea-man.org/tank-warming-up.html)). Here the sun does the warming.
 - Cold liquid kept for months in space behind a sunshade: [NASA depot paper](https://ntrs.nasa.gov/citations/20120010675), [US 8196869](https://patents.google.com/patent/US8196869).
-- Engines that heat a waste gas electrically: [resistojets](https://en.wikipedia.org/wiki/Resistojet_rocket), tested on nitrogen at about 190 s ([NASA](https://ntrs.nasa.gov/citations/19890015912)).
+- Engines that heat a waste gas electrically: [resistojets](https://en.wikipedia.org/wiki/Resistojet_rocket), tested on heated nitrogen at 191.6 s ([NASA](https://ntrs.nasa.gov/citations/19850057477)).
 
 ## Rooms
 | Room | Where | Holds | Lining |
@@ -294,3 +296,23 @@ Reviewer compared this build with the one before it: 30 shifts of the same rando
 | 6. An old build that opens a new save drops the sixth ship's score | **Kept, now stated** in `DESIGN.md`. Old saves loading here is what was promised |
 | 7. With every seam cut at once the rules step is 4.7 ms, over the 4 ms budget | **Not fixed.** Winter Assembly already takes 5.0 ms in the same test. Making loose pieces cheaper is a change to the shared core. Now stated in `DESIGN.md` |
 | 8. The quality presets were only tested on ship 5 of 5, budgets out of date, a round foot not mentioned | **Fixed** |
+
+### Review 7: a cold look, as a first-time player and as the owner
+Reviewer played altered copies of the scripted player: one that ignores the cold, one that does only what the menu says, one that sets the valves right and then cuts whatever is nearest. Verdict: still worse than Winter Assembly, because one round of valves nearly turned the new hazard off.
+
+| Fault | Answer |
+|---|---|
+| 1. Set seven valves once and the hazard is gone. Six thoughtless shifts, no bursts, pressure at nought in four | **Fixed with a stronger rule.** Gas has to push past every full pipe between it and the nearest way out. The order of the panels now matters all shift. The same thoughtless player on four seeds now scores 667 to 872 and bursts pipes in two of them. Taking the low strip from the bow back scores 912 to 1000 on eight |
+| 2. The menu's advice led beginners to burst pipes: nothing about joining the lines, or where the stern vent is | **Fixed.** The menu names all three steps and the order. Warnings name the valve that leads to a way out, and say the stern vent is in the pump room |
+| 3. The warning named one pipe and another burst | **Fixed.** One choice for both: the longest full pipe with the sun on it. Spurs go by the number of their tank. Tested |
+| 4. The same warning up to 24 times | **Fixed.** Once, again past half way, again if the way to help changes. Tested |
+| 5. The words at a wet seam said sun would dry it even when a tank fed it | **Fixed.** The seam now shows the state of that pipe and what to do |
+| 6. A room open to space "is filling with gas" | **Fixed.** Tested |
+| 7. The notes gave a false figure for when the last pipe goes dry | **Fixed.** Now says it depends on the route |
+| 8. A shorter job than Winter Assembly for more pay | **Rejected in part.** Pay rises with each ship and par is measured, not chosen. It is shorter, by half. The owner sets the final order and may move it before Winter Assembly |
+| 9. The hood hid the pipes at the start | **Fixed.** The shift starts lower and nearer the middle, looking down the pipe lane past the bow vent's mast |
+| Sources: one link gave the wrong figure, one was out of date | **Fixed** |
+
+**Changes to the scripted player.** It took low panels in any order. With the stronger rule that burst a pipe in three of eight shifts. It now takes them from the bow back, as the menu says. What it has to reach is unchanged. It still burst one pipe in one shift of eight.
+
+**Par.** Fastest of eight is 584 s, so par is 1170 s. Times: 802, 785, 609, 654, 690, 694, 736 and 584 s, 98% or more every time.

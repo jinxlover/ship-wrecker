@@ -90,7 +90,7 @@ const T = {
   'Tank valve': 'Lets a tank feed the pipes. Lever across the pipe means shut',
   'Cross valve|Loading valve': 'Joins two pipes. Shut at both ends, a pipe has no way out. Lever across the pipe means shut',
   'Bow vent valve': 'Way out for gas, up the mast. Lever across the pipe means shut',
-  'Stern vent valve': 'Way out for gas, through the engines. Lever across the pipe means shut',
+  'Stern vent valve': 'In the pump room. Way out for gas, through the engines. Lever across the pipe means shut',
   'Loading flange': 'Where the hose from shore bolts on. Blanked off',
   'Vent mast': 'Lets boiled-off gas go well clear of the deck',
   'Kettle pipe|Kettle manifold': 'Takes nitrogen to the four engines',
