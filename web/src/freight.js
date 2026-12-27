@@ -18,7 +18,7 @@ export const freight = ({ C, P, each, handle, shade, LEFT, RIGHT }) => {
   /** A sealed freight box: folded steel, or smooth and thick with a steel plate on each face if it keeps things cold. */
   function box(g, p, ctx) {
     const cold = p.name.startsWith('Cold'), h = [1.5, 1.5, 2.35], t = p.tint, no = number(p); castings(g, h); edges(g, h, cold ? ZINC : t);
-    const face = (d, W, H, f) => g.with([d[0] * (h[0] - .03), d[1] * (h[1] - .03), d[2] * (h[2] - .03)], qlook(d), () => { g.set(M.PAINT, t, cold ? .3 : .5, cold ? F.RIVET | F.LINES : 0); f(W, H) });
+    const face = (d, W, H, f) => g.with([d[0] * (h[0] - .03), d[1] * (h[1] - .03), d[2] * (h[2] - .03)], qlook(d), () => { g.set(cold ? M.PAINT : M.RUST, t, cold ? .3 : .6, cold ? F.RIVET | F.LINES : 0); f(W, H) });
     for (const s of [-1, 1]) {
       face([s, 0, 0], h[2] - .12, h[1] - .12, (W, H) => {
         if (cold) { g.quad([-W, -H, 0], [W, -H, 0], [W, H, 0], [-W, H, 0], true); g.set(M.STEEL, C.steel, .35, F.RIVET).with([0, -.35, .008], null, () => g.box([1.15, .6, .008], .005)); g.mark(ctx.st.text(p.label), [0, .82, .002], X, Z, .52, ctx.light(t)); g.detail(() => g.mark(ctx.st.text('STEEL PLATE'), [0, -.35, .018], X, Z, .14, C.black)) }
@@ -62,12 +62,7 @@ export const freight = ({ C, P, each, handle, shade, LEFT, RIGHT }) => {
       g.set(M.DARK, C.black, .5).with([0, 0, -D * .3], null, () => g.box([W - .08, H - .1, D * .2], .01)); g.set(M.TELL, [.35, .55, 1], .3, F.LIT); for (const y of [-1, 1]) g.with([0, y * (H - .05), D * .72], null, () => g.box([W * .5, .018, .006], .003));
       g.detail(() => { g.with([0, 0, -D], [0, 1, 0, 0], () => { g.mark(ctx.st.map.volt, [W * .5, 0, .002], X, Z, .3, C.yellow); g.mark(ctx.st.text('MAGNET'), [-W * .25, 0, .002], X, Z, .16, C.white) }) }) });
   }
-  /** Permanent magnet on top of a station: a thick disc of ring poles with no cable to it. */
-  function guide(g, p, ctx) {
-    each(g, p, q => { const r = q.e[0], L = q.h[2]; g.set(M.DARK, C.dark, .8).lathe([[0, -L], [r * .5, -L], [r * .9, -L * .5], [r * .97, -L * .4]], 40); g.set(M.HAZARD, C.yellow, .7).lathe([[r * .97, -L * .4], [r, -L * .36], [r, L * .5], [r * .97, L * .54]], 40); g.set(M.STEEL, C.steel, .8).lathe([[r * .97, L * .54], [r * .97, L * .9], [r * .94, L], [r * .74, L], [r * .74, L * .8]], 40, { crease: 2 }); g.set(M.PAINT, C.red, .6).lathe([[r * .74, L * .8], [r * .52, L * .8], [r * .52, L]], 40, { crease: 2 }); g.set(M.STEEL, C.steel, .8).lathe([[r * .52, L], [r * .3, L], [r * .3, L * .8]], 40, { crease: 2 }); g.set(M.PAINT, C.red, .6).lathe([[r * .3, L * .8], [0, L * .8]], 30);
-      g.detail(() => { for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283; g.set(M.STEEL, C.dark).bolt([Math.cos(a) * r * .84, Math.sin(a) * r * .84, L], Z, .022) } const k = ctx.st.text('NO SWITCH'); for (let i = 0; i < 3; i++) { const a = i / 3 * 6.283 + .3, d = [Math.cos(a), Math.sin(a), 0]; g.set(M.PAINT, C.black, .5).with(vadd(vmul(d, r * .985), [0, 0, L * .07]), qlook(d, Z), () => { g.box([.42, L * .3, .03], .006); g.mark(k, [0, 0, .031], X, Z, L * .42, C.yellow) }) } }) })
-  }
   /** Rolled sheet steel, strapped. */
   function roll(g, p, ctx) { each(g, p, q => { const r = q.e[0], L = q.h[2], b = r * .36; g.set(M.STEEL, C.steel, .45, F.LINES).lathe([[r * .985, -L], [r * .985, L]], 40); g.set(M.DARK, C.dark, .7).lathe([[b, -L], [b, L]], 24, { inside: true }); for (const s of [-1, 1]) for (let i = 0; i < 9; i++) { const a = mix(b, r * .985, i / 9), c = mix(b, r * .985, (i + 1) / 9), z = s * (L - (i * 7 % 4) * .012); g.set(M.STEEL, shade(C.steel, i % 2 ? .8 : 1), .6, 0, .9).lathe(s > 0 ? [[c, z], [a, z]] : [[a, z], [c, z]], 40, { crease: 2 }) } g.set(M.DARK, C.dark, .6); for (const z of [-.6, 0, .6]) g.lathe([[r * .985, z * L - .03], [r, z * L - .028], [r, z * L + .028], [r * .985, z * L + .03]], 40, { crease: 2 }); g.detail(() => { g.with([0, r, .3 * L], qlook(Y), () => { g.set(M.PAINT, C.white, .3).with([0, 0, -.004], null, () => g.box([.2, .14, .004], .002)); g.mark(ctx.st.map.bars, [0, 0, .001], X, Z, .09, C.black) }) }) }) }
-  return { Freight: box, Corrugate: wall, Cage: cage, Clamp: clamp, Guide: guide, Roll: roll };
+  return { Freight: box, Corrugate: wall, Cage: cage, Clamp: clamp, Roll: roll };
 };

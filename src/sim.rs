@@ -1,4 +1,5 @@
 //! Game rules: bodies, cutting, grapple, tethers and pay. Air, fuel, power and the ember are in `systems.rs`.
+use crate::magnets::*;
 use crate::math::*;
 use crate::shape::*;
 use crate::ships::*;
@@ -13,7 +14,7 @@ pub const COSTS: [[u32; 4]; 6] = [
     [180, 500, 1250, 2700], // suit
 ];
 /// The score that opens the next ship. Everything delivered with no speed or safety is 500, so later ships ask for clean, quick work.
-pub const OPENS: [u32; SHIPS.len() - 1] = [500, 550, 600, 650, 650];
+pub const OPENS: [u32; SHIPS.len() - 1] = [500, 550, 600, 650, 700, 700];
 /// What a perfect shift is worth: salvage, speed, safety.
 pub const POINTS: [f32; 3] = [500.0, 250.0, 250.0];
 pub const LASER_RANGE: f32 = 14.0;
@@ -86,7 +87,7 @@ pub struct Game {
     pub aim: Aim, pub cuts: Vec<Slice>, pub shot: Shot, pub reload: f32, pub turned: bool, pub marked: Vec<usize>, pub scan: bool, pub tool: f32,
     pub grab: Option<(usize, V3, f32)>, pub tethers: Vec<Tether>, pub pending: Option<End>, pub intake: Vec<Intake>,
     pub total: f32, pub paid: f32, pub lost: f32, pub fee: u32, pub old_open: u8, pub old_score: u16, pub clock: f32, pub slips: Vec<Slip>, pub towed: &'static str,
-    pub ev: Vec<Ev>, pub msgs: Vec<(String, u8)>, pub rng: Rng, pub jobs: [u32; 3], pub tut: u8, pub has: [bool; 4], pub dirty: Vec<usize>, pub changed: u32, frame: u32, scratch: Vec<V3>,
+    pub ev: Vec<Ev>, pub msgs: Vec<(String, u8)>, pub rng: Rng, pub jobs: [u32; 3], pub tut: u8, pub has: [bool; 4], pub dirty: Vec<usize>, pub changed: u32, frame: u32, scratch: Vec<V3>, pub mag: Magnets,
 }
 
 impl Game {
@@ -101,7 +102,7 @@ impl Game {
             eye: ZERO, vel: ZERO, view: QI, roll: 0.0, thrust: 0.0, pushing: ZERO, input: Input::default(), suit: 100.0, hurt: 0.0, shake: 0.0, why: "",
             aim: NOAIM, cuts: vec![], shot: Shot::default(), reload: 0.0, turned: false, marked: vec![], scan: false, tool: 0.0,
             grab: None, tethers: vec![], pending: None, intake: vec![],
-            total: 1.0, paid: 0.0, lost: 0.0, fee: 0, old_open: 0, old_score: 0, clock: 0.0, slips: vec![], towed: "", ev: vec![], msgs: vec![], rng: Rng(0x1234567), jobs: [0; 3], tut: 0, has: [false; 4], dirty: vec![], changed: 0, frame: 0, scratch: vec![],
+            total: 1.0, paid: 0.0, lost: 0.0, fee: 0, old_open: 0, old_score: 0, clock: 0.0, slips: vec![], towed: "", ev: vec![], msgs: vec![], rng: Rng(0x1234567), jobs: [0; 3], tut: 0, has: [false; 4], dirty: vec![], changed: 0, frame: 0, scratch: vec![], mag: Magnets::default(),
         };
         g.load_ship(0);
         g
@@ -179,6 +180,7 @@ impl Game {
         self.aim = NOAIM; self.dirty.clear(); self.changed += 1;
         self.input = Input::default(); self.hurt = 0.0; self.shake = 0.0; self.suit = 100.0;
         self.build_yard();
+        self.magnet_catch();
         self.nets();
     }
     /// The yard's own steel, as boxes the player cannot fly through: bay walls, the two main beams and the keel clamps.
@@ -616,7 +618,8 @@ impl Game {
         let part = match a.hit { Hit::Joint(j) => Some(self.joints[j].a), Hit::Part(i) => Some(i), _ => None };
         let e = match (a.hit, part) {
             (Hit::Bay(k), _) => End::Bay(k),
-            (_, Some(i)) if a.t < 24.0 => End::Part(i, self.local(i, a.p)),
+            // a seated keeper leaves with its magnet
+            (_, Some(i)) if a.t < 24.0 => { let i = self.held(self.parts[i].body).filter(|h| h.seat).map_or(i, |h| h.magnet); End::Part(i, self.local(i, a.p)) }
             _ => {
                 let had = self.pending.take().is_some();
                 self.say(if had { "Tether dropped." } else { "Nothing in tether range." }, 0);
@@ -635,6 +638,7 @@ impl Game {
                 let same = body(a) == body(e);
                 self.pending = None;
                 if same { self.say("Both ends are on the same piece.", 0); return; }
+                if let Some(m) = body(a).and_then(|b| self.held(b)).filter(|h| !h.seat).map(|h| h.magnet) { let n = self.magnet_name(m); self.say(format!("The {n} has it. It leaves when the field closes."), 0); }
                 self.tethers.push(Tether::new(a, e));
                 let p = self.end_pos(a);
                 self.emit("tether", p, 1.0);
@@ -798,6 +802,7 @@ impl Game {
             let Hit::Part(i) = a.hit else { continue };
             if seen.contains(&i) { continue; }
             seen.push(i);
+            if self.parts[i].role == Role::Magnet { if centre.hit == Hit::Part(i) { self.sear(i, a.p); } continue; }
             if self.volatile(i) { if centre.hit == Hit::Part(i) { self.scorch(i, a.p); } continue; }
             if centre.hit == Hit::Part(i) && !near { split = self.split_at(i, centre.n, centre.p).map(|c| (i, c)); continue; }
             // plates beside the target are only scored, along the same line
@@ -833,10 +838,14 @@ impl Game {
             if self.tut == 3 && self.loose(i) { self.tut = 4; }
         }
         let Some((i, l, dist)) = self.grab else { return };
-        let bi = self.parts[i].body;
+        let mut bi = self.parts[i].body;
         let p = self.end_pos(End::Part(i, l));
         let to = p - self.eye;
         if to.len() > GRAB_RANGE + 5.0 { self.grab = None; return; }
+        if let Some(h) = self.held(bi) {
+            // a seated keeper moves with its magnet; anything else has to be slid off
+            if h.seat { bi = self.parts[h.magnet].body; } else { let want = self.eye + self.fwd() * dist; if self.magnet_drag(bi, p, want) { return; } }
+        }
         if self.bodies[bi].fixed { if to.len() > 2.2 { self.vel += to.norm() * (15.0 * DT); } return; }
         let want = self.eye + self.fwd() * dist;
         let (g, vel) = (self.grip(), self.vel);
@@ -848,6 +857,7 @@ impl Game {
         self.vel -= f * (DT / 900.0) * (m / (m + 300.0));
     }
     fn physics(&mut self) {
+        self.magnet_pull();
         let tug = self.tug();
         let mut stuck = false;
         for t in 0..self.tethers.len() {
@@ -859,6 +869,7 @@ impl Game {
                 let End::Part(i, _) = e else { continue };
                 // the moment a piece comes loose: if the hull stands between it and its bay, move clear of the hull first
                 let k = self.parts[i].body;
+                if self.held(k).is_some() { self.tethers[t].snag = 0.0; continue; }
                 if !self.tethers[t].free && !self.bodies[k].fixed {
                     self.tethers[t].free = true;
                     if matches!(b, End::Bay(_)) {
@@ -883,7 +894,7 @@ impl Game {
                         bd.w *= 1.0 - 0.9 * DT;
                         continue;
                     }
-                    tw.snag = if close < 0.7 { tw.snag + DT } else { (tw.snag - DT * 2.0).max(0.0) };
+                    tw.snag = if self.mag.pull.get(self.parts[i].body).is_some_and(|&a| a > 1.5) { 0.0 } else if close < 0.7 { tw.snag + DT } else { (tw.snag - DT * 2.0).max(0.0) };
                     if tw.snag > 1.3 {
                         tw.snag = 0.0; tw.tries += 1; tw.detour = 2.5 + 0.45 * tw.tries.min(8) as f32;
                         if tw.tries == 5 { stuck = true; }
@@ -910,6 +921,7 @@ impl Game {
             b.rot = b.rot.spin(b.w, DT);
         }
         self.collide();
+        self.magnet_hold();
     }
     fn collide(&mut self) {
         let mut by: Vec<Vec<usize>> = vec![vec![]; self.bodies.len()];
@@ -917,7 +929,7 @@ impl Game {
         let live: Vec<usize> = (0..self.bodies.len()).filter(|&b| self.bodies[b].alive).collect();
         for &a in &live {
             for &b in &live {
-                if a == b || (self.bodies[a].fixed && self.bodies[b].fixed) { continue; }
+                if a == b || self.together(a, b) || (self.bodies[a].fixed && self.bodies[b].fixed) { continue; }
                 if (self.bodies[a].pos - self.bodies[b].pos).len() > self.bodies[a].radius + self.bodies[b].radius { continue; }
                 for &i in &by[a] {
                     let pi = self.ppos(i);
@@ -955,6 +967,7 @@ impl Game {
                     let sum = inv(ba) + inv(bb);
                     let rel = ba.vel_at(w) - bb.vel_at(w);
                     let vn = rel.dot(n);
+                    if self.touchy(i, k) { self.mag.hits.push((i, k, rel.len(), w)); }
                     if vn < 0.0 {
                         let j = n * (-vn * 1.15 / sum);
                         let slip = rel.off(n);
@@ -990,7 +1003,7 @@ impl Game {
     }
     fn deliver(&mut self) {
         for b in 0..self.bodies.len() {
-            if !self.bodies[b].alive || self.bodies[b].fixed { continue; }
+            if !self.bodies[b].alive || self.bodies[b].fixed || self.held(b).is_some() { continue; }
             let pos = self.bodies[b].pos;
             let inside = |k: &usize| { let d = pos - self.bays[*k].pos; d.x.abs() < BAY_HALF.x && d.y.abs() < BAY_HALF.y && d.z.abs() < BAY_HALF.z };
             let Some(k) = (0..3).find(inside) else { continue };
@@ -1002,15 +1015,18 @@ impl Game {
                 continue;
             }
             let (mut good, mut bad, mut name, mut got) = (0.0, 0.0, "", vec![]);
+            let riders = self.riders(b);
             for i in 0..self.parts.len() {
+                if self.parts[i].body == b && self.parts[i].alive { self.sent_open(i); }
                 let p = &self.parts[i];
-                if !p.alive || p.body != b { continue; }
+                if !p.alive || p.body != b && !riders.contains(&p.body) { continue; }
                 if p.bay as usize == k { good += p.value; got.push(p.name); if name.is_empty() { name = p.name; } } else { bad += p.value; }
                 self.drop_part(i);
             }
             for n in got { self.credit(n); }
             self.bodies[b].alive = false;
             let r = self.bodies[b].radius;
+            for r in riders { self.bodies[r].alive = false; self.intake.push(Intake { body: r, bay: k, t: 0.0, dur: 1.2 + self.bodies[b].radius * 0.32 }); }
             self.intake.push(Intake { body: b, bay: k, t: 0.0, dur: 1.2 + r * 0.32 });
             let before = self.paid.round() as u32;
             self.paid += good;

@@ -13,7 +13,7 @@ const UP: f32 = 1.55;
 enum Side { Open, Shut(Skin), /** Plate below, window above. */ Window(Skin) }
 /// The six sides of a plated box, each long side in two halves: roof, floor, front (-w), back (+w), then the two ends.
 type Sides = [[Side; 2]; 5];
-struct Boxed { cage: usize, roof: [Option<usize>; 2], floor: [Option<usize>; 2], ends: [Option<usize>; 2] }
+struct Boxed { cage: usize, front: [Option<usize>; 2], back: [Option<usize>; 2], roof: [Option<usize>; 2], floor: [Option<usize>; 2], ends: [Option<usize>; 2] }
 
 /// A freight box with a cage of corner posts and plates over it. `across` turns its length onto x.
 fn plated(b: &mut Builder, at: V3, across: bool, sides: Sides, tint: V3, door: bool, room: u8) -> Boxed {
@@ -68,7 +68,7 @@ fn plated(b: &mut Builder, at: V3, across: bool, sides: Sides, tint: V3, door: b
             Side::Window(s) => { all[f][i] = Some(lay(b, f, i, -w, 0.1, s)); lay(b, f, i, 0.1, w, glazed("Bridge window").unwrap()); }
         }
     } }
-    Boxed { cage, roof: all[0], floor: all[1], ends: all[4] }
+    Boxed { cage, front: all[2], back: all[3], roof: all[0], floor: all[1], ends: all[4] }
 }
 
 /// The upright portal at either end of the beams: outer half width, z, half depth, thickness of the posts.
@@ -83,10 +83,10 @@ fn portal(b: &mut Builder, name: &'static str, w: f32, z: f32, d: f32, t: f32, t
     b.part(name, Style::Beam, Bay::Press, Mat::Paint, tint, prims, v(0.0, 0.0, z), QI)
 }
 
-struct Stop { arms: [[usize; 2]; 2] }
+struct Stop { arms: [[usize; 2]; 2], clamps: [[usize; 2]; 2], guide: usize }
 
 /// One station: clamp frame, four arms, four clamps, guide magnet, battery, breaker and cables.
-fn station(b: &mut Builder, z: f32, top: usize, keel: usize, plate: &'static str, nums: [&'static str; 2]) -> Stop {
+fn station(b: &mut Builder, z: f32, top: usize, keel: usize, plate: &'static str, name: &'static str, nums: [&'static str; 2]) -> Stop {
     let (zinc, dark, amber, copper) = (c(0x8b9196), c(0x2b2d31), c(0xc08a2c), c(0x9a5f3a));
     let mut prims = vec![];
     for s in [-1.0f32, 1.0] {
@@ -116,10 +116,17 @@ fn station(b: &mut Builder, z: f32, top: usize, keel: usize, plate: &'static str
             clamps[i][k] = m;
         }
     }
-    let post = b.rod("Guide post", Style::Pylon, Bay::Press, Mat::Steel, zinc, v(0.0, 2.3, z), v(0.0, 3.2, z), 0.16, 0.16);
+    let post = b.rod("Guide post", Style::Pylon, Bay::Press, Mat::Steel, zinc, v(0.0, 2.3, z), v(0.0, 3.2, z), 0.3, 0.3);
     b.join(post, top, v(0.0, 2.5, z - 1.0));
-    let guide = b.rod("Guide magnet", Style::Guide, Bay::Workshop, Mat::Dark, dark, v(0.0, 3.2, z), v(0.0, 3.75, z), 0.85, 0.85);
+    // the guide magnet: poles up, always on, as wide as the gap between two boxes
+    let guide = b.part("Guide magnet", Style::Magnet, Bay::Vault, Mat::Dark, dark, vec![Prim::new(Form::Box, v(1.38, 0.5, 0.34))], v(0.0, 3.54, z), Q::axes(X, -Z, Y));
+    b.role(guide, Role::Magnet);
+    b.label(guide, name);
+    b.parts[guide].mass = 780.0;
     b.join(guide, post, v(0.0, 2.8, z - 1.0));
+    // its keeper is clipped under the station, below the keel beam and clear of the yard's posts
+    let k = keeper(b, v(0.78, -2.44, z), QI);
+    for e in [-1.0f32, 1.0] { b.join_as(k, keel, v(0.78, -2.6, z + e * 1.4), Kind::Latch, Line::None); }
     let bat = b.bx("Clamp battery", Style::Battery, Bay::Workshop, Mat::Dark, c(0x4a4f55), v(0.0, -0.4, z), v(0.62, 1.5, 0.45));
     b.role(bat, Role::Source);
     b.join(bat, keel, v(0.0, -1.7, z - 1.2));
@@ -136,16 +143,35 @@ fn station(b: &mut Builder, z: f32, top: usize, keel: usize, plate: &'static str
         b.join_as(w, lead, v(s * 0.7, -0.3, zw - 0.7), Kind::Plug, Line::Power);
         for (k, e) in [-1.0f32, 1.0].into_iter().enumerate() { b.join_as(w, clamps[i][k], v(s * 0.8, e * 0.8, zw - 0.8), Kind::Plug, Line::Power); }
     }
-    Stop { arms }
+    Stop { arms, clamps, guide }
 }
 
-/// Pin a box to the two arm heads beside it.
-fn pin(b: &mut Builder, k: usize, st: &Stop, side: usize, high: bool, z: f32) {
+fn keeper(b: &mut Builder, pos: V3, rot: Q) -> usize {
+    let i = b.part("Keeper", Style::Keeper, Bay::Vault, Mat::Steel, c(0x4b4f55), vec![Prim::new(Form::Box, v(0.36, 0.13, 1.15))], pos, rot);
+    b.role(i, Role::Keeper);
+    b.parts[i].mass = 600.0;
+    i
+}
+/// Pin a box to the two arm heads beside it, and latch the wall that faces its clamp.
+fn pin(b: &mut Builder, k: usize, wall: usize, st: &Stop, side: usize, high: bool, z: f32) {
     let s = if side == 0 { -1.0 } else { 1.0 };
     let y = if high { 0.46 } else { -0.46 };
     for (e, d) in [(0, -1.0f32), (1, 1.0)] {
         b.seam(k, st.arms[side][e], v(s * 4.0, y, z + d * 2.385), Y, X * s, Z, v(0.24, 0.24, 0.16), Kind::Latch, Line::None, false);
     }
+    shoe(b, wall, st, side, high, z);
+}
+/// The latch at the after edge of a clamp. Cut it with the clamp alive and it bites.
+fn shoe(b: &mut Builder, wall: usize, st: &Stop, side: usize, high: bool, z: f32) {
+    let s = if side == 0 { -1.0 } else { 1.0 };
+    b.seam(wall, st.clamps[side][high as usize], v(s * 1.3, if high { 1.08 } else { -1.08 }, z + 1.2), Y, Z, X, v(0.24, 0.14, 0.12), Kind::Latch, Line::None, false);
+}
+/// An empty place: a steel plate closes the clamp, so it pulls at nothing.
+fn empty(b: &mut Builder, st: &Stop, side: usize, high: bool, z: f32) {
+    let s = if side == 0 { -1.0 } else { 1.0 };
+    let k = b.bx("Closing plate", Style::Deck, Bay::Press, Mat::Rust, c(0x6a4636), v(s * 1.335, if high { 1.08 } else { -1.08 }, z), v(0.03, 0.7, 1.15));
+    b.parts[k].mass = 90.0;
+    shoe(b, k, st, side, high, z);
 }
 fn place(side: usize, high: bool, z: f32) -> V3 { v(if side == 0 { -OUT } else { OUT }, if high { UP } else { -UP }, z) }
 
@@ -204,23 +230,37 @@ pub fn build(mut b: Builder) -> Ship {
 
     // ---- three stations, the same but for what they carry ----
     let st = [
-        station(&mut b, ZS[0], top[0], keel[0], "STATION 1", ["01", "02"]),
-        station(&mut b, ZS[1], top[1], keel[1], "STATION 2", ["03", "04"]),
-        station(&mut b, ZS[2], top[2], keel[2], "STATION 3", ["05", "06"]),
+        station(&mut b, ZS[0], top[0], keel[0], "STATION 1", "GUIDE 1", ["01", "02"]),
+        station(&mut b, ZS[1], top[1], keel[1], "STATION 2", "GUIDE 2", ["03", "04"]),
+        station(&mut b, ZS[2], top[2], keel[2], "STATION 3", "GUIDE 3", ["05", "06"]),
     ];
-    let steel_box = |b: &mut Builder, i: usize, high: bool, tint: V3| {
-        let k = b.part("Steel box", Style::Freight, Bay::Press, Mat::Paint, tint, vec![
+    let steel_box = |b: &mut Builder, tint: V3, at: V3| {
+        let k = b.part("Steel box", Style::Freight, Bay::Press, Mat::Rust, tint, vec![
             Prim::new(Form::Box, v(BOX.x, BOX.y, BOX.z - 0.07)).at(v(0.0, 0.0, -0.07), QI),
             Prim::new(Form::Box, v(BOX.x, BOX.y, 0.07)).at(v(0.0, 0.0, BOX.z - 0.07), QI),
-        ], place(0, high, ZS[i]), QI);
+        ], at, QI);
         b.parts[k].mass = 1500.0;
         b.label(k, "CORROW");
-        pin(b, k, &st[i], 0, high, ZS[i]);
+        k
     };
-    steel_box(&mut b, 0, true, plum);
-    steel_box(&mut b, 0, false, faded);
-    steel_box(&mut b, 1, false, plum);
-    steel_box(&mut b, 2, false, faded);
+    let (rust, bark) = (c(0x7d4a35), c(0x5f3b30));
+    for (i, high, tint) in [(0, true, rust), (0, false, bark), (1, false, rust), (2, false, bark)] {
+        let k = steel_box(&mut b, tint, place(0, high, ZS[i]));
+        pin(&mut b, k, k, &st[i], 0, high, ZS[i]);
+    }
+    // the last box of the trip: the guide magnet took it, and nobody drew it down and pinned it
+    let k = steel_box(&mut b, rust, v(-2.9, 2.2, ZS[2]));
+    b.join_as(k, st[2].guide, v(-1.39, 3.5, ZS[2]), Kind::Grip, Line::None);
+    for (i, side, high) in [(1, 1, true), (2, 0, true), (2, 1, false)] { empty(&mut b, &st[i], side, high, ZS[i]); }
+    // both doors of the open box, torn off: one hangs on the first guide, one lies across the poles of the second
+    for (i, at, up) in [(0usize, v(0.1, 3.62, ZS[0] - 0.56), false), (1, v(0.25, 3.935, 0.1), true)] {
+        let (h, q) = (v(1.2, 0.05, 0.7), if up { QI } else { Q::axes(X, -Z, Y) });
+        let mut prims = vec![Prim::new(Form::Box, h)];
+        for x in [-0.8f32, 0.0, 0.8] { prims.push(Prim::new(Form::Box, v(0.06, 0.03, 0.62)).at(v(x, 0.08, 0.0), QI)); }
+        let d = b.part("Box door", Style::Cage, Bay::Press, Mat::Rust, bark, prims, at, q);
+        b.parts[d].mass = 130.0;
+        b.join_as(d, st[i].guide, at, Kind::Grip, Line::None);
+    }
     for i in [0, 2] {
         let at = place(1, true, ZS[i]);
         let mut prims = vec![Prim::new(Form::Box, v(BOX.x, BOX.y, 2.05)).at(v(0.0, 0.0, -0.3), QI)];
@@ -228,7 +268,7 @@ pub fn build(mut b: Builder) -> Ship {
         let k = b.part("Cold box", Style::Freight, Bay::Workshop, Mat::Paint, foam, prims, at, QI);
         b.parts[k].mass = 900.0;
         b.label(k, "CORROW");
-        pin(&mut b, k, &st[i], 1, true, ZS[i]);
+        pin(&mut b, k, k, &st[i], 1, true, ZS[i]);
         let u = b.bx("Cooling unit", Style::Pump, Bay::Workshop, Mat::Paint, zinc, at + v(0.0, 0.0, 2.04), v(1.2, 1.2, 0.28));
         b.join(u, k, at + v(0.0, 1.6, 1.9));
         b.join(u, k, at + v(0.0, -1.6, 1.9));
@@ -242,9 +282,11 @@ pub fn build(mut b: Builder) -> Ship {
         prims.push(Prim::new(Form::Box, v(1.26, 0.1, 0.08)).at(v(0.0, 0.0, z), QI));
     }
     for z in [-0.74, 0.74] { prims.push(Prim::new(Form::Box, v(1.3, 0.1, 0.07)).at(v(0.0, -1.2, z), QI)); }
+    // the one wall it keeps is the one the clamp holds
+    prims.push(Prim::new(Form::Box, v(0.04, 0.8, 1.3)).at(v(1.46, -0.4, 0.0), QI));
     let rack = b.part("Roll rack", Style::Cage, Bay::Press, Mat::Steel, plum, prims, at, QI);
     b.parts[rack].mass = 700.0;
-    pin(&mut b, rack, &st[1], 0, true, ZS[1]);
+    pin(&mut b, rack, rack, &st[1], 0, true, ZS[1]);
     for z in [-1.45f32, 0.0, 1.45] {
         let r = b.rod("Steel roll", Style::Roll, Bay::Press, Mat::Steel, steel, at + v(-1.2, -0.62, z), at + v(1.2, -0.62, z), 0.67, 0.67);
         b.parts[r].mass = 900.0;
@@ -260,19 +302,22 @@ pub fn build(mut b: Builder) -> Ship {
         prims.push(Prim::new(Form::Box, v(1.3, 0.1, 0.1)).at(v(0.0, s * 1.4, t * 2.25), QI));
     } }
     for z in [-1.3, 1.3] { prims.push(Prim::new(Form::Box, v(1.3, 0.12, 0.12)).at(v(0.0, -1.38, z), QI)); }
+    prims.push(Prim::new(Form::Box, v(0.04, 0.8, 1.3)).at(v(-1.46, 0.4, 0.0), QI));
     let cage = b.part("Tank frame", Style::Cage, Bay::Workshop, Mat::Steel, plum, prims, at, QI);
     b.parts[cage].mass = 500.0;
-    pin(&mut b, cage, &st[1], 1, false, ZS[1]);
+    pin(&mut b, cage, cage, &st[1], 1, false, ZS[1]);
     let t = b.rod("Box tank", Style::Tank, Bay::Workshop, Mat::Steel, foam, at + v(0.0, 0.0, -2.1), at + v(0.0, 0.0, 2.1), 1.24, 1.24);
     b.label(t, "EMPTY");
     for z in [-1.3, 1.3] { b.join_as(t, cage, at + v(1.3, -1.4, z), Kind::Collar, Line::None); }
     // station 1: a box built of plates, open on its outer side
     let boxed = |label, tint| Skin { label, style: Style::Corrugate, ..skin("Box plate", tint).unwrap() };
     let (w, wf) = (Side::Shut(boxed("", plum)), Side::Shut(boxed("", faded)));
+    // freight boxes are bare steel, the crew's are painted aluminium
+    let ws = Side::Shut(Skin { mat: Mat::Rust, name: "Steel plate", ..boxed("", bark) });
     let named = |s: &'static str, tint: V3| Side::Shut(boxed(s, tint));
     let at = place(1, false, ZS[0]);
-    let parts = plated(&mut b, at, false, [[wf, wf], [wf, wf], [wf, wf], [Side::Open, Side::Open], [wf, wf]], faded, false, NOROOM);
-    pin(&mut b, parts.cage, &st[0], 1, false, ZS[0]);
+    let parts = plated(&mut b, at, false, [[ws, ws], [ws, ws], [ws, ws], [Side::Open, Side::Open], [ws, ws]], bark, false, NOROOM);
+    pin(&mut b, parts.cage, parts.front[1].unwrap(), &st[0], 1, false, ZS[0]);
     for (i, (z, hz, hy)) in [(-1.5f32, 0.5f32, 0.55f32), (-0.35, 0.45, 0.4), (0.8, 0.5, 0.6), (1.75, 0.3, 0.35)].into_iter().enumerate() {
         let k = b.bx("Small freight", Style::Crate, Bay::Workshop, Mat::Paint, [plum, zinc, amber, plum][i], at + v(-0.35, -1.38 + hy, z), v(0.65, hy, hz));
         b.join(k, parts.floor[(z > 0.0) as usize].unwrap(), at + v(0.6, -1.2, z));
@@ -298,6 +343,10 @@ pub fn build(mut b: Builder) -> Ship {
         for x in [-1.0f32, 1.0] { for z in [-1.0f32, 1.0] { b.seam(hi, lo, v(x * 2.25, y, zt + z * 1.4), X, Z * z, Y, v(0.22, 0.2, 0.16), Kind::Latch, Line::None, false); } }
     }
     for x in [-1.0f32, 1.0] { for y in [-1.0f32, 1.0] { b.seam(bunk.cage, tail, v(x * 2.25, y * 1.4, zt - 1.53), Y, X * x, Z, v(0.24, 0.2, 0.16), Kind::Bracket, Line::None, false); } }
+
+    // the spare keeper, on the back of the power room, out of reach of every field
+    let k = keeper(&mut b, v(0.0, -2.7, zt + 1.66), Q::axes(Y, Z, X));
+    for (i, x) in [-0.8f32, 0.8].into_iter().enumerate() { b.join_as(k, power.back[i].unwrap(), v(x, -2.1, zt + 1.6), Kind::Latch, Line::None); }
 
     // ---- bridge: the floor is under the starboard half ----
     let y0 = 1.7;
@@ -351,6 +400,6 @@ pub fn build(mut b: Builder) -> Ship {
     b.lamp(bunk.cage, v(0.9, 1.2, 10.4), v(-0.5, -0.8, 0.5), warm, lo, hi);
     let (lo, hi) = l(&b, power_r);
     b.lamp(power.cage, v(0.0, -1.9, 12.4), v(0.0, -1.0, -0.4), v(1.0, 0.5, 0.28) * 4.0, lo, hi);
-    b.finish(5, v(13.0, 7.5, 21.0))
+    b.finish(6, v(13.0, 7.5, 21.0))
 }
 fn top_or(top: [usize; 3], keel: [usize; 3], s: f32) -> usize { if s > 0.0 { top[0] } else { keel[0] } }

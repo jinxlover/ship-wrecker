@@ -4,7 +4,7 @@ use std::time::Instant;
 fn main() {
     for s in 0..SHIPS.len() {
         let mut g = Game::new();
-        g.save.best = [100; 5];
+        g.save.best = [100; SHIPS.len()];
         g.start(s);
         let mut vol = Volume::default();
         let t = Instant::now(); vol.reset(&g); let tv = t.elapsed();

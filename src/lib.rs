@@ -1,5 +1,6 @@
 //! Ship Wrecker: everything the browser page calls.
 pub mod light;
+pub mod magnets;
 pub mod math;
 pub mod render;
 pub mod shape;
@@ -28,19 +29,23 @@ fn with<R>(f: impl FnOnce(&mut App) -> R) -> R { APP.with(|a| f(a.borrow_mut().a
     with(|a| { let s = String::from_utf8_lossy(&a.inbuf[..n.min(256)]).to_string(); apply_ext(&mut a.g, &s); })
 }
 /// Later additions, under their own key: version, shifts, marks earned, five work order marks, hints seen, five best scores, which ships are open.
-/// Ships after the fifth add three numbers each at the end: best salvage percentage, work order marks, best score. So a save from any older build still loads.
+/// Ships after the fifth add three numbers each at the end: work order marks, best score, best salvage. So a save from any older build still loads.
 pub fn apply_ext(g: &mut Game, s: &str) {
     let n: Vec<u32> = s.split(',').filter_map(|x| x.trim().parse().ok()).collect();
     if n.len() < 9 || n[0] < 1 { return; }
     let at = |i: usize| n.get(i).copied().unwrap_or(0);
     let later = |i: usize, k: usize| at(15 + (i - 5) * 3 + k);
-    for i in 5..SHIPS.len() { g.save.best[i] = later(i, 0).min(100) as u8; }
     g.save.ext = Ext { shifts: n[1], earned: n[2], taught: (n[8] & 255) as u8,
-        orders: std::array::from_fn(|i| (if i < 5 { n[3 + i] } else { later(i, 1) } & 7) as u8),
-        score: std::array::from_fn(|i| if i < 5 { at(9 + i) } else { later(i, 2) }.min(1000) as u16),
+        orders: std::array::from_fn(|i| (if i < 5 { n[3 + i] } else { later(i, 0) } & 7) as u8),
+        score: std::array::from_fn(|i| if i < 5 { at(9 + i) } else { later(i, 1) }.min(1000) as u16),
         open: n.get(14).map_or(g.save.ext.open, |&o| (o & ((1 << SHIPS.len()) - 1)) as u8) };
+    for i in 5..SHIPS.len() {
+        g.save.best[i] = later(i, 2).min(100) as u8;
+        // a score good enough for this ship may be older than the ship
+        if g.save.ext.score[i - 1] as u32 >= OPENS[i - 1] { g.save.ext.open |= 1 << i; }
+    }
 }
-pub fn save_ext(g: &Game) -> String { let e = &g.save.ext; let mut s = format!("1,{},{},{},{},{},{},{},{}", e.shifts, e.earned, e.orders[0], e.orders[1], e.orders[2], e.orders[3], e.orders[4], e.taught); for x in &e.score[..5] { let _ = write!(s, ",{x}"); } let _ = write!(s, ",{}", e.open); for i in 5..SHIPS.len() { let _ = write!(s, ",{},{},{}", g.save.best[i], e.orders[i], e.score[i]); } s }
+pub fn save_ext(g: &Game) -> String { let e = &g.save.ext; let mut s = format!("1,{},{},{},{},{},{},{},{}", e.shifts, e.earned, e.orders[0], e.orders[1], e.orders[2], e.orders[3], e.orders[4], e.taught); for x in &e.score[..5] { let _ = write!(s, ",{x}"); } let _ = write!(s, ",{}", e.open); for i in 5..SHIPS.len() { let _ = write!(s, ",{},{},{}", e.orders[i], e.score[i], g.save.best[i]); } s }
 pub fn save_text(g: &Game) -> String { let mut s = g.save.money.to_string(); for x in g.save.up.iter().chain(g.save.best[..5].iter()) { let _ = write!(s, ",{x}"); } s }
 /// Save format: money, six upgrade levels, five best salvage percentages, comma separated. Never changed, so old and new builds share it.
 pub fn apply_save(g: &mut Game, s: &str) {
@@ -135,6 +140,12 @@ fn list(s: &mut String, name: &str, it: impl Iterator<Item = math::V3>) {
     s.push(']');
 }
 fn vec3(s: &mut String, name: &str, p: math::V3) { let _ = write!(s, ",\"{name}\":[{:.3},{:.3},{:.3}]", p.x, p.y, p.z); }
+/// Which magnet would take this piece if it came loose, where its poles are, and whether it would land hard.
+fn pulled(g: &Game, s: &mut String, i: usize) {
+    let Some((m, hard)) = g.threat(i) else { return };
+    let o = g.poles(m).0;
+    let _ = write!(s, ",\"to\":{:?},\"what\":{:?},\"hard\":{hard},\"pole\":[{:.2},{:.2},{:.2}]", g.magnet_name(m), g.parts[i].name, o.x, o.y, o.z);
+}
 fn state(g: &mut Game, s: &mut String) {
     let sv = &g.save;
     let play = g.phase == Phase::Play;
@@ -169,6 +180,11 @@ fn state(g: &mut Game, s: &mut String) {
         let mut n = 0;
         for l in &g.leaks { let r = &g.rooms[l.room as usize]; let o = if l.to == ships::NOROOM { 0.0 } else { g.rooms[l.to as usize].p }; let f = (r.p - o).abs() * l.area.min(2.0); if f > 0.002 { let d = (l.pos - r.mid()).norm(); let _ = write!(s, "{}[{:.2},{:.2},{:.2},{:.3},{:.2},{:.2},{:.2}]", if n > 0 { "," } else { "" }, l.pos.x, l.pos.y, l.pos.z, f, d.x, d.y, d.z); n += 1; } }
         s.push(']');
+        if !g.magnets().is_empty() {
+            let _ = write!(s, ",\"field\":{:.3},\"incoming\":{},\"mags\":[", g.mag.field, g.incoming());
+            for (n, m) in g.magnets().into_iter().filter(|&m| g.pulls(m)).enumerate() { let ((p, d), q) = (g.poles(m), g.pose(m).1); let x = q.rot(math::v(1.0, 0.0, 0.0)); let _ = write!(s, "{}[{:.2},{:.2},{:.2},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3}]", if n > 0 { "," } else { "" }, p.x, p.y, p.z, d.x, d.y, d.z, x.x, x.y, x.z); }
+            s.push(']');
+        }
         vec3(s, "vel", g.vel);
         vec3(s, "push", g.pushing);
         let mut prog = 0.0;
@@ -180,16 +196,25 @@ fn state(g: &mut Game, s: &mut String) {
                 let mut kpa = -1.0f32;
                 if j.seal { for i in [j.a, j.b] { let r = g.parts[i].rooms[0]; if r != ships::NOROOM { kpa = kpa.max(g.rooms[r as usize].p * systems::KPA); } } }
                 let _ = write!(s, ",\"aim\":{{\"kind\":\"seam\",\"name\":{:?},\"far\":{},\"line\":{},\"kpa\":{:.0}}}", format!("{} / {}", g.parts[j.a].name, g.parts[j.b].name), g.aim.t > LASER_RANGE, if coil { 4 } else { line }, kpa);
+                s.pop();
+                if let Some(i) = [j.a, j.b].into_iter().filter(|&i| g.threat(i).is_some()).min_by(|&a, &b| g.parts[a].mass.total_cmp(&g.parts[b].mass)) { pulled(g, s, i); }
+                s.push('}');
             }
             Hit::Part(i) if g.aim.t < 40.0 => {
                 let p = &g.parts[i];
                 let loose = g.loose(i);
                 let mixed = loose && g.parts.iter().any(|q| q.alive && q.body == p.body && q.bay != p.bay);
-                if g.volatile(i) { prog = p.heat; }
+                if g.volatile(i) || p.role == ships::Role::Magnet && p.content > 0.0 { prog = p.heat; }
                 let mut kpa = -1.0f32;
                 if Game::seals(p) && !loose { for r in p.rooms { if r != ships::NOROOM { kpa = kpa.max(g.rooms[r as usize].p * systems::KPA); } } }
                 let _ = write!(s, ",\"aim\":{{\"kind\":\"part\",\"name\":{:?},\"bay\":{},\"value\":{},\"mass\":{},\"loose\":{loose},\"mixed\":{mixed},\"cut\":{},\"kpa\":{kpa:.0},\"fuel\":{},\"load\":{}}}",
                     p.name, p.bay as i32, p.value.round().max(1.0), if loose { g.bodies[p.body].mass } else { p.mass } as u32, g.split_at(i, g.aim.n, g.aim.p).is_some(), g.volatile(i), p.load);
+                // what the magnets make of it
+                s.pop();
+                if p.role == ships::Role::Magnet { let _ = write!(s, ",\"poles\":{}", if p.content <= 0.0 { 0 } else if g.closed(i) { 1 } else if g.blocked(i) { 2 } else { 3 }); }
+                else if let Some(h) = g.held(p.body) { let _ = write!(s, ",\"held\":{:?},\"seat\":{}", g.magnet_name(h.magnet), h.seat); }
+                else { pulled(g, s, i); }
+                s.push('}');
             }
             Hit::Bay(k) => { let _ = write!(s, ",\"aim\":{{\"kind\":\"bay\",\"bay\":{k}}}"); }
             _ => {}
@@ -205,7 +230,7 @@ fn state(g: &mut Game, s: &mut String) {
         if let Some((i, l, d)) = g.grab { vec3(s, "grab", g.end_pos(End::Part(i, l))); let _ = write!(s, ",\"reach\":{d:.2}"); }
         if let Some(e) = g.pending { vec3(s, "from", g.end_pos(e)); }
         s.push_str(",\"lines\":[");
-        for (i, t) in g.tethers.iter().enumerate() { let (a, b) = (g.end_pos(t.a), g.end_pos(t.b)); let _ = write!(s, "{}[{:.2},{:.2},{:.2},{:.2},{:.2},{:.2},{}]", if i > 0 { "," } else { "" }, a.x, a.y, a.z, b.x, b.y, b.z, (t.detour > 0.0) as i32); }
+        for (i, t) in g.tethers.iter().enumerate() { let (a, b) = (g.end_pos(t.a), g.end_pos(t.b)); let w = g.bend(a + (b - a).limit(4.0)); let _ = write!(s, "{}[{:.2},{:.2},{:.2},{:.2},{:.2},{:.2},{},{:.2},{:.2},{:.2}]", if i > 0 { "," } else { "" }, a.x, a.y, a.z, b.x, b.y, b.z, (t.detour > 0.0) as i32, w.x, w.y, w.z); }
         s.push(']');
         if let Some((_, u)) = g.usable() { let _ = write!(s, ",\"use\":{u:?}"); }
     }

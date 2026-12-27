@@ -78,7 +78,8 @@ fn every_seam_can_be_cut(s: usize) {
 #[test] fn seams_of_the_tin_orchard() { every_seam_can_be_cut(2) }
 #[test] fn seams_of_the_quiet_thunder() { every_seam_can_be_cut(3) }
 #[test] fn seams_of_the_winter_assembly() { every_seam_can_be_cut(4) }
-#[test] fn seams_of_the_slow_abacus() { every_seam_can_be_cut(5) }
+#[test] fn seams_of_the_patient_harrow() { every_seam_can_be_cut(5) }
+#[test] fn seams_of_the_slow_abacus() { every_seam_can_be_cut(6) }
 
 /// The V view explains every part, so each name needs its line in `web/src/parts.js`.
 #[test] fn every_part_has_a_line() {
@@ -90,7 +91,7 @@ fn every_seam_can_be_cut(s: usize) {
 }
 /// Slow Abacus: at the start nobody outside can see or work the breaker of station 1, and the other two are in plain reach.
 #[test] fn the_first_breaker_of_the_slow_abacus_is_shut_in() {
-    let g = fresh(5, 0);
+    let g = fresh(6, 0);
     let mut r = Rng(5);
     let mut b = roles(&g, Role::Breaker);
     b.sort_by(|a, c| g.ppos(*a).z.total_cmp(&g.ppos(*c).z));
