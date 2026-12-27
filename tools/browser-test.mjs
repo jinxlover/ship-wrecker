@@ -54,9 +54,9 @@ if (job === 'flow' || job === 'zip') {
   if (n === 6) { // a full arm in front of furnace 3: the aim line warns, its valve puts one flame out, and then the line is safe to hit
     await p.setViewportSize({ width: 1280, height: 720 });
     const look = () => p.evaluate(() => { SW.X.debug_view(.6, .7, 1.2, -4, .4, 1.2); T.play(6); return { text: document.getElementById('aim').textContent, flames: SW.S.flames.length } });
-    const a = await look(); check(/Full of fuel\. Shut valve 2/i.test(a.text) && a.flames === 5, `full arm says which valve, five flames: ${JSON.stringify(a)}`); await snap('arm');
+    const a = await look(); check(/Full\. Shut valve 2/.test(a.text) && a.flames === 5, `full arm says which valve, five flames: ${JSON.stringify(a)}`); await snap('arm');
     const v = await p.evaluate(() => { for (const x of [-.8, -.6, -.4, -.2, 0, .2, .4, .6]) { SW.X.debug_view(x, -.7, 8, x, -1.6, 8.75); T.play(3); const u = JSON.stringify(SW.S.use || ''); if (/valve 2/i.test(u)) { T.key(13); T.play(330); return { u, flames: SW.S.flames.length } } } return { u: 'not found', flames: -1 } }); check(v.flames === 4, `valve 2 puts one flame out: ${JSON.stringify(v)}`);
-    const c = await look(); check(!/full of fuel/i.test(c.text), `the empty arm no longer warns: ${c.text}`) }
+    const c = await look(); check(c.text.trim() === 'Fuel arm 2', `the empty arm no longer warns: ${c.text}`) }
   const r = await p.evaluate(() => { for (let i = 0; i < 90; i++) SW.X.tick(1 / 60, 0); const t = performance.now(); for (let i = 0; i < 300; i++) SW.X.tick(1 / 60, 0); return { ...SW.perf, step: (performance.now() - t) / 300 } }); check(r.draws < 150 && r.tris < 3e6 && r.step < 4, `budget: ${JSON.stringify(r)}`);
 }
 check(!errors.length, errors.length ? errors.join('\n') : 'no console errors'); await b.close(); if (tmp) rmSync(tmp, { recursive: true, force: true });

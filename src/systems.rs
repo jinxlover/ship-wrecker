@@ -13,7 +13,7 @@ pub struct Fire { pub part: usize, pub a: V3, pub b: V3, pub t: f32, pub dur: f3
 #[derive(Clone, Copy, Debug)]
 pub struct Arc { pub part: usize, pub at: V3 }
 /// What was live just before a seam was cut.
-pub struct Before { powered: bool, coil: f32, fuel: Vec<usize> }
+pub struct Before { powered: bool, coil: f32, pub(crate) fuel: Vec<usize> }
 
 /// How fast air leaves through a hole of one square metre, in cubic metres a second.
 const FLOW: f32 = 57.0;
@@ -42,7 +42,7 @@ impl Game {
             if line == Line::Power { self.live = seen; } else { self.fed = seen; }
         }
     }
-    fn links(&self, i: usize, line: Line) -> Vec<(usize, usize)> {
+    pub(crate) fn links(&self, i: usize, line: Line) -> Vec<(usize, usize)> {
         (0..self.joints.len()).filter(|&k| self.joints[k].alive && self.joints[k].line == line).filter_map(|k| {
             let j = &self.joints[k];
             if j.a == i { Some((k, j.b)) } else if j.b == i { Some((k, j.a)) } else { None }
@@ -229,7 +229,7 @@ impl Game {
                     if !self.fed[i] || self.parts[i].role == Role::FuelLine { self.parts[i].content = (self.parts[i].content - 0.42 * DT * kit).max(0.0); }
                     for (_, k) in self.links(i, Line::Fuel) { if !seen.contains(&k) { seen.push(k); q.push(k); } }
                 }
-                if self.purge <= 0.0 { let p = self.ppos(port); self.emit("done", p, 1.0); self.say("Lines purged. Safe to cut.", 3); }
+                if self.purge <= 0.0 { let p = self.ppos(port); self.emit("done", p, 1.0); match self.missed() { Some(n) => self.say(n, 2), None => self.say("Lines purged. Safe to cut.", 3) } }
             }
         } else {
             for i in 0..self.parts.len() {
@@ -425,10 +425,17 @@ impl Game {
                 self.emit("valve", at, 1.0);
                 let open = self.parts.iter().filter(|p| p.alive && p.role == Role::FuelValve && p.on).count();
                 let note = self.valve_note(i);
+                if self.parts[i].style == Style::Wheel {
+                    // the wheel winds down onto the body, and its plate turns to SHUT
+                    let p = &mut self.parts[i];
+                    p.param[0] = on as i32 as f32;
+                    p.prims[0].pos.y += if on { -0.06 } else { 0.06 };
+                    self.dirty.push(i);
+                }
                 self.say(if let Some(n) = note { n } else if on { if open == 0 { "Every tank is shut off. Purge the lines next.".to_string() } else { format!("Valve closed. {open} still open.") } } else { "Valve open. The line is filling.".to_string() }, if on { 3 } else { 1 });
             }
             Role::Purge => {
-                if self.fed[i] { self.say("A tank still feeds this line. Close every red valve first.", 2); self.emit("deny", at, 1.0); }
+                if self.fed[i] { let n = self.purge_note(); self.say(n.unwrap_or_else(|| "A tank still feeds this line. Close every red valve first.".into()), 2); self.emit("deny", at, 1.0); }
                 else { self.purge = 2.8; self.emit("vent", at, 1.0); self.say("Purging the lines.", 0); }
             }
             Role::Breaker => {

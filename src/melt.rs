@@ -91,7 +91,7 @@ impl Game {
         if self.beside(p, n, t) { return (Lands::Player, t); }
         let Some(i) = hit else { return (Lands::Space, t) };
         match self.melts.iter().find(|m| m.kind == Hold::Mould && (m.part == i || m.pig == i)) {
-            Some(m) if self.pose(m.part).1.rot(m.face).dot(n) < -0.85 => (if self.pouring(m.part) { Lands::Filling(m.part) } else if !m.open() || m.cap - m.amount < 1.0 { Lands::Spent(m.part) } else { Lands::Mould(m.part) }, t),
+            Some(m) if self.steady(m.part) && self.pose(m.part).1.rot(m.face).dot(n) < -0.85 => (if self.pouring(m.part) { Lands::Filling(m.part) } else if !m.open() || m.cap - m.amount < 1.0 { Lands::Spent(m.part) } else { Lands::Mould(m.part) }, t),
             _ => (Lands::Part(i), t),
         }
     }
@@ -249,7 +249,7 @@ impl Game {
                 self.vel += d * (7.0 * DT);
             }
             let end = o + d * s.len;
-            let mould = hit.and_then(|h| self.melts.iter().position(|m| m.kind == Hold::Mould && (m.part == h || m.pig == h) && self.pose(m.part).1.rot(m.face).dot(d) < -0.85));
+            let mould = hit.and_then(|h| self.melts.iter().position(|m| m.kind == Hold::Mould && (m.part == h || m.pig == h) && self.steady(m.part) && self.pose(m.part).1.rot(m.face).dot(d) < -0.85));
             match mould {
                 // a mould takes one pour, for as long as that pour lasts
                 Some(q) if self.melts[q].amount + units <= self.melts[q].cap + 0.01 && self.melts[q].open() => self.fill(q, units, worth),
@@ -264,6 +264,7 @@ impl Game {
             let i = self.melts[k].part;
             if self.melts[k].kind != Hold::Vessel || self.melts[k].spent || self.liquid(i.min(self.parts.len() - 1)) < 0.5 || !self.loose(i) { continue; }
             self.melts[k].spent = true;
+            if self.burns() { self.slip("Cut a full furnace loose", 20); }
             self.say(format!("The {} is loose and still full. It has no heat now. Drain it before it sets.", self.parts[i].name.to_lowercase()), 2);
         }
         for k in 0..self.melts.len() {

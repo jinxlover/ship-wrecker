@@ -196,8 +196,8 @@ That is what was found, not a promise that nothing exists. No word is shared wit
 |---|---|
 | Scripted shifts, seeds 1, 2, 3, 5, 8, 13, 21, 99 | 897, 877, 1115, 880, **873**, 922, 991, 937 s. 99% each. Scores 910 to 962 |
 | Par | 1746 s, double the fastest |
-| Never pours, lets it all set | 662 points, no safety |
-| All flames out first, with 1.5 s of thought before each act | 6 or 7 of 12 ingots. In the right order: 12 of 12 |
+| With 1.5 s of thought before each act: proper order, all flames out first, never pouring | 869, 681, 599 points |
+| Ingots saved by the first two | 12 of 12, and 6 to 9 of 12 |
 | Triangles a frame, High, 720p | 2.0 to 3.1 M by view. The 3 M figure in `docs/DESIGN.md` is a guide, so detail was kept |
 
 A scripted player with no thinking time still saves nearly everything after putting all flames out. Only slower players lose by it.
@@ -242,3 +242,24 @@ Rejected: "the five metals are only paint". True in marks: the lead's rule price
 | Pickers too far from the belt, one belt feeding five metals, a driver who could not see the mouth, flues blasting each other | Fixed. Room against the ramp, one metal at a time with a gate over each furnace, cab level with the lip, T-heads that vent across the ship above everything |
 | Side view too much like Tin Orchard | Fixed on paper. Big funnel, climbing ramp, chimney row. To be judged in pictures, review 5 |
 | A wide blade could cut the clamps of two full furnaces at once | Partly. Arm seams are in the gaps and cradle seams on the furnaces' z sides, at another height. To be tested |
+
+### Review 3, first playable: clear, fair, no cheats, no dead ends
+No dead end was found: a scripted shift ends at 99% with nothing left.
+
+| Fault found | What was done |
+|---|---|
+| "Lines purged. Safe to cut" while a pipe behind a shut valve was still full | Fixed. The game names the pipe that is still full and says how to empty it. A shut valve only promises a flame if there is one on its pipe. Tested |
+| Aiming at a valve hid the fire warning, so only red was left | Fixed on every ship. Both lines show |
+| The purge port told new players to shut all seven valves, which puts every flame out | Fixed. It names the two tank valves |
+| Empty moulds could be carried to whichever furnace had a clear line | Fixed. On this ship a loose mould takes no metal, and the aim line says so. Tested. This also ends metal in the wrong mould |
+| The test that "all flames out first" does not pay would have passed the proper order too | Fixed. Same seed, 1.5 s of thought before each act: proper order 869, all out first 681, never pouring 599. The test needs a gap of 60 |
+| A burnt pipe behind an open valve burned again with no warning on the blade | Fixed on every ship. The warning and the fire now ask the same question. Tested |
+| A burnt pipe was said to be "filling" | Fixed. "Valve 1 open, but the fuel pipe 1 is burnt through" |
+| Riser and header said only "Do not cut" | Fixed. "Shut both tank valves while a burner is lit" |
+| A full furnace could be unhooked for nothing by cutting round it | Fixed. Charged the same as cutting its own clamps. Tested |
+| A wide blade often reaches the next furnace, and the warning named nothing | Fixed. The warning names the part. A test shows that every furnace clamp has clean places to stand at the widest blade, 93% of them at worst |
+| Only two cooling furnaces were listed | Fixed. Three or more share one line |
+| A valve looked the same open and shut | Fixed. The wheel winds down and its plate reads SHUT |
+| Numbers on the wheels were hard to read | Cleaner plates |
+
+Rejected: nothing. Not fixed: a player with no thinking time at all still saves most metal after putting every flame out.

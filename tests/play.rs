@@ -351,10 +351,12 @@ fn finish(s: usize) {
 #[test] fn plays_the_crooked_kettle() { finish(6) }
 /// Two ways to skip the work on Crooked Kettle: put every flame out and walk away, or put them all out and then hurry.
 #[test] fn putting_every_flame_out_first_does_not_pay() {
-    let play = |cold: bool| { let mut b = Bot::new(6); (b.cold, b.lazy) = (cold, !cold); b.play(); let sc = b.g.score(); println!("{}: {}% {sc:?} = {} in {:.0} s, taps {:?}, {:?}", if cold { "cold" } else { "lazy" }, b.g.pct(), sc.iter().sum::<u32>(), b.secs, b.taps.iter().map(|t| t.round()).collect::<Vec<_>>(), b.g.slips.iter().map(|x| (x.name, x.count)).collect::<Vec<_>>()); sc };
-    let (cold, lazy) = std::thread::scope(|s| { let a = s.spawn(|| play(true)); (a.join().unwrap(), s.spawn(|| play(false)).join().unwrap()) });
-    assert!(lazy.iter().sum::<u32>() < 750 && lazy[2] < 100, "{lazy:?}");
-    assert!(cold[2] < 200, "{cold:?}");
+    // the same seed and the same second and a half of thought before each act, so the order is all that differs
+    let play = |cold: bool, lazy: bool| { let mut b = Bot::new(6); (b.cold, b.lazy, b.pause) = (cold, lazy, 1.5); b.play(); let sc = b.g.score(); println!("cold {cold} lazy {lazy}: {}% {sc:?} = {} in {:.0} s, {:?}", b.g.pct(), sc.iter().sum::<u32>(), b.secs, b.g.slips.iter().map(|x| (x.name, x.count)).collect::<Vec<_>>()); sc };
+    let r: Vec<_> = std::thread::scope(|s| [(false, false), (true, false), (false, true)].map(|(c, l)| s.spawn(move || play(c, l))).map(|t| t.join().unwrap()).into_iter().collect());
+    let sum = |k: usize| r[k].iter().sum::<u32>();
+    assert!(sum(2) < 750 && r[2][2] < 100, "{r:?}");
+    assert!(sum(0) >= sum(1) + 60, "right order {} against all out first {}", sum(0), sum(1));
 }
 /// Skipping the new job on Unrung Bell must not pay: open the breaker, let every drop freeze, cut the rest as usual.
 #[test] fn ignoring_the_metal_does_not_pay() {

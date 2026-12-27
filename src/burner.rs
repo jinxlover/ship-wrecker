@@ -42,21 +42,64 @@ impl Game {
             self.say(if full { format!("{who} The metal starts to set.") } else { format!("{who} Safe to cut.") }, if full { 1 } else { 3 });
         }
     }
+    /// Does this ship heat its furnaces with fuel?
+    pub fn burns(&self) -> bool { self.melts.iter().any(|m| m.heat.iter().any(|&h| self.parts[h].role == Role::FuelLine)) }
+    /// The fuel pipes on the far side of a shut valve: everything it is joined to that no tank feeds.
+    fn beyond(&self, valve: usize) -> Vec<usize> {
+        let mut all = vec![];
+        for (_, n) in self.links(valve, Line::Fuel) { if self.parts[n].role != Role::Tank && !self.fed[n] { for k in self.stretch(n) { if self.parts[k].role == Role::FuelLine && !all.contains(&k) { all.push(k); } } } }
+        all
+    }
     /// What closing or opening a valve means on a ship whose furnaces burn fuel.
     pub fn valve_note(&self, i: usize) -> Option<String> {
-        let lit = (0..self.parts.len()).filter(|&k| self.flame(k)).count();
-        if !self.parts.iter().enumerate().any(|(k, _)| self.burner(k)) { return None; }
-        if self.parts[i].on { return Some("Valve open. The pipe is filling.".into()); }
-        let tanks = self.parts.iter().any(|p| p.alive && p.role == Role::Tank && p.content > 0.0) && self.parts.iter().enumerate().any(|(k, p)| p.alive && p.role == Role::FuelLine && self.fed[k]);
-        Some(match (self.parts[i].label, tanks) {
-            (n, _) if !n.is_empty() => if lit > 0 { format!("Valve {n} shut. Its flame burns the pipe dry, then goes out.") } else { format!("Valve {n} shut.") },
-            (_, true) => "Tank shut. The other one still feeds the pipes.".into(),
-            _ if lit > 0 => "Both tanks shut. Any flame still lit burns its pipes dry, then goes out.".into(),
-            _ => "Both tanks shut. No flame is left to empty the pipes. Use the purge port.".into(),
+        if !self.burns() { return None; }
+        let n = self.parts[i].label;
+        if self.parts[i].on {
+            let next: Vec<usize> = self.stretch(i);
+            return Some(match next.iter().find(|&&k| self.parts[k].open > 0.5 && self.parts[k].name.ends_with(n)) {
+                Some(&k) if !n.is_empty() => format!("Valve {n} open, but the {} is burnt through. It stays empty.", self.parts[k].name.to_lowercase()),
+                _ if n.is_empty() => "Tank open. The pipes are filling.".into(),
+                _ => format!("Valve {n} open. Its pipe is filling."),
+            });
+        }
+        if n.is_empty() && self.parts.iter().enumerate().any(|(k, p)| p.alive && p.role == Role::FuelLine && self.fed[k]) { return Some("Tank shut. The other one still feeds the pipes.".into()); }
+        let (pipe, who) = (self.beyond(i), if n.is_empty() { "Both tanks shut.".to_string() } else { format!("Valve {n} shut.") });
+        Some(if pipe.iter().any(|&k| self.flame(k)) { format!("{who} The flame burns the pipe dry, then goes out.") }
+            else if !pipe.iter().any(|&k| self.volatile(k)) { format!("{who} Its pipe is empty.") }
+            else if n.is_empty() { format!("{who} No flame is left to empty the pipes. Use the purge port.") }
+            else { format!("{who} Its pipe is full and has no flame to empty it. Shut both tanks, open valve {n}, then purge.") })
+    }
+    /// Why the purge port will not run, on a ship with burners.
+    pub fn purge_note(&self) -> Option<String> { if self.burns() { Some("The tanks still feed this pipe. Shut both tank valves. A lit burner then empties it for you.".into()) } else { None } }
+    /// A pipe the purge could not reach, because a shut valve cut it off.
+    pub fn missed(&self) -> Option<String> {
+        if !self.burns() { return None; }
+        let k = (0..self.parts.len()).find(|&k| self.parts[k].role == Role::FuelLine && self.volatile(k))?;
+        Some(format!("{} is still full. Open its valve and purge again.", self.parts[k].name))
+    }
+    /// What to do about a full pipe before cutting it, in words that name the pipe.
+    pub fn advice(&self, i: usize) -> Option<String> {
+        if !self.burns() || self.parts[i].role == Role::Tank { return None; }
+        let (name, n) = (self.parts[i].name, self.parts[i].name.chars().last().filter(|c| c.is_ascii_digit()));
+        let lit = self.stretch(i).iter().any(|&k| self.flame(k));
+        Some(match (self.fed[i], n) {
+            (true, Some(n)) => format!("{name} is full. Shut valve {n} and let the flame go out"),
+            (true, None) => format!("{name} is full. Shut both tank valves while a burner is lit"),
+            (false, _) if lit => format!("{name} is still emptying. Wait for the flame to go out"),
+            (false, Some(n)) => format!("{name} is full. Shut both tanks, open valve {n}, then purge"),
+            (false, None) => format!("{name} is full. Use the purge port"),
         })
     }
+    /// The part to blame when the blade would cut into something full, worst first.
+    pub fn culprit(&self) -> Option<String> {
+        if !self.burns() { return None; }
+        for &k in self.marked.iter().filter(|&&k| self.joints[k].alive) { if self.wet_seam(k) { let j = &self.joints[k]; let i = if self.liquid(j.a) > 0.3 { j.a } else { j.b }; return Some(format!("{} is still liquid. Drain it or let it set", format!("{} {}", self.parts[i].name, self.parts[i].label).trim_end())); } }
+        self.marked.iter().filter(|&&k| self.joints[k].alive).flat_map(|&k| self.cut_state(k).fuel).find_map(|i| self.advice(i))
+    }
+    /// A mould only takes metal while it is held still, or a player could carry the empty ones to whichever line is clear.
+    pub fn steady(&self, mould: usize) -> bool { !self.loose(mould) || !self.burns() }
     /// The aim line for metal that would land on something full of fuel.
-    pub fn fuel_ahead(&self, k: usize) -> Option<String> { if self.volatile(k) { Some(format!("Will set fire to {}", self.parts[k].name.to_lowercase())) } else { None } }
+    pub fn fuel_ahead(&self, k: usize) -> Option<String> { if self.parts[k].role != Role::FuelLine && !self.steady(k) && self.melts.iter().any(|m| m.part == k && m.open()) { Some(format!("The {} is loose. Metal would bounce off", self.parts[k].name.to_lowercase())) } else if self.volatile(k) { Some(format!("Will set fire to {}", self.parts[k].name.to_lowercase())) } else { None } }
     /// Molten metal on something full of fuel.
     pub fn scald(&mut self, i: usize, at: V3) {
         if !self.volatile(i) || self.fires.iter().any(|f| f.part == i) { return; }
