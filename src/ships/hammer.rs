@@ -25,8 +25,8 @@ pub fn build(mut b: Builder) -> Ship {
         let p = |name, tint, label| Some(Skin { label, ..skin(name, tint).unwrap() });
         match (s, i) {
             (2, 7) | (4, 1) => None,
-            (2, 1) | (2, 5) => p("Side plate", clay, "HAMMER"),
-            (1, 1) | (1, 5) => p("Side plate", clay, "PATIENT"),
+            (1, 1) | (2, 5) => p("Side plate", clay, "HAMMER"),
+            (2, 1) | (1, 5) => p("Side plate", clay, "PATIENT"),
             (5, 1) => p("Side plate", dust, "KEEP OUT"),
             (3, 7) => p("Roof plate", dust, "NO STEP"),
             (_, 3) => skin("Belly plate", ink),
@@ -38,8 +38,7 @@ pub fn build(mut b: Builder) -> Ship {
         }
     });
     let sk = |s: usize, f: usize| sk[s][f].unwrap();
-    let door = b.door("Stern door", fr[7], back, 1.0, -1.0, [NOROOM; 2], blue);
-    b.parts[door].slide = v(-0.9, 0.0, 0.0);
+    b.door("Stern door", fr[7], back, -1.0, 1.0, [NOROOM; 2], blue);
     // the upper half of the opening the blocks leave by
     let mouth = b.panel(skin("Mouth plate", dust).unwrap(), [v(3.0, 0.1, 4.0), v(3.0, 1.1, 4.0), v(3.0, 1.1, 6.3), v(3.0, 0.1, 6.3)], X, 0.14, 0.018);
     b.join_as(mouth, fr[4], v(2.7, 0.6, 4.3), Kind::Weld, Line::None);
@@ -442,7 +441,7 @@ pub fn build(mut b: Builder) -> Ship {
     };
     let cheek = b.parts.iter().position(|p| p.name == "Jaw cheek" && p.pos.x > 0.0).unwrap();
     let out = v(4.4, 0.0, 1.3).norm();
-    let rs = stop(&mut b, "Rake stop", v(3.9, 0.3, -11.0) + out * 0.02, out, cheek, v(0.2, 0.7, 0.0));
+    let rs = stop(&mut b, "Rake stop", v(3.9, -0.95, -11.0) + out * 0.02, out, cheek, v(0.2, -0.6, 0.0));
     let rp = pin(&mut b, "Rake pin", v(3.48, 2.0, -12.97), -X, vec![(v(3.98, 2.0, -12.66), v(0.1, 0.1, 0.12))], lip[0], v(4.3, 2.3, -12.5));
     let ds = stop(&mut b, "Drawer stop", v(-2.84, -0.45, -0.2), X, sk(2, 5), v(0.1, 0.5, 0.0));
     let dp = pin(&mut b, "Drawer pin", v(-0.9, -0.55, -5.0), X, vec![(v(-1.4, -1.0, -5.07), v(0.09, 0.34, 0.09))], deck[0], v(-1.7, -1.2, -5.1));
