@@ -247,6 +247,12 @@ fn latches(g: &Game) -> Vec<usize> { (0..g.joints.len()).filter(|&k| g.joints[k]
     assert!(h.unlocked(5) && h.unlocked(6));
     apply_ext(&mut h, &short(OPENS[5] - 1));
     assert!(h.unlocked(5) && !h.unlocked(6));
+    // cut off in the middle of a ship's four numbers: nothing half read, and the ship stays open if it was earned
+    for tail in ["", ",3", ",3,820", ",3,820,90"] {
+        let mut h = Game::new();
+        apply_ext(&mut h, &format!("1,7,12000,1,3,7,0,2,5,800,800,800,800,{},31{tail}", OPENS[4]));
+        assert!(h.unlocked(5) && !h.unlocked(6) && h.save.ext.score[5] == 0, "{tail:?}");
+    }
 }
 #[test] fn ships_unlock_upgrades_cost_and_failure_costs() {
     let mut g = Game::new();

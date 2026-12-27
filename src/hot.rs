@@ -48,10 +48,14 @@ impl Game {
             let at = iq.inv(ip - hp);
             if at.z > self.parts[i].half.z * 2.0 + 0.05 || at.z < -0.4 || v(at.x, at.y, 0.0).len() > 0.2 { continue; }
             let (axis, base, w) = (iq.rot(Z), self.bodies[hb].vel_at(ip), self.bodies[hb].w);
-            let along = (self.bodies[b].vel - base).dot(axis).max(if self.parts[i].param[3] > 1.0 { SPRING } else { 0.0 });
+            let along = (self.bodies[b].vel - base).dot(axis).max(if self.parts[i].role == Role::Source { SPRING } else { 0.0 });
             self.bodies[b].vel = base + axis * along;
             self.bodies[b].w = w;
         }
+    }
+    /// Coils cut off from the supply that still hold charge.
+    pub fn draining(&self) -> impl Iterator<Item = usize> + '_ {
+        (0..self.parts.len()).filter(|&i| { let p = &self.parts[i]; p.alive && p.role == Role::Coil && p.content > 0.02 && !self.powered(i) })
     }
     pub fn foul_load(&mut self, lost: f32) {
         self.slip("Sent a source in with metal on it", FOUL);

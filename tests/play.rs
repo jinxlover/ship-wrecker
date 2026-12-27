@@ -155,7 +155,7 @@ impl Bot {
     fn all(&self, r: Role) -> Vec<usize> { (0..self.g.parts.len()).filter(|&i| self.g.parts[i].alive && self.g.parts[i].role == r).collect() }
     /// Lean Almanac: with the power off, free the heat source from as far away as it can be seen, then send it off first.
     fn heat_source(&mut self) {
-        let hot = |g: &Game| g.hot().find(|h| h.1 > 1.0).map(|h| h.0);
+        let hot = |g: &Game| g.hot().find(|h| g.parts[h.0].role == Role::Source).map(|h| h.0);
         for _ in 0..12 {
             let Some(i) = hot(&self.g) else { return };
             let Some(k) = (0..self.g.joints.len()).find(|&k| self.g.joints[k].alive && [self.g.joints[k].a, self.g.joints[k].b].contains(&i)) else { break };

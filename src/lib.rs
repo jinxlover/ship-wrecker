@@ -34,7 +34,9 @@ pub fn apply_ext(g: &mut Game, s: &str) {
     let n: Vec<u32> = s.split(',').filter_map(|x| x.trim().parse().ok()).collect();
     if n.len() < 9 || n[0] < 1 { return; }
     let at = |i: usize| n.get(i).copied().unwrap_or(0);
-    let late = |i: usize, k: usize| at(15 + (i - 5) * 4 + k);
+    // four numbers a ship, all of them or none: a save cut off halfway counts as from before that ship
+    let has = |i: usize| n.len() >= 19 + (i - 5) * 4;
+    let late = |i: usize, k: usize| if has(i) { at(15 + (i - 5) * 4 + k) } else { 0 };
     g.save.ext = Ext {
         shifts: n[1], earned: n[2], taught: (n[8] & 255) as u8,
         orders: std::array::from_fn(|i| (if i < 5 { n[3 + i] } else { late(i, 0) } & 7) as u8),
@@ -42,7 +44,7 @@ pub fn apply_ext(g: &mut Game, s: &str) {
         open: n.get(14).map_or(g.save.ext.open, |&o| o & 31) | (5..SHIPS.len()).fold(0, |o, i| o | late(i, 3).min(1) << i),
     };
     // a save from before a ship was added: a score that opens it now has already been earned
-    for i in 5..SHIPS.len() { if n.len() <= 15 + (i - 5) * 4 && g.save.ext.score[i - 1] as u32 >= OPENS[i - 1] { g.save.ext.open |= 1 << i; } }
+    for i in 5..SHIPS.len() { if !has(i) && g.save.ext.score[i - 1] as u32 >= OPENS[i - 1] { g.save.ext.open |= 1 << i; } }
     for i in 5..SHIPS.len() { g.save.best[i] = late(i, 2).min(100) as u8; }
 }
 pub fn save_ext(g: &Game) -> String { let e = &g.save.ext; let mut s = format!("1,{},{},{},{},{},{},{},{}", e.shifts, e.earned, e.orders[0], e.orders[1], e.orders[2], e.orders[3], e.orders[4], e.taught); for x in &e.score[..5] { let _ = write!(s, ",{x}"); } let _ = write!(s, ",{}", e.open & 31); let last = (5..SHIPS.len()).rev().find(|&i| e.open >> i & 1 == 1 || e.score[i] > 0).unwrap_or(4); for i in 5..=last { let _ = write!(s, ",{},{},{},{}", e.orders[i], e.score[i], g.save.best[i], e.open >> i & 1); } s }
@@ -175,7 +177,7 @@ fn state(g: &mut Game, s: &mut String) {
     list(s, "sparks", g.arcs.iter().map(|a| g.world(a.part, a.at)));
     if play {
         list(s, "coils", g.parts.iter().enumerate().filter(|(i, p)| p.alive && p.role == ships::Role::Coil && g.powered(*i)).map(|(i, _)| g.ppos(i)));
-        list(s, "drains", g.parts.iter().enumerate().filter(|(i, p)| p.alive && p.role == ships::Role::Coil && !g.powered(*i) && p.content > 0.02).map(|(i, _)| g.ppos(i)));
+        list(s, "drains", g.draining().map(|i| g.ppos(i)));
         if let Some(i) = (0..g.parts.len()).find(|&i| g.parts[i].alive && g.parts[i].role == ships::Role::Ember) { vec3(s, "ember", g.ppos(i)); }
         s.push_str(",\"leaks\":[");
         let mut n = 0;

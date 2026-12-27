@@ -129,6 +129,7 @@ fn send(g: &mut Game, i: usize, bay: usize) {
             for k in 0..g.joints.len() { if g.joints[k].alive && aft(&g, g.joints[k].a) != aft(&g, g.joints[k].b) { g.cut_joint(k); } }
             g.step(); calm(&mut g);
             send(&mut g, src, 2);
+            assert_eq!(g.jobs[0], 0, "the work order paid for a source with metal on it");
         }
         // the rest of the shift is perfect either way
         let left: f32 = g.parts.iter().filter(|p| p.alive).map(|p| p.value).sum();
@@ -167,7 +168,7 @@ fn send(g: &mut Game, i: usize, bay: usize) {
             if g.cast(e, -d, LASER_RANGE + 1.0, false).hit != Hit::Joint(k) || sdf(&g, e) < 0.5 { continue; }
             seen += 1;
             if stay(&g, e) > best { best = stay(&g, e); worst = e; }
-            if stay(&g, e) * almanac::HEAT > 378.0 { shade += 1; }
+            if stay(&g, e) > 205.0 { shade += 1; }
             let mut more = 0;
             for &q in seams.iter().filter(|&&q| q != k) {
                 let u = g.jpos(q) - e;
@@ -285,4 +286,44 @@ if u.len() < LASER_RANGE && g.cast(e, u.norm(), LASER_RANGE + 1.0, false).hit ==
         for t in 0..600 { if t % 120 == 0 { pull = (out + r.dir() * 0.33).norm(); } let m = g.bodies[b].mass; let p = g.ppos(i) + out * 0.25; g.bodies[b].push(pull * (m * 1.5 * DT), p); g.step(); g.rad.dose = 0.0; far = far.max((g.ppos(i) - from).len()); }
         assert!(far > 0.65, "core {n}: still {far:.1} m from where it sat");
     }
+}
+/// The shift itself, not only the sum: the meter runs at the strength of the light, costs safety, ends the shift, and lead stops it.
+#[test] fn standing_in_the_light_costs_you_the_shift_and_lead_saves_it() {
+    let hold = |g: &mut Game, e: V3, secs: f32| for _ in 0..(secs * 60.0) as i32 { if g.phase != Phase::Play { return; } g.suit = 100.0; g.eye = e; g.vel = ZERO; g.step(); };
+    let (open, shade) = (v(3.0, 0.5, 14.0), v(0.0, 0.45, 7.6));
+    let mut g = fresh(S, 0);
+    let full = stay(&g, open);
+    hold(&mut g, open, full * 0.5);
+    assert!((g.rad.dose - 0.5).abs() < 0.03, "half the time gave {:.2} of the limit", g.rad.dose);
+    assert_eq!(g.brightest(open).1, "heat source");
+    assert!(g.slips.iter().filter(|x| x.name.starts_with("Took a dose")).map(|x| x.cost * x.count).sum::<u32>() >= 45, "the dose cost no safety");
+    hold(&mut g, open, full);
+    assert!(g.phase != Phase::Play, "the limit did not end the shift");
+    let mut g = fresh(S, 0);
+    hold(&mut g, shade, full * 0.5);
+    assert!(g.rad.dose < 0.03, "behind the lead: {:.2}", g.rad.dose);
+    let core = g.hot().find(|h| g.parts[h.0].role != Role::Source).unwrap().0;
+    let p = g.ppos(core) + v(0.0, 0.8, 0.0);
+    assert_eq!(g.brightest(p).1, "hot core");
+}
+#[test] fn a_part_under_load_rings_by_what_it_is_made_of() {
+    let mut g = fresh(S, 0);
+    let i = named(&g, "Stay cable")[0];
+    assert!(g.parts[i].load);
+    g.ev.clear();
+    free(&mut g, i);
+    g.step();
+    assert!(g.ev.iter().any(|e| e.name == "clank" && e.k == g.parts[i].mat as u8), "no clank of its own material");
+}
+/// Coils that still hold charge after the breaker is opened are listed for the sound until they are empty.
+#[test] fn draining_coils_are_heard_until_they_are_empty() {
+    let mut g = fresh(S, 0);
+    let count = |g: &Game| g.draining().count();
+    let none = count(&g);
+    let brk = roles(&g, Role::Breaker)[0];
+    use_part(&mut g, brk);
+    for _ in 0..60 { g.step(); }
+    assert!(count(&g) > none, "nothing drains");
+    for _ in 0..60 * 40 { g.suit = 100.0; g.rad.dose = 0.0; g.eye = v(0.0, 0.45, 7.6); g.vel = ZERO; g.step(); }
+    assert_eq!(count(&g), none, "still draining");
 }

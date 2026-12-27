@@ -67,11 +67,11 @@ Salvage 500, speed 250, safety 250. The clock only counts toward the score. It n
 | Winter Assembly | 19:34 | 39:10 | |
 | Lean Almanac | 7:09 | 14:20 | |
 
-- **Par** is double the fastest of eight scripted shifts, rounded to 5 seconds. The scripted player carries one more upgrade level on each later ship. All five pars are in one line, `PAR` in `src/ships/mod.rs`, ready for the owner's own times.
+- **Par** is double the fastest of eight scripted shifts, rounded to 5 seconds. The scripted player carries one more upgrade level on each later ship. All pars are in one line, `PAR` in `src/ships/mod.rs`, ready for the owner's own times.
 - **Speed** is full at half of par, two thirds at par and gone at twice par.
 - **Unlocking** is by score (`OPENS` in `src/sim.rs`). A whole ship with no speed and no safety is 500, so each later ship asks for cleaner, quicker work. The ships are the tutorial: each one proves the skill the next one needs. Ships already open in an old save stay open.
 - **Suit** damage lasts for the whole shift. At zero the shift is lost: it scores nothing and costs 15% of what was earned. There is no air meter.
-- **Mishaps** cost safety and are named on the pay slip, so a bad shift says what to do better. Costs: burst a room, cut live power, a charged coil or a full fuel line 20; blow up a tank 30; let the ember burn out 40; cut a latch with the feed open 15; wrong bay, burning fuel, an arc or standing in front of a loaded beam 10; hit something at speed 5.
+- **Mishaps** cost safety and are named on the pay slip, so a bad shift says what to do better. Costs: burst a room, cut live power, a charged coil or a full fuel line 20; blow up a tank 30; let the ember burn out 40; send a hot source in with metal on it 40; leave one on the ship 60; every twentieth of the dose limit 5; cut a latch with the feed open 15; wrong bay, burning fuel, an arc or standing in front of a loaded beam 10; hit something at speed 5.
 - Both bonuses are multiplied by the salvage share, so leaving early earns nothing.
 - The old air tank upgrade is now a **service kit**: rooms vent, lines purge and coils drain faster. Levels already bought carry over.
 
@@ -92,9 +92,9 @@ Set for 60 fps at 1080p on an RTX 3060 at High, and integrated graphics at Low. 
 
 | | Measured | Budget | Checked by |
 |---|---|---|---|
-| Draw calls | 39 at most | 150 | `browser-test.mjs ship0` to `ship4` |
+| Draw calls | 39 at most | 150 | `browser-test.mjs ship0` to `ship6` |
 | Triangles a frame, High, heaviest ship | 2.5 M | 3 M | the same |
 | Triangles a frame on that ship: Low, Medium, High, Ultra | 1.1, 1.4, 2.1, 2.1 M on average | 1.2, 1.8, 2.5, 3 M | `browser-test.mjs presets` |
 | Texture memory: Low, Medium, High, Ultra | 56, 146, 188, 248 MB at 720p. High at 1080p: 269 MB | none set | the same |
-| Rules step, largest ship | 0.3 ms | 4 ms | `browser-test.mjs ship4` |
+| Rules step, slowest ship | 0.3 ms native, 0.9 ms in a browser | 4 ms | `browser-test.mjs ship6`, `examples/bench.rs` |
 | Download | 23 MB, 17 MB zipped | 40 MB | `build.mjs` |

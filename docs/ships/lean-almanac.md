@@ -81,7 +81,7 @@ Lead lets one part in a hundred through. The big shield is two layers thick, so 
 An expert who flies round at 6 to 12 m and never stops spends 13 to 21 % on the three clamps and 16 to 24 % by the time the source is gone, and 20 to 40 % by the end of the shift. Every 5 % costs 5 safety points. Slow hands spend more. The hand shield is for them: parked between, with its slot on the line to the clamp, it cuts the light a hundredfold while you aim. It does not help while you fly.
 
 ### Short cuts, and why they do not pay
-- **Cut the whole stem off at the hull and send it.** The bay pays nothing for a source that comes in with other metal on it: a mishap, and everything on the stem is lost, about a sixth of the ship. The test suite must show it scores less than the proper way.
+- **Cut the whole stem off at the hull and send it.** The bay pays nothing for a source that comes in with other metal on it: a mishap, and everything on the stem is lost, about a ninth of the ship. The test suite must show it scores less than the proper way.
 - **Send the bench with core and cover on it.** The same.
 - **Open the lids of the good casks.** No gain, and the store is lit.
 - **Skip the breaker.** The plug shocks you in the light, and the magnets keep arcing until the source has gone.
@@ -109,7 +109,8 @@ Searched the web 27 December 2026: "Lean Almanac" with ship, spaceship, game, St
 - `web/src`: models, part lines, stencils, one accent colour. The menu list has no fixed length now.
 - `src/sim.rs` again: one call after `physics` (`rails` in `src/hot.rs`). `src/rays.rs`: a hot source left on the ship costs what the lead's costs. `src/systems.rs`: a loaded part rings by its own material.
 - `src/lib.rs` again: where this ship's menu camera starts, and a list of coils still draining for the sound.
-- `web/src/geo.js`: stencil gaps, on every ship. `web/src/models.js`: a door shows its label under its name; engines, pods, coils and pumps have an extra look on this ship only. `web/src/audio.js`: draining coils.
+- `web/src/ui.js`: which source lights you, the dose line stays up in the dark on a ship with loose sources, a warning on a piece that holds one. `README.md`, `docs/PROGRESS.md`, `docs/DESIGN.md`: rows and counts. `examples/bench.rs`: opens every ship.
+- `web/src/geo.js`: stencil gaps, on every ship. `web/src/models.js`: doors, engines, pods, coils and pumps have an extra look on this ship only. `web/src/audio.js`: draining coils.
 - Tests and tools: loops run over `SHIPS.len()`. `plate()` in `tests/cutting.rs` skips views along a plate, where the blade rightly takes the seams at its ends first.
 
 ## Lead's rule
@@ -144,11 +145,11 @@ Not taken: pylons to two store frames were tried as struts to the store plates b
 
 **Review 3, first playable.** Eleven faults. Nine fixed, one half fixed, one left for a person.
 1. One shot from open space freed the heat source. Each clamp now sits in its own slot, shut before and behind, with webs between. Tested over 60,000 places per clamp with the widest blade at every roll: no shot takes all three. Fewer than one place in fifty sees two of them, past the rim; a tighter rim jammed the source in its housing, which is far worse.
-2. The clamps could be cut from the shade. Now no place that sees one lets you stay longer than 133 s. Tested.
+2. The clamps could be cut from the shade. Now no place that sees one lets you stay longer than 200 s. Tested.
 3. The cores cost more than the heat source. Measured again over eight seeds: the heat source takes 22 to 40 % of the limit when rushed without the shield, the cores usually 5 to 15 % after it.
 4. The magnets struck through the hull. A coil inside a room now strikes only inside that room. No other ship has one there. Tested.
 5. Nobody was told to send a source bare. Aiming at a loose load with a source in it says "Holds a source. Cut it free first", and the menu says to send each one off alone.
-6. Leaving the source cost less than a mishap. It is worth five times as much now, about 6 % of the ship. Tested.
+6. Leaving the source cost less than a mishap. It is worth five times as much now, about 5 % of the ship. Tested.
 7. "HOT CORE UNDER" on the open-topped cask was wrong. It says "OPEN TOP".
 8. The warning named the wrong thing and came late for the cores. It names what lights you, and comes at half the strength for a core.
 9. The dose vanished in the shade. It stays on the same line while a source is aboard.
@@ -189,5 +190,23 @@ Checking this found two traps nobody had reported. A tether from the side could 
 
 Known and left: in one of twenty scripted shifts a tether caught the whole core store in one piece and swung it round the yard for half an hour. The tether's rules are shared by every ship; a player lets go with one key.
 
+**Review 6, damage elsewhere.** Fourteen faults. Ships 0 to 5 played exactly as before, old saves were safe, 27 of 33 deliberate breaks were caught. All fourteen taken.
+1. Switching this ship's radiation off left every Rust test green. A test now stands in the light until the shift ends, and behind the lead.
+2. A shared test had been loosened for Honest Shadow too. It is as strict as before there: a leaking flask fails it again.
+3. A door of Winter Assembly said its name twice. Second labels on doors are for this ship only now.
+4. The paper said 133 s at the clamps; it is 200 s at the very end of the beam. Paper corrected, limit in the test tightened from 229 s to 205 s.
+5. Nothing checked that a source sent with metal on it earns no work order. Checked now.
+6. The spring behind the heat source hung on a number the lead tunes. It goes by the part's job now.
+7. Two display changes had reached Honest Shadow. Taken back.
+8. `examples/bench.rs` timed the first ship every time, since long before this branch. It times each ship now.
+9. `docs/DESIGN.md`: slowest ship, checks, mishap costs.
+10. The stem is a ninth of the ship and the heat source a twentieth, not a sixth and 6 %.
+11. The name of the source, the ring of a loaded part and the draining coils had no test. They do now.
+12. A save cut off in the middle of a ship's numbers could shut that ship. Half a block now counts as none.
+13. README and progress notes said five ships.
+14. A wrong default for a sound. Fixed.
+
+Cannot be fixed from here: an older build that opens this game's save writes back only the ships it knows.
+
 ## Status
-Playable from start to finish; the scripted player finishes it on all eight seeds. Review 5 done. Next: review 6.
+Playable from start to finish; the scripted player finishes it on all eight seeds. Review 6 done. Next: review 7.
