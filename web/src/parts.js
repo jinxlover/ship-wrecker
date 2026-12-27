@@ -77,11 +77,26 @@ const T = {
   'Ember feed|Feed pipe': 'Keeps the ember burning. Shut it first',
   'Coolant pump|Coolant line': 'Carries heat from the ember to the spires. Run it before you cut a latch',
   'Davit|Lifeboat': 'Lifeboat gear. Must work with no power at all',
+  'Rescue boat': 'Drifts free without power. A cocked spring throws it clear once its clamps are off and the spring foot is cut',
+  'Launch spring': 'Coil spring, held cocked by its foot. Throws whatever is on its head, and its foot also seals the wall',
+  'Spring post': 'Steel post on the keel. Holds one spring foot against the push',
+  'Spring strap': 'Holds a cocked spring that has no boat on it. Cut the strap and the foot, and the spring jumps out',
+  'Launch rail': 'Keeps a boat straight while its spring pushes on one side',
+  'Blank plate': 'Closes a hatchway that lost its boat. Two clamps, so it is the quick way in',
+  'Hall wall|Cab wall': 'Upright side with holes for boats and springs. Steel sheet, 3 mm. The thinnest the rules allow',
+  'Trunk wall|Trunk lid': 'Boarding trunk. Docks to a port, so people can walk across',
+  'Aft bulkhead': 'Closes the hall and carries the engines',
+  'Trim engine': 'Small engine from another maker. Sits high to balance the big one below',
+  'Air bottle': 'Spare air for the hall. Emptied and tagged',
+  'Grab rail|Grab post': 'Something to hold when a full hall has no weight',
+  'Folding seat': 'For the crew. Everyone else holds on',
+  'Ration locker|Ration crate|Flare crate|Medical crate|Vest locker|Stretcher': 'Lifeboat stores. Sealed and in date, so the buyers want them whole',
+  'Radio set': 'Short-range radio. Calls the port and the boats',
   'Chart organ|Music box|Silver case|Painting crate|Clock crate|Wine chest': 'Goods from the hold. Handle with care: the Vault pays for whole ones',
 };
 const MAP = new Map(); for (const [k, v] of Object.entries(T)) for (const n of k.split('|')) MAP.set(n, v);
 export const about = n => MAP.get(n) || '';
 /** Small stencils on the skins: first the ones every yard hand knows, then the ones for this ship. */
 const ALL = ['NO STEP', 'LIFT HERE', 'INSPECT', 'JACK POINT', 'EARTH POINT', 'KEEP DRY', 'TEST FOR GAS', 'AL-LI 8 MM', 'FRAME 14'];
-const SHIP = [['CRANE SWINGS', 'MAX PUSH 90 KN', 'STAYS UNDER LOAD'], ['CABIN PRESSURE', 'CONFINED SPACE', 'VENT BEFORE CUTTING'], ['NO HOT WORK', 'PURGE WITH NITROGEN', 'MIXED FUEL'], ['LOCK OUT FIRST', 'COILS HOLD CHARGE', 'RING UNDER LOAD'], ['CONFINED SPACE', 'CORE STAYS HOT', 'STRINGER UNDER LOAD', 'NO HOT WORK']];
+const SHIP = [['CRANE SWINGS', 'MAX PUSH 90 KN', 'STAYS UNDER LOAD'], ['CABIN PRESSURE', 'CONFINED SPACE', 'VENT BEFORE CUTTING'], ['NO HOT WORK', 'PURGE WITH NITROGEN', 'MIXED FUEL'], ['LOCK OUT FIRST', 'COILS HOLD CHARGE', 'RING UNDER LOAD'], ['CONFINED SPACE', 'CORE STAYS HOT', 'STRINGER UNDER LOAD', 'NO HOT WORK'], ['SPRINGS UNDER LOAD', 'PLATE 3 MM', 'CORROW 5']];
 export const stencils = which => [...ALL, ...(SHIP[which] || []), ...(SHIP[which] || [])];
