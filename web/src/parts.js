@@ -78,10 +78,37 @@ const T = {
   'Coolant pump|Coolant line': 'Carries heat from the ember to the spires. Run it before you cut a latch',
   'Davit|Lifeboat': 'Lifeboat gear. Must work with no power at all',
   'Chart organ|Music box|Silver case|Painting crate|Clock crate|Wine chest': 'Goods from the hold. Handle with care: the Vault pays for whole ones',
+  'Carry beam': 'The carrier ship held the whole stack by this. The yard does the same. Cut it last',
+  'Saddle': 'Rests a building on the carry beam. One drawing, cut to different heights',
+  'Works wall|Homes wall|Hall wall': 'Pressed aluminium, 6 mm, bare zinc finish. Plain, because a cover panel hides it',
+  'Loading ramp': 'A wall that lets down to unload. Bolted shut for the flight',
+  'Works floor|Works roof|Homes floor|Homes roof|Hall floor|Hall roof': 'Floors face the stern, so the ship lies on its back in the yard',
+  'Partition': 'Seals the plant room from the bunk hall. Board on one side only',
+  'Hall window': 'Fused silica in three layers. Settlers were to watch the ground come up',
+  'Trunk': 'Sleeve between two buildings. It slides, so it cannot hold them together. Air inside pushes them apart',
+  'Roof hatch|Hall hatch|Homes hatch|Plant room door': 'Pressure door. Slides, so air on one side cannot slam it',
+  'Shield cap|Shield tile': 'Char blocks on a metal back. They burn away on the way down, never used here',
+  'Shield hub|Shield rib|Shield rim': 'Carries the shield. Five loaded bolts hold it to the works',
+  'Release bolt': 'Holds two parts of the ship together until its charge is fired. Stay out of line with the gap',
+  'Firing box': 'Fires everything still joined to the line. Sounds a horn first',
+  'Firing line|Bolt lead|Shot lead': 'Runs from the box to every charge. Cut it and what lies beyond is off the line for good',
+  'Parachute shot': 'Throws a parachute out through the wall. Not to be fired in a yard: lead off, draw it, send it to the Vault',
+  'Parachute pack': 'Packed by hand and still sealed. Sells whole',
+  'Works leg|Hall leg|Leg strut|Foot plate|Stub foot': 'Folds down for landing. Never unfolded',
+  'Cover panel': 'Gloss sheet over a plain wall, on the side buyers would photograph. Bolted on at both ends',
+  'Frame strut': 'Joins the two rings of the drop frame',
+  'Drop engine|Drop engine bell': 'Runs for four minutes, once, to leave orbit. Never lit',
+  'Empty tank|Tank strap': 'Filled by the carrier just before the drop, so this one has never held anything',
+  'Drop seat|Drop desk|Grab pole': 'For the last hour only. One person at the desk, six in the seats',
+  'Cot tower|Mess table|Stove|Kit locker': 'Bolted down so the building lands ready to live in',
+  'Water column|Water pump|Water pipe|Air plant': 'Plant for twelve people. Dry until landing',
+  'Seed bank': 'Cold store for seed. The most valuable thing on board',
+  'Plough|Fence roll|Post rack|Work bench|Cable drum': 'Tools for the first season',
+  'Lifting beam|Chain hoist': 'Lifts one tonne. For unloading through the ramp',
 };
 const MAP = new Map(); for (const [k, v] of Object.entries(T)) for (const n of k.split('|')) MAP.set(n, v);
 export const about = n => MAP.get(n) || '';
 /** Small stencils on the skins: first the ones every yard hand knows, then the ones for this ship. */
 const ALL = ['NO STEP', 'LIFT HERE', 'INSPECT', 'JACK POINT', 'EARTH POINT', 'KEEP DRY', 'TEST FOR GAS', 'AL-LI 8 MM', 'FRAME 14'];
-const SHIP = [['CRANE SWINGS', 'MAX PUSH 90 KN', 'STAYS UNDER LOAD'], ['CABIN PRESSURE', 'CONFINED SPACE', 'VENT BEFORE CUTTING'], ['NO HOT WORK', 'PURGE WITH NITROGEN', 'MIXED FUEL'], ['LOCK OUT FIRST', 'COILS HOLD CHARGE', 'RING UNDER LOAD'], ['CONFINED SPACE', 'CORE STAYS HOT', 'STRINGER UNDER LOAD', 'NO HOT WORK']];
+const SHIP = [['CRANE SWINGS', 'MAX PUSH 90 KN', 'STAYS UNDER LOAD'], ['CABIN PRESSURE', 'CONFINED SPACE', 'VENT BEFORE CUTTING'], ['NO HOT WORK', 'PURGE WITH NITROGEN', 'MIXED FUEL'], ['LOCK OUT FIRST', 'COILS HOLD CHARGE', 'RING UNDER LOAD'], ['CONFINED SPACE', 'CORE STAYS HOT', 'STRINGER UNDER LOAD', 'NO HOT WORK'], ['CHARGES FITTED', 'THIS END LANDS', 'STAND CLEAR OF GAP', 'BUILDING LIES ON ITS BACK']];
 export const stencils = which => [...ALL, ...(SHIP[which] || []), ...(SHIP[which] || [])];
