@@ -91,6 +91,24 @@ pub fn places(rear: f32, wide: f32, start: V3, ship: f32, piece: f32) -> [BayBox
 impl Game {
     /// Would this bay pay for every part of the piece?
     pub fn belongs(&self, b: usize, k: usize) -> bool { !self.grid.by[b].iter().any(|&i| self.parts[i].bay as usize != k || self.wet(i)) }
+    /// What a bay would pay for a piece sent whole, and what would be lost by it. The bay itself counts the same way.
+    pub fn worth(&self, b: usize, k: usize) -> (f32, f32) {
+        let foul = self.hot_load(b);
+        let (mut good, mut bad, mut wet) = (0.0, 0.0, 0.0);
+        for q in std::iter::once(b).chain(self.riders(b)) { for &i in &self.grid.by[q] {
+            let p = &self.parts[i];
+            if !p.alive { continue; }
+            if self.wet(i) { wet += p.value; } else if p.bay as usize == k && !foul { good += p.value; } else { bad += p.value; }
+        } }
+        let paid = good * keeps(good, bad);
+        (paid, good + bad + wet - paid)
+    }
+    /// The bay to mark for a piece held or hooked by this part: the one that pays most for the whole of it.
+    pub fn best_bay(&self, i: usize) -> usize {
+        let b = self.parts[i].body;
+        let own = self.parts[i].bay as usize;
+        (0..3).fold(own, |m, k| if self.worth(b, k).0 > self.worth(b, m).0 + 0.5 { k } else { m })
+    }
     /// The bay a freed piece has been thrown at or carried to, if any. A throw counts when the player was looking at the bay and meant it:
     /// a slow shove to clear a lump out of the way does not send it anywhere.
     fn aimed(&self, b: usize) -> Option<usize> {
@@ -188,7 +206,8 @@ impl Game {
         // said early: well before the pull is strong, and at any distance to someone about to fly in
         let close = -self.vel.dot(dir);
         let soon = close > 1.0 && s < close * 2.3 && s < 36.0 * size && b.ahead(self.eye, self.vel, b.mouth() + 1.5);
-        let near = w > 0.3 && (gap < 10.0 * size || gap < far && close > 0.3 && self.pushing.dot(dir) < -0.3);
+        // being drawn in counts as well as flying in: someone who has let go of the keys must hear of it while a tap still saves them
+        let near = w > 0.3 && (gap < 10.0 * size || gap < far && (close > 0.3 && self.pushing.dot(dir) < -0.3 || close > 0.8));
         if self.pull.safe <= 0.0 {
             if near || soon {
                 if self.pull.warn <= 0.0 && self.time > self.pull.said + 2.5 { self.pull.said = self.time; let at = self.eye; self.emit_k("pull", at, 1.0, k as u8); }

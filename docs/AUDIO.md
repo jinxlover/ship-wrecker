@@ -30,6 +30,8 @@ Breath and heartbeat are single takes that the engine places one after another, 
 `frame()` reads `gas` and `simmer` (a place and a strength) for the cold ship: gas leaving a vent, and liquid climbing in a shut pipe. `pipe_burst` is a pipe bursting, `flash` one being cut wet; `pipe_tick` is the pipe knocking as its pressure climbs.
 `frame()` reads `reload` (0..1, 1 = ready) and `heat` (0..1) for the cutter.
 Patient Harrow adds `mag_grip`, `mag_seat`, `mag_slam`, `mag_slide`, `mag_free` and `mag_tick` (the field meter in the suit), and the loop `magnet`. `frame()` takes `field` (0..1) for the meter and `mags` for the open magnets.
+
+Grave Courtesy adds `lead` (the plug coming off), `draw` (a charge sliding out), `tick` (a loose charge moving too fast) and `cook` (a warmed case). `frame()` takes `shell` (0..1), a faint hum through the hull in its airless rooms.
 `event()` also knows `latch` and `coolant`, which the game does not send yet. A `vent` within 6 m of the ember plays as coolant, and `alarm` picks its voice from where it is and whether anything burns.
 
 ## Rebuild and check

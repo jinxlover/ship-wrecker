@@ -1,6 +1,7 @@
 //! Quick Linnet's stays pull in pairs, one forward and one aft on each jet arm, so an arm is always held evenly.
 //! Free one and its partner has the whole load. It holds for a few seconds. Cut it in that time and nothing is harmed;
 //! wait too long and it tears loose by itself and bends the arm with its jet.
+use crate::math::V3;
 use crate::sim::*;
 
 /// How long a stay holds alone, in seconds.
@@ -18,6 +19,11 @@ impl Game {
         if !self.parts[arm].alive { return None; }
         self.joints.iter().filter(|j| j.alive && (j.a == arm || j.b == arm)).map(|j| if j.a == arm { j.b } else { j.a }).find(|&o| o != i && self.parts[o].load && self.parts[o].name == "Stay")
     }
+    /// Where to cut a stay that holds alone: its seam on the arm.
+    pub fn strained(&self, i: usize) -> V3 {
+        let arm = self.arm_of(i);
+        self.joints.iter().position(|j| j.alive && (j.a == i && Some(j.b) == arm || j.b == i && Some(j.a) == arm)).map_or(self.ppos(i), |k| self.seam_at(k, 0.0))
+    }
     /// A stay has sprung loose: whatever balanced it now carries double.
     pub(crate) fn unpaired(&mut self, i: usize) {
         if self.parts[i].name != "Stay" { return; }
@@ -27,7 +33,7 @@ impl Game {
         self.strain.push((o, HOLD));
         let at = self.ppos(o);
         self.emit("creak", at, 1.0);
-        self.say(format!("Stay {} has the whole load now. Cut it before it tears.", self.parts[o].label), 1);
+        self.say(format!("Wire stay {} has the whole load now. Cut it before it tears.", self.parts[o].label), 1);
     }
     pub(crate) fn pairs(&mut self) {
         for n in (0..self.strain.len()).rev() {
@@ -44,7 +50,7 @@ impl Game {
             self.strain.swap_remove(n);
             let arm = self.arm_of(i).unwrap();
             self.slip("Let a stay tear loose", 10);
-            self.say(format!("Stay {} tore loose and bent the jet arm. Free the two stays of an arm close together.", self.parts[i].label), 2);
+            self.say(format!("Wire stay {} tore loose and bent the jet arm. Free the two stays of an arm close together.", self.parts[i].label), 2);
             // the whip goes through the arm and the jet at its tip
             for p in 0..self.parts.len() {
                 if p != arm && !(self.parts[p].name == "Turn jet" && self.joints.iter().any(|j| j.alive && (j.a == p && j.b == arm || j.a == arm && j.b == p))) { continue; }

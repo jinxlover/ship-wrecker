@@ -1,6 +1,6 @@
 //! Game rules: bodies, cutting, grapple, tethers and pay. Air, fuel, power and the ember are in `systems.rs`.
 use crate::grid::Grid;
-use crate::{bays::{self, *}, magnets::*, math::*};
+use crate::{bays::{self, *}, charges::*, magnets::*, math::*};
 use crate::rays::*;
 use crate::shape::*;
 use crate::ships::*;
@@ -15,7 +15,7 @@ pub const COSTS: [[u32; 4]; 6] = [
     [180, 500, 1250, 2700], // suit
 ];
 /// The score that opens the next ship, by place in `ORDER`. Everything delivered with no speed or safety is 500, so later ships ask for clean, quick work.
-pub const OPENS: [u32; SHIPS.len() - 1] = [500, 500, 550, 550, 600, 600, 650, 650, 700];
+pub const OPENS: [u32; SHIPS.len() - 1] = [500, 500, 550, 550, 600, 600, 650, 650, 700, 700];
 /// The score on this ship that opens the next one, or nothing for the last ship.
 pub fn opens(ship: usize) -> Option<u32> { OPENS.get(place(ship)).copied() }
 /// What a perfect shift is worth: salvage, speed, safety.
@@ -89,6 +89,7 @@ pub struct Game {
     /// Cold pipes whose pressure is climbing, whether this ship carries cold liquid at all, and when it last said so.
     pub climbing: Vec<usize>, pub gas: Vec<(V3, V3, f32)>, pub icy: bool, pub cold_tick: u32, pub cold_said: f32, pub cold_warned: f32, pub cold_told: Vec<(String, bool)>, pub cold_hurt: (f32, f32), pub draining: Option<usize>,
     pub blown: bool, pub drip: Vec<usize>, pub dry: Vec<usize>, pub core: f32, pub core_loose: bool, pub quench: f32, pub coolant: f32, pub soak: f32,
+    /** No room on this ship ever held air. */ pub airless: bool, pub chain: Vec<(usize, f32)>, pub knocks: Vec<usize>, pub hot_charge: Option<usize>,
     pub eye: V3, pub vel: V3, pub view: Q, pub roll: f32, pub thrust: f32, pub pushing: V3, pub input: Input,
     pub suit: f32, pub hurt: f32, pub shake: f32, pub why: &'static str,
     pub aim: Aim, pub cuts: Vec<Slice>, pub shot: Shot, pub reload: f32, pub turned: bool, pub marked: Vec<usize>, pub scan: bool, pub tool: f32,
@@ -116,6 +117,7 @@ impl Game {
             blown: false, drip: vec![], dry: vec![],
             climbing: vec![], gas: vec![], icy: false, cold_tick: 0, cold_said: 0.0, cold_warned: 0.0, cold_told: vec![], cold_hurt: (0.0, 0.0), draining: None,
             core: 0.0, core_loose: false, quench: 0.0, coolant: 0.0, soak: 0.0,
+            airless: false, chain: vec![], knocks: vec![], hot_charge: None,
             eye: ZERO, vel: ZERO, view: QI, roll: 0.0, thrust: 0.0, pushing: ZERO, input: Input::default(), suit: 100.0, hurt: 0.0, shake: 0.0, why: "",
             aim: NOAIM, cuts: vec![], shot: Shot::default(), reload: 0.0, turned: false, marked: vec![], scan: false, tool: 0.0,
             grab: None, tethers: vec![], pending: None, intake: vec![],
@@ -203,6 +205,8 @@ impl Game {
         self.sections = s.sections;
         self.venting = vec![false; self.rooms.len()];
         self.leaks.clear(); self.fires.clear(); self.arcs.clear(); self.shocked = 0.0; self.purge = 0.0;
+        self.airless = self.rooms.iter().all(|r| r.p <= 0.02);
+        self.chain.clear(); self.knocks.clear(); self.hot_charge = None;
         self.vel = ZERO; self.view = QI; self.roll = 0.0; self.thrust = 0.0; self.pushing = ZERO;
         // face the middle of the ship
         let d = (v(0.0, 0.5, 0.0) - self.eye).norm();
@@ -245,6 +249,15 @@ impl Game {
             let z = [0.0, self.rear * 0.45][k];
             let hit = self.cast(v(0.0, y + 0.7, z), v(0.0, 1.0, 0.0), 60.0, false);
             if let Hit::Part(_) = hit.hit { let t = y + 0.7 + hit.t - 0.06; self.yard.push((v(0.0, (t + y) * 0.5, z), v(0.3, (t - y) * 0.5, 0.3))); }
+        }
+        // a ship with a lug on its roof is held from above as well, by an arm that comes up its left side
+        if let Some(p) = self.parts.iter().find(|p| p.name == "Clamp lug") {
+            let (x, z, foot) = (-6.0, p.pos.z, p.pos.y + p.half.y);
+            let top = foot + 1.4;
+            self.yard.push((v(x, (top + y) * 0.5, 0.0), v(0.35, (top - y) * 0.5, 0.35)));
+            self.yard.push((v(x, top, z * 0.5), v(0.35, 0.35, z.abs() * 0.5 + 0.35)));
+            self.yard.push((v(x * 0.5, top, z), v(-x * 0.5, 0.35, 0.35)));
+            self.yard.push((v(0.0, (foot + top) * 0.5, z), v(0.3, (top - foot) * 0.5, 0.3)));
         }
     }
     pub fn start(&mut self, i: usize) {
@@ -459,6 +472,7 @@ impl Game {
     pub fn rebuild(&mut self, b: usize, from: V3) {
         fn root(g: &mut [usize], mut i: usize) -> usize { while g[i] != i { g[i] = g[g[i]]; i = g[i]; } i }
         self.changed += 1;
+        if self.bodies[b].fixed { self.tear_leads(b); }
         let ids = self.grid.by[b].clone();
         if ids.is_empty() { self.bodies[b].alive = false; return; }
         let mut grp: Vec<usize> = (0..self.parts.len()).collect();
@@ -697,10 +711,10 @@ impl Game {
         match k { 10 => self.press_tether(), 11 => self.press_release(), 12 => self.press_push(), 13 => self.press_use(), 14 => { self.turned = !self.turned; self.beep("click"); } 15 => self.scan = !self.scan, _ => {} }
     }
     /// How far off a bay can be picked out. On a giant the bays stand further out, and must be in reach from over the far side of the hull.
-    fn sees(&self) -> f32 { if self.big { 130.0 } else { 80.0 } }
+    fn bay_reach(&self) -> f32 { if self.big { 130.0 } else { 80.0 } }
     pub fn press_tether(&mut self) {
         if self.phase != Phase::Play { return; }
-        let a = self.cast(self.eye, self.fwd(), self.sees(), true);
+        let a = self.cast(self.eye, self.fwd(), self.bay_reach(), true);
         let part = match a.hit { Hit::Joint(j) => Some(self.joints[j].a), Hit::Part(i) => Some(i), _ => None };
         let e = match (a.hit, part) {
             (Hit::Bay(k), _) => End::Bay(k),
@@ -847,7 +861,7 @@ impl Game {
         if d > edge { self.vel -= self.eye * ((d - edge) * 0.02 * DT); }
     }
     fn tools(&mut self) {
-        self.aim = self.cast(self.eye, self.fwd(), self.sees(), true);
+        self.aim = self.cast(self.eye, self.fwd(), self.bay_reach(), true);
         self.reload = (self.reload - DT).max(0.0);
         self.shot.age += DT;
         self.tool = (self.tool - DT * 0.3).max(0.0);
@@ -856,6 +870,7 @@ impl Game {
         let was = self.focus.map(|f| f.0);
         self.focus = self.find_focus();
         self.marked = self.focus.iter().map(|f| f.0).collect();
+        if self.frame % 4 == 0 { self.hot_charge = self.near_charge(); }
         if let Some(f) = self.focus { if was != Some(f.0) && self.grab.is_none() { let at = self.seam_at(f.0, f.1); self.emit("focus", at, f.2); } }
         if self.input.laser && self.grab.is_none() && self.reload <= 0.0 { self.fire(); }
         self.grapple();
@@ -867,6 +882,11 @@ impl Game {
         let n = (half / 0.055).ceil() as i32;
         (-n..=n).map(|k| { let x = half * k as f32 / n as f32; (self.cast(self.eye, (f * far + edge * x).norm(), LASER_RANGE, true), x) }).collect()
     }
+    /// Where the next shot would burn, and which part it burns there.
+    pub fn burns(&self) -> Vec<(V3, usize)> {
+        if let Some((k, c, w)) = self.focus { let j = &self.joints[k]; return (-6..=6).flat_map(|i| { let p = self.seam_at(k, c + w * i as f32 / 6.0); [(p, j.a), (p, j.b)] }).collect(); }
+        self.fan().iter().filter_map(|(a, _)| if let Hit::Part(i) = a.hit { Some((a.p, i)) } else { None }).collect()
+    }
     /// One shot. Aimed at a seam, the blade closes on it and burns along it. Anywhere else it cuts whatever plate is
     /// under the crosshair in two, and what it burns away is lost.
     fn fire(&mut self) {
@@ -875,9 +895,11 @@ impl Game {
         self.shake = self.shake.max(0.22);
         let from = self.eye + self.fwd() * 0.6;
         self.emit("shot", from, self.focus.is_some() as i32 as f32);
+        let cooked = if self.charge_ids().is_empty() { vec![] } else { self.near_charges(&self.burns()) };
         if let Some((k, c, w)) = self.focus {
             self.shot = Shot { n: self.shot.n + 1, age: 0.0, line: (-6..=6).map(|i| self.seam_at(k, c + w * i as f32 / 6.0)).collect(), on: true };
             self.cut_seam(k, c, w);
+            self.cook(cooked);
             return;
         }
         let hits = self.fan();
@@ -916,6 +938,7 @@ impl Game {
         }
         let l = self.burned - was;
         if l >= 0.5 { self.say(format!("Burned away {} marks of metal", l.round()), 1); }
+        self.cook(cooked);
     }
     /// A shot into something holding fuel. The first is a warning; another before it cools sets it off.
     fn scorch(&mut self, i: usize, p: V3) {
@@ -945,10 +968,13 @@ impl Game {
         if self.bodies[bi].fixed { if to.len() > 2.2 { self.vel += to.norm() * (15.0 * DT); } return; }
         let want = self.eye + self.fwd() * dist;
         let (g, vel) = (self.grip(), self.vel);
+        let soft = self.parts[i].role == Role::Charge;
         let b = &mut self.bodies[bi];
         let f = (((want - p) * 9.0 - (b.vel_at(p) - vel) * 5.0) * b.mass).limit(g);
         b.push(f * DT, p);
         b.w *= 1.0 - 2.2 * DT;
+        // the grapple handles a charge gently; the way you fly is up to you
+        if soft { b.vel = vel + (b.vel - vel).limit(CARRY); }
         let m = b.mass;
         self.vel -= f * (DT / 900.0) * (m / (m + 300.0));
     }
@@ -1075,6 +1101,7 @@ impl Game {
                     let sum = inv(ba) + inv(bb);
                     let rel = ba.vel_at(w) - bb.vel_at(w);
                     let vn = rel.dot(n);
+                    if vn < -KNOCK { for (q, w) in [(i, a), (k, b)] { if self.parts[q].role == Role::Charge && self.bodies[w].vel.len() > KNOCK * 0.6 { self.knocks.push(q); } } }
                     if self.touchy(i, k) { self.mag.hits.push((i, k, rel.len(), w)); }
                     if vn < 0.0 {
                         let j = n * (-vn * 1.15 / sum);
@@ -1121,6 +1148,9 @@ impl Game {
                 self.bodies[b].vel = self.bays[k].dir * 6.0;
                 continue;
             }
+            if self.live_load(b, k) { continue; }
+            // on a giant most big pieces are mixed: the bay that pays most for one is not a mistake, only a loss the player was told of
+            let told = self.big && self.grid.by[b].first().is_some_and(|&i| self.best_bay(i) == k);
             let (mut good, mut bad, mut wet, mut name, mut got) = (0.0, 0.0, 0.0, "", vec![]);
             let foul = self.hot_load(b);
             let hot = self.hot().count();
@@ -1160,7 +1190,7 @@ impl Game {
                 if (3..6).contains(&self.tut) { self.tut = 6; }
             }
             if wet > 0.0 { self.lost += wet; self.slip_each("Sent a pipe with liquid in it", 15); self.say(format!("The {bn} pays nothing for a pipe with liquid in it: {} marks lost", wet.round().max(1.0)), 2); self.beep("deny"); }
-            if foul { self.foul_load(bad); } else if bad > 0.0 { self.slip("Sent parts to the wrong bay", 10); self.say(format!("Wrong bay: {} marks lost in the {bn}", bad.round().max(1.0)), 2); self.beep("deny"); }
+            if foul { self.foul_load(bad); } else if bad > 0.0 && told { self.say(format!("Mixed load: {} marks lost in the {bn}", bad.round().max(1.0)), 1); } else if bad > 0.0 { self.slip("Sent parts to the wrong bay", 10); self.say(format!("Wrong bay: {} marks lost in the {bn}", bad.round().max(1.0)), 2); self.beep("deny"); }
             if self.hot().count() < hot { self.count_down(); }
         }
     }

@@ -189,7 +189,7 @@ impl Bot {
     fn tie(&mut self, d: f32, i: usize) -> bool {
         let same = |g: &Game, a: &Aim| matches!(a.hit, Hit::Part(k) if g.parts[k].body == g.parts[i].body);
         let c = self.g.world(i, self.g.parts[i].prims[0].pos);
-        let bay = self.g.parts[i].bay as usize;
+        let bay = self.g.best_bay(i);
         let open = |g: &Game, e: V3| [ZERO, v(0.0, 2.5, 0.0), v(0.0, -2.5, 0.0), v(0.0, 0.0, 2.5)].into_iter().map(|o| g.bays[bay].pos + o).find(|p| g.cast(e, (*p - e).norm(), 130.0, true).hit == Hit::Bay(bay));
         if !(d < 18.0 && same(&self.g, &self.g.cast(self.g.eye, (c - self.g.eye).norm(), 22.0, false))) {
             let Some(e) = self.stand(c, same, 2.0, 13.0) else { return false };

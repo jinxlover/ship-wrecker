@@ -53,6 +53,8 @@ fn every_seam_at(s: usize, lv: u8) {
     {
         let mut g = fresh(s, lv);
         make_safe(&mut g);
+        // charges have tests of their own, in tests/courtesy.rs
+        for p in &mut g.parts { if p.role == Role::Charge { p.content = 0.0; } }
         let (n, mut secs) = (g.joints.len(), 0.0);
         let mut tries = vec![0; n];
         loop {
@@ -126,3 +128,4 @@ fn every_seam_at(s: usize, lv: u8) {
 }
 #[test] fn seams_of_the_lean_almanac() { every_seam_can_be_cut(ALMANAC) }
 #[test] fn seams_of_the_patient_harrow() { every_seam_can_be_cut(HARROW) }
+#[test] fn seams_of_the_grave_courtesy() { every_seam_can_be_cut(COURTESY) }

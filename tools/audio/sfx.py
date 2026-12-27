@@ -595,6 +595,33 @@ def click(r, v):
 def hover(r, v):
     n = N(.07)
     return unit(resonate(pulse(n, .0004, .002), r.uniform(900, 3600, 6), r.uniform(.3, 1, 6), .012) + .4 * resonate(pulse(n, .003, .002), 240, 1, .02))
+# ---------------------------------------------------------------- charges
+def lead(r, v):
+    """A plug with a spring collar, pushed on or pulled off."""
+    n = N(.45)
+    y = .5 * clunk(r, n, .003, .05, .0003, 420, .05) + clunk(r, n, .085 + r.uniform(0, .015), .08, .0004, 260, .09)
+    return sat(unit(y + .12 * unit(bp(noise(n, r), 1800, 7000) * env(n, (0, 0), (.02, .6), (.08, .2), (.16, 0)))), 1.4)
+def draw(r, v):
+    """A greased steel case sliding out of its tube."""
+    n = N(1.1)
+    amp = env(n, (0, 0), (.1, .8), (.7, 1), (.85, 0))
+    f, a = plate(r, .5, .3, .006, 40)
+    y = .8 * unit(resonate(bp(noise(n, r), 200, 2600) * amp * (.6 + wander(n, r, 11)), f, a, damp(f, .12, 900)))
+    return sat(unit(y + .7 * clunk(r, n, .82, .15, .0007, 130, .16)), 1.4)
+def tick(r, v):
+    """A case on the move: two hard taps of the pin in its tube, small and bright."""
+    n = N(.22)
+    f, a = r.uniform(.92, 1.08) * np.array([1150, 1870, 2950, 4300, 6100]), r.uniform(.5, 1, 5) * np.array([1, .9, .7, .5, .3])
+    x = pulse(n, .0003, .002) + pulse(n, .0003, r.uniform(.05, .075), .6)
+    return unit(resonate(x, f, a, damp(f, .06, 2500)) + .1 * resonate(x, 420 * r.uniform(.9, 1.1), 1, .03))
+def cook(r, v):
+    """Hot case: a creak of steel and a thin hiss."""
+    n = N(1.4)
+    y = unit(bp(noise(n, r), 2600, 9000) * env(n, (0, 0), (.06, 1), (.4, .5), (1.35, 0)))
+    f, a = plate(r, .2, .15, .006, 24)
+    x = sum(pulse(n, .0005, q, .6) for q in r.uniform(.01, .7, 7))
+    return unit(y * .6 + unit(resonate(x, f, a, damp(f, .12, 1800))))
+
 def ui_open(r, v):
     n = N(.5)
     return unit(.6 * clunk(r, n, .003, .07, .0004, 180, .04) + .3 * unit(bp(noise(n, r), 600, 3500, 1) * env(n, (0, 0), (.02, .5), (.16, 1), (.24, 0))) + .9 * clunk(r, n, .24, .1, .0006, 130, .08))
@@ -687,5 +714,5 @@ for a in [(bump_soft, 4, -23, 'suit'), (bump_hard, 4, -18, 'suit'), (hurt, 4, -1
           (intake_shop, 4, -18, 'machine'), (intake_vault, 4, -19, 'machine'), (intake_big, 4, -13, 'machine'), (swallow, 3, -13, 'hazard'), (alarm_pull, 2, -20, 'alarm'), (alarm_low, 2, -21, 'alarm'), (alarm_air, 2, -20, 'alarm'), (alarm_heat, 2, -20, 'alarm'), (alarm_dose, 2, -20, 'alarm'),
           (alarm_fire, 2, -20, 'alarm'), (alarm_ember, 2, -19, 'alarm'), (refill, 4, -25, 'suit'), (breath_in, 5, -28, 'breath'), (breath_out, 5, -29.5, 'breath'),
           (gasp_in, 5, -24, 'breath'), (gasp_out, 5, -25, 'breath'), (heart, 4, -25, 'breath'), (click, 4, -27, 'ui'), (hover, 4, -36, 'ui'), (ui_open, 3, -27, 'ui'),
-          (ui_close, 3, -27, 'ui'), (deny, 4, -22, 'ui'), (buy, 3, -21, 'ui'), (pay, 4, -21, 'ui'), (order, 3, -19, 'ui'), (done, 3, -24, 'ui'),
+          (lead, 4, -21, 'machine'), (draw, 3, -20, 'machine'), (tick, 4, -23, 'alarm'), (cook, 3, -20, 'hazard'), (ui_close, 3, -27, 'ui'), (deny, 4, -22, 'ui'), (buy, 3, -21, 'ui'), (pay, 4, -21, 'ui'), (order, 3, -19, 'ui'), (done, 3, -24, 'ui'),
           (mag_slam, 3, -12, 'hazard'), (mag_grip, 4, -19, 'hazard'), (mag_seat, 3, -16, 'machine'), (mag_slide, 5, -23, 'tool'), (mag_free, 3, -20, 'tool'), (mag_tick, 4, -46, 'suit')]: _b(*a)

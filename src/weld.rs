@@ -205,13 +205,23 @@ impl Game {
                 self.seams_near(self.aim.p, 0.7).into_iter().filter(|&i| i == k || matches!(self.joints[i].kind, Kind::Weld) && self.joints[k].kind == Kind::Weld).map(|i| (miss(i), i)).min_by(|a, b| a.0.total_cmp(&b.0)).filter(|m| m.0 < 0.15).map_or(k, |m| m.1)
             }
             // aiming close to a seam means the seam
-            Hit::Part(_) => {
+            Hit::Part(i) => {
                 let reach = 0.16 + 0.012 * self.aim.t;
-                let off = |k: usize| { let (l, h) = (along(k), self.joints[k].half.x); v((l.x.abs() - h).max(0.0), l.y, l.z).len() };
+                // a winch is solid to the ray but drawn as a drum on feet: its seam shows in the gap underneath
+                let under = |k: usize| self.parts[i].style == Style::Winch && (self.joints[k].a == i || self.joints[k].b == i);
+                let off = |k: usize| {
+                    let (l, h) = (along(k), self.joints[k].half.x);
+                    let d = v((l.x.abs() - h).max(0.0), l.y, l.z).len();
+                    if !under(k) { return d; }
+                    let (p, f) = (self.seam_at(k, l.x.clamp(-h, h)) - self.eye, self.fwd());
+                    let t = p.dot(f);
+                    if t - self.aim.t > 0.6 { d } else { d.min((p - f * t).len()) }
+                };
                 let (d, k) = self.seams_near(self.aim.p, reach + 0.05).into_iter().map(|k| (off(k), k)).min_by(|a, b| a.0.total_cmp(&b.0))?;
                 if d > reach { return None; }
                 let p = self.seam_at(k, along(k).x.clamp(-self.joints[k].half.x, self.joints[k].half.x));
-                if self.cast(self.eye, (p - self.eye).norm(), LASER_RANGE, false).hit != Hit::Joint(k) { return None; }
+                let seen = self.cast(self.eye, (p - self.eye).norm(), LASER_RANGE, false).hit;
+                if seen != Hit::Joint(k) && !(under(k) && seen == Hit::Part(i)) { return None; }
                 k
             }
             _ => return None,

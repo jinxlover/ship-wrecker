@@ -1,5 +1,6 @@
 //! Ship Wrecker: everything the browser page calls.
 pub mod bays;
+pub mod charges;
 pub mod cold;
 pub mod grid;
 pub mod hot;
@@ -253,7 +254,10 @@ pub fn state(g: &mut Game, s: &mut String) {
     list(s, "fires", g.fires.iter().map(|f| g.fire_pos(f)));
     let _ = write!(s, ",\"near\":{}", g.fire_near());
     let _ = write!(s, ",\"cook\":{}", g.fires.iter().any(|f| g.parts[f.part].role == ships::Role::Tank));
-    if let Some(t) = g.strain.iter().min_by(|a, b| a.1.total_cmp(&b.1)) { let _ = write!(s, ",\"strain\":[{:?},{}]", g.parts[t.0].label, t.1.ceil()); }
+    // charges still aboard or adrift, how many of them are loose, and how many are warm
+    let live = g.charge_ids();
+    if !live.is_empty() { let _ = write!(s, ",\"charges\":[{},{},{}]", live.len(), live.iter().filter(|&&i| !g.fitted(i)).count(), live.iter().filter(|&&i| g.parts[i].open > 0.5).count()); }
+    if let Some(t) = g.strain.iter().min_by(|a, b| a.1.total_cmp(&b.1)) { let p = g.strained(t.0); let _ = write!(s, ",\"strain\":[{:?},{},{:.2},{:.2},{:.2}]", g.parts[t.0].label, t.1.ceil(), p.x, p.y, p.z); }
     list(s, "sparks", g.arcs.iter().map(|a| g.world(a.part, a.at)));
     if play {
         list(s, "coils", g.of(ships::Role::Coil).iter().filter(|&&i| g.parts[i].alive && g.powered(i)).map(|&i| g.ppos(i)));
@@ -276,7 +280,7 @@ pub fn state(g: &mut Game, s: &mut String) {
         match g.aim.hit {
             Hit::Joint(k) if g.aim.t < 30.0 => {
                 let j = g.joints[k].clone();
-                                let line = match j.line { ships::Line::None => 0, ships::Line::Fuel => if [j.a, j.b].iter().any(|&i| g.volatile(i)) { 2 } else { 1 }, ships::Line::Power => if g.powered(j.a) && g.powered(j.b) { 4 } else { 3 }, ships::Line::Coolant => 5, ships::Line::Cold => if g.cold_before(k).is_some() { 7 } else { 6 } };
+                                let line = match j.line { ships::Line::None => 0, ships::Line::Fuel => if [j.a, j.b].iter().any(|&i| g.volatile(i)) { 2 } else { 1 }, ships::Line::Power => if g.powered(j.a) && g.powered(j.b) { 4 } else { 3 }, ships::Line::Coolant => 5, ships::Line::Cold => if g.cold_before(k).is_some() { 7 } else { 6 }, ships::Line::Lead => 8 };
                 let coil = [j.a, j.b].iter().any(|&i| g.parts[i].role == ships::Role::Coil && g.charge(i) > 0.05);
                 let mut kpa = -1.0f32;
                 if j.seal { for i in [j.a, j.b] { let r = g.parts[i].rooms[0]; if r != ships::NOROOM { kpa = kpa.max(g.rooms[r as usize].p * systems::KPA); } } }
@@ -296,6 +300,10 @@ pub fn state(g: &mut Game, s: &mut String) {
                 if Game::seals(p) && !loose { for r in p.rooms { if r != ships::NOROOM { kpa = kpa.max(g.rooms[r as usize].p * systems::KPA); } } }
                 let _ = write!(s, ",\"aim\":{{\"kind\":\"part\",\"name\":{:?},\"bay\":{},\"value\":{},\"spoilt\":{:.0},\"seams\":{},\"mass\":{},\"loose\":{loose},\"mixed\":{mixed},\"hot\":{},\"clamps\":{},\"cut\":{},\"kpa\":{kpa:.0},\"fuel\":{},\"load\":{}}}",
                     p.name, p.bay as i32, p.value.round().max(1.0), p.spoilt, g.seams_on(i).count(), if loose { g.bodies[p.body].mass } else { p.mass } as u32, loose && g.hot_load(p.body), g.clamps_on(i), g.split_at(i, g.aim.n, g.aim.p).is_some(), g.volatile(i), p.load);
+                if mixed { let k = g.best_bay(i); let w = g.worth(p.body, k); s.pop(); let _ = write!(s, ",\"best\":{k},\"pays\":{:.0},\"loses\":{:.0}}}", w.0, w.1); }
+                // 1: a loose piece with a charge still on it. 2: a charge that has been pulled out
+                let armed = if !loose { 0 } else if p.role == ships::Role::Charge && p.content > 0.0 && !g.fitted(i) { 2 } else { g.charge_ids().iter().any(|&c| g.parts[c].body == p.body) as i32 };
+                if armed > 0 { s.pop(); let _ = write!(s, ",\"armed\":{armed}}}"); }
                 if let Some(n) = g.cold_note(i) { s.pop(); let _ = write!(s, ",\"note\":{n:?}}}"); }
                 // what the magnets make of it
                 s.pop();
@@ -311,6 +319,8 @@ pub fn state(g: &mut Game, s: &mut String) {
         vec3(s, "aimN", g.aim.n);
         // anything on the blade's line that would bite back
         let risk = g.marked.iter().filter(|&&k| g.joints[k].alive).map(|&k| { let j = &g.joints[k]; let coil = g.charge(j.a).max(g.charge(j.b)) > 0.05; match j.line { ships::Line::Power if g.powered(j.a) && g.powered(j.b) => 2, _ if coil => 3, ships::Line::Fuel if g.volatile(j.a) || g.volatile(j.b) => 1, ships::Line::Cold if g.cold_before(k).is_some() => 4, _ => 0 } }).max().unwrap_or(0);
+        // a charge the next shot would heat comes before everything else
+        let risk = match g.hot_charge { Some(i) => if g.parts[i].alive && g.parts[i].open > 0.5 { 6 } else { 5 }, None => risk };
         let kpa = g.marked.iter().filter(|&&k| g.joints[k].alive && g.joints[k].seal).flat_map(|&k| [g.joints[k].a, g.joints[k].b]).filter_map(|i| g.rooms.get(g.parts[i].rooms[0] as usize)).map(|r| r.p * systems::KPA).fold(0.0f32, f32::max);
         let _ = write!(s, ",\"blade\":{{\"half\":{:.2},\"turned\":{},\"seams\":{},\"risk\":{risk},\"kpa\":{kpa:.0},\"load\":{:.2},\"spring\":{}{}}}", g.blade(), g.turned, g.marked.len(), 1.0 - g.reload / sim::RELOAD[sv.up[0] as usize], g.springing(), if risk == 4 { g.marked.iter().find_map(|&k| g.cold_seam(k)).map_or(String::new(), |n| format!(",\"wet\":{n:?}")) } else { String::new() });
         // where the blade has closed on a seam, and how many shots that seam still needs
@@ -319,6 +329,8 @@ pub fn state(g: &mut Game, s: &mut String) {
         if g.shot.age < 0.1 { list(s, "line", g.shot.line.iter().copied()); }
         if let Some((i, l, d)) = g.grab { vec3(s, "grab", g.end_pos(End::Part(i, l))); let _ = write!(s, ",\"reach\":{d:.2}"); }
         if let Some(e) = g.pending { vec3(s, "from", g.end_pos(e)); }
+        // the bay that pays for the piece in hand
+        if let Some(i) = match g.pending { Some(crate::sim::End::Part(i, _)) => Some(i), _ => g.grab.map(|x| x.0) } { let b = g.parts[i].body; let w = [0, 1, 2].map(|k| g.worth(b, k)); let _ = write!(s, ",\"want\":{},\"pays\":[{:.0},{:.0},{:.0}],\"whole\":{:.0}", g.best_bay(i), w[0].0, w[1].0, w[2].0, w[0].0 + w[0].1); }
         s.push_str(",\"lines\":[");
         for (i, t) in g.tethers.iter().enumerate() { let (a, b) = (g.end_pos(t.a), g.end_pos(t.b)); let w = g.bend(a + (b - a).limit(4.0)); let _ = write!(s, "{}[{:.2},{:.2},{:.2},{:.2},{:.2},{:.2},{},{:.2},{:.2},{:.2}]", if i > 0 { "," } else { "" }, a.x, a.y, a.z, b.x, b.y, b.z, (t.detour > 0.0) as i32, w.x, w.y, w.z); }
         s.push(']');

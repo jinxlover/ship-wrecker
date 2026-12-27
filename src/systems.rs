@@ -169,8 +169,8 @@ impl Game {
             while let Some(x) = q.pop() {
                 if set.len() > 4 { break; }
                 for k in self.seams_on(x) {
-                    if cut.contains(&k) { continue; }
                     let j = &self.joints[k];
+                    if j.line == Line::Lead || cut.contains(&k) { continue; }
                     let o = if j.a == x { j.b } else { j.a };
                     if !set.contains(&o) { set.push(o); q.push(o); }
                 }
@@ -227,13 +227,17 @@ impl Game {
         }
         // a member built in under tension lets go of it all at once; several on one piece never throw it faster than one could
         let was = self.bodies[b].vel;
-        let mut free = vec![];
+        let (mut free, mut most) = (vec![], 3.0);
         for &i in set {
             if set.len() > 4 && self.tight() || !std::mem::take(&mut self.parts[i].load) || set.len() > 4 { continue; }
             free.push(i);
             let (at, out) = (self.ppos(i), self.way(i, from));
             let kick = (700.0 / self.bodies[b].mass).clamp(0.9, 3.0);
+            // the ties of the Grave Courtesy were pulled up to hold two hulls on a gun drum
+            let kick = if self.parts[i].name == "Drum tie" { most = 5.0; 5.0 } else { kick };
             self.bodies[b].vel += out * kick;
+            self.sprung_charges(set);
+            if self.parts[i].name == "Drum tie" { self.emit("groan", at, 1.0); }
             // which kind of part lets go: a sheet, a rod, or a heavy member, which clanks as well
             if self.tight() { let rod = self.parts[i].name == "Stay"; self.emit_k("spring", at, 60.0, rod as u8); } else { self.emit_k("clank", at, 60.0, self.parts[i].mat as u8); self.emit_k("spring", at, 1.0, 2); }
             // a blast that frees it is its own mishap
@@ -250,7 +254,7 @@ impl Game {
         }
         for i in free { self.unpaired(i); }
         let gain = self.bodies[b].vel - was;
-        if gain.len() > 3.0 { self.bodies[b].vel = was + gain * (3.0 / gain.len()); }
+        if gain.len() > most { self.bodies[b].vel = was + gain * (most / gain.len()); }
         if from.is_some() { return; }
         for &i in set {
             if self.parts[i].role == Role::Ember && !self.latched(i) { self.free_ember(); }
@@ -531,7 +535,7 @@ impl Game {
         let i = self.aim.part?;
         let p = &self.parts[i];
         if self.aim.t > 6.0 || !p.alive { return None; }
-        let name = |r: u8| if r == NOROOM { "Open the outer door".to_string() } else { let r = &self.rooms[r as usize]; format!("Open the door to the {}, {:.0} kPa", r.name, r.p * KPA) };
+        let name = |r: u8| if r == NOROOM { "Open the outer door".to_string() } else { let r = &self.rooms[r as usize]; if self.airless { format!("Open the door to the {}", r.name) } else { format!("Open the door to the {}, {:.0} kPa", r.name, r.p * KPA) } };
         let t = match p.role {
             Role::AirValve if p.rooms[0] != NOROOM && self.rooms[p.rooms[0] as usize].p > 0.0 && !self.venting[p.rooms[0] as usize] => format!("Vent the {}", self.rooms[p.rooms[0] as usize].name),
             Role::Door if !self.loose(i) => if p.on { "Close the door".into() } else {
@@ -546,6 +550,7 @@ impl Game {
             Role::Breaker if (self.aim.p - self.ppos(i)).len() < 1.2 => if p.on { "Open the breaker".into() } else { "Close the breaker".into() },
             Role::Feed => if p.on { "Shut the ember feed".into() } else { "Open the ember feed".into() },
             Role::Coolant if self.coolant <= 0.0 && !self.core_loose => "Run the coolant pump".into(),
+            Role::Charge => return self.charge_use(i).map(|t| (i, t.into())),
             Role::Ember if self.core_loose && self.quench <= 0.0 => "Cool the ember".into(),
             Role::TankValve | Role::ColdValve | Role::ColdVent => return self.cold_use(i).map(|t| (i, t)),
             _ => return None,
@@ -594,6 +599,7 @@ impl Game {
                 self.say(if self.feed_open() { "Coolant is running, but the feed keeps heating the ember. Shut the feed." } else { "Coolant is running. Wait for the ember to go dark, then cut its latches." }, if self.feed_open() { 1 } else { 0 });
             }
             Role::TankValve | Role::ColdValve | Role::ColdVent => self.cold_press(i),
+            Role::Charge => self.press_charge(i),
             Role::Ember => { self.core = (self.core - 0.45).max(0.0); self.quench = 14.0; self.emit("vent", at, 0.7); }
             _ => {}
         }
@@ -608,9 +614,9 @@ impl Game {
             p.open += step;
             let s = p.slide * step;
             p.pos += s;
-            self.changed += 1;
+            if step != 0.0 { self.changed += 1;
             for &k in &self.grid.links[i] { for o in &mut self.joints[k].on { if o.0 == i { o.1 -= s; } } }
-            self.place(i);
+            self.place(i); }
         }
     }
     pub fn systems(&mut self) {
@@ -619,6 +625,7 @@ impl Game {
         self.fuel();
         self.electric();
         self.ember();
+        self.charges();
         self.cold();
         self.rays();
         self.pairs();

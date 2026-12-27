@@ -168,3 +168,44 @@ fn a_boat_can_be_towed_out_whole() {
     assert_eq!(left, n, "the boat lost parts on the way");
     eprintln!("a boat of {n} parts, {:.0} kg, out of the hall in {} s", g.bodies[b].mass, out.unwrap());
 }
+
+/// Most big pieces of a giant hold parts for more than one bay. The bay that is marked pays the most of the three, and it and the loss are what was said before the tether went on.
+#[test]
+fn a_mixed_piece_pays_what_was_said() {
+    use ship_wrecker::sim::*;
+    let mut g = Game::new();
+    g.giant = true;
+    g.save.ext.open = !0;
+    g.start(4);
+    let mut tried = 0;
+    let doors: Vec<usize> = (0..g.parts.len()).filter(|&i| g.parts[i].name == "Doorway wall" || g.parts[i].name == "Cabin wall").step_by(9).take(12).collect();
+    for (n, i) in doors.into_iter().enumerate() {
+        // a wall with one thing that hangs on it or stands by it for another bay
+        let Some(k) = g.seams_on(i).find(|&k| { let j = &g.joints[k]; let o = if j.a == i { j.b } else { j.a }; g.parts[o].bay != g.parts[i].bay && !g.parts[o].anchor }) else { continue };
+        let o = if g.joints[k].a == i { g.joints[k].b } else { g.joints[k].a };
+        for q in [i, o] { for c in g.seams_on(q).collect::<Vec<_>>() { if c != k { g.cut_joint(c); } } }
+        g.step();
+        let b = g.parts[i].body;
+        if g.bodies[b].fixed || g.parts[o].body != b { continue; }
+        // the marked bay for some, another for the rest
+        let best = g.best_bay(i);
+        assert_eq!(best, g.best_bay(o), "the mark depends on which end was hooked");
+        assert!((0..3).all(|q| g.worth(b, q).0 <= g.worth(b, best).0 + 0.5));
+        let to = if n % 2 == 0 { best } else { (0..3).find(|&q| q != best && g.worth(b, q).0 > 0.0).unwrap_or((best + 1) % 3) };
+        let (pays, loses) = g.worth(b, to);
+        assert!(loses > 0.5, "a mixed piece loses something");
+        // the same mishap twice in a few seconds counts once, so start each piece with a clean slate
+        g.slips.clear();
+        let (paid, lost) = (g.paid, g.lost);
+        let y = &g.bays[to];
+        let at = y.pos - y.dir * 1.0;
+        (g.bodies[b].pos, g.bodies[b].vel, g.bodies[b].sent) = (at, ZERO, Some(to));
+        g.eye = at + v(0.0, 40.0, 0.0);
+        g.step();
+        assert!(!g.parts[i].alive, "{} did not go in", g.parts[i].name);
+        assert!((g.paid - paid - pays).abs() < 0.6 && (g.lost - lost - loses).abs() < 0.6, "said {pays} and {loses}, was {} and {}", g.paid - paid, g.lost - lost);
+        assert_eq!(g.slips.iter().any(|s| s.name == "Sent parts to the wrong bay"), to != best, "a mishap for the marked bay, or none for a wrong one");
+        tried += 1;
+    }
+    assert!(tried >= 4, "only {tried} mixed pieces tried");
+}
