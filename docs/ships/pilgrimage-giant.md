@@ -37,13 +37,15 @@ Where a wide section meets a narrow one there is a flat end wall. Those steps ar
 The skin is made of plates one or two frames long, in uneven courses. What breaks it up has work to do: hatches at the lock doors, vent cowls over the kitchen, wash rooms and stokers' hall, hand rails between hatches, patch plates near the stern and the chapel, windows where people live, and the ship's name on the berths.
 
 ## Inside
+The walls inside follow the age of the hull: riveted old iron in the bow watch and the chapel, painted boards over a dark rail in the berths and at the long table, bare steel with ribs in the waist and aft, big plain plates in the boat hall. Every room people lived in has a lamp of its own, and the Keepers left them on. The rooms that are dark hold no clue.
+
 Decks are numbered from the top, 1 to 7, three metres apart. The main deck is 4. Five lanes: two outboard, two inboard, and the passage in the middle, 2.6 metres wide. Rooms are 6 metres long or a whole number of that. Doors are 1.1 by 2.1 metres.
 
 | Section | Decks | Rooms, and what they are for |
 |---|---|---|
 | Bow watch | 3 to 5 | Helm, chart room with the voyage logs, anchor winches, chain lockers, a shaft up to the lantern tower |
-| Berths | 2 to 7 | Family cabins on decks 2 to 4, trunks, stores and a wash room on deck 5, the children's room, the school room, the young people's berth, wash rooms, sick bay, water tanks |
-| Long table | 2 to 6 | The table (two decks high, port side), galley and bakery, wall of names, grain store below |
+| Berths | 2 to 7 | Family cabins on decks 2 to 4 (each six metres of the ship is one family's: box beds, a press for clothes, a shelf of their own things, a planter or a seat under the window), trunks, stores and a wash room on deck 5, the children's room, the school room, the young people's berth, wash rooms, sick bay, water tanks |
+| Long table | 2 to 6 | The table (two decks high, starboard side, one table with places for two hundred at a sitting), galley and bakery, wall of names, grain store below |
 | Chapel | 1 to 6 | The nave, one room six decks high with the ember in its hearth at the foot. A gallery on every deck, benches round the hearth. Singers' loft forward |
 | Waist | 3 to 5 | Spine passage with pipe trunks on both sides, upper gangway, lower pipe way |
 | Boat hall | 1 to 6 | The hall, three decks high and as wide as the ship. Over it: boat workshop, net loft, travellers' trunks. Under it: door engines |
@@ -101,23 +103,26 @@ Passed by the story reader after the second reading. Names are first names, made
 
 True in every version:
 
+One thing to remember in each room: the star globe in the bow watch, the model of the first ship, the paper planets over the children's beds, the drawings, the hand prints, the great soup pot, the grain scale with one day's bread on it, the four bowls at the end of the long table, the ember, and forty coat hooks with eleven coats at the stokers' bunks.
+
 | Room | What is there | Words |
 |---|---|---|
 | Helm | Slate | "One crossing left" struck out. Under it: "Last one done. Nine days to the yard port." |
 | Chart room | Course board | "Day 140 Tarn. Day 166 left. No garden ship." |
 | Chart room | The courier's note, pinned | "Garden ship turned back. Border shut." |
 | Grain store | Most bins never filled, a tally board | "90 bins of 270" |
-| Young people's berth | Stripped bunks, folded blankets | "38 off at Tarn. Keep their blankets dry." |
+| Young people's berth | Stripped bunks, folded blankets, 38 hand prints in paint on the wall | "38 off at Tarn. Keep their blankets dry." |
 | Stokers' bunks | Stripped bunks, folded blankets | "29 of the 38 were ours." |
 | Children's room | The one shelf still full of bowls | "Kids get full bowls. Don't ask." |
-| School room | Small desks, a chart of the voyage with a pin for each day. The pins stop at the vote | |
+| School room | Small desks with slates, a wall of drawings, a chart of the voyage with a pin for each day. The pins stop at the vote | |
 | Galley | Ration board, the first line struck out | "Two bowls" and "One bowl" |
+| Long table, the after end | Places for hundreds, and four bowls left out at one end | |
 | Long table | The vote, on a board | A and C: "Turn back 212. Go on and stay 61." B: "Turn back 171. Go on and stay 45." |
 | Wall of names | Thirty-one plates, each with the voyage and the families aboard. The last one is fresh | "Voyage 31. Turned back. All ashore but four." |
 | Singers' loft | Board | "Short service. Sit if you need to." |
 | Chapel | A case strapped to the wall, thirty jars and one empty place | "Ash from the first hearth. One jar each voyage." |
 | Chapel, by the hearth | Feed bars in a rack, each stamped, and a feed board | "Feed 6 and 6. Joss, Adel, Wren, Tomas." |
-| Chapel, by the hearth | Four bunks, and four bowls on a bench from the long table | |
+| Chapel, by the hearth | Four bunks, and a bench from the long table with a kettle and four cups: they slept by the ember, to be near it | |
 | Trunk room | A tag with no trunk | "Berth 40. Ines. Trunk left at Tarn." |
 
 One version each:

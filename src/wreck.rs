@@ -12,7 +12,7 @@ const VERSION: u8 = 1;
 #[derive(Clone, Copy, Debug, Default)]
 pub struct Wreck { pub shift: u32, pub front: u8, pub seed: u32, pub paid: f32, pub clock: f32, /** Safety of the shifts before this one, added up. */ pub care: f32, pub goal: f32, pub met: bool }
 /// The share of a giant's worth that makes a good shift, and what reaching it adds.
-const GOAL: f32 = 0.1;
+const GOAL: f32 = 0.04;
 const EXTRA: f32 = 0.1;
 /// A wreck this far gone is finished.
 pub const FINISHED: f32 = 0.95;

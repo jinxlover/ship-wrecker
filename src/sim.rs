@@ -696,9 +696,11 @@ impl Game {
         if !d || self.phase != Phase::Play { return; }
         match k { 10 => self.press_tether(), 11 => self.press_release(), 12 => self.press_push(), 13 => self.press_use(), 14 => { self.turned = !self.turned; self.beep("click"); } 15 => self.scan = !self.scan, _ => {} }
     }
+    /// How far off a bay can be picked out. On a giant the bays stand further out, and must be in reach from over the far side of the hull.
+    fn sees(&self) -> f32 { if self.big { 130.0 } else { 80.0 } }
     pub fn press_tether(&mut self) {
         if self.phase != Phase::Play { return; }
-        let a = self.cast(self.eye, self.fwd(), 80.0, true);
+        let a = self.cast(self.eye, self.fwd(), self.sees(), true);
         let part = match a.hit { Hit::Joint(j) => Some(self.joints[j].a), Hit::Part(i) => Some(i), _ => None };
         let e = match (a.hit, part) {
             (Hit::Bay(k), _) => End::Bay(k),
@@ -845,7 +847,7 @@ impl Game {
         if d > edge { self.vel -= self.eye * ((d - edge) * 0.02 * DT); }
     }
     fn tools(&mut self) {
-        self.aim = self.cast(self.eye, self.fwd(), 80.0, true);
+        self.aim = self.cast(self.eye, self.fwd(), self.sees(), true);
         self.reload = (self.reload - DT).max(0.0);
         self.shot.age += DT;
         self.tool = (self.tool - DT * 0.3).max(0.0);
