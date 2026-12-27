@@ -122,3 +122,16 @@ A fresh save, the normal page, real keys and mouse, acting only on what the scre
 - **Against it.** Red could mean "take care". But everywhere else it means a shot will hurt you or cost you.
 - **Changed.** Red now only when the player stands in the way. Out of its path, the cutter and the line are green, as on any other seam.
 - **After.** Same seam, same place: green, one shot, nothing hit.
+
+### Round 8. The small print. **Kept.**
+- **Seen.** The next ship in the list said "500 to open", with "Upgrades 1,137" across the screen. That reads as a price the player can already pay. At "very small" on a 1280 by 720 window, that line and the par time were 7 pixels high.
+- **Against it.** The pay slip had just said "Score 500 here to unlock". But the list is where the player looks later, and "very small" is the player's own choice, so only the smallest words needed a floor.
+- **Changed.** "Score 500 to open". At "very small" the par time, that line and the bay names are now about 10 pixels at 720p. The other sizes did not change.
+- **After.** Both can be read at the smallest size, and the list still fits.
+
+### Seen and left alone
+- The wheelhouse roof says "3 seams left" and none show from above, because the roof hangs over them. Flying lower shows them. That is the puzzle.
+- Short taps carry the player far, and Shift takes about a second to stop them. The script overshot often, but its key presses are coarser than a finger's. A person must judge this.
+- The yard's advice for a ship shows for about 4 s at the start of the shift. It is also on the menu, and the cutter warns again at each seam.
+- CCV Priority Dispatch was only looked at for its first ten seconds or so. Nothing there needed a change.
+- Nobody has played a whole ship this way. The end of the Mudlark shift was reached by skipping time.
