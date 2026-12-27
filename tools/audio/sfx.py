@@ -496,16 +496,16 @@ def intake_big(r, v):
     """A great piece going through: the field sags under it, tears, then the whole ring takes the load."""
     n = N(4.6)
     k = env(n, (0, 0), (.5, 1), (.95, .5), (4.6, 0))
-    rush = bp(noise(n, r), 60, 900, 1) * env(n, (0, 0), (.1, .15), (.7, 1), (.9, .25), (2.2, .1), (4, 0)) * (.6 + .4 * wander(n, r, 14))
+    rush = bp(noise(n, r), 140, 1500, 1) * env(n, (0, 0), (.1, .15), (.7, 1), (.9, .25), (2.2, .1), (4, 0)) * (.6 + .4 * wander(n, r, 14))
     f = r.uniform(58, 70) * (1 - .45 * np.clip(tt(n) / 1.1, 0, 1))
     sag = np.sin(2 * np.pi * np.cumsum(f) / SR) * k
-    y = .7 * unit(rush) + .8 * unit(sag)
+    y = .8 * unit(rush) + .45 * unit(sag)
     q = r.uniform(.78, .92)
     ram = resonate(pulse(n, .02, q) + .5 * pulse(n, .012, q + r.uniform(.09, .16)), [31, 47, 74, 118], [1, .9, .6, .3], [1.3, .9, .6, .35])
-    y += 1.1 * unit(ram) + .35 * unit(strain(r, n, r.uniform(20, 28), r.uniform(40, 60), 2.6, .012, env(n, (0, 0), (q, .2), (q + .3, 1), (3.4, .3), (4.4, 0)), .7, .5))
+    y += .8 * unit(ram) + .7 * unit(strain(r, n, r.uniform(20, 28), r.uniform(70, 110), 2.6, .012, env(n, (0, 0), (q, .2), (q + .3, 1), (3.4, .3), (4.4, 0)), .7, .5))
     for a in np.sort(r.uniform(q + .1, 3.0, 8)):
         m = N(1.4); g, h = plate(r, r.uniform(1.4, 2.6), 1.1, .012, 60)
-        add(y, unit(resonate(pulse(m, .0022), g, h, damp(g, .6, 700))), a, r.uniform(.1, .32))
+        add(y, unit(resonate(pulse(m, .0022), g, h, damp(g, .6, 700))), a, r.uniform(.3, .75))
     return sat(unit(y), 2.0)
 def swallow(r, v):
     """The player through the field: a hard inward rush, a blow on the suit, then ringing."""

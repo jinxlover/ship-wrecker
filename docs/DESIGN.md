@@ -12,7 +12,7 @@ Goal: the same game, rebuilt to look, sound and work like a real breaking yard. 
 - Hulls are lofted: flat facets with thickness, welded to ring frames, standing on a keel. Rooms are the spaces between bulkheads.
 - A **seam** is whatever holds two parts: see [How parts are held](#how-parts-are-held). When cut, each half stays on its own part.
 - Aimed at bare plate, a shot of the **cutter** splits it exactly along the blade, at any angle. A piece can take four slanted cuts; after that it is cut straight, along its own axes. Plates beside it get a scorch line.
-- The yard's beams and bay walls are solid, as boxes that match what is drawn.
+- The yard's beams are solid, as boxes that match what is drawn. Each bay is a solid ring round an open mouth, and everything about it (mouth, pull, distance from the ship) grows from one size number in `src/bays.rs`.
 - Each ship has its own lining inside: foil, quilted cloth, white panels, or wood and cloth by room.
 - Plates follow their own taper when split, and both halves keep the surface pattern of the original.
 

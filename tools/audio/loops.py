@@ -103,7 +103,8 @@ def field(r):
     turn = .55 + .45 * np.sin(2 * np.pi * t * (10 / 12) - 1.2)
     rush = bp(noise(n, r), 140, 1100, 1, True) * turn * wander(n, r, 2, .4, 1)
     grit = resonate(crackle(n, r, 22, .05, 1, .0009, True), [410, 830, 1490], [1, .6, .4], [.03, .02, .02], True, True)
-    return sat(unit(unit(y) * (.7 + .3 * turn) + .55 * unit(rush) + .12 * unit(grit)), 1.5)
+    mid = sum(a * np.sin(2 * np.pi * f * t + r.uniform(0, 6)) for f, a in [(108, 1), (110.25, .8), (163, .6), (218, .4), (221.5, .3)])   # what a small speaker can play of it
+    return sat(unit(.6 * unit(y) * (.7 + .3 * turn) + .5 * unit(mid) * turn + .6 * unit(rush) + .15 * unit(grit)), 1.5)
 def shop_idle(r):
     n = N(8)
     k = 44

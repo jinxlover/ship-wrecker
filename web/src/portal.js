@@ -4,7 +4,7 @@ import { qrot, vsub } from './geo.js';
 import { HEAD } from './shaders.js';
 
 const fieldV = HEAD + `uniform mat4 vp;uniform vec4 B,Q;out vec3 w;out vec2 l;void main(){l=(vec2(gl_VertexID&1,gl_VertexID>>1)*2.-1.)*9.6;w=B.xyz+rot(Q,vec3(l,-.9)*B.w);gl_Position=vp*vec4(w,1.);}`;
-const fieldF = HEAD + `uniform vec3 eye,col;uniform vec4 B,Q,hit;uniform float time,act,pull,calm;uniform int kind;in vec3 w;in vec2 l;out vec4 o;
+const fieldF = HEAD + `uniform vec3 eye,col;uniform vec4 B,Q,hit;uniform float sp,act,pull,calm;uniform int kind;in vec3 w;in vec2 l;out vec4 o;
 #if QUAL==0
 const int N=3;
 #elif QUAL==1
@@ -15,10 +15,11 @@ const int N=8;
 const int N=12;
 #endif
 // each bay's own shape: square, circle, diamond
-float shape(vec2 p){return kind==0?max(abs(p.x),abs(p.y))-2.3:kind==1?length(p)-2.6:(abs(p.x)+abs(p.y))*.7071-2.3;}
+// distance to the line. The Vault has a diamond inside its diamond: to a player who has rolled over, one alone is the Press's square
+float shape(vec2 p){float d=(abs(p.x)+abs(p.y))*.7071;return kind==0?abs(max(abs(p.x),abs(p.y))-2.3):kind==1?abs(length(p)-2.6):min(abs(d-2.3),abs(d-1.35));}
 void main(){float r=length(l);if(r>9.58)discard;vec3 v=irot(Q,normalize(w-eye));vec2 k=v.xy/max(abs(v.z),.16);vec2 p0=l;float rip=0.;
  if(hit.w>.001){vec2 d=l-hit.xy;float q=length(d)+.01,b=(q-hit.z*11.)/(.7+hit.z);rip=exp(-b*b)*hit.w*exp(-hit.z*1.7);p0+=d/q*rip*1.1;}
- float sp=time*(1.+.8*act)*mix(1.,.45,calm),live=.85+.5*act+.35*pull;vec3 hot=mix(col,vec3(1.,.86,.62),.42),c=vec3(0);float T=1.;
+ float live=.85+.5*act+.35*pull;vec3 hot=mix(col,vec3(1.,.86,.62),.42),c=vec3(0);float T=1.;
  for(int i=0;i<N;i++){float f=(float(i)+.35)/float(N),d=mix(.3,20.,f*sqrt(f)),wall=mix(9.7,4.6,f);vec2 p=p0+k*d;float q=length(p)+.001,lq=log(q);
   // a spiral that falls inwards: the angle runs with the logarithm of the radius, and the pattern slides down it
   float a=lq*1.5+f*2.7-sp*(.05+.10*f)*(kind==1?-1.:1.);vec2 cs=mat2(cos(a),sin(a),-sin(a),cos(a))*(p/q);float s=lq*1.9+sp*.34;
@@ -32,7 +33,7 @@ void main(){float r=length(l);if(r>9.58)discard;vec3 v=irot(Q,normalize(w-eye));
   T*=1.-(in_*(.05+.85*soot)+(1.-in_)*.93)*min(1.,(float(N)>6.?4.6:3.4)/float(N));}
  vec2 pc=p0+k*21.;float q=length(pc);c+=T*(hot*(7.5*exp(-q*q*.16)+1.5*exp(-q*.55))*live);
  // the bay's own mark hangs a little way down, worn by the flow
- vec2 ps=p0+k*3.2;float sd=shape(ps*(1.-.02*sin(sp*.9))),wn=.55+.45*ns(vec3(ps*1.7,sp*.5));float fw=fwidth(sd)+.02;c=mix(c,c*.28,.8*smoothstep(fw+.55,.0,abs(sd)-.30));c+=hot*(smoothstep(.17+fw,.17,abs(sd))*.85+exp(-abs(sd)*3.2)*.10)*wn*live;
+ vec2 ps=p0+k*3.2;float sd=shape(ps*(1.-.02*sin(sp*.9))),wn=.55+.45*ns(vec3(ps*1.7,sp*.5));float fw=fwidth(sd)+.02;c=mix(c,c*.28,.8*smoothstep(fw+.55,.0,sd-.30));c+=hot*(smoothstep(.17+fw,.17,sd)*.85+exp(-sd*3.2)*.10)*wn*live;
  // skin of the field: bright where it meets the steel, and where something has just gone through
  float fr=pow(1.-min(1.,abs(v.z)),3.);c+=col*(exp(-(9.58-r)*1.9)*1.1+fr*.5)*(.7+.6*ns(vec3(l*.9,sp*.8)))*live;vec3 fl=mix(col,vec3(1.,.9,.74),.22);c+=fl*rip*mix(3.2,.8,calm);c+=fl*hit.w*exp(-hit.z*6.)*exp(-dot(l-hit.xy,l-hit.xy)*.11)*mix(3.6,.7,calm);
  c+=(ign(gl_FragCoord.xy)-.5)*.012*c;o=vec4(max(c,0.),1.);}`;
@@ -45,13 +46,14 @@ void main(){float id=float(gl_InstanceID)+seed*777.;vec4 h=vec4(h1(id),h1(id+.31
 const dustF = `precision highp float;in vec4 c;in vec2 q;out vec4 o;void main(){o=vec4(c.rgb*max(0.,1.-q.y*q.y)*smoothstep(-1.,.4,q.x),0.);}`;
 
 export class Portals {
-  constructor(g) { this.g = g; this.hits = [0, 1, 2].map(() => [0, 0, 9, 0]); this.p = {} }
+  constructor(g) { this.g = g; this.hits = [0, 1, 2].map(() => [0, 0, 9, 0]); this.p = {}; this.turn = [0, 40, 90] }
   build(i, defs) { const g = this.g; for (const k in this.p) g.gl.deleteProgram(this.p[k].p); this.n = [70, 170, 320, 520][i]; this.p = { field: g.program('bay field', fieldV, fieldF, defs), dust: g.program('bay dust', dustV, dustF, defs) } }
   /** Something went through mouth `k` at a point in the world. */
   hit(k, bay, p, strength) { const l = qrot([-bay.q[0], -bay.q[1], -bay.q[2], bay.q[3]], vsub(p, bay.p)); this.hits[k] = [l[0] / bay.size, l[1] / bay.size, 0, strength] }
-  step(dt) { for (const h of this.hits) { h[2] += dt; if (h[2] > 3) h[3] = 0 } }
-  each(o, s, more, draw) { const g = this.g, gl = g.gl; g.use(o, { ...more, eye: s.eye }); gl.bindVertexArray(g.empty); s.bays.forEach((b, k) => { const d = vsub(s.eye, b.p), front = d[0] * b.d[0] + d[1] * b.d[1] + d[2] * b.d[2]; if (front < -.5 * b.size) return; g.set({ B: [...b.p, b.size], Q: b.q, col: b.col, act: b.act, pull: b.pull, kind: k, seed: k + 1, hit: this.hits[k] }); draw() }) }
+  /** Time runs faster in a bay that is feeding. It is added up here, so a change of pace never makes the swirl jump. */
+  step(dt, bays, calm) { bays.forEach((b, k) => { this.turn[k] = (this.turn[k] + dt * (1 + .8 * b.act) * (calm ? .45 : 1)) % 3600 }); for (const h of this.hits) { h[2] += dt; if (h[2] > 3) h[3] = 0 } }
+  each(o, s, more, draw) { const g = this.g, gl = g.gl; g.use(o, { ...more, eye: s.eye }); gl.bindVertexArray(g.empty); s.bays.forEach((b, k) => { const d = vsub(s.eye, b.p), front = d[0] * b.d[0] + d[1] * b.d[1] + d[2] * b.d[2]; if (front < -.5 * b.size) return; g.set({ B: [...b.p, b.size], Q: b.q, col: b.col, act: b.act, pull: b.pull, kind: k, seed: k + 1, hit: this.hits[k], sp: this.turn[k] }); draw() }) }
   /** The discs, drawn with the solid things. */
-  fields(s, vp) { const g = this.g, gl = g.gl; this.each(this.p.field, s, { vp, time: s.time % 2000, calm: s.calm ? 1 : 0 }, () => { gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); g.draws++; g.tris += 2 }) }
+  fields(s, vp) { const g = this.g, gl = g.gl; this.each(this.p.field, s, { vp, calm: s.calm ? 1 : 0 }, () => { gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); g.draws++; g.tris += 2 }) }
   dust(s, vp, rs) { const g = this.g, gl = g.gl; this.each(this.p.dust, s, { vp, time: s.time % 2000, rs }, () => { gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, this.n); g.draws++; g.tris += this.n * 2 }) }
 }
