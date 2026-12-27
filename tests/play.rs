@@ -10,9 +10,9 @@ type Cell = (i32, i32, i32);
 fn cell(p: V3) -> Cell { ((p.x / CELL).round() as i32, (p.y / CELL).round() as i32, (p.z / CELL).round() as i32) }
 fn spot(c: Cell) -> V3 { v(c.0 as f32 * CELL, c.1 as f32 * CELL, c.2 as f32 * CELL) }
 
-struct Bot { g: Game, secs: f32, skip: HashMap<usize, u32>, rng: Rng, why: Vec<String>, skip_gas: bool, dump: bool, stern: bool }
+struct Bot { g: Game, secs: f32, skip: HashMap<usize, u32>, rng: Rng, why: Vec<String>, skip_gas: bool, skip_stern: bool, dump: bool, stern: bool }
 impl Bot {
-    fn new(s: usize) -> Bot { let mut g = Game::new(); g.save.ext.open = 62; g.save.up = [s.min(4) as u8; 6]; g.start(s); Bot { g, secs: 0.0, skip: HashMap::new(), rng: Rng(std::env::var("SEED").ok().and_then(|s| s.parse().ok()).unwrap_or(99)), why: vec![], skip_gas: false, dump: false, stern: false } }
+    fn new(s: usize) -> Bot { let mut g = Game::new(); g.save.ext.open = 62; g.save.up = [s.min(4) as u8; 6]; g.start(s); Bot { g, secs: 0.0, skip: HashMap::new(), rng: Rng(std::env::var("SEED").ok().and_then(|s| s.parse().ok()).unwrap_or(99)), why: vec![], skip_gas: false, skip_stern: false, dump: false, stern: false } }
     fn over(&self) -> bool { self.g.phase != Phase::Play }
     fn step(&mut self) { self.g.step(); self.secs += DT; self.g.ev.clear(); for (m, k) in std::mem::take(&mut self.g.msgs) { if k == 2 { self.why.push(format!("{:.0}s {m}", self.secs)); } } }
     fn tap(&mut self, k: u32) { self.g.key(k, true); self.step(); self.g.key(k, false); }
@@ -256,7 +256,7 @@ impl Bot {
         let ember = |g: &Game, k: usize| [g.joints[k].a, g.joints[k].b].iter().any(|&i| g.parts[i].role == Role::Ember);
         let holds = |g: &Game, k: usize| { let cradle = |i: usize| g.joints.iter().any(|j| j.alive && (j.a == i && g.parts[j.b].role == Role::Ember || j.b == i && g.parts[j.a].role == Role::Ember)); cradle(g.joints[k].a) || cradle(g.joints[k].b) };
         let pump = |g: &Game, k: usize| [g.joints[k].a, g.joints[k].b].iter().any(|&i| g.parts[i].role == Role::Coolant) && g.parts.iter().any(|p| p.alive && p.role == Role::Ember);
-        let mut list: Vec<(f32, usize)> = (0..self.g.joints.len()).filter(|&k| self.g.joints[k].alive && !(self.skip_gas && self.g.joints[k].line == Line::Fuel) && !self.aft(k)).map(|k| ((self.g.jpos(k) - e).len() + 40.0 * *self.skip.get(&k).unwrap_or(&0) as f32 + if ember(&self.g, k) { 500.0 } else if pump(&self.g, k) || holds(&self.g, k) { 900.0 } else { 0.0 }, k)).collect();
+        let mut list: Vec<(f32, usize)> = (0..self.g.joints.len()).filter(|&k| self.g.joints[k].alive && !(self.skip_gas && self.g.joints[k].line == Line::Fuel && (!self.skip_stern || [self.g.joints[k].a, self.g.joints[k].b].iter().any(|&i| self.g.volatile(i)))) && !self.aft(k)).map(|k| ((self.g.jpos(k) - e).len() + 40.0 * *self.skip.get(&k).unwrap_or(&0) as f32 + if ember(&self.g, k) { 500.0 } else if pump(&self.g, k) || holds(&self.g, k) { 900.0 } else { 0.0 }, k)).collect();
         list.sort_by(|a, b| a.0.total_cmp(&b.0));
         for (_, k) in list.into_iter().take(6) {
             // cool it again right before letting it go
@@ -276,6 +276,7 @@ impl Bot {
     }
     fn play(&mut self) {
         if !self.skip_gas { self.make_safe(); }
+        if self.skip_stern { self.skip_gas = true; self.stern = false; }
         let mut idle = 0;
         while !self.over() && self.secs < 3600.0 && idle < 60 {
             if self.stern && self.g.pct() >= 40 { self.stern_gas(); idle = 0; continue; } // while the stern still sits firm
@@ -314,6 +315,16 @@ fn finish(s: usize) {
     let (sc, g) = (b.g.score(), &b.g);
     println!("no gas work: {}% in {:.0} s, score {sc:?} = {}, lost {:.0}, mishaps {:?}, {:?}", g.pct(), b.secs, sc.iter().sum::<u32>(), g.lost, g.slips.iter().map(|x| (x.name, x.count)).collect::<Vec<_>>(), b.why);
     assert!(g.pct() < 90 && sc.iter().sum::<u32>() < 880, "skipping the whole lesson still scored {sc:?} at {}%", g.pct());
+}
+/// Question: and one who does the front and the hold well, but never touches the gas at the stern?
+#[test] fn skipping_only_the_stern_gas_does_not_pay() {
+    let mut b = Bot::new(5);
+    b.skip_stern = true;
+    b.play();
+    if !b.over() { b.g.finish(""); }
+    let (sc, g) = (b.g.score(), &b.g);
+    println!("no stern gas work: {}% in {:.0} s, score {sc:?} = {}, lost {:.0}, mishaps {:?}, {:?}", g.pct(), b.secs, sc.iter().sum::<u32>(), g.lost, g.slips.iter().map(|x| (x.name, x.count)).collect::<Vec<_>>(), b.why);
+    assert!(g.lost > 0.0 && sc.iter().sum::<u32>() < 950, "leaving the stern gas alone still scored {sc:?} at {}%", g.pct());
 }
 #[test] fn plays_the_mudlark() { finish(0) }
 #[test] fn plays_the_paper_heron() { finish(1) }

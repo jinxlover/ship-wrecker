@@ -155,7 +155,7 @@ fn run(g: &mut Game, secs: f32) { for _ in 0..(secs * 60.0) as usize { g.eye = v
             let b = g.parts[i].body;
             assert!(!g.bodies[b].fixed && g.bodies[b].vel.dot(out) > 0.5, "{name} did not spring out");
             assert!(!g.parts[i].load, "{name} is still under load");
-            assert_eq!(g.slips.iter().any(|s| s.name == "Stood in front of a loaded beam"), front, "{name}, in front: {front}");
+            assert_eq!(g.slips.iter().any(|s| s.name == "Stood in front of a loaded piece"), front, "{name}, in front: {front}");
         }
     }
 }

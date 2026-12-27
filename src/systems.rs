@@ -157,10 +157,10 @@ impl Game {
             if rope { self.emit("whip", at, 1.0); }
             let d = self.eye - at;
             if d.len() < 4.0 && d.norm().dot(out) > 0.6 {
-                self.slip("Stood in front of a loaded beam", 10);
-                self.hit(10.0, "A loaded beam sprang into you and the suit failed. Stand to one side when you free one.");
+                self.slip("Stood in front of a loaded piece", 10);
+                self.hit(10.0, "A loaded piece sprang into you and the suit failed. Stand to one side when you free one.");
                 self.vel += out * 3.0;
-                self.say("That beam was under load. Stand to one side when you free one.", 2);
+                self.say("That piece was under load. Stand to one side when you free one.", 2);
             }
         }
         for &i in set {
@@ -220,6 +220,16 @@ impl Game {
         }
     }
     pub fn fire_pos(&self, f: &Fire) -> V3 { self.world(f.part, f.a.lerp(f.b, (f.t / f.dur).min(1.0))) }
+    /// Everything a purge port can blow through: up to the shut valves and the tanks.
+    fn reaches(&self, port: usize) -> Vec<usize> {
+        let (mut q, mut seen, mut l) = (vec![port], vec![port], vec![]);
+        while let Some(i) = q.pop() {
+            if self.parts[i].role == Role::FuelValve && !self.parts[i].on || self.parts[i].role == Role::Tank { continue; }
+            l.push(i);
+            for (_, k) in self.links(i, Line::Fuel) { if !seen.contains(&k) { seen.push(k); q.push(k); } }
+        }
+        l
+    }
     fn fuel(&mut self) {
         if self.purge > 0.0 {
             let kit = self.kit();
@@ -227,12 +237,7 @@ impl Game {
             // a valve opened again lets the tank back in: the job has to be done over
             if self.fed[self.purge_at] { self.purge = 0.0; self.say("A tank feeds this port again. The purge stopped.", 2); }
             else if let Some(port) = Some(self.purge_at).filter(|&i| self.parts[i].alive && self.parts[i].role == Role::Purge) {
-                let (mut q, mut seen) = (vec![port], vec![port]);
-                while let Some(i) = q.pop() {
-                    if self.parts[i].role == Role::FuelValve && !self.parts[i].on || self.parts[i].role == Role::Tank { continue; }
-                    if !self.fed[i] || self.parts[i].role == Role::FuelLine { self.parts[i].content = (self.parts[i].content - 0.42 * DT * kit).max(0.0); }
-                    for (_, k) in self.links(i, Line::Fuel) { if !seen.contains(&k) { seen.push(k); q.push(k); } }
-                }
+                for i in self.reaches(port) { if !self.fed[i] || self.parts[i].role == Role::FuelLine { self.parts[i].content = (self.parts[i].content - 0.42 * DT * kit).max(0.0); } }
                 if self.purge <= 0.0 { let p = self.ppos(port); self.emit("done", p, 1.0);
                     let left = self.parts.iter().any(|p| p.alive && p.role == Role::FuelLine && p.content > 0.05);
                     if left { self.say("This side is purged. Other lines still hold fuel.", 1); } else { self.say("Lines purged. Safe to cut.", 3); }
@@ -402,7 +407,7 @@ impl Game {
                 if p.rooms == [NOROOM; 2] { "Open the door".into() } else { name(far) }
             },
             Role::FuelValve => format!("{} the {}", if p.on { "Close" } else { "Open" }, p.name.to_lowercase()),
-            Role::Purge if self.purge <= 0.0 && self.parts.iter().any(|q| q.alive && q.role == Role::FuelLine && q.content > 0.05) => "Purge the fuel lines".into(),
+            Role::Purge if self.purge <= 0.0 && self.reaches(i).iter().any(|&k| self.parts[k].role == Role::FuelLine && self.parts[k].content > 0.05) => "Purge the fuel lines".into(),
             Role::Breaker => if p.on { "Open the breaker".into() } else { "Close the breaker".into() },
             Role::Feed => if p.on { "Shut the ember feed".into() } else { "Open the ember feed".into() },
             Role::Coolant if self.coolant <= 0.0 && !self.core_loose => "Run the coolant pump".into(),

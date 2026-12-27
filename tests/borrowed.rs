@@ -239,3 +239,26 @@ fn touches(g: &Game, k: usize, i: usize) -> bool { g.joints[k].a == i || g.joint
     let n = (0..100).filter(|&k| g.cast(v(1.9, 0.4 + (k / 10) as f32 * 0.06, 2.0 + (k % 10) as f32 * 0.14), X, 6.0, false).part.is_none()).count();
     assert!(n > 90, "the open side of the hold is blocked: {n} of 100 lines are clear");
 }
+/// Question: does the stern stay on the ship until a gas joint is cut, whatever else is cut round it?
+#[test] fn the_stern_stays_on_while_its_gas_is_live() {
+    let mut g = fresh(5, 0);
+    g.eye = v(0.0, 70.0, 0.0);
+    for k in 0..g.joints.len() { if g.joints[k].alive && g.joints[k].line == Line::None && g.jpos(k).z > 4.45 { g.cut_joint(k); } }
+    for n in ["Long engine", "Short engine"] { for i in named(&g, n) { assert!(!g.loose(i), "a {n} came off without a gas joint cut"); } }
+    // and cutting round the stays at the stern does not take the load out of them
+    let mut g = fresh(5, 0);
+    g.eye = v(0.0, 70.0, 0.0);
+    let stays = named(&g, "Engine stay");
+    for k in 0..g.joints.len() { if g.joints[k].alive && g.joints[k].line == Line::None && g.jpos(k).z > 4.45 && !stays.iter().any(|&i| touches(&g, k, i)) { g.cut_joint(k); } }
+    assert!(stays.len() == 2 && stays.iter().all(|&i| g.parts[i].load), "a stay lost its load while its own clamps held");
+    // a finished port has nothing more to offer
+    let mut g = fresh(5, 0);
+    two_sides(&mut g);
+    for i in roles(&g, Role::Purge) {
+        g.eye = vantage(&g, g.ppos(i), Hit::Part(i), 77).unwrap();
+        let t = g.ppos(i);
+        aim_at(&mut g, t);
+        g.step();
+        assert_eq!(g.usable().map(|u| u.1), None, "a purged port still asks to be used");
+    }
+}

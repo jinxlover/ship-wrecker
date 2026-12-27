@@ -39,7 +39,7 @@ Only two, both already in the game.
 | What hides the valves | Nothing | Tank 2: the skirt plate on the left jaw arm, which keeps scrap off the valve while the jaw is shut. Tank 3: the pad of the stack brace lies over its locker |
 | Purge port | On the head beam over the mouth | In the hold, on the left wall |
 
-The third system is not joined to these two. Tank 4 hangs on the stern wall and feeds the three engines. Its valve sits in a box behind a guard plate on the upper engine stay, and its only port is in the machine room, on the other side of the stern wall. The engines hang on its collars, so they cannot be sold before it is cleared.
+The third system is not joined to these two. Tank 4 hangs on the stern wall and feeds the three engines. Its valve sits in a box behind a guard plate on the upper engine stay, and its only port is in the machine room, on the other side of the stern wall. From the port a line goes on to a blanked fitting on the hold wall. So the stern cannot come off, whole or in pieces, until a joint in this gas system is cut.
 
 The cross valve is on the roof, at the open back of the cockpit.
 
@@ -52,6 +52,8 @@ The cross valve is on the roof, at the open back of the cockpit.
 
 ### Loaded pieces, checked against the rule in `systems.rs`
 A piece springs when it leaves the ship in a group of four parts or fewer, straight out from the ship's long axis. It hits a player within 4 m of its middle who is on the side it goes to.
+
+In a bigger group it loses its load without a kick. That is a hole in the shared rule, on every ship: cut the clamps between the hull and its keel first, and the whole hull comes off in one lump with every loaded piece in it made harmless. Clamps needed: Mudlark 3, Paper Heron 3, Tin Orchard 12, Quiet Thunder 2, Winter Assembly 2, Borrowed Iron 5. It was there before this ship and is not changed here, because the change would alter how the other five play.
 
 | Piece | Goes | What can leave with it |
 |---|---|---|
@@ -140,6 +142,7 @@ Searched on 2026-12-27. A search shows what was found, not that a name is unused
 - For every ship, from review 5: `web/src/models.js` (stencils and fittings are placed by the uncut plate and trimmed by the cut), `src/ships/mod.rs`, `src/sim.rs`, `src/systems.rs`, `web/src/audio.js` (tanks ring hollow, loaded pieces knock with their own material, a loose cable whips).
 - `web/src/ui.js`, `src/lib.rs`, `src/systems.rs`, words for every ship: a valve's prompt uses the part's own name; a clamp that holds a loaded piece says so (before, only the piece itself did); a port that is still fed asks for the valves between it and the tank. A purge now stops if a tank is let back in.
 - `web/style.css`: ship names in the menu are a little smaller, because six did not fit at the Big size.
+- From reviews 6 and 7, for every ship: `src/lib.rs` (an unreadable save field keeps its place), `web/src/main.js` (`lw-six`), `src/systems.rs` (a port offers itself only while it can reach fuel, `piece` for `beam` in two lines), `tools/scenes.js` (where a part is).
 - Tests and tools: loops run over six ships; the scripted player has the two-sided order for this ship only.
 - `examples/bench.rs`: it did not open the ships it measured, so it timed Mudlark five times. Fixed, because the size of this ship had to be measured.
 
@@ -149,7 +152,7 @@ Searched on 2026-12-27. A search shows what was found, not that a name is unused
 |---|---|
 | The jack did not really guard valve 3 | Fixed. The brace is the locker's lid, in several pieces that cannot be split, and covers the valve by itself |
 | Jaws too long to hurt anyone at the hinge | Fixed. Each jaw is an arm and a claw; the arm's middle is 2.6 m from its clamps |
-| Freeing the wreck with the jaws discharged the load silently | Fixed. Nothing loaded is clamped to the wreck; no group is over four parts |
+| Freeing the wreck with the jaws discharged the load silently | Fixed. Nothing loaded is clamped to the wreck; no group in the table is over four parts |
 | Gas hoses kept the "quick" jaw attached | Fixed. Every hold is listed; one bracket lets the hose go |
 | The jack sprang into the wall, not up | Fixed. It stands on the centre line above the axis. All directions are in the table |
 | The two hazards met once | Fixed. Three places, two of them needed to reach a valve |
@@ -248,3 +251,18 @@ The reviewer compared this version with the one before the ship: 17 save strings
 | A hand-made save can open this ship | Rejected. No build of the game writes such a save |
 
 Triangles a frame on average from outside, this ship: Low 0.86 M, Medium 1.40 M, High 1.64 M, Ultra 1.64 M. Winter Assembly: 1.10, 1.42, 2.06, 2.06 M. Up to 2.0 M at High from close views of this ship.
+
+### Review 7, a cold look as a first-time player and as the owner
+The reviewer played from the screen alone, first in order and then wrong on purpose. Verdict: not today, because the stern could be sold with its gas live; yes once the first four faults were dealt with.
+
+| Fault | Result |
+|---|---|
+| Ten plain clamps freed the whole stern with its gas live, and it sold for a profit | Fixed. The gas line runs on from the port to a fitting on the hold wall, so a gas joint has to be cut. A test cuts every plain clamp aft of the hold wall and finds the engines still held |
+| Cutting the stern loose first took the load out of both stays, with no word | Fixed at the stern by the same line, with a test. Not fixed in the shared rule: see "Loaded pieces" above |
+| The first order says "tank 1" and no tank had a number | Fixed. GAS 1 to GAS 4 are painted on the tanks, on four sides |
+| A finished port still offered to purge | Fixed for every ship. A port offers itself only while a line it can reach holds fuel |
+| The message after a kick said "beam" for a jaw, a cable or a stay | Fixed. It says "piece", also on the pay slip |
+| `T.pos` in `tools/scenes.js` read a part's turn as its place | Fixed. All browser tests were run again and pass |
+| Nothing outside says that the stern port is inside | Fixed. PORT INSIDE is painted on the stern wall above the pipe that goes in |
+
+After these changes the eight scripted shifts take 8:34 to 13:42, all complete, with no gas accident, and score 950 to 1000. So par went from 18:05 to 17:10. A scripted shift that does everything right but leaves the stern gas alone sells 96 percent and scores 789 to 940. One that never touches any gas scores 613 to 815. Both were measured before par was lowered, so they are now a little lower.

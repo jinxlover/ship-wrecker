@@ -499,6 +499,11 @@ pub fn build(mut b: Builder) -> Ship {
     b.role(pc, Role::Purge);
     b.join_as(pc, c2, v(0.2, 0.7, 7.85), Kind::Collar, Line::Fuel);
 
+    // from the port the line goes on to a blanked fitting on the hold wall, so the stern cannot come off whole while its gas is live
+    let c3 = run(&mut b, &[v(0.2, 0.54, 7.62), v(0.2, 1.85, 7.62), v(0.2, 1.85, 4.5)], blue);
+    b.seam(c3, pc, v(0.2, 0.52, 7.62), X, Z, Y, v(0.13, 0.13, 0.08), Kind::Collar, Line::Fuel, false);
+    b.seam(c3, fr[3], v(0.2, 1.85, 4.5), X, Y, Z, v(0.18, 0.18, 0.1), Kind::Collar, Line::Fuel, false);
+
     // ---- steering pods ----
     for (k, x, y, z) in [(sk[0][5].unwrap(), -1.0f32, 1.7f32, -5.4f32), (sk[0][1].unwrap(), 1.0, 0.65, -3.4), (sk[3][5].unwrap(), -1.0, 1.0, 7.3), (sk[3][1].unwrap(), 1.0, 0.5, 7.3)] {
         let m = v(x * 3.23, y, z);
