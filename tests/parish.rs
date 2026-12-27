@@ -32,9 +32,8 @@ fn fire_from(g: &mut Game, e: V3) { let b = roles(g, Role::Firing)[0]; use_part(
     fire_from(&mut g, e);
     assert!(g.slips.is_empty(), "blamed for {:?}", slips(&g));
     assert_eq!((g.suit, g.lost, kind(&g, false).len(), kind(&g, true).len()), (100.0, 0.0, 0, 3));
-    assert!(g.loose(named(&g, "Shield hub")[0]), "the shield is still held");
-    // the buildings stay on their saddles and the empty sleeves stay shut
-    for n in ["Works floor", "Homes floor", "Hall floor", "Trunk", "Firing box"] { assert!(named(&g, n).iter().all(|&i| !g.loose(i)), "{n} came loose"); }
+    // the cradle still holds everything where it was, and the empty sleeves stay shut
+    for n in ["Shield hub", "Works floor", "Homes floor", "Hall floor", "Trunk", "Firing box"] { assert!(named(&g, n).iter().all(|&i| !g.loose(i)), "{n} came loose"); }
 }
 #[test] fn a_full_sleeve_bursts_once_when_its_bolts_go() {
     let mut g = ship();
@@ -143,4 +142,95 @@ fn fire_from(g: &mut Game, e: V3) { let b = roles(g, Role::Firing)[0]; use_part(
         assert!(!g.live_load(b, 2), "a drawn shot was refused by the Vault");
     }
     assert_eq!(cost(&g, "Set off a charge"), 0);
+}
+
+// ---- what the third review found ----
+/// Clear places to cut a clamp from, with the smallest blade, and whether that cut would also part the firing line.
+fn views(g: &mut Game, k: usize, n: usize) -> (usize, usize) {
+    let at = g.jpos(k);
+    let mut r = Rng(11);
+    let (mut seen, mut bad) = (0, 0);
+    for _ in 0..4000 {
+        if seen == n { break; }
+        let e = at + r.dir() * r.r(1.5, 5.0);
+        if sdf(g, e) < 0.6 || g.cast(e, (at - e).norm(), 9.0, false).hit != Hit::Joint(k) { continue; }
+        g.eye = e; g.vel = ZERO; aim_at(g, at);
+        for turned in [false, true] { if g.turned != turned { g.key(14, true); g.key(14, false); } for _ in 0..4 { g.step(); } seen += 1; if g.strands(&g.marked) > 0 { bad += 1; } }
+    }
+    (seen, bad)
+}
+#[test] fn cutting_the_beam_leaves_the_line_alone() {
+    let mut g = ship();
+    let ks: Vec<usize> = (0..g.joints.len()).filter(|&k| { let j = &g.joints[k]; g.parts[j.a].name == "Carry beam" && g.parts[j.b].name == "Carry beam" || g.parts[j.a].name == "Saddle" && g.parts[j.b].name == "Carry beam" }).collect();
+    assert_eq!(ks.len(), 12);
+    let (mut seen, mut bad) = (0, 0);
+    for k in ks { let (s, b) = views(&mut g, k, 16); println!("{:?}: {b} of {s}", g.jpos(k)); seen += s; bad += b; }
+    assert!(seen > 100 && bad * 25 <= seen, "{bad} of {seen} cuts also part the firing line");
+}
+#[test] fn a_cut_line_can_be_joined_again() {
+    let mut g = ship();
+    let runs = named(&g, "Firing cable");
+    let k = (0..g.joints.len()).find(|&k| g.joints[k].line == Line::Firing && [g.joints[k].a, g.joints[k].b].iter().all(|i| runs.contains(i))).unwrap();
+    let off = g.strands(&[k]);
+    assert!(off > 5);
+    g.cut_joint(k);
+    g.step();
+    assert_eq!((g.on_line().len(), g.stranded), (19 - off, off));
+    let i = g.joints[k].a;
+    use_part(&mut g, i);
+    assert_eq!((g.on_line().len(), g.stranded), (19, 0));
+}
+#[test] fn shots_behind_walls_are_unplugged_and_warmed_from_inside_only() {
+    let g = ship();
+    let mut hidden = 0;
+    for s in kind(&g, true) {
+        let at = g.ppos(s);
+        // the third shot hangs outside, where anyone can see it
+        let out = at.off(Z).norm();
+        if g.cast(at + out * 6.0, -out, 8.0, false).hit == Hit::Part(s) { continue; }
+        hidden += 1;
+        let r = g.rooms.iter().position(|r| r.has(at - out * 0.3)).unwrap();
+        let lead = (0..g.joints.len()).find(|&k| g.joints[k].line == Line::Firing && (g.joints[k].a == s || g.joints[k].b == s)).unwrap();
+        let wire = g.joints[lead].a + g.joints[lead].b - s;
+        for j in g.joints.iter().filter(|j| j.line == Line::Firing && (j.a == wire || j.b == wire)) { assert!(g.rooms[r].has(j.pos - out * 0.2), "a plug on the shot in the {} is outside at {:?}", g.rooms[r].name, j.pos); }
+        for j in g.joints.iter().filter(|j| j.a != s && j.b != s && !g.rooms.iter().any(|r| r.has(j.pos))) { assert!((j.pos - at).len() > HEAT + 0.15, "{} / {} is {:.2} m from a shot nobody can see", g.parts[j.a].name, g.parts[j.b].name, (j.pos - at).len()); }
+    }
+    assert_eq!(hidden, 2);
+}
+#[test] fn nobody_presses_the_box_and_stays_there() {
+    let g = ship();
+    let (b, on) = (roles(&g, Role::Firing)[0], g.on_line().into_iter().filter(|&i| !g.is_shot(i)).collect::<Vec<_>>());
+    let (at, mut r) = (g.ppos(b), Rng(3));
+    let (mut n, mut hid) = (0, 0);
+    for _ in 0..60000 { if n == 1500 { break; } let e = at + r.dir() * r.r(0.8, 5.9); if sdf(&g, e) > 0.55 && g.cast(e, (at - e).norm(), 6.0, false).hit == Hit::Part(b) { n += 1; hid += on.iter().all(|&i| !g.exposed(i, e)) as usize; } }
+    assert!(n == 1500 && hid <= 15, "{hid} of {n} places beside the box are already safe");
+}
+#[test] fn the_shield_is_too_wide_until_it_is_cut_down() {
+    let mut g = ship();
+    vent(&mut g);
+    for i in kind(&g, true) { lead(&mut g, i, false); }
+    let e = covered(&g);
+    fire_from(&mut g, e);
+    let (hub, stay) = (named(&g, "Shield hub")[0], named(&g, "Shield stay")[0]);
+    for k in 0..g.joints.len() { if g.joints[k].alive && (g.joints[k].a == stay || g.joints[k].b == stay) { g.cut_joint(k); } }
+    assert!(g.loose(hub), "something else holds the shield");
+    assert!(g.too_wide(g.parts[hub].body));
+    for k in 0..g.joints.len() { let j = &g.joints[k]; if j.alive && (j.a == hub || j.b == hub) && g.parts[j.a].name != "Shield cap" && g.parts[j.b].name != "Shield cap" { g.cut_joint(k); } }
+    assert!(g.loose(hub) && !g.too_wide(g.parts[hub].body), "still {:.1} m", g.bodies[g.parts[hub].body].radius);
+}
+#[test] fn the_last_bolt_on_a_full_sleeve_says_so() {
+    let mut g = ship();
+    let t = named(&g, "Trunk")[1];
+    let p = g.parts[t].param;
+    let mine: Vec<usize> = (p[0] as usize..(p[0] + p[1]) as usize).map(|b| (0..g.joints.len()).find(|&k| g.joints[k].line == Line::None && (g.joints[k].a == b || g.joints[k].b == b)).unwrap()).collect();
+    for &k in &mine[1..] { assert_eq!(g.sleeve_air(&[k]), 0.0); g.joints[k].alive = false; }
+    assert!(g.sleeve_air(&mine[..1]) > 0.9);
+    vent(&mut g);
+    assert_eq!(g.sleeve_air(&mine[..1]), 0.0);
+}
+#[test] fn the_box_and_a_valve_are_in_view_at_the_start() {
+    let g = ship();
+    let f = g.fwd();
+    let see = |r| roles(&g, r).into_iter().filter(|&i| { let d = g.ppos(i) - g.eye; d.norm().dot(f) > 0.82 && d.len() < 30.0 && g.cast(g.eye, d.norm(), 60.0, true).hit == Hit::Part(i) }).count();
+    assert!(see(Role::Firing) == 1 && see(Role::AirValve) >= 1, "box {}, valves {}", see(Role::Firing), see(Role::AirValve));
 }

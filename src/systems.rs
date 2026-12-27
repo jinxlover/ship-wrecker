@@ -404,6 +404,7 @@ impl Game {
             Role::Coolant if self.coolant <= 0.0 && !self.core_loose => "Run the coolant pump".into(),
             Role::Charge => return self.charge_use(i).map(|t| (i, t.into())),
             Role::Firing if !self.loose(i) => self.box_use()?,
+            Role::Cable => self.mend_use(i).map(|_| "Join the line".to_string())?,
             Role::Ember if self.core_loose && self.quench <= 0.0 => "Cool the ember".into(),
             _ => return None,
         };
@@ -453,6 +454,7 @@ impl Game {
             Role::Ember => { self.core = (self.core - 0.45).max(0.0); self.quench = 14.0; self.emit("vent", at, 0.7); }
             Role::Charge => self.press_charge(i),
             Role::Firing => self.press_box(i),
+            Role::Cable => self.mend(i),
             _ => {}
         }
     }

@@ -82,7 +82,7 @@ pub struct Game {
     pub rooms: Vec<Room>, pub lamps: Vec<Lamp>, pub leaks: Vec<Leak>, pub venting: Vec<bool>, pub burst: Vec<bool>,
     pub fires: Vec<Fire>, pub live: Vec<bool>, pub fed: Vec<bool>, pub arcs: Vec<Arc>, pub shocked: f32, pub purge: f32,
     pub core: f32, pub core_loose: bool, pub quench: f32, pub coolant: f32, pub soak: f32,
-    pub wired: Vec<bool>, pub horn: f32, pub chain: Vec<(usize, f32)>, pub knocks: Vec<usize>, pub hot_charge: Option<usize>,
+    pub wired: Vec<bool>, pub horn: f32, pub chain: Vec<(usize, f32)>, pub knocks: Vec<usize>, pub hot_charge: Option<usize>, pub stranded: usize, pub refused: f32,
     pub eye: V3, pub vel: V3, pub view: Q, pub roll: f32, pub thrust: f32, pub pushing: V3, pub input: Input,
     pub suit: f32, pub hurt: f32, pub shake: f32, pub why: &'static str,
     pub aim: Aim, pub cuts: Vec<Slice>, pub shot: Shot, pub reload: f32, pub turned: bool, pub marked: Vec<usize>, pub scan: bool, pub tool: f32,
@@ -100,7 +100,7 @@ impl Game {
             parts: vec![], joints: vec![], bodies: vec![], bays: [bay(), bay(), bay()], yard: vec![],
             rooms: vec![], lamps: vec![], leaks: vec![], venting: vec![], burst: vec![], fires: vec![], live: vec![], fed: vec![], arcs: vec![], shocked: 0.0, purge: 0.0,
             core: 0.0, core_loose: false, quench: 0.0, coolant: 0.0, soak: 0.0,
-            wired: vec![], horn: 0.0, chain: vec![], knocks: vec![], hot_charge: None,
+            wired: vec![], horn: 0.0, chain: vec![], knocks: vec![], hot_charge: None, stranded: 0, refused: -99.0,
             eye: ZERO, vel: ZERO, view: QI, roll: 0.0, thrust: 0.0, pushing: ZERO, input: Input::default(), suit: 100.0, hurt: 0.0, shake: 0.0, why: "",
             aim: NOAIM, cuts: vec![], shot: Shot::default(), reload: 0.0, turned: false, marked: vec![], scan: false, tool: 0.0,
             grab: None, tethers: vec![], pending: None, intake: vec![],
@@ -173,7 +173,7 @@ impl Game {
         self.venting = vec![false; self.rooms.len()];
         self.burst = self.venting.clone();
         self.leaks.clear(); self.fires.clear(); self.arcs.clear(); self.shocked = 0.0; self.purge = 0.0;
-        self.horn = 0.0; self.chain.clear(); self.knocks.clear(); self.hot_charge = None;
+        self.horn = 0.0; self.chain.clear(); self.knocks.clear(); self.hot_charge = None; self.stranded = 0; self.refused = -99.0;
         self.vel = ZERO; self.view = QI; self.roll = 0.0; self.thrust = 0.0; self.pushing = ZERO;
         // face the middle of the ship
         let d = (v(0.0, 0.5, 0.0) - self.eye).norm();
@@ -639,6 +639,7 @@ impl Game {
                 let body = |e: End| if let End::Part(i, _) = e { Some(self.parts[i].body) } else { None };
                 let same = body(a) == body(e);
                 self.pending = None;
+                if let (Some(w), End::Bay(_)) = (body(a), e) { if self.too_wide(w) { self.say("Too wide for the bay. Cut it down first.", 2); self.beep("deny"); return; } }
                 if same { self.say("Both ends are on the same piece.", 0); return; }
                 self.tethers.push(Tether::new(a, e));
                 let p = self.end_pos(a);
@@ -1010,6 +1011,16 @@ impl Game {
             let sent = self.tethers.iter().any(|t| t.b == End::Bay(k) && held(&t.a)) || matches!(self.grab, Some((i, _, _)) if self.parts[i].body == b);
             if !sent && self.parts.iter().any(|p| p.alive && p.body == b && p.bay as usize != k) {
                 self.bodies[b].vel = self.bays[k].dir * 6.0;
+                continue;
+            }
+            if self.too_wide(b) {
+                // the rollers run backwards until it is out of the way
+                if self.time - self.refused > 15.0 { self.say("Too wide for the bay. Cut it down first.", 2); }
+                self.refused = self.time;
+                let mine: Vec<bool> = self.tethers.iter().map(|t| t.b == End::Bay(k) && matches!(t.a, End::Part(i, _) if self.parts[i].body == b)).collect();
+                let mut m = mine.iter();
+                self.tethers.retain(|_| !m.next().unwrap());
+                self.bodies[b].vel = self.bays[k].dir * 4.0;
                 continue;
             }
             if self.live_load(b, k) { continue; }

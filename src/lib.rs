@@ -164,6 +164,7 @@ fn state(g: &mut Game, s: &mut String) {
     s.push(']');
     let (on, left, sees) = g.charge_state();
     if left > 0 || g.horn > 0.0 { let _ = write!(s, ",\"charges\":[{on},{left}],\"horn\":{:.1},\"open_to\":{sees}", g.horn); }
+    if g.horn > 0.0 && g.has_sleeves() { let _ = write!(s, ",\"mind\":{}", if g.on_line().iter().any(|&i| g.is_shot(i)) { 1 } else if g.sleeves_full() { 2 } else { 0 }); }
     if let Some(p) = g.procedure() { let _ = write!(s, ",\"steps\":{p:?}"); }
     s.push_str(",\"jobs\":[");
     for (i, j) in ships::JOBS[g.which].iter().enumerate() { let _ = write!(s, "{}[{:?},{},{},{}]", if i > 0 { "," } else { "" }, j.text, g.jobs[i], j.need, j.pay); }
@@ -209,6 +210,10 @@ fn state(g: &mut Game, s: &mut String) {
         let risk = g.marked.iter().filter(|&&k| g.joints[k].alive).map(|&k| { let j = &g.joints[k]; let coil = g.charge(j.a).max(g.charge(j.b)) > 0.05; match j.line { ships::Line::Power if g.powered(j.a) && g.powered(j.b) => 2, _ if coil => 3, ships::Line::Fuel if g.volatile(j.a) || g.volatile(j.b) => 1, _ => 0 } }).max().unwrap_or(0);
         let risk = match g.hot_charge { Some(i) => if g.parts[i].open > 0.5 { 5 } else { 4 }, None => risk };
         let kpa = g.marked.iter().filter(|&&k| g.joints[k].alive && g.joints[k].seal).flat_map(|&k| [g.joints[k].a, g.joints[k].b]).filter_map(|i| g.rooms.get(g.parts[i].rooms[0] as usize)).map(|r| r.p * systems::KPA).fold(0.0f32, f32::max);
+        // what a charge on the blade's line is called and whether steel hides it, what the cut takes off the firing line, and air held in by the last bolt
+        if let Some(i) = g.hot_charge { let hid = g.cast(g.eye, (g.ppos(i) - g.eye).norm(), 40.0, false).part.is_some_and(|k| k != i && g.parts[k].style != ships::Style::Wire); let _ = write!(s, ",\"hot\":[{:?},{hid}]", g.parts[i].name); }
+        let (off, hold) = (g.strands(&g.marked), g.sleeve_air(&g.marked) * systems::KPA);
+        if off > 0 || hold > 1.0 { let _ = write!(s, ",\"off\":{off},\"hold\":{hold:.0}"); }
         let _ = write!(s, ",\"blade\":{{\"half\":{:.2},\"turned\":{},\"seams\":{},\"risk\":{risk},\"kpa\":{kpa:.0},\"load\":{:.2}}}", g.blade(), g.turned, g.marked.len(), 1.0 - g.reload / sim::RELOAD[sv.up[0] as usize]);
         let _ = write!(s, ",\"shot\":{}", g.shot.n);
         if g.shot.age < 0.1 { list(s, "line", g.shot.line.iter().copied()); }
@@ -217,7 +222,7 @@ fn state(g: &mut Game, s: &mut String) {
         s.push_str(",\"lines\":[");
         for (i, t) in g.tethers.iter().enumerate() { let (a, b) = (g.end_pos(t.a), g.end_pos(t.b)); let _ = write!(s, "{}[{:.2},{:.2},{:.2},{:.2},{:.2},{:.2},{}]", if i > 0 { "," } else { "" }, a.x, a.y, a.z, b.x, b.y, b.z, (t.detour > 0.0) as i32); }
         s.push(']');
-        if let Some((_, u)) = g.usable() { let _ = write!(s, ",\"use\":{u:?}"); }
+        if let Some((i, mut u)) = g.usable() { if g.parts[i].role == ships::Role::Firing && g.horn <= 0.0 && g.sleeves_full() { u += ". Rooms are still full of air"; } let _ = write!(s, ",\"use\":{u:?}"); }
     }
     s.push_str(",\"intake\":[");
     for (i, n) in g.intake.iter().enumerate() { let _ = write!(s, "{}[{},{:.3}]", if i > 0 { "," } else { "" }, n.bay, n.t / n.dur); }
@@ -226,6 +231,8 @@ fn state(g: &mut Game, s: &mut String) {
     s.push_str("],\"msgs\":[");
     for (i, (m, k)) in g.msgs.iter().enumerate() { let _ = write!(s, "{}[{m:?},{k}]", if i > 0 { "," } else { "" }); }
     let _ = write!(s, "],\"save\":\"{}\",\"saveExt\":\"{}\"}}", save_text(g), save_ext(g));
+    // the rule calls every shot a survey shot; this ship carries another kind
+    if g.which == 6 && s.contains("urvey shot") { *s = s.replace("survey shot", "parachute shot"); }
     g.ev.clear();
     g.msgs.clear();
     g.dirty.clear();

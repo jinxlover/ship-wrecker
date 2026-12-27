@@ -165,7 +165,7 @@ impl Bot {
     }
     /// Leads off the shots, then fire the box and get out of sight of every bolt on the line.
     fn fire_line(&mut self) {
-        for i in self.g.charge_ids() { if self.g.is_shot(i) && self.g.parts[i].on { let ok = (0..4).any(|_| self.switch(i)); if !ok { self.why.push(format!("could not reach {}", self.g.parts[i].name)); } } }
+        for i in self.g.charge_ids() { if self.g.is_shot(i) && self.g.parts[i].on { let ok = (0..12).any(|_| self.switch(i)); if !ok { self.why.push(format!("could not reach {}", self.g.parts[i].name)); } } }
         let Some(&b) = self.all(Role::Firing).first() else { return };
         for _ in 0..4 {
             let on = self.g.on_line();
@@ -201,7 +201,7 @@ impl Bot {
     fn send(&mut self) -> bool {
         if self.g.tethers.len() >= self.g.tether_max() { return false; }
         let used = |g: &Game, b: usize| g.tethers.iter().any(|t| matches!(t.a, End::Part(k, _) if g.parts[k].body == b)) || g.intake.iter().any(|n| n.body == b);
-        let mut list: Vec<(f32, usize)> = (0..self.g.parts.len()).filter(|&i| { let g = &self.g; g.parts[i].alive && g.loose(i) && !used(g, g.parts[i].body) && !g.parts.iter().any(|q| q.alive && q.body == g.parts[i].body && q.bay != g.parts[i].bay) })
+        let mut list: Vec<(f32, usize)> = (0..self.g.parts.len()).filter(|&i| { let g = &self.g; g.parts[i].alive && g.loose(i) && !g.too_wide(g.parts[i].body) && !used(g, g.parts[i].body) && !g.parts.iter().any(|q| q.alive && q.body == g.parts[i].body && q.bay != g.parts[i].bay) })
             .map(|i| (if matches!(self.g.parts[i].role, Role::Ember | Role::Charge) { 0.0 } else { (self.g.ppos(i) - self.g.eye).len() }, i)).collect();
         list.sort_by(|a, b| a.0.total_cmp(&b.0));
         for (d, i) in list.into_iter().take(4) {
@@ -377,6 +377,7 @@ impl Bot {
         let (mut idle, mut said) = (0, 0.0);
         while !self.over() && self.secs < 3600.0 && idle < 60 {
             if std::env::var("TRACE").is_ok() && self.secs - said > 60.0 { said = self.secs; let g = &self.g; println!("{:.0} s: {}% idle {idle}, {} parts, {} charges, suit {:.0}, {} tethers, {:?}", self.secs, g.pct(), g.parts.iter().filter(|p| p.alive).count(), g.charge_ids().len(), g.suit, g.tethers.len(), self.why.last()); }
+            if self.g.stranded > 0 { if let Some(i) = self.all(Role::Cable).into_iter().find(|&i| self.g.mend_use(i).is_some()) { self.switch(i); } }
             if self.clear_shots(idle > 6) || self.send() || self.cut() { idle = 0; continue; }
             idle += 1;
             // tethers in flight: wait a little, then free any that never arrive
