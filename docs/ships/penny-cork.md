@@ -75,6 +75,11 @@ Searched the web on 2026-12-27 (general search, plus Steam, itch.io, BoardGameGe
 | Corrow Safety Supply | "Corrow" with safety, supply, lifeboats; with video game, tabletop, megacorp | Nothing by that name |
 | Not used | Spare Mercy, Varnum Safety, Tarn & Oddy, Ostrel | Varnum, Tarn, Oddy and Optrel are close to real firms |
 
+## Triangles
+- High: 1.48 M a frame in `browser-test.mjs ship5` on the final model. The highest seen from any view was 1.76 M, measured in Review 6.
+- Low: 1.18 M on average, measured in Review 6. The Low budget is 1.2 M, so new detail belongs on High and Ultra only.
+- No detail was cut to stay under the High limit.
+
 ## Shared lines touched
 - `src/ships/mod.rs`: `mod cork`, styles `Spring`, `Boat`, `Bench` and `Radio`, "Launch spring" in the loaded list, sixth row in `PAR`, `SHIPS`, `JOBS`, two work orders that are not about a part (`LAUNCH`, `CALM`), one arm in `build`, `Part::sdf_through`.
 - `src/sim.rs`: `OPENS` has a fifth score (700 on Winter Assembly), save arrays hold six, `fan_of`, one call to `let_go`, one line that pays the `CALM` order.
