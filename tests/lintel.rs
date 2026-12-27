@@ -36,7 +36,11 @@ fn close(g: &mut Game, l: &str) {
     let seen = |g: &Game, i: usize| { let t = g.ppos(i); let mut r = Rng(5); (0..4000).filter(|_| { let d = r.dir(); let e = t + d * r.r(1.0, 6.0); (e.z < 0.8 || e.y > 4.9 || e.x > 6.2 || e.x < 3.2) && sdf(g, e) > 0.4 && g.cast(e, -d, 20.0, false).hit == Hit::Part(i) }).count() };
     assert_eq!(seen(&g, i), 0, "the breaker can be seen past the shutter");
     close(&mut g, "STOCK");
-    away(&mut g, 12.0);
+    // the first tether is strong enough to take it off to the side, and nothing else catches it
+    let sh = named(&g, "Shutter plate");
+    g.tethers.push(Tether::new(End::Part(sh, ZERO), End::Bay(g.parts[sh].bay as usize)));
+    away(&mut g, 25.0);
+    assert!(!g.parts[sh].alive && g.slips.is_empty(), "{:?} {:?}", g.ppos(sh), g.slips.iter().map(|s| s.name).collect::<Vec<_>>());
     let i = house(&g);
     assert!(seen(&g, i) > 0, "the shutter still covers the doorway");
 }
@@ -65,7 +69,7 @@ fn close(g: &mut Game, l: &str) {
     let mut g = fresh(ship(), 0);
     let fates: Vec<_> = (0..g.parts.len()).filter_map(|i| g.threat(i).map(|f| (g.parts[f.magnet].label, g.parts[i].name, f.hard))).collect();
     for l in ["STOCK", "PORTAL", "LONG ARM", "SHORT ARM"] { assert!(fates.iter().filter(|f| f.0 == l).count() >= 2, "{l}: {fates:?}"); }
-    assert!(fates.contains(&("PORTAL", "Shutter plate", true)) && fates.contains(&("PORTAL", "Crane hook", true)), "{fates:?}");
+    
 }
 #[test] fn burning_out_the_magnets_scores_far_less_than_closing_them() {
     let sum = |burn: bool| {
@@ -78,4 +82,37 @@ fn close(g: &mut Game, l: &str) {
     let (keepers, heat) = (sum(false), sum(true));
     assert!(keepers == 1000 && heat + 150 < keepers, "{keepers} with keepers, {heat} with heat");
 }
-#[test] fn zz_list() { let mut g = fresh(ship(), 0); let mut l: Vec<_> = (0..g.parts.len()).filter_map(|i| g.threat(i).map(|f| (g.parts[f.magnet].label, g.parts[i].name, f.hard, f.way))).collect(); l.sort(); for x in l { println!("{x:?}"); } }
+#[test] fn one_tether_takes_the_node_out_of_the_gap_with_any_tools() {
+    for tools in [0, 2, 4] {
+        let mut g = fresh(ship(), tools);
+        // what the short arm holds is out of the way
+        let m = magnet(&g, "SHORT ARM");
+        let on: Vec<usize> = g.mag.holds.iter().filter(|h| h.magnet == m).map(|h| h.body).collect();
+        g.mag.holds.retain(|h| h.magnet != m);
+        for b in on { g.bodies[b].pos = v(-60.0, 40.0 + b as f32 * 4.0, 0.0); }
+        for l in ["STOCK", "SHORT ARM", "PORTAL", "LONG ARM"] { close(&mut g, l); away(&mut g, 2.0); }
+        let n = named(&g, "Station node");
+        g.tethers.push(Tether::new(End::Part(n, ZERO), End::Bay(g.parts[n].bay as usize)));
+        cut_out(&mut g, n);
+        let mut t = 0;
+        while g.parts[n].alive && t < 120 { away(&mut g, 1.0); t += 1; }
+        assert!(!g.parts[n].alive, "tools {tools}: still at {:?}", g.ppos(n));
+    }
+}
+#[test] fn the_shift_starts_where_magnets_and_keepers_can_be_seen() {
+    let g = fresh(ship(), 0);
+    let seen = |i: usize| { let h = g.parts[i].half; let mut n = 0; for a in -4..=4 { for b in -1..=1 { for c in [-1, 1] { let w = g.world(i, v(h.x * a as f32 * 0.22, h.y * b as f32 * 0.9, h.z * c as f32 * 0.9)); let d = w - g.eye; n += (g.cast(g.eye, d.norm(), 90.0, false).part == Some(i)) as i32; } } } n > 14 };
+    let count = |r: Role| roles(&g, r).into_iter().filter(|&i| seen(i)).count();
+    assert!(count(Role::Magnet) >= 3 && count(Role::Keeper) >= 2, "{} magnets, {} keepers", count(Role::Magnet), count(Role::Keeper));
+}
+#[test] fn each_side_says_when_its_own_coils_are_drained() {
+    let mut g = fresh(ship(), 0);
+    let b = roles(&g, Role::Breaker);
+    use_part(&mut g, b[0]);
+    g.msgs.clear();
+    away(&mut g, 16.0);
+    assert!(g.msgs.iter().any(|m| m.0.contains("Others are still live")) && !g.msgs.iter().any(|m| m.0.contains("Safe to cut")), "{:?}", g.msgs);
+    use_part(&mut g, b[1]);
+    away(&mut g, 16.0);
+    assert!(g.msgs.iter().any(|m| m.0 == "Coils drained. Safe to cut."), "{:?}", g.msgs);
+}

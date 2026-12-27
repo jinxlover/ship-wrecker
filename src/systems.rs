@@ -323,14 +323,15 @@ impl Game {
         self.shocked = (self.shocked - DT).max(0.0);
         let t = self.time % 5.0;
         let mut near = false;
-        let (was, mut now) = (self.parts.iter().map(|p| if p.alive && p.role == Role::Coil { p.content } else { 0.0 }).fold(0.0, f32::max), 0.0f32);
+        // only the coils that are off: a ship can have more than one circuit
+        let (was, mut now) = ((0..self.parts.len()).filter(|&i| !self.powered(i)).map(|i| self.charge(i)).fold(0.0, f32::max), 0.0f32);
         for i in 0..self.parts.len() {
             if self.parts[i].alive && self.parts[i].role == Role::Coil {
                 let on = self.powered(i);
                 let rate = DT / DRAIN * self.kit();
                 let p = &mut self.parts[i];
                 p.content = if on { 1.0 } else { (p.content - rate).max(0.0) };
-                now = now.max(p.content);
+                if !on { now = now.max(p.content); }
             }
             if !(self.parts[i].alive && self.parts[i].role == Role::Coil && self.powered(i)) { continue; }
             let p = self.ppos(i);
@@ -338,7 +339,7 @@ impl Game {
             if t > 3.6 && t < 3.6 + DT * 1.5 { self.emit("arc", p, 1.0); }
             if t > 3.6 && (p - self.eye).len() < 3.0 + self.parts[i].radius * 0.6 { near = true; }
         }
-        if was > 0.0 && now <= 0.0 { self.say("Coils drained. Safe to cut.", 3); let p = self.eye; self.emit("done", p, 1.0); }
+        if was > 0.0 && now <= 0.0 { let more = (0..self.parts.len()).any(|i| self.parts[i].alive && self.parts[i].role == Role::Coil && self.powered(i)); self.say(if more { "These coils are drained. Others are still live." } else { "Coils drained. Safe to cut." }, 3); let p = self.eye; self.emit("done", p, 1.0); }
         self.arcs.retain(|a| self.parts[a.part].alive && self.live.get(a.part).copied().unwrap_or(false));
         for a in self.arcs.clone() {
             let p = self.world(a.part, a.at);

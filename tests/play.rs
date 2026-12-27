@@ -39,6 +39,7 @@ impl Bot {
     fn clear(&self, p: V3, seen: &mut HashMap<Cell, f32>) -> f32 {
         *seen.entry(cell(p)).or_insert_with(|| {
             let g = &self.g;
+            if self.live(p) { return -1.0; }
             for (c, h) in &g.yard { let d = p - *c; if d.x.abs() < h.x + 0.7 && d.y.abs() < h.y + 0.7 && d.z.abs() < h.z + 0.7 { return -1.0; } }
             for b in &g.bays { let d = p - b.pos; if d.x.abs() < 5.6 && d.y.abs() < 5.6 && d.z.abs() < 5.6 { return -1.0; } }
             let mut m = 9.0f32;
@@ -70,6 +71,8 @@ impl Bot {
                 if n == c || done.contains(&n) { continue; }
                 let room = self.clear(spot(n), &mut seen);
                 if room < 0.47 && n != z && (spot(n) - self.g.eye).len() > 0.9 { continue; }
+                // close by, a tight spot is fine but a plate is not
+                if room < 0.2 && n != z && self.g.which == LINTEL { continue; }
                 let step = (spot(n) - spot(c)).len() * if room < 0.8 { 2.2 } else { 1.0 };
                 if cost.get(&n).is_none_or(|o| base + step < o.0 - 1e-4) { cost.insert(n, (base + step, c)); heap.push((std::cmp::Reverse(((base + step + est(n) * 1.3) * 1000.0) as i64), n)); }
             } } }
@@ -79,7 +82,12 @@ impl Bot {
     fn sight(&self, a: V3, b: V3) -> bool {
         let d = b - a;
         let n = (d.len() / 0.25).ceil() as i32;
-        (1..n).all(|k| sdf_fixed(&self.g, a + d * (k as f32 / n as f32)) > 0.5)
+        (1..n).all(|k| { let p = a + d * (k as f32 / n as f32); sdf_fixed(&self.g, p) > 0.5 && !self.live(p) })
+    }
+    /// Within reach of a live coil's arc. Asked on Standing Lintel, whose live arms are on the way to other work.
+    fn live(&self, p: V3) -> bool {
+        let g = &self.g;
+        g.which == LINTEL && (0..g.parts.len()).any(|i| g.parts[i].role == Role::Coil && g.parts[i].alive && g.powered(i) && (g.ppos(i) - p).len() < 3.4 + g.parts[i].radius * 0.6)
     }
     /// Fly there, opening doors on the way.
     fn go(&mut self, to: V3) -> bool {
@@ -240,18 +248,22 @@ impl Bot {
         let x = at.x + n.x;
         let mut way = vec![v(side * 9.0, 4.0, c.z), v(side * 9.0, 7.0, -2.0), at + v((x - at.x) * 0.5, 6.0, 5.0)];
         if self.g.which == LINTEL { way = lintel_way(side, c, at, n); }
-        if !self.haul(i, &way, |e| e + v(0.0, -0.1, -1.0) * 5.0, 4.5) { self.g.key(8, false); return false; }
+        if !self.haul(i, &way, |e| e + v(0.0, -0.1, -1.0) * 5.0, if self.g.which == LINTEL { 3.5 } else { 4.5 }) { self.g.key(8, false); return false; }
         // swing the bar round gently, or it arrives faster than the magnet can stand
         if self.g.which == LINTEL {
             let (e, f) = (self.g.eye, self.g.fwd());
-            for t in 0..110 { if self.over() { return false; } let d = (at + n * 0.3 - self.g.eye).norm(); let k = t as f32 / 100.0; let p = self.g.eye + (f * (1.0 - k).max(0.0) + d * k.min(1.0)).norm() * 5.0; self.hold(e); self.turn(p); self.step(); }
+            let ticks = if n.y < 0.0 { 240 } else { 110 };
+            for t in 0..ticks { if self.over() { return false; } let d = (at + n * 0.3 - self.g.eye).norm(); let k = t as f32 / (ticks - 10) as f32; let p = self.g.eye + (f * (1.0 - k).max(0.0) + d * k.min(1.0)).norm() * 5.0; self.hold(e); self.turn(p); self.step(); }
         }
         let end = self.secs + 20.0;
+        let line = (self.g.eye - at).norm();
         while !self.g.closed(m) && self.secs < end && !self.over() && self.g.grab.is_some() {
             let to = at + n * 0.3;
             let d = (self.g.eye - to).norm();
             let want = to + d * (self.g.grab.unwrap().2);
-            self.drive((want - self.g.eye).limit(1.1));
+            // the field hurries it along, so hang back as soon as it goes faster than a walk
+            let want = if self.g.which == LINTEL { let d = line; let kv = self.g.bodies[self.g.parts[i].body].vel; self.g.ppos(i) + d * (self.g.grab.unwrap().2 + ((-kv.dot(d) - 0.7) * 3.0).clamp(-0.6, 2.5)) } else { want };
+            self.drive((want - self.g.eye).limit(if self.g.which == LINTEL { 2.5 } else { 1.1 }));
             self.turn(to);
             self.step();
         }
@@ -287,13 +299,12 @@ impl Bot {
         }
     }
     /// Standing Lintel: the stock magnet first, because the second breaker is behind what it holds. The shutter goes on a
-    /// tether before that, or it flies at the portal. Then the walk plates
-    /// come off the arms on a tether, so that a keeper can be let down from above.
+    /// tether before that, or it flies at the portal. Then the short arm, so that nothing
+    /// the portal lets go of lands on it.
     fn lintel(&mut self) {
         let find = |g: &Game, l: &str| g.magnets().into_iter().find(|&m| g.parts[m].label == l);
-        for l in ["STOCK", "PORTAL", "SHORT ARM", "LONG ARM"] {
+        for l in ["STOCK", "SHORT ARM", "PORTAL", "LONG ARM"] {
             let Some(m) = find(&self.g, l) else { continue };
-            if l.contains("ARM") { self.lift_off(m); }
             for _ in 0..4 {
                 if self.g.closed(m) || self.over() { break; }
                 self.tie_catch(m);
@@ -303,22 +314,6 @@ impl Bot {
             if !self.g.closed(m) { self.why.push(format!("{:.0}s {l} left open", self.secs)); }
             for _ in 0..6 { if self.all(Role::Breaker).into_iter().any(|i| self.g.parts[i].on) && l == "STOCK" { self.send(); self.rest(2.0); for i in self.all(Role::Breaker) { if self.g.parts[i].on && self.switch(i) { self.rest(DRAIN + 1.0); } } } }
         }
-    }
-    /// Tether the walk plate over a magnet and cut it loose.
-    fn lift_off(&mut self, m: usize) {
-        let Some(i) = self.g.parts.iter().enumerate().filter(|(_, p)| p.alive && p.name == "Walk plate").map(|x| x.0).min_by(|&a, &b| (self.g.ppos(a) - self.g.ppos(m)).len().total_cmp(&(self.g.ppos(b) - self.g.ppos(m)).len())) else { return };
-        if (self.g.ppos(i) - self.g.ppos(m)).len() > 4.0 { return; }
-        let d = (self.g.ppos(i) - self.g.eye).len();
-        if !self.tie(d, i) { self.why.push(format!("{:.0}s no tether on the walk plate", self.secs)); }
-        for _ in 0..12 {
-            let Some(k) = (0..self.g.joints.len()).find(|&k| self.g.joints[k].alive && (self.g.joints[k].a == i || self.g.joints[k].b == i)) else { break };
-            let t = self.g.jpos(k);
-            let Some(e) = self.stand(t, |_, a| a.hit == Hit::Joint(k), 2.0, 8.0) else { continue };
-            if !self.go(e) { continue; }
-            self.look_at(e, |g| g.jpos(k));
-            for _ in 0..90 { if !self.g.joints[k].alive || self.over() { break; } let t = self.g.jpos(k); self.hold(e); self.turn(t); self.g.key(7, true); self.step(); self.g.key(7, false); }
-        }
-        self.rest(4.0);
     }
     fn close_magnets(&mut self) {
         if self.g.which == LINTEL { return self.lintel(); }
@@ -375,9 +370,9 @@ impl Bot {
 const LINTEL: usize = 6;
 /// Round the ship with a keeper: out past the engines, over the top or round the front, then in to face the poles.
 fn lintel_way(side: f32, c: V3, at: V3, n: V3) -> Vec<V3> {
-    if n.y < 0.0 { return vec![v(side * 10.5, 2.0, c.z), v(side * 11.0, 4.0, -12.0), v(0.0, 5.0, -13.0), at + v(0.0, -2.8, -5.0)]; }
-    if n.z < -0.5 { return vec![v(side * 10.5, 4.0, c.z), v(side * 10.5, 5.0, -8.0), at + v(-1.2, 1.5, -5.5)]; }
-    vec![v(side * 10.5, 4.0, c.z), v(side * 10.5, 13.0, -2.0), v(at.x, 13.0, -9.0), at + v(0.0, 6.0, -2.5)]
+    if n.y < 0.0 { return vec![v(side * 10.5, 2.0, c.z), v(side * 11.0, 4.0, -13.0), v(0.0, 3.0, -15.0), at + v(0.0, -4.0, -7.5)]; }
+    if n.z < -0.5 { return vec![v(side * 10.5, 4.0, c.z), v(side * 10.5, 8.5, -7.0), at + v(-0.3, 5.0, -6.5)]; }
+    vec![v(side * 10.5, 4.0, c.z), v(side * 10.5, 13.0, -2.0), v(at.x, 13.0, -9.0), at + v(0.0, 8.5, -2.5)]
 }
 fn sdf_fixed(g: &Game, p: V3) -> f32 { let _ = sdf; let mut m = 9.0f32; for q in g.parts.iter().filter(|q| q.alive) { let b = &g.bodies[q.body]; if !b.fixed { continue; } let l = b.rot.inv(p - b.pos); if (l - q.pos).len() - q.radius < m { m = m.min(q.sdf(l).0); } } m }
 
@@ -400,3 +395,13 @@ fn finish(s: usize) {
 #[test] fn plays_the_winter_assembly() { finish(4) }
 #[test] fn plays_the_patient_harrow() { finish(5) }
 #[test] fn plays_the_standing_lintel() { finish(SHIPS.iter().position(|s| s.name == "Standing Lintel").unwrap()) }
+
+/// Only the first part of the shift, so that it can be asked often: can someone with the first tools make all four magnets safe?
+#[test] fn makes_the_standing_lintel_safe_with_the_first_tools() {
+    let mut b = Bot::new(LINTEL);
+    b.g.save.up = [std::env::var("TOOLS").ok().and_then(|s| s.parse().ok()).unwrap_or(0); 6];
+    b.make_safe();
+    let open: Vec<_> = b.g.magnets().into_iter().filter(|&m| !b.g.closed(m)).map(|m| b.g.parts[m].label).collect();
+    println!("STAGE {:.0} s, open {open:?}, {:?} {:?}", b.secs, b.g.slips.iter().map(|s| (s.name, s.count)).collect::<Vec<_>>(), b.why);
+    assert!(open.is_empty() && !b.g.slips.iter().any(|s| s.name == "Slammed steel into a magnet"));
+}

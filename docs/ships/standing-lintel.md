@@ -1,6 +1,6 @@
 # Standing Lintel, a station builder
 
-Status: playable, scripted player finishes on eight of eight seeds, reviews 3 to 7 to come. Branch `claude/eloquent-faraday-8341mn`, from `claude/beautiful-rubin-hh42kg`.
+Status: playable, scripted player finishes on eight of eight seeds with the best tools and with the first ones, reviews 4 to 7 to come. Branch `claude/eloquent-faraday-8341mn`, from `claude/beautiful-rubin-hh42kg`.
 Hazards: **strong magnets** (rule by the lead ship, Patient Harrow, branch `claude/wonderful-tesla-4in1ux`) with **live power**. No air, no fuel, no loaded beams, no ember.
 
 ## Job
@@ -32,8 +32,8 @@ A builder that works for whoever pays. The habits show:
 Outline: a lopsided fork, one tine longer, a tall arch over its root, a tower on one shoulder, a waist, three engines abreast. The menu opens from starboard aft, so the long arm, its girders and the arch are on that side. Patient Harrow is a wide bar ahead of a low barge with one engine: the wide thing there runs across the bow, here the long things run fore and aft with an empty gap between them.
 
 ## What is steel
-As on Patient Harrow: bare metal is steel, painted is not. Hull skins, frames, arms and portal are painted aluminium. Keel, arm girders, decks, walk plates, wear rails, rack posts, girders, stock, machinery beds, hooks and lockers are bare steel.
-Within 8 m of the magnets that is: both arm girders and walkways, the walk plate over each arm magnet, the wear rails, the rack and its girders, the hooks in the rigging loft, the portal's hoist, the front of the hall floor, the node and all stock.
+As on Patient Harrow: bare metal is steel, painted is not. Hull skins, frames, arms and portal are painted aluminium. Keel, arm girders, decks, walkways, wear rails, rack posts, girders, stock, machinery beds, hooks and lockers are bare steel.
+Within 8 m of the magnets that is: both arm girders and walkways, the wear rails, the rack and its girders, the hooks in the rigging loft, the portal's hoist and its hanging hook, the bar stock lashed on the roof, the front of the hall floor, the node and all stock.
 
 ## Dimensions (metres, bow is -z, starboard is +x, y up)
 | What | x | y | z |
@@ -41,7 +41,7 @@ Within 8 m of the magnets that is: both arm girders and walkways, the walk plate
 | Long arm, upright sides, bevelled roof, 3 bays | 4.1 to 7.1 | -1.75 to 1.75 | -19 to -1.25 |
 | Short arm, 2 bays | -7.1 to -4.1 | the same | -13 to -1.25 |
 | Arm girder, one per arm, on the frames | +-5.6 | -1.23 | whole length |
-| Window in each arm's inner side | | | -13 to -7 |
+| Window in each arm's inner side and roof, over the magnet | | | -13 to -7 |
 | Portal: legs on the arm roots, beam, one hung magnet | -7 to 7 | 1.8 to 10.2 | -5 to -3 |
 | Fabrication hall, flat roof and floor, cut corners, 2 bays | +-7.2, tapering to +-4.6 | -2.7 to 2.7 | -1 to 7 |
 | Hall front: mouth, and a doorway into each arm | +-2.9; +-4.9 to 6.3 | -1.8 to 1.9; -1 to 1 | -1 |
@@ -61,16 +61,16 @@ What touches a magnet stays on it, on any face. Only steel across the **poles** 
 
 | Magnet | Poles | Holds | The problem |
 |---|---|---|---|
-| **Stock** (starboard roof) | forward | A steel **shutter plate** across the doorway of the battery house | Behind the plate is the breaker for the long arm's weld coils. Close the magnet, slide the plate aside, or cut into the house and take what the field does with the steel inside |
-| **Long arm** (z -10) | up, under the walk plate | Nothing yet. The **station node** is 7 cm away and goes to it when its clamps are cut | The keeper comes along the tunnel of the arm: from the hall past a live coil, or the long way round through the nose |
-| **Short arm** (z -10) | up, under the walk plate | A **jig beam** lying across its poles, splice plates | The beam blocks the keeper. Tether it, slide it off. No open nose here |
-| **Portal** (y 8) | down | The **crossbeam**, 8 m, on its after side | Out of the arcs. Hangs over the hall mouth, so whatever is cut from the hall front goes up to it. A node sent off before this one is closed is pulled at on the way |
+| **Stock** (starboard roof) | forward | A steel **shutter plate** across the doorway of the battery house | Behind the plate is the breaker for the long arm's weld coils. Tether the plate, then close the magnet. The plate weighs 900 kg, so the first grapple cannot slide it. A second way: cut a wall panel out of the house |
+| **Long arm** (z -10) | up, open to the sky | Nothing yet. The **station node** is 7 cm away and goes to it when its clamps are cut | Both weld coils of the arm reach it. Open the starboard breaker first, or move between arcs |
+| **Short arm** (z -10) | up, open to the sky | A **jig beam** lying across its poles, splice plates | The beam blocks the keeper. Tether it, slide it off |
+| **Portal** (y 8) | down | The **crossbeam**, 8 m, on its after side | Out of the arcs. Hangs over the hall mouth, so whatever is cut from the hall front goes up to it. It hangs to port, clear of the stock magnet, so that closing one does not feed the other |
 
-**The station node** is a finished six-way hub, 7.4 m across its stubs, never fitted. Two **jig clamps** on the short arm hold it. Cut them and the long arm's magnet takes it, gently, because it has no room to pick up speed. It is the most valuable part of the ship.
+**The station node** is a finished six-way hub, 7.4 m across its stubs, never fitted. Two **jig clamps** on the short arm hold it. Cut them and the long arm's magnet takes it, gently, because it has no room to pick up speed. It is the most valuable part of the ship. An empty shell of 500 kg, bound for the Workshop, so the first tether can lift it out of the gap over the long arm.
 
 **Spare**: five keepers for four magnets. Three on the port flank of the aft hull, two on the starboard flank. All out of every reach.
 
-Changed while building, because the scripted player got stuck on it: the stock magnet's poles face forward, not up, or the shutter behind them stops a level keeper. The walk plates lie on the arm roofs, not in them, or the field holds them in their slot for good. The starboard keepers sit ahead of the engine, not in the pocket behind it.
+Changed while building, because the scripted player got stuck on it: the stock magnet's poles face forward, not up, or the shutter behind them stops a level keeper. The arms are open above their magnets: a plate lay there and fell on the poles, and no crane could have lifted with it in place. The starboard keepers sit ahead of the engine, not in the pocket behind it.
 
 ## The lead's rule
 Used as it is, from `src/magnets.rs`: grip on any face, blocked poles, a keeper that seats in a tunnel, and `Kind::Grip` for steel held only by a field at the start of a shift. One line added there: the names of the four magnets.
@@ -82,11 +82,11 @@ Two circuits that do not meet.
 | Starboard | Battery house, starboard roof | Two coils on the long arm | Outside, along the roof and the top of the arm |
 | Port | Switch room, inside the aft hull | Two coils on the short arm | Inside, through the hall and the arm |
 
-By the rule of Quiet Thunder a live coil arcs for 1.4 s in every 5 and hurts anyone within about 3.3 m. Opening the breaker stops the arcs at once. The charge left in the coil takes 14 s to drain and matters only when a cut touches the coil or its plug.
+By the rule of Quiet Thunder a live coil arcs for 1.4 s in every 5 and hurts anyone within 3.6 m of a coil this size. Opening the breaker stops the arcs at once. The charge left in the coil takes 14 s to drain and matters only when a cut touches the coil or its plug.
 
 **How the two hazards meet**
 1. *Magnet, then power, then magnet.* The starboard breaker is behind steel that a magnet holds. The stock magnet has to be dealt with while the long arm is still live.
-2. *The arcs guard the ways to the arm magnets.* In each arm one coil stands in the tunnel between the hall and the magnet, the other on the roof beside the walk plate, so it covers the way in from above to about 6 m up. The walk plate is steel and lies over the poles: cut it free without a tether and it drops on to them. Ways past, live: push the keeper down 9 m of tunnel from the hall door; move between arcs, 3.6 s at a time; on the long arm, come in through the nose. Or open the breaker.
+2. *The arcs guard the ways to the arm magnets.* In each arm one coil stands in the tunnel between the hall and the magnet, the other beside the opening above it, so it covers the way in from above. Ways past, live: move between arcs, 3.6 s at a time, or hold the keeper at arm's length. Or open the breaker.
 3. *Coils are copper.* A coil or a cable cut near an open magnet does not fly, it slows and waits.
 
 ## Rooms
@@ -106,7 +106,7 @@ All are open to space: the tow crew let the air out.
 ## Order of work
 No fixed order. Three that work:
 - **Careful.** Switch room breaker on the way in. Keeper to the stock magnet, starboard breaker, portal, both arms, send the node, then the quiet hull.
-- **Quick.** Leave the starboard circuit live. Bring the keeper in through the nose of the long arm. Use the time on the stern.
+- **Quick.** Leave the starboard circuit live and set the long arm's keeper between arcs. Use the time on the stern.
 - **Greedy.** Strip painted skins first, since no magnet touches them. This uncovers steel beside open magnets, so the easy part is soon gone.
 
 ## Part budget
@@ -116,10 +116,10 @@ Planned: 220. Built: 240. Winter Assembly has about 215. The extra ones are the 
 | 50 | 34 | 30 | 9 | 26 | 12 | 17 | 40 |
 
 ## Work orders
-Deliver the station node. Deliver the four weld coils. Lose nothing, salvage 75%.
+Deliver the station node. Deliver the four lifting magnets closed. Lose nothing, salvage 75%.
 
 ## Shooting the magnets
-Heat is the lead's way out: a mishap of 20 and 60% of the magnet's pay, each. Four of them take safety to 20 and lose about 200 of the 250 safety points. The scoring test will compare that shift with one that uses keepers.
+Heat is the lead's way out: a mishap of 20 and 80% of the magnet's pay, each. The four magnets are a large share of the ship's worth, and a burned one does not count for the work order. `tests/lintel.rs` checks that a shift with all four burned scores at least 150 below one with keepers.
 
 ## Why the crane cannot let go by itself
 Working magnets of this kind are released with a pulse of current. The tow crew cut the release leads so that nothing could drop a load under tow. The cut leads are on the model, with one plain line in the V view.
@@ -149,13 +149,15 @@ Searched 2026-12-27.
 | `web/src/models.js` | Import of `lintel.js`, three hooks, an export, `FE` stamps from the sixth ship on |
 | `web/src/parts.js` | Part texts, one stencil list |
 | `web/src/main.js` | One accent colour |
+| `src/systems.rs` | The "drained" message goes by the coils that are off, since this ship has two circuits. Nothing changes on a ship with one |
+| `web/src/ui.js`, `src/lib.rs` | Number of closed breakers on a ship with more than one, drain shown per circuit, each magnet called by its own name |
 | Tests, examples, tools | Loops over `SHIPS.len()`, one line per ship, the way of a keeper round this ship in `tests/play.rs`. New file `tests/lintel.rs` |
 
 ## Lead branch
-Merged at `db78800` (first playable build) and `687eebc` (pull line fix). Goes after Patient Harrow in the list.
+Merged at `db78800` (first playable build), `687eebc` (pull line fix), `759b1a8` (its Review 3) and `6a317c0` (steel let go stays where it was). Goes after Patient Harrow in the list.
 
 ## Par
-Scripted player, best tools, seeds 1, 2, 3, 5, 8, 13, 21, 99. Fastest 1148 s, so par is 2295 s.
+Scripted player, best tools, seeds 1, 2, 3, 5, 8, 13, 21, 99. Fastest 1043 s (seed 99), so par is 2085 s. With the first tools the same eight take 1456 to 1949 s.
 
 ## Reviews
 
@@ -196,3 +198,22 @@ Verdict: not buildable as dimensioned. Twelve faults, worst first.
 | 12. Twin rooms, no part count | Fixed. Rigging loft, unfinished section in the hall, a budget of 220 |
 
 Rejected: folding the machine room into the switch room. The aft hull is 8 m long and would be one long room with a single lining.
+
+### Review 3 of 7, first playable build
+Verdict: not good enough. With the first tools the shift often collapsed. Eleven faults, worst first.
+
+| Fault | What was done |
+|---|---|
+| 1. With the first tools three of six scripted shifts ended near 0% | Fixed. Arms open above the magnets, portal magnet and shutter out of each other's way, a lighter node. The scripted player also learned to brake a keeper and to keep out of arcs. First tools now: eight of eight finish, 98% or more. The magnet stage with the first tools is a test |
+| 2. Closing the stock magnet threw the shutter at the portal | Fixed. The portal magnet moved 2.3 m to port, and the shutter goes to the starboard bay, away from it. The lead's new display also says what closing a magnet throws where |
+| 3. The node jammed against the hall on its tether | Fixed. It goes to the Workshop at the side, and weighs 500 kg. Tested at three tool levels |
+| 4. The shutter could be dragged off without a keeper | Fixed for the first grapple: the plate weighs 900 kg. Better grapples can, by the lead's rule. Cutting into the house stays as a second way |
+| 5. Burning the magnets was cheap | Fixed. The lead's new costs, magnets worth 4.6 times as much, and a work order that counts only closed ones |
+| 6. The display knew one circuit | Fixed. It counts breakers, shows the drain while the other side is live, and says when one side is done. Now a test |
+| 7. "Hard enough to crack" was mostly false | Fixed by the lead: the display now flies the piece ahead of time |
+| 8. All magnets were called "Lifting magnet" | Fixed. Each shows its own name |
+| 9. No magnets, keepers or breakers in view at the start | Fixed. The shift starts off the port bow with three magnets and three keepers in view. Now a test |
+| 10. Arcs reach 3.6 m, not 3.3 | Corrected here |
+| 11. "Cut the piece smaller" about a node that cannot be cut | Left. The line is the lead's, and closing the magnet, the other half of it, works |
+
+Rejected: painting the reach of the arcs on the hull. The coils hum and glow before they fire, as on Quiet Thunder. A count of open magnets on the display: one more line to read, and each magnet says it when looked at.

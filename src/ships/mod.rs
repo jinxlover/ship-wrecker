@@ -105,7 +105,7 @@ impl Room {
 pub struct Lamp { pub pos: V3, pub dir: V3, pub col: V3, pub part: usize, pub at: V3, pub lo: V3, pub hi: V3 }
 
 /// Par for each ship, in seconds: double the fastest shift of the scripted player in `tests/play.rs`. Change these to retune the speed score.
-pub const PAR: [f32; 7] = [255.0, 605.0, 735.0, 850.0, 2350.0, 1200.0, 2295.0];
+pub const PAR: [f32; 7] = [255.0, 605.0, 735.0, 850.0, 2350.0, 1200.0, 2085.0];
 pub struct ShipInfo { pub name: &'static str, pub kind: &'static str, pub blurb: &'static str, pub warn: &'static str, pub worth: f32, pub tough: f32, /** Target time for a full speed score, in seconds. */ pub par: f32 }
 pub const SHIPS: [ShipInfo; 7] = [
     ShipInfo { name: "Mudlark", kind: "Harbour tug", blurb: "Pushes dead hulls into dock and lifts the heavy parts off them.", warn: "The crane legs are under load. Stand to one side when you free them.", worth: 1400.0, tough: 1.0, par: PAR[0] },
@@ -129,7 +129,7 @@ pub const JOBS: [[Job; 3]; 7] = [
     [job("Deliver the storm coils", "Storm coil", 6, 900), job("Deliver the storm glass", "Storm glass", 3, 500), job("Lose nothing, salvage 75%", "", 1, 900)],
     [job("Deliver the ember", "Ember", 1, 2000), job("Deliver the liner engines", "Liner engine", 4, 1200), job("Lose nothing, salvage 75%", "", 1, 1800)],
     [job("Deliver the sweep magnets closed", "Sweep magnet", 3, 1800), job("Deliver the lost anchor", "Lost anchor", 1, 1000), job("Lose nothing, salvage 75%", "", 1, 2400)],
-    [job("Deliver the station node", "Station node", 1, 2400), job("Deliver the weld coils", "Weld coil", 4, 1400), job("Lose nothing, salvage 75%", "", 1, 2200)],
+    [job("Deliver the station node", "Station node", 1, 2400), job("Deliver the lifting magnets closed", "Lifting magnet", 4, 1800), job("Lose nothing, salvage 75%", "", 1, 2200)],
 ];
 
 pub struct Ship {
