@@ -23,8 +23,6 @@ pub enum Run {
     Slowing,
     /// Stopped, but leaking past the valve.
     Creeping,
-    /// Told to run again; it waits for the beat to come round to where it stands.
-    Waiting,
     Pinned,
     /// Broken by a careless cut. It will never move again.
     Wrecked,
@@ -53,7 +51,9 @@ pub struct Machine {
     pub t: f32, pub rate: f32,
     /// Everything it sweeps through, as boxes.
     pub reach: Vec<(V3, V3)>,
-    base: Vec<(V3, Q)>, seams: Vec<usize>, calm: f32, knocked: bool,
+    /// Seconds it is behind the beat after being started again. It makes this up slowly while it runs.
+    pub lag: f32,
+    base: Vec<(V3, Q)>, seams: Vec<usize>, calm: f32, knocked: bool, batted: Vec<usize>,
 }
 
 impl Path {
@@ -88,6 +88,14 @@ impl Machine {
     /// The pointer is in the notch.
     pub fn lined_up(&self) -> bool { (self.place() - self.plan.mark).abs() * self.plan.path.len() <= self.plan.notch }
     pub fn moving(&self) -> bool { matches!(self.run, Run::Running | Run::Slowing) }
+    /// Seconds until a running machine next moves. 0 while it is moving.
+    pub fn due(&self) -> f32 {
+        let mut n = 0.0;
+        while let (Some(t), true) = (self.plan.rest((self.t + n) % BEAT), n < BEAT) { n += (t - (self.t + n) % BEAT).max(1e-3); }
+        n
+    }
+    /// A creeping machine that is still on its way to the notch.
+    fn coming(&self) -> bool { let d = |t: f32| (self.plan.place(t) - self.plan.mark).abs(); d(self.t + 0.02) < d(self.t) }
     pub fn owns(&self, i: usize) -> bool { let p = &self.plan; p.movers.contains(&i) || p.holds.contains(&i) || i == p.stop || i == p.pin }
     pub fn in_reach(&self, p: V3, pad: f32) -> bool { self.reach.iter().any(|(c, h)| { let d = (p - *c).abs() - *h; d.x < pad && d.y < pad && d.z < pad }) }
 }
@@ -113,7 +121,7 @@ impl Game {
                     for w in ends.windows(2) { let (lo, hi) = (w[0].0.min(w[1].0), w[0].1.max(w[1].1)); reach.push(((lo + hi) * 0.5, (hi - lo) * 0.5)); }
                 }
             }
-            Machine { plan, run: Run::Running, t: self.time % BEAT, rate: 1.0, reach, base, seams, calm: 0.0, knocked: false }
+            Machine { plan, run: Run::Running, t: self.time % BEAT, rate: 1.0, reach, lag: 0.0, base, seams, calm: 0.0, knocked: false, batted: vec![] }
         }).collect();
         for m in 0..self.machines.len() { self.set_place(m); }
     }
@@ -175,23 +183,30 @@ impl Game {
         for m in 0..self.machines.len() {
             if self.machines[m].run == Run::Wrecked { continue; }
             // something else pulled it off the ship
-            let off = self.machines[m].plan.movers.iter().any(|&i| !self.parts[i].alive || self.loose(i));
-            if off { if self.dead(m) { self.machines[m].run = Run::Wrecked; } else { self.tear(m); } continue; }
+            let gone = |i: usize| !self.parts[i].alive || self.loose(i);
+            let p = &self.machines[m].plan;
+            // the valve is part of the handle, so a handle or pin that leaves on its plate takes the machine with it
+            if p.movers.iter().any(|&i| gone(i)) || !self.dead(m) && (gone(p.stop) || gone(p.pin)) { if self.dead(m) { self.machines[m].run = Run::Wrecked; } else { self.tear(m); } continue; }
             let mc = &mut self.machines[m];
             mc.calm = (mc.calm - DT).max(0.0);
             let was = mc.t;
             let p = &mc.plan;
             match mc.run {
-                Run::Running => mc.t = beat,
+                Run::Running if mc.lag == 0.0 => mc.t = beat,
+                Run::Running => {
+                    mc.rate = (mc.rate + DT / p.slow).min(1.0);
+                    mc.t = (mc.t + DT * mc.rate * (1.0 + 0.25 * mc.lag.signum())) % BEAT;
+                    mc.lag = (beat - mc.t + BEAT * 1.5).rem_euclid(BEAT) - BEAT * 0.5;
+                    if mc.lag.abs() < DT * 0.5 { mc.lag = 0.0; mc.t = beat; }
+                }
                 Run::Slowing => {
                     mc.rate = (mc.rate - DT / p.slow).max(0.0);
                     mc.t = (mc.t + DT * mc.rate) % BEAT;
                     if mc.rate <= 0.0 { mc.run = Run::Creeping; }
                 }
-                Run::Creeping | Run::Waiting => {
+                Run::Creeping => {
                     if let Some(t) = p.rest(mc.t) { mc.t = t % BEAT; }
                     mc.t = (mc.t + DT * (p.creep / p.speed(mc.t).max(1e-3)).min(1.0)) % BEAT;
-                    if mc.run == Run::Waiting && (beat - mc.t).rem_euclid(BEAT) < DT * 2.5 { mc.run = Run::Running; mc.rate = 1.0; mc.t = beat; }
                 }
                 _ => {}
             }
@@ -201,7 +216,7 @@ impl Game {
             // each move is announced just before it starts, and heard when it ends
             let cue = if mc.run == Run::Running { p.keys.windows(2).find_map(|w| {
                 if w[0].1 == w[1].1 { return None; }
-                let hit = |t: f32| (beat - t).rem_euclid(BEAT) < DT;
+                let hit = |t: f32| (mc.t - t).rem_euclid(BEAT) < (mc.t - was).rem_euclid(BEAT).min(0.1);
                 if hit(w[0].0 - 0.8) { Some(("hiss", 1.0)) } else if hit(w[0].0) && w[1].0 - w[0].0 > 0.5 { Some(("ram", w[1].0 - w[0].0)) } else if hit(w[1].0) { Some(if w[1].0 - w[0].0 < 0.5 { ("slam", len) } else { ("seat", 1.0) }) } else { None }
             }) } else { None };
             let big = mc.plan.creep * 12.0;
@@ -253,15 +268,19 @@ impl Game {
             let sp = go.len();
             self.eye += n * (RAD - d).min(0.25);
             if sp > 0.8 && go.dot(n) > 0.0 {
-                self.vel = go.limit(8.0) + n * 1.5;
+                // slower than the speed at which a wall would hurt, so one mistake is paid for once
+                self.vel = go.limit(6.0) + n * 1.5;
                 if self.machines[m].calm <= 0.0 {
                     let (s, why) = (self.machines[m].plan.struck, self.machines[m].plan.why);
                     self.slip(s, 10);
-                    self.hit((9.0 + sp * 5.0).clamp(15.0, 45.0), why);
+                    // thrown out of one machine into the next: that second blow is a glancing one
+                    let again = self.machines.iter().any(|q| q.calm > 0.0);
+                    self.hit(if again { 15.0 } else { (9.0 + sp * 5.0).clamp(15.0, 45.0) }, why);
                     self.say(format!("The {name} hit you. Stop it and pin it before you go into its reach."), 2);
                     let at = self.eye; self.emit("struck", at, 1.0);
+                    // one hit a beat: a drawer that comes back may push, but not hurt again
+                    self.machines[m].calm = BEAT;
                 }
-                self.machines[m].calm = 1.0;
             }
             // caught against something solid: thrown out sideways
             let other = |g: &Game, e: V3, all: bool| g.parts.iter().enumerate().filter(|(k, q)| q.alive && g.bodies[q.body].fixed && (all || !movers.contains(k)) && (e - q.pos).len() < q.radius + 0.6).map(|(_, q)| q.sdf(e).0).fold(9.0f32, f32::min);
@@ -288,8 +307,9 @@ impl Game {
                 let go = vel(c);
                 let body = self.parts[k].body;
                 self.bodies[body].vel = go.limit(6.0);
-                if self.machines[m].calm <= 0.0 {
-                    self.machines[m].calm = 1.5;
+                let src = self.parts[k].src;
+                if !self.machines[m].batted.contains(&src) {
+                    self.machines[m].batted.push(src);
                     self.slip("Left salvage in a machine's reach", 5);
                     self.say(format!("The {name} batted a loose piece and damaged it."), 2);
                     self.emit("clank", c, 60.0);
@@ -321,8 +341,9 @@ impl Game {
     fn wreck(&mut self, m: usize) {
         let mc = &mut self.machines[m];
         mc.run = Run::Wrecked;
-        let (name, h, movers) = (mc.plan.broke, mc.plan.stop, mc.plan.movers.clone());
+        let (name, h, movers) = (mc.plan.broke, mc.plan.stop, [&mc.plan.movers[..], &mc.plan.holds[..]].concat());
         self.slip(name, 20);
+        // it wrenches what holds it as well
         self.spoil(&movers, 0.4);
         self.parts[h].label = "BROKEN";
         self.dirty.push(h);
@@ -369,16 +390,65 @@ impl Game {
             Role::Stop => { let m = self.machines.iter().find(|m| m.plan.stop == i)?; let n = m.plan.name; match m.run { Run::Running => Some(format!("Stop the {n}")), Run::Creeping => Some(format!("Let the {n} run again")), _ => None } }
             Role::Pin => {
                 let m = self.machines.iter().find(|m| m.plan.pin == i)?;
-                if matches!(m.run, Run::Pinned | Run::Wrecked) { return None; }
+                if m.run != Run::Creeping || !m.lined_up() { return None; }
                 Some(if self.aim.t > PIN_RANGE { "Get closer to drive the pin".into() } else { format!("Drive the {} pin", m.plan.name) })
             }
-            Role::Bottle if self.parts[i].content > EMPTY && !self.parts[i].on => Some("Bleed this bottle".into()),
+            Role::Bottle if self.parts[i].content > EMPTY && !self.parts[i].on && self.pinned(i) => Some(format!("Bleed bottle {}", self.parts[i].label)),
             _ => None,
         }
     }
+    /// How a live machine stands and what it needs next, in words. Empty once it is dead.
+    pub fn standing(&self, m: usize) -> String {
+        if self.dead(m) { return String::new(); }
+        let mc = &self.machines[m];
+        let (n, b) = (mc.plan.name, self.parts[mc.plan.bottle].label);
+        match mc.run {
+            Run::Running => format!("The {n} is running. Stop it, pin it, then bleed bottle {b}"),
+            Run::Slowing => format!("The {n} is stopping"),
+            Run::Creeping if mc.lined_up() => format!("The {n} is on its mark. Drive its pin"),
+            Run::Creeping if mc.coming() => format!("The {n} is creeping to its mark. Wait for it"),
+            Run::Creeping => format!("The {n} has crept off its mark. Let it run, then stop it again"),
+            _ => format!("The {n} is pinned, still under pressure. Bleed bottle {b}"),
+        }
+    }
+    /// What the display says about a part of a machine or a bottle.
+    pub fn machine_note(&self, i: usize) -> String {
+        let p = &self.parts[i];
+        if p.role == Role::Bottle && p.content > EMPTY {
+            return if !self.pinned(i) { format!("Valve locked. Pin the {} first", self.unpinned(i)) }
+                else if !p.on { "Its machines are pinned. Bleed it".into() }
+                else if self.filling(i) { "The pump fills it as fast as it empties. Open the breaker".into() } else { "Emptying".into() };
+        }
+        self.machine_of(i).map_or(String::new(), |m| self.standing(m))
+    }
+    /// What cutting these seams would do to a live machine: name the machine, or say 5 for a charged bottle.
+    pub fn machine_risk(&self, seams: &[usize]) -> Option<(u8, String)> {
+        if self.machines.is_empty() || seams.is_empty() { return None; }
+        let ends = || seams.iter().filter(|&&k| self.joints[k].alive).flat_map(|&k| [self.joints[k].a, self.joints[k].b]);
+        if let Some(m) = (0..self.machines.len()).find(|&m| !self.dead(m) && ends().any(|i| self.machines[m].owns(i))) { return Some((4, self.standing(m))); }
+        let gas = "Line under pressure. Pin its machines, then bleed the bottle";
+        if seams.iter().any(|&k| { let j = &self.joints[k]; j.alive && j.line == Line::Gas && (self.charged(j.a).is_some() || self.charged(j.b).is_some()) }) { return Some((5, gas.into())); }
+        // the last clamp of whatever a machine, its handle or its bottle stands on
+        fn root(g: &mut [usize], mut i: usize) -> usize { while g[i] != i { g[i] = g[g[i]]; i = g[i]; } i }
+        let mut grp: Vec<usize> = (0..self.parts.len()).collect();
+        for (k, j) in self.joints.iter().enumerate() { if j.alive && !seams.contains(&k) { let (x, y) = (root(&mut grp, j.a), root(&mut grp, j.b)); grp[x] = y; } }
+        let held: Vec<usize> = (0..self.parts.len()).filter(|&i| self.parts[i].anchor && self.parts[i].alive && !self.loose(i)).map(|i| root(&mut grp, i)).collect();
+        let mut frees = |i: usize| self.parts[i].alive && !self.loose(i) && !held.contains(&root(&mut grp, i));
+        for m in 0..self.machines.len() {
+            if self.dead(m) { continue; }
+            let p = &self.machines[m].plan;
+            if frees(p.stop) || frees(p.pin) || p.movers.iter().any(|&i| frees(i)) { return Some((4, format!("This frees a live machine. {}", self.standing(m)))); }
+        }
+        (0..self.parts.len()).any(|b| self.parts[b].role == Role::Bottle && self.parts[b].content > EMPTY && frees(b)).then(|| (5, gas.into()))
+    }
+    /// Whose reach the player floats in, and how long they have.
+    pub fn machine_near(&self) -> String {
+        let Some(m) = self.reached(self.eye, 0.5) else { return String::new() };
+        let mc = &self.machines[m];
+        format!("You are in reach of the {}. {}", mc.plan.name, if mc.run != Run::Running { "It is not pinned".into() } else { match mc.due() { d if d > 0.0 => format!("It moves in {:.0} s", d.ceil()), _ => "It is moving".into() } })
+    }
     pub fn machine_press(&mut self, i: usize) {
         let at = self.ppos(i);
-        let deny = |g: &mut Game, s: String| { g.emit("deny", at, 1.0); g.say(s, 1); };
         match self.parts[i].role {
             Role::Stop => {
                 let Some(m) = self.machines.iter().position(|m| m.plan.stop == i) else { return };
@@ -389,29 +459,31 @@ impl Game {
                     self.parts[i].on = true;
                     self.say(format!("The {n} is stopping. It will creep, so pin it while the mark lines up."), 0);
                 } else {
-                    self.machines[m].run = Run::Waiting;
+                    let beat = self.time % BEAT;
+                    let mc = &mut self.machines[m];
+                    mc.run = Run::Running;
+                    mc.lag = (beat - mc.t + BEAT * 1.5).rem_euclid(BEAT) - BEAT * 0.5;
                     self.parts[i].on = false;
-                    self.say(format!("The {n} will start when the beat comes round to it."), 1);
+                    self.emit("hiss", at, 1.0);
+                    self.say(format!("The {n} is running again."), 1);
                 }
             }
             Role::Pin => {
                 let Some(m) = self.machines.iter().position(|m| m.plan.pin == i) else { return };
-                if self.aim.t > PIN_RANGE { return; }
+                if self.aim.t > PIN_RANGE || self.machines[m].run != Run::Creeping || !self.machines[m].lined_up() { return; }
                 let mc = &self.machines[m];
                 let (n, b) = (mc.plan.name, mc.plan.bottle);
-                if mc.run != Run::Creeping { return deny(self, if matches!(mc.run, Run::Running) { format!("The {n} is running. Pull its stop first.") } else { format!("The {n} has not stopped yet.") }); }
-                if !mc.lined_up() { return deny(self, format!("The {n} has crept off its mark. Let it run, then stop it again.")); }
                 self.machines[m].run = Run::Pinned;
                 self.parts[i].on = true;
                 self.emit("pin", at, 1.0);
+                let h = self.machines[m].plan.stop;
+                self.parts[h].label = "PINNED";
+                self.dirty.push(h);
                 let all = self.pinned(b);
                 self.say(if self.pressure(m) <= EMPTY { format!("The {n} is pinned and dead. Safe to cut.") } else if all { format!("The {n} is pinned. Bleed its bottle next.") } else { format!("The {n} is pinned. Its bottle drives another machine; pin that too.") }, 3);
             }
             Role::Bottle => {
-                if !self.pinned(i) {
-                    let s = self.machines.iter().filter(|m| m.plan.bottle == i && !matches!(m.run, Run::Pinned | Run::Wrecked)).map(|m| m.plan.name).collect::<Vec<_>>().join(" and the ");
-                    return deny(self, format!("The valve is locked. Pin the {s} first."));
-                }
+                if !self.pinned(i) { return; }
                 self.parts[i].on = true;
                 self.emit("vent", at, 1.0);
                 if self.filling(i) { self.say("The pump fills it as fast as it empties. Open the breaker.", 1); } else { self.say("Bleeding the bottle.", 0); }
@@ -419,6 +491,7 @@ impl Game {
             _ => {}
         }
     }
+    fn unpinned(&self, bottle: usize) -> String { self.machines.iter().filter(|m| m.plan.bottle == bottle && !matches!(m.run, Run::Pinned | Run::Wrecked)).map(|m| m.plan.name).collect::<Vec<_>>().join(" and the ") }
     /// Every machine on a bottle is held.
     fn pinned(&self, bottle: usize) -> bool { self.machines.iter().filter(|m| m.plan.bottle == bottle).all(|m| matches!(m.run, Run::Pinned | Run::Wrecked)) }
     /// Levers swing and pins slide home as they are used. The model is redrawn from `param[1]`.
@@ -435,6 +508,8 @@ impl Game {
     pub fn machine_count(&self) -> [usize; 2] {
         [self.machines.iter().filter(|m| !matches!(m.run, Run::Pinned | Run::Wrecked)).count(), self.parts.iter().filter(|p| p.alive && p.role == Role::Bottle && p.content > EMPTY).count()]
     }
+    /// The machines still to pin, by name.
+    pub fn to_pin(&self) -> String { self.machines.iter().filter(|m| !matches!(m.run, Run::Pinned | Run::Wrecked)).map(|m| m.plan.name).collect::<Vec<_>>().join(", ") }
     /// How a part's machine stands: 0 none or dead, 1 running, 2 stopped but not pinned, 3 pinned but still under pressure.
     pub fn machine_state(&self, i: usize) -> u8 {
         match self.machine_of(i) { Some(m) if !self.dead(m) => match self.machines[m].run { Run::Pinned => 3, Run::Creeping | Run::Slowing => 2, _ => 1 }, _ => 0 }

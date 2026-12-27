@@ -1,6 +1,6 @@
 # Patient Hammer
 
-Sixth ship (index 5). Opens at 700 on Winter Assembly. Hazard: **machines still running**. State: on paper.
+Sixth ship (index 5). Opens at 700 on Winter Assembly. Hazard: **machines still running**. State: playable from start to finish.
 
 ## The job
 
@@ -25,19 +25,19 @@ Everything is driven both ways by gas pressure. Nothing here falls; there is no 
 
 | Machine | Path | Seconds in the 12 second beat | Mark | What it asks of the player |
 |---|---|---|---|---|
-| Jaw rake | bar across the mouth, y 2.2 to -2.0 at z -12.9 | rests up 0-4, down 4-5.5, rests 5.5-7, up 7-12 | up | The plain case: handle and pin side by side |
-| Feed drawer | z -5.2 to -2.3, blade 2 m ahead of it | rests forward 5.5-2, aft 2-3.4, rests 3.4-4, back 4-5.5 | forward | Handle at one end, pin at the other: get there before it creeps off |
-| Hammer | stroke 2 m at x 0, z 0, face 2.4 m over the anvil when up | rests up 11-6, strikes 6-6.4, holds 6.4-8.5, rises 8.5-11 | up | Heavy: takes a full second to stop, creeps fastest |
-| Gate | doorway at z 4, 1.6 by 1.55 m, lifts 1.6 m | opens 1.6-2, open to 4.4, shut by 4.8 | open | Handle on the far side: go through on the beat first |
-| Stacker arm | pivot x 3.6, z 8.6, 3.6 m long, from straight ahead to straight out | at the shelf 9-1, out 1-4, rests 4-5.5, back 5.5-9 | halfway, 45 degrees | Passes its mark without resting: pull early |
+| Rake | bar across the mouth, y 2.0 to -2.0 at z -13.0 | rests up 0-4, down 4-5.5, rests 5.5-7, up 7-12 | up | The plain case: handle on the cheek, pin at the top of the same side |
+| Feed drawer | centre z -5.0 to -2.4, blade 2.4 m long ahead of it | rests forward 10.8-2, aft 2-3.4, rests 3.4-4, back 4-10.8 | forward | Handle at one end, pin at the other: get there before it creeps off |
+| Hammer | stroke 2 m at x 0, z 0, face 2.35 m over the anvil when up | rests up 0-4, strikes 4-4.4, holds 4.4-7, rises 7-12 | up | Heavy: takes a full second to stop, creeps fast |
+| Gate | doorway at z 4, 1.4 by 1.55 m, slides 1.55 m to port | opens 1.6-2, open to 4.4, shut by 4.8 | open | Handle on the far side: go through on the beat first |
+| Stacker arm | pivot x 4.1, z 8.6, 3.5 m long, from straight ahead to straight out | at the shelf 9-1, out 1-4, rests 4-5.5, back 5.5-9 | halfway, 45 degrees | Passes its mark without resting: pull early |
 
 The pusher blade works below the lowest point of the hammer, and the drawer stops short of it, so no machine can touch another
 at any two positions. A test walks every pair through every position.
 
 | Control | Rake | Drawer | Hammer | Gate | Arm |
 |---|---|---|---|---|---|
-| Handle | starboard cheek, by the mouth | port wall, z -2.4 | port wall, aft of the hammer | block room side of the bulkhead | hull roof edge, z 9.8 |
-| Pin and notch | top of the starboard rail | deck beside the drawer, z -5.2 | aft port column, y 1.9 | top of the gate track | on the mast |
+| Handle | starboard cheek, z -11 | port wall, z -0.2 | port wall, z 2.9 | block room side of the bulkhead | hull shoulder, z 10.5 |
+| Pin and mark | top of the starboard rail | deck beside the drawer, z -5 | aft port column, y 1.7 | top of the gate track | beside the mast |
 
 Bottles: bow bottle (rake), hammer bottle (drawer and hammer), rack bottle (gate and arm), all on the port wall of the block room.
 
@@ -47,8 +47,8 @@ Three pressure bottles feed the five machines: one for the rake, one for the fee
 
 1. **Stop.** Pull the red stop handle. The machine runs on a little, then halts. A pointer on the machine and a notch on its frame show its mark.
 2. **Pin.** A stop is not a lock. Pressure leaks past the shut valve and the machine creeps on, slowly and in plain sight. Drive the lock pin
-   from outside the reach while the pointer is still in the notch. Off the mark the pin will not go: pull the handle again, wait for the machine to
-   pick up the beat, and stop it better.
+   from outside the reach while the pointer is still in the notch. Off the mark the pin will not go: pull the handle again, watch the beat, and stop it
+   better. It starts at once and makes up its place in the beat over the next few turns.
 3. **Bleed.** Open the breaker first, or the pump fills the bottle again as fast as it empties. A pump that is cut loose cannot fill anything either. Then open the bleed valve on the bottle. It will not turn
    until every machine on that bottle is pinned. The gauge falls to zero, the machines knock once against their pins and their flags read DEAD.
 
@@ -59,10 +59,10 @@ The bottles hold more strokes than a shift has minutes. Opening the breaker and 
 
 | What goes wrong | Cost |
 |---|---|
-| Struck by a moving machine | 10 safety, 15 to 45 suit by speed, thrown the way it was going. A creeping machine only pushes |
-| Cut anything holding a machine that is not dead: rails, arm, handle, pin | 20 safety for each machine, counted separately. It tears out and flies, and keeps 40% of its value |
+| Struck by a moving machine | 10 safety, 15 to 45 suit by speed, at most once a beat, thrown the way it was going. Thrown on into a second machine: 15 more. A creeping machine only pushes |
+| Cut anything holding a machine that is not dead: rails, arm, handle, pin, or the last clamp of what they stand on. The blade warns first | 20 safety for each machine, counted separately. It tears out and flies. It and its frame keep 40% of their value |
 | Cut a pressure pipe or bottle that is not empty | 20 safety, 25 suit within 7 m. The machines on it stop where they are, ruined as above |
-| Leave loose salvage in a reach | 5 safety, the piece is batted away and loses a quarter of its value |
+| Leave loose salvage in a reach | 5 safety, once a piece for each machine. It is batted away and loses a quarter of its value |
 
 Brute force on all five costs all 250 safety points and most of the machines' value. Doing it properly should take 60 to 120 seconds, worth about ten speed points.
 
@@ -78,7 +78,7 @@ Reach is framed in red and white with the words KEEP OUT. Yellow and black stays
 
 ## Shape
 
-About 29 m long and 11 m tall, lopsided from every side. No existing ship is lopsided.
+About 30 m long and 11 m tall, lopsided from every side. No existing ship is lopsided.
 
 - Bow: a square jaw flaring to 8 m wide, open to the front, with the rake crossing it.
 - Middle: a tower through the roof: four stretched columns, a crown, a tall cylinder, and the hammer on its bright rod in plain sight with sky showing through.
@@ -127,7 +127,19 @@ Nothing with the exact title "Patient Hammer" turned up; the results were reflex
 
 ## Shared lines touched
 
-(filled in while building)
+Every edit outside the ship's own files is added at the end of a list, or is one line that does nothing when a ship has no machines.
+
+| File | What was added |
+|---|---|
+| `src/machines.rs`, `src/ships/hammer.rs`, `tests/machines.rs` | new files |
+| `src/ships/mod.rs` | `mod hammer`; `Role` Stop, Pin, Bottle, Pump; fourteen `Style`s; `Line::Gas`; sixth `PAR`, `SHIPS`, `LOADED`, `JOBS`, `build`; `machines` on `Ship` and `Builder` |
+| `src/sim.rs` | `OPENS` fifth value; arrays of 6; `machines`, `fling`; calls to `load_machines`, `run_machines`, `machine_seam`, `machine_split`; two index limits |
+| `src/systems.rs` | `usable` and `press_use` pass the new roles on; `machine_controls` |
+| `src/render.rs` | when a pin, handle, bottle or pump lamp is lit |
+| `src/lib.rs` | extended save (old numbers unchanged, three added at the end), sixth ship in the lists, blade risks 4 and 5, `mach`, `moving`, `near` |
+| `web/src/models.js`, `parts.js`, `main.js`, `ui.js`, `audio.js` | models, lining, part lines, stencils, accent, hazard words, nine sound events |
+| `tools/audio/sfx.py`, `web/audio/` | nine sounds, 34 files |
+| `tests/`, `tools/shot.mjs` | loops over six ships, saves that open the sixth, the scripted player's machine steps |
 
 ## Reviews
 
@@ -172,3 +184,28 @@ Rejected: "Patient reads as medical". On a menu beside Quiet Thunder and Winter 
 | Rake and jaw too big for the bay | Mouth frame is eight separate beams; rake is 6.4 m |
 
 Rejected: swivel yokes as separate parts. The engines show a swivel collar; two more brackets each would add cuts and no new decision.
+
+### Review 3: first playable build
+
+No blocker. Fifteen faults.
+
+| Fault | Answer |
+|---|---|
+| Hammer and drawer could be stopped blind 67 and 74 times in 100, because their mark was a long rest | New rhythm: both now creep back slowly and rest at the mark for a third of the beat or less. Blind pulls that work: rake 43%, drawer 43%, hammer 47%, gate 20%, arm 4%. The rake stays the plain case. A test holds the numbers |
+| One hit was fined twice: struck, then "hit something at speed" | Thrown slower than a wall can hurt. Test added |
+| The drawer hit twice a beat and could kill in 20 s | One hit a beat from each machine, and a blow from a second machine is a glancing one. The worst spot found by the review now costs 49 suit in a beat, not 68 |
+| One shot through three pump collars skipped the whole job for about 230 points | Tearing a machine loose now also ruins the frame it hangs in. All five cost 8% of the ship as well as all safety |
+| Aiming at a machine never said it was live | It now says how the machine stands and what it needs next |
+| Prompts offered pins and valves that would be refused | The prompt appears only when it will work. Until then the display says why not |
+| Nothing linked handle, pin and bottle | Handles and pins carry the machine's name and bottle number; bottles are Bottle 1, 2 and 3; pipes carry one, two or three white rings. The display names the last two machines |
+| A handle could be cut away on its plate and that machine never stopped | The valve goes with the handle: the machine tears loose, and the blade warns before the cut |
+| Cuts far away freed live machines with no warning | The blade now checks what the cut would free. 25 random strippings find no cut that frees one without a warning |
+| Flying in is a coin toss | The warning in a reach now counts down to the next move |
+| Letting a machine run again was a wait of up to 12 s | It starts at once and makes up its place in the beat while it runs |
+| KEEP OUT on the gate to go through; yellow and black on machines | The gate reads SHUTS FAST, the cheek by the first handle STOP PIN BLEED, machines carry red and white |
+| The pin lamp was small and wordless | Bigger lamp, and the prompt appears with it |
+| A loose block was fined again and again | Once a piece for each machine |
+| Pins can be reached from inside a reach | The countdown shows there too |
+
+Rejected: spreading the pump collars apart. The shot is a mistake worth making once, and it now costs more than it saves. Also rejected: a floor under safety below zero;
+that rule is the same on every ship. No pointer was added on the machines: the pin's own tip and the white target do that job.

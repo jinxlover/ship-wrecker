@@ -127,7 +127,7 @@ pub fn build(mut b: Builder) -> Ship {
         let (u, w) = (o[i], o[(i + 1) % 8]);
         let p = [st[0].p(u, 0.0), st[0].p(w, 0.0), jaw.p(w, 0.0), jaw.p(u, 0.0)];
         let mid = (p[0] + p[2]) * 0.5;
-        let s = match i { 1 | 5 => Skin { label: "KEEP OUT", ..skin("Jaw cheek", clay).unwrap() }, 7 | 3 => skin("Jaw plate", slate).unwrap(), _ => skin("Jaw plate", clay).unwrap() };
+        let s = match i { 1 | 5 => Skin { label: if i == 5 { "KEEP OUT" } else { "STOP PIN BLEED" }, ..skin("Jaw cheek", clay).unwrap() }, 7 | 3 => skin("Jaw plate", slate).unwrap(), _ => skin("Jaw plate", clay).unwrap() };
         let k = b.panel(s, p, v(mid.x, mid.y, 0.0), 0.14, 0.018);
         b.parts[k].label = s.label;
         let (a, c) = ((p[0] + p[1]) * 0.5, (p[2] + p[3]) * 0.5);
@@ -194,7 +194,7 @@ pub fn build(mut b: Builder) -> Ship {
 
     // ---- the gate ----
     let gate = b.bx("Block gate", Style::Gate, Bay::Workshop, Mat::Paint, red, v(0.0, -0.125, 4.145), v(0.78, 0.83, 0.055));
-    b.label(gate, "KEEP OUT");
+    b.label(gate, "SHUTS FAST");
     let track = b.bx("Gate track", Style::Beam, Bay::Press, Mat::Steel, steel, v(-0.8, 0.79, 4.16), v(1.62, 0.07, 0.08));
     for x in [-1.5f32, 0.5] { b.join(track, fr[4], v(x, 1.1, 4.2)); }
     b.join(gate, track, v(-0.45, 0.7, 4.6));
@@ -377,7 +377,7 @@ pub fn build(mut b: Builder) -> Ship {
     // ---- pressure ----
     let gas = |b: &mut Builder, p: &[V3], tint: V3| { let i = b.run("Pressure line", Role::Plain, p, 0.07, tint); b.parts[i].role = Role::Plain; i };
     let mut bottle = vec![];
-    for (k, (z, name, tag)) in [(5.1f32, "Rake bottle", "1"), (7.05, "Hammer bottle", "2"), (8.15, "Rack bottle", "3")].into_iter().enumerate() {
+    for (k, (z, name, tag)) in [(5.1f32, "Bottle 1", "1"), (7.05, "Bottle 2", "2"), (8.15, "Bottle 3", "3")].into_iter().enumerate() {
         let i = b.rod(name, Style::Bottle, Bay::Workshop, Mat::Paint, blue, v(-2.28, fl + 0.01, z), v(-2.28, 0.6, z), 0.31, 0.31);
         b.role(i, Role::Bottle);
         b.parts[i].param = [1.0, 0.0, 0.0, k as f32 + 1.0];
@@ -385,10 +385,12 @@ pub fn build(mut b: Builder) -> Ship {
         b.join(i, deck[if z < 6.0 { 3 } else { 4 }], v(-1.7, fl + 0.2, z + 0.3));
         let (xp, y) = (-1.8 + 0.28 * k as f32, 1.18 - 0.17 * k as f32);
         let l = gas(&mut b, &[v(xp, fl + 1.1, 9.95), v(xp, y, 9.95), v(-2.2, y, z + 0.3), v(-2.28, 0.72, z)], blue);
+        b.parts[l].param[3] = k as f32 + 1.0;
         b.join_as(l, pump, v(xp, fl + 1.2, 10.4), Kind::Collar, Line::Gas);
         b.join_as(l, i, v(-1.8, 0.7, z), Kind::Collar, Line::Gas);
         bottle.push(i);
     }
+    let first = b.parts.len();
     let link = |b: &mut Builder, x: usize, y: usize, hint: V3| { b.join_as(x, y, hint, Kind::Collar, Line::Gas); };
     // bottle 1: through the bulkhead, along the port wall and out to the jaw
     let r0 = gas(&mut b, &[v(-2.45, 0.3, 4.76), v(-2.5, 0.3, 4.12)], steel);
@@ -406,11 +408,13 @@ pub fn build(mut b: Builder) -> Ship {
     link(&mut b, h0, bottle[1], v(-1.7, -0.9, 7.2)); link(&mut b, h1, h0, v(-1.5, -1.0, 4.3)); link(&mut b, h2, h1, v(-2.1, -0.9, -0.8)); link(&mut b, h3, h1, v(-2.1, -1.3, -1.0)); link(&mut b, h2, cyl, v(-0.8, 6.0, -0.6)); link(&mut b, h3, dram, v(-1.2, -0.9, -3.5));
     b.join(h2, col[0], v(-2.0, 2.4, -1.3));
     // bottle 3: across the floor to the gate and out to the mast
-    let a0 = gas(&mut b, &[v(-1.96, -1.18, 8.15), v(1.9, -1.18, 8.15), v(2.7, -0.85, 8.15)], steel);
-    let a1 = gas(&mut b, &[v(3.12, -0.85, 8.12), v(4.1, -0.4, 8.2), v(4.1, -0.3, 8.34)], steel);
+    let a0 = gas(&mut b, &[v(-1.96, -1.18, 8.15), v(1.9, -1.18, 8.15), v(2.79, -0.85, 8.13)], steel);
+    let a1 = gas(&mut b, &[v(3.1, -0.85, 8.12), v(4.1, -0.4, 8.2), v(4.1, -0.3, 8.34)], steel);
     let a2 = gas(&mut b, &[v(2.42, -0.8, 7.95), v(2.52, 0.9, 7.7), v(2.52, 0.86, 4.5), v(2.3, 0.84, 4.24)], steel);
     link(&mut b, a0, bottle[2], v(-1.7, -0.9, 8.3)); link(&mut b, a1, a0, v(2.95, -0.5, 7.9)); link(&mut b, a2, a0, v(2.2, -0.7, 7.9)); link(&mut b, a1, mast, v(4.4, -0.2, 8.2)); link(&mut b, a2, gram, v(2.1, 1.2, 4.5));
     b.join(a2, sk(5, 1), v(2.4, 1.2, 7.2));
+    // rings painted on each pipe count its bottle
+    for (i, k) in [1.0, 1.0, 1.0, 1.0, 2.0, 2.0, 2.0, 2.0, 3.0, 3.0, 3.0].into_iter().enumerate() { b.parts[first + i].param[3] = k; }
 
     // ---- controls ----
     let stop = |b: &mut Builder, name, p: V3, out: V3, on: usize, hint: V3| {
@@ -441,13 +445,13 @@ pub fn build(mut b: Builder) -> Ship {
     };
     let cheek = b.parts.iter().position(|p| p.name == "Jaw cheek" && p.pos.x > 0.0).unwrap();
     let out = v(4.4, 0.0, 1.3).norm();
-    let rs = stop(&mut b, "Rake stop", v(3.9, -0.95, -11.0) + out * 0.02, out, cheek, v(0.2, -0.6, 0.0));
+    let rs = stop(&mut b, "Rake stop", v(3.9, -0.95, -11.0) + out * 0.02, out, cheek, v(0.2, 0.0, 0.6));
     let rp = pin(&mut b, "Rake pin", v(3.48, 2.0, -12.97), -X, vec![(v(3.98, 2.0, -12.66), v(0.1, 0.1, 0.12))], lip[0], v(4.3, 2.3, -12.5));
-    let ds = stop(&mut b, "Drawer stop", v(-2.84, -0.45, -0.2), X, sk(2, 5), v(0.1, 0.5, 0.0));
+    let ds = stop(&mut b, "Drawer stop", v(-2.84, -0.45, -0.2), X, sk(2, 5), v(0.1, 0.0, 0.5));
     let dp = pin(&mut b, "Drawer pin", v(-0.9, -0.55, -5.0), X, vec![(v(-1.4, -1.0, -5.07), v(0.09, 0.34, 0.09))], deck[0], v(-1.7, -1.2, -5.1));
-    let hs = stop(&mut b, "Hammer stop", v(-2.84, -0.45, 2.9), X, sk(3, 5), v(0.1, 0.5, 0.0));
+    let hs = stop(&mut b, "Hammer stop", v(-2.84, -0.45, 2.9), X, sk(3, 5), v(0.1, 0.0, 0.5));
     let hp = pin(&mut b, "Hammer pin", v(-1.01, 1.7, 0.72), X, vec![(v(-1.45, 1.7, 1.0), v(0.09, 0.11, 0.15))], col[1], v(-1.9, 1.4, 1.2));
-    let gs = stop(&mut b, "Gate stop", v(1.5, 0.15, 4.08), Z, fr[4], v(0.0, 0.5, 0.2));
+    let gs = stop(&mut b, "Gate stop", v(1.5, 0.15, 4.08), Z, fr[4], v(0.5, 0.0, 0.2));
     let gp = pin(&mut b, "Gate pin", v(-1.55, 0.7, 4.3) + v(0.0, 0.0, 0.0), -Y, vec![(v(-1.55, 1.2, 4.18), v(0.1, 0.13, 0.1))], fr[4], v(-1.55, 1.6, 4.2));
     let sh = v(1.1, 1.14, 0.0).norm();
     let as_ = stop(&mut b, "Arm stop", v(2.42, 1.62, 10.5) + sh * 0.0, sh, sk(6, 0), v(0.6, 0.0, 0.3));
@@ -475,13 +479,14 @@ pub fn build(mut b: Builder) -> Ship {
     socket(&mut b, head, v(-1.0, 1.7, 0.72), X, ham_at, 0.0);
     socket(&mut b, gate, v(-1.55, 0.705, 4.145), -Y, gate_at, 1.0);
     socket(&mut b, arm, v(3.73, 0.5, 8.97), -Y, arm_at, 0.5);
+    for (k, i) in [(1.0, rs), (1.0, rp), (2.0, ds), (2.0, dp), (2.0, hs), (2.0, hp), (3.0, gs), (3.0, gp), (3.0, as_), (3.0, ap)] { b.parts[i].param[3] = k; }
     b.machines = vec![
         Plan { name: "rake", broke: "Cut the rake while it was live", struck: "Hit by the rake", why: "The rake hit you and the suit failed. Stop it and pin it before you go into its reach.",
             movers: rake.clone(), holds: vec![slide[0], slide[1]], path: rake_at, keys: &[(0.0, 0.0), (4.0, 0.0), (5.5, 1.0), (7.0, 1.0), (12.0, 0.0)], mark: 0.0, notch: 0.28, slow: 0.6, creep: 0.05, stop: rs, pin: rp, bottle: bottle[0] },
         Plan { name: "feed drawer", broke: "Cut the feed drawer while it was live", struck: "Hit by the feed drawer", why: "The feed drawer hit you and the suit failed. Stop it and pin it before you go into its reach.",
-            movers: vec![drawer, blade], holds: vec![rail[0], rail[1], dram], path: draw_at, keys: &[(0.0, 0.0), (2.0, 0.0), (3.4, 1.0), (4.0, 1.0), (5.5, 0.0), (12.0, 0.0)], mark: 0.0, notch: 0.28, slow: 0.6, creep: 0.045, stop: ds, pin: dp, bottle: bottle[1] },
+            movers: vec![drawer, blade], holds: vec![rail[0], rail[1], dram], path: draw_at, keys: &[(0.0, 0.0), (2.0, 0.0), (3.4, 1.0), (4.0, 1.0), (10.8, 0.0), (12.0, 0.0)], mark: 0.0, notch: 0.28, slow: 0.6, creep: 0.045, stop: ds, pin: dp, bottle: bottle[1] },
         Plan { name: "hammer", broke: "Cut the hammer while it was live", struck: "Hit by the hammer", why: "The hammer hit you and the suit failed. Stop it and pin it before you go into its reach.",
-            movers: vec![head, rod], holds: vec![col[0], col[1], col[2], col[3], crown, cyl], path: ham_at, keys: &[(0.0, 0.0), (6.0, 0.0), (6.4, 1.0), (8.5, 1.0), (11.0, 0.0), (12.0, 0.0)], mark: 0.0, notch: 0.3, slow: 1.0, creep: 0.08, stop: hs, pin: hp, bottle: bottle[1] },
+            movers: vec![head, rod], holds: vec![col[0], col[1], col[2], col[3], crown, cyl], path: ham_at, keys: &[(0.0, 0.0), (4.0, 0.0), (4.4, 1.0), (7.0, 1.0), (12.0, 0.0)], mark: 0.0, notch: 0.3, slow: 1.0, creep: 0.08, stop: hs, pin: hp, bottle: bottle[1] },
         Plan { name: "gate", broke: "Cut the gate while it was live", struck: "Hit by the gate", why: "The gate shut on you and the suit failed. Pin it open before you use the doorway.",
             movers: vec![gate], holds: vec![track, gram], path: gate_at, keys: &[(0.0, 0.0), (1.6, 0.0), (2.0, 1.0), (4.4, 1.0), (4.8, 0.0), (12.0, 0.0)], mark: 1.0, notch: 0.25, slow: 0.4, creep: 0.05, stop: gs, pin: gp, bottle: bottle[2] },
         Plan { name: "stacker arm", broke: "Cut the stacker arm while it was live", struck: "Hit by the stacker arm", why: "The stacker arm hit you and the suit failed. Stop it and pin it before you go into its reach.",

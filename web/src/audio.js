@@ -38,15 +38,6 @@ export const EVENTS = {
   charge: () => ['charge', { size: 2.5, touch: .25 }],
   arc: () => ['arc', { size: 3, duck: .3, touch: .25 }],
   surge: () => ['surge', { size: 3, touch: .7, duck: .45 }],
-  hiss: () => ['vent', { size: 1.5, touch: .3, gain: .4, rate: 1.35 }],
-  ram: (e) => [['hit_steel_h', { size: 6, touch: .4, gain: Math.min(1, .5 * e.m), rate: .6 }], ['groan', { size: 3, touch: .4, gain: .35 * e.m, rate: .8 }]],
-  slam: (e) => ['hit_steel_h', { size: 5, touch: .35, gain: Math.min(.8, .45 * e.m), rate: .8 }],
-  seat: (e) => ['hit_steel_m', { size: 3, touch: .3, gain: .3 * Math.min(1, e.m), rate: .7 }],
-  struck: () => [['hit_steel_h', { touch: 1, gain: 1, rate: .7, duck: .5 }]],
-  lever: () => ['latch', { touch: .8, rate: .8 }],
-  tear: () => [['groan', { size: 6, touch: .6, gain: 1.1, rate: .7, duck: .5 }], ['hit_steel_h', { size: 6, touch: .6, gain: 1, rate: .55 }]],
-  pin: () => [['latch', { touch: .9 }], ['hit_steel_m', { touch: .8, gain: .7, rate: .8 }]],
-  knock: () => ['hit_steel_h', { size: 4, touch: .4, gain: .6, rate: .55 }],
   valve: () => ['valve', { touch: .8 }],
   breaker: () => ['breaker', { touch: .8 }],
   door: () => ['door', { touch: .6, size: 1.5 }],
@@ -57,6 +48,11 @@ export const EVENTS = {
   hurt: () => ['hurt', { suit: 1, duck: .55 }],
   buy: () => ['buy', { ui: 1 }], pay: () => ['pay', { ui: 1, duck: .15 }], order: () => ['order', { ui: 1, duck: .45 }], done: () => ['done', { ui: 1 }],
   click: () => ['click', { ui: 1 }], deny: () => ['deny', { ui: 1 }],
+  // machines that still run; felt through the hull, so they carry even in rooms with no air
+  hiss: (e) => ['mach_hiss', { size: 2.2, touch: .55, gain: Math.min(1.1, .6 + .5 * e.m) }], ram: (e) => ['mach_ram', { size: 3, touch: .45, rate: Math.min(1.25, Math.max(.7, 2.4 / Math.max(1, e.m))), gain: .8 }],
+  slam: (e) => ['mach_slam', { size: 5, touch: .7, gain: Math.min(1.25, .45 + .4 * e.m), rate: e.m > 1.8 ? .9 : 1.2, duck: .25 }], seat: () => ['mach_seat', { size: 2.5, touch: .5 }],
+  knock: () => ['mach_knock', { size: 3, touch: .8, duck: .2 }], lever: () => ['mach_lever', { touch: 1 }], pin: () => ['mach_pin', { touch: 1, duck: .2 }],
+  struck: () => ['mach_struck', { touch: 1, duck: .5 }], tear: () => ['mach_tear', { size: 5, touch: .8, duck: .6 }],
   win: () => ['win', { ui: 1, duck: .9, hold: 6 }], fail: () => ['fail', { ui: 1, duck: .9, hold: 6 }],
 };
 const UI = { click: 'click', hover: 'hover', deny: 'deny', buy: 'buy', open: 'ui_open', close: 'ui_close', pay: 'pay', order: 'order' };
@@ -380,7 +376,7 @@ export class Sound {
     if (vec(s.emberPos)) this.hold('ember', 'ember', .45 + .7 * core, { pos: s.emberPos, size: 3, touch: .25, rate: .86 + .5 * core, tau: .2 });
     this.nearest(s.coils, 2).forEach(q => this.hold('coil' + q.i, 'coil', .6 + (s.charging ? .5 : 0) + (s.arcing ? .3 : 0), { pos: q.p, size: 2.5, touch: .15, rate: s.charging ? 1.12 : 1, tau: .3 }));
     // running machinery: felt through the hull more than heard
-    this.nearest(s.gears, 2).forEach(q => this.hold('mach' + q.i, q.i % 2 ? 'press_run' : 'shop_run', q.p[3] > .001 ? .75 : 0, { pos: q.p, size: 4, touch: .4, rate: .62 + .07 * q.i, tau: .12 }));
+    this.nearest(s.gears, 2).forEach(q => this.hold('mach' + q.i, q.i % 2 ? 'press_run' : 'shop_run', q.p[3] > .001 ? .75 * clamp(1.15 - q.d / 28) : 0, { pos: q.p, size: 4, touch: .4, rate: .62 + .07 * q.i, tau: .12 }));
     this.nearest(s.fires, 3).forEach((q, i) => this.hold('fire' + i, 'fire', 1, { pos: q.p, size: 2, touch: .12, tau: .15, rate: 1 - .06 * i }));
     this.nearest(s.leaks, 3).forEach((q, i) => this.hold('leak' + i, 'leak', clamp(num(q.p[3], .5) * 1.2, .1, 1), { pos: q.p, size: 1, touch: .15, tau: .1, rate: .85 + .3 * clamp(num(q.p[3], .5)) }));
     this.tidyLoops(t);
