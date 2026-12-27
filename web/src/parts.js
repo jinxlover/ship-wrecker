@@ -57,6 +57,25 @@ const T = {
   'Ring section|Spoke foot|Ring spoke': 'The storm ring. Its own magnetism pushes it outward, so it is under load',
   'Storm coil|Liner coil': 'Superconducting coil. Bends charged dust away from the hull. Holds its charge after the power is off',
   'Coil arm': 'Holds a coil clear of the hull. Glass fibre, so it does not conduct',
+  'Side girder|Cross beam': 'Flat frame the drums stand on. Mild steel, twice as thick as it needs to be',
+  'Drum plate|Bent plate|Drum end': 'Shell of a water drum. Steel, 14 cm with its lagging, enamelled inside',
+  'Baffle': 'Stops the water sloshing and turning the ship over. Open at one end, so there is a way round it',
+  'Drum chock|Room stand': 'Carries the weight down to the frame',
+  'Drum strap': 'Holds a drum down on its chocks. Pulled tight, so each half springs clear of the drum when freed',
+  'Hatch plate|Hatch neck|Door plate': 'Flat plate and collar round a way through. Sealed on both sides',
+  'Drum hatch|Pump room hatch|Cab door': 'Slides on a rail. The wind through it follows the higher pressure',
+  'Heater coil': 'Keeps the water from freezing. Arcs while it is live, and holds its charge after the power is off',
+  'Burnt heater': 'Burnt out and never wired up again. No charge left in it',
+  'Heater bracket|Hand rail|Arm rest|Valve stand': 'Plain steel bracket. Clamped, so it can be changed',
+  'Water pump': 'Moves water between the drums and the arms. Copper windings, worth the Workshop',
+  'Water pipe|Feed pipe|Pipe cap': 'Drinking water, once. Empty now',
+  'Water meter': 'Counts every litre sold. Sealed brass, kept for the record in the Vault',
+  'Level gauge': 'Glass tube that shows how full the drum is',
+  'Ice block': 'The last water aboard, frozen to the shell. Buyers want it whole',
+  'Arm base|Loading arm|Loading nozzle': 'Folding pipe that reaches across to a station and fills its tanks',
+  'Thrust frame': 'Passes the push of the engine to the keel and both girders',
+  'Boiler': 'Turns water into steam for the engine',
+  'Steam engine': 'Blows steam out of the bell. Weak and thirsty, but there was always water',
   'Battery bank': 'Supply for the whole circuit. It cannot be switched off, only cut off',
   'Breaker': 'Cuts the supply. It does not empty the coils',
   'Power run': 'Copper bar in a steel tray. The cut end arcs if it is live',
@@ -83,5 +102,5 @@ const MAP = new Map(); for (const [k, v] of Object.entries(T)) for (const n of k
 export const about = n => MAP.get(n) || '';
 /** Small stencils on the skins: first the ones every yard hand knows, then the ones for this ship. */
 const ALL = ['NO STEP', 'LIFT HERE', 'INSPECT', 'JACK POINT', 'EARTH POINT', 'KEEP DRY', 'TEST FOR GAS', 'AL-LI 8 MM', 'FRAME 14'];
-const SHIP = [['CRANE SWINGS', 'MAX PUSH 90 KN', 'STAYS UNDER LOAD'], ['CABIN PRESSURE', 'CONFINED SPACE', 'VENT BEFORE CUTTING'], ['NO HOT WORK', 'PURGE WITH NITROGEN', 'MIXED FUEL'], ['LOCK OUT FIRST', 'COILS HOLD CHARGE', 'RING UNDER LOAD'], ['CONFINED SPACE', 'CORE STAYS HOT', 'STRINGER UNDER LOAD', 'NO HOT WORK']];
+const SHIP = [['CRANE SWINGS', 'MAX PUSH 90 KN', 'STAYS UNDER LOAD'], ['CABIN PRESSURE', 'CONFINED SPACE', 'VENT BEFORE CUTTING'], ['NO HOT WORK', 'PURGE WITH NITROGEN', 'MIXED FUEL'], ['LOCK OUT FIRST', 'COILS HOLD CHARGE', 'RING UNDER LOAD'], ['CONFINED SPACE', 'CORE STAYS HOT', 'STRINGER UNDER LOAD', 'NO HOT WORK'], ['DRINKING WATER ONLY', 'HEATERS LIVE', 'STRAP UNDER LOAD', 'TESTED 240 KPA']];
 export const stencils = which => [...ALL, ...(SHIP[which] || []), ...(SHIP[which] || [])];

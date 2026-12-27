@@ -88,7 +88,7 @@ pub fn build(mut b: Builder) -> Ship {
 
     // ---- rooms ----
     let (zc, zp, zq) = (z1 - R - 0.38, z1 + R + 0.58, z2 - R - 0.38);
-    let cab = b.room("cab", v(-2.15, -2.4, -16.6), v(2.15, 1.3, z1 - R - 0.1), 1.0);
+    let cab = b.room("cab", v(-2.15, -2.4, -17.1), v(2.15, 1.3, z1 - R - 0.1), 1.0);
     let d1 = b.room("first drum", v(-4.8, -2.8, z1 - R - 0.08), v(4.8, 2.8, z1 + R + 0.08), 1.6);
     let pump = b.room("pump room", v(-2.55, -2.4, z1 + R + 0.1), v(2.55, 1.3, z2 - R - 0.1), 2.0);
     let d2 = b.room("second drum", v(-4.8, -2.8, z2 - R - 0.08), v(4.8, 2.8, z2 + R + 0.08), 1.6);
@@ -156,7 +156,7 @@ pub fn build(mut b: Builder) -> Ship {
     };
 
     // ---- cab ----
-    let st = [Station(-16.8, 1.75, 1.35, -0.75), Station(-15.15, 2.3, 2.0, -0.55), Station(zc, 2.3, 2.0, -0.55)];
+    let st = [Station(-17.3, 1.75, 1.35, -0.75), Station(-15.65, 2.3, 2.0, -0.55), Station(zc, 2.3, 2.0, -0.55)];
     let nose = b.bulkhead("Nose plate", st[0], &slab, 0.0, 0.16, old, None);
     let ring = b.ring(st[1], &slab, 0.15, worn);
     let back = b.bulkhead("Cab bulkhead", st[2], &slab, 0.15, 0.16, green, Some(WAY));
@@ -171,25 +171,25 @@ pub fn build(mut b: Builder) -> Ship {
         (_, 3) => skin("Cab belly", worn),
         _ => skin("Cab lower side", green),
     });
-    // the right side is a plate with the only outside door in it
+    // the right side is a plate with the only outside door in it; the leaf is inside, so it can be shut from there
     let (p0, j0) = (b.parts.len(), b.joints.len());
     let (mz, hz) = ((st[1].0 + zc) * 0.5, (zc - st[1].0) * 0.5);
-    let gate = (-0.12f32, 0.68f32, -1.55f32, 0.4f32);
+    let gate = (-0.68f32, 0.62f32, -1.55f32, 0.4f32);
     let port = b.bulkhead("Door plate", Station(2.3 - 0.07, hz - 0.018, 1.482, -0.55), &square, 0.0, 0.14, green, Some(gate));
-    let out = b.door("Cab door", port, gate, 1.0, 1.0, [cab, NOROOM], pale);
+    let out = b.door("Cab door", port, gate, -1.0, 1.0, [cab, NOROOM], pale);
     b.label(out, "F.S.W.B.");
     turn(&mut b, p0, j0, v(0.0, 0.0, mz));
     b.parts[port].rooms = [cab, NOROOM];
     for (k, z) in [(ring, st[1].0 + 0.2), (back, zc - 0.2)] { b.seam(port, k, v(2.23, -0.55, z), Y, X, Z, v(0.4, 0.17, 0.13), Kind::Weld, Line::None, true); }
     b.door("Drum hatch", back, WAY, -1.0, -1.0, [cab, d1], pale);
     neck(&mut b, z1 - R - 0.15, back, plates[0]);
-    let floor = b.bx("Cab floor", Style::Deck, Bay::Press, Mat::Steel, ink, v(0.0, -2.0, (st[1].0 + zc) * 0.5 - 0.3), v(1.9, 0.05, 1.5));
+    let floor = b.bx("Cab floor", Style::Deck, Bay::Press, Mat::Steel, ink, v(0.0, -2.0, (st[1].0 + zc) * 0.5 - 0.3), v(1.9, 0.05, 1.7));
     b.join(floor, back, v(0.9, -1.5, zc - 0.6));
-    b.join(floor, ring, v(-0.9, -1.4, -15.7));
-    let desk = b.bx("Pilot console", Style::Console, Bay::Workshop, Mat::Paint, worn, v(-0.5, -1.53, -15.3), v(0.95, 0.42, 0.26));
-    b.join(desk, floor, v(-0.5, -1.7, -14.5));
-    let seat = b.bx("Pilot seat", Style::Seat, Bay::Workshop, Mat::Rubber, ink, v(-0.6, -1.46, -14.2), v(0.3, 0.48, 0.32));
-    b.join(seat, floor, v(0.1, -1.7, -14.2));
+    b.join(floor, ring, v(-0.9, -1.4, -16.2));
+    let desk = b.bx("Pilot console", Style::Console, Bay::Workshop, Mat::Paint, worn, v(-0.5, -1.53, -15.7), v(0.95, 0.42, 0.26));
+    b.join(desk, floor, v(-0.5, -1.7, -14.9));
+    let seat = b.bx("Pilot seat", Style::Seat, Bay::Workshop, Mat::Rubber, ink, v(-0.6, -1.46, -14.7), v(0.3, 0.48, 0.32));
+    b.join(seat, floor, v(0.1, -1.7, -14.7));
     let kit = b.bx("Suit locker", Style::Locker, Bay::Workshop, Mat::Paint, old, v(-1.85, -0.85, -13.3), v(0.27, 0.95, 0.55));
     b.join(kit, floor, v(-1.2, -1.8, -13.3));
     let roof = sk[1][7].unwrap();
@@ -217,7 +217,7 @@ pub fn build(mut b: Builder) -> Ship {
     b.door("Drum hatch", aft, WAY, -1.0, -1.0, [pump, d2], pale);
     neck(&mut b, z1 + R + 0.25, fore, plates[1]);
     neck(&mut b, z2 - R - 0.15, aft, plates[2]);
-    for (z, k, up) in [(-14.6f32, 0usize, sk[1][3].unwrap()), (-13.1, 0, sk[1][3].unwrap()), (-4.9, 0, pk[0][3].unwrap()), (-1.7, 1, pk[0][3].unwrap())] {
+    for (z, k, up) in [(-15.1f32, 0usize, sk[1][3].unwrap()), (-13.1, 0, sk[1][3].unwrap()), (-4.9, 0, pk[0][3].unwrap()), (-1.7, 1, pk[0][3].unwrap())] {
         let i = b.bx("Room stand", Style::Pylon, Bay::Press, Mat::Paint, worn, v(0.0, (DECK - 2.55) * 0.5, z), v(0.7, (-2.55 - DECK) * 0.5 - 0.005, 0.2));
         b.join(i, keel[k], v(0.2, DECK, z + 1.0));
         b.join(i, up, v(0.2, -2.55, z - 1.0));
@@ -352,9 +352,9 @@ pub fn build(mut b: Builder) -> Ship {
     for s in [1.0f32, -1.0] { b.join(engine, boiler, v(s * 1.4, -0.7, 15.75)); }
     let bell = b.bell("Engine bell", v(0.0, -1.0, 17.2), v(0.0, -1.0, 19.0), 0.5, 1.5);
     b.join(bell, engine, v(1.2, -0.2, 17.3));
-    let feed = b.run("Feed pipe", Role::Plain, &[v(2.1, low + 0.3, z3 + 1.2), v(2.1, -2.35, z3 + 1.2), v(2.1, -2.35, 14.0), v(1.25, -1.75, 14.0)], 0.12, green);
+    let feed = b.run("Feed pipe", Role::Plain, &[v(2.1, low + 0.26, z3 - 0.8), v(2.1, -2.35, z3 - 0.8), v(2.1, -2.35, 14.0), v(1.25, -1.75, 14.0)], 0.12, green);
     b.join_as(feed, boiler, v(1.9, -1.4, 14.1), Kind::Collar, Line::None);
-    b.join(feed, mount, v(1.9, -2.0, 12.3));
+    b.join(feed, third, v(2.6, -2.9, z3 - 0.8));
     let gauge = |b: &mut Builder, to: usize, p: V3, h: V3| { let i = b.bx("Water meter", Style::Gauge, Bay::Vault, Mat::Paint, pale, p, v(0.2, 0.2, 0.17)); b.join_as(i, to, h, Kind::Collar, Line::None); };
     for (r, p) in meters { gauge(&mut b, r, p, p + v(0.0, 0.6, 0.3)); }
     gauge(&mut b, boiler, v(0.0, 0.64, 14.1), v(0.7, 0.9, 14.1));
@@ -363,7 +363,7 @@ pub fn build(mut b: Builder) -> Ship {
     let (white, warm) = (v(0.85, 0.95, 0.9) * 4.5, v(1.0, 0.86, 0.62) * 4.5);
     let l = |b: &Builder, r: u8| (b.rooms[r as usize].lo, b.rooms[r as usize].hi);
     let (lo, hi) = l(&b, cab);
-    b.lamp(ring, v(0.0, 1.05, -15.1), v(0.0, -1.0, 0.3), warm, lo, hi);
+    b.lamp(ring, v(0.0, 1.05, -15.6), v(0.0, -1.0, 0.3), warm, lo, hi);
     let (lo, hi) = l(&b, d1);
     b.lamp(drums[0].rings[1], v(-1.4, 2.5, z1), v(0.2, -1.0, 0.0), white, lo, hi);
     b.lamp(drums[0].rings[2], v(1.4, 2.5, z1), v(-0.2, -1.0, 0.0), white, lo, hi);
