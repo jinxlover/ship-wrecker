@@ -430,10 +430,13 @@ impl Game {
                 else { self.purge = 2.8; self.emit("vent", at, 1.0); self.say("Purging the lines.", 0); }
             }
             Role::Breaker => {
+                let hot = |g: &Game| (0..g.melts.len()).filter(|&k| g.melts[k].kind == crate::melt::Hold::Vessel && g.melts[k].liquid() > 0.0 && g.heated(k)).count();
+                let was = hot(self);
                 self.parts[i].on = !on;
                 self.nets();
+                let now = hot(self);
                 self.emit("breaker", at, 1.0);
-                self.say(if on { if self.parts.iter().any(|p| p.alive && p.role == Role::Coil && p.content > 0.0) { "Supply off. The coils still hold charge. Wait for them to drain." } else { "Breaker open. That circuit is dead." } } else { "Breaker closed. That circuit is live." }, if on { 3 } else { 1 });
+                self.say(if on { if self.parts.iter().any(|p| p.alive && p.role == Role::Coil && p.content > 0.0) { "Supply off. The coils still hold charge. Wait for them to drain." } else if now < was { "Breaker open. The metal it kept hot is now setting." } else { "Breaker open. That circuit is dead." } } else { "Breaker closed. That circuit is live." }, if on { 3 } else { 1 });
             }
             Role::Feed => {
                 self.parts[i].on = !on;

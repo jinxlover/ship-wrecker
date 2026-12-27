@@ -112,7 +112,7 @@ No fuel, no charged coils, no ember. The ember is one object to cool and then ru
 Any order works. Opening both breakers at the start makes every wire safe to cut and puts all ten taps on three clocks. Stripping other parts of the ship first costs nothing, as long as the moulds stay up.
 
 ## Size of the job
-219 parts and 373 seams (Quiet Thunder 131 and 207, Winter Assembly 231 and 369). The scripted player takes 664 to 927 s, median 762 s, against about 500 for Quiet Thunder and 1175 to 1668 for Winter Assembly. Par is double its fastest shift: 1330 s.
+219 parts and 373 seams (Quiet Thunder 131 and 207, Winter Assembly 231 and 369). The scripted player takes 621 to 1020 s, median 800 s, against about 500 for Quiet Thunder and 1175 to 1668 for Winter Assembly. Par is double its fastest shift: 1240 s.
 
 Measured in the browser at 1080p on High: 39 draw calls, 2.05 M triangles with two floods running, 2.15 M in the heaviest view tried. A rules step takes 0.31 ms with four streams. The whole download is 23.4 MB.
 
@@ -247,7 +247,7 @@ Held up: the value adds up to the mark in every odd case tried, nothing got stuc
 | Fault found | What was done |
 |---|---|
 | The metal was over by 87 s, about a tenth of the shift; the second half was plain clamps | Fixed by building more of the job. The feeder head, which only had to be waited for, is now the hot top: a third full vessel with four taps, two of them straight up through where the furnace was |
-| Asked for: a tap after 60% of the clock in 6 of 8 seeds | Partly met. The last tap comes at 40 to 74% of the clock, after 60% in 3 of 8. Metal is still liquid until 50 to 86%. The order is free, so a player who goes for it first is done sooner |
+| Asked for: a tap after 60% of the clock in 6 of 8 seeds | Partly met at the time: the last tap came at 40 to 74% of the clock, after 60% in 3 of 8. Measured again after review 7 it is worse: 28 to 78%, after 60% in 1 of 8. Metal is still liquid until 50 to 86%. The order is free, so a player who goes for it first is done sooner |
 | Too short after Winter Assembly (median 687 s) | Partly met. Median now 793 s, from new work only. It sits between Quiet Thunder and Winter Assembly. Padding it with clamps would be worse |
 | The clocks made nobody choose, and the pot froze on every slow player | Fixed. Setting takes 1.7 times longer. A script that stops 4 s to think before every act (about 3.5 times slower) saved every drop in the three shifts that finished; a fourth ran past the test's own time limit and is not counted. The two breakers give a real choice: dead wires early, or time |
 | Par tight for real players, resting on one lucky run | Better. The two fastest shifts are now 695 and 702 s, not 527 and 592. The rule, double the fastest, is the owner's and stays |
@@ -303,5 +303,34 @@ Rejected: "`dist/` still has five ships". It is left out of commits on purpose. 
 
 Found while fixing: a helper in `tools/scenes.js` read a part's rotation as its position, so browser tests that said "beside this part" stood near the middle of the ship. Fixed, and all browser jobs were run again.
 
+### Review 7, a cold look
+The reviewer played the first steps with real clicks and keys, first as a new player, then as the owner. Verdict: not as good as Winter Assembly, for the first four reasons below. No new clamp was asked for or added.
+
+| Fault found | What was done |
+|---|---|
+| "Drain it or let it set" is bad advice: a heated furnace never sets, and one that does set costs points. A casting cannot be drained | Fixed. "Full of liquid metal. Shoot its side to drain it" for a furnace, "Casting still liquid inside. Leave it to set" for a casting |
+| With both breakers open, the third vessel froze without being listed | Fixed. One line lists every vessel that is setting. A browser test opens both breakers and looks for all three |
+| Both breakers were blank from the room and painted MAIN BREAKER. "Power live" did not say which circuit | Fixed. They face the room and say FURNACE and HOT TOP. With one open: "Hot top power live". Opening one says the metal is now setting |
+| Spilled metal near the eye looked like paper lanterns on a laser | Fixed. The stream stays whole for the first stretch, then breaks into round drops with a darkening skin, as a real thin stream does. The bright line is gone. It also draws fewer cards: 1056 at most in the flood test, 1793 before |
+| A spill cost 15 points and said nothing | Fixed. One message for each spilled tap, and the aim line says "Will spill into open space" |
+| The last tap comes early, then it is plain cutting | Not fixed. Taps end at 28 to 78% of the clock. The planned change to welds should shorten the rest. Nothing was added to pad it |
+| A full furnace did not look full | Fixed. The shell glows in patches, strongest at its joints, and fades as the metal drains or sets |
+| Weak menu picture | Fixed. The camera is closer and looks at the furnace. The engine bells are partly cropped, which review 5 had complained about; the glow matters more |
+| Moulds are easy to throw away unknowingly | Fixed. Cutting an empty one loose while there is still metal says so |
+| The tap count lagged by six seconds | Fixed. It drops when you shoot |
+
+Not from the review: moving the breakers changed the scripted shifts, and two of eight then lost metal. The cause was the script, not the ship. It missed a clamp by a hair and split the beam its own mould hung from, or fired while still drifting. While there is metal to pour it now fires only on a clamp and nearly still. All eight finish at 98 to 100%: 838, 935, 1020, 621, 852, 746, 761, 669 s for seeds 1, 2, 3, 5, 8, 13, 21, 99. Seven of the eight pass every line of the test at the new par. Seed 3 finishes at 99% and 906 points but scores 196 for speed, four under the test's 200, because it is slow. The test normally runs the seed that passes. The test was not loosened.
+
+The four new rules (spill message, empty mould message, tap count, breaker message) were each broken on purpose, and `melt` failed each time.
+
+## Not tested
+- No person has played it, and nobody has listened to the sounds.
+- Real frame rate, a real graphics card, Firefox and Edge.
+- More than two floods at once in the browser.
+- The scripted player checks that the job can be done. It cannot say whether it is fun.
+
+## Pictures
+In `docs/shots/ships/unrung-bell/`: two outside, two inside, a spill, the menu.
+
 ## Status
-Built, after review 6. Next: review 7, a cold look.
+All seven reviews done. Built and tested. `dist/` is not committed, so whoever merges must run `node build.mjs`.

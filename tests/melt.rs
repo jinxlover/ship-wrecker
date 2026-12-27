@@ -366,7 +366,7 @@ fn cast_one(g: &mut Game) -> (usize, usize) {
     }
     assert!(seen[0] > 0 && seen[1] > 0);
     let f = named(&g, "Furnace");
-    assert_eq!(g.outlook(f, g.ppos(f) + v(0.0, 0.6, -0.9), v(0.0, 0.0, -1.0)), ("Runs into open space".into(), false));
+    assert_eq!(g.outlook(f, g.ppos(f) + v(0.0, 0.6, -0.9), v(0.0, 0.0, -1.0)), ("Will spill into open space".into(), false));
     // the back of a mould takes nothing
     let (i, p, n, m) = clear_shot(&g);
     g.parts[m].rot = Q::axis(Y, std::f32::consts::PI).mul(g.parts[m].rot);
@@ -438,4 +438,58 @@ fn cast_one(g: &mut Game) -> (usize, usize) {
         n += 1;
     }
     assert!(n >= 4, "{n} loaded beams");
+}
+fn told(g: &Game, part: &str) -> usize { g.msgs.iter().filter(|m| m.0.contains(part)).count() }
+#[test] fn a_spill_is_explained_once_and_a_good_pour_is_not() {
+    let mut g = bell();
+    let (i, p, n, _) = clear_shot(&g);
+    away(&mut g);
+    g.tap(i, p, n);
+    wait(&mut g, 3.0, |_| false);
+    assert_eq!(told(&g, "Metal spilled"), 0);
+    let f = named(&g, "Furnace");
+    let p = g.ppos(f) + v(0.0, 0.6, -0.9);
+    g.msgs.clear();
+    g.tap(f, p, v(0.0, 0.0, -1.0));
+    let mut n = 0;
+    for _ in 0..300 { g.step(); n += told(&g, "Metal spilled"); g.msgs.clear(); }
+    assert_eq!(n, 1);
+}
+#[test] fn an_empty_mould_cut_away_is_pointed_out_while_there_is_metal() {
+    for full in [true, false] {
+        let mut g = bell();
+        away(&mut g);
+        if !full { for m in &mut g.melts { if m.kind == Hold::Vessel { m.amount = 0.0; } } }
+        let m = g.melts.iter().find(|m| m.kind == Hold::Mould && !m.spent).unwrap().part;
+        for k in 0..g.joints.len() { if g.joints[k].alive && (g.joints[k].a == m || g.joints[k].b == m) { g.cut_joint(k); } }
+        g.msgs.clear();
+        g.step();
+        assert_eq!(told(&g, "was still empty"), full as usize);
+        g.msgs.clear();
+        g.step();
+        assert_eq!(told(&g, "was still empty"), 0);
+    }
+}
+#[test] fn the_tap_count_drops_as_soon_as_you_shoot() {
+    let mut g = bell();
+    let (i, p, n, _) = clear_shot(&g);
+    away(&mut g);
+    let k = g.melts.iter().position(|m| m.part == i).unwrap();
+    let was = g.taps(k);
+    g.tap(i, p, n);
+    assert_eq!(g.taps(k), was - 1.0);
+    assert!(wait(&mut g, 9.0, |g| g.streams.is_empty()));
+    assert_eq!(g.taps(k), was - 1.0);
+}
+#[test] fn opening_a_breaker_says_what_starts_to_set() {
+    let mut g = bell();
+    let b = named(&g, "Hot top breaker");
+    use_part(&mut g, b);
+    assert_eq!(told(&g, "now setting"), 1);
+    // drained first, there is nothing to say about metal
+    let mut g = bell();
+    let k = vat(&g, "Hot top");
+    g.melts[k].amount = 0.0;
+    use_part(&mut g, b);
+    assert_eq!((told(&g, "now setting"), told(&g, "circuit is dead")), (0, 1));
 }

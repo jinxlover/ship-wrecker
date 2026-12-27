@@ -85,11 +85,13 @@ pub fn build(mut b: Builder) -> Ship {
     let y0 = -8.33;
     let bank = |b: &mut Builder, z: f32| { let i = b.bx("Battery bank", Style::Battery, Bay::Workshop, Mat::Dark, c(0x3f5a4c), v(1.45, y0 + 0.7, z), v(0.45, 0.68, 0.62)); b.role(i, Role::Source); b.join(i, floor, v(0.4, y0 + 0.3, z)); i };
     let banks = [bank(&mut b, -1.5), bank(&mut b, 0.7)];
-    let brk = b.bx("Furnace breaker", Style::Breaker, Bay::Workshop, Mat::Paint, ochre, v(1.45, y0 + 0.75, -0.4), v(0.4, 0.75, 0.22));
+    let brk = b.bx("Furnace breaker", Style::Breaker, Bay::Workshop, Mat::Paint, ochre, v(1.24, y0 + 0.75, -0.4), v(0.22, 0.75, 0.4));
+    b.label(brk, "FURNACE");
     b.role(brk, Role::Breaker);
     b.join(brk, floor, v(0.4, y0 + 0.3, -0.4));
     // two circuits: one for the furnace and pot, one for the hot top, so that either can be cut dead alone
-    let brk2 = b.bx("Hot top breaker", Style::Breaker, Bay::Workshop, Mat::Paint, ochre, v(1.45, y0 + 0.75, 1.65), v(0.4, 0.75, 0.22));
+    let brk2 = b.bx("Hot top breaker", Style::Breaker, Bay::Workshop, Mat::Paint, ochre, v(1.24, y0 + 0.75, 1.74), v(0.22, 0.75, 0.38));
+    b.label(brk2, "HOT TOP");
     b.role(brk2, Role::Breaker);
     b.join(brk2, floor, v(0.4, y0 + 0.3, 1.65));
     b.join_as(banks[0], brk, v(1.2, y0 + 2.2, -0.65), Kind::Plug, Line::Power);

@@ -89,8 +89,8 @@ pub fn drift(g: &Game, p: V3, n: V3, m: usize) -> bool {
 pub fn needed(g: &Game, cut: &[usize]) -> bool {
     if g.streams.is_empty() && g.melts.iter().all(|m| m.kind != Hold::Vessel || m.liquid() < 0.5 || g.loose(m.part)) { return false; }
     let want: Vec<usize> = g.melts.iter().filter(|m| match m.kind { Hold::Mould => !m.spent || !g.streams.is_empty() && m.set < 0.2, Hold::Vessel => m.liquid() > 0.5 }).map(|m| m.part).filter(|&i| g.parts[i].alive && !g.loose(i)).collect();
-    // the hot top's own winding has to come off, so nothing may be left hanging on it
-    let soft = |i: usize| g.parts[i].name == "Hot top winding" || g.parts[i].role == Role::Wire;
+    // the hot top's own winding and the pot's feeder have to come off, so nothing may be left hanging on them
+    let soft = |i: usize| matches!(g.parts[i].name, "Hot top winding" | "Pot feeder") || g.parts[i].role == Role::Wire;
     let lost = |cut: &[usize]| {
         let mut seen = vec![false; g.parts.len()];
         let mut q: Vec<usize> = (0..g.parts.len()).filter(|&i| g.parts[i].alive && g.parts[i].anchor).collect();

@@ -292,7 +292,9 @@ impl Bot {
                     seen.push(self.g.fan().1);
                     if seen.len() > 8 { seen.remove(0); }
                     let all: Vec<usize> = seen.concat();
-                    seen.len() > 5 && !wet(&self.g) && !self.needed(&all)
+                    // a shot that misses the clamp splits the beam instead, and a mould may hang from that
+                    let on = matches!(self.g.aim.hit, Hit::Joint(_)) || self.lazy || self.g.melts.iter().all(|m| m.kind != Hold::Vessel || m.liquid() < 0.5);
+                    seen.len() > 5 && on && self.g.vel.len() < 0.4 && !wet(&self.g) && !self.needed(&all)
                 };
                 self.g.key(7, ok); self.step(); self.g.key(7, false);
             }

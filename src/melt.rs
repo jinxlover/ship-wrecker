@@ -40,9 +40,11 @@ pub struct Melt {
     pub worth: f32,
     /// A mould's lining takes one pour.
     pub spent: bool,
+    /// The player has been told that this mould came away empty.
+    told: bool,
 }
 impl Melt {
-    pub fn vessel(part: usize, amount: f32, volume: f32, surface: f32, heat: Vec<usize>) -> Melt { Melt { kind: Hold::Vessel, part, pig: usize::MAX, amount, cap: amount, set: 0.0, time: set_time(volume, surface), heat, face: ZERO, deep: 0.0, worth: 0.0, spent: false } }
+    pub fn vessel(part: usize, amount: f32, volume: f32, surface: f32, heat: Vec<usize>) -> Melt { Melt { kind: Hold::Vessel, part, pig: usize::MAX, amount, cap: amount, set: 0.0, time: set_time(volume, surface), heat, face: ZERO, deep: 0.0, worth: 0.0, spent: false, told: false } }
     pub fn mould(part: usize, pig: usize, size: V3) -> Melt { let (v, s) = (size.x * size.y * size.z, 2.0 * (size.x * size.y + size.y * size.z + size.z * size.x)); Melt { kind: Hold::Mould, pig, amount: 0.0, cap: TAP, face: Z, deep: size.z, ..Melt::vessel(part, 0.0, v, s, vec![]) } }
     /// The part the metal is in.
     pub fn body(&self) -> usize { if self.kind == Hold::Vessel { self.part } else { self.pig } }
@@ -53,7 +55,7 @@ impl Melt {
 }
 /// Metal running out of a hole. The hole is in the part's own frame.
 #[derive(Clone, Copy, Debug)]
-pub struct Stream { pub melt: usize, pub at: V3, pub dir: V3, pub left: f32, pub flood: bool, pub t: f32, pub len: f32, pub id: u32, hurt: bool }
+pub struct Stream { pub melt: usize, pub at: V3, pub dir: V3, pub left: f32, pub flood: bool, pub t: f32, pub len: f32, pub id: u32, hurt: bool, said: bool }
 /// Where metal leaving a hole would land.
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum Lands { Mould(usize), Filling(usize), Spent(usize), Part(usize), Player, Space }
@@ -64,6 +66,8 @@ impl Game {
     pub fn liquid(&self, i: usize) -> f32 { if !self.parts[i].alive { return 0.0; } self.melt_in(i).map_or(0.0, |k| self.melts[k].liquid()) }
     /// A casting that has not been poured yet.
     pub fn unborn(&self, i: usize) -> bool { !self.parts[i].alive && self.melts.iter().any(|m| m.kind == Hold::Mould && m.pig == i && !m.spent) }
+    /// Taps a vessel still holds, less what is already on its way out.
+    pub fn taps(&self, k: usize) -> f32 { ((self.melts[k].amount - self.streams.iter().filter(|s| s.melt == k).map(|s| s.left).sum::<f32>()) / TAP - 0.05).ceil().max(0.0) }
     /// Is this vessel's winding still on it and live?
     pub fn heated(&self, k: usize) -> bool { let m = &self.melts[k]; !self.loose(m.part) && m.heat.iter().any(|&h| self.parts[h].alive && !self.loose(h) && self.powered(h)) }
     /// True if cutting this seam would open a hole into liquid metal.
@@ -106,7 +110,7 @@ impl Game {
             Lands::Spent(k) => (format!("Will hit a used {}", name(k)), false),
             Lands::Part(k) => (format!("Will hit the {}", name(k)), false),
             Lands::Player => ("Will hit you. Move aside".into(), false),
-            Lands::Space => ("Runs into open space".into(), false),
+            Lands::Space => ("Will spill into open space".into(), false),
         }
     }
     pub fn jet(&self, s: &Stream) -> (V3, V3) { let i = self.melts[s.melt].body(); (self.world(i, s.at), self.pose(i).1.rot(s.dir)) }
@@ -119,7 +123,7 @@ impl Game {
         let spare = self.melts[k].amount - self.streams.iter().filter(|s| s.melt == k).map(|s| s.left).sum::<f32>();
         if spare < 0.5 { return true; }
         let (at, dir) = (self.local(i, p), self.pose(i).1.inv(n));
-        self.streams.push(Stream { melt: k, at, dir, left: spare.min(TAP), flood: false, t: 0.0, len: 0.0, id: (self.time / DT) as u32, hurt: false });
+        self.streams.push(Stream { melt: k, at, dir, left: spare.min(TAP), flood: false, t: 0.0, len: 0.0, id: (self.time / DT) as u32, hurt: false, said: false });
         // the hole stays: open while it runs, a plug of dark copper after
         self.parts[i].holes.push([at, dir]);
         self.dirty.push(i);
@@ -134,12 +138,12 @@ impl Game {
             if self.streams.iter().any(|s| s.melt == m && s.flood) { continue; }
             let out = self.jrot(k).rot(Y);
             self.streams.retain(|s| s.melt != m);
-            let s = Stream { melt: m, at: self.local(i, at), dir: self.pose(i).1.inv(out), left: self.melts[m].liquid(), flood: true, t: 0.0, len: 0.0, id: (self.time / DT) as u32, hurt: false };
+            let s = Stream { melt: m, at: self.local(i, at), dir: self.pose(i).1.inv(out), left: self.melts[m].liquid(), flood: true, t: 0.0, len: 0.0, id: (self.time / DT) as u32, hurt: false, said: true };
             self.streams.push(s);
             self.emit("pierce", at, 2.0);
             // it bursts out all round the seam, not only straight ahead
             if (self.eye - at).len() < 5.0 {
-                self.hit(8.0 + 0.2 * self.melts[m].liquid(), "Molten metal burst from a seam you cut. Drain it or let it set first.");
+                self.hit(8.0 + 0.2 * self.melts[m].liquid(), "Molten metal burst from a seam you cut. Drain a vessel first, and leave a casting to set.");
                 self.emit("sizzle", at, 1.0);
             }
             if self.melts[m].kind == Hold::Vessel {
@@ -252,7 +256,10 @@ impl Game {
             match mould {
                 // a mould takes one pour, for as long as that pour lasts
                 Some(q) if self.melts[q].amount + units <= self.melts[q].cap + 0.01 && self.melts[q].open() => self.fill(q, units, worth),
-                _ => self.spill(&s, units, worth, end, hit),
+                _ => {
+                    if !s.said && self.melts[s.melt].kind == Hold::Vessel { s.said = true; self.say("Metal spilled and lost. Aim the hole at an empty mould.", 2); }
+                    self.spill(&s, units, worth, end, hit)
+                }
             }
             self.streams[k] = s;
             if s.left <= 0.0 && !s.flood { self.emit("plug", o, 1.0); }
@@ -264,6 +271,12 @@ impl Game {
             if self.melts[k].kind != Hold::Vessel || self.melts[k].spent || self.liquid(i.min(self.parts.len() - 1)) < 0.5 || !self.loose(i) { continue; }
             self.melts[k].spent = true;
             self.say(format!("The {} is loose and still full. It has no heat now. Drain it before it sets.", self.parts[i].name.to_lowercase()), 2);
+        }
+        // a mould cut away before it was used, while there is still metal to put in it
+        if self.melts.iter().any(|m| m.kind == Hold::Vessel && self.liquid(m.part) > 0.5) {
+            let gone: Vec<usize> = (0..self.melts.len()).filter(|&k| { let m = &self.melts[k]; m.kind == Hold::Mould && !m.spent && !m.told && self.parts[m.part].alive && self.loose(m.part) }).collect();
+            if let Some(&k) = gone.first() { self.say(format!("That {} was still empty. Keep the rest up until the metal is out.", self.parts[self.melts[k].part].name.to_lowercase()), 2); }
+            for k in gone { self.melts[k].told = true; }
         }
         for k in 0..self.melts.len() {
             // the last skin of metal on the lining does not count
