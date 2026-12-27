@@ -117,3 +117,32 @@ fn clip_shots_really_do_bounce() {
     }
     for ((f, w), c) in out { if c > 7 { println!("{f:5} {c:4} {w}"); } }
 }
+
+/// The furnace's two hold-down clamps cannot be seen straight on until a shield is off, but the mirror on the deck reaches them.
+#[test]
+fn the_inspection_mirrors_earn_their_place() {
+    let mut g = fresh(S, 0);
+    for k in (0..g.joints.len()).filter(|&k| g.parts[g.joints[k].a].name == "Furnace" && g.parts[g.joints[k].b].name == "Furnace tower").collect::<Vec<_>>() {
+        let t = g.jpos(k);
+        let mut r = Rng(3);
+        let straight = (0..20000).filter(|_| { let d = r.dir(); let e = t + d * r.r(0.8, 12.0); g.cast(e, -d, 14.0, false).hit == Hit::Joint(k) && sdf(&g, e) > 0.42 }).count();
+        // a chink a hair wide is not a way in
+        assert!(straight <= 4, "the clamp at {t:?} can be shot straight on from {straight} of 20000 places");
+        let m = named(&g, "Inspection mirror").into_iter().min_by(|&a, &b| (g.ppos(a) - t).len().total_cmp(&(g.ppos(b) - t).len())).unwrap();
+        let c = g.ppos(m);
+
+        let (mut spots, mut good) = (0, 0);
+        for _ in 0..3000 {
+            let e = c + v(t.x.signum() * r.r(1.0, 6.0), r.r(0.3, 4.0), r.r(-2.0, 2.0));
+            if sdf(&g, e) < 0.45 || g.cast(e, (c - e).norm(), 14.0, false).hit != Hit::Part(m) { continue; }
+            spots += 1;
+            g.eye = e; aim_at(&mut g, c);
+            g.aim = g.cast(g.eye, g.fwd(), 80.0, true);
+            let (rays, seams) = g.fan();
+            g.rays = rays;
+            if seams.contains(&k) && !g.bounce_word().is_some_and(|w| w.1) { good += 1; }
+        }
+        println!("clamp at x {:.1}: {good} of {spots} places on that side of the deck reach it off the mirror", t.x);
+        assert!(good * 12 > spots, "only {good} of {spots}");
+    }
+}

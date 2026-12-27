@@ -4,6 +4,21 @@ use super::*;
 /// Outward direction at an angle in degrees, clockwise from the top, seen from astern.
 fn dir(deg: f32) -> V3 { let a = deg.to_radians(); v(a.sin(), a.cos(), 0.0) }
 
+/// A small flat mirror in a frame that keeps cuts off the edge of the glass, on a post if it needs one. Gives the frame and the glass.
+fn framed(b: &mut Builder, name: &'static str, m: V3, n: V3, r: f32, foot: Option<V3>) -> (usize, usize) {
+    let z = Y.off(n).norm();
+    let q = Q::axes(n.cross(z), n, z);
+    let e = r + 0.04;
+    let mut prims = vec![Prim::new(Form::Box, v(e, 0.025, e)).at(n * -0.065, q)];
+    if let Some(f) = foot { prims.push(Prim::new(Form::Box, v(0.07, 0.07, 0.4)).at(f + Y * 0.4 - m, Q::frame(Y, Z))); }
+    for (x, z) in [(1.0f32, 0.0f32), (-1.0, 0.0), (0.0, 1.0), (0.0, -1.0)] { prims.push(Prim::new(Form::Box, v(if x == 0.0 { e } else { 0.03 }, 0.045, if z == 0.0 { e } else { 0.03 })).at(q.rot(v(x * e, 0.0, z * e)) - n * 0.005, q)); }
+    let stand = b.part("Mirror stand", Style::Case, Bay::Press, Mat::Paint, c(0x23272a), prims, m, QI);
+    let g = b.part(name, Style::Mirror, Bay::Vault, Mat::Glass, c(0xb9c4b8), vec![Prim::new(Form::Box, v(r, 0.03, r))], m, q);
+    b.polish(g, 0.0, 0.0);
+    b.seam(g, stand, m + n * 0.04 - z * r, q.rot(X), n, ZERO, v(0.2 * r / 0.42, 0.05, 0.08), Kind::Latch, Line::None, false);
+    (stand, g)
+}
+
 pub fn build(mut b: Builder) -> Ship {
     let (enamel, pale, black, brass, felt, steel, brick, wire) = (c(0x8fa195), c(0xb9c4b8), c(0x23272a), c(0xb98b4a), c(0x7d2a3b), c(0x8c949c), c(0x8a5b45), c(0x1c1d20));
     // flat deck at y 0, upright sides, cut bilges
@@ -76,7 +91,7 @@ pub fn build(mut b: Builder) -> Ship {
         let p = plate(&mut b, -1.0, 1.0, z0, z1, pale);
         b.parts[p].rooms = [[ctrl, ctrl, hold, mach][s], NOROOM];
         if let Some(f) = f { let zf = if (z0 - b.parts[f].pos.z).abs() < 0.1 { z0 + 0.12 } else { z1 - 0.12 }; b.join(p, f, v(0.35, 1.0, zf)); }
-        for x in [0usize, 1] { b.join(p, side[s * 2 + x], v(x as f32 * 2.0 - 1.0, 1.0, (z0 + z1) * 0.5)); }
+        for x in [0usize, 1] { b.join(p, side[s * 2 + x], v(x as f32 * 2.0 - 1.0, 1.0, if z1 - z0 > 3.5 { z0 + 0.7 } else { (z0 + z1) * 0.5 })); }
         mid.push(p);
     }
     let (fore, mids, post_at, aft) = (mid[1], mid[2], mid[4], mid[5]);
@@ -123,17 +138,10 @@ pub fn build(mut b: Builder) -> Ship {
     let m = v(1.45, 1.05, -10.7);
     let clamp = b.joints.last().unwrap().pos;
     let n = ((start - m).norm() + (clamp - m).norm()).norm();
-    let q = Q::axes(n.cross(Y.off(n).norm()), n, Y.off(n).norm());
-    // a post, a back and a frame that keeps cuts off the edge of the glass
     let foot = v(m.x, 0.0, m.z) - v(n.x, 0.0, n.z) * 0.16;
-    let mut frame = vec![Prim::new(Form::Box, v(0.07, 0.07, 0.4)).at(foot + Y * 0.4 - m, Q::frame(Y, Z)), Prim::new(Form::Box, v(0.46, 0.025, 0.46)).at(n * -0.065, q)];
-    for (x, z) in [(1.0f32, 0.0f32), (-1.0, 0.0), (0.0, 1.0), (0.0, -1.0)] { frame.push(Prim::new(Form::Box, v(if x == 0.0 { 0.46 } else { 0.03 }, 0.045, if z == 0.0 { 0.46 } else { 0.03 })).at(q.rot(v(x * 0.46, 0.0, z * 0.46)) - n * 0.005, q)); }
-    let stand = b.part("Mirror stand", Style::Case, Bay::Press, Mat::Paint, black, frame, m, QI);
-    let lm = b.part("Sighting mirror", Style::Mirror, Bay::Vault, Mat::Glass, pale, vec![Prim::new(Form::Box, v(0.42, 0.03, 0.42))], m, q);
-    b.polish(lm, 0.0, 0.0);
+    let (stand, lm) = framed(&mut b, "Sighting mirror", m, n, 0.42, Some(foot));
     b.label(lm, "1");
     b.join(stand, side[1], v(1.9, 0.4, -10.2));
-    b.seam(lm, stand, m + n * 0.04 - q.rot(Z) * 0.43, q.rot(X), n, ZERO, v(0.2, 0.05, 0.08), Kind::Latch, Line::None, false);
 
     // ---- furnace ----
     let (fy, fr_) = (2.2f32, 0.75f32);
@@ -142,8 +150,23 @@ pub fn build(mut b: Builder) -> Ship {
     b.join(tower, mids, v(-1.2, 0.4, -0.5));
     let furn = b.rod("Furnace", Style::Tank, Bay::Workshop, Mat::Steel, brick, v(0.0, fy, -1.9), v(0.0, fy, 0.5), fr_, fr_);
     b.label(furn, "HOT WORK");
-    b.join(furn, tower, v(1.2, 1.4, -0.9));
-    b.join(furn, tower, v(-1.2, 1.4, -0.3));
+    // its two hold-down clamps sit behind heat shields. The makers left a mirror on the deck under each to see them by
+    for x in [-1.0f32, 1.0] {
+        let hold = v(x * 0.66, 1.48, -0.6);
+        b.seam(furn, tower, hold, Z, X * x, ZERO, v(0.28, 0.09, 0.12), Kind::Weld, Line::None, false);
+        let mut wrap = vec![
+            Prim::new(Form::Box, v(0.03, 0.77, 0.95)).at(v(0.0, -0.05, 0.0), QI),
+            Prim::new(Form::Box, v(0.13, 0.03, 0.95)).at(v(-x * 0.12, 0.69, 0.0), QI),
+        ];
+        // the ends step in under the curve of the drum
+        for z in [-0.92f32, 0.92] { for (y0, y1, w) in [(0.73f32, 1.49f32, 0.9f32), (1.49, 1.62, 0.62), (1.6, 1.85, 0.42), (1.85, 2.24, 0.25)] { wrap.push(Prim::new(Form::Box, v(w * 0.5, (y1 - y0) * 0.5, 0.03)).at(v(-x * w * 0.5, (y0 + y1) * 0.5 - 1.55, z), QI)); } }
+        let sh = b.part("Heat shield", Style::Pylon, Bay::Press, Mat::Steel, steel, wrap, v(x * 0.98, 1.55, -0.6), QI);
+        for z in [-1.25f32, 0.05] { b.join(sh, furn, v(x * 1.2, 2.7, z)); }
+        let m = v(x * 1.12, 0.2, -0.6);
+        let n = ((v(x * 4.2, 1.9, -0.6) - m).norm() + (hold - Y * 0.08 - m).norm()).norm();
+        let (stand, _) = framed(&mut b, "Inspection mirror", m, n, 0.3, None);
+        b.join(stand, side[if x < 0.0 { 4 } else { 5 }], v(x * 1.2, 0.3, -1.3));
+    }
     for k in 0..4 {
         let d = dir(90.0 * k as f32);
         // from the mouth outwards, polish facing in
@@ -211,11 +234,11 @@ pub fn build(mut b: Builder) -> Ship {
     b.join(fb, floor[0], v(-0.4, fl + 0.3, -3.5));
     b.join(fk, floor[0], v(-0.4, fl + 0.3, -4.32));
     b.join_as(fb, fk, v(-1.25, -1.3, -4.1), Kind::Plug, Line::Power);
-    let f1 = b.run("Power run", Role::Wire, &[v(-1.25, -1.6, -4.4), v(-1.25, -0.4, -4.4), v(-1.25, -0.23, -2.85)], 0.07, wire);
+    let f1 = b.run("Power run", Role::Wire, &[v(-1.25, -1.6, -4.4), v(-1.25, -0.4, -4.4), v(-2.2, -0.23, -2.72)], 0.07, wire);
     b.join_as(f1, fk, v(-0.8, -1.5, -4.6), Kind::Plug, Line::Power);
-    let f2 = b.run("Power run", Role::Wire, &[v(-1.2, 0.08, -2.9), v(-1.2, 0.08, 0.12), v(-0.25, 0.08, 0.12), v(-0.25, 1.5, 0.12)], 0.07, wire);
-    b.join_as(f2, f1, v(-1.0, 0.5, -3.2), Kind::Plug, Line::Power);
-    b.join(f2, side[4], v(-1.6, 0.4, -1.2));
+    let f2 = b.run("Power run", Role::Wire, &[v(-2.2, 0.08, -2.76), v(-2.2, 0.08, 0.6), v(-0.25, 0.08, 0.6), v(-0.25, 1.5, 0.14)], 0.07, wire);
+    b.join_as(f2, f1, v(-2.0, 0.5, -2.5), Kind::Plug, Line::Power);
+    b.join(f2, side[4], v(-2.6, 0.4, -1.2));
     b.join_as(f2, furn, v(-0.5, 1.3, 0.8), Kind::Plug, Line::Power);
 
     // ---- shell ----
@@ -287,9 +310,9 @@ pub fn build(mut b: Builder) -> Ship {
     b.label(store, "KEEP LAGGED");
     b.join(store, aft, v(1.3, 0.3, 6.6));
     b.join(store, aft, v(-0.75, 0.3, 7.9));
-    let hot = b.run("Heat pipe", Role::Plain, &[v(0.45, 1.75, -2.0), v(1.2, 0.14, -2.0), v(1.2, 0.14, 5.2), v(1.2, 0.8, 6.3)], 0.1, brass);
+    let hot = b.run("Heat pipe", Role::Plain, &[v(0.45, 1.75, -2.0), v(2.55, 0.14, -2.2), v(2.55, 0.14, 5.0), v(1.2, 0.8, 6.3)], 0.1, brass);
     b.join_as(hot, furn, v(0.6, 1.2, -2.4), Kind::Collar, Line::None);
-    b.join(hot, side[5], v(1.6, 0.5, 1.4));
+    b.join(hot, side[5], v(2.3, 0.5, 1.4));
     b.join_as(hot, store, v(1.5, 1.3, 6.0), Kind::Collar, Line::None);
     let pump = b.bx("Water pump", Style::Pump, Bay::Workshop, Mat::Paint, steel, v(1.25, fl + 0.42, 6.4), v(0.4, 0.42, 0.7));
     b.join(pump, floor[2], v(0.4, fl + 0.3, 6.4));

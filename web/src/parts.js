@@ -82,6 +82,8 @@ const T = {
   'Shell mirror': 'One fifth of the shell. Glass on a black cell, ground to a curve so all five share one focus',
   'Mouth mirror': 'Funnels stray light into the furnace. Polished on the inside',
   'Sighting mirror': 'Shows the helm its own window cover. Your cut follows the same path as your eye',
+  'Inspection mirror': 'Shows a clamp nobody can see straight on. A cut sent at the glass reaches it',
+  'Heat shield': 'Keeps the furnace from cooking the clamps behind it',
   'Spare mirror': 'Flat glass, never used. Cased, because one fingerprint costs a day of polishing',
   'Cover': 'Enamel sheet lined with felt. Slides or swings aside. Every one has a number',
   'Mirror case|Lens rack|Mould rack': 'Racking lined with felt or fireclay',

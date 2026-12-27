@@ -3,7 +3,7 @@
 A solar furnace tender, medium size, built by Vennimore Optical. Sixth ship on this branch.
 New hazard: **mirrors**. Original hazard it is paired with: **power**.
 
-Status: paper design passed review 2 with a second redesign; building.
+Status: paper design built and playable; reviews 3 to 7 to come.
 
 Menu words
 - Kind: Solar furnace tender
@@ -67,13 +67,9 @@ Stripping is what bares the polish and the glass.
 4. **The mirror hold.** Cased spares face each other across the aisle, square on, behind flaps that swing up. A lens rack stands at the end.
 
 ## Why use a bounce
-Free flight reaches everything in the end, so a bounce has to save time. Three inspection mirrors, each beside a clamp that no straight line reaches while its neighbour is in place:
-| Mirror | Looks at | Otherwise waits for |
-|---|---|---|
-| Bin mirror, on deck behind the ore bin | the clamp between bin and ram | the ram |
-| Tank mirror, under each water tank, looking up the 20 cm slot between tank and hull | the tank's inboard clamp | flying under the hull and round |
-| Boiler mirror, on the after deck | the boiler's rear foot | the steam pipe |
-Whether each really is hidden, and really is reachable by a bounce, is a test, not a promise. One that fails gets moved or taken out.
+Free flight reaches everything in the end, so a bounce has to save time. The furnace, the heaviest single piece, is held to its tower by two clamps, one each side, tucked behind **heat shields**. No straight line reaches either while its shield is on. On the deck under each stands an **inspection mirror**, and a cut sent at the glass goes up behind the shield to the clamp. The other way is to cut each shield off first and move it aside.
+
+`tests/careful.rs` holds this to it: at most 4 of 20,000 straight lines reach a clamp, and about one standing place in seven on that side of the deck reaches it off the mirror when aiming at the middle of the glass.
 
 ## State at the start
 Working when it was retired: shell open, sight mast up, both circuits on, spare cases and small covers shut. Turned away from the sun by the yard, so the furnace is cold and there is no molten metal. All rooms are already open to space, no air. No fuel, no loaded beams.
