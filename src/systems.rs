@@ -323,6 +323,8 @@ impl Game {
     fn breakers(&self) -> &'static str { if self.parts.iter().filter(|p| p.role == Role::Breaker).count() > 1 { "every breaker" } else { "the breaker" } }
     /// A live coil is close enough to matter soon.
     pub fn coil_near(&self) -> bool { (0..self.parts.len()).any(|i| self.parts[i].alive && self.parts[i].role == Role::Coil && self.powered(i) && (self.ppos(i) - self.eye).len() < 7.0 + self.parts[i].radius * 0.6) }
+    /// The room a part is shut in, while every wall of it still stands.
+    pub fn cage(&self, i: usize) -> Option<usize> { self.room_at(self.ppos(i)).filter(|&r| !self.parts.iter().enumerate().any(|(k, p)| Self::seals(p) && p.rooms.contains(&(r as u8)) && p.role != Role::Door && (!p.alive || self.loose(k)))) }
     /// A standing wall, door or hull panel lies between two points.
     fn walled(&self, a: V3, b: V3) -> bool {
         let n = ((b - a).len() / 0.05).ceil() as i32;

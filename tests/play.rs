@@ -223,15 +223,17 @@ impl Bot {
     fn cut(&mut self) -> bool {
         // Linen Hour: get at the reserve through the belly first, and leave its live line alone until then
         let spare = self.all(Role::Breaker).into_iter().find(|&i| self.g.which == 5 && self.g.parts[i].on);
-        if let Some(i) = spare { if self.switch(i) { return true; } }
+        if let Some(i) = spare { if self.switch(i) { println!("  reserve open at {:.0} s", self.secs); return true; } }
         let floor = |g: &Game, k: usize| spare.is_some() && [g.joints[k].a, g.joints[k].b].iter().any(|&i| g.parts[i].label == "RESERVE");
+        // the scanner says to cut the wall the yard holds last
+        let last = |g: &Game, k: usize| g.which == 5 && (g.parts[g.joints[k].a].anchor || g.parts[g.joints[k].b].anchor);
         let live = |g: &Game, k: usize| g.which == 5 && g.joints[k].line == Line::Power && g.powered(g.joints[k].a) && g.powered(g.joints[k].b);
         let e = self.g.eye;
         // the ember's own seams wait until the rest of its hall is open
         let ember = |g: &Game, k: usize| [g.joints[k].a, g.joints[k].b].iter().any(|&i| g.parts[i].role == Role::Ember);
         let holds = |g: &Game, k: usize| { let cradle = |i: usize| g.joints.iter().any(|j| j.alive && (j.a == i && g.parts[j.b].role == Role::Ember || j.b == i && g.parts[j.a].role == Role::Ember)); cradle(g.joints[k].a) || cradle(g.joints[k].b) };
         let pump = |g: &Game, k: usize| [g.joints[k].a, g.joints[k].b].iter().any(|&i| g.parts[i].role == Role::Coolant) && g.parts.iter().any(|p| p.alive && p.role == Role::Ember);
-        let mut list: Vec<(f32, usize)> = (0..self.g.joints.len()).filter(|&k| self.g.joints[k].alive && !live(&self.g, k)).map(|k| (if floor(&self.g, k) { -500.0 } else { 0.0 } + (self.g.jpos(k) - e).len() + 40.0 * *self.skip.get(&k).unwrap_or(&0) as f32 + if ember(&self.g, k) { 500.0 } else if pump(&self.g, k) || holds(&self.g, k) { 900.0 } else { 0.0 }, k)).collect();
+        let mut list: Vec<(f32, usize)> = (0..self.g.joints.len()).filter(|&k| self.g.joints[k].alive && !live(&self.g, k)).map(|k| (if floor(&self.g, k) { -500.0 } else if last(&self.g, k) { 700.0 } else { 0.0 } + (self.g.jpos(k) - e).len() + 40.0 * *self.skip.get(&k).unwrap_or(&0) as f32 + if ember(&self.g, k) { 500.0 } else if pump(&self.g, k) || holds(&self.g, k) { 900.0 } else { 0.0 }, k)).collect();
         list.sort_by(|a, b| a.0.total_cmp(&b.0));
         for (_, k) in list.into_iter().take(6) {
             // cool it again right before letting it go
@@ -261,7 +263,8 @@ impl Bot {
             idle += 1;
             // tethers in flight: wait a little, then free any that never arrive
             self.rest(1.5);
-            if idle % 12 == 11 { self.tap(11); }
+            let n = if self.g.which == 5 { 4 } else { 12 };
+            if idle % n == n - 1 { self.tap(11); }
         }
     }
 }

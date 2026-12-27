@@ -22,9 +22,9 @@ z runs along the hull, bow negative. The hull is 4.4 wide and 4.7 high. Four fla
 
 | Room | z | At the start | What is in it |
 |---|---|---|---|
-| Cab | -9.6 to -6.0 | 101 kPa | Flight desk, two seats, big windows |
+| Cab | -9.6 to -6.0 | 101 kPa | Flight desk, two seats, big windows and one in the nose |
 | Ward | -6.0 to 0.4 | 101 kPa | Left: two beds, blood chest. Right: one bed, linen locker, standby bank, **standby breaker**. A meter on each bed |
-| Treatment room | 0.4 to 7.2 | 101 kPa | Right: table between two **scan coils** on a gantry, at x 1.2, z 3.8. Left: scrub sink, drug cabinet, scan console. Surgery lamp above |
+| Treatment room | 0.4 to 7.2 | 101 kPa | Right: table between two **scan coils** on a gantry, at x 1.2, z 3.8. Left: scrub sink, wall locker, drug cabinet, gas rail, scan console and viewer. Surgery lamp over the head of the table |
 | Stretcher lock | 7.2 to 10.7 | Closed and empty | Mains bank, **mains breaker**, stretchers, oxygen, the treatment room's vent |
 
 All four doors stand in one line, x -1.07 to 0.37, so a stretcher goes straight from stern to ward.
@@ -81,7 +81,7 @@ Done 2026-12-27 by web search. No name here is claimed to be free.
 | `src/systems.rs` | Breaker message when another supply still feeds the run; a coil inside a room stops at standing walls; warnings say "every breaker" where there are several; the door message names a room that fills |
 | `web/src/models.js` | `Meter`, rounded corners, linings for this ship, breaker lettering from its label |
 | `web/src/ui.js` | Breaker count, drain of a cut-off coil, coil warning only near a coil |
-| `web/src/parts.js`, `fx.js`, `main.js` | New part lines and stencils, no bolts between far coils on this ship, accent colour |
+| `web/src/parts.js`, `fx.js`, `main.js`, `audio.js` | New part lines and stencils, no bolts between far coils on this ship, accent colour |
 | `docs/DESIGN.md`, `docs/PROGRESS.md`, `README.md` | One row for the ship in each table; five became six; 700 on Winter Assembly opens it |
 | `tests/*`, `tools/*`, `examples/*` | Six ships instead of five; new tests for the three supplies, coil reach and saves; an own order for the scripted player |
 
@@ -133,7 +133,7 @@ Measured by a reviewer who drove the game in code.
 | Coil warning shown 52% of the time, 23 m away | Real. Shown only near a coil, on every ship |
 | Long way costs little | Accepted. Claim corrected |
 | Several quick live cuts count once | Rejected here. Shared scoring rule on every ship. Noted for the owner |
-| Par out of date | Set after review 4: 895 s |
+| Par out of date | Set after the layout settled: 915 s |
 | "Empty. Safe to cut" goes stale when a door refills the room | Real. The game now says which room is filling |
 | Coil harmless once its roof is off | Real. Only standing walls stop it, with a test |
 
@@ -142,9 +142,9 @@ Measured over 8 to 16 scripted shifts on this ship and two others.
 
 | Fault found | What was done |
 |---|---|
-| Every hazard was off by 36 s of a 280 to 750 s shift | Real. The beds now have a third supply under the ward floor, wired straight to them. Its breaker can only be reached once the belly plate marked RESERVE is off, so live line stays in the ward while that work goes on. The coils still need only two breakers |
-| Cutting the ward keel early set the hull adrift: 3 of 8 shifts, up to 754 s | Real. The yard now holds the ship by the main bulkhead. Eight shifts take 448 to 687 s |
-| Par would rest on one lucky run | Solved by the two changes above. Fastest 448 s, par 895 s, middle shift at 0.6 of par like the other ships |
+| Every hazard was off by 36 s of a 280 to 750 s shift | Real. The beds now have a third supply under the ward floor, wired straight to them. Its breaker can only be reached once the belly plate marked RESERVE is off, so live line stays in the ward while that work goes on. The coils still need only two breakers. Be honest about the size of it: the scripted player goes straight for the plate and has the reserve off at 50 to 100 s, so it adds a step, not a long threat |
+| Cutting the ward keel early set the hull adrift: 3 of 8 shifts, up to 754 s | Real. The yard now holds the ship by the main bulkhead. Eight shifts took 448 to 687 s |
+| Par would rest on one lucky run | Solved by the two changes above. Fastest shift now sets a fair par, see review 5 for the number |
 | Two-piece corner plates cannot be sliced and are a chore | Partly taken. Ward corners now run its full length, so 4 fewer parts and 8 fewer seams. Still not sliceable: flat corners would lose the rounded hull |
 | A ward bed sent with its meter lost marks and an order | Real. Bed meters now go to the Workshop with the bed |
 | Work orders thin for this ship | Real. 1200, 900 and 1400 |
@@ -153,3 +153,24 @@ Measured over 8 to 16 scripted shifts on this ship and two others.
 | `tough` is never read | True on every ship. Not this ship's to change |
 
 The scripted player and the careful test player now heed the live power warning: they do not fire while the blade also crosses a live line. Two scripted shifts in eight still take one shock.
+
+### 5. Pictures beside the other ships, and sound
+
+| Fault found | What was done |
+|---|---|
+| RESERVE on the belly plate half hidden by a yard clamp | Real. Smaller and moved forward |
+| Scan coil bolts and light went through the closed hull | Real. Held inside the room until one of its walls comes off, like the damage |
+| MAINS and STANDBY hidden by floor clamps | Real. Clamps moved to the end, lettering large and yellow on the breaker's panel |
+| Bed meters and time meter smothered by their own clamps | Real. Meters stand on a post and are clamped at the end; real digits |
+| METER RUNS, METERED, LINEN, OXYGEN never drawn; beds not numbered | Real. All drawn now, on this ship only |
+| Surgery lamp was a yellow searchlight over nothing | Real. A white dish with seven lamps over the head of the table, with its own light |
+| Pilots faced a blank wall | Real. The nose has a window |
+| Docking collar was a ring of loose bricks | Real. Mitred ring, one rubber seal, three guide petals |
+| Reserve battery looked like a blank sheet from below | Real. Cells and warning sign face down |
+| Last live supply was silent | Real. Each live breaker hums low, so the reserve can be heard once the coils stop |
+| Treatment room walls bare and dark | Real. Scan viewer, wall locker, gas rail with two suction jars, one more light |
+| Scan gantry was a plain slab | Real. Two uprights, ties, a foot and a deep arm |
+
+Found while checking: one scripted shift took 3082 s. It had cut the main bulkhead at 61% and a forgotten tether then swung the freed hull round the yard. Letting go of the tether ended it, so nothing was stuck for good. The scripted player now follows the scanner's note to cut that wall last. Eight shifts take 458 to 680 s, so par is 915 s.
+
+Nobody has listened to the hum. It was checked in code only.

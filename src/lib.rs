@@ -162,6 +162,16 @@ fn state(g: &mut Game, s: &mut String) {
     list(s, "sparks", g.arcs.iter().map(|a| g.world(a.part, a.at)));
     if play {
         list(s, "coils", g.parts.iter().enumerate().filter(|(i, p)| p.alive && p.role == ships::Role::Coil && g.powered(*i)).map(|(i, _)| g.ppos(i)));
+        // the room each live coil is shut in, while its walls stand, so no light or bolt shows outside it
+        s.push_str(",\"cage\":[");
+        for (n, i) in (0..g.parts.len()).filter(|&i| g.parts[i].alive && g.parts[i].role == ships::Role::Coil && g.powered(i)).enumerate() {
+            let c = g.cage(i).map(|r| &g.rooms[r]);
+            if n > 0 { s.push(','); }
+            match c { Some(r) => { let _ = write!(s, "[{:.2},{:.2},{:.2},{:.2},{:.2},{:.2}]", r.lo.x, r.lo.y, r.lo.z, r.hi.x, r.hi.y, r.hi.z); } None => s.push('0') }
+        }
+        s.push(']');
+        // supplies still on, where a ship has several
+        if brk(true) > 1 { list(s, "hum", g.parts.iter().enumerate().filter(|(i, p)| p.alive && p.role == ships::Role::Breaker && g.powered(*i)).map(|(i, _)| g.ppos(i))); }
         if let Some(i) = (0..g.parts.len()).find(|&i| g.parts[i].alive && g.parts[i].role == ships::Role::Ember) { vec3(s, "ember", g.ppos(i)); }
         s.push_str(",\"leaks\":[");
         let mut n = 0;

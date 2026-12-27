@@ -76,8 +76,11 @@ pub fn build(mut b: Builder) -> Ship {
     // ---- cab: lower and narrower, glass in front ----
     let ct = [Station(z_cab, 1.75, 1.85, -0.35), Station(-7.5, 1.75, 1.85, -0.35), Station(-9.6, 1.2, 1.1, -0.75)];
     let f_cab = b.ring(ct[1], &o, 0.15, slate);
-    let nose = b.bulkhead("Nose plate", ct[2], &o, 0.0, 0.16, plum, None);
+    let nose = b.bulkhead("Nose plate", ct[2], &o, 0.0, 0.16, plum, Some((0.0, 0.78, -0.92, 0.0)));
     b.parts[nose].rooms = [cab, NOROOM];
+    let win = b.panel(glazed("Cab window").unwrap(), [v(-0.78, -0.92, -9.65), v(0.78, -0.92, -9.65), v(0.78, 0.0, -9.65), v(-0.78, 0.0, -9.65)], -Z, 0.1, 0.018);
+    b.parts[win].rooms = [cab, NOROOM];
+    for x in [-1.0f32, 1.0] { let k = b.join(win, nose, v(x * 0.79, -0.46, -10.4)); b.joints[k].seal = true; }
     // stations run bow to stern everywhere else, so list these the same way
     let ct = [ct[2], ct[1], ct[0]];
     let cf = [nose, f_cab, w_cab];
@@ -179,7 +182,11 @@ pub fn build(mut b: Builder) -> Ship {
     for k in [low, top] { b.role(k, Role::Coil); }
     b.join(low, d_treat, v(0.3, fl + 0.3, zs));
     let gm = v(1.2, 0.05, zs + 0.95);
-    let gan = b.part("Scan gantry", Style::Pylon, Bay::Press, Mat::Paint, mint, vec![Prim::new(Form::Box, v(0.3, 1.75, 0.16)), Prim::new(Form::Box, v(0.3, 0.12, 0.62)).at(v(0.0, 1.63, -0.79), QI)], gm, QI);
+    let gan = b.part("Scan gantry", Style::Pylon, Bay::Press, Mat::Paint, mint, vec![
+        Prim::new(Form::Box, v(0.08, 1.75, 0.15)).at(v(-0.25, 0.0, 0.0), QI), Prim::new(Form::Box, v(0.08, 1.75, 0.15)).at(v(0.25, 0.0, 0.0), QI),
+        Prim::new(Form::Box, v(0.17, 0.05, 0.09)).at(v(0.0, -0.45, 0.0), QI), Prim::new(Form::Box, v(0.17, 0.05, 0.09)).at(v(0.0, 0.55, 0.0), QI),
+        Prim::new(Form::Box, v(0.42, 0.09, 0.32)).at(v(0.0, -1.66, 0.0), QI), Prim::new(Form::Box, v(0.24, 0.18, 0.68)).at(v(0.0, 1.69, -0.77), QI),
+    ], gm, QI);
     b.join(gan, d_treat, v(0.6, fl + 0.3, zs + 1.3));
     b.join(top, gan, v(0.3, 1.6, zs));
     let table = b.bx("Treatment table", Style::Bunk, Bay::Workshop, Mat::Dark, white, v(1.2, -0.45, zs - 0.25), v(0.36, 0.14, 0.95));
@@ -196,7 +203,7 @@ pub fn build(mut b: Builder) -> Ship {
         let k = b.bx("Breaker", Style::Breaker, Bay::Workshop, Mat::Paint, c(0xc08a2c), v(1.5, fl + 0.72, zb), v(0.22, 0.7, 0.36));
         b.role(k, Role::Breaker);
         b.label(k, label);
-        b.join(k, d, v(0.9, fl + 0.3, zb));
+        b.join(k, d, v(1.5, fl + 0.3, zb - 0.8));
         b.join_as(k, i, v(1.4, fl + 1.6, (z + zb) * 0.5), Kind::Plug, Line::Power);
         k
     };
@@ -239,8 +246,16 @@ pub fn build(mut b: Builder) -> Ship {
 
     // ---- stern: docking collar and bumpers ----
     let ring = |b: &mut Builder, name, style, mat, tint, z: f32, hz: f32, r: f32, t: f32| {
-        let k = (std::f32::consts::PI / 12.0).tan();
-        let prims = (0..12).map(|i| { let a = (i as f32 + 0.5) / 12.0 * std::f32::consts::TAU; let d = v(a.sin(), a.cos(), 0.0); Prim::new(Form::Box, v((r - t) * k, t, hz)).at(d * r, Q::axes(v(d.y, -d.x, 0.0), d, v(d.y, -d.x, 0.0).cross(d))) }).collect();
+        // mitred plates, so the ring closes at every corner
+        let (k, turn) = ((std::f32::consts::PI / 16.0).tan(), std::f32::consts::TAU / 16.0);
+        let mut prims: Vec<Prim> = (0..16).map(|i| {
+            let a = (i as f32 + 0.5) * turn;
+            let d = v(a.sin(), a.cos(), 0.0);
+            let (i, o) = ((r - t) * k, (r + t) * k);
+            Prim::new(Form::Plate([-i, i, -o, o]), v(o, hz, t)).at(d * r, Q::axes(v(d.y, -d.x, 0.0), -Z, d))
+        }).collect();
+        // three guide petals lean in and line the other ship up
+        if hz > 0.2 { for i in 0..3 { let a = (i as f32 / 3.0) * std::f32::consts::TAU; let d = v(a.sin(), a.cos(), 0.0); let out = (Z - d * 0.45).norm(); prims.push(Prim::new(Form::Box, v(0.24, 0.035, 0.3)).at(d * (r - t - 0.12) + Z * (hz + 0.24), Q::axes(v(d.y, -d.x, 0.0), v(d.y, -d.x, 0.0).cross(-out), out))); } }
         b.part(name, style, Bay::Press, mat, tint, prims, v(0.0, 0.0, z), QI)
     };
     let collar = ring(&mut b, "Docking collar", Style::Pylon, Mat::Steel, mint, z_stern + 0.52, 0.42, 1.78, 0.12);
@@ -287,22 +302,36 @@ pub fn build(mut b: Builder) -> Ship {
     b.join(drug, d_treat, v(-0.7, fl + 0.3, 4.3));
     let con = b.bx("Scan console", Style::Console, Bay::Workshop, Mat::Dark, plum, v(-1.42, fl + 0.55, 1.75), v(0.42, 0.55, 0.62));
     b.join(con, d_treat, v(-0.6, fl + 0.3, 1.75));
-    let lampb = b.rod("Surgery lamp", Style::Gauge, Bay::Workshop, Mat::Paint, white, v(-0.3, 2.05, 5.6), v(-0.3, 1.5, 5.6), 0.2, 0.42);
-    b.join(lampb, sk[2][11].unwrap(), v(-0.3, 2.0, 6.3));
-    let tm = meter(&mut b, "Time meter", v(-1.45, fl + 1.16, 6.0), v(0.12, 0.25, 0.3));
-    b.join(tm, sink, v(-0.9, fl + 1.1, 6.0));
+    let lampb = b.rod("Surgery lamp", Style::Gauge, Bay::Workshop, Mat::Paint, white, v(1.15, 2.1, 2.45), v(1.15, 1.5, 2.45), 0.2, 0.46);
+    b.join(lampb, sk[2][11].unwrap(), v(1.15, 2.0, 1.7));
+    let wall = sk[2][8].unwrap();
+    let view = b.bx("Scan viewer", Style::Meter, Bay::Workshop, Mat::Dark, plum, v(-1.95, 0.42, 1.75), v(0.09, 0.36, 0.62));
+    b.join(view, wall, v(-1.95, 1.3, 1.75));
+    let cup = b.bx("Wall locker", Style::Locker, Bay::Press, Mat::Paint, mint, v(-1.82, 0.72, 6.0), v(0.22, 0.34, 0.66));
+    b.join(cup, wall, v(-1.85, 1.6, 6.0));
+    let rail = b.rod("Gas rail", Style::Pipe, Bay::Press, Mat::Steel, steel, v(-1.93, 0.86, 2.75), v(-1.93, 0.86, 5.1), 0.06, 0.06);
+    for z in [3.0f32, 4.85] { b.join(rail, wall, v(-1.93, 1.6, z)); }
+    for z in [3.55f32, 4.35] {
+        let jar = b.rod("Suction jar", Style::Pod, Bay::Workshop, Mat::Paint, white, v(-1.9, 0.38, z), v(-1.9, 0.8, z), 0.13, 0.13);
+        b.join(jar, rail, v(-1.5, 0.85, z));
+    }
+    let tm = meter(&mut b, "Time meter", v(-1.45, fl + 1.16, 5.9), v(0.12, 0.25, 0.3));
+    b.join(tm, sink, v(-1.45, fl + 1.1, 7.0));
 
     // ---- ward ----
-    let bed = |b: &mut Builder, x: f32, z: f32| {
+    let bed = |b: &mut Builder, x: f32, z: f32, bed_no: &'static str| {
         let k = b.bx("Ward bed", Style::Bunk, Bay::Workshop, Mat::Dark, white, v(x * 1.42, fl + 0.45, z), v(0.45, 0.45, 0.98));
         b.join(k, d_ward, v(x * 0.4, fl + 0.3, z));
-        let k2 = b.bx("Bed meter", Style::Meter, Bay::Workshop, Mat::Paint, white, v(x * 1.72, fl + 1.12, z - 0.72), v(0.1, 0.24, 0.2));
-        b.join(k2, k, v(x * 1.3, fl + 1.2, z - 0.72));
+        b.label(k, bed_no);
+        let h = Prim::new(Form::Box, v(0.1, 0.24, 0.24));
+        let post = Prim::new(Form::Box, v(0.04, 0.13, 0.05)).at(v(-x * 0.02, -0.36, -0.1), QI);
+        let k2 = b.part("Bed meter", Style::Meter, Bay::Workshop, Mat::Paint, white, vec![h, post], v(x * 1.76, fl + 1.41, z - 0.72), QI);
+        b.join(k2, k, v(x * 1.76, fl + 1.0, z - 1.5));
         k2
     };
-    let m1 = bed(&mut b, -1.0, -0.95);
-    let m2 = bed(&mut b, -1.0, -3.2);
-    bed(&mut b, 1.0, -0.95);
+    let m1 = bed(&mut b, -1.0, -0.95, "BED 2");
+    let m2 = bed(&mut b, -1.0, -3.2, "BED 1");
+    bed(&mut b, 1.0, -0.95, "BED 3");
     // the beds have a reserve of their own under the floor, wired straight to them
     let (xr, yr) = (-0.95f32, -2.0f32);
     let bank = b.bx("Battery bank", Style::Battery, Bay::Workshop, Mat::Dark, green, v(xr, yr, -0.85), v(0.4, 0.15, 0.55));
@@ -340,6 +369,8 @@ pub fn build(mut b: Builder) -> Ship {
     l(w_lock, v(0.0, 1.95, z_lock + 0.2), v(0.0, -0.8, 0.6), clean, lock);
     l(w_lock, v(0.0, 1.95, z_lock - 0.2), v(0.0, -0.8, -0.6), clean, treat);
     l(w_ward, v(0.0, 1.95, z_ward + 0.2), v(0.0, -0.8, 0.6), clean, treat);
+    l(lampb, v(1.15, 1.42, 2.45), v(-0.1, -1.0, 0.25), v(1.0, 0.95, 0.85) * 4.0, treat);
+    l(sk[2][11].unwrap(), v(-0.8, 2.0, 4.0), v(-0.75, -0.65, 0.0), clean * 0.7, treat);
     l(w_ward, v(0.0, 1.95, z_ward - 0.2), v(0.0, -0.8, -0.6), soft_, ward);
     l(w_cab, v(0.0, 1.95, z_cab + 0.2), v(0.0, -0.8, 0.6), soft_, ward);
     l(w_cab, v(0.0, 1.2, z_cab - 0.2), v(0.0, -0.7, -0.6), soft_, cab);
