@@ -10,9 +10,11 @@ type Cell = (i32, i32, i32);
 fn cell(p: V3) -> Cell { ((p.x / CELL).round() as i32, (p.y / CELL).round() as i32, (p.z / CELL).round() as i32) }
 fn spot(c: Cell) -> V3 { v(c.0 as f32 * CELL, c.1 as f32 * CELL, c.2 as f32 * CELL) }
 
-struct Bot { g: Game, secs: f32, skip: HashMap<usize, u32>, rng: Rng, why: Vec<String> }
+/// Parts and seams share one list of things to leave for later; parts start here.
+const WAIT: usize = 1 << 20;
+struct Bot { g: Game, secs: f32, skip: HashMap<usize, u32>, rng: Rng, why: Vec<String>, /** Boxed in: cut what can be seen from here. */ jam: bool }
 impl Bot {
-    fn new(s: usize) -> Bot { let mut g = Game::new(); g.save.ext.open = !0; g.save.up = [s.min(4) as u8; 6]; g.start(s); Bot { g, secs: 0.0, skip: HashMap::new(), rng: Rng(std::env::var("SEED").ok().and_then(|s| s.parse().ok()).unwrap_or(99)), why: vec![] } }
+    fn new(s: usize) -> Bot { let mut g = Game::new(); g.save.ext.open = !0; g.save.up = [s.min(4) as u8; 6]; g.start(s); Bot { g, secs: 0.0, skip: HashMap::new(), rng: Rng(std::env::var("SEED").ok().and_then(|s| s.parse().ok()).unwrap_or(99)), why: vec![], jam: false } }
     fn over(&self) -> bool { self.g.phase != Phase::Play }
     fn step(&mut self) { self.g.step(); self.secs += DT; self.g.ev.clear(); for (m, k) in std::mem::take(&mut self.g.msgs) { if k == 2 { self.why.push(format!("{:.0}s {m}", self.secs)); } } }
     fn tap(&mut self, k: u32) { self.g.key(k, true); self.step(); self.g.key(k, false); }
@@ -105,7 +107,7 @@ impl Bot {
                     for _ in 0..3 { self.tap(12); let e = self.g.eye; for _ in 0..30 { self.hold(e); self.step(); } }
                     limit += 2.0;
                     stuck += 1;
-                    if stuck > 8 { return false; }
+                    if stuck > 8 { self.jam = true; return false; }
                 }
                 mark = (self.secs, self.g.eye);
             }
@@ -130,6 +132,7 @@ impl Bot {
             self.step();
         }
         for _ in 0..40 { self.hold(to); self.step(); }
+        self.jam = false;
         !self.over()
     }
     /// Somewhere to float with a clear view of a point.
@@ -203,6 +206,8 @@ impl Bot {
         let used = |g: &Game, b: usize| g.tethers.iter().any(|t| matches!(t.a, End::Part(k, _) if g.parts[k].body == b)) || g.intake.iter().any(|n| n.body == b);
         let mut list: Vec<(f32, usize)> = (0..self.g.parts.len()).filter(|&i| { let g = &self.g; g.parts[i].alive && g.loose(i) && !g.too_wide(g.parts[i].body) && !used(g, g.parts[i].body) && !g.parts.iter().any(|q| q.alive && q.body == g.parts[i].body && q.bay != g.parts[i].bay) })
             .map(|i| (if matches!(self.g.parts[i].role, Role::Ember | Role::Charge) { 0.0 } else { (self.g.ppos(i) - self.g.eye).len() }, i)).collect();
+        // a piece no bay could be seen from waits while other things are cut
+        list.retain(|&(_, i)| { let n = self.skip.entry(WAIT + i).or_default(); if *n > 0 { *n = n.saturating_sub(1); } *n == 0 });
         list.sort_by(|a, b| a.0.total_cmp(&b.0));
         for (d, i) in list.into_iter().take(4) {
             let same = |g: &Game, a: &Aim| match a.hit { Hit::Part(k) => g.parts[k].body == g.parts[i].body, _ => false };
@@ -222,13 +227,13 @@ impl Bot {
             if self.g.pending.is_none() { continue; }
             // find somewhere the bay can be seen from
             let mut aim = open(&self.g, self.g.eye);
-            for _ in 0..12 {
+            for _ in 0..5 {
                 if aim.is_some() || self.over() { break; }
                 let to = self.g.eye.norm() * (self.g.bodies[0].radius + 3.0) + self.rng.dir() * 5.0;
                 self.go(to);
                 aim = open(&self.g, self.g.eye);
             }
-            let Some(p) = aim else { self.tap(11); continue };
+            let Some(p) = aim else { self.tap(11); *self.skip.entry(WAIT + i).or_default() += 2; return false };
             let stay = self.g.eye;
             self.look_at(stay, |_| p);
             self.tap(10);
@@ -246,6 +251,7 @@ impl Bot {
         // nothing is cut close to a charge, or while one is being carried out
         let near = |g: &Game, k: usize| g.charge_ids().iter().any(|&i| (g.ppos(i) - g.jpos(k)).len() < 1.5);
         let mut list: Vec<(f32, usize)> = (0..self.g.joints.len()).filter(|&k| self.g.joints[k].alive && !near(&self.g, k)).map(|k| ((self.g.jpos(k) - e).len() + 40.0 * *self.skip.get(&k).unwrap_or(&0) as f32 + if ember(&self.g, k) { 500.0 } else if pump(&self.g, k) || holds(&self.g, k) { 900.0 } else { 0.0 }, k)).collect();
+        if self.jam { for x in &mut list { let t = self.g.jpos(x.1); if self.g.cast(e, (t - e).norm(), LASER_RANGE - 1.0, false).hit == Hit::Joint(x.1) { x.0 -= 2000.0; } } self.jam = false; }
         list.sort_by(|a, b| a.0.total_cmp(&b.0));
         for (_, k) in list.into_iter().take(6) {
             // cool it again right before letting it go
