@@ -10,26 +10,46 @@ Stations breathe a mix that is mostly nitrogen, and few places to live have any.
 ## Drive
 Four "kettle" engines at the stern. Some of the load always boils off. Electric heaters in the engines heat that gas and blow it out of the nozzle, a resistojet. Low push, no fuel tank, nothing to burn. The cells on the sunny side of the shade make the power.
 
+The load is most of the weight and sits high. The bells are set in a square on a thrust frame, centred between the full and the empty centre of mass, and each one swivels to take up the rest.
+
 ## Shape
-| Element | Why it is there | Size |
+Height is measured from y = 0, metres. The tank line is at y = 1.0. Bow is towards -z.
+
+| Element | Why it is there | Size and place |
 |---|---|---|
-| Three big balls in a row, sunk to a third in the deck | A ball has the least surface for its volume, so it takes in the least heat. Moss gas carriers have them for the same reason | 2.15 m radius, 4.9 m apart |
-| Low flat barge under them | Holds the tank skirts, the crew's walkway to the bow and the keel | 17 m long, 5.6 m wide, 2.4 m high |
-| A curved hood over the starboard side only, from below the deck edge to past the crown of the tanks | The shade. Cells outside, foil inside. It keeps the sun off the tanks and the deck pipes, and leaves the dark side open so the tanks can lose heat to space | five bowed ribs, four bays of three strips, 3.6 m from the tank line |
-| A taller block at the stern | Control room looking forward along the deck, like a tanker, and the pump room behind it | 6 m long, 5.2 m high |
-| A vent mast at the bow and four small bells at the stern | The two ways gas leaves the ship | |
+| Three big balls in a row | A ball has the least surface for its volume, so it takes in the least heat. Moss gas carriers have them for the same reason | Radius 2.15, centres at z -7.4, -2.5, 2.4. The deck cuts them 1.43 below centre |
+| Barge under them | Holds the skirts, the crew's walkway to the bow and the keel | z -11.6 to 11.2, 5.8 wide, deck at y -0.43, bottom at y -3.63. 2 m clear under the balls |
+| Eight-sided skirt round the foot of each ball | Carries the ball, with a heat break | Fills the hole in the deck |
+| A curved hood over the starboard side only | The shade. Cells outside, foil inside. It keeps the sun off the tanks and deck pipes and leaves the dark side open so the tanks can lose heat to space | Arc of radius 4.0 round the tank line, from -34 to 77 degrees. z -10.0 to 6.8. Four bays of three strips, on five bowed ribs that stand on the barge side, outside the hood |
+| Edge rails along the top of the hood | Pull the foil tight so it does not shake when the engines push. Built in under tension | Between the rib tips |
+| Tower | Control room that sees over the tanks, like a tanker's bridge. Narrower than the barge | z 7.1 to 10.4, 4.2 wide, top at y 5.4, window sill at y 3.5. Ball tops are at 3.15 |
+| Vent mast at the bow, thrust frame and four small bells at the stern | The two ways gas leaves the ship | |
 
-From the dark side it is three balls, each wider than a person is tall, on a tray, with a dark wing curling over them. From the sunny side it is one long blue-black hood with a block behind it. No other ship is lopsided and none has a round shape bigger than a person.
+```
+ looking forward from the stern                sun
+                  ___ edge rail                /
+               .-'   '-._  high strip         /  37 degrees up
+             .-""""-.    '\
+            /        \     \  middle strip
+           |  ball    |     |
+   deck ___|__________|_o___|_ low strip   o = deck line, x 2.55
+       |   \_skirt___/       |\ rib foot
+       |      walkway        |
+       |_________keel________|
+      port                starboard
+```
 
-The yard's sun is fixed: it comes from starboard, above and astern, (0.70, 0.53, 0.48), the same line the picture is lit by. Seen from the bow it stands 37 degrees above the deck. The hood is an arc around the tank line, so each strip shades one thing:
+From the dark side it is a row of balls on a tray with a dark wing curling over them and a tower behind. No other ship is lopsided. The menu shows this ship from the dark side for that reason.
 
-| Strip | Arc, up from level | Shades |
+The yard's sun is fixed: it comes from starboard, above and astern, (0.70, 0.53, 0.48), the same line the picture is lit by. Seen along the ship it stands 37 degrees up. Each strip shades one thing:
+
+| Strip | Arc | Shades |
 |---|---|---|
-| Low | -36 to 0 degrees | the deck line and the tank valves |
-| Middle | 0 to 36 | the lower half of the tanks |
-| High | 36 to 74 | the upper half of the tanks |
+| Low | -34 to 6 degrees | the deck line and the tank spurs |
+| Middle | 6 to 41 | the lower half of the tanks |
+| High | 41 to 77 | the upper half of the tanks |
 
-Light also runs forward, about 1.9 m by the time it reaches the deck. So a low panel that comes off lights the pipe beside it and the pipe ahead of it.
+Light also runs forward: about 1 m by the time it reaches the deck line, about 2 m at the tanks. The bay joints do not line up with the valves, so most low panels light parts of two lines.
 
 ## The new system: sunlight and shut-in liquid
 The one rule: **sunlight boils the liquid in a pipe. With a way out, that empties the pipe. With no way out, it bursts it.**
@@ -58,7 +78,7 @@ Closed valves divide the pipes into sections. An open end, where a valve or pipe
 
 Nothing is random. Nothing moves until the player lets the sun in.
 
-**The catch at the end.** The loading line crosses the deck between tanks 1 and 2 to a flange on the port side, where stations plug in. It lies in the shadow of the tanks, not of the hood. It was left full with its valve shut. A player who only watches the starboard pipes will take a tank away, and the sun will come through the gap onto it. It has a gauge and a sight glass like the others, and it can be drained with the rest by opening its valve early. This is the real trap called a dead leg.
+**The catch at the end.** The loading line crosses the deck between tanks 1 and 2 to a flange on the port side, where stations plug in. It was left full with its valve shut. The low strip has nothing to do with it: it lies behind the middle and high strips and behind tank 2, so it stays dark long after every other pipe is dry and gone. When the last of those comes away the sun reaches it. It has a gauge and a sight glass like the others, and it can be drained with the rest by opening its valve early. This is the real trap called a dead leg.
 
 **As found.** Tank valves 1 and 2 open, 3 shut. Both cross valves, both vents and the loading valve shut. Every pipe is full, everything is in the shade, and nothing moves.
 
@@ -70,7 +90,7 @@ Nothing is random. Nothing moves until the player lets the sun in.
 
 **With the older systems.**
 - *Air:* the aft line runs through the pump room, which holds air. A cut or burst inside a closed room adds 60 kPa to it, never past 200 in all, and the room then follows the Paper Heron rules.
-- *Loaded steel:* the hood stays are under tension, so opening the shade means standing to one side.
+- *Loaded steel:* the edge rails that pull the hood tight are under tension, so opening the top of the shade means standing to one side.
 - *Power:* the hood's cells and the battery feed the pumps and engine heaters through one breaker.
 
 **How it is not Tin Orchard or Winter Assembly.** Nothing burns. There is no purge: the thing that empties the pipe is the thing that bursts it. The load is cargo that pays by how full it arrives. The threat is a place, and the player moves its edges with every cut.
@@ -102,9 +122,10 @@ Read only as search extracts, because this build machine cannot open the pages. 
 | Room | Where | Holds | Lining |
 |---|---|---|---|
 | Mooring room | bow of the barge, no air | Winch, lines, fenders | bare frames, grey paint |
-| Walkway | under tanks, 14 m, no air | Hand rails, lockers, spare gaskets, cable run | foil quilt on the tank side, so it glitters like the inside of the hood |
-| Control room | front of the stern block, 101 kPa | Load console, two seats, bunk, window strip looking forward along the tanks | cream panels |
-| Pump room | back of the stern block, 101 kPa | Engine line, kettle valve, booster pump, battery, breaker | orange lagging |
+| Walkway | barge, under the balls, 14.7 m, no air | The balls bulge through the ceiling in their skirts. Lockers, spare pipe, gaskets, the cable run, the booster pumps under each tank | foil quilt |
+| Lock | barge, z 4.85 to 6.6, 101 kPa | Two doors, suit locker, the aft line coming down from the deck | bare paint |
+| Pump room | barge, z 6.6 to 11.2, 101 kPa | Engine line, stern vent valve, battery, breaker, heater set | orange lagging |
+| Control room | tower, 101 kPa, reached by a hatch from the pump room | Load console and seats at the window, a bunk deck below | cream panels |
 
 ## Order of work
 A good shift:
@@ -112,9 +133,9 @@ A good shift:
 2. Vent the two rooms and open the breaker.
 3. Take the low hood panels off one bay at a time. Watch the plume and the gauges, and wait or work elsewhere when the pressure starts to climb.
 4. Cut out the dry pipes and valves.
-5. Take the tanks out to port, on the dark side, while the middle and high strips still shade them. Vault, full.
-6. Strip the rest of the hood. Stand to one side of the stays.
-7. Engines, stern block, barge, keel.
+5. Free the tanks from their skirts, from the deck and from the walkway. Take them out to port while the middle and high strips still shade them, well clear of the tower, and on to the Vault, full.
+6. Open the loading valve before the rest of the hood goes. Strip the hood. Stand to one side of the edge rails.
+7. Engines, tower, barge, keel.
 
 A fast shift keeps the front and aft lines apart, one on each vent, and opens the hood from both ends at once.
 
@@ -148,3 +169,21 @@ Reviewer saw the design, the rules of the five ships and their pictures. Verdict
 | 10. Open ends, reopened valves and jets were undefined | **Fixed.** Stated above |
 | 11. No prompts were written, vents were not named as vents, too many gauges on the display | **Fixed.** Prompts written, valves renamed, gauges are on the pipes and not on the display |
 | 12. Brittle frozen steel is already in Hardspace: Shipbreaker | **Fixed.** Removed |
+
+### Review 2: would an engineer laugh? (on paper)
+Reviewer ray-traced the drawing with the game's own sun. Verdict: not buildable as drawn. Twelve faults.
+
+| Fault | Answer |
+|---|---|
+| 1. "Sunk to a third" could be read two ways, and in one of them the low strip shaded nothing that mattered | **Fixed.** Deck is 1.43 m below centre, line at x 2.55, strip split moved to 6 degrees. A test will check that each strip shades what the table says |
+| 2. The loading line was hidden by the hood, not only by tanks, so the text was wrong | **Fixed.** Text now says what really hides it: middle and high strips and tank 2 |
+| 3. A walkway under the balls did not fit | **Fixed.** Barge is 3.2 m deep, 2 m clear under the balls |
+| 4. The control room looked into the back of tank 3 | **Fixed.** Tower to y 5.4, sill above the ball tops |
+| 5. The lengths did not add up | **Fixed.** Every z is given |
+| 6. Tanks would snag on the stern block | **Fixed on paper:** the tower is 4.2 m wide, narrower than the barge. Will be checked with a scripted tow |
+| 7. The stays had nowhere to land and crossed the tanks | **Fixed.** No stays. Tensioned edge rails between rib tips |
+| 8. Tight under the hood | **Fixed.** Radius 4.0, ribs outside. 1.6 m between ball and hood |
+| 9. No thrust line | **Fixed.** Bells in a square, swivelling |
+| 10. A false claim about round shapes, and a menu camera that would show only the hood | **Fixed.** Claim removed, camera to port |
+| 11. "Lights the pipe ahead" was overstated | **Fixed.** 1 m at the pipes |
+| 12. No lock, a valve named two ways, an empty walkway | **Fixed.** Lock added, names settled, skirts and pumps are worked from the walkway |
