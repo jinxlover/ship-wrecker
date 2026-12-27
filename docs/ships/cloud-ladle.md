@@ -21,7 +21,7 @@ It skims below orbital speed, so it has weight, and "down" is the planet. Acid f
 
 **What it teaches:** look at what crosses your blade. One shot cuts every clamp on its line, and here full pipes run across the outside of the hull, so the plate you want often has something live in front of it. **The trade it comes from:** pipefitters, who prove a line empty before they open it.
 
-**Menu text.** "Swallows the top of a gas giant and boils it down to fuel." Warning: "Shut the red valves and purge. Blow the acid out with the roof levers, then vent. Dead legs stay full: look where the slot points."
+**Menu text.** "Swallows the top of a gas giant and boils it down to fuel." Warning: "Shut the red valves and purge. Blow the acid out with the roof levers, then vent. Dead legs stay full until the seal goes: look where the spout points."
 
 ## The corporation
 **Dunmarrow Fuel**, a fuel company that runs its ships like a plant. Seen only in how things are built:
@@ -168,9 +168,11 @@ Searched the open web, 27 December 2026. Search results only show what was index
 | `tools/browser-test.mjs`, `tools/shot.mjs` | Know the new ship |
 
 ## Lead's rule
-Branch `claude/fervent-gauss-sy493v`. Merged at `ed03b6d`, `8504c11` (acid spoils good parts), then `4c9dbc4` (their drawing, sounds, lever and dead leg models). The stand-in drawing is gone. Parts with the same name on both ships use the lead's words.
+Branch `claude/fervent-gauss-sy493v`. Merged at `ed03b6d`, `8504c11` (acid spoils good parts), `4c9dbc4` (their drawing, sounds, lever and dead leg models) and `abb3e24` (seals that give out, spouts, soda that hangs). Parts with the same name on both ships use the lead's words.
 
-At `4c9dbc4` two tests of their own ship fail, with the same numbers on their branch alone and on this one: `plays_the_iron_laundry` (stops at 88%) and `opening_dead_legs_without_looking_costs` (786 against 760).
+With `abb3e24` every dead leg here has a spout and a seal with its own time, 5:00 to 18:00, set in the list in `ladle.rs`. A leg over a fuel line lets go by itself, so fuel left in the lines past the sixth minute can burn. Their Iron Laundry finishes again at this commit.
+
+Measured then: by the book 870 to 958 over eight shifts, all at 98 to 100%, 650 to 1143 s, so par is 1300. Means of four: by the book 930, legs never opened 695, legs last 689, no looking 670, cut wet 644, sent off wet 621.
 
 ## Review log
 
@@ -202,7 +204,7 @@ Rejected: dropping work platforms because they go to another bay. Platforms are 
 Kept as a risk: from the stern quarter in the menu it still shows round vessels and an engine, as Winter Assembly does. The ducts, the splitter and the wide lip have to carry it. Review 5 checks this in pictures.
 
 **Review 3 of 7, first playable: clear, fair, no cheats, no dead ends.** Ten faults. The worst was real: players who left every dead leg shut scored 903 against 864 for doing the job. Changed:
-- Four dead legs moved onto the towers and drums, so leaving them shut costs a dear vessel. Means of four players each: by the book 892, legs left shut 826, opened without looking 731, sent off wet 713, all cut wet 705. `the_cloud_ladle_rewards_doing_it_right` holds that order.
+- Four dead legs moved onto the towers and drums, so leaving them shut costs a dear vessel. Means of four players each: by the book 892, legs left shut 826, opened without looking 731, sent off wet 713, all cut wet 705. The `ladle_` tests in `tests/play.rs` hold that order.
 - The menu warning left out venting and the dead legs. Rewritten in the order the job is done.
 - The two levers could not be told apart. Each has a plate on a post, tipped to be read from above and aft, and towers and pipes carry the same word as their lever.
 - Loose beads hung in the throat door and the way in. Moved off both.

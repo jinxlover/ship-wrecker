@@ -1,5 +1,6 @@
 //! Iron Laundry, the pickling ship: two tapering arms with spray arches over the throat, a hull lying crosswise behind them, and two long drums.
 use super::*;
+use crate::acid::SPOUT;
 
 /// Half height of the arms: deep at the root, shallow at the tip.
 fn deep(z: f32) -> f32 { if z > -1.0 { 1.9 } else { 1.9 + (z + 1.0) * 0.0792 } }
@@ -21,13 +22,18 @@ fn flange(b: &mut Builder, x: usize, y: usize, at: V3, along: V3, slot: V3) {
     b.seam(x, y, at, along.cross(slot), slot, along, v(0.24, 0.2, 0.14), Kind::Collar, Line::Acid, false);
 }
 /// A blind stub on a pipe at `p`. Its slot faces the point `at`; `hang` is the way the stub hangs off the pipe.
-fn dead_leg(b: &mut Builder, pipe: usize, p: V3, at: V3, hang: V3, tint: V3) -> usize {
+fn dead_leg(b: &mut Builder, pipe: usize, p: V3, at: V3, hang: V3, tint: V3, secs: f32) -> usize {
     let (mut j, mut ax) = (p + hang * 0.19, hang);
     for _ in 0..4 { ax = hang.off((at - j).norm()).norm(); j = p + ax * 0.19; }
     let slot = (at - j).norm();
     let i = b.rod("Dead leg", Style::Trap, Bay::Workshop, Mat::Steel, tint, j + ax * 0.07, j + ax * 0.66, 0.15, 0.15);
     b.parts[i].role = Role::Trap;
     b.parts[i].content = 1.0;
+    b.parts[i].param[2] = secs;
+    // the splash guard on these ends in a spout, so the way it faces can be read from across the throat
+    let (o, r) = (b.parts[i].pos, b.parts[i].rot);
+    let half = (SPOUT - 0.12) * 0.5;
+    b.parts[i].prims.push(Prim::new(Form::Cone(0.085, 0.13), v(0.13, 0.13, half)).at(r.inv(j + slot * (0.12 + half) + ax * 0.075 - o), r.conj().mul(Q::frame(slot, ax))));
     flange(b, i, pipe, j, ax, slot);
     i
 }
@@ -51,7 +57,8 @@ pub fn build(mut b: Builder) -> Ship {
     let w3 = b.bulkhead("Bulkhead", st[3], &o, 0.15, 0.14, pale, Some(dr));
     let m4 = b.ring(st[4], &o, 0.15, dark);
     let out = b.bulkhead("End plate", st[5], &o, 0.0, 0.16, hull, Some(dr));
-    for m in [m1, m4] { b.parts[m].name = "Main frame"; }
+    // the yard grips the frames as well as the keel, or cutting the keel first would set the whole ship adrift
+    for m in [m1, m4] { b.parts[m].name = "Main frame"; b.parts[m].anchor = true; }
     b.parts[end].rooms = [pump_room, NOROOM];
     b.parts[w2].rooms = [pump_room, cab];
     b.parts[w3].rooms = [cab, store];
@@ -297,14 +304,14 @@ pub fn build(mut b: Builder) -> Ship {
         flange(&mut b, r4, used, v(2.9, -3.58, 5.08), v(0.0, -0.4, 0.92), -Y);
         b.join(r2, arch[0][2], v(2.45, 2.5, -4.9));
         let d = -Y;
-        legs.push(dead_leg(&mut b, c1, q(1.0, 0.4), v(1.0, 0.7, 3.7), d, pale));
-        legs.push(dead_leg(&mut b, c1, q(-1.2, 0.4), v(-1.2, 4.3, 4.8), d, pale));
-        legs.push(dead_leg(&mut b, c2, q(-1.2, -2.6), v(-1.2, 3.3, -5.0), d, pale));
-        legs.push(dead_leg(&mut b, c3, q(-1.6, -5.6), v(-4.0, deep(-4.1) + 0.12, -4.1), d, pale));
-        legs.push(dead_leg(&mut b, c4, q(-1.6, -8.6), v(-5.0, deep(-7.4) + 0.5, -7.4), d, pale));
-        legs.push(dead_leg(&mut b, r3, v(2.45, 2.3, 1.4), v(-1.5, 2.74, 4.7), d, pale));
-        legs.push(dead_leg(&mut b, r4, v(2.9, -2.1, 3.28), v(4.5, -2.75, 5.1), -Z, pale));
-        legs.push(dead_leg(&mut b, i1, v(4.1, 0.85, -2.2), v(5.3, -0.05, -4.35), v(0.6, 0.8, 0.0), pale));
+        legs.push(dead_leg(&mut b, c1, q(1.0, 0.4), v(1.0, 0.7, 3.7), d, pale, 400.0));
+        legs.push(dead_leg(&mut b, c1, q(-1.2, 0.4), v(-1.2, 4.3, 4.8), d, pale, 1010.0));
+        legs.push(dead_leg(&mut b, c2, q(-1.2, -2.6), v(-1.2, 3.3, -5.0), d, pale, 290.0));
+        legs.push(dead_leg(&mut b, c3, q(-1.6, -5.6), v(-4.0, deep(-4.1) + 0.12, -4.1), d, pale, 505.0));
+        legs.push(dead_leg(&mut b, c4, q(-1.6, -8.6), v(-5.0, deep(-7.4) + 0.5, -7.4), d, pale, 650.0));
+        legs.push(dead_leg(&mut b, r3, v(2.45, 2.3, 1.4), v(-1.5, 2.74, 4.7), d, pale, 360.0));
+        legs.push(dead_leg(&mut b, r4, v(2.9, -2.1, 3.28), v(4.5, -2.75, 5.1), -Z, pale, 790.0));
+        legs.push(dead_leg(&mut b, i1, v(4.1, 0.85, -2.2), v(5.3, -0.05, -4.35), v(0.6, 0.8, 0.0), pale, 575.0));
     }
     // ---- bottom run ----
     {
@@ -347,12 +354,12 @@ pub fn build(mut b: Builder) -> Ship {
         flange(&mut b, r3, r2, v(2.45, -2.3, -1.11), Z, -X);
         flange(&mut b, r3, used, v(1.87, -3.57, 5.08), v(0.0, -0.4, 0.92), -Y);
         b.join(r2, arch[1][2], v(2.45, -2.5, -4.9));
-        legs.push(dead_leg(&mut b, c1, q(-1.0, 0.4), v(-0.8, -0.8, 3.7), up, pale));
-        legs.push(dead_leg(&mut b, c1, q(1.0, 0.4), v(0.6, -4.3, 5.0), up, pale));
-        legs.push(dead_leg(&mut b, c2, q(-0.4, -2.6), v(-0.4, -2.15, 4.0), up, pale));
-        legs.push(dead_leg(&mut b, c3, q(1.2, -5.6), v(1.2, -3.3, -7.9), up, pale));
-        legs.push(dead_leg(&mut b, s1, v(-2.9, -2.1, 3.28), v(-4.5, -2.75, 5.1), -Z, pale));
-        legs.push(dead_leg(&mut b, o1, v(-4.3, 0.1, -4.0), v(-5.3, -0.1, -1.75), Y, pale));
+        legs.push(dead_leg(&mut b, c1, q(-1.0, 0.4), v(-0.8, -0.8, 3.7), up, pale, 720.0));
+        legs.push(dead_leg(&mut b, c1, q(1.0, 0.4), v(0.6, -4.3, 5.0), up, pale, 1080.0));
+        legs.push(dead_leg(&mut b, c2, q(-0.4, -2.6), v(-0.4, -2.15, 4.0), up, pale, 865.0));
+        legs.push(dead_leg(&mut b, c3, q(1.2, -5.6), v(1.2, -3.3, -7.9), up, pale, 470.0));
+        legs.push(dead_leg(&mut b, s1, v(-2.9, -2.1, 3.28), v(-4.5, -2.75, 5.1), -Z, pale, 935.0));
+        legs.push(dead_leg(&mut b, o1, v(-4.3, 0.1, -4.0), v(-5.3, -0.1, -1.75), Y, pale, 685.0));
     }
     // the slop drum has to breathe while a run is blown into it
     let vent = b.run("Vent pipe", Role::Plain, &[v(-1.5, -3.55, 7.0), v(-1.5, -2.9, 8.5), v(-1.5, -0.6, 8.5)], 0.1, grey);

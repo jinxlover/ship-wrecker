@@ -139,6 +139,11 @@ impl Game {
             None => self.slips.push(Slip { name, cost, count: 1, last: now }),
         }
     }
+    /// Mark a mishap that counts every time, however fast they come.
+    pub fn slip_each(&mut self, name: &'static str, cost: u32) {
+        if let Some(s) = self.slips.iter_mut().find(|s| s.name == name) { s.last = -9.0; }
+        self.slip(name, cost);
+    }
     pub fn fwd(&self) -> V3 { self.view.rot(v(0.0, 0.0, -1.0)) }
     pub fn right(&self) -> V3 { self.view.rot(v(1.0, 0.0, 0.0)) }
     pub fn up(&self) -> V3 { self.view.rot(v(0.0, 1.0, 0.0)) }
@@ -239,6 +244,7 @@ impl Game {
         if self.phase != Phase::Play { return; }
         self.phase = Phase::Done;
         self.towed = why;
+        if why.is_empty() { for _ in 0..self.dead_legs() { self.slip_each("Left a dead leg full", 10); } }
         if !why.is_empty() { self.fee = ((self.paid * 0.15) as u32).min(self.save.money); self.save.money -= self.fee; }
         let pc = self.pct();
         if why.is_empty() && pc >= 75 && self.lost < 0.5 { self.credit(""); }

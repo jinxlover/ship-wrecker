@@ -53,11 +53,13 @@ fn slips(g: &Game, name: &str) -> u32 { g.slips.iter().filter(|s| s.name == name
         let mut landed = vec![];
         for _ in 0..(20.0 / DT) as usize { g.acid_step(); for b in &g.acid.beads { if let Some(i) = b.on { if !landed.contains(&i) { landed.push(i); } } } }
         // a soda drum bursts the moment acid touches it
-        if landed.is_empty() { landed.extend(want.filter(|&i| g.parts[i].role == Role::Soda && !g.parts[i].alive)); }
-        assert_eq!(landed.first().copied(), want, "slot {k} aimed at {:?}, hit {:?}", want.map(|i| g.parts[i].name), landed.iter().map(|&i| g.parts[i].name).collect::<Vec<_>>());
-        let bad = landed.iter().any(|&i| g.spoils(i)) && g.parts[landed[0]].role != Role::Soda;
+        let drum = |i: usize| g.parts[i].role == Role::Soda;
+        if want.is_some_and(drum) { landed = want.into_iter().filter(|&i| g.parts[i].content <= 0.0).collect(); }
+        assert!(want.is_some_and(|w| landed.contains(&w)), "slot {k} aimed at {:?}, hit {:?}", want.map(|i| g.parts[i].name), landed.iter().map(|&i| g.parts[i].name).collect::<Vec<_>>());
+        let bad = landed.iter().any(|&i| g.spoils(i) && !drum(i));
         assert_eq!(g.slips.len(), bad as usize, "only what the acid lands on is a mishap");
-        hit.push(g.parts[landed[0]].name);
+        assert!(want.is_some_and(drum) || landed.iter().all(|i| g0.lands_all(k).contains(i)), "a bead went outside the fan");
+        hit.push(g0.parts[want.unwrap()].name);
     }
     // the ones the job turns on
     for (name, n) in [("Splash window", 2), ("Acid drum", 1), ("Slop drum", 1), ("Spare air flask", 1), ("Plate gauge", 2), ("Throat tie", 1), ("Soda drum", 1), ("Dosing meter", 2), ("Bilge plate", 3)] { assert_eq!(hit.iter().filter(|h| **h == name).count(), n, "{name}: {hit:?}"); }
@@ -146,7 +148,103 @@ fn slips(g: &Game, name: &str) -> u32 { g.slips.iter().filter(|s| s.name == name
     far(&mut g);
     g.soda(s);
     assert_eq!((g.acid.beads.len(), g.wet_pipes(0), g.dead_legs()), (1, pipes, legs));
-    assert!(!g.parts[s].alive && g.lost > lost, "a soda drum is worth marks, so bursting one costs");
+    assert!(g.parts[s].alive && g.lost == lost && g.parts[s].content == 0.0, "soda is there to be used");
+    g.soda(s);
+    assert_eq!(g.acid.clouds.len(), 1, "one drum bursts once");
+    // the dust hangs: acid that comes later dies in it too, until it is gone
+    for (secs, kept) in [(5.0, false), (SODA_HANGS, true)] {
+        run(&mut g, secs);
+        let mut b = hang;
+        b.p = at + Y;
+        b.v = Y * 0.01;
+        g.acid.beads.push(b);
+        let n = g.acid.beads.len();
+        run(&mut g, 0.1);
+        assert_eq!(g.acid.beads.len() == n, kept);
+    }
+}
+#[test] fn a_drum_of_soda_saves_what_a_spout_points_at() {
+    for soda in [false, true] {
+        let mut g = safe();
+        let k = legs(&g).into_iter().find(|&k| g.lands(k).is_some_and(|(i, _)| g.parts[i].name == "Acid drum")).unwrap();
+        let (at, d) = g.slot(k);
+        far(&mut g);
+        if soda { g.acid.clouds.push((at + d, SODA_HANGS)); }
+        g.cut_joint(k);
+        run(&mut g, 25.0);
+        assert_eq!(g.lost > 0.0, !soda);
+        assert_eq!(slips(&g, "Let acid onto a good part"), !soda as u32);
+    }
+}
+/// Nothing waits: every seal lets go in its own time, with a warning, and it goes where the spout points.
+#[test] fn a_dead_leg_lets_go_by_itself() {
+    let mut g = safe();
+    let all = legs(&fresh(LAUNDRY, 0));
+    let mut times: Vec<f32> = all.iter().map(|&k| fresh(LAUNDRY, 0).seal(k).unwrap()).collect();
+    times.sort_by(f32::total_cmp);
+    assert!(times[0] >= 240.0 && times.windows(2).all(|w| w[1] - w[0] >= 30.0), "never two at once, and none in the first four minutes: {times:?}");
+    let k = legs(&g).into_iter().find(|&k| g.lands(k).is_some_and(|(i, _)| g.parts[i].name == "Plate gauge")).unwrap();
+    let (gauge, leg) = (g.lands(k).unwrap().0, if g.parts[g.joints[k].a].role == Role::Trap { g.joints[k].a } else { g.joints[k].b });
+    g.parts[leg].param[2] = SPITS + 1.0;
+    far(&mut g);
+    g.msgs.clear();
+    for _ in 0..(2.0 / DT) as usize { g.seals_age(); }
+    assert!(g.wet(leg) && g.msgs.iter().any(|m| m.0.contains("about to go")), "no warning");
+    for _ in 0..(SPITS / DT) as usize { g.seals_age(); g.acid_step(); }
+    run(&mut g, 15.0);
+    assert!(!g.wet(leg) && g.parts[gauge].eaten > 0.0 && g.joints[k].alive);
+    assert_eq!((slips(&g, "A dead leg let go by itself"), slips(&g, "Let acid onto a good part")), (1, 1));
+}
+#[test] fn leaving_with_full_dead_legs_counts_each_one() {
+    let mut g = safe();
+    let k = legs(&g)[4];
+    far(&mut g);
+    g.cut_joint(k);
+    let before = g.safety();
+    g.finish("");
+    assert_eq!(slips(&g, "Left a dead leg full"), 13);
+    assert!(g.safety() < before);
+}
+#[test] fn every_full_pipe_counts_however_fast_they_are_cut() {
+    let mut g = fresh(LAUNDRY, 0);
+    far(&mut g);
+    let full: Vec<usize> = (0..g.joints.len()).filter(|&k| { let j = &g.joints[k]; j.line == Line::Acid && [j.a, j.b].iter().all(|&i| g.parts[i].role == Role::Acid) }).step_by(4).take(5).collect();
+    for k in full { g.cut_joint(k); }
+    assert_eq!(slips(&g, "Cut a full acid pipe"), 5);
+}
+/// Air only goes where the air main still goes, and nothing sells a blow or a refill that would do nothing.
+#[test] fn air_follows_the_pipes() {
+    let g0 = fresh(LAUNDRY, 0);
+    let (lever, flask) = (roles(&g0, Role::Lever)[0], roles(&g0, Role::Flask)[0]);
+    let run_ = g0.parts[lever].param[0] as usize;
+    let part = |g: &mut Game, name: &str| { let i = g.parts.iter().position(|p| p.name == name).unwrap(); for k in 0..g.joints.len() { if g.joints[k].alive && (g.joints[k].a == i || g.joints[k].b == i) { g.cut_joint(k); } } };
+    let mut g = fresh(LAUNDRY, 0);
+    part(&mut g, "Air main");
+    assert!(g.acid_use(lever).unwrap().contains("air main is cut"));
+    g.acid_press(lever);
+    assert!(g.wet_pipes(run_) > 10 && g.acid.blow[run_].is_none() && g.rooms[0].p > 0.99 && g.acid_use(lever).is_none());
+    let mut g = fresh(LAUNDRY, 0);
+    g.rooms[0].p = 0.1;
+    part(&mut g, "Spare air flask");
+    assert!(g.acid_use(flask).unwrap().contains("goes nowhere"));
+    g.acid_press(flask);
+    assert!(g.parts[flask].content > 0.0 && g.rooms[0].p < 0.2, "a loose flask filled the room");
+    // the line cut right behind the lever: nothing to blow, so no air is spent
+    let mut g = fresh(LAUNDRY, 0);
+    let near = (0..g.joints.len()).filter(|&k| { let j = &g.joints[k]; j.line == Line::Acid && (j.a == lever || j.b == lever) }).collect::<Vec<_>>();
+    for k in near { g.cut_joint(k); }
+    g.acid_press(lever);
+    assert!(g.rooms[0].p > 0.99 && g.acid_use(lever).is_none());
+}
+#[test] fn a_dead_leg_can_be_shot_open_and_then_it_faces_you() {
+    let mut g = safe();
+    let i = roles(&g, Role::Trap)[0];
+    let at = g.ppos(i);
+    g.eye = vantage(&g, at, Hit::Part(i), 7).unwrap();
+    assert!(g.acid_shot(i, at) && g.wet(i), "the first shot only warns");
+    assert!(g.acid_shot(i, at) && !g.wet(i));
+    run(&mut g, 6.0);
+    assert!(g.suit < 100.0);
 }
 #[test] fn a_bay_pays_nothing_for_acid() {
     for wet in [true, false] {

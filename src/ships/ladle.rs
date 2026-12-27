@@ -1,5 +1,6 @@
 //! Cloud Ladle, a gas skimmer: a wide shovel mouth, a narrow box hull behind it, and a refinery standing on the roof.
 use super::*;
+use crate::acid::SPOUT;
 
 /// Some sides of a ring frame as one part, so a frame wider than a bay comes away in pieces.
 fn rim(b: &mut Builder, name: &'static str, st: Station, o: &Outline, sides: &[usize], tint: V3) -> usize {
@@ -29,13 +30,18 @@ fn acid(b: &mut Builder, run: usize, n: f32, pts: &[V3], tint: V3, label: &'stat
 }
 /// Join two ends of acid pipe. The splash guard's slot faces the point `aim`, as near as the pipe allows.
 fn flange(b: &mut Builder, x: usize, y: usize, at: V3, along: V3, aim: V3) { let slot = (aim - at).off(along).norm(); b.seam(x, y, at, along.cross(slot), slot, along, v(0.24, 0.2, 0.14), Kind::Collar, Line::Acid, false); }
-/// A blind stub on a pipe at `p`, still full. Its slot faces the point `at`; `hang` is the way the stub hangs off the pipe.
-fn dead_leg(b: &mut Builder, pipe: usize, p: V3, at: V3, hang: V3, tint: V3) {
+/// A blind stub on a pipe at `p`, still full, whose seal lasts `secs`. Its spout faces the point `at`; `hang` is the way the stub hangs off the pipe.
+fn dead_leg(b: &mut Builder, pipe: usize, p: V3, at: V3, hang: V3, tint: V3, secs: f32) {
     let (mut j, mut ax) = (p + hang * 0.19, hang);
     for _ in 0..4 { ax = hang.off((at - j).norm()).norm(); j = p + ax * 0.19; }
+    let slot = (at - j).norm();
     let i = b.rod("Dead leg", Style::Trap, Bay::Workshop, Mat::Steel, tint, j + ax * 0.07, j + ax * 0.66, 0.15, 0.15);
     b.parts[i].role = Role::Trap;
     b.parts[i].content = 1.0;
+    b.parts[i].param[2] = secs;
+    let (o, r) = (b.parts[i].pos, b.parts[i].rot);
+    let half = (SPOUT - 0.12) * 0.5;
+    b.parts[i].prims.push(Prim::new(Form::Cone(0.085, 0.13), v(0.13, 0.13, half)).at(r.inv(j + slot * (0.12 + half) + ax * 0.075 - o), r.conj().mul(Q::frame(slot, ax))));
     flange(b, i, pipe, j, ax, at);
 }
 
@@ -326,19 +332,19 @@ pub fn build(mut b: Builder) -> Ship {
     // ---- dead legs: blind ends that the air cannot clear ----
     let drain = b.run("Drain pipe", Role::Plain, &[v(1.4, 0.36, -5.6), v(1.4, 1.3, -5.6), v(1.4, 1.3, -4.4), v(1.4, 0.36, -4.4)], 0.12, pale);
     let waste = b.run("Drain pipe", Role::Plain, &[v(-1.4, 0.99, 1.5), v(-1.4, 1.5, 1.5), v(-1.4, 1.5, -1.8)], 0.12, pale);
-    for (pipe, p, at, hang) in [
-        (p0, v(0.6, 2.75, -2.1), v(0.95, 3.1, -0.4), Y),
-        (p0, v(2.33, 2.35, -2.3), v(4.0, 0.5, 0.1), v(0.7, 0.7, 0.0)),
-        (drums[0], v(3.53, -0.6, -5.5), v(4.1, -0.4, -9.5), X),
-        (towers[1], v(1.36, 3.5, -3.09), v(0.95, 3.0, -0.4), v(1.0, 0.0, 1.0)),
-        (towers[0], v(-1.53, 3.7, -4.9), v(-0.75, 4.6, 0.1), -X),
-        (q1, v(-2.62, 0.95, -1.7), v(-4.0, 0.9, 0.1), Y),
-        (q2, v(-2.62, 0.95, 2.3), v(-3.2, 2.07, 1.42), -X),
-        (drums[1], v(-3.53, -0.6, 5.6), v(-1.2, -0.1, 9.6), -X),
-        (q3, v(-2.62, 0.95, 3.7), v(-2.05, 2.55, 3.0), -X),
-        (drain, v(1.4, 1.3, -5.0), v(-0.7, 0.4, -6.4), -X),
-        (waste, v(-1.4, 1.5, -0.9), v(1.35, 0.0, -1.0), Y),
-    ] { dead_leg(&mut b, pipe, p, at, hang.norm(), pale); }
+    for (pipe, p, at, hang, secs) in [
+        (p0, v(0.6, 2.75, -2.1), v(0.95, 3.1, -0.4), Y, 420.0f32),
+        (p0, v(2.33, 2.35, -2.3), v(4.0, 0.5, 0.1), v(0.7, 0.7, 0.0), 480.0),
+        (drums[0], v(3.53, -0.6, -5.5), v(4.1, -0.4, -9.5), X, 300.0),
+        (towers[1], v(1.36, 3.5, -3.09), v(0.95, 3.0, -0.4), v(1.0, 0.0, 1.0), 540.0),
+        (towers[0], v(-1.53, 3.7, -4.9), v(-0.75, 4.6, 0.1), -X, 660.0),
+        (q1, v(-2.62, 0.95, -1.7), v(-4.0, 0.9, 0.1), Y, 600.0),
+        (q2, v(-2.62, 0.95, 2.3), v(-3.2, 2.07, 1.42), -X, 390.0),
+        (drums[1], v(-3.53, -0.6, 5.6), v(-1.2, -0.1, 9.6), -X, 780.0),
+        (q3, v(-2.62, 0.95, 3.7), v(-2.05, 2.55, 3.0), -X, 860.0),
+        (drain, v(1.4, 1.3, -5.0), v(-0.7, 0.4, -6.4), -X, 900.0),
+        (waste, v(-1.4, 1.5, -0.9), v(1.35, 0.0, -1.0), Y, 720.0),
+    ] { dead_leg(&mut b, pipe, p, at, hang.norm(), pale, secs); }
 
     // ---- pump room bilge: the dearest vessel on the ship, under the deck, with two full legs beside its clamps ----
     let bed = b.rod("Catalyst bed", Style::Tank, Bay::Vault, Mat::Steel, cream, v(-0.1, -1.2, -1.75), v(-0.1, -1.2, 1.95), 0.4, 0.4);
@@ -347,7 +353,7 @@ pub fn build(mut b: Builder) -> Ship {
     let wash_line = b.run("Drain pipe", Role::Plain, &[v(0.95, -2.02, -2.08), v(0.95, -2.02, 2.28)], 0.12, pale);
     b.join(wash_line, w3, v(1.3, -1.8, -1.95));
     b.join(wash_line, w4, v(1.3, -1.8, 2.15));
-    for z in [-1.55f32, 1.78] { dead_leg(&mut b, wash_line, v(0.95, -2.02, z), v(-0.1, -1.2, z), Y, pale); }
+    for (z, secs) in [(-1.55f32, 1020.0f32), (1.78, 1080.0)] { dead_leg(&mut b, wash_line, v(0.95, -2.02, z), v(-0.1, -1.2, z), Y, pale, secs); }
 
     // ---- soda drums, within reach of the pipes ----
     for (x, y, z, k) in [(1.0f32, 0.3f32, -5.6f32, sk[0][1]), (-1.0, 0.1, -5.6, sk[0][5]), (1.0, -0.6, 1.8, sk[1][1]), (-1.0, -0.6, 1.8, sk[1][5])] {

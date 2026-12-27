@@ -26,10 +26,10 @@ fn open_onto_fuel(safe: bool) -> (usize, usize, u32) {
 }
 #[test] fn acid_on_a_live_fuel_joint_burns() { let (tried, opened, burned) = open_onto_fuel(false); println!("{tried} legs face fuel, {opened} opened a joint, {burned} burned"); assert!(tried >= 3 && opened >= 2 && burned >= 2); }
 #[test] fn with_the_fuel_shut_and_purged_it_does_not() { let (tried, _, burned) = open_onto_fuel(true); assert!(tried >= 3 && burned == 0, "{burned} burned"); }
-/// No slot is a trick: each dead leg points at a part the player can see it pointing at, less than six metres off.
+/// No slot is a trick: each dead leg points at a part the player can see it pointing at, less than six metres off. Measured from the end of the spout, half a metre out from the joint.
 #[test] fn every_slot_points_at_something_near() {
     let g = fresh(6, 0);
-    for k in legs(&g) { let (i, t) = g.lands(k).expect("a slot that faces nothing"); assert!((0.3..6.0).contains(&t), "{} at {t:.1} m", g.parts[i].name); }
+    for k in legs(&g) { let (i, t) = g.lands(k).expect("a slot that faces nothing"); assert!((0.1..6.0).contains(&t), "{} at {t:.1} m", g.parts[i].name); }
     assert!(legs(&g).len() >= 8);
 }
 /// What the marker says a slot faces is what the acid spoils, also after that part has gone: nothing beside the path is caught by surprise.
@@ -41,12 +41,12 @@ fn open_onto_fuel(safe: bool) -> (usize, usize, u32) {
             make_safe(&mut g);
             let k = legs(&g)[t];
             for _ in 0..gone { if let Some((i, _)) = g.lands(k) { if !legs(&g).iter().any(|&q| g.joints[q].a == i || g.joints[q].b == i) { g.parts[i].alive = false; } } }
-            let said = g.lands(k).map(|x| x.0);
+            let said = g.lands_all(k);
             let was: Vec<f32> = g.parts.iter().map(|p| p.value).collect();
             away(&mut g);
             g.cut_joint(k);
             for _ in 0..(20.0 / DT) as i32 { away(&mut g); g.acid_step(); }
-            for i in 0..was.len() { if g.parts[i].alive && was[i] - g.parts[i].value > 1.0 && Some(i) != said { wrong.push(format!("leg {t}, {gone} gone: said {:?}, spoiled {} by {:.0}", said.map(|i| g.parts[i].name), g.parts[i].name, was[i] - g.parts[i].value)); } }
+            for i in 0..was.len() { if g.parts[i].alive && was[i] - g.parts[i].value > 1.0 && !said.contains(&i) { wrong.push(format!("leg {t}, {gone} gone: said {:?}, spoiled {} by {:.0}", said.iter().map(|&i| g.parts[i].name).collect::<Vec<_>>(), g.parts[i].name, was[i] - g.parts[i].value)); } }
         }
     }
     assert!(wrong.is_empty(), "{wrong:#?}");

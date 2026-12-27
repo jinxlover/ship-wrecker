@@ -30,25 +30,27 @@ Sulphuric acid. What is left in these pipes has lost its water and gone strong, 
 
 Five rules, and no more:
 
-1. **Acid comes out of the hole, the way the hole faces.** Every joint on an acid pipe wears a splash guard, a steel band with one open slot. Cut that joint and the acid leaves through the slot. Burn a hole in the pipe itself and the hole faces you. Several joints in one shot each let out their own.
+1. **Acid comes out of the hole, the way the hole faces.** Every joint on an acid pipe wears a splash guard, a steel band with one opening. On a dead leg that opening is a **spout**, a striped snout half a metre long. Cut that joint and the acid leaves by the spout. Shoot the pipe itself, twice, and the hole faces you. Several joints in one shot each let out their own.
 2. **A ball of acid (a bead) drifts straight until it lands, then eats until it is spent.** Paint strips, then pits, then holes. A seam under it lets go by itself. A room's skin leaks. A suit burns. **Steel for the Press is melted anyway, so acid costs nothing there but the clamps. Anything bound for the Workshop or the Vault is spoiled:** it loses a quarter of its worth to each bead, and it is a mishap.
 3. **Air pushes acid.** One lever at the head of each spray run shuts the drum off and lets the pump room's air blow the run down into the slop drum.
-4. **Air does not reach a trap.** Short dead ends hang off the runs. They keep their acid whatever is blown past them. They have to be opened by hand, slot and all.
-5. **Soda kills acid.** Shoot a soda drum and all loose acid within 2.5 metres turns to dry salt, on the suit too. It cannot reach acid still inside a pipe.
+4. **Air does not reach a dead leg, and the acid in it is eating the seal.** Short dead ends hang off the runs and stay full whatever is blown past them. Each seal lasts its own fixed time, the first about five minutes, the last eighteen. When it goes, the acid leaves by the spout, onto whatever is still there.
+5. **Soda kills acid.** Shoot a soda drum and its dust hangs for half a minute. Loose acid within 2.5 metres turns to dry salt, on the suit too. It cannot reach acid still inside a pipe.
 
 ### The main event: fourteen dead legs
 
-Blowing the runs takes two key presses and is over in the first minute. The shift is about the traps, called **dead legs** aboard. Each holds three beads and each has a slot that points at something. A wet joint **weeps**: a bead swells at its slot, so the way it will go can be seen from any side, without words or colour.
+Blowing the runs takes two key presses and is over in the first minute. The shift is about the traps, called **dead legs** aboard. Each holds three beads, and each has a spout that points at something. It **drips** the way it will go, so that can be seen from any side, without words or colour. The drip grows fatter, faster and longer as the seal wears out, and for the last twenty seconds the joint spits. The corner of the screen says how long the next one has; aiming at a joint says how long that one has.
+
+The clock is what makes them a hazard and not a chore. Without it the best plan was to leave every one until the ship was empty.
 
 For each one the player picks:
 
-- **Order.** Take away what the slot points at first. Then the acid goes out into space and costs nothing. Works for half of them.
+- **Order.** Take away what the spout points at first. Then the acid goes out into space and costs nothing. Works for most of them, if it is done before the seal goes.
 - **Shield.** The other half point at things that cannot go first: an arm root, the yoke, a drum, a saddle. Hold a scrap plate in the way with the grapple. The plate gets eaten instead.
 - **Outside.** Unbolt the pipe with its dead leg still on, haul it clear of the ship, and open it there. Safe and slow.
-- **Soda.** Cut a soda drum loose, carry it over, burst it. Four aboard. Each is worth money whole.
-- **Side.** Whatever is chosen, do not be in front of the slot.
+- **Soda.** Cut a soda drum loose, carry it to the spout, burst it, then open the leg inside the cloud. Four aboard. A burst drum is still paid for as steel.
+- **Side.** Whatever is chosen, do not be in front of the spout.
 
-If a player can score well while ignoring where the slots point, the ship has failed. That is a test, not a hope: a scripted "blow it, then cut the nearest thing" shift and a "cut it all wet" shift are both played and must score clearly worse than the careful one.
+If a player can score well while ignoring where the spouts point, the ship has failed. That is a test, not a hope: four careless shifts are played by script and must score clearly worse than the careful one: open dead legs without looking, leave them all until last, never open one, and cut everything wet. Measured: careful 731 to 939 over eight seeds, careless 613 to 704 over three.
 
 ### Numbers
 
@@ -57,7 +59,7 @@ If a player can score well while ignoring where the slots point, the ship has fa
 | Pump room | 101 kPa at the start |
 | One blow | takes 35 kPa and needs that much. Two runs, so 31 kPa is left to vent |
 | Spare air flask | one, on the yoke by the levers. Fills the pump room again, for anyone who vented first or lost the air |
-| Bead from a trap | 1.2 m/s, three of them |
+| Bead from a dead leg | 1.8 m/s, three of them. The last goes dead straight, the others up to 6 degrees wide |
 | Bead from a full run | 2.5 m/s, and it keeps coming while the drum is still open to the run |
 | Bead on Press steel | eats for 8 s, costs nothing; a seam under it goes after 5 s |
 | Bead on a good part | takes a quarter of what the part is still worth |
@@ -65,9 +67,9 @@ If a player can score well while ignoring where the slots point, the ship has fa
 
 The lever's prompt says what it costs: "Blow the top run clear, 35 of 101 kPa". The vent valve's prompt says "Vent the pump room. Its air clears the acid pipes", so the habit Paper Heron taught is challenged at the moment it bites.
 
-A run that has already been cut open blows out of the opening instead of into the slop drum.
+A run that has already been cut open blows out of the opening instead of into the slop drum, and only as far as the cut. The lever says so. The air goes through real pipes: cut the air main and the levers can only shut the drum off, and the flask fills nothing. Nothing on the prompt offers an action that would do nothing.
 
-A bay will not pay for a pipe with acid still in it, so nobody can unbolt a wet trap and send it off. The two drums have their own shut-off and are paid in full.
+A bay will not pay for a pipe with acid still in it, so nobody can unbolt a wet dead leg and send it off. Aiming at a piece that still holds acid says so. The two drums have their own shut-off and are paid in full.
 
 A few beads hang still in the throat from the start, left by the last crew, clear of any seam.
 
@@ -80,19 +82,21 @@ Tin Orchard's job *is* the valves: do them right and the fuel is gone. Here the 
 ### Works with
 
 - **Air:** the pump room's air does the pushing; acid on its skin lets it out.
-- **Loaded beams:** the throat ties. One slot points at a tie bracket, so a careless cut lets a tie go with nobody touching it.
+- **Loaded beams:** the throat ties. One spout points at a tie bracket, so a careless cut lets a tie go with nobody touching it.
 
 ### Mishaps
 
 | What | Safety |
 |---|---|
-| Cut a full acid pipe | 20 |
+| Cut a full acid pipe | 20, each pipe |
 | Pierced an acid drum | 30 |
 | Splashed with acid | 10 |
 | Sent acid to a bay | 10 |
 | Let acid onto a good part | 20, once per spill |
+| A dead leg let go by itself | 10 |
+| Left a dead leg full | 10 each, if the shift is ended with acid still aboard |
 
-Opening a trap is free: it has to be done. A seam eaten through costs only what it breaks.
+Opening a dead leg is free: it has to be done. A seam eaten through costs only what it breaks.
 
 ## Sources
 
@@ -127,11 +131,11 @@ Metres. x is across, y up, z along the ship with the bow at -z.
 
 | Piece | Where | Held by |
 |---|---|---|
-| Dock keel (the anchor) | y -6.6, z -1 to 11, centre line | the yard clamps |
+| Dock keel | y -6.6, z -1 to 11, centre line | the yard clamps |
 | Cross sills, 2 | y -6.2, z 4.8 and 7.2, x -6.5 to 6.5 | keel |
 | Keel posts, 4 | x +-6.3, clear of the drum ends | sills, and the yoke's end bays |
 | Yoke | eight-sided tube lying crosswise, x -7 to 7, 4.8 high, 4.4 deep, centre z 6. Front face flat for y +-1.9 | keel posts |
-| Main frames, 2 | inside the yoke at x +-4.7. Arm root, thrust block, drum saddles all bolt on over them | yoke |
+| Main frames, 2 | inside the yoke at x +-4.7. Arm root, thrust block, drum saddles all bolt on over them | yoke, and the yard clamps |
 | Bulkheads, 2 | x +-2.4, so nothing crosses the cab window | yoke |
 | Arm roots, 2 | cast blocks, z 3.4 to 3.8 | yoke, over the main frames |
 | Root gussets, 8 | from the arm's top and belly back to the yoke's sloping shoulders | both |
@@ -161,24 +165,24 @@ With the posts outside its ends, the slop drum leaves forward, under the empty t
 - *Bottom run.* Down past the starboard side of the window, side to side over the five lower arches, dipping through the port spray pump, and back into the slop drum. The slop drum breathes through a vent pipe.
 - A splash guard at every joint, hangers off the arches.
 
-The fourteen dead legs, measured: what the slot points at, and what the acid reaches once that is gone.
+The fourteen dead legs, measured: what the spout points at, and what the acid reaches once that is gone.
 
-| Slot points at | Then |
-|---|---|
-| Splash window | Sample case |
-| Acid drum | open space |
-| Plate gauge | Spray arch |
-| Throat tie | Arm roof |
-| Soda drum | open space |
-| Spare air flask | open space |
-| Bilge plate | Belly plate |
-| Dosing meter | Arm side |
-| Splash window | Back plate |
-| Slop drum | Keel beam |
-| Bilge plate | Deck plate |
-| Plate gauge | Spray arch |
-| Bilge plate | Belly plate |
-| Dosing meter | Ring frame |
+| Spout points at | Then | Seal goes at |
+|---|---|---|
+| Splash window | Sample case | 6:40 |
+| Acid drum | open space | 16:50 |
+| Plate gauge | Spray arch | 4:50 |
+| Throat tie | Arm roof | 8:25 |
+| Soda drum | open space | 10:50 |
+| Spare air flask | open space | 6:00 |
+| Bilge plate | Belly plate | 13:10 |
+| Dosing meter | Arm side | 9:35 |
+| Splash window | Back plate | 12:00 |
+| Slop drum | Keel beam | 18:00 |
+| Bilge plate | Deck plate | 14:25 |
+| Plate gauge | Spray arch | 7:50 |
+| Bilge plate | Belly plate | 15:35 |
+| Dosing meter | Ring frame | 11:25 |
 
 So eleven of them point at something worth keeping or at a room's skin, and all of those can be cleared first, except the drums, which need their own pipes cut before they can go.
 
@@ -186,14 +190,14 @@ The table is printed by `cargo run --release --example acid` and checked by a te
 
 **In the throat:** three work plates 5.2 m wide, one rusty, one half done, one bright; four jaws each; plate gauges on the arches.
 
-**Size:** 297 parts and 498 seams. The largest before it is Winter Assembly with 231 and 369.
+**Size:** 304 parts and 510 seams. The largest before it is Winter Assembly with 231 and 369.
 
 ## Order of work
 
 1. From the start point, off the mouth: beads hang in the throat, wet joints weep.
 2. Up to the two levers above the cab window. Blow the top run, blow the bottom run. Vent what is left.
-3. Whatever the slots point at that can be moved: gauges, meters, a soda drum.
-4. The throat: read each trap, clear or shield what it points at, open it.
+3. Whatever the spouts point at that can be moved: gauges, meters, a soda drum.
+4. The throat: read each dead leg, clear or shield what it points at, open it.
 5. Pipes, then the plate in the jaws.
 6. The arms and their galleries.
 7. Engines, then the drums, whole.
@@ -212,7 +216,7 @@ All of them append-only unless it says otherwise.
 | File | What |
 |---|---|
 | `src/ships/mod.rs` | roles, styles, one seam line, `Part.eaten`, par, ship card, jobs, builder |
-| `src/sim.rs` | opening score, arrays from 5 to 6, hooks into load, fire and deliver |
+| `src/sim.rs` | `slip_each`, a mishap that always counts; opening score, arrays from 5 to 6, hooks into load, fire and deliver |
 | `src/systems.rs` | hooks for a cut seam, the vent prompt, the lever, the flask, the step |
 | `src/render.rs` | one spare number per part says how eaten it is |
 | `src/lib.rs` | save text grows at the end (old saves load), acid in the page's data |
@@ -265,3 +269,25 @@ Verdict: failed. "Pumps joined to nothing, a drum that cannot come out, and a 17
 | Ties made it a load-and-order ship | One slot on a tie, not two |
 
 Partly rejected: drums longer than the yoke. The posts have to stand outside them, so they stay just inside the ends. Trap in the pump room: no acid pipe has a reason to go there.
+
+### Review 3, first playable build: is the hazard clear, fair, hard to cheat?
+
+Verdict: failed. "Leave every dead leg until last and never read one: it scores better than the careful player." The reviewer proved it with scripts.
+
+| Fault found | Done |
+|---|---|
+| Leaving dead legs until last scored 940, the careful player 876 | Seals wear out one by one, each on its own fixed clock. Last now scores 646 to 704 |
+| Never opening them and leaving scored the same as doing the job | Same clock, and each one left full is a mishap. Now 646 to 700 |
+| Acid hardly ever reached the player | Half as fast again, and it fans out. The careful script, which tries to keep clear, is still splashed in five shifts of eight |
+| The slot could not be read from working distance | A striped spout and a drip a metre or two long, seen from 30 m |
+| The lever sold a blow that could not work | It says what it will do: as far as the cut, only shuts off, or nothing |
+| Any number of full pipes in one burst was one mishap | Every pipe and every spill counts |
+| No warning that a loose piece is wet | Aiming at it says "Holds acid. No bay will take it" |
+| Soda was never worth using | The dust hangs for half a minute and the empty drum is still paid for |
+| The flask could be wasted into a leaking room | It refuses, and says why |
+| Air main and flask pipe were decoration | Both are followed joint by joint |
+| A dead leg could not be shot open | It can: one shot warns, the second opens it toward you |
+| After the first minute it was tidying up | The clock again |
+| Two of the reviewer's shifts stalled at 70% | Found while checking: with the few keel joints cut, the whole hull floats off its berth and the player has to chase it. The yard now grips the main frames too, so it stays put. All eight seeds finish |
+
+Rejected: a tether between two loose pieces can push the ship along by itself. True, and true on all five other ships. It is shared code and old behaviour, so it is reported to the owner, not changed here. Nothing stops the four careless ways from finishing with a low score; that is meant.
