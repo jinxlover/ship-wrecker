@@ -20,15 +20,15 @@ pub fn build(mut b: Builder) -> Ship {
 
     // ---- cockpit ----
     let square = vec![(1.0, 1.0), (1.0, -1.0), (-1.0, -1.0), (-1.0, 1.0)];
-    let (zn, zf, zb) = (-4.95, -4.35, -2.15);
-    let st = [Station(zn, 0.32, 0.4, -0.1), Station(zf, 0.62, 0.8, 0.0), Station(zb, 1.0, 0.8, 0.0)];
+    let (zn, zf, zb) = (-5.4, -4.35, -2.15);
+    let st = [Station(zn, 0.2, 0.24, -0.28), Station(zf, 0.62, 0.8, 0.0), Station(zb, 1.0, 0.8, 0.0)];
     let front = b.ring(st[1], &square, 0.05, metal);
     b.parts[front].name = "Cockpit frame";
     let back = b.bulkhead("Cockpit wall", st[2], &square, 0.02, 0.14, metal, None);
     b.join(back, spine, v(0.7, -1.1, zb - 0.5));
     let nose = {
         // one pressed cowl: four slanted plates and a blunt end
-        let (n, m) = (b.parts.len(), v(0.0, -0.05, -4.65));
+        let (n, m) = (b.parts.len(), v(0.0, -0.12, -4.85));
         for i in 0..4 {
             let j = (i + 1) % 4;
             let p = [st[0].p(square[i], 0.0), st[0].p(square[j], 0.0), st[1].p(square[j], 0.0), st[1].p(square[i], 0.0)];
@@ -36,10 +36,10 @@ pub fn build(mut b: Builder) -> Ship {
             b.panel(skin("Nose cowl", violet).unwrap(), p, v(mid.x, mid.y + 0.1, 0.0), 0.08, 0.002);
         }
         let mut prims: Vec<Prim> = b.parts.drain(n..).map(|p| { let q = p.prims[0]; q.at(p.pos - m, p.rot) }).collect();
-        prims.push(Prim::new(Form::Box, v(0.32, 0.4, 0.05)).at(v(0.0, -0.1, zn - 0.03) - m, QI));
+        prims.push(Prim::new(Form::Box, v(0.2, 0.24, 0.05)).at(v(0.0, -0.28, zn - 0.03) - m, QI));
         b.part("Nose cowl", Style::Cover, Bay::Press, Mat::Paint, violet, prims, m, QI)
     };
-    for x in [1.0f32, -1.0] { b.join(nose, front, v(x * 0.9, -0.1, -4.55)); }
+    for x in [1.0f32, -1.0] { b.join(nose, front, v(x * 0.9, -0.1, -4.5)); }
     let belly = b.loft(&st[1..], &square, &[front, back], &[], |_, i| if i == 1 { skin("Belly plate", violet) } else { None })[0][1].unwrap();
     for x in [1.0f32, -1.0] {
         let p = |z: f32, w: f32, y: f32| v(x * (w + 0.07), y, z);
@@ -206,6 +206,7 @@ pub fn build(mut b: Builder) -> Ship {
         for (end, who, z0, hint) in [(fp, fore, z - 0.13, -0.3f32), (at(d, 1.09, 4.93), engine, z + 0.13, 0.3)] {
             let tip = at(d, 2.8, z0);
             let s = b.rod("Stay", Style::Stay, Bay::Workshop, Mat::Steel, metal, tip, end, 0.05, 0.05);
+            b.label(s, ["1", "2", "3", "4", "5", "6"][k * 2 + (z0 > z) as usize]);
             b.join(s, arm, at(d + 8.0, 2.95, z0 + hint));
             b.join(s, who, end + at(d + 60.0, 0.5, 0.0));
         }
@@ -214,6 +215,12 @@ pub fn build(mut b: Builder) -> Ship {
     // ---- lights ----
     b.lamp(back, v(0.0, 0.7, -2.3), v(0.0, -0.8, -0.6), v(0.8, 0.88, 1.0) * 3.0, v(-1.0, -0.8, zf), v(1.0, 0.8, zb));
     b.lamp(hub, v(0.0, 0.85, 1.25), v(0.0, -0.8, 0.6), v(1.0, 0.8, 0.55) * 3.0, v(-1.05, -1.05, 1.1), v(1.05, 1.05, 2.85));
+    // light brackets: the yard's standard clamp is wider than most of what this ship is made of
+    for k in 0..b.joints.len() {
+        let (n0, n1) = (b.parts[b.joints[k].a].name, b.parts[b.joints[k].b].name);
+        if b.joints[k].kind != Kind::Bracket || n0 == "Fuel pump" || n0 == "Start bottle" { continue; }
+        b.joints[k].half = if ["Stay", "Turn jet", "Roll hoop", "Windscreen", "Nose cowl", "Lap recorder", "Jet tank"].iter().any(|n| n0 == *n || n1 == *n) { v(0.15, 0.1, 0.12) } else if n0 == "Side plate" { v(0.2, 0.13, 0.14) } else { v(0.24, 0.13, 0.14) };
+    }
     // a racing team's money is in the engine, what feeds it and what it recorded
     for p in &mut b.parts {
         p.value *= match p.name { "Race engine" => 1.4, "Ball tank" => 0.55, "Pilot seat" => 0.4, "Start bottle" => 2.0, "Fuel pump" => 2.5, "Lap recorder" => 3.5, "Jet tank" | "Stay" => 1.5, _ => 1.0 };

@@ -195,7 +195,7 @@ impl Game {
             let (at, out) = (self.ppos(i), self.way(i, from));
             let kick = (700.0 / self.bodies[b].mass).clamp(0.9, 3.0);
             self.bodies[b].vel += out * kick;
-            self.emit("clank", at, 60.0);
+            if self.tight() { let stay = self.parts[i].name == "Stay"; self.emit_k("spring", at, 60.0, stay as u8); } else { self.emit("clank", at, 60.0); }
             // a blast that frees it is its own mishap
             if self.in_path(i, from) && !self.blown {
                 self.slip("Stood in front of a loaded beam", 10);
@@ -272,10 +272,13 @@ impl Game {
         while let Some(i) = q.pop() {
             for (_, k) in self.links(i, Line::Fuel) { if !seen[k] { seen[k] = true; if self.parts[k].role != Role::Tank { q.push(k); } } }
         }
+        let was = self.drip.len();
+        self.drip.clear();
         for i in 0..self.parts.len() {
             let p = &mut self.parts[i];
-            if p.alive && p.role == Role::FuelLine && !seen[i] && !self.fed[i] { p.content = (p.content - 0.1 * DT).max(0.0); }
+            if p.alive && p.role == Role::FuelLine && !seen[i] && !self.fed[i] && p.content > 0.0 { p.content = (p.content - 0.1 * DT).max(0.0); if p.content > 0.05 { self.drip.push(i); } }
         }
+        if was > 0 && self.drip.is_empty() && self.fires.is_empty() { let p = self.eye; self.emit("done", p, 1.0); self.say("The cut lines are empty.", 3); }
     }
     pub fn fire_pos(&self, f: &Fire) -> V3 { self.world(f.part, f.a.lerp(f.b, (f.t / f.dur).min(1.0))) }
     fn fuel(&mut self) {

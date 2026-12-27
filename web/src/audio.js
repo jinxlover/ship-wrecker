@@ -16,6 +16,8 @@ const FIRST = ['click', 'hover', 'deny', 'ui_open', 'ui_close', 'suit', 'shot', 
 const hitLevel = m => m > 55 ? 'h' : m > 16 ? 'm' : 'l';
 export const EVENTS = {
   clank: (e) => [`hit_${MATS[e.k] || 'steel'}_${hitLevel(e.m)}`, { rate: (MATRATE[e.k] || 1) * Math.min(1.15, Math.max(.8, 1.18 - .1 * Math.log10(1 + e.m))), gain: Math.min(1.3, .55 + e.m / 90), size: .5 + e.m / 60 }],
+  // a tight part letting go: a stay is a struck wire, a cover a sheet that whips. The player is on the same frame, so it carries
+  spring: (e) => e.k === 1 ? [['tether_off', { touch: .9, rate: .7, gain: 1.15, size: 1.5 }], ['hit_steel_h', { touch: .7, rate: 1.3, gain: .9, creak: 1 }]] : [['hit_paint_h', { touch: .8, rate: .8, gain: 1.2, size: 2 }], ['groan', { touch: .6, rate: 1.5, gain: .7 }]],
   bump: (e) => [[e.m > 3 ? 'bump_hard' : 'bump_soft', { touch: 1, gain: Math.min(1.3, .45 + e.m / 6) }],
     [`hit_${MATS[e.k] || 'steel'}_l`, { touch: 1, gain: Math.min(.9, e.m / 9), rate: .85 * (MATRATE[e.k] || 1) }]],
   shot: (e, S) => ['shot', { touch: 1, tone: 6500, gain: S.rapid() * (e.m > 0 ? Math.min(1.25, 1.1 + .03 * e.m) : .92), rate: e.m > 0 ? .95 : 1.03 }],
@@ -265,7 +267,7 @@ export class Sound {
     const make = EVENTS[name]; if (!make) return;
     const t = this.ctx.currentTime, e = { m: num(m, 1), k: num(k) | 0, pos: vec(pos) ? pos : null }; e.d = e.pos ? dist(e.pos, this.eye) : 0;
     // the same thing twice within a few milliseconds is one thing
-    const near = this.recent[name]; if (name !== 'cut' && near && t - near.t < .035 && (!e.pos || !near.pos || dist(e.pos, near.pos) < 2.5)) return;
+    const near = this.recent[name]; if (name !== 'cut' && name !== 'spring' && near && t - near.t < .035 && (!e.pos || !near.pos || dist(e.pos, near.pos) < 2.5)) return;
     this.recent[name] = { t, pos: e.pos };
     let list = make(e, this); if (typeof list[0] === 'string') list = [list];
     if (e.pos && /^(shot|cut|slice|grab)$/.test(name) && name !== 'shot') this.workAt = e.pos;

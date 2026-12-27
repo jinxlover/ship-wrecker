@@ -22,24 +22,24 @@ Quiet Thunder also holds things out from its hull, on a closed ring. This is the
 ## Corporation: Halvane Race Engines
 Shows only in paint, lettering, labels and habits.
 - Bare polished metal wherever paint can be left off, violet where it cannot, white race number 117 on the bow.
-- Everything numbered, down to the stays.
+- Everything that comes in more than one is numbered, down to the stays. Numbers are painted on, not stencilled.
 - Nothing is thicker than it needs to be, so strength comes from tension.
-- Very little rust: it was cleaned after every race.
+- Very little rust: it was cleaned after every race. Walls and rails are bare brushed metal.
 
 ## Size and layout
-Metres. The ship points along -z; angles run clockwise from the top, seen from behind. About 11.1 long, 5.8 across the arms, hull 2.6 at the ball. Mudlark is 11.9 long, 8.6 across, hull 4.5.
+Metres. The ship points along -z; angles run clockwise from the top, seen from behind. About 11.7 long, 5.8 across the arms, hull 2.6 at the ball. Mudlark is 11.9 long, 8.6 across, hull 4.5.
 
 | Where (z) | What |
 |---|---|
-| -4.95 to -4.35 | Nose plate and nose cowl |
-| -4.35 to -2.15 | Cockpit: front frame, two side plates 2.2 x 1.6 with four corner brackets each, belly plate, windscreen, bulkhead. Half width 0.62 at the front, 1.0 at the back |
+| -5.5 to -4.35 | Nose cowl, one part, drooped, with cooling slots, a tow eye and two small lamps |
+| -4.35 to -2.15 | Cockpit: front frame, two side plates 2.2 x 1.6 with four corner brackets each, belly plate, windscreen, bulkhead. The jet tank lies beside the pilot's legs, its valve on top. Half width 0.62 at the front, 1.0 at the back |
 | -2.25 | Roll hoop, top at y 1.6 |
 | -0.6 | Ball tank, radius 1.3, centre y 0.1. At least 0.1 clear of the hub and 0.15 of the bulkhead |
 | 0.95 | Hub frame, radius 1.05. The arms stand at 0, 125 and 235 degrees, 3.3 to the tips |
 | 1.1 to 2.85 | Pump bay, inside radius 1.0. Floor from 108 to 252 degrees, covers over the rest, lapped over the floor and both end frames |
-| 3.0 | Engine mount. The fuel lines meet in it |
+| 3.0 | Engine mount. The start line passes through it to the engine |
 | 3.15 to 5.2 | Race engine, radius 0.9, with three lugs near the back for the aft stays |
-| 5.2 to 6.2 | Engine bell |
+| 5.2 to 6.2 | Engine bell, part of the engine |
 | -2.3 to 3.45 | Backbone, y -1.5, with a riser to each of the three walls. The yard clamps hold it at z 0 and about z 2.9. Last to go |
 | -2.2 to 3.1 | Two side rails at 125 and 235 degrees, 1.5 out, with a foot to each wall |
 
@@ -81,7 +81,7 @@ What the ship asks for. After step 5 the order is the player's.
 6. Cockpit fittings, shell, rails, backbone.
 
 ## Numbers
-Worth 2300, with the engine, the bay parts and the recorder worth more than their size. Work orders 500 in all, 22% of worth: deliver the race engine, deliver the start bottle, lose nothing. A scripted shift takes 90 to 172 s, which pays about 1300 a minute in the middle; Quiet Thunder pays about 1500. Opens at 700 on Winter Assembly.
+Worth 2300, with the engine, the bay parts and the recorder worth more than their size. Work orders 500 in all, 22% of worth: deliver the race engine, deliver the start bottle, lose nothing. A scripted shift takes 113 to 189 s, which pays about 1200 a minute in the middle; Quiet Thunder pays about 1500. Opens at 700 on Winter Assembly.
 
 Warning on the menu: "Three fuel valves. One is under the pump covers, and the covers are under load."
 
@@ -114,7 +114,9 @@ For whoever merges. Everything is added at the end of its list unless it says ot
 | `web/src/ui.js` | words under the crosshair: blade also crosses fuel, under load and whether the player is in the way; risk stays up beside the E prompt; a tank cooking has its own banner |
 | `src/lib.rs` | `lw-ext` may end in three more numbers (work orders, best score, best salvage of ship six), written only once there is something to keep. The `open` number may hold bit 32. `lw-save` is still 12 numbers. A saved Winter Assembly score of 700 opens the ship |
 | `web/src/main.js` | sixth `ACCENTS` entry, menu picks up to the last ship, less wear on this ship's seams |
-| `web/src/geo.js` | `keep`: a share of wear, 1 for every other ship |
+| `web/src/geo.js` | `keep`: a share of wear, 1 for every other ship. Flags `CLEAN` and `QUILT`, `markBall` for lettering on a ball, `plain` for lettering without stencil gaps |
+| `web/src/shaders.js` | the two flags: less rust and fewer spots, quilted cloth. Nothing else sets them |
+| `web/src/audio.js`, `web/src/fx.js` | one new event, `spring`, made from sounds already in the game |
 | `web/src/models.js` | the five styles and `tiles`; a cockpit lining; ship 5 only: less wear, bare metal ribs, fewer fittings on skins, race number; valves made of more than one piece; a label on an engine that has one |
 | `web/src/parts.js` | a line for each new part name, stencils |
 | `tests/`, `examples/`, `tools/` | loops run to six; upgrade level capped at 4; opening the pump bay in `make_safe` and in the scripted player; `tools/shot.mjs` opens every ship |
@@ -199,3 +201,25 @@ Fourteen faults. The worst was real: the puzzle could be skipped for full pay.
 | Vault bay almost unused | Better: the recorder is worth three and a half times as much. It still has two parts |
 
 Also found while fixing: the tank valve could be seen from 6% of the spots around it, because its own collar hid it. Now 72%.
+
+### Review 5 of 7: pictures and sound
+Fourteen faults.
+
+| Fault found | Answer |
+|---|---|
+| FUEL floated off the ball as a flat card | Fixed: lettering is bent round the ball |
+| The engine maker's name was cut up by cooling fins | Fixed: it has its own bolted plate outside the fins |
+| Stencil gaps in the wrong places made 117 read "1.17'" | Fixed: this ship's lettering is painted, without gaps |
+| Standard clamps buried the light parts | Fixed: stays, jets, hoop, screen and nose have brackets under half that length, the rest are a third shorter |
+| The springs had no sound of their own | Fixed: stays ring like a struck wire, covers whip like sheet, and two at once are both heard. Built from existing sounds. Not judged by ear |
+| The bow was a blunt box, hidden in the menu | Fixed: longer, drooped and narrower, with slots, a tow eye and lamps. It shows in the menu |
+| Quilted cloth was flat blue | Fixed: darker, with stitched diamonds |
+| Bare metal looked like plaster | Fixed: end walls are brushed steel. The rails keep the common steel surface |
+| Still rusty | Fixed on steel, clamps and nozzles |
+| The same round spots everywhere | Fixed: much fainter on this ship. Scorch marks were not added |
+| Wall names cut up by ribs and hidden | Fixed: placed between two ribs, high enough to clear the seat and lines |
+| Nothing on the stays was numbered, jet numbers upside down | Fixed: tags 1 to 6 and upright jet numbers. Arms and covers have none and the document no longer says so |
+| The stay's warning band looked like a stray box | Fixed: a striped sleeve on the rod |
+| Cut lines emptied in silence | Fixed: they hiss and show gas, with a sound and a line of text at the end |
+
+Par is 225 s after the bracket change, double the new fastest of eight (113 s).
