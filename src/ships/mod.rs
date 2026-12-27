@@ -114,7 +114,7 @@ pub const SHIPS: [ShipInfo; 7] = [
     ShipInfo { name: "Quiet Thunder", kind: "Storm surveyor", blurb: "Reads the storms on gas giants, so fuel skimmers know where to fly.", warn: "Open the breaker, then wait. The coils hold their charge after the power is off.", worth: 9800.0, tough: 2.9, par: PAR[3] },
     ShipInfo { name: "Winter Assembly", kind: "Ember liner", blurb: "Carried passengers between stars for forty years on a single ember.", warn: "Air, fuel and power, plus an ember. Shut the feed, cool it, release it, then move fast.", worth: 19000.0, tough: 3.8, par: PAR[4] },
     ShipInfo { name: "Honest Shadow", kind: "Crack finder", blurb: "Shines a sealed source through a ship's keel onto film. A crack shows as a dark line.", warn: "The source is out and cannot come home. Keep metal between you and it. Lead is best.", worth: 24000.0, tough: 4.2, par: PAR[5] },
-    ShipInfo { name: "Lean Almanac", kind: "Science cruiser", blurb: "Drills cores out of dead moons and reads how old they are.", warn: "A hot source on the tail. Stay behind its lead, open the breaker, then cut.", worth: 14500.0, tough: 3.2, par: PAR[6] },
+    ShipInfo { name: "Lean Almanac", kind: "Science cruiser", blurb: "Drills cores out of dead moons and reads how old they are.", warn: "A hot source on the tail, two hot cores inside. Stay behind lead. Open the breaker, then send each one off alone.", worth: 14500.0, tough: 3.2, par: PAR[6] },
 ];
 
 /// A bonus job: deliver `need` parts called `part` to the right bay. An empty name means lose nothing.

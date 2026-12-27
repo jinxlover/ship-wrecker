@@ -138,5 +138,18 @@ Lead branch: `claude/modest-mayer-a1j0zp` (Honest Shadow). Merged: 7425843 and 4
 
 Not taken: pylons to two store frames were tried as struts to the store plates beside the frames, because a strut to a ring is hidden under the skin and cannot be cut from outside.
 
+**Review 3, first playable.** Eleven faults. Nine fixed, one half fixed, one left for a person.
+1. One shot from open space freed the heat source. Each clamp now sits in its own slot, shut before and behind, with webs between. Tested over 60,000 places per clamp with the widest blade at every roll: no shot takes all three. Fewer than one place in fifty sees two of them, past the rim; a tighter rim jammed the source in its housing, which is far worse.
+2. The clamps could be cut from the shade. Now no place that sees one lets you stay longer than 133 s. Tested.
+3. The cores cost more than the heat source. Measured again over eight seeds: the heat source takes 22 to 40 % of the limit when rushed without the shield, the cores usually 5 to 15 % after it.
+4. The magnets struck through the hull. A coil inside a room now strikes only inside that room. No other ship has one there. Tested.
+5. Nobody was told to send a source bare. Aiming at a loose load with a source in it says "Holds a source. Cut it free first", and the menu says to send each one off alone.
+6. Leaving the source cost less than a mishap. It is worth five times as much now, about 6 % of the ship. Tested.
+7. "HOT CORE UNDER" on the open-topped cask was wrong. It says "OPEN TOP".
+8. The warning named the wrong thing and came late for the cores. It names what lights you, and comes at half the strength for a core.
+9. The dose vanished in the shade. It stays on the same line while a source is aboard.
+10. The edge of the shadow is sharp. That is what a shadow does. The lead now says "HOT SOURCE BEHIND", the light specks show the lit air, and at the edge there are 7 to 13 s to turn back. **Whether a new player reads that in time needs a person.** Not tested.
+11. The short-cut test typed in its clocks. It stays, and tests for 1, 2 and 6 stand beside it.
+
 ## Status
-Playable from start to finish; the scripted player finishes it on all eight seeds. Next: review 3.
+Playable from start to finish; the scripted player finishes it on all eight seeds. Review 3 done. Next: review 4.

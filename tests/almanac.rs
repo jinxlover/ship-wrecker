@@ -151,3 +151,56 @@ fn send(g: &mut Game, i: usize, bay: usize) {
     assert_eq!(g.dose_at(v(0.0, 0.5, 14.0), ALL), 0.0);
     assert!(g.slips.iter().all(|x| x.cost != FOUL));
 }
+/// The three clamps on the heat source, and every place in reach that sees one: each stands in the light, and
+/// no shot takes all three. Fewer than one in fifty see two, past the rim of the source: the ring there must be loose enough to let it out.
+#[test] fn every_clamp_on_the_heat_source_is_cut_in_its_light_and_one_at_a_time() {
+    let g = fresh(S, 4);
+    let i = heat(&g);
+    let seams: Vec<usize> = (0..g.joints.len()).filter(|&k| g.joints[k].a == i || g.joints[k].b == i).collect();
+    assert_eq!(seams.len(), 3);
+    let mut r = Rng(11);
+    for &k in &seams {
+        let (t, mut seen, mut shade, mut best, mut pairs, mut all, mut worst) = (g.jpos(k), 0, 0, 0.0f32, 0, 0, ZERO);
+        for _ in 0..60000 {
+            let d = r.dir();
+            let e = t + d * r.r(1.5, LASER_RANGE);
+            if g.cast(e, -d, LASER_RANGE + 1.0, false).hit != Hit::Joint(k) || sdf(&g, e) < 0.5 { continue; }
+            seen += 1;
+            if stay(&g, e) > best { best = stay(&g, e); worst = e; }
+            if stay(&g, e) > 140.0 { shade += 1; }
+            let mut more = 0;
+            for &q in seams.iter().filter(|&&q| q != k) {
+                let u = g.jpos(q) - e;
+if u.len() < LASER_RANGE && g.cast(e, u.norm(), LASER_RANGE + 1.0, false).hit == Hit::Joint(q) { more += 1; }
+            }
+            if more > 0 { pairs += 1; }
+            if more > 1 {
+                // the widest blade, rolled every way: does one shot ever take all three?
+                let mut h = fresh(S, 4);
+                h.eye = e;
+                for turn in 0..60 {
+                    aim_at(&mut h, t);
+                    h.view = h.view.mul(Q::axis(v(0.0, 0.0, 1.0), turn as f32 * std::f32::consts::PI / 60.0));
+                    h.key(14, true);
+                    if seams.iter().all(|q| h.marked.contains(q)) { all += 1; }
+                }
+            }
+        }
+        println!("clamp {k}: {seen} views, {shade} in the shade, {pairs} see another clamp too, {all} shots take three, longest stay {best:.0} s at {worst:?}");
+        assert!(seen > 60 && shade == 0 && all == 0 && pairs * 50 < seen, "clamp {k}: {seen} views, {shade} in the shade, {pairs} see two, {all} shots take three");
+    }
+}
+#[test] fn coils_in_the_counting_room_do_not_strike_through_its_walls() {
+    let mut g = fresh(S, 0);
+    for (e, hurts) in [(v(-2.95, 0.4, -6.8), false), (v(-0.74, -2.7, -4.5), false), (v(0.0, 0.6, -5.6), true)] {
+        g.suit = 100.0;
+        for _ in 0..360 { g.eye = e; g.vel = ZERO; g.step(); }
+        assert_eq!(g.suit < 99.0, hurts, "{e:?}: suit {}", g.suit);
+        g.rad.dose = 0.0;
+    }
+}
+#[test] fn leaving_the_heat_source_costs_more_than_a_dose_mishap() {
+    let g = fresh(S, 0);
+    let share = g.parts[heat(&g)].value / g.total;
+    assert!(share * 500.0 > 26.0, "leaving it costs {:.0} points", share * 500.0);
+}

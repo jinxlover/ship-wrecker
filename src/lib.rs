@@ -166,7 +166,7 @@ fn state(g: &mut Game, s: &mut String) {
     s.push(']');
     list(s, "bays", g.bays.iter().map(|b| b.pos + math::v(0.0, 7.4, 0.0)));
     if g.lit() && play {
-        let _ = write!(s, ",\"rad\":[{:.4},{:.5},{}],\"motes\":[", g.rad.dose, g.rad.rate, g.rad.goal.is_some());
+        let _ = write!(s, ",\"rad\":[{:.4},{:.5},{},{:?}],\"motes\":[", g.rad.dose, g.rad.rate, g.rad.goal.is_some(), g.brightest(g.eye).1);
         for (i, m) in g.rad.motes.iter().enumerate() { let _ = write!(s, "{}[{:.2},{:.2},{:.2},{:.2},{:.2},{:.2},{:.4},{}]", if i > 0 { "," } else { "" }, m.p.x, m.p.y, m.p.z, m.d.x, m.d.y, m.d.z, m.rate, m.ghost as i32); }
         s.push(']');
     }
@@ -198,8 +198,8 @@ fn state(g: &mut Game, s: &mut String) {
                 if g.volatile(i) { prog = p.heat; }
                 let mut kpa = -1.0f32;
                 if Game::seals(p) && !loose { for r in p.rooms { if r != ships::NOROOM { kpa = kpa.max(g.rooms[r as usize].p * systems::KPA); } } }
-                let _ = write!(s, ",\"aim\":{{\"kind\":\"part\",\"name\":{:?},\"bay\":{},\"value\":{},\"mass\":{},\"loose\":{loose},\"mixed\":{mixed},\"cut\":{},\"kpa\":{kpa:.0},\"fuel\":{},\"load\":{}}}",
-                    p.name, p.bay as i32, p.value.round().max(1.0), if loose { g.bodies[p.body].mass } else { p.mass } as u32, g.split_at(i, g.aim.n, g.aim.p).is_some(), g.volatile(i), p.load);
+                let _ = write!(s, ",\"aim\":{{\"kind\":\"part\",\"name\":{:?},\"bay\":{},\"value\":{},\"mass\":{},\"loose\":{loose},\"mixed\":{mixed},\"hot\":{},\"cut\":{},\"kpa\":{kpa:.0},\"fuel\":{},\"load\":{}}}",
+                    p.name, p.bay as i32, p.value.round().max(1.0), if loose { g.bodies[p.body].mass } else { p.mass } as u32, loose && g.hot_load(p.body), g.split_at(i, g.aim.n, g.aim.p).is_some(), g.volatile(i), p.load);
             }
             Hit::Bay(k) => { let _ = write!(s, ",\"aim\":{{\"kind\":\"bay\",\"bay\":{k}}}"); }
             _ => {}

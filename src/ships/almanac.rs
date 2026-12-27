@@ -112,7 +112,7 @@ pub fn build(mut b: Builder) -> Ship {
     let slab = |b: &mut Builder, pos: V3, half: V3| b.bx("Lead slab", Style::Lead, press, Mat::Dark, lead, pos, half);
     let mut slabs = vec![];
     for x in [-1.0f32, 1.0] { let s = slab(&mut b, v(x * 0.68, AXIS, 11.96), v(0.67, 1.35, 0.075)); b.join(s, end, v(x * 1.9, AXIS + 0.5, 11.88)); b.join(s, end, v(x * 0.7, AXIS + 1.9, 11.88)); b.join(s, end, v(x * 0.7, AXIS - 1.9, 11.88)); slabs.push(s); }
-    for (n, x, w) in [(0, -0.455, 0.895f32), (1, 0.905f32, 0.445)] { let s = slab(&mut b, v(x, AXIS, 12.13), v(w, 1.35, 0.075)); b.join(s, slabs[n], v([-1.9, 1.9][n], AXIS, 12.05)); b.label(s, "HOT SOURCE"); }
+    for (n, x, w) in [(0, -0.455, 0.895f32), (1, 0.905f32, 0.445)] { let s = slab(&mut b, v(x, AXIS, 12.13), v(w, 1.35, 0.075)); b.join(s, slabs[n], v([-1.9, 1.9][n], AXIS, 12.05)); b.label(s, "HOT SOURCE BEHIND"); }
     let hold = frame(&mut b, "Housing frame", 12.62, true);
     for x in [-1.0f32, 1.0] { for y in [-1.0f32, 1.0] {
         let s = b.bx("Stem strut", Style::Beam, press, Mat::Paint, grey, v(x * 1.52, AXIS + y * 1.52, 12.2), v(0.08, 0.08, 0.32));
@@ -124,11 +124,19 @@ pub fn build(mut b: Builder) -> Ship {
     let mut q = vec![Prim::new(Form::Cone(0.8, 0.8), v(0.8, 0.8, 0.05)).at(v(0.0, 0.0, -1.08), QI)];
     for i in 0..6 {
         let d = turn(30.0 + 60.0 * i as f32);
-        q.push(Prim::new(Form::Box, v(0.07, 0.07, 1.02)).at(d * 0.78, Q::axes(v(d.y, -d.x, 0.0), d, v(d.y, -d.x, 0.0).cross(d))));
+        let r = Q::axes(v(d.y, -d.x, 0.0), d, v(d.y, -d.x, 0.0).cross(d));
+        q.push(Prim::new(Form::Box, v(0.07, 0.07, 1.02)).at(d * 0.78, r));
+        q.push(Prim::new(Form::Box, v(0.02, 0.17, 0.6)).at(d * 0.56 + v(0.0, 0.0, 0.17), r));
         let d = turn(60.0 * i as f32);
         let r = Q::axes(v(d.y, -d.x, 0.0), d, v(d.y, -d.x, 0.0).cross(d));
         if i % 2 == 1 { q.push(Prim::new(Form::Box, v(0.3, 0.03, 1.02)).at(d * 0.68, r)); }
         else if i < 4 { q.push(Prim::new(Form::Box, v(0.33, 0.1, 0.12)).at(d * 0.57 + v(0.0, 0.0, 0.25), r)); }
+    }
+    // each clamp sits in its own slot, shut before and behind: it is seen only from outside, between two fins, in the light
+    for i in 0..6 {
+        let d = turn(60.0 * i as f32);
+        let (r, (mid, tall)) = (Q::axes(v(d.y, -d.x, 0.0), d, v(d.y, -d.x, 0.0).cross(d)), if i % 2 == 0 { (0.803, 0.397) } else { (0.543, 0.137) });
+        for z in [-0.46f32, 0.94] { q.push(Prim::new(Form::Box, v(0.38, tall, 0.03)).at(d * mid + v(0.0, 0.0, z), r)); }
     }
     let house = b.part("Heat source housing", Style::Pod, press, Mat::Steel, grey, q, hub, QI);
     b.join(house, hold, v(0.9, AXIS + 0.7, 12.7));
@@ -136,7 +144,9 @@ pub fn build(mut b: Builder) -> Ship {
     let src = b.rod("Heat source", Style::Isotope, vault, Mat::Glow, c(0xb7bcc4), v(0.0, AXIS, 13.05), v(0.0, AXIS, 14.75), 0.36, 0.36);
     b.role(src, Role::Source);
     b.parts[src].param[3] = HEAT;
-    for i in [0, 2] { let d = turn(60.0 * i as f32); b.join_as(src, house, off(d, 1.1, 14.55), Kind::Latch, Line::None); }
+    // the metal inside is rare, and worth more than the steel round it
+    b.parts[src].value *= 5.0;
+    for i in [0, 2] { let d = turn(60.0 * i as f32); b.join_as(src, house, off(d, 0.6, 14.1), Kind::Latch, Line::None); }
     for i in 0..6 {
         let d = turn(30.0 + 60.0 * i as f32);
         let t = v(d.y, -d.x, 0.0);
@@ -254,7 +264,7 @@ pub fn build(mut b: Builder) -> Ship {
     }
     q.push(Prim::new(Form::Box, v(0.2, 0.06, 0.38)).at(v(-0.2, 0.44, 0.0), QI));
     let cask = b.part("Broken cask", Style::Cask, vault, Mat::Dark, lead, q, v(0.82, y0 + 0.51, cz), QI);
-    b.label(cask, "HOT CORE UNDER");
+    b.label(cask, "OPEN TOP");
     b.join(cask, ds, v(0.2, y0 + 0.2, cz));
     let core2 = b.rod("Hot core", Style::Core, vault, Mat::Glow, c(0x8f8a80), v(0.82, y0 + 0.15, cz), v(0.82, y0 + 0.75, cz), 0.1, 0.1);
     b.parts[core2].param[3] = CORE;

@@ -336,7 +336,8 @@ impl Game {
             let p = self.ppos(i);
             if t > 2.4 && t < 2.4 + DT * 1.5 { self.emit("charge", p, 1.0); }
             if t > 3.6 && t < 3.6 + DT * 1.5 { self.emit("arc", p, 1.0); }
-            if t > 3.6 && (p - self.eye).len() < 3.0 + self.parts[i].radius * 0.6 { near = true; }
+            // a coil inside a room strikes only what is in that room with it: its walls are earthed
+            if t > 3.6 && (p - self.eye).len() < 3.0 + self.parts[i].radius * 0.6 && self.room_at(p).is_none_or(|r| self.room_at(self.eye) == Some(r)) { near = true; }
         }
         if was > 0.0 && now <= 0.0 { self.say("Coils drained. Safe to cut.", 3); let p = self.eye; self.emit("done", p, 1.0); }
         self.arcs.retain(|a| self.parts[a.part].alive && self.live.get(a.part).copied().unwrap_or(false));
