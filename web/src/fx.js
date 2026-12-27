@@ -1,7 +1,7 @@
 // Sparks, molten drops, smoke, gas, fire, arcs, beams and cables, all drawn as cards.
 import { vadd, vsub, vmul, unit, len, cross } from './geo.js';
 const N = 1500, R = Math.random, rr = (a, b) => a + (b - a) * R(), rdir = () => { let v; do v = [rr(-1, 1), rr(-1, 1), rr(-1, 1)]; while (len(v) > 1 || len(v) < .05); return unit(v) };
-const SPARK = 0, DROP = 1, SMOKE = 2, GAS = 3, FIRE = 4, WET = 5, SOUR = [.55, .85, .10];
+const SPARK = 0, DROP = 1, SMOKE = 2, GAS = 3, FIRE = 4, WET = 5, SOUR = [.55, .85, .10], WETTER = [1.1, 1.75, .2];
 export class Fx {
   constructor(e) { this.e = e; this.p = []; this.flash = 0; this.shock = 0; this.rings = []; this.glows = []; this.shots = []; this.shotN = 0; this.lights = []; this.acc = {}; this.calm = false }
   fire(s, cam, yard, eye) {
@@ -60,8 +60,9 @@ export class Fx {
       s.acid.beads.forEach((b, i) => { const p = b.slice(0, 3); if (b[4] < 0) return e.card(9, p, b[3], p, b[3], SOUR, 1, i * 1.7); const r = b[3] * (1.5 - .7 * b[4]) * (1 + .05 * Math.sin(t * 9 + i)); e.card(9, p, r, p, r, vmul(SOUR, 1 - .5 * b[4]), 1 - .5 * b[4], i * 1.7); if (this.every('ab' + i, 7, dt)) this.add(SMOKE, p, vadd(vmul(unit(vsub(eye, p)), .22), vmul(rdir(), .12)), rr(1.2, 2.4), rr(.05, .11), [.5, .52, .36, .34], .6) });
       s.acid.weep.forEach((w, i) => { const p = w.slice(0, 3), d = w.slice(3, 6), l = len(vsub(eye, p)), leg = w[6] >= 0; if (l > (leg ? 30 : 12)) return;
         // a dead leg's drip gets fatter, faster and longer as its seal wears out
-        const old = leg ? 1 - Math.min(1, w[6] / 400) : 0, n = leg ? 4 : 1, go = leg ? .16 + .3 * old : .22; for (let k = 0; k < n; k++) { const u = (t * go + k / n + i * .37) % 1, r = (leg ? .042 + .04 * old : .02) * Math.min(1, u * 6) * (1 - u * u * u), q = vadd(p, vmul(d, .02 + u * (leg ? .9 + .9 * old : .3))); if (r > .003) e.card(9, q, r, q, r, SOUR, Math.min(1, ((leg ? 30 : 12) - l) / 4), i + k) } });
-      for (const c of s.acid.soda) for (let n = 0; n < 5; n++) if (this.every('sc' + n + c[0], 8, dt)) { const at = r => vadd(c.slice(0, 3), vmul(rdir(), r)), a = Math.min(1, c[3] * 5); this.add(SMOKE, at(1.7 * Math.cbrt(R())), vmul(rdir(), .08), rr(2.5, 4), rr(.6, 1.1), [1.7, 1.72, 1.66, .45 * a], .6); this.add(WET, at(rr(2.1, 2.5)), vmul(rdir(), .12), rr(1.5, 3), rr(.018, .045), [1.3, 1.3, 1.2, a], .9) } }
+        // for its last 20 seconds it stops dripping and runs, in beats, the way it will let go
+        const last = leg && w[6] < 20, old = leg ? 1 - Math.min(1, w[6] / 400) : 0, n = last ? 9 : leg ? 4 : 1, go = last ? .9 : leg ? .16 + .3 * old : .22, beat = last ? .75 + .45 * Math.max(0, Math.sin(t * 7)) : 1; for (let k = 0; k < n; k++) { const u = (t * go + k / n + i * .37) % 1, r = beat * (last ? .1 : leg ? .045 + .055 * old * old : .02) * Math.min(1, u * 6) * (1 - u * u * u), q = vadd(p, vmul(d, .02 + u * (last ? 2.4 : leg ? .9 + .9 * old : .3))); if (r > .003) e.card(9, q, r, q, r, leg ? WETTER : SOUR, Math.min(1, ((leg ? 30 : 12) - l) / 4), i + k) } });
+      for (const c of s.acid.soda) for (let n = 0; n < 5; n++) if (this.every('sc' + n + c[0], 8, dt)) { const at = r => vadd(c.slice(0, 3), vmul(rdir(), r)), a = Math.min(1, c[3] * 5); this.add(SMOKE, at(1.7 * Math.cbrt(R())), vmul(rdir(), .08), rr(2.5, 4), rr(.6, 1.1), [1.7, 1.72, 1.66, .45 * a, 1], .6); this.add(WET, at(rr(2.1, 2.5)), vmul(rdir(), .12), rr(1.5, 3), rr(.018, .045), [1.3, 1.3, 1.2, a], .9) } }
     if (yard.weld && R() < .6) { this.sparks(yard.weld, [0, 1, 0], 3, 4, 1.4); e.card(3, yard.weld, .5, yard.weld, .5, [6, 8, 14]) }
     if (playing && s.push && len(s.push) > .1) { const n = this.every('th', 40, dt), v = vmul(s.push, -1); for (let i = 0; i < n; i++) { const sd = R() < .5 ? -1 : 1, p = vadd(vadd(eye, vmul(cam.right, sd * rr(.42, .6))), vadd(vmul(cam.up, rr(-.5, -.3)), vmul(cam.fwd, rr(.35, .6)))); this.add(GAS, p, vadd(vmul(v, 5), s.vel || [0, 0, 0]), .16, .035, [.5, .56, .62, .07], .5) } }
     // fixed glows: work lamps
@@ -72,7 +73,7 @@ export class Fx {
       else if (q.k === DROP) { const f = Math.pow(1 - u, 1.6); e.card(0, q.p, q.size * 1.6, q.p, q.size * 1.6, [q.col[0] * f + .02, q.col[1] * f * f + .015, q.col[2] * f * f * f + .012]) }
       else if (q.k === WET) { const z = q.size * (1 - u * u); e.card(9, q.p, z, q.p, z, q.col, 1, q.seed) }
       else if (q.k === FIRE) { const f = 1 - u; e.card(7, q.p, q.size * (.5 + u), q.p, q.size * (.5 + u), vmul(q.col, f * f), .3, q.seed) }
-      else { const g = q.k === GAS, sz = q.size * (g ? .4 + 2.6 * u : .5 + 2.2 * Math.sqrt(u)), a = q.col[3] * Math.min(1, u * 8) * (1 - u) * (1 - u); e.card(1, q.p, sz, q.p, sz, q.col, a, q.seed) } } P.length = w;
+      else { const g = q.k === GAS, sz = q.size * (g ? .4 + 2.6 * u : .5 + 2.2 * Math.sqrt(u)), a = q.col[3] * Math.min(1, u * 8) * (1 - u) * (1 - u) * (q.col[4] ? Math.max(.08, Math.min(1, (len(vsub(eye, q.p)) - .5) / 3)) : 1); e.card(1, q.p, sz, q.p, sz, q.col, a, q.seed) } } P.length = w;
     this.glows = this.glows.filter(g => { g.t += dt; const u = 1 - g.t / g.life; if (u <= 0) return false; e.card(3, g.p, g.r * (1.2 - u * .3), g.p, g.r * (1.2 - u * .3), vmul(g.col, u * u * fl)); L.push({ p: g.p, r: g.r * 5, c: vmul(g.col, u * u * 3 * fl), pri: 15 }); return true });
     this.rings = this.rings.filter(g => { g.t += dt; const u = g.t / g.life; if (u >= 1) return false; const r = g.r * Math.sqrt(u); e.card(6, g.p, r, g.p, r, vmul(g.col, (1 - u) * (1 - u) * fl)); return true });
     return L }

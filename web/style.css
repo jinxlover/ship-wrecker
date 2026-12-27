@@ -65,6 +65,9 @@ kbd{font:400 .95em/1.35 var(--head);background:var(--paper);color:var(--ink);pad
 .tot{display:flex;justify-content:space-between;border-bottom:2px solid #3a332c;padding:4px 0}.tot b{font-weight:600}.sc{display:grid;grid-template-columns:92px 1fr auto 48px;gap:8px;align-items:baseline}.sc>span,.sc>b{font:400 23px/1.25 var(--head);text-transform:uppercase}.sc small,.sc i{color:var(--dim);font-style:normal;font-size:15px}
 .slip{padding:3px 0 3px 100px;color:var(--bad);font-size:16px}.sum{align-items:center;border:0;padding:10px 0 0;font:400 34px/1 var(--head);text-transform:uppercase}.sum b{font:400 88px/1 var(--head);color:var(--ochre);text-shadow:4px 3px 0 var(--red)}
 #jobs{margin-top:16px;font-size:15px}#jobs div{display:flex;justify-content:space-between;gap:10px;padding:2px 0}#jobs .ok{color:var(--good)}
+/* short or narrow windows: the band gets lower so the list stays clear, and the text stands above the start button */
+@media(max-height:460px){#detail{bottom:14px}#detail h2{font-size:72px;padding:12px 40px 16px 34px;margin-bottom:8px}#hangar h1{top:26px;font-size:42px}#berths{top:84px}}
+@media(max-aspect-ratio:1/1){#detail{bottom:130px}}
 @media(max-width:900px){.two{grid-template-columns:1fr}}
 /* everything grows with the window and with the UI size setting */
 #hangar h1,#berths,#detail,#corner,#tl,#bl,#aim,#stat,#keys,#top,#log,.card{zoom:var(--z)}
