@@ -1,7 +1,7 @@
 # Unrung Bell, a flying bell foundry
 
 A bell foundry. Large, and the only ship that stands up. New hazard: **molten metal**.
-Status: ready to cut. All seven reviews done. Source: `src/ships/unrung.rs` and `src/melt.rs`. Its own tests: `tests/melt.rs`. Pictures in `docs/shots/ships/unrung-bell/`. PARLINE Nobody has listened to its sounds, played it as a real newcomer or measured it on a real graphics card.
+Status: ready to cut. All seven reviews done. Source: `src/ships/unrung.rs` and `src/melt.rs`. Its own tests: `tests/melt.rs`. Pictures in `docs/shots/ships/unrung-bell/`. 225 parts and 469 seams. Eight scripted shifts with seamless welds and the cutter that closes on one seam took 897 to 1163 s, with 96 to 100% salvaged and scores from 856 to 1000 against a par that was still too long. Par is double the fastest: 1795 s. Nobody has listened to its sounds, played it as a real newcomer or measured it on a real graphics card.
 
 It was the sixth ship when it was built, so the notes below compare it with five others and count parts, seams and times as they were then. It is number 13 now, and the cutter closes on one seam at a time.
 

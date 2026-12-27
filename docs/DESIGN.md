@@ -108,7 +108,7 @@ Salvage 500, speed 250, safety 250. The clock only counts toward the score. It n
 | Patient Harrow | 15:36 | 31:10 | 700 |
 | Grave Courtesy | 15:30 | 31:00 | 700 |
 | Evening Ropewalk | 26:40 | 53:20 | 700 |
-| Unrung Bell | m:ss | m:ss | 700 |
+| Unrung Bell | 14:57 | 29:55 | 700 |
 | Slow Avalanche | 19:06 | 38:10 | 700 |
 | Winter Assembly | 24:18 | 48:35 |  |
 
