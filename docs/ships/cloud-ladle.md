@@ -2,7 +2,7 @@
 
 Gas skimmer. Dunmarrow Fuel. Hazards: corrosive chemicals (new) and fuel (original).
 
-Status: paper design. See the review log at the end.
+Status: built and playable, seventh in the list, after Iron Laundry. The review log is at the end. Where the paper design and the built ship differ, "As built" is right.
 
 ## The job
 Dives into the top of a gas giant, swallows air at speed, and climbs out with fuel. The catch is light gas with a little ammonia and water in it. Ammonia ruins engines, so the ship washes the gas with acid. A cold tower then splits the catch, takes oxygen out of the water and mixes it into the fuel. That is why this fuel burns in a vacuum, like all fuel in the game.
@@ -88,6 +88,37 @@ Two ways in: the mouth and the throat door, or the stern door above the engine. 
 
 **What this needs from the lead's rule**, to check when it is merged: a full vessel can be told from an empty one outside; spilled drops can be seen in a dark room and outflown; a spill can be survived and cleaned up; the soda tank has a use, or goes. **What would be better still**, if the rule does it: acid eats a fuel line open; a blast tears acid lines open. In today's code a blast parts seams without setting anything off, so this design does not promise it.
 
+## As built
+Seventh ship (index 6), opened by a score of 700 on Iron Laundry. Built in `src/ships/ladle.rs`; its own models are in `web/src/ladle.js`.
+
+**The acid plant** uses the lead's rule. One change of plan came with it: the levers blow with the pump room's air, so the pump room now holds air and has an air valve on the roof. The other two rooms are open to space.
+
+| Run | Lever | Path | Ends in |
+|---|---|---|---|
+| Top, the feed | TOP, on the roof behind the wash towers | Tower 2, over the roof, wash pump on the starboard flank, then up again to both tower heads | Acid drum, starboard |
+| Bottom, the drain | LOW, beside it | Tower 1, down the port shoulder, along the flank under the fuel hoop | Slop drum, port, aft |
+
+A blow takes 35 kPa of the 101 in the pump room. A spare flask on the roof fills it once more. The two towers, the two drums and the sump under the wash room deck stay full. They can be sent to the Workshop whole.
+
+**Dead legs** stay full after a blow. Where each slot points (`cargo run --release --example acid -- 6`):
+
+| Hangs on | First hit | Behind it | Lesson |
+|---|---|---|---|
+| Flank pipe, starboard | Mouth cheek plate, 5 m off | Mouth frame | Cheap. Learn it here |
+| Roof pipe | Air flask | Compressor | Use the flask or take it off first |
+| Roof pipe, starboard end | **Fuel valve 2** | Fuel line | Acid opens fuel. Shut and purge first |
+| Riser | Splitter | Fuel valve 3 | The dearest tank on the ship |
+| Port shoulder | Wash tower 1 | Space | Take the tower off first |
+| Port flank, forward | **Fuel valve 1** | Space | As valve 2 |
+| Port flank, middle | **Fuel hoop** | Space | Take the hoop off first |
+| Port flank, aft | Side plate | Plant window | Plate shields glass, until you take it |
+| Wash room pipe | Throat door | Cheek beam | Do not stand in the doorway |
+| Pump room pipe | Fuel pump | Side plate | Take the pump out first |
+
+This is how the two hazards meet, with no new rule: acid that lands within 0.45 m of a seam opens it after five seconds, and a fuel seam that opens while full burns.
+
+**Soda drums:** one on each forward flank, one in the wash room.
+
 ## Order of work
 | Job | Biggest piece | Free it first | Frees |
 |---|---|---|---|
@@ -117,10 +148,19 @@ Searched the open web, 27 December 2026. Search results only show what was index
 [NASA, mining the atmospheres of the outer planets](https://ntrs.nasa.gov/citations/20150023027), [CSB, acid tank explosion during hot work](https://www.csb.gov/assets/1/17/Final_Digest_-_Motiva.pdf) (the vapour there came from what the acid had picked up, not from hydrogen; read as a search summary, not in full), [hydrogen in acid plants](https://metso.com/insights/blog/mining-and-metals/hydrogen-formation-in-sulfuric-acid-plants-and-considerations-for-risk-mitigation).
 
 ## Shared lines touched
-None yet.
+| File | What |
+|---|---|
+| `src/ships/mod.rs` | `mod ladle`, one entry each in `PAR`, `SHIPS`, `JOBS`, one arm in `build` |
+| `src/sim.rs` | `N`, the number of ships. Save arrays and limits use it instead of 5 or 6. One entry in `OPENS` |
+| `src/lib.rs` | The extra save adds three numbers a ship after the fifth, in the lead's order. The first 15 and the 12 in the main save are unchanged |
+| `src/acid.rs` | `acid_start` only: this ship's six loose beads hang in its own mouth, not where Iron Laundry's throat is |
+| `tests/`, `examples/` | Loops run over `N`. `plays_the_cloud_ladle`, `seams_of_the_cloud_ladle`. The scripted player does not send a piece that still holds acid |
+| `web/src/models.js` | An import and two one-line hooks to `ladle.js` |
+| `web/src/main.js`, `web/src/parts.js` | One accent colour, words for new parts, one stencil list |
+| `tools/browser-test.mjs`, `tools/shot.mjs` | Know the new ship |
 
 ## Lead's rule
-Not merged yet.
+Branch `claude/fervent-gauss-sy493v`. Merged at `ed03b6d` (first pass of the rule, no drawing yet).
 
 ## Review log
 
