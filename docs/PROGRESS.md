@@ -10,7 +10,7 @@
 
 ## Patient Harrow (sixth ship, on its own branch)
 - [x] Ship, magnets, sounds, native and browser tests. Design, sources and review log: [ships/patient-harrow.md](ships/patient-harrow.md)
-- [ ] Reviews 3 to 7
+- [ ] Reviews 5 to 7
 - [ ] The owner decides whether it joins the game
 
 ## Tests
@@ -33,6 +33,7 @@ Each rule was broken on purpose in a copy. A test failed every time.
 
 ## Known limits
 - A piece takes four slanted cuts, then only straight ones.
+- A tether between two loose pieces pushes the pair along by itself, on every ship.
 - Real frame rate is untested. The browser tests use a software renderer.
 - Nobody has listened to the sound. [AUDIO.md](AUDIO.md) has measurements only.
 - Only Chromium has been tested.

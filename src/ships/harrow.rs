@@ -5,10 +5,10 @@
 use super::*;
 
 /// What each piece of steel weighs, in kilograms. The bay sets the mass of everything else.
-const STEEL: [(&str, f32); 20] = [
+const STEEL: [(&str, f32); 21] = [
     ("Keeper", 600.0), ("Lost anchor", 520.0), ("Lost girder", 260.0), ("Lost hatch", 150.0), ("Swept scrap", 90.0), ("Scrap bale", 340.0),
     ("Boom brace", 210.0), ("Steering jet", 380.0), ("Chute rail", 160.0), ("Chute gate", 420.0), ("Gate winch", 240.0), ("Wear plate", 300.0),
-    ("Hold floor", 900.0), ("Deck plate", 650.0), ("Keel beam", 520.0), ("Locker", 110.0), ("Tool chest", 90.0), ("Slow engine", 5200.0), ("Power plant", 900.0), ("Argon tank", 420.0),
+    ("Hold floor", 900.0), ("Deck plate", 650.0), ("Keel beam", 520.0), ("Locker", 110.0), ("Tool chest", 90.0), ("Slow engine", 5200.0), ("Power plant", 900.0), ("Argon tank", 420.0), ("Field shield", 380.0),
 ];
 
 pub fn build(mut b: Builder) -> Ship {
@@ -71,7 +71,7 @@ pub fn build(mut b: Builder) -> Ship {
         }
     }
     let mag = |b: &mut Builder, label, pos, rot| {
-        let i = b.part(if label == "HOLD" { "Hold magnet" } else { "Sweep magnet" }, Style::Magnet, Bay::Vault, Mat::Dark, ink, vec![Prim::new(Form::Box, v(1.1, 0.5, 0.34))], pos, rot);
+        let i = b.part(match label { "HOLD" => "Hold magnet", "ENGINE" => "Engine magnet", _ => "Sweep magnet" }, Style::Magnet, Bay::Vault, Mat::Dark, ink, vec![Prim::new(Form::Box, v(1.1, 0.5, 0.34))], pos, rot);
         b.role(i, Role::Magnet);
         b.label(i, label);
         b.parts[i].mass = 780.0;
@@ -243,6 +243,12 @@ pub fn build(mut b: Builder) -> Ship {
     // ---- stern: one slow engine, its argon and its heat ----
     let eng = b.rod("Slow engine", Style::Engine, Bay::Workshop, Mat::Steel, scale, v(0.0, 0.0, 10.1), v(0.0, 0.0, 14.4), 1.15, 1.15);
     for a in [0.0f32, 2.1, 4.2] { b.join(eng, stern, v(a.sin() * 1.6, a.cos() * 1.6, 10.3)); }
+    // its own magnet steers the hot argon. A steel shield bolted across the poles shuts the field in, until the yard takes it off
+    let em = mag(&mut b, "ENGINE", v(0.0, 1.52, 12.3), Q::axes(-Z, -X, Y));
+    for z in [-0.7f32, 0.7] { b.join(em, eng, v(z.signum() * 0.6, 1.2, 12.3 + z)); }
+    let shield = b.bx("Field shield", Style::Deck, Bay::Press, Mat::Steel, scale, v(0.0, 1.96, 12.3), v(0.5, 0.09, 1.12));
+    b.role(shield, Role::Shield);
+    for z in [-0.75f32, 0.75] { b.join(shield, em, v(z.signum() * 0.6, 1.88, 12.3 + z)); }
     let n = b.bell("Engine bell", v(0.0, 0.0, 14.42), v(0.0, 0.0, 17.3), 0.7, 2.1);
     b.join(n, eng, v(0.0, 1.3, 14.6));
     b.join(n, eng, v(0.0, -1.3, 14.6));
@@ -310,5 +316,7 @@ pub fn build(mut b: Builder) -> Ship {
     let (lo, hi) = l(&b, cab);
     b.lamp(c1, v(0.0, 4.6, 5.0), v(0.0, -0.9, -0.4), cold, lo, hi);
     for p in &mut b.parts { if crate::magnets::steel(p) { if let Some(m) = STEEL.iter().find(|m| m.0 == p.name) { p.mass = m.1; } else { debug_assert!(false, "no mass for {}", p.name); } } }
+    // the skill is round the poles, so more of the pay is there than in the plain stern
+    for p in &mut b.parts { p.value *= match p.name { "Lost anchor" | "Lost girder" | "Lost hatch" | "Swept scrap" | "Scrap bale" | "Boom brace" | "Gate winch" | "Chute gate" => 3.0, "Steering jet" => 1.6, "Slow engine" | "Engine bell" | "Argon tank" => 0.6, _ => 1.0 }; }
     b.finish(5, v(10.0, 8.0, 7.0))
 }

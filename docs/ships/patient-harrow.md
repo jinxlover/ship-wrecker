@@ -1,6 +1,6 @@
 # Patient Harrow, a lane sweeper
 
-Status: design on paper. Branch `claude/wonderful-tesla-4in1ux`, from `claude/beautiful-rubin-hh42kg`.
+Status: playable, Reviews 1 to 4 done. Branch `claude/wonderful-tesla-4in1ux`, from `claude/beautiful-rubin-hh42kg`.
 
 ## Job
 Ships lose steel: bolts, hatches, anchors, whole girders. It drifts along the lanes in streams. The Patient Harrow matches speed with a stream, spreads its magnets across it and lets the steel come to them. It is the airfield magnet bar, the kind towed down a runway to pick up nails, built for space.
@@ -20,7 +20,7 @@ Menu text
 - A **steering jet** on each end of the beam swings the long bar round, and brakes and pitches the ship. Steel, and close to the wing magnets.
 - A low, wide **hold with no roof**, like a hopper barge. The yard lifts the catch straight out. A **gate** at its mouth, worked by two winches, lies flat while the ship sweeps.
 - The **cab** stands high on a stand at the back of the hold. The operator looks over the hold straight at the poles.
-- **One big slow engine** on the centre line at the very stern: a steady push for weeks, and no exhaust near the catch. It heats argon, which does not burn, from four tanks round it. A sealed power plant, run down by the last crew, and two radiators serve it. The other five ships have two or more engines.
+- **One big slow engine** on the centre line at the very stern: a steady push for weeks, and no exhaust near the catch. It heats argon, which does not burn, from four tanks round it, and a permanent magnet keeps the hot gas off its walls. A sealed power plant, run down by the last crew, and two radiators serve it. The other five ships have two or more engines.
 - The crew goes in through the hold door, into the cabin. The cab has its own hatch in its back wall.
 - Outline: a harrow. A wide toothed bar and a funnel in front, a low open barge, a tall cab.
 
@@ -66,7 +66,7 @@ And one trick: tether a magnet's catch while it is gripped, two or three pieces.
 ### Not Quiet Thunder
 There the danger is touching the coil, and the cure is one switch and a wait. Here touching a magnet is safe. The danger is everything else on the ship moving, the magnets are useful while they are open, and the cure is something you carry past them.
 
-## Four magnets, four problems
+## Five magnets, five problems
 | Magnet | What it threatens | What makes it different |
 |---|---|---|
 | Hold | Hold floor, wear plates, gate, winches, keel, and through the wall the crew's lockers | Its keeper hangs on a bridge right over it, inside the field. Cut it loose and the magnet takes it down by itself, soft, because the fall is short. The place to see what a field does |
@@ -74,7 +74,9 @@ There the danger is touching the coil, and the cure is one switch and a wait. He
 | Middle | Both chute rails right under it, the gate, two braces | A live magnet on each side if you come here first |
 | Port | The same as starboard | The **lost anchor** lies across the poles. Slide it off, and it wants to fly back: tether it first |
 
-Five keepers for four magnets, so one mistake is not the end. Two on each stern flank, too far off for the hold magnet to move, and the one on the bridge.
+| Engine | Four argon tanks beside it, the keel, the decks, the lockers | It sleeps. A thick steel **field shield** is bolted across its poles. Cut the shield loose and the magnet wakes, holding its own shield, and that has to be slid off before a keeper goes on |
+
+Five keepers for five magnets: two on each stern flank, too far off for the hold magnet to move, and the one on the bridge. None is spare. Send one away while a magnet still needs it and the game says so. A magnet with no keeper left can still be burned out, at a loss.
 
 ## Combined with
 - **Air**: the crew cabin and the cab are under pressure. A field goes through an aluminium wall, so a steel locker freed in the cabin flies forward at the hold bulkhead.
@@ -99,13 +101,14 @@ Lining: hold bare steel, crew cabin painted board, cab cloth, machine room silve
 1. Vent the cabin and the cab.
 2. Drop the bridge keeper on the hold magnet. The hold is safe.
 3. Tether the anchor, slide it off and close the port magnet. Then the middle one, then starboard. Tether each catch first. Going from one end to the other means no catch is let go between two open magnets.
-4. The rest: chute, beam, hold, cab, cabin, stern.
+4. The engine magnet: keep a keeper back, clear the steel round it, cut the shield, slide it off, lay the keeper.
+5. The rest: chute, beam, hold, cab, cabin, stern.
 
-It is not the only order. The stern, the engine and everything painted can go at any time. Light steel can be tethered out of an open field, and a brace cut near a wing magnet lands on it and waits there. A quick player mixes these, because each keeper is a round trip of 40 m.
+It is not the only order. The stern plates and everything painted can go at any time. Light steel can be tethered out of an open field, and a brace cut near a wing magnet lands on it and waits there. A quick player mixes these, because each keeper is a round trip of 40 m.
 
 ## Work orders
-- Deliver the three sweep magnets
-- Deliver the lost anchor
+- Deliver the three sweep magnets closed
+- Deliver the engine magnet closed
 - Lose nothing, salvage 75%
 
 ## Sources
@@ -118,6 +121,7 @@ The pages themselves are blocked from the machine this was written on. What foll
 - [National Academies, debris on airfields](https://www.nap.edu/read/14572/chapter/6): magnetic bars on vehicles.
 - [Heat-treated magnets for reuse](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC11643009/): 380 °C is past the point where neodymium magnets stay magnetic, and is used in recycling.
 - [Eddy currents](https://openstax.org/books/college-physics/pages/23-4-eddy-currents-and-magnetic-damping): moving metal that is not magnetic is braked.
+- [NASA, cylindrical Hall thruster with permanent magnets](https://ntrs.nasa.gov/citations/20100006898) and [Princeton Plasma Physics Laboratory, the same](https://bp-pub.pppl.gov/pub_report/2011/PPPL-4568.pdf): electric engines steered by permanent magnet rings in place of coils, with a stronger field outside the engine, and a magnetic shield to cut that field down. Those tests ran on xenon. Argon and the bolted shield are ours.
 
 **Where the game bends the truth.** A real pull falls off far faster with distance and never quite reaches zero. Here it has an edge, so the player can learn it. Neodymium magnets do not need a keeper to stay strong; keepers are used here for the other reason, to close the field for handling and transport.
 
@@ -133,7 +137,7 @@ The ship is `src/ships/harrow.rs` and its rule is `src/magnets.rs`. Everything e
 
 | File | What changed |
 |---|---|
-| `src/ships/mod.rs` | `mod harrow`; sixth row in `PAR`, `SHIPS`, `LOADED`, `JOBS`; `build` match; `Role::Magnet`, `Role::Keeper`; `Style::Magnet`, `Keeper`, `Scrap`; `Kind::Grip` (a joint that is only a field) |
+| `src/ships/mod.rs` | `mod harrow`; sixth row in `PAR`, `SHIPS`, `LOADED`, `JOBS`; `build` match; `Role::Magnet`, `Role::Keeper`, `Role::Shield`; `Style::Magnet`, `Keeper`, `Scrap`; `Kind::Grip` (a joint that is only a field) |
 | `src/sim.rs` | Fifth number in `OPENS`; six slots in `best`, `orders`, `score`; `Game.mag`; hooks in `load_ship`, `fire`, `grapple`, `physics`, `collide`, `touch`, `deliver`, `press_tether`. All of them do nothing on a ship without magnets |
 | `src/lib.rs` | Four numbers added to the END of the second save string: open ships already there, then the sixth ship's work orders, best score, best salvage. The first save string keeps its twelve. The state gains `mags`, `field`, `incoming`, and what a magnet would do with the part in view |
 | `src/render.rs` | Grips are not drawn; a magnet reports whether it is open |
@@ -199,3 +203,21 @@ Verdict: not good enough. The warning was usually wrong, the advice on screen ca
 | 11. Not clear to a first timer | Changed. The shift starts where the beam, the magnets, the hold and the keepers are all in view. Keepers are clean bright steel with their name the right way up. The magnet's line says where keepers hang |
 
 Rejected: nothing. The underside of a wing magnet stays untested by the reviewer; a keeper stuck there can be reached from below, or a spare used.
+
+### Review 4 of 7, the whole shift
+Verdict: not good enough. The reviewer ran 24 normal shifts, 15 with the magnets in another order, and shifts of two other ships to compare. Ten faults, worst first.
+
+| Fault | What was done |
+|---|---|
+| 1. Two loose open magnets pushed each other round the yard for ever, and some shifts never ended | Fixed. Both sides now feel the same pull. All eight shifts that leave the magnets for late now end. Now a test |
+| 2. A tether between two loose pieces also pushes them along by itself | **Not changed.** True, but it is an old fault in the shared tether code and is on all six ships. Changing it moves how every ship plays, so it is the owner's call. It is in the known limits |
+| 3. The magnets were over after 100 seconds | Fixed with new work. The engine has its own magnet, asleep behind a steel shield until the player takes the shield off. In three traced shifts a magnet was open for the first 96 to 107 s, and again somewhere between 178 and 392 s |
+| 4. Closing everything first is the safest order | Partly. That is how the trade does it, and it should be safest. The late order now always ends, at 91 to 100 %, but it was safer in only one of eight and quicker in three. The scripted player is crude at it |
+| 5. The pay was out of line | Fixed. Worth went from 26,000 to 17,000, and par went up. Pay per par minute is 788 against 692 on Quiet Thunder. By then a player can have bought every upgrade: true of the game before this ship too |
+| 6. The work orders finished themselves | Changed. The anchor order is now the engine magnet, closed. It needs a keeper kept back |
+| 7. The pay sat away from the skill | Fixed. Catch, braces, winches and gate pay three times as much, engine, nozzle and tanks less. The five magnets are 28 % of the ship |
+| 8. Par was stale | Set again from the eight seeds, 1295 s. The reviewer wants a median of more seeds. Rejected: double the fastest of eight is the owner's rule |
+| 9. The first tools still cracked magnets | Not fixed. "Clean at the first tools" in Review 3 was tested with the keeper already at the poles, not carried there. Few players reach the sixth ship with no upgrades |
+| 10. Small stretches: 54 s with no delivery, thin frames with many seams | Left. Winter Assembly has 92 s |
+
+Found while fixing: the sweep cab had a "Mind the sill" sign over its window. It now says "Watch the poles".

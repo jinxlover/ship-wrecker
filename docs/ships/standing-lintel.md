@@ -154,7 +154,7 @@ Searched 2026-12-27.
 | Tests, examples, tools | Loops over `SHIPS.len()`, one line per ship, the way of a keeper round this ship in `tests/play.rs`. New file `tests/lintel.rs` |
 
 ## Lead branch
-Merged at `db78800` (first playable build), `687eebc` (pull line fix), `759b1a8` (its Review 3) and `6a317c0` (steel let go stays where it was). Goes after Patient Harrow in the list.
+Merged at `db78800` (first playable build), `687eebc` (pull line fix), `759b1a8` (its Review 3), `6a317c0` (steel let go stays where it was) and `d874c72` (its Review 4: loose magnets, last keeper kept). Goes after Patient Harrow in the list.
 
 ## Par
 Scripted player, best tools, seeds 1, 2, 3, 5, 8, 13, 21, 99. Fastest 1043 s (seed 99), so par is 2085 s. With the first tools the same eight take 1456 to 1949 s.
