@@ -1,7 +1,7 @@
 # Evening Ropewalk
 
 Sixth ship (index 5). Lane: danger from things that spin. Branch `claude/exciting-newton-9bxlro`.
-Status: **paper design finished, building.**
+Status: **built and playable; reviews in progress.**
 
 ## The job
 A rope layer. Stations, skyhooks and towed hulls hang on steel rope that is kilometres long. A finished rope that size makes a reel too big to dock and is too stiff to bend tight, so this ship carries the strands on bobbins, comes alongside, and lays the rope where it will be used. The rope goes straight out over the stern.
@@ -124,7 +124,24 @@ Searched 27 December 2026: `"Evening Ropewalk"` alone, and with game, ship, Stea
 Found: no game, ship, book or tabletop title called Evening Ropewalk in the results. "Ropewalk" by itself is common: streets, museums and an art piece called RopeWalk. Similar game names that are not this one: Rope Walkers, Ropebound. This is what those searches returned, not a legal check.
 
 ## Shared lines touched
-None yet.
+For whoever merges. Everything below is outside `src/ships/ropewalk.rs`, `src/spin.rs` and `tests/spin.rs`, which are new files. All four branches add a "sixth ship", so every item marked (*) will clash and needs a number changed by hand.
+
+| File | What |
+|---|---|
+| `src/ships/mod.rs` | `mod ropewalk`; roles `Brake`, `Pin`; styles `Bobbin`, `Retarder`, `Drum`, `Rope`, `Pin` at the end of the list (*); `Part.spin`; `rotors` in `Ship` and `Builder`; sixth entries in `PAR`, `SHIPS`, `LOADED`, `JOBS` (*); `match` in `build` (*) |
+| `src/sim.rs` | `OPENS` has a fifth number (*); arrays in `Save` and `Ext` go from 5 to 6 (*); limits `i > 5`, `min(5)`, `which < 5` (*); `Game.rotors`; `nick` in `cut_joint` and `cut_part`; `flung` and `flew` where a piece leaves the ship; `surface` in place of `vel_at` for bumps, and the turning-wheel bump |
+| `src/systems.rs` | `Brake` and `Pin` in the use key; the breaker's message while a cage is loose; `self.spin()` in the step |
+| `src/lib.rs` | `pub mod spin`; the save's extra line (*); six ships in `unlocked` (*); `cages` in the state; two more cut warnings, 4 and 5 |
+| `src/render.rs` | Glow value for `Brake`, `Pin` and the brake disc |
+| `web/src/models.js` | Five styles at the end of the list and their models (*); room lining for ship 5 (*) |
+| `web/src/parts.js` | Lines for the new part names; sixth stencil list (*) |
+| `web/src/main.js` | Sixth accent colour (*); `sel < 5` (*); `S.eye`; cages go to the sound and keep shadows redrawn while they turn |
+| `web/src/ui.js`, `web/index.html`, `web/style.css` | The cage strip and two warnings |
+| `web/src/fx.js`, `web/src/audio.js`, `tools/audio/*.py`, `web/audio/` | Effects and sounds for the cages, brake, pin and throw |
+| `web/src/engine.js` | Room for 2400 moving pieces instead of 1200. This ship has more seams than the old limit allowed |
+| `tests/common/mod.rs`, `tests/play.rs`, `tests/structure.rs`, `tests/score.rs`, `tests/systems.rs`, `examples/`, `tools/browser-test.mjs`, `tools/shot.mjs` | Loops and lists go from five ships to six (*); the helper that makes a ship safe also stops cages |
+
+**The save.** The first line (`lw-save`) is unchanged at 12 numbers. In the second line (`lw-ext`), places 15, 16 and 17 hold this ship's work orders, best score and best salvage, written only once there is something to write. If two of the four ships are merged, the second one must take places 18 to 20.
 
 ## Review log
 ### 1. Idea, on paper

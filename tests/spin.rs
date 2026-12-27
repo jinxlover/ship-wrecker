@@ -195,7 +195,6 @@ fn free(g: &mut Game, i: usize) { let js: Vec<usize> = (0..g.joints.len()).filte
             seen.insert(n); todo.push(n);
         }
     }
-    for z in [7.0f32, 7.5, 8.2, 9.0, 9.6, 10.4, 11.2, 11.8, 12.5, 13.2] { println!("z {z}: {:?}", seen.iter().map(|c| spot(*c)).filter(|p| (p.z - z).abs() < 0.13 && p.x.abs() < 2.2 && p.y.abs() < 2.2).map(|p| (p.x, p.y)).take(14).collect::<Vec<_>>()); }
     for i in 0..g.parts.len() {
         if !matches!(g.parts[i].role, Role::Brake | Role::Pin | Role::Breaker | Role::AirValve) { continue; }
         let t = g.world(i, g.parts[i].prims[0].pos);
