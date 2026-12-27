@@ -152,3 +152,15 @@ A shift is meant to last 20 to 40 minutes and stands beside one section. The bay
 
 ## Sizes to keep to
 Up to 5,000 parts. On Low: 1.2 million triangles, 1,200 draws. On Medium: 1.8 million triangles.
+
+## Finding the way
+
+- Every shaft has a sign on the wall of the passage beside it: the deck in a large figure, the section, the frame (one frame is 6 m, counted from the bow), and arrows to the chapel, the long table, the boat hall and the way out. Where the way is not along the passage, the sign says so: up the shaft, down the shaft, through here, behind you.
+- Every place where a shaft meets a passage has a brighter lamp, and lamps further along the passage in view come first, so a long passage is lit to its end.
+- The scan view shows the ship as a bar of eight sections, bow to the left, with the one the player is in lit and named, and the deck and frame.
+- The helm has the wheel, gauge desks to port, voice pipes to starboard and light in the forepeak ahead.
+- Boards and notes are written in a hand drawn for this game (`web/src/hand.js`), so no font is needed for them. Brass plates are engraved in type.
+
+## In the list of ships
+
+The giant is ship 4, the same number as the small Pilgrimage, so scores, best results and what a save has open count for both. `GREAT` in `web/src/main.js` turns it on for everyone. Until it has passed its review it is only there with `?big`.
