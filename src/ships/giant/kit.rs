@@ -84,10 +84,13 @@ impl Kit {
     pub fn clear(&self, y: f32, seg: usize) -> f32 { (self.bar(seg).wide(y) - 0.56).max(0.0) }
     /// Everything built while in one stretch belongs to that section.
     pub fn enter(&mut self, seg: usize) { let n = self.names.iter().rev().find(|n| n.0 <= seg).unwrap_or(&self.names[0]).1; self.b.section(n); }
+    fn narrow(&self, deck: usize, seg: usize) -> bool { let y = self.floors[deck]; self.clear(y - TILE, seg).min(self.clear(y, seg)) < 7.6 }
     /// The two sides of a lane on a deck, at the height of its floor.
     pub fn span(&self, deck: usize, lane: usize, seg: usize) -> (f32, f32) {
         let y = self.floors[deck];
         let w = self.clear(y - TILE, seg).min(self.clear(y, seg)) - 0.02;
+        // where the hull is narrow the inboard rooms reach all the way to it
+        if self.narrow(deck, seg) && matches!(lane, 0 | 1 | 3 | 4) { return match lane { 0 => (-w, -w), 1 => (-w, LINES[1].max(-w)), 3 => (LINES[2].min(w), w), _ => (w, w) }; }
         let (a, b) = (if lane == 0 { -w } else { LINES[lane - 1].max(-w) }, if lane == 4 { w } else { LINES[lane].min(w) });
         (a, b.max(a))
     }
@@ -251,7 +254,8 @@ impl Kit {
             for f in 0..=self.segs {
                 self.enter(f.min(self.segs - 1));
                 let (z, big) = (self.z(f), self.bar_at(f));
-                let clear = |t: &Kit, y: f32| (t.bars[big].wide(y) - 0.56).max(0.0);
+                // a little less where the shoulder lies flat, for the frame is measured across its slope
+                let clear = |t: &Kit, y: f32| { let b = &t.bars[big]; let flat = (b.wide(y) - b.wide(y + 0.3)).max(0.0); (b.wide(y) - 0.56 - if flat > 0.5 { 0.3 } else { 0.0 }).max(0.0) };
                 for side in [-1i32, 1] {
                     let (i, o) = (2 + side, 2 + side * 2);
                     // a wall across a hall needs a beam at its head as well as one at its foot
@@ -341,7 +345,7 @@ impl Kit {
                 // a hall runs out to the hull, and a shaft beside a hall is part of it
                 if long && (tall(a) && matches!(self.of(e), b' ' | b'^') || tall(e) && matches!(self.of(a), b' ' | b'^') || matches!((self.of(a), self.of(e)), (b' ', b'^') | (b'^', b' '))) { continue; }
                 let (y, blank) = (self.floors[d], self.of(a) == b' ' || self.of(e) == b' ');
-                if long && LINES[l].abs() > self.clear(y, s).min(self.clear(y + 2.0, s)) - 0.05 { continue; }
+                if long && (LINES[l].abs() > self.clear(y, s).min(self.clear(y + 2.0, s)) - 0.05 || LINES[l].abs() > 3.0 && self.narrow(d, s)) { continue; }
                 if !long && blank && !std::ptr::eq(self.bar(s), self.bar(s + 1)) { let (p, q) = (self.span(d, l, s), self.span(d, l, s + 1)); if p.0.max(q.0) + 0.7 > p.1.min(q.1) { continue; } }
                 edges.push((a, e, long));
             }
@@ -392,7 +396,7 @@ impl Kit {
                 let c = (x0 + x1) * 0.5;
                 // the outermost walls lean with the hull
                 let w = |y: f32| self.clear(y, a.seg).min(self.clear(y, a.seg + 1)) - 0.03;
-                let (l, h) = (if a.lane == 0 { [-w(y0 + 0.02), -w(y1)] } else { [x0 + 0.055; 2] }, if a.lane == 4 { [w(y0 + 0.02), w(y1)] } else { [x1 - 0.055; 2] });
+                let (l, h) = (if a.lane == 0 || a.lane == 1 && self.narrow(a.deck, a.seg) { [-w(y0 + 0.02), -w(y1)] } else { [x0 + 0.055; 2] }, if a.lane == 4 || a.lane == 3 && self.narrow(a.deck, a.seg) { [w(y0 + 0.02), w(y1)] } else { [x1 - 0.055; 2] });
                 (v(c, y0, self.z(a.seg + 1)), QI, l.map(|x| x - c), h.map(|x| x - c))
             };
             let gap = open.contains(&k);
@@ -460,13 +464,14 @@ impl Kit {
         done.len()
     }
     /// A sliding door in a doorway, on the side the way leads to. It opens along the wall.
-    pub fn door(&mut self, w: Way, name: &'static str, tint: V3, open: bool, side: f32, slide: f32) -> usize {
+    pub fn door(&mut self, w: Way, name: &'static str, tint: V3, open: bool, side: f32, slide: f32) -> Option<usize> {
         self.enter_of(w.wall);
         let rot = self.b.parts[w.wall].rot;
         let (x, z) = (rot.rot(X), rot.rot(Z) * side);
         let at = w.at + z * 0.115;
         // it hangs from the side of the doorway that has wall enough
-        let slide = if self.b.parts[w.wall].sdf(w.at + x * (slide * 1.5) + v(0.0, 0.9, 0.0)).0 > 0.05 { -slide } else { slide };
+        let room = |s: f32| [0.9f32, 1.7].iter().all(|&u| self.b.parts[w.wall].sdf(w.at + x * (s * u) + v(0.0, 0.9, 0.0)).0 < 0.05);
+        let slide = if room(slide) { slide } else if room(-slide) { -slide } else { return None };
         let k = self.b.part(name, Style::Door, Bay::Workshop, Mat::Paint, tint, vec![Prim::new(Form::Box, v(0.63, 1.11, 0.055))], at, rot);
         self.b.role(k, Role::Door);
         self.b.parts[k].slide = x * (slide * 1.2);
@@ -475,7 +480,7 @@ impl Kit {
         if open { self.b.parts[k].pos += x * (slide * 1.2); }
         let j = self.b.parts[k].pos + x * (slide * 0.3) + v(0.0, 1.11, 0.0) - z * 0.05;
         self.b.seam(k, w.wall, j, x, Y, z, v(0.3, 0.12, 0.12), Kind::Bracket, Line::None, false);
-        k
+        Some(k)
     }
     /// Something that stands on the floor of a cell. `u` and `w` run from -1 to 1 across the cell and along it; `h` is half its size.
     #[allow(clippy::too_many_arguments)]

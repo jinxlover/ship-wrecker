@@ -53,7 +53,7 @@ export class Geo {
     const skip = opt.skip || '', name = ['x', 'y', 'z'], face = (a, s) => { const o = (a + 1) % 3, t = (a + 2) % 3, g = (u, v) => { const k = [0, 0, 0]; k[a] = s; k[o] = u; k[t] = v; return I[a][key(...k)] }; return s > 0 ? [g(-1, -1), g(1, -1), g(1, 1), g(-1, 1)] : [g(-1, -1), g(-1, 1), g(1, 1), g(1, -1)] };
     const N = {}; const save = [this.mat, this.col, this.wear, this.flags, this.ao];
     for (let a = 0; a < 3; a++) for (const s of S) { const q = face(a, s); const n = unit(cross(vsub(q[2], q[0]), vsub(q[3], q[1]))); N[a + ',' + s] = n; const id = (s > 0 ? '+' : '-') + name[a]; if (skip.includes(id)) continue; const o = opt[id]; if (o) this.set(...o); this.quad(...q, true); if (o) this.set(...save) }
-    if (opt.flat) return this;
+    if (opt.flat || !bev) { [this.mat, this.col, this.wear, this.flags, this.ao] = save; return this }
     this.wear = Math.min(1, save[2] + .25);
     const E0 = [0, 0, 0, 0];
     for (let a = 0; a < 3; a++) { const b = (a + 1) % 3, t = (a + 2) % 3; // edges that run along t

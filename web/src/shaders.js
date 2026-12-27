@@ -139,7 +139,12 @@ void main(){
   float f=w.y-x;float cutd=w.w>.5?smoothstep(-.01,.015,f)*step(.004,w.y):1.;al=mix(al,vec3(.05,.045,.045)*(.5+s.r),cutd);ro=mix(ro,.85,cutd);float hot=w.w>.5?cutd*exp(-max(f,0.)*3.4)+exp(-abs(f)*22.)*step(.004,w.y):T(vId,4).x;em+=heat(hot*(.55+.5*s.r));
  }else if(m==${M.WELD}){ // the line where two parts are grown together: fine lit dashes, unseen from far off; burned cells are a dark hot scar
   vec4 c=T(vId,8);float u=clamp(vL.x*.5+.5,0.,.9999)*c.z;int k=int(u);bool whole=k<24?((int(c.x)>>k)&1)==1:((int(c.y)>>(k-24))&1)==1;float d=gl_FragCoord.w>0.?1./gl_FragCoord.w:0.;
-  if(whole&&st.y>.5){float near=1.-smoothstep(6.5,11.,d);if(st.w>-.5)near=max(near,.8);near=max(near,step(.2,st.z));if(near<.04)discard;vec4 b=T(vId,10);bool take=st.z>.5&&abs(vL.x*.5+.5-b.x)<=b.y+.004;float dash=take?1.:step(fract(u*.5),.72);if(dash<.5)discard;em=vT*(take?7.:st.z>.1?3.2:1.7)*near;al=vT*.1;ro=.4;}
+  if(whole&&st.y>.5){float near=1.-smoothstep(6.5,11.,d);
+#ifdef BIG
+   // a giant has thousands: only those in reach, and those round the middle of the view
+   near=max(1.-smoothstep(1.6,3.2,dist),(1.-smoothstep(.03,.12,length(cross(V,vec3(view[0].z,view[1].z,view[2].z)))))*(1.-smoothstep(7.,11.,dist)));
+#endif
+   if(st.w>-.5)near=max(near,.8);near=max(near,step(.2,st.z));if(near<.04)discard;vec4 b=T(vId,10);bool take=st.z>.5&&abs(vL.x*.5+.5-b.x)<=b.y+.004;float dash=take?1.:step(fract(u*.5),.72);if(dash<.5)discard;em=vT*(take?7.:st.z>.1?3.2:1.7)*near;al=vT*.1;ro=.4;}
   else{al=vec3(.03,.026,.024)*(.6+nz);ro=.8;me=.4;em=heat(T(vId,4).x*(.7+.3*nz));}
  }else if(m==${M.CELL}){ // cells of blue-black silicon under glass, with thin silver lines across them
   vec2 c=vU/.156,f=abs(fract(c)-.5),w=max(fwidth(c),vec2(.001));float gap=max(smoothstep(.478-w.x,.478+w.x,f.x),smoothstep(.478-w.y,.478+w.y,f.y));float cr=smoothstep(.90-w.x,.90+w.x,f.x+f.y);gap=max(gap,cr);float bus=max(band(abs(f.x-.17)*.156,.0011),band(abs(f.x-.42)*.156,.0007));float id=h2(floor(c)+seed);vec4 g=texture(texA,vec3(vU*.31+seed,3.));al=vT*(.55+.9*id)*(.7+.6*nz);al=mix(al,vec3(.16,.165,.17),bus*.6*(1.-gap));al=mix(al,vec3(.055,.058,.062),gap*.85);float dust=smoothstep(.3,.95,g.r+.2*nz)*.38;al=mix(al,vec3(.06,.055,.046),dust);float run=g.b*g.b;al*=1.-.5*run;ro=mix(.13,.5,max(dust,gap*.7));me=.0;bump.xy+=(vec2(id,h2(floor(c)+seed+7.))-.5)*.03;float dead=step(.985,id);al=mix(al,vec3(.02),dead);ro=mix(ro,.7,dead);

@@ -120,10 +120,12 @@ pub fn build(b: Builder) -> Ship {
         let low = t.bar(*s0).cy - t.bar(*s0).hh;
         for (m, s) in (*s0..s1).step_by(2).enumerate() {
             t.enter(s);
-            let (a, e) = (t.z(s), t.z((s + 2).min(s1)));
+            let (a, mut e) = (t.z(s), t.z((s + 2).min(s1)));
+            // clear of the purge port
+            if a == t_z(34) { e -= 2.6; }
             let q = t.b.bx("Keel beam", Style::Beam, Bay::Press, Mat::Paint, k.black, v(0.0, low - 0.27, (a + e) * 0.5), v(0.4, 0.26, (e - a) * 0.5 - 0.6));
             if m == (s1 - s0) / 4 { t.b.parts[q].anchor = true; }
-            for x in s..(s + 2).min(s1) { let z = t.z(x) + 3.0; let p = t.plate(v(0.0, low - 0.1, z)); t.b.join(q, p, v(1.2, low - 0.3, z)); }
+            for x in s..(s + 2).min(s1) { if t.z(x) + 3.2 > e { continue; } let z = t.z(x) + 3.0; let p = t.plate(v(0.0, low - 0.1, z)); t.b.join(q, p, v(1.2, low - 0.3, z)); }
         }
     }
 
@@ -234,24 +236,37 @@ fn furnish(t: &mut Kit, k: &Ink) {
     } }
 }
 
-/// The boat hall: five cradles, three pilgrim boats still in them, each held by its clamps.
+/// The boat hall: five cradles with two big clamps each, and three pilgrim boats still held in them.
 fn boats(t: &mut Kit, k: &Ink) {
     let y = FLOORS[5];
-    for (n, z) in [29.5f32, 38.0, 46.5, 55.0, 62.0].into_iter().enumerate() {
+    for (n, z) in [29.2f32, 37.2, 45.2, 53.2, 61.2].into_iter().enumerate() {
         let s = ((z - t.z0) / SEG) as usize;
         t.enter(s);
         let x = if n % 2 == 0 { -2.6 } else { 2.6 };
         let lane = if n % 2 == 0 { 1 } else { 3 };
         let Some(&f) = t.tiles.get(&(5, s, lane)) else { continue };
-        let kr = t.b.part("Boat cradle", Style::Truss, Bay::Press, Mat::Steel, k.grey, vec![Prim::new(Form::Box, v(0.3, 0.3, 1.5)).at(v(-0.0, 0.0, 0.0), QI), Prim::new(Form::Box, v(1.6, 0.2, 0.25)).at(v(0.0, 0.1, 0.0), QI)], v(x, y + 0.302, z), QI);
+        let kr = t.b.part("Boat cradle", Style::Truss, Bay::Press, Mat::Steel, k.grey, vec![Prim::new(Form::Box, v(0.3, 0.3, 1.5)), Prim::new(Form::Box, v(1.6, 0.2, 0.25)).at(v(0.0, 0.1, 0.0), QI)], v(x, y + 0.302, z), QI);
         t.b.join(kr, f, v(x + 0.9, y + 0.2, z + 1.0));
-        if n == 1 || n == 3 { continue; }
-        // a Mudlark stands on its keel across the hall
-        let boat = super::super::mudlark::build(Builder::new(0));
-        let low = -1.38 - 0.26;
-        let (a, e) = t.stow(boat, v(x, y + 0.302 + 0.045 - low, z), Q::axis(Y, std::f32::consts::FRAC_PI_2));
-        let keel = (a..e).find(|&i| t.b.parts[i].name == "Keel beam").unwrap();
-        t.b.join_as(keel, kr, v(x + 0.6, y + 0.7, z + 0.6), Kind::Clamp, Line::None);
+        // a Mudlark stands on its belly across the hall
+        let full = n != 1 && n != 3;
+        let boat = if full { t.stow(super::super::mudlark::build(Builder::new(0)), v(x, y + 0.602 + 1.75, z), Q::axis(Y, std::f32::consts::FRAC_PI_2)) } else { (0, 0) };
+        for side in [-1.0f32, 1.0] {
+            // the jaw closes on the first thing it meets at the height of the boat's side
+            let (jx, jy) = (x - 1.2, y + 1.9);
+            let mut d = 4.0f32;
+            let mut hit = None;
+            while d > 1.0 && hit.is_none() { d -= 0.01; hit = (boat.0..boat.1).find(|&i| t.b.parts[i].sdf(v(jx, jy, z + side * d)).0 < 0.02); }
+            // an empty pair stands open
+            let d = if full { d } else { 2.4 };
+            let q = t.b.part("Docking clamp", Style::Pylon, Bay::Press, Mat::Paint, k.gold, vec![
+                Prim::new(Form::Box, v(0.6, 0.95, 0.22)).at(v(0.0, -0.95, side * 0.62), QI),
+                Prim::new(Form::Box, v(0.45, 0.24, 0.4)).at(v(0.0, 0.0, side * 0.43), QI),
+                Prim::new(Form::Box, v(0.7, 0.42, 0.03)),
+            ], v(jx, y + 1.902, z + side * (d + 0.035)), QI);
+            let foot = *t.tiles.iter().filter(|x| x.0.0 == 5).min_by(|a, b| { let p = v(jx, y, z + side * (d + 0.65)); t.b.parts[*a.1].sdf(p).0.total_cmp(&t.b.parts[*b.1].sdf(p).0) }).unwrap().1;
+            t.b.join(q, foot, v(jx - 1.1, y + 0.1, z + side * (d + 0.65)));
+            if let Some(h) = hit { t.b.join_as(q, h, v(jx - 1.2, jy, z + side * d), Kind::Clamp, Line::None); }
+        }
     }
 }
 
@@ -367,15 +382,19 @@ fn spires(t: &mut Kit, k: &Ink) {
         let w = 0.75 + h * 0.055;
         // the shoulders of the nave slope, so the side ones stand on a stepped foot
         let on = t.plate(v(x, 21.5 - x.abs() * 0.45, z));
-        let mut roof = 30.0f32;
-        for a in [-1.0f32, 1.0] { for b in [-1.0f32, 1.0] { let mut y = 24.0f32; while t.b.parts[on].sdf(v(x + a * w, y, z + b * w)).0 > 0.02 && y > 8.0 { y -= 0.02; } roof = roof.min(y); } }
-        let high = if x == 0.0 { 0.5 } else { 1.6 };
-        let mut hi = 24.0f32;
-        while t.b.parts[on].sdf(v(x - x.signum() * w * if x == 0.0 { 0.0 } else { 1.0 }, hi, z)).0 > 0.02 && hi > 8.0 { hi -= 0.02; }
-        let foot = if x == 0.0 { hi } else { roof };
-        let q = t.b.bx("Spire base", Style::Pylon, Bay::Press, Mat::Paint, k.grey, v(x * 1.0, foot + high + (hi - foot).max(0.0) * 0.5, z), v(w, high + (hi - foot).max(0.0) * 0.5 - 0.02, w));
-        let y1 = t.b.parts[q].pos.y + t.b.parts[q].half.y;
-        for s in [-1.0f32, 1.0] { t.b.join(q, on, v(x + if x == 0.0 { s * (w + 0.5) } else { 0.0 }, hi + 0.2, z + if x == 0.0 { 0.0 } else { s * (w + 0.5) })); }
+        // the foot is cut in steps to follow the roof
+        let skin = |x: f32, z: f32| { let mut y = 24.0f32; while y > 8.0 && t.b.parts[on].sdf(v(x, y, z)).0 > 0.02 { y -= 0.02; } y };
+        let n = if x == 0.0 { 1 } else { 6 };
+        let low: Vec<f32> = (0..n).map(|i| { let a = |k: usize| x - w + 2.0 * w * k as f32 / n as f32; [(a(i), z - w), (a(i + 1), z - w), (a(i), z + w), (a(i + 1), z + w), ((a(i) + a(i + 1)) * 0.5, z)].iter().map(|p| skin(p.0, p.1)).fold(0.0, f32::max) }).collect();
+        let hi = low.iter().copied().fold(0.0, f32::max);
+        let mid = skin(x, z);
+        let top = hi + if x == 0.0 { 1.0 } else { 1.7 };
+        let half = (top - low.iter().copied().fold(99.0, f32::min)) * 0.5;
+        let c = v(x, top - half, z);
+        let steps = low.iter().enumerate().map(|(i, l)| Prim::new(Form::Box, v(w / n as f32, (top - l) * 0.5, w)).at(v(-w + w / n as f32 * (2 * i + 1) as f32, (top + l) * 0.5 - c.y, 0.0), QI)).collect();
+        let q = t.b.part("Spire base", Style::Pylon, Bay::Press, Mat::Paint, k.grey, steps, c, QI);
+        for s in [-1.0f32, 1.0] { t.b.join(q, on, v(x + if x == 0.0 { s * (w + 0.5) } else { 0.0 }, mid + 0.3, z + if x == 0.0 { 0.0 } else { s * (w + 0.5) })); }
+        let y1 = top;
         let (rad, m) = (w * 0.9, h * 0.5);
         let ring = |r0: f32, r1: f32, a: f32, c: f32| Prim::new(Form::Cone(r0, r1), v(r0.max(r1), r0.max(r1), (c - a) * 0.5)).at(v(0.0, 0.0, (a + c) * 0.5 - m), QI);
         let s = t.b.part("Spire", Style::Spire, Bay::Workshop, Mat::Copper, k.gold, vec![ring(rad, rad * 0.8, 0.0, h * 0.2), Prim::new(Form::Box, v(rad * 0.92, rad * 0.92, h * 0.0125)).at(v(0.0, 0.0, h * 0.2125 - m), QI), ring(rad * 0.76, 0.04, h * 0.225, h)], v(x, y1 + 0.01 + m, z), Q::frame(Y, Z));
@@ -547,10 +566,26 @@ fn doors(t: &mut Kit, k: &Ink) {
     }
 }
 
-/// A work light in every third stretch of passage and one in each room, two or more in the halls.
+/// A work light in every third stretch of passage and one in each room. Each hall has one strong light with a reason to be
+/// there, bright enough to show its shape from any door: the ember, the flood over the boats, the furnace, the table lamp.
 fn lights(t: &mut Kit) {
     let (warm, amber, cold) = (v(1.0, 0.76, 0.48) * 5.0, v(1.0, 0.5, 0.22) * 6.0, v(0.8, 0.9, 1.0) * 5.0);
     for s in t.spaces.clone() {
+        if s.cells.len() > 5 { if let Some((name, near, up, col, reach)) = match s.kind {
+            b'C' => Some(("Ember", v(0.0, -4.0, -9.0), 1.9, v(1.0, 0.55, 0.26) * 62.0, 30.0)),
+            b'H' => Some(("Deck beam", v(0.0, 3.0, 45.0), -0.5, v(0.86, 0.94, 1.0) * 95.0, 36.0)),
+            b'K' => Some(("Crucible", v(0.0, -5.0, 80.0), 2.0, v(1.0, 0.5, 0.2) * 62.0, 26.0)),
+            b'T' => Some(("Deck beam", v(6.0, 6.0, -33.0), -0.5, v(1.0, 0.8, 0.55) * 30.0, 18.0)),
+            b'M' => Some(("Deck beam", v(0.0, 3.0, 105.0), -0.5, v(1.0, 0.66, 0.4) * 32.0, 18.0)),
+            _ => None,
+        } {
+            let p = (0..t.b.parts.len()).filter(|&i| t.b.parts[i].name == name).min_by(|&a, &b| (t.b.parts[a].pos - near).len().total_cmp(&(t.b.parts[b].pos - near).len())).unwrap();
+            let (mut a, mut b) = (v(1e9, 1e9, 1e9), v(-1e9, -1e9, -1e9));
+            for c in &s.cells { let (l, h) = t.space(*c); a = a.min(l); b = b.max(h); }
+            let at = t.b.parts[p].pos + Y * up;
+            t.b.lamp(p, at, v(0.0, -1.0, 0.0), col, a - v(0.3, 0.2, 0.3), b + v(0.3, 0.5, 0.3));
+            t.b.lamps.last_mut().unwrap().reach = reach;
+        } }
         let every = match s.kind { b'.' => 3, b'^' => 9, b'C' | b'K' | b'H' | b'M' | b'T' => 5, _ => 4 };
         let col = match s.kind { b'C' | b'K' | b'M' => amber, b'H' | b'k' | b'x' | b'f' | b'p' => cold, _ => warm };
         for (n, c) in s.cells.iter().enumerate() {

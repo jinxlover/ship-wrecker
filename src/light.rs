@@ -17,13 +17,13 @@ pub struct Volume {
     /// rgb: the average way the sky lies. a: how much of the sky is in view. Both scaled by a.a.
     pub b: Vec<u8>,
     wa: Vec<u8>, wb: Vec<u8>,
-    pub version: u32, seen: u32, slice: usize, pass: u32, half: bool, dirs: Vec<V3>, hung: bool,
+    pub version: u32, seen: u32, slice: usize, pass: u32, half: bool, dirs: Vec<V3>, hung: bool, left: u8,
 }
 /// Cells of the window on a giant, and how big they are; the size of a cell of the coarse volume.
 const WINDOW: [usize; 3] = [56, 36, 56];
 const FINE: f32 = 0.72;
 const COARSE: f32 = 3.0;
-impl Default for Volume { fn default() -> Self { Volume { dim: [1; 3], lo: ZERO, cell: 1.0, solid: vec![], tint: vec![], sun: vec![], bounce: vec![], next: vec![], a: vec![0; 4], b: vec![0; 4], wa: vec![], wb: vec![], version: 0, seen: 0, slice: 0, pass: 0, half: false, dirs: vec![], hung: false } } }
+impl Default for Volume { fn default() -> Self { Volume { dim: [1; 3], lo: ZERO, cell: 1.0, solid: vec![], tint: vec![], sun: vec![], bounce: vec![], next: vec![], a: vec![0; 4], b: vec![0; 4], wa: vec![], wb: vec![], version: 0, seen: 0, slice: 0, pass: 0, half: false, dirs: vec![], hung: false, left: 0 } } }
 
 impl Volume {
     fn at(&self, i: [i32; 3]) -> Option<usize> {
@@ -52,9 +52,15 @@ impl Volume {
         self.a = vec![0; n * 4]; self.b = vec![0; n * 4]; self.wa = vec![0; n * 4]; self.wb = vec![0; n * 4];
         self.begin(g);
         self.half = false;
-        for _ in 0..2 { while !self.sweep() {} }
-        self.half = true;
-        self.pass = 0;
+        self.left = 2;
+        // a giant's page does this a slice at a time behind its loading screen
+        if !g.big { while self.work() {} }
+    }
+    /// One slice of the first full lighting. False when there is nothing left of it.
+    pub fn work(&mut self) -> bool {
+        if self.left == 0 { return false; }
+        if self.sweep() { self.left -= 1; if self.left == 0 { self.half = true; self.pass = 0; } }
+        self.left > 0
     }
     /// Where the window's corner belongs for a player at `eye`: it moves in steps of whole cells.
     fn home(&self, eye: V3) -> V3 {
@@ -80,11 +86,7 @@ impl Volume {
                 self.b[k * 4..k * 4 + 4].copy_from_slice(&ob[q * 4..q * 4 + 4]);
                 self.bounce[k] = bo[q];
             } else {
-                let w = (to + v(x as f32 + 0.5, y as f32 + 0.5, z as f32 + 0.5) * self.cell - far.lo) * (1.0 / far.cell);
-                match far.at([w.x.floor() as i32, w.y.floor() as i32, w.z.floor() as i32]) {
-                    Some(q) => { self.a[k * 4..k * 4 + 4].copy_from_slice(&far.a[q * 4..q * 4 + 4]); self.b[k * 4..k * 4 + 4].copy_from_slice(&far.b[q * 4..q * 4 + 4]); }
-                    None => { self.a[k * 4 + 3] = 255; self.b[k * 4..k * 4 + 4].copy_from_slice(&[128, 128, 128, 255]); }
-                }
+                self.from_far(k, to + v(x as f32 + 0.5, y as f32 + 0.5, z as f32 + 0.5) * self.cell, far);
             }
         } } }
         self.lo = to;
@@ -94,6 +96,27 @@ impl Volume {
         self.wa.copy_from_slice(&self.a);
         self.wb.copy_from_slice(&self.b);
         self.pass = 4;
+    }
+    fn from_far(&mut self, k: usize, p: V3, far: &Volume) {
+        let w = (p - far.lo) * (1.0 / far.cell);
+        match far.at([w.x.floor() as i32, w.y.floor() as i32, w.z.floor() as i32]) {
+            Some(q) => { self.a[k * 4..k * 4 + 4].copy_from_slice(&far.a[q * 4..q * 4 + 4]); self.b[k * 4..k * 4 + 4].copy_from_slice(&far.b[q * 4..q * 4 + 4]); self.bounce[k] = far.bounce[q]; }
+            None => { self.a[k * 4 + 3] = 255; self.b[k * 4..k * 4 + 4].copy_from_slice(&[128, 128, 128, 255]); }
+        }
+    }
+    /// One slice of a giant's first lighting: the whole ship first, then the window from that. `near` is false in the
+    /// menu, which looks from far off and needs no more. False when all is done.
+    pub fn first(&mut self, far: &mut Volume, near: bool) -> bool {
+        if far.work() { return true; }
+        if self.left == 2 {
+            for z in 0..self.dim[2] { for y in 0..self.dim[1] { for x in 0..self.dim[0] {
+                self.from_far(x + self.dim[0] * (y + self.dim[1] * z), self.lo + v(x as f32 + 0.5, y as f32 + 0.5, z as f32 + 0.5) * self.cell, far);
+            } } }
+            self.version += 1;
+            self.left = near as u8;
+            if !near { self.half = true; self.pass = 4; self.wa.copy_from_slice(&self.a); self.wb.copy_from_slice(&self.b); }
+        }
+        self.work()
     }
     fn begin(&mut self, g: &Game) {
         let n = self.dim[0] * self.dim[1] * self.dim[2];
@@ -192,7 +215,7 @@ impl Volume {
     }
     /// Keep the volume up to date, a few slices per frame.
     pub fn tick(&mut self, g: &Game, slices: usize) {
-        if self.dirs.is_empty() { return; }
+        if self.dirs.is_empty() || self.left > 0 { return; }
         if self.slice == 0 && self.pass == 0 {
             if self.seen == g.changed { return; }
             self.begin(g);

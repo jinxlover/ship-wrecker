@@ -18,12 +18,12 @@ use sim::*;
 use std::cell::RefCell;
 use std::fmt::Write;
 
-struct App { g: Game, f: render::Frame, vol: light::Volume, far: light::Volume, cam: [f32; 16], json: String, inbuf: Vec<u8> }
+struct App { g: Game, f: render::Frame, vol: light::Volume, far: light::Volume, lit: Option<(usize, String)>, cam: [f32; 16], json: String, inbuf: Vec<u8> }
 thread_local!(static APP: RefCell<Option<App>> = const { RefCell::new(None) });
 fn with<R>(f: impl FnOnce(&mut App) -> R) -> R { APP.with(|a| f(a.borrow_mut().as_mut().expect("init first"))) }
 
 #[no_mangle] pub extern "C" fn init() {
-    let app = App { g: Game::new(), f: Default::default(), vol: Default::default(), far: Default::default(), cam: [0.0; 16], json: String::new(), inbuf: vec![0; SAVE_ROOM] };
+    let app = App { g: Game::new(), f: Default::default(), vol: Default::default(), far: Default::default(), lit: None, cam: [0.0; 16], json: String::new(), inbuf: vec![0; SAVE_ROOM] };
     APP.with(|a| *a.borrow_mut() = Some(app));
 }
 #[no_mangle] pub extern "C" fn in_ptr() -> *const u8 { with(|a| a.inbuf.as_ptr()) }
@@ -90,6 +90,8 @@ pub fn apply_save(g: &mut Game, s: &str) {
 /// Room for the record of a wreck, and handing it over before the ship is loaded.
 #[no_mangle] pub extern "C" fn wreck_room(n: usize) -> *const u8 { with(|a| { a.inbuf.resize(n.clamp(SAVE_ROOM, 4 << 20), 0); a.inbuf.as_ptr() }) }
 #[no_mangle] pub extern "C" fn load_wreck(n: usize) { with(|a| a.g.kept = String::from_utf8_lossy(&a.inbuf[..n.min(a.inbuf.len())]).to_string()) }
+/// A number that differs when the record of the wreck does.
+#[no_mangle] pub extern "C" fn kept_sum() -> u32 { with(|a| a.g.kept.bytes().fold(7u32, |h, x| (h ^ x as u32).wrapping_mul(0x0100_0193))) }
 /// The record of the wreck as it stands now, or as it was left. Empty when there is none to keep.
 #[no_mangle] pub extern "C" fn wreck_text() { with(|a| { a.json = if a.g.big && a.g.phase == Phase::Play { a.g.record() } else { a.g.kept.clone() } }) }
 #[no_mangle] pub extern "C" fn buy(i: usize) -> u32 { with(|a| a.g.buy(i) as u32) }
@@ -141,7 +143,8 @@ pub fn apply_save(g: &mut Game, s: &str) {
 #[no_mangle] pub extern "C" fn ship_json() {
     with(|a| {
         a.vol.reset(&a.g);
-        if a.g.big { a.far.reset_far(&a.g); }
+        // the ship in the menu is the one the shift starts on, so what was worked out for it still holds
+        if a.g.big { let now = Some((a.g.which, a.g.kept.clone())); if a.lit != now { a.far.reset_far(&a.g); } a.lit = if a.g.phase == Phase::Play { None } else { now }; } else { a.lit = None; }
         a.g.dirty.clear();
         let (g, s) = (&a.g, &mut a.json);
         s.clear();
@@ -164,6 +167,8 @@ pub fn apply_save(g: &mut Game, s: &str) {
         s.push('}');
     })
 }
+/// One slice of a giant's first lighting. 0 when it is all done.
+#[no_mangle] pub extern "C" fn light_work() -> u32 { with(|a| a.vol.first(&mut a.far, a.g.phase == Phase::Play) as u32) }
 /// The shape of one part, after a cut has changed it.
 #[no_mangle] pub extern "C" fn part_json(i: usize) { with(|a| { a.json.clear(); if i < a.g.parts.len() { part(&a.g, i, &mut a.json); } else { a.json.push_str("null"); } }) }
 fn part(g: &Game, i: usize, s: &mut String) {

@@ -61,13 +61,13 @@ Decks are numbered from the top, 1 to 7, three metres apart. The main deck is 4.
 - **Signs.** At every shaft and section wall: deck number, section name, and an arrow to the nearest way out. Painted by hand. From most places one of three lights shows the way: the ember, daylight from the hall mouth, or the bow lantern.
 
 ## The last voyage
-**The plan was:** home to Tarn Landing, 140 days. Tarn to the first hearth, about 75 days, with one crossing. A stay, then back to Tarn, with a second crossing, and home, with a third. Tarn Landing is the Keepers' port in "The late grain" (WORLD.md) and the last port before the first hearth.
+**The plan was:** home to Tarn Landing, 140 days. Tarn to the first hearth, 75 days, with one crossing on the way, due about day 230. Three weeks there. Then back to Tarn with a second crossing, and home with a third. That is 451 days, and leaves about five weeks at home before the next voyage. Tarn Landing is the Keepers' port in "The late grain" (WORLD.md) and the last port before the first hearth.
 
 **People.** 412 leave home. 38 sign off at Tarn. 374 go on: 273 grown and 101 children. Of 40 stokers, 29 are among the 38 who leave, so 11 are left. Four of those stay to the end.
 
-**Grain.** Tarn to the first hearth and back to Tarn is 200 days. On full bowls, three a day, that is 270 bins for 412 people. Tarn can sell 90. For 374 people that is 73 days on full bowls, 110 on two bowls, 220 on one.
+**Grain.** Tarn to the first hearth, three weeks there and back to Tarn is 171 days. 270 bins feed 412 people for 200 days on full bowls, three a day, which leaves a month to spare. Tarn can sell 90. For 374 people that is 73 days on full bowls, 110 on two bowls, 220 on one. The first hearth has people and fields, but its harvest is months away and it has none to spare. So the bowls stay short all the way.
 
-**Feed.** The ember eats metal: three bars at six in the morning and three at six at night, every day, moving or not. The ship leaves home with 1,500 bars, enough for 250 days. The first hearth keeps a store of them. Tarn has none to sell.
+**Feed.** The ember eats metal: three bars at six in the morning and three at six at night, every day, moving or not. The ship leaves home with 1,500 bars, enough for 250 days. The first hearth keeps a store of them. Tarn has none to sell. The first 1,200 lie loose in the bunkers. The last 300 are in sealed crates.
 
 Events in order. All are always true but the sixth, which has three versions.
 
@@ -76,8 +76,8 @@ Events in order. All are always true but the sixth, which has three versions.
 3. **Days 140 to 166.** They wait. The young find work ashore and 38 sign off. Each day of waiting costs six bars.
 4. **Day 163.** A courier brings the news: the garden ship was turned back at a border that had shut eleven days before it got there. **Day 166.** 504 bars are left, 84 days' worth, and the first hearth is 75 days off. They go now or not at all, so they go with 90 bins.
 5. Two bowls a day. From **day 200**, one. The children's bowls are kept full.
-6. What goes wrong (below). It costs the ember two of its three crossings.
-7. **The vote**, at the long table, everyone aboard. With one crossing left they can go on to the first hearth and stay there for good, or use it to reach the port where the breaker's yard is and end the voyage. They turn back.
+6. What goes wrong (below), before the crossing that was due about day 230. No crossing has been spent yet in any version, but the harm to the ember costs it two of its three.
+7. **The vote**, at the long table, everyone aboard. With one crossing left they can go on to the first hearth and stay there for good, or use it to reach the port where the breaker's yard is and end the voyage. They cannot go back to Tarn: it has no feed, no grain and no yard to take the ship. They turn back for the yard port.
 8. **The crossing.** It is the ember's last.
 9. **The slow run in to port**, nine days, with the port in reach of the boats. Now boats two and four go ahead.
 10. The ship comes in. Everyone goes ashore but four stokers, who move their bunks beside the ember and feed it until the yard signs for it. Then they go too.
@@ -87,37 +87,38 @@ Nobody dies. The player comes aboard after event 10.
 ### What goes wrong: three versions
 The seed picks one whole version for a wreck. Everything in a version belongs together. The vote is held three days after.
 
-**A. The spill. Day 201.** Tilting a crucible to pour takes four people. With 11 stokers left there are two on the watch. It tips too far. Brass runs across the melting hall and out into the deck 5 passage, where it sets. On its way it breaks the ember's cooling line beside the melting hall, and the ember runs too hot for a day before the line is patched. Fourteen people are burned. On the run in, the two boats make four trips each, with the hurt and the children.
+**A. The spill. Day 201.** The stokers are casting scrap brass into feed bars. Tilting a crucible to pour takes four people. With 11 stokers left there are two on the watch. It tips too far. Brass runs across the melting hall and out into the deck 5 passage, where it sets. On its way it breaks the ember's cooling line beside the melting hall, and the ember runs too hot for a day before the line is patched. Fourteen people are burned. On the run in, the two boats make four trips each, with the hurt and the children.
 - Aboard: a crucible tipped off its stand, a slab of brass that closes the deck 5 passage in the stokers' deck, a patched cooling line beside the melting hall, cradles two and four empty.
 
-**B. The bad bins. Day 230.** To make the good grain last they open six bins left over from the voyage before. Sixty-one people fall ill, 57 of them grown, nine of them stokers. Nobody knows what it is, so the deck 5 passage in the berths is closed off. Two stokers cannot keep the ember fed, and for nine days it burns too low. Then the cook finds it was the grain, and it was never catching. The sick do not vote.
+**B. The bad bins. Day 206.** To make the good grain last they open six bins left over from the voyage before. Sixty-one people fall ill, 57 of them grown, nine of them stokers. Nobody knows what it is, so the deck 5 passage in the berths is closed off with the sick behind it. Two stokers cannot keep the ember fed, and it burns too low until day 215. Then the cook finds it was the grain, and it was never catching. The sick stay where they are, because their beds are there, and do not vote. The vote is on day 218.
 - Aboard: a barrier across the deck 5 passage in the berths, sick bay beds standing in the wash room behind it, six open bins marked as bad in the grain store, cradles two and four empty.
 
-**C. The light bars. Day 214.** A third of the feed bars are hollow, filled with slag by the caster who sold them. Nobody had weighed them. They burn away in half the time and the ember starves. The stokers melt what can be spared: the brass finials off the spire tops, lamp racks, the organ's pipes. It is not enough. At the vote people also decide what will not be melted. The boats go ahead to ask for bars.
+**C. The light bars. Day 214.** The good bars run out on day 200 and the sealed crates are opened. All 300 bars in them are hollow and filled with slag by the caster who sold them. They burn away in half the time. The hearth takes three bars at a time, so for two weeks the ember starves before anyone sees why, and by day 214 it is badly low. The 216 bars left must now be fed twice as often and last 18 days, to day 232. The first hearth is not before day 241. The stokers melt what can be spared: the brass finials off the spire tops, lamp racks, the organ's pipes. It is not enough. At the vote people also decide what will not be melted. The boats go ahead to ask for bars.
 - Aboard: spires without their finials, empty lamp racks, an organ without pipes, a split bar full of slag on the bench in the mould shop, the deck 5 passage in the waist stacked with what the vote saved, cradles two and four empty.
 
 ### Clues
-Nothing here is built until the plan has passed a second reading. Names are first names, made up. Lettering is painted by hand and painted again each voyage. This voyage nobody finished the job: from the long table aft, half of each sign is fresh and half is faded.
+Passed by the story reader after the second reading. Names are first names, made up. Lettering is painted by hand and painted again each voyage. This voyage nobody finished the job: from the long table aft, half of each sign is fresh and half is faded.
 
 True in every version:
 
 | Room | What is there | Words |
 |---|---|---|
-| Helm | Slate | "One crossing left. Going to the yard port." |
+| Helm | Slate | "One crossing left" struck out. Under it: "Last one done. Nine days to the yard port." |
 | Chart room | Course board | "Day 140 Tarn. Day 166 left. No garden ship." |
 | Chart room | The courier's note, pinned | "Garden ship turned back. Border shut." |
 | Grain store | Most bins never filled, a tally board | "90 bins of 270" |
-| Young people's berth, stokers' bunks | Stripped bunks, folded blankets, in both places | "38 off at Tarn. Keep their blankets dry." |
+| Young people's berth | Stripped bunks, folded blankets | "38 off at Tarn. Keep their blankets dry." |
+| Stokers' bunks | Stripped bunks, folded blankets | "29 of the 38 were ours." |
 | Children's room | The one shelf still full of bowls | "Kids get full bowls. Don't ask." |
 | School room | Small desks, a chart of the voyage with a pin for each day. The pins stop at the vote | |
 | Galley | Ration board, the first line struck out | "Two bowls" and "One bowl" |
 | Long table | The vote, on a board | A and C: "Turn back 212. Go on and stay 61." B: "Turn back 171. Go on and stay 45." |
-| Wall of names | Thirty-one plates, the last one fresh | "Voyage 31. All home but the watch." |
+| Wall of names | Thirty-one plates, each with the voyage and the families aboard. The last one is fresh | "Voyage 31. Turned back. All ashore but four." |
 | Singers' loft | Board | "Short service. Sit if you need to." |
-| Chapel | A case strapped to the wall, thirty jars and a space for one more | "Ash from every voyage. For the first hearth." |
+| Chapel | A case strapped to the wall, thirty jars and one empty place | "Ash from the first hearth. One jar each voyage." |
 | Chapel, by the hearth | Feed bars in a rack, each stamped, and a feed board | "Feed 6 and 6. Joss, Adel, Wren, Tomas." |
 | Chapel, by the hearth | Four bunks, and four bowls on a bench from the long table | |
-| Trunk room | A tag with no trunk | "Berth 40. Ines. Left on the dock at Tarn." |
+| Trunk room | A tag with no trunk | "Berth 40. Ines. Trunk left at Tarn." |
 
 One version each:
 
