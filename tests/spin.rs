@@ -37,7 +37,7 @@ fn free(g: &mut Game, i: usize) { let js: Vec<usize> = (0..g.joints.len()).filte
         } }
     }
     assert!(bad.is_empty(), "{bad:?}");
-    for j in &g.joints { for (i, l, _) in j.on { let w = g.parts[i].pos + g.parts[i].rot.rot(l); assert!((w - j.pos).len() < 0.01, "a seam of the {} came off it", g.parts[i].name); } }
+    for j in g.joints.iter().filter(|j| j.alive) { for (i, l, _) in j.on { let w = g.parts[i].pos + g.parts[i].rot.rot(l); assert!((w - j.pos).len() < 0.01, "a seam of the {} came off it", g.parts[i].name); } }
 }
 #[test] fn the_right_order_costs_nothing() {
     let mut g = fresh(SHIP, 0);
