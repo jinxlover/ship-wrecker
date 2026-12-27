@@ -52,7 +52,9 @@ pub fn build(mut b: Builder) -> Ship {
     b.label(od, "TWO KEYS");
     let mut kb = |z0: f32, z1: f32| b.bx("Keel beam", Style::Beam, Bay::Press, Mat::Paint, ink, v(0.0, -5.46, (z0 + z1) * 0.5), v(0.3, 0.2, (z1 - z0) * 0.5));
     let keel = [kb(-8.27, -2.41), kb(-2.39, 2.59), kb(2.61, 8.1)];
+    // the yard has two clamps, at z 0 and 4.7: each grips one length
     b.parts[keel[1]].anchor = true;
+    b.parts[keel[2]].anchor = true;
     b.join(keel[0], keel[1], v(0.8, -5.46, -2.4));
     b.join(keel[1], keel[2], v(0.8, -5.46, 2.6));
     for (k, f, z, s) in [(0, bow, -8.2, 1.0f32), (0, r[0], -3.95, -1.0), (1, r[2], 0.5, 1.0), (2, r[3], 4.2, 1.0)] { b.join(keel[k], f, v(0.0, -5.1, z + s * 0.8)); }
@@ -148,6 +150,13 @@ pub fn build(mut b: Builder) -> Ship {
             b.join(m, bm, v(x * 3.6, y * 3.7, z));
         }
     } }
+
+    // under its own weight, in the yard, the strongroom stands on the keel
+    for (z, fr, k) in [(ZF, ff, 0usize), (ZA, fa, 2)] {
+        let p = b.bx("Standing post", Style::Beam, Bay::Press, Mat::Paint, ink, v(0.0, -4.43, z), v(0.16, 0.82, 0.13));
+        b.join(p, fr, v(0.5, -3.6, z));
+        b.join(p, keel[k], v(0.5, -5.25, z));
+    }
 
     // ---- open stern: empty tanks between rails, then the plug engine ----
     for &x in &SIDES {

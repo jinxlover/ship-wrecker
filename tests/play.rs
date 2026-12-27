@@ -339,10 +339,20 @@ impl Bot {
     fn play(&mut self) {
         self.make_safe();
         let mut idle = 0;
+        let talk = std::env::var("TALK").is_ok();
+        let (mut spent, mut mark) = ([0.0f32; 3], self.secs);
+        if talk { println!("  made safe at {:.0} s", self.secs); }
         while !self.over() && self.secs < 3600.0 && idle < 60 {
-           
-            if self.send() || self.cut() { idle = 0; continue; }
+            // TALK=1 shows where a shift goes: a line every two minutes, and any one step that took over 20 s
+            let (t0, sent) = (self.secs, self.send());
+            let t1 = self.secs;
+            let done = sent || self.cut();
+            spent[0] += t1 - t0; spent[1] += self.secs - t1;
+            if talk && self.secs - t0 > 20.0 { println!("    {:.0} s: {:.0} s sending, {:.0} s cutting, {}", self.secs, t1 - t0, self.secs - t1, if done { "done" } else { "for nothing" }); }
+            if talk && self.secs - mark > 120.0 { mark = self.secs; println!("  {:.0} s: {}%, {} parts left, {} loose, sending {:.0} cutting {:.0} waiting {:.0}", self.secs, self.g.pct(), self.g.parts.iter().filter(|p| p.alive).count(), (0..self.g.parts.len()).filter(|&i| self.g.parts[i].alive && self.g.loose(i)).count(), spent[0], spent[1], spent[2]); }
+            if done { idle = 0; continue; }
             idle += 1;
+            spent[2] += 1.5;
             // tethers in flight: wait a little, then free any that never arrive
             self.rest(1.5);
             if idle % 12 == 11 { self.tap(11); }

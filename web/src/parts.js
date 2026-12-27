@@ -138,6 +138,7 @@ const T = {
   'First arm stop|Second arm stop': 'Pull it while the arm stands at the back wall. That is where its pin is',
   'Shutter stop|Bridge stop': 'Stops one machine. It creeps on afterwards, so pin it',
   'Track tie|Track buffer': 'Fixes the arm track to the strongroom. Make the arm safe before you cut here',
+  'Standing post': 'Holds the strongroom up when the ship is in a yard and the beams carry nothing',
   'Pipe guard': 'Keeps loose boxes off the pressure line behind it',
   'Notice plate': 'The handles, pins and breaker for the arms hang on the back of the last racks',
   'First arm pin|Second arm pin|Shutter pin|Bridge pin': 'Locks one machine at its mark. It only goes in while the mark lines up',

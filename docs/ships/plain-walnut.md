@@ -21,6 +21,7 @@ A bank that wants nobody to look twice at its ship.
 ## Drive, and why it is this shape
 - **Tall.** Box stores on Earth are one aisle with racks on both sides and a machine that runs along it. To hold more boxes you go up. Hull 6.9 m wide, 10.8 m high.
 - **Thrust beams outside.** The strongroom is most of the weight. Two heavy frames, one at each end of it, are held by eight mounts to four beams that run *outside* the skin. A cross-shaped thrust frame at the stern joins the beams to the engine. The skin carries nothing, so it is thin and dull. The beams are stretched when fitted, so they are under load.
+- **Two posts to the keel.** In a yard the beams carry nothing, so the strongroom stands on the keel, one post under each frame. The yard grips two keel lengths. Without these the whole ship drifted off its clamps with four fifths still aboard.
 - **Two open bands.** The skin stops short at each strongroom frame, all the way round, to let the mounts through. The polished frames show there.
 - **Axe bow.** The hull narrows forward in width only, because in front of the strongroom there is only a counter to cover.
 - **A flat plug engine.** Two upright rows of burners fire along a wedge 8 m high. It is short and leaves no bells standing out behind. Pattern: the XRS-2200 of the 1990s.
