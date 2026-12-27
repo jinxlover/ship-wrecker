@@ -267,16 +267,17 @@ pub fn build(mut b: Builder) -> Ship {
     }
 
     // ---- on the drum ----
-    for (a, f, z) in [(120.0f32, 1usize, 2.3f32), (240.0, 3, 2.3), (0.0, 5, 2.3)] {
-        let i = b.part("Gas thruster", Style::Pod, Bay::Workshop, Mat::Steel, steel, vec![Prim::new(Form::Box, v(0.2, 0.14, 0.26)), Prim::new(Form::Cone(0.13, 0.07), v(0.13, 0.13, 0.12)).at(v(-0.3, 0.02, 0.0), Q::frame(X, Y)), Prim::new(Form::Cone(0.07, 0.13), v(0.13, 0.13, 0.12)).at(v(0.3, 0.02, 0.0), Q::frame(X, Y))], at(a, R + 0.15, z), on(a));
-        b.join(i, sk[1][f].unwrap(), at(a, 2.6, z + 0.6));
+    for (a, f, z, x) in [(120.0f32, 1usize, 2.3f32, 0.62f32), (240.0, 3, 2.3, 0.0), (0.0, 5, 2.3, 0.0)] {
+        let x = on(a).rot(X * x);
+        let i = b.part("Gas thruster", Style::Pod, Bay::Workshop, Mat::Steel, steel, vec![Prim::new(Form::Box, v(0.2, 0.14, 0.26)), Prim::new(Form::Cone(0.13, 0.07), v(0.13, 0.13, 0.12)).at(v(-0.3, 0.02, 0.0), Q::frame(X, Y)), Prim::new(Form::Cone(0.07, 0.13), v(0.13, 0.13, 0.12)).at(v(0.3, 0.02, 0.0), Q::frame(X, Y))], at(a, R + 0.15, z) + x, on(a));
+        b.join(i, sk[1][f].unwrap(), at(a, 2.6, z + 0.6) + x);
     }
     let rad = b.part("Radiator", Style::Radiator, Bay::Workshop, Mat::Dark, ink, vec![Prim::new(Form::Box, v(0.7, 0.06, 0.75))], at(240.0, R + 0.14, 1.15), on(240.0));
     for z in [0.5f32, 1.8] { b.join(rad, sk[1][3].unwrap(), at(240.0, 2.4, z) + on(240.0).rot(X * 1.0)); }
     // every repair is a plate over the hole, with its number on it
     for (s, f, x, z, w, l, tint, n) in [
-        (0usize, 5usize, 0.35f32, 0.35f32, 0.42f32, 0.32f32, primer, "R4"), (1, 5, -0.3, -0.55, 0.36, 0.5, sky, "R7"), (1, 0, 0.2, 0.3, 0.5, 0.38, putty, "R9"),
-        (0, 1, 0.2, 0.25, 0.4, 0.55, sky, "R12"), (1, 4, 0.35, -0.6, 0.32, 0.36, olive, "R16"), (0, 3, -0.2, 0.2, 0.45, 0.36, putty, "R19")] {
+        (0usize, 5usize, 0.35f32, 0.25f32, 0.46f32, 0.55f32, primer, "R4"), (1, 5, -0.3, -0.55, 0.44, 0.6, sky, "R7"), (1, 0, 0.2, 0.3, 0.5, 0.58, putty, "R9"),
+        (0, 1, 0.2, 0.25, 0.44, 0.62, sky, "R12"), (1, 4, 0.63, -0.5, 0.42, 0.6, olive, "R16"), (0, 3, -0.2, 0.2, 0.46, 0.62, putty, "R19")] {
         let k = sk[s][f].unwrap();
         let (p, r) = (b.parts[k].pos, b.parts[k].rot);
         let i = b.part("Patch plate", Style::Skin, Bay::Press, Mat::Paint, tint, vec![Prim::new(Form::Plate([-w, w, -w, w]), v(w, 0.03, l))], p + r.rot(v(x, 0.1, z)), r);
@@ -285,7 +286,7 @@ pub fn build(mut b: Builder) -> Ship {
     }
 
     // ---- core room ----
-    let table = b.bx("Core table", Style::Table, Bay::Workshop, Mat::Steel, steel, v(0.0, -0.78, -0.95), v(0.32, 0.46, 0.75));
+    let table = b.bx("Core table", Style::Table, Bay::Workshop, Mat::Steel, steel, v(0.0, -0.78, -0.95), v(0.28, 0.46, 0.75));
     b.join(table, deck[0], v(0.0, -1.0, 0.1));
     let mut under = deck[0];
     for (k, (x, y, z)) in [(-0.92f32, -1.03f32, -1.7f32), (-0.92, -0.59, -1.7), (-0.92, -1.03, -0.45)].into_iter().enumerate() {
@@ -296,8 +297,8 @@ pub fn build(mut b: Builder) -> Ship {
     }
     let lock = b.bx("Tool locker", Style::Locker, Bay::Workshop, Mat::Paint, primer, v(0.95, -0.85, -1.85), v(0.33, 0.4, 0.42));
     b.join(lock, deck[0], v(0.2, -1.1, -1.85));
-    let win = b.rod("Core winch", Style::Winch, Bay::Workshop, Mat::Steel, steel, v(0.95, -0.93, -0.95), v(0.95, -0.93, -0.2), 0.3, 0.3);
-    b.join(win, deck[0], v(0.3, -1.1, -0.6));
+    let win = b.rod("Core winch", Style::Winch, Bay::Workshop, Mat::Steel, steel, v(1.08, -0.93, -0.95), v(1.08, -0.93, -0.2), 0.3, 0.3);
+    b.join(win, deck[0], v(0.4, -0.9, -0.6));
     let barrel = b.rod("Core barrel", Style::Mast, Bay::Workshop, Mat::Steel, steel, v(-0.92, -0.72, -0.98), v(-0.92, -0.72, 0.1), 0.1, 0.1);
     b.join(barrel, under, v(-0.4, -0.5, -0.45));
 
