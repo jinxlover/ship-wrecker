@@ -643,8 +643,8 @@ fn finish(s: usize) {
     if g.rad.dose > 0.0 { println!("  dose {:.0}%", g.rad.dose * 100.0); }
     let (sc, slips) = (g.score(), g.slips.iter().map(|x| (x.name, x.count)).collect::<Vec<_>>());
     println!("  score {sc:?} = {}, clock {:.0} s of a {:.0} s target, mishaps {slips:?}", sc.iter().sum::<u32>(), g.clock, SHIPS[s].par);
-    // par is double the fastest of eight, so it can never be more than double this one. The first five pars were timed with a slower scripted player and stand as they are
-    assert!(s < 5 || SHIPS[s].par <= g.clock * 2.0 + 5.0, "the par of {} s is a gift: this shift took {:.0} s", SHIPS[s].par, g.clock);
+    // par is double the fastest of eight, so it can never be more than double this one. Winter Assembly's par is still from a slower scripted player
+    assert!(s == 4 || SHIPS[s].par <= g.clock * 2.0 + 5.0, "the par of {} s is a gift: this shift took {:.0} s", SHIPS[s].par, g.clock);
     assert!(g.pct() >= 95, "{} reached {}%", SHIPS[s].name, g.pct());
     assert!(sc[0] >= 475 && sc[1] >= 200 && g.save.ext.score[s] as u32 >= opens(s).unwrap_or(0), "a good, quick shift scores well: {sc:?}");
 }

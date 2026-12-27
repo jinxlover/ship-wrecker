@@ -97,7 +97,7 @@ Web search, 27 December 2026. No result is a promise that a name is unused.
 The rule was written for Slate Cricket, which is not in the game. Only the part of it this ship uses was kept: nothing here can be fired on purpose, so the firing box, its lines, bolts, horn and words are gone. The armour slabs hang on studs a hand's width off the hull, so those stay studs; every other weld lies on its true contact line.
 
 ## Timing
-Eight scripted shifts with the seamless welds and the pulling bays: 930, 1010, 1039, 1111, 1202, 1218, 1267 and 1301 s, with 96 to 100% salvage. Three of them set off one loose charge while hauling it. Par is 31:00, double the fastest.
+Eight scripted shifts with the seamless welds and the pulling bays: 930, 1010, 1039, 1111, 1202, 1218, 1267 and 1301 s, with 96 to 100% salvage. Three of them set off one loose charge while hauling it. Par was 31:00, double the fastest. Now that pieces find their own bay it is 24:55: the shifts take 641 to 1028 s, and the fastest that sent nothing to the wrong bay takes 747 s.
 
 The scripted player only looks, moves and presses keys, but it knows more than a newcomer: where all six charges are, which seams are within reach of one, and a sensible order. With that taken away, three of four shifts fail (63 to 98% salvage). So it shows the ship can be finished, not that a first-time player will do it.
 

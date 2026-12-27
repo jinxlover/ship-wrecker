@@ -135,3 +135,74 @@ A fresh save, the normal page, real keys and mouse, acting only on what the scre
 - The yard's advice for a ship shows for about 4 s at the start of the shift. It is also on the menu, and the cutter warns again at each seam.
 - CCV Priority Dispatch was only looked at for its first ten seconds or so. Nothing there needed a change.
 - Nobody has played a whole ship this way. The end of the Mudlark shift was reached by skipping time.
+
+## Whole shifts and pace
+
+Is a whole shift good from the first cut to the last piece, and where does it drag? Four ships were played from start to end, in opening order: Mudlark, Paper Heron, Slow Burdock and Tin Orchard.
+
+**How.** A scripted player works a shift out in the game's own code, at a person's speed: it turns no faster than 200 degrees a second and waits a quarter of a second at each new target. Its key presses and mouse moves are then played on the real page, one game step at a time, and its place and percent are checked every half second. One shift was replayed this way before the changes, five on the way and four at the end, about 8,000 to 23,000 key and mouse events each. All stayed on course to the pay slip with no page error. The comparisons below are the same shifts in the game's own code, with the same player and the same seeds before and after. It cannot say whether anyone enjoys a shift.
+
+### Where the time goes
+Average of 11 shifts per ship, after the changes. The kit is the one a player would have by then.
+
+| Ship | Shift | Flying | Aiming | Cutting | Sending pieces | Waiting | Missed tries | Score |
+|---|---|---|---|---|---|---|---|---|
+| Mudlark | 188 s | 34% | 24% | 13% | 19% | 3% | 6% | 995 |
+| Paper Heron | 379 s | 38% | 21% | 6% | 21% | 2% | 11% | 993 |
+| Slow Burdock | 320 s | 31% | 31% | 2% | 32% | 3% | 1% | 996 |
+| Tin Orchard | 457 s | 38% | 26% | 4% | 20% | 3% | 11% | 994 |
+
+Seconds for each ten percent of the ship's worth:
+
+| Ship | 10 | 20 | 30 | 40 | 50 | 60 | 70 | 80 | 90 | end | Longest wait between two cuts or deliveries |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| Mudlark | 31 | 16 | 22 | 18 | 25 | 21 | 19 | 12 | 13 | 12 | 13 s |
+| Paper Heron | 98 | 49 | 37 | 46 | 31 | 27 | 22 | 26 | 26 | 14 | 27 s |
+| Slow Burdock | 66 | 26 | 41 | 34 | 28 | 22 | 30 | 34 | 22 | 17 | 25 s |
+| Tin Orchard | 99 | 51 | 48 | 39 | 40 | 36 | 43 | 39 | 31 | 29 | 30 s |
+
+A shift now starts slowly, while the ship is made safe, and speeds up to the end. Pieces worth 2% of the ship or more are 10 to 14 of 56 to 100 deliveries, and bring in 35 to 50% of the pay.
+
+### Round 1. Sending a piece took longer than cutting it free. **Kept.**
+- **Seen.** After each cut the player pressed F on the piece, turned to find its bay, often flew round the ship to see it, and pressed F again: 50 to 120 times a shift. It took 34 to 53% of the time. Cutting took 1 to 9%.
+- **Against it.** Knowing which bay a piece needs is part of the job. So a piece that holds parts for two bays is still refused.
+- **Changed.** F twice on a loose piece sends it to its own bay. Aiming at a bay works as before. A mixed piece says "Parts for two bays. Cut it apart, or aim at a bay". [Picture](shots/play/pace-twice.jpg).
+- **After** (three shifts a ship). Mudlark 256 to 206 s, Paper Heron 848 to 382, Slow Burdock 415 to 344, Tin Orchard 608 to 475. One of the three Heron shifts before the change was 1,637 s, because the script lost its way, so that ship gained less than it looks.
+
+### Round 2. A careless shot could stop the game. **Kept.**
+- **Seen.** A second player who shoots into bare plates between seams froze the game: a seam cut in the middle of a short stretch, and a sum that rounded the wrong way.
+- **Changed.** The sum. The new test in `tests/cutting.rs` fails without it.
+
+### Round 3. Chasing the last scraps. **Kept.**
+- **Seen.** At the end, a few loose pieces drift far off, and the last tenth was flying from one to the next.
+- **Against it.** Clearing the yard is the job. But by then no cut is left to think about.
+- **Changed.** Once nothing is fixed to the yard and a twelfth of the parts or fewer are left, the bays reel in the loose ones. A piece for two bays still has to be cut, and it comes to rest instead of tumbling away.
+- **After** (11 shifts a ship). Mudlark 193 to 188 s, Heron 387 to 379, Burdock 326 to 320, Orchard 506 to 481. Two Orchard shifts used to end with scraps left behind; now none do.
+
+### Round 4. A big section was treated as stuck. **Kept.**
+- **Seen.** A player who cuts only between bays frees whole sections, which is the smart way to work. On Paper Heron such a section of 62 parts was still out after four minutes, with "A tether is snagged". A tether called a piece snagged if it was slow for 1.3 s, and a heavy piece is slow for longer than that just getting going. So it was dragged sideways again and again.
+- **Against it.** Heavy should feel heavy, and it still does.
+- **Changed.** The wait before "snagged" now grows with the weight. New test in `tests/deliver.rs`.
+- **After.** That section goes home in 32 s, Mudlark's largest in 19 s instead of 157. Two whole shifts worked this way on Heron: one had stalled at 47% and one took 976 s; now 515 and 422 s. Players who cut everything apart see no difference over 11 shifts.
+
+### Round 5. Thirty-two panes of glass. **Kept.**
+- **Seen.** Tin Orchard's glasshouses took a quarter of the shift: 64 cuts that are all the same, and 32 trips.
+- **Against it.** The glasshouses are what the ship is about, and the glass pays well.
+- **Changed.** Two neighbouring panes are now one bent sheet: 16 sheets, 32 cuts. The same glass, the same look. [Before and after](shots/play/pace-glass.jpg).
+- **After** (11 shifts). 481 to 457 s, with less aiming and less sending. The first try drew each sheet as one pane in the wrong place, which only a picture showed.
+
+### Rounds 6 to 8. Nothing to change
+- **Slow Burdock, 27 to 30 s without a cut or a delivery.** The script hovered on one spot between two places to stand. Its fault, not the ship's.
+- **Tin Orchard, 26 to 28 s before the first cut.** Three tank valves, the purge and the cab air. That is what the ship teaches.
+- **Slow Burdock, 41 pieces worth less than half a percent each.** Many are patches on plates for the same bay. They can stay on, and after round 4 a section with its patches flies home whole.
+
+### The owner's note 4 again: bad cutting pays less
+It works, so nothing changed. A careless player put one or three wasted shots into bare plate before every second seam. Out of 500 for salvage: Mudlark 489 and 461, Slow Burdock 481 and 448, Tin Orchard 477 and 434, Paper Heron 438 with three. The part's label says how much is burned off, the message says so when it happens, and the pay slip has a line "Lost to bad cuts". [A clean slip](shots/play/pace-slip.jpg).
+
+### Seen and left alone
+- A piece for two bays, thrown by hand at one of them, counts as sent to the wrong bay. It cost 60 marks and 10 safety in one shift. The rule is right, but it can surprise.
+- Working in big sections can finish a ship in half the time. The pay is the same. Whether that is the reward it should be, or too easy, is for a person to say.
+- One Tin Orchard shift worked in sections stopped at 53%: the script gave up on an engine seam that every other shift cut.
+
+### Pars
+Every ship goes faster now, so pars were measured again: eight scripted shifts a ship, double the fastest. Mudlark 6:50 to 4:35, Quick Linnet 5:30 to 3:10, Paper Heron 12:20 to 9:20, Tin Orchard 17:15 to 10:50, Slow Burdock 10:40 to 7:10. The rest are in [DESIGN.md](DESIGN.md). The script never hesitates or gets lost, so a person must say whether these are fair.
