@@ -68,5 +68,5 @@ fn sum(g: &Game) -> u32 { g.score().iter().sum() }
     assert_eq!((g.save.ext.score[0], g.old_score), (1000, 1000));
     // saves from before scoring still load
     apply_ext(&mut h, "1,7,12000,1,3,7,0,2,5");
-    assert_eq!((h.save.ext.shifts, h.save.ext.score), (7, [0; 5]));
+    assert_eq!((h.save.ext.shifts, h.save.ext.score), (7, [0; N]));
 }
