@@ -12,7 +12,7 @@ fn spot(c: Cell) -> V3 { v(c.0 as f32 * CELL, c.1 as f32 * CELL, c.2 as f32 * CE
 
 struct Bot { g: Game, secs: f32, skip: HashMap<usize, u32>, rng: Rng, why: Vec<String> }
 impl Bot {
-    fn new(s: usize) -> Bot { let mut g = Game::new(); g.save.ext.open = 30; g.save.up = [s.min(4) as u8; 6]; g.start(s); Bot { g, secs: 0.0, skip: HashMap::new(), rng: Rng(std::env::var("SEED").ok().and_then(|s| s.parse().ok()).unwrap_or(99)), why: vec![] } }
+    fn new(s: usize) -> Bot { let mut g = Game::new(); g.save.ext.open = 62; g.save.up = [s.min(4) as u8; 6]; g.start(s); Bot { g, secs: 0.0, skip: HashMap::new(), rng: Rng(std::env::var("SEED").ok().and_then(|s| s.parse().ok()).unwrap_or(99)), why: vec![] } }
     fn over(&self) -> bool { self.g.phase != Phase::Play }
     fn step(&mut self) { self.g.step(); self.secs += DT; self.g.ev.clear(); for (m, k) in std::mem::take(&mut self.g.msgs) { if k == 2 { self.why.push(format!("{:.0}s {m}", self.secs)); } } }
     fn tap(&mut self, k: u32) { self.g.key(k, true); self.step(); self.g.key(k, false); }
@@ -138,6 +138,8 @@ impl Bot {
         found.into_iter().take(3).find(|e| self.path(*e).is_some())
     }
     fn look_at(&mut self, stay: V3, t: impl Fn(&Game) -> V3) { for _ in 0..80 { let p = t(&self.g); self.hold(stay); let on = self.turn(p); self.step(); if on || self.over() { break; } } }
+    /// The long way round to the inside of the hull, or back out, by way of the open space behind the stern door.
+    fn travel(&mut self, to: V3) -> bool { self.path(to).is_some() && self.go(to) || self.go(v(0.0, 3.5, 21.0)) && self.go(v(0.0, 0.0, 19.6)) && self.go(to) }
     fn switch(&mut self, i: usize) -> bool {
         let t = self.g.world(i, self.g.parts[i].prims[0].pos);
         let Some(e) = self.stand(t, |_, a| a.hit == Hit::Part(i), 1.2, 4.5) else { return false };
@@ -148,8 +150,48 @@ impl Bot {
     }
     fn rest(&mut self, secs: f32) { let e = self.g.eye; for _ in 0..(secs * 60.0) as i32 { self.hold(e); self.step(); if self.over() { return; } } }
     fn all(&self, r: Role) -> Vec<usize> { (0..self.g.parts.len()).filter(|&i| self.g.parts[i].alive && self.g.parts[i].role == r).collect() }
+    /// Honest Shadow: get the source home. Stand where the least light falls, put it in the whole cup before opening the wall.
+    fn home_source(&mut self) {
+        let shield = |b: &mut Bot, part: usize| {
+            for _ in 0..12 {
+                let Some(k) = (0..b.g.joints.len()).find(|&k| b.g.joints[k].alive && [b.g.joints[k].a, b.g.joints[k].b].contains(&part)) else { break };
+                let t = b.g.jpos(k);
+                let mut best: Option<(f32, V3)> = None;
+                for _ in 0..1500 {
+                    let d = b.rng.dir();
+                    let e = t + d * b.rng.r(1.5, 9.0);
+                    if b.g.cast(e, -d, 20.0, false).hit != Hit::Joint(k) || sdf_fixed(&b.g, e) < 0.6 { continue; }
+                    let cost = b.g.dose_at(e, usize::MAX) * 5.0 + (e - b.g.eye).len() * 0.002;
+                    if best.is_none_or(|x| cost < x.0) { best = Some((cost, e)); }
+                }
+                let Some((_, e)) = best else { b.why.push("no place to cut a jam from".into()); return };
+                if !b.travel(e) { continue; }
+                b.look_at(e, |g| g.jpos(k));
+                for _ in 0..90 { if !b.g.joints[k].alive || b.over() { break; } let t = b.g.jpos(k); b.hold(e); b.turn(t); b.g.key(7, true); b.step(); b.g.key(7, false); }
+            }
+        };
+        let mut jams = self.all(Role::Jam);
+        jams.sort_by(|&a, &b| self.g.parts[a].param[0].total_cmp(&self.g.parts[b].param[0]));
+        for (n, jam) in jams.into_iter().enumerate() {
+            shield(self, jam);
+            if self.over() { return; }
+            for i in self.all(Role::WindIn) {
+                if !(0..4).any(|n| { if n > 0 { self.travel(v(0.2, 0.3, 5.4)); } self.switch(i) }) { self.why.push(format!("could not reach the handle from {:?}", self.g.eye)); }
+                for _ in 0..80 { if self.g.rad.goal.is_none() || self.over() { break; } self.rest(0.25); }
+            }
+            self.why.push(format!("{:.0}s jam {n} clear, dose {:.0}%, home {}", self.secs, self.g.rad.dose * 100.0, self.g.rad.home));
+        }
+    }
     fn make_safe(&mut self) {
+        let rad = self.g.rad.part.is_some();
+        if rad {
+            // both jaw lines run beside the work, so they are emptied first; everything needed is behind the wall
+            for (r, wait) in [(Role::FuelValve, 0.2), (Role::Purge, 4.0)] { for i in self.all(r) { for _ in 0..4 { if self.switch(i) { break; } } self.rest(wait); } }
+            self.home_source();
+            if self.over() { return; }
+        }
         for (r, wait) in [(Role::FuelValve, 0.2), (Role::Purge, 4.0), (Role::Breaker, DRAIN + 1.0), (Role::Feed, 0.2), (Role::AirValve, 0.2), (Role::Coolant, 13.0)] {
+            if rad && matches!(r, Role::FuelValve | Role::Purge) { continue; }
             for i in self.all(r) { let mut ok = false; for _ in 0..4 { if self.switch(i) { ok = true; break; } } if !ok { self.why.push(format!("could not reach {}", self.g.parts[i].name)); } self.rest(wait); if self.over() { return; } }
         }
         for _ in 0..40 { if self.g.rooms.iter().all(|r| r.p < 0.03) { break; } self.rest(0.5); }
@@ -200,7 +242,9 @@ impl Bot {
         let ember = |g: &Game, k: usize| [g.joints[k].a, g.joints[k].b].iter().any(|&i| g.parts[i].role == Role::Ember);
         let holds = |g: &Game, k: usize| { let cradle = |i: usize| g.joints.iter().any(|j| j.alive && (j.a == i && g.parts[j.b].role == Role::Ember || j.b == i && g.parts[j.a].role == Role::Ember)); cradle(g.joints[k].a) || cradle(g.joints[k].b) };
         let pump = |g: &Game, k: usize| [g.joints[k].a, g.joints[k].b].iter().any(|&i| g.parts[i].role == Role::Coolant) && g.parts.iter().any(|p| p.alive && p.role == Role::Ember);
-        let mut list: Vec<(f32, usize)> = (0..self.g.joints.len()).filter(|&k| self.g.joints[k].alive).map(|k| ((self.g.jpos(k) - e).len() + 40.0 * *self.skip.get(&k).unwrap_or(&0) as f32 + if ember(&self.g, k) { 500.0 } else if pump(&self.g, k) || holds(&self.g, k) { 900.0 } else { 0.0 }, k)).collect();
+        // the flask keeps its plug: cut the plug from the cradle instead
+        let plug = |g: &Game, k: usize| { let r = |i: usize| g.parts[i].role; matches!((r(g.joints[k].a), r(g.joints[k].b)), (Role::Plug, Role::Flask) | (Role::Flask, Role::Plug)) };
+        let mut list: Vec<(f32, usize)> = (0..self.g.joints.len()).filter(|&k| self.g.joints[k].alive && !plug(&self.g, k)).map(|k| ((self.g.jpos(k) - e).len() + 40.0 * *self.skip.get(&k).unwrap_or(&0) as f32 + if ember(&self.g, k) { 500.0 } else if pump(&self.g, k) || holds(&self.g, k) { 900.0 } else { 0.0 }, k)).collect();
         list.sort_by(|a, b| a.0.total_cmp(&b.0));
         for (_, k) in list.into_iter().take(6) {
             // cool it again right before letting it go
@@ -249,3 +293,4 @@ fn finish(s: usize) {
 #[test] fn plays_the_tin_orchard() { finish(2) }
 #[test] fn plays_the_quiet_thunder() { finish(3) }
 #[test] fn plays_the_winter_assembly() { finish(4) }
+#[test] fn plays_the_honest_shadow() { finish(5) }
