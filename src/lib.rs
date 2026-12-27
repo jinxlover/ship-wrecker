@@ -1,10 +1,12 @@
 //! Ship Wrecker: everything the browser page calls.
+pub mod charges;
 pub mod light;
 pub mod math;
 pub mod render;
 pub mod shape;
 pub mod ships;
 pub mod sim;
+pub mod sleeve;
 pub mod systems;
 
 use ships::SHIPS;
@@ -28,21 +30,22 @@ fn with<R>(f: impl FnOnce(&mut App) -> R) -> R { APP.with(|a| f(a.borrow_mut().a
     with(|a| { let s = String::from_utf8_lossy(&a.inbuf[..n.min(256)]).to_string(); apply_ext(&mut a.g, &s); })
 }
 /// Later additions, under their own key: version, shifts, marks earned, five work order marks, hints seen, five best scores, which ships are open.
+/// Ships after the fifth add three numbers each at the end: best salvage, work orders, best score.
 pub fn apply_ext(g: &mut Game, s: &str) {
     let n: Vec<u32> = s.split(',').filter_map(|x| x.trim().parse().ok()).collect();
     if n.len() < 9 || n[0] < 1 { return; }
     let at = |i: usize| n.get(i).copied().unwrap_or(0);
     let mut e = Ext { shifts: n[1], earned: n[2], taught: (n[8] & 255) as u8, open: n.get(14).map_or(g.save.ext.open, |&o| (o & ((1 << SHIPS.len()) - 1)) as u8), ..Ext::default() };
     for i in 0..5 { e.orders[i] = (n[3 + i] & 7) as u8; e.score[i] = at(9 + i).min(1000) as u16; }
-    // ships added later follow in threes: work order marks, best score, best salvage
-    for i in 5..SHIPS.len() { let k = 15 + (i - 5) * 3; e.orders[i] = (at(k) & 7) as u8; e.score[i] = at(k + 1).min(1000) as u16; g.save.best[i] = at(k + 2).min(100) as u8; }
+    // ships added later follow in threes: best salvage, work order marks, best score
+    for i in 5..SHIPS.len() { let k = 15 + (i - 5) * 3; g.save.best[i] = at(k).min(100) as u8; e.orders[i] = (at(k + 1) & 7) as u8; e.score[i] = at(k + 2).min(1000) as u16; }
     // a score made before the next ship existed still opens it
     for i in 4..OPENS.len() { if e.score[i] as u32 >= OPENS[i] { e.open |= 2 << i; } }
     g.save.ext = e;
 }
 pub fn save_ext(g: &Game) -> String { let e = &g.save.ext; let mut s = format!("1,{},{},{},{},{},{},{},{}", e.shifts, e.earned, e.orders[0], e.orders[1], e.orders[2], e.orders[3], e.orders[4], e.taught); for x in &e.score[..5] { let _ = write!(s, ",{x}"); } let _ = write!(s, ",{}", e.open);
     // the tail for later ships is only written once there is something in it, so older saves stay as they were
-    if (5..SHIPS.len()).any(|i| e.orders[i] > 0 || e.score[i] > 0 || g.save.best[i] > 0) { for i in 5..SHIPS.len() { let _ = write!(s, ",{},{},{}", e.orders[i], e.score[i], g.save.best[i]); } }
+    if (5..SHIPS.len()).any(|i| e.orders[i] > 0 || e.score[i] > 0 || g.save.best[i] > 0) { for i in 5..SHIPS.len() { let _ = write!(s, ",{},{},{}", g.save.best[i], e.orders[i], e.score[i]); } }
     s
 }
 pub fn save_text(g: &Game) -> String { let mut s = g.save.money.to_string(); for x in g.save.up.iter().chain(g.save.best[..5].iter()) { let _ = write!(s, ",{x}"); } s }
@@ -159,6 +162,8 @@ fn state(g: &mut Game, s: &mut String) {
     s.push_str(",\"rooms\":[");
     for (i, r) in g.rooms.iter().enumerate() { let _ = write!(s, "{}[{:?},{:.3},{:.1},{}]", if i > 0 { "," } else { "" }, r.name, r.p, r.vol(), g.venting[i]); }
     s.push(']');
+    let (on, left, sees) = g.charge_state();
+    if left > 0 || g.horn > 0.0 { let _ = write!(s, ",\"charges\":[{on},{left}],\"horn\":{:.1},\"open_to\":{sees}", g.horn); }
     if let Some(p) = g.procedure() { let _ = write!(s, ",\"steps\":{p:?}"); }
     s.push_str(",\"jobs\":[");
     for (i, j) in ships::JOBS[g.which].iter().enumerate() { let _ = write!(s, "{}[{:?},{},{},{}]", if i > 0 { "," } else { "" }, j.text, g.jobs[i], j.need, j.pay); }
@@ -179,7 +184,7 @@ fn state(g: &mut Game, s: &mut String) {
         match g.aim.hit {
             Hit::Joint(k) if g.aim.t < 30.0 => {
                 let j = &g.joints[k];
-                                let line = match j.line { ships::Line::None => 0, ships::Line::Fuel => if [j.a, j.b].iter().any(|&i| g.volatile(i)) { 2 } else { 1 }, ships::Line::Power => if g.powered(j.a) && g.powered(j.b) { 4 } else { 3 }, ships::Line::Coolant => 5 };
+                                let line = match j.line { ships::Line::None => 0, ships::Line::Fuel => if [j.a, j.b].iter().any(|&i| g.volatile(i)) { 2 } else { 1 }, ships::Line::Power => if g.powered(j.a) && g.powered(j.b) { 4 } else { 3 }, ships::Line::Coolant => 5, ships::Line::Firing => 6 };
                 let coil = [j.a, j.b].iter().any(|&i| g.parts[i].role == ships::Role::Coil && g.charge(i) > 0.05);
                 let mut kpa = -1.0f32;
                 if j.seal { for i in [j.a, j.b] { let r = g.parts[i].rooms[0]; if r != ships::NOROOM { kpa = kpa.max(g.rooms[r as usize].p * systems::KPA); } } }
@@ -202,6 +207,7 @@ fn state(g: &mut Game, s: &mut String) {
         vec3(s, "aimN", g.aim.n);
         // anything on the blade's line that would bite back
         let risk = g.marked.iter().filter(|&&k| g.joints[k].alive).map(|&k| { let j = &g.joints[k]; let coil = g.charge(j.a).max(g.charge(j.b)) > 0.05; match j.line { ships::Line::Power if g.powered(j.a) && g.powered(j.b) => 2, _ if coil => 3, ships::Line::Fuel if g.volatile(j.a) || g.volatile(j.b) => 1, _ => 0 } }).max().unwrap_or(0);
+        let risk = match g.hot_charge { Some(i) => if g.parts[i].open > 0.5 { 5 } else { 4 }, None => risk };
         let kpa = g.marked.iter().filter(|&&k| g.joints[k].alive && g.joints[k].seal).flat_map(|&k| [g.joints[k].a, g.joints[k].b]).filter_map(|i| g.rooms.get(g.parts[i].rooms[0] as usize)).map(|r| r.p * systems::KPA).fold(0.0f32, f32::max);
         let _ = write!(s, ",\"blade\":{{\"half\":{:.2},\"turned\":{},\"seams\":{},\"risk\":{risk},\"kpa\":{kpa:.0},\"load\":{:.2}}}", g.blade(), g.turned, g.marked.len(), 1.0 - g.reload / sim::RELOAD[sv.up[0] as usize]);
         let _ = write!(s, ",\"shot\":{}", g.shot.n);

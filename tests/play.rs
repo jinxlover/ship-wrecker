@@ -154,12 +154,39 @@ impl Bot {
         }
         for _ in 0..40 { if self.g.rooms.iter().all(|r| r.p < 0.03) { break; } self.rest(0.5); }
     }
+    /// Leads off the shots, then fire the box and get out of sight of every bolt on the line.
+    fn fire_line(&mut self) {
+        for i in self.g.charge_ids() { if self.g.is_shot(i) && self.g.parts[i].on { let ok = (0..4).any(|_| self.switch(i)); if !ok { self.why.push(format!("could not reach {}", self.g.parts[i].name)); } } }
+        let Some(&b) = self.all(Role::Firing).first() else { return };
+        for _ in 0..4 {
+            let on = self.g.on_line();
+            if on.is_empty() || self.over() { return; }
+            if on.iter().any(|&i| self.g.is_shot(i)) || !self.switch(b) { continue; }
+            let from = self.g.eye;
+            let mut spots: Vec<V3> = (0..4000).map(|_| from + self.rng.dir() * self.rng.r(0.5, 14.0)).filter(|&e| sdf_fixed(&self.g, e) > 0.6 && on.iter().all(|&i| !self.g.exposed(i, e))).collect();
+            spots.sort_by(|a, b| (*a - from).len().total_cmp(&(*b - from).len()));
+            if let Some(e) = spots.into_iter().take(12).find(|&e| self.path(e).is_some_and(|w| w.len() < 40)) { self.go(e); }
+            while self.g.horn > 0.0 && !self.over() { self.rest(0.2); }
+        }
+    }
+    /// Draw a shot once there is a clear way from it to the Vault.
+    fn draw(&mut self) -> bool {
+        for i in self.g.charge_ids() {
+            if !self.g.is_shot(i) || !self.g.seated(i) || self.g.parts[i].on { continue; }
+            let (at, bay) = (self.g.ppos(i), self.g.bays[2].pos);
+            let d = (bay - at).norm();
+            let side = d.cross(Y).norm() * 0.35;
+            let up = side.cross(d).norm() * 0.35;
+            if [ZERO, side, -side, up, -up].iter().all(|&o| self.g.cast(at + d * 0.7 + o, d, 90.0, true).hit == Hit::Bay(2)) && self.switch(i) { return true; }
+        }
+        false
+    }
     /// Tether every loose piece in reach, nearest first.
     fn send(&mut self) -> bool {
         if self.g.tethers.len() >= self.g.tether_max() { return false; }
         let used = |g: &Game, b: usize| g.tethers.iter().any(|t| matches!(t.a, End::Part(k, _) if g.parts[k].body == b)) || g.intake.iter().any(|n| n.body == b);
         let mut list: Vec<(f32, usize)> = (0..self.g.parts.len()).filter(|&i| { let g = &self.g; g.parts[i].alive && g.loose(i) && !used(g, g.parts[i].body) && !g.parts.iter().any(|q| q.alive && q.body == g.parts[i].body && q.bay != g.parts[i].bay) })
-            .map(|i| (if self.g.parts[i].role == Role::Ember { 0.0 } else { (self.g.ppos(i) - self.g.eye).len() }, i)).collect();
+            .map(|i| (if matches!(self.g.parts[i].role, Role::Ember | Role::Charge) { 0.0 } else { (self.g.ppos(i) - self.g.eye).len() }, i)).collect();
         list.sort_by(|a, b| a.0.total_cmp(&b.0));
         for (d, i) in list.into_iter().take(4) {
             let same = |g: &Game, a: &Aim| match a.hit { Hit::Part(k) => g.parts[k].body == g.parts[i].body, _ => false };
@@ -200,7 +227,9 @@ impl Bot {
         let ember = |g: &Game, k: usize| [g.joints[k].a, g.joints[k].b].iter().any(|&i| g.parts[i].role == Role::Ember);
         let holds = |g: &Game, k: usize| { let cradle = |i: usize| g.joints.iter().any(|j| j.alive && (j.a == i && g.parts[j.b].role == Role::Ember || j.b == i && g.parts[j.a].role == Role::Ember)); cradle(g.joints[k].a) || cradle(g.joints[k].b) };
         let pump = |g: &Game, k: usize| [g.joints[k].a, g.joints[k].b].iter().any(|&i| g.parts[i].role == Role::Coolant) && g.parts.iter().any(|p| p.alive && p.role == Role::Ember);
-        let mut list: Vec<(f32, usize)> = (0..self.g.joints.len()).filter(|&k| self.g.joints[k].alive).map(|k| ((self.g.jpos(k) - e).len() + 40.0 * *self.skip.get(&k).unwrap_or(&0) as f32 + if ember(&self.g, k) { 500.0 } else if pump(&self.g, k) || holds(&self.g, k) { 900.0 } else { 0.0 }, k)).collect();
+        // nothing is cut close to a charge, or while one is being carried out
+        let near = |g: &Game, k: usize| g.charge_ids().iter().any(|&i| (g.ppos(i) - g.jpos(k)).len() < 1.5);
+        let mut list: Vec<(f32, usize)> = (0..self.g.joints.len()).filter(|&k| self.g.joints[k].alive && !near(&self.g, k)).map(|k| ((self.g.jpos(k) - e).len() + 40.0 * *self.skip.get(&k).unwrap_or(&0) as f32 + if ember(&self.g, k) { 500.0 } else if pump(&self.g, k) || holds(&self.g, k) { 900.0 } else { 0.0 }, k)).collect();
         list.sort_by(|a, b| a.0.total_cmp(&b.0));
         for (_, k) in list.into_iter().take(6) {
             // cool it again right before letting it go
@@ -211,6 +240,8 @@ impl Bot {
             let Some(to) = to else { *self.skip.entry(k).or_default() += 1; continue };
             if !here && !self.go(to) { *self.skip.entry(k).or_default() += 1; continue; }
             self.look_at(to, |g| g.jpos(k));
+            for _ in 0..5 { self.hold(to); self.step(); }
+            if self.g.hot_charge.is_some() { *self.skip.entry(k).or_default() += 1; continue; }
             for _ in 0..90 { if !self.g.joints[k].alive || self.over() { break; } let t = self.g.jpos(k); self.hold(to); self.turn(t); self.g.key(7, true); self.step(); self.g.key(7, false); }
             if !self.g.joints[k].alive { return true; }
             *self.skip.entry(k).or_default() += 1;
@@ -219,10 +250,11 @@ impl Bot {
     }
     fn play(&mut self) {
         self.make_safe();
-        let mut idle = 0;
+        self.fire_line();
+        let (mut idle, mut said) = (0, 0.0);
         while !self.over() && self.secs < 3600.0 && idle < 60 {
-           
-            if self.send() || self.cut() { idle = 0; continue; }
+            if std::env::var("TRACE").is_ok() && self.secs - said > 60.0 { said = self.secs; let g = &self.g; println!("{:.0} s: {}% idle {idle}, {} parts, {} charges, suit {:.0}, {} tethers, {:?}", self.secs, g.pct(), g.parts.iter().filter(|p| p.alive).count(), g.charge_ids().len(), g.suit, g.tethers.len(), self.why.last()); }
+            if self.draw() || self.send() || self.cut() { idle = 0; continue; }
             idle += 1;
             // tethers in flight: wait a little, then free any that never arrive
             self.rest(1.5);
@@ -249,3 +281,4 @@ fn finish(s: usize) {
 #[test] fn plays_the_tin_orchard() { finish(2) }
 #[test] fn plays_the_quiet_thunder() { finish(3) }
 #[test] fn plays_the_winter_assembly() { finish(4) }
+#[test] fn plays_the_folded_parish() { finish(6) }

@@ -293,23 +293,28 @@ pub fn build(mut b: Builder) -> Ship {
     let main = c(0x8a2f24);
     let bolt = |b: &mut Builder, a: f32, r: f32, z0: f32, z1: f32, fore: usize, aft: usize| {
         let h = (z1 - z0) * 0.5;
-        let i = b.part("Release bolt", own, Bay::Workshop, Mat::Steel, steel, vec![Prim::new(Form::Cone(0.13, 0.13), v(0.13, 0.13, h)), Prim::new(Form::Cone(0.24, 0.24), v(0.24, 0.24, 0.3))], at(a, r, (z0 + z1) * 0.5), Q::axes(-ray(a + 90.0), ray(a), Z));
-        b.role(i, Role::Bolt);
+        let i = b.part("Release bolt", own, Bay::Vault, Mat::Steel, steel, vec![Prim::new(Form::Cone(0.13, 0.13), v(0.13, 0.13, h)), Prim::new(Form::Cone(0.24, 0.24), v(0.24, 0.24, 0.3))], at(a, r, (z0 + z1) * 0.5), Q::axes(-ray(a + 90.0), ray(a), Z));
+        b.role(i, Role::Charge);
+        b.parts[i].param = [0.0, fore as f32, aft as f32, 0.0];
+        b.parts[i].on = true;
+        b.parts[i].value = 0.0;
         for (p, z) in [(fore, z0 + 0.4), (aft, z1 - 0.4)] { let k = b.join(i, p, at(a, r + 0.7, z)); b.joints[k].half = v(0.2, 0.15, 0.14); }
         i
     };
     let bolts: [Vec<usize>; 4] = [
         [18.0f32, 90.0, 162.0, 234.0, 306.0].iter().map(|&a| bolt(&mut b, a, 3.2, -12.15, -10.32, hub, wfl[(a > 180.0) as usize])).collect(),
-        [270.0f32, 0.0, 90.0, 180.0].iter().map(|&a| bolt(&mut b, a, 3.0, -6.48, -4.58, wrf[if a == 270.0 { 1 } else { 0 }], hf[0])).collect(),
-        [315.0f32, 45.0, 135.0, 225.0].iter().map(|&a| bolt(&mut b, a, 2.24, -0.68, 1.22, hrf, lf[0])).collect(),
+        [270.0f32, 0.0, 90.0, 180.0].iter().map(|&a| bolt(&mut b, a, 2.4, -6.48, -4.33, wrf[if a == 270.0 { 1 } else { 0 }], hfl)).collect(),
+        [315.0f32, 45.0, 135.0, 225.0].iter().map(|&a| bolt(&mut b, a, 1.8, -0.68, 1.47, hrf, lfl)).collect(),
         [270.0f32, 30.0, 150.0].iter().map(|&a| bolt(&mut b, a, 1.87, 4.78, 6.4, lf[1], ff[0])).collect(),
     ];
+    // the bolts are what keep each sleeve from being pushed apart by the air in it
+    for (t, w) in [(tb, 1usize), (tc, 2)] { b.role(t, Role::Sleeve); b.parts[t].param = [bolts[w][0] as f32, bolts[w].len() as f32, 0.0, 0.0]; }
     // ---- the firing line: one run along the beam, a riser into every waist, a lead to each shot ----
     let lx = 0.33f32;
-    let line = |b: &mut Builder, name: &'static str, p: &[V3]| { let i = b.run(name, Role::Wire, p, 0.065, main); b.role(i, Role::FireLine); b.parts[i].style = own; i };
-    let plug = |b: &mut Builder, a: usize, c: usize, h: V3| { let k = b.join_as(a, c, h, Kind::Plug, Line::None); b.joints[k].half = v(0.14, 0.12, 0.11); k };
+    let line = |b: &mut Builder, name: &'static str, p: &[V3]| { let i = b.run(name, Role::Wire, p, 0.065, main); b.role(i, Role::Plain); i };
+    let plug = |b: &mut Builder, a: usize, c: usize, h: V3| { let k = b.join_as(a, c, h, Kind::Plug, Line::Firing); b.joints[k].half = v(0.14, 0.12, 0.11); k };
     let fb = b.bx("Firing box", own, Bay::Workshop, Mat::Paint, c(0xb8901f), v(0.0, -1.5, 10.2), v(0.34, 0.27, 0.17));
-    b.role(fb, Role::FireBox);
+    b.role(fb, Role::Firing);
     b.join(fb, ff[1], v(-0.3, -1.4, 9.7));
     let runs = [
         line(&mut b, "Firing line", &[v(0.2, -1.6, 9.96), v(0.62, -2.5, 9.7), v(0.62, -5.0, 9.7), v(lx, -5.6, 9.4), v(lx, -5.6, 4.1)]),
@@ -329,8 +334,8 @@ pub fn build(mut b: Builder) -> Ship {
         i
     };
     let la = riser(&mut b, 0, runs[2], -11.25, &[(306.0, 3.5), (18.0, 3.5), (90.0, 3.5), (162.0, 3.5), (234.0, 3.5)], v(0.9, -4.7, -10.45));
-    let lb = riser(&mut b, 1, runs[2], -5.55, &[(270.0, 3.3), (0.0, 3.3), (90.0, 3.3), (180.0, 3.3)], v(lx, -4.6, -5.55));
-    let lc = riser(&mut b, 2, runs[1], 0.3, &[(315.0, 2.54), (45.0, 2.54), (135.0, 2.54), (225.0, 2.54)], v(lx, -4.6, 0.3));
+    let lb = riser(&mut b, 1, runs[2], -5.4, &[(270.0, 2.7), (0.0, 2.7), (90.0, 2.7), (180.0, 2.7)], v(lx, -4.6, -5.4));
+    let lc = riser(&mut b, 2, runs[1], 0.4, &[(315.0, 2.1), (45.0, 2.1), (135.0, 2.1), (225.0, 2.1)], v(lx, -4.6, 0.4));
     let ld = riser(&mut b, 3, runs[0], 5.6, &[(270.0, 2.17), (330.0, 2.4), (30.0, 2.17), (90.0, 2.4), (150.0, 2.17)], v(lx, -4.6, 5.6));
     let _ = la;
 
@@ -343,8 +348,11 @@ pub fn build(mut b: Builder) -> Ship {
     pack(&mut b, lw(300), at(300.0, 2.36, 2.3), ray(300.0), v(0.42, 0.22, 0.5));
     let shot = |b: &mut Builder, on: usize, p: V3, q: Q, hint: V3| {
         let i = b.part("Parachute shot", own, Bay::Vault, Mat::Paint, orange, vec![Prim::new(Form::Cone(0.15, 0.15), v(0.15, 0.15, 0.34)), Prim::new(Form::Box, v(0.2, 0.2, 0.07)).at(v(0.0, 0.0, 0.2), QI)], p, q);
-        b.role(i, Role::Shot);
-        b.join(i, on, hint);
+        b.role(i, Role::Charge);
+        b.parts[i].param = [1.0, on as f32, i as f32, 0.0];
+        b.parts[i].on = true;
+        b.parts[i].value *= 3.0;
+        b.join_as(i, on, hint, Kind::Collar, Line::None);
         i
     };
     let s1 = shot(&mut b, ww(90), v(0.0, 3.84, -7.3), QI, v(0.6, 3.6, -7.3));
@@ -352,8 +360,8 @@ pub fn build(mut b: Builder) -> Ship {
     let s2 = shot(&mut b, hw(315), sp, tq, sp - tn * 0.3 + v(tn.y, -tn.x, 0.0) * 0.5);
     let s3 = shot(&mut b, lw(300), at(300.0, 2.42, 3.55), wall(300.0), at(290.0, 2.8, 3.5));
     for (s, on, p) in [
-        (s1, lb, vec![v(0.35, 3.3, -5.7), v(0.35, 3.3, -6.3), v(0.05, 3.62, -6.88)]),
-        (s2, lc, vec![v(1.82, -1.88, 0.18), v(1.9, -1.96, -0.4), sp + Z * 0.42]),
+        (s1, lb, vec![v(0.35, 2.7, -5.52), v(0.35, 3.1, -6.3), v(0.05, 3.62, -6.88)]),
+        (s2, lc, vec![v(1.52, -1.54, 0.28), v(1.9, -1.96, -0.4), sp + Z * 0.42]),
         (s3, ld, vec![v(0.94, -1.76, 5.48), at(300.0, 2.55, 4.9), at(300.0, 2.46, 3.97)]),
     ] {
         let i = line(&mut b, "Shot lead", &p);
@@ -450,6 +458,6 @@ pub fn build(mut b: Builder) -> Ship {
     l(hrf, v(-1.9, 0.6, -0.88), v(0.2, 0.1, -1.0), warm, bunks, 0.0);
     l(hrf, v(0.0, -2.0, -0.88), v(0.0, 0.0, -1.0), cool, plant, 0.0);
     l(lrf, v(1.25, 0.9, 4.32), v(-0.3, -0.2, -1.0), warm, hall, 0.1);
-    let _ = (dark, tc, ribs);
-    b.finish(5, v(17.0, 11.0, 34.0))
+    let _ = (dark, ribs);
+    b.finish(6, v(17.0, 11.0, 34.0))
 }

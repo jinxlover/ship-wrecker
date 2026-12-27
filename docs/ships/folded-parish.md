@@ -55,9 +55,9 @@ Shows only in paint, lettering and habits:
 | | At |
 |---|---|
 | Waist A, 5 bolts at radius 3.2 | 18, 90, 162, 234, 306 |
-| Waist B, 4 bolts at 2.7. Stub feet at 3.1 | bolts 0, 90, 180, 270. Feet 45, 135, 225, 315 |
-| Waist C, 4 bolts at 2.0 | 45, 135, 225, 315 |
-| Waist D, 3 bolts at 1.8. Hatch slides up | 30, 150, 270 |
+| Waist B, 4 bolts at 2.4. Stub feet at 3.1 | bolts 0, 90, 180, 270. Feet 45, 135, 225, 315 |
+| Waist C, 4 bolts at 1.8 | 45, 135, 225, 315 |
+| Waist D, 3 bolts at 1.87. Hatch slides up | 30, 150, 270 |
 | Works walls | 0 ramp. 45, 135, 225, 315 legs. 90 cover with the name. 180 cover, valve. 270 saddles |
 | Homes walls | 90 and 0 covers. 180 valve. Tapered sides bare |
 | Hall walls | Legs 90, 210, 330. Glass 0, 30, 60, 120, 150, 180. Bare 240, 270, 300 |
@@ -99,11 +99,11 @@ Triangle budget: Winter's measured 2.5 M of 3 M. To be measured before review 5.
 
 ## The hazards
 ### Charges (Slate Cricket's rule)
-The rule is the lead's: everything joined to the firing line goes when the box is fired. `E` on a charge takes its lead off or puts it back. Heat within 1.3 m sets a charge off. What a bolt can see, it hits. Bolts are fired; shots are drawn and carried out.
+The rule is the lead's: everything joined to the firing line goes when the box is fired. `E` on a charge takes its lead off or puts it back. Heat within 1.2 m is a warning, the next cut sets it off. What a bolt can see, it hits. Bolts are fired; shots are drawn and carried out.
 
 What is different on this ship:
 - **Sixteen release bolts do here what they were made for.** Fire them and the stack is in pieces, held by its cradle.
-- **The gaps aim them.** A bolt sits between two broad walls, so its pieces fly out in a flat ring through the waist. Beside a wall is safe. In line with a waist is not, even 15 m off. That is the skill: read the gaps, not the distance.
+- **The gaps aim them.** A bolt sits between two broad walls, so its pieces fly out in a flat ring through the waist. Within a metre of a wall is safe. In line with a waist is not, even 15 m off. That is the skill: read the gaps, not the distance.
 - **Three parachute shots** are on the same line and must not be fired. One is outside on the hall, one in the plant room behind two doors, one in the works beside the seed bank.
 
 ### Why air and bolts matter to each other
@@ -149,10 +149,19 @@ Web search, December 2026. This records what was looked for, nothing more.
 | Not used: Unwalked Acre, Larkmeadow, Fairholding | | Nearest to the first: *The Little Acre* (Steam) |
 
 ## Shared lines touched
-Filled in as they change.
+| File | Change |
+|---|---|
+| `src/ships/mod.rs` | Ship 7 in the lists. Role `Sleeve`, style `Parish` |
+| `src/sim.rs`, `src/lib.rs` | Lists as long as the ship list. Three save numbers per later ship, in the lead's order |
+| `src/systems.rs` | A room bursts once, and it is the fuller side that bursts. One call to `sleeves()` |
+| `src/sleeve.rs` | New. A sleeve full of air opens when its last bolt goes |
+| `tests/common`, `structure`, `play`, `bench` | Loops cover every ship. The scripted player fires the line and draws shots |
+| `web/src/models.js` | One import, one style, one lining, one line in `Wire` |
+| `web/src/parts.js`, `main.js` | Part lines, stencils, accent colour |
+| `tools/shot.mjs` | Opens every ship |
 
 ## Lead's rule
-Slate Cricket, branch `claude/friendly-thompson-c55xmb`. On paper when last looked at (27 December 2026). Not merged yet.
+Slate Cricket, branch `claude/friendly-thompson-c55xmb`, commit `df940ca`, merged 27 December 2026. Rules in `src/charges.rs`, used as they are. That commit had no models or on-screen text for its own ship yet, so Slate Cricket is drawn with plain shapes on this branch until its later work is taken. To be fetched again before review 6.
 
 ## Review log
 ### 1, paper: idea, job, corporation, hazards
@@ -194,5 +203,5 @@ Rejected: 24 rim edges. The rim is 18 edges of 2.9 m, and four more plates a qua
 ## Status
 - [x] Review 1, paper
 - [x] Review 2, paper
-- [ ] Hull, rooms and look
-- [ ] Lead's rule merged
+- [x] Hull, rooms and look (first pass)
+- [x] Lead's rule merged
