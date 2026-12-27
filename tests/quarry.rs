@@ -1,7 +1,7 @@
 //! Slow Quarry: the sixth ship and its rule. Every tight rope is balanced by the ones across from it.
 mod common;
 use common::*;
-use ship_wrecker::{math::*, rig::*, ships::*, sim::*};
+use ship_wrecker::{math::*, rig::*, ships::*, sim::*, *};
 
 const S: usize = 5;
 fn open_all(g: &mut Game) { g.save.ext.open = 62; }
@@ -281,4 +281,35 @@ fn guy(g: &mut Game, part: usize, to: End) { g.tethers.push(Tether::new(End::Par
     }
     assert!(g.slips.is_empty() && g.suit > 99.0, "{:?} {} {}", names(&g), g.suit, g.why);
     println!("{} parts, {} seams, {:.0} t", g.parts.len(), g.joints.len(), g.parts.iter().map(|p| p.mass).sum::<f32>() / 1000.0);
+}
+
+/// Progress on the sixth ship is kept, and nobody's old save loses anything.
+#[test] fn saves_carry_the_sixth_ship() {
+    let mut g = fresh(5, 0);
+    g.save.ext = Default::default();
+    g.paid = g.total; g.clock = 60.0;
+    g.finish("");
+    assert_eq!((g.save.ext.score[5], g.save.best[5]), (1000, 100));
+    let (a, b) = (save_text(&g), save_ext(&g));
+    assert_eq!(a.split(',').count(), 12, "the first save keeps its 12 numbers");
+    let mut h = Game::new();
+    apply_save(&mut h, &a); apply_ext(&mut h, &b);
+    assert_eq!((h.save.ext.clone(), h.save.best), (g.save.ext.clone(), g.save.best));
+    // a save from when there were five ships, already good enough on the fifth
+    for (score, open) in [(649, false), (650, true)] {
+        let old = format!("1,7,12000,1,3,7,0,2,5,900,800,1000,700,{score},31");
+        let mut h = Game::new();
+        apply_ext(&mut h, &old);
+        assert_eq!(h.unlocked(5), open, "{score}");
+        assert_eq!((h.save.ext.shifts, h.save.ext.earned, h.save.ext.orders, h.save.ext.score), (7, 12000, [1, 3, 7, 0, 2, 0], [900, 800, 1000, 700, score as u16, 0]));
+        if !open { assert_eq!(save_ext(&h), old, "an old save that gains nothing is written back as it was"); }
+    }
+    // and by playing: Winter Assembly opens it at its score, not below
+    for (over, opens) in [(-0.02, false), (0.02, true)] {
+        let mut g = fresh(4, 0);
+        g.save.ext.open = 16; g.clock = 9e4;
+        g.paid = g.total * (OPENS[4] as f32 / 1000.0 + over) / 0.75;
+        g.finish("");
+        assert_eq!(g.unlocked(5), opens, "{:?}", g.score());
+    }
 }
