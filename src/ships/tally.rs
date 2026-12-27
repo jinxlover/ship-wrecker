@@ -58,10 +58,10 @@ pub fn build(mut b: Builder) -> Ship {
     let dock = fl(&mut b, "Dock floor", slate, 1.1, -6.3, -4.72, 0.05);
     b.join(dock, lip, v(0.8, -0.2, -5.9));
     b.join(dock, w1, v(-0.6, -0.4, -5.2));
-    let floor = fl(&mut b, "Bay floor", slate, 1.1, -4.48, -0.42, 0.05);
+    let floor = fl(&mut b, "Bay floor", slate, 1.1, -4.48, -0.14, 0.05);
     b.join(floor, w1, v(-0.6, -0.4, -4.0));
     b.join(floor, f2, v(-0.8, -0.2, -1.4));
-    let wait = fl(&mut b, "Wait plate", brass, 1.1, -0.38, 1.1, 0.07);
+    let wait = fl(&mut b, "Wait plate", brass, 1.1, -0.1, 1.1, 0.07);
     b.parts[wait].mat = Mat::Paint;
     b.label(wait, "WAIT HERE");
     b.join(wait, w3, v(0.6, -0.3, 0.6));
@@ -129,7 +129,7 @@ pub fn build(mut b: Builder) -> Ship {
         let i = b.part(name, Style::Valve, Bay::Workshop, Mat::Paint, c(0x2f6fb0), vec![Prim::new(Form::Box, v(0.19, 0.17, 0.19))], p, Q::frame(Y, n));
         b.role(i, Role::AirValve);
         b.parts[i].rooms = [room, NOROOM];
-        b.join(i, wall, p + v(0.0, 0.8, n.z * 0.3));
+        b.join(i, wall, p + v(0.0, if n.z > 0.0 { -0.8 } else { 0.8 }, n.z * 0.3));
     }
 
     // ---- bow gear ----
@@ -157,6 +157,10 @@ pub fn build(mut b: Builder) -> Ship {
         let t = b.bx("Bow thruster", Style::Pod, Bay::Workshop, Mat::Dark, ink, v(x * (side(-5.4, -0.45) + 0.18), -0.45, -5.4), v(0.18, 0.2, 0.34));
         b.join(t, sk[0][if x > 0.0 { 1 } else { 5 }].unwrap(), v(x * 2.3, 0.1, -5.4));
     }
+    // the collar is where the coils' reach begins, so the warning hangs there
+    let warn = b.part("Scanner sign", Style::Wing, Bay::Press, Mat::Paint, stone, vec![Prim::new(Form::Box, v(1.0, 0.03, 0.2))], v(0.0, 1.85, -6.86), Q::axes(X, -Z, Y));
+    b.label(warn, "ARC ZONE");
+    b.join(warn, collar, v(0.85, 2.3, -7.0));
     let ramp = b.beam("Goods ramp", Style::Deck, Bay::Press, Mat::Steel, slate, v(0.0, -1.5, -6.86), v(0.0, -1.72, -8.1), 1.1, 0.05);
     for x in [-0.7f32, 0.7] { b.join(ramp, collar, v(x, -0.9, -6.95)); }
     let win = b.rod("Winch", Style::Winch, Bay::Workshop, Mat::Steel, steel, v(-1.05, -0.42, -5.85), v(-0.35, -0.42, -5.85), 0.27, 0.27);
@@ -261,10 +265,10 @@ pub fn build(mut b: Builder) -> Ship {
 
     // ---- duty cabin ----
     let y0 = -0.7;
-    let helm = b.bx("Helm console", Style::Console, Bay::Workshop, Mat::Dark, slate, v(0.62, y0 + 0.5, 1.95), v(0.5, 0.5, 0.25));
-    b.join(helm, cf, v(0.62, -0.4, 2.5));
-    let seat = b.bx("Seat", Style::Seat, Bay::Workshop, Mat::Dark, ink, v(0.4, y0 + 0.45, 2.8), v(0.28, 0.45, 0.3));
-    b.join(seat, cf, v(-0.1, -0.4, 2.8));
+    let helm = b.bx("Helm console", Style::Console, Bay::Workshop, Mat::Dark, slate, v(0.8, y0 + 0.5, 1.8), v(0.45, 0.5, 0.25));
+    b.join(helm, cf, v(0.0, -0.4, 1.85));
+    let seat = b.bx("Seat", Style::Seat, Bay::Workshop, Mat::Dark, ink, v(0.8, y0 + 0.45, 2.45), v(0.28, 0.45, 0.3));
+    b.join(seat, cf, v(0.2, -0.4, 2.45));
     let desk = b.bx("Fee desk", Style::Table, Bay::Workshop, Mat::Wood, wood, v(-1.1, y0 + 0.36, 3.3), v(0.32, 0.36, 0.5));
     b.join(desk, cf, v(-0.4, -0.4, 3.3));
     let book = b.crate_("Ledger case", wood, v(-1.1, y0 + 0.88, 3.3), v(0.2, 0.15, 0.27));

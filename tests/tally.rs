@@ -19,7 +19,7 @@ fn struck(e: V3) -> bool {
     let g = fresh(SHIP, 0);
     let w = &g.parts[named(&g, "Wait plate")];
     let (z0, z1) = (w.pos.z - w.half.z, w.pos.z + w.half.z);
-    for x in [-1.0f32, -0.6, 0.0, 0.6, 0.9] { for y in [-0.2f32, 0.3, 0.8] { for t in [0.1f32, 0.5, 0.8] { let e = v(x, y, mix(z0, z1, t)); assert!(!struck(e), "hit on the plate at {e:?}"); } } }
+    for x in [-1.3f32, -0.6, 0.0, 0.6, 1.3] { for y in [-0.2f32, 0.3, 0.8] { for t in [0.0f32, 0.5, 0.8] { let e = v(x, y, mix(z0, z1, t)); assert!(!struck(e), "hit on the plate at {e:?}"); } } }
     for x in [-1.2f32, 0.0, 1.2] { assert!(!struck(v(x, 0.3, -7.6)), "hit ahead of the fenders"); }
     for n in ["Front door", "Bay valve"] { let p = g.ppos(named(&g, n)); assert!(struck(p + v(0.0, 0.0, if n == "Bay valve" { -0.7 } else { 0.7 })), "{n} is out of the coils' reach"); }
     assert!(struck(v(0.0, 0.3, -2.5)), "the middle of the bay is safe");

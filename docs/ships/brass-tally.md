@@ -79,7 +79,7 @@ All of these work. None is blocked.
 
 | Way | Cost |
 |---|---|
-| Push hard through the cabin door as it opens | Free, and quicker, for a player who times the pulse |
+| Push hard through the cabin door as it opens | **The quickest way**, about 9 s sooner than the shield, and free if you time the pulse and keep pushing. The shield is the calm way, not the only one |
 | Shut the front door first | Slower. The rooms level out at about 50 kPa and the push is shorter, but in line with the door it still reaches the coils |
 | Vent both rooms with their valves | Calm. The cabin valve is inside the cabin, so it only helps after the door |
 | Bleed the cabin by cutting seams from outside, then go in through the hole | About 7 s with four seams. Never enters the coils. Every ship in the game allows this, and it stays |
@@ -138,6 +138,7 @@ All small, all for a sixth ship. Nothing changes what the first five ships do.
 | `src/ships/mod.rs` | Module line, one row each in `PAR`, `SHIPS` and `JOBS`, one arm in `build` |
 | `src/sim.rs` | Fifth value in `OPENS` (700 on Winter Assembly), save arrays from five to six, limits taken from the ship list |
 | `src/lib.rs` | Three numbers added at the end of `lw-ext`: work orders, best score and best salvage of ship six. The 12 numbers of `lw-save` are untouched. A save from before with 700 or more on Winter Assembly opens ship six |
+| `src/systems.rs` | One message the first time an arc hits |
 | `web/src/main.js` | Accent colour, menu start index from the list |
 | `web/src/models.js` | Lining for ship six, a painted label on deck plates that have one (only the wait plate does) |
 | `web/src/parts.js` | One line for each new part name, stencils |
@@ -182,5 +183,20 @@ All small, all for a sixth ship. Nothing changes what the first five ships do.
 
 **Rejected:** making the outside route pay less. Bleeding a room through a cut seam and going in through the skin works on all the ships that hold air, and cutting your own way is what this game is. Blocking it here would teach a false rule. The cabin step stays at 1.1 m, not 1.5, because the arch does that work and a taller cabin would make the ship top-heavy.
 
+### Review 3, first playable
+No blockers. Nothing wedged, no dead end, no repeatable payout, and a cross-and-back in the quiet window works with no upgrades.
+
+| Fault found | What was done |
+|---|---|
+| The shield is not needed. A player who holds forward beats the air every time and is about 9 s quicker | True. The air can not push harder than a player flies, and that rule is shared by every ship. The menu no longer tells players to use the slow way, and this record says plainly that the shield is the calm choice |
+| No coil shows from the hold spot, and nothing marks the reach | `ARC ZONE` sign on the collar, where the reach starts. The yellow wait plate starts where it ends |
+| Being struck shows no message, only a red screen | "An arc hit you. Get clear." on the first hit. One line in `src/systems.rs`, so Quiet Thunder says it too |
+| The menu never mentions the breaker, and the seat hides it from the doorway | Text says where it is. Helm and seat moved aside. It is now in plain view from the door |
+| `WAIT HERE` was behind the shield | Moved to the open half of the plate |
+| Front edge of the plate was struck near the walls | Plate starts 0.28 m further back. The test now covers its whole width and its very edge |
+| The cabin valve's clamp could be shot from outside | Clamp moved below the valve |
+
+**Rejected:** moving the breaker so that cutting in from outside is slower. Same reason as in review 2, and those shifts scored lower (927 and 950 against 987 and 995). Changing the general "Coils discharging" line by distance: the sign, the plate and the new hit line answer the same need without touching the display.
+
 ## Status
-First playable build. Reviews 1 and 2 done.
+First playable build. Reviews 1 to 3 done.

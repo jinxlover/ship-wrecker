@@ -81,6 +81,7 @@ const T = {
   'Bow fender|Arm pad': 'Rubber over steel. It takes the knock when two ships meet. It does not hold air',
   'Docking arm': 'Reaches round the edge of the other ship\'s hatch and holds on',
   'Goods ramp': 'Bridges the gap between two hulls. Ribbed, so straps grip it',
+  'Scanner sign': 'Marks where the scanner coils begin to reach. The yellow plate inside marks where they stop',
   'Scan panel': 'Glass fibre, not metal, so the scanner can see through it',
   'Scanner rack': 'Holds the coils clear of the hull. It hangs on the plates above and below, so it comes off first',
   'Scanner coil': 'Sees through crates. Arcs every five seconds while it has power, and holds its charge after',

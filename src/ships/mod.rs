@@ -108,7 +108,7 @@ pub const SHIPS: [ShipInfo; 6] = [
     ShipInfo { name: "Tin Orchard", kind: "Greenhouse hauler", blurb: "Feeds dry stations. The trees ride along so the fruit arrives fresh.", warn: "The fuel carries its own oxygen, so it burns in a vacuum. Close the red valves, purge, then cut.", worth: 5600.0, tough: 2.1, par: PAR[2] },
     ShipInfo { name: "Quiet Thunder", kind: "Storm surveyor", blurb: "Reads the storms on gas giants, so fuel skimmers know where to fly.", warn: "Open the breaker, then wait. The coils hold their charge after the power is off.", worth: 9800.0, tough: 2.9, par: PAR[3] },
     ShipInfo { name: "Winter Assembly", kind: "Ember liner", blurb: "Carried passengers between stars for forty years on a single ember.", warn: "Air, fuel and power, plus an ember. Shut the feed, cool it, release it, then move fast.", worth: 19000.0, tough: 3.8, par: PAR[4] },
-    ShipInfo { name: "Brass Tally", kind: "Customs cutter", blurb: "Takes in goods at the dock, scans them, and keeps what is not paid for.", warn: "The scanner arcs around the bay. Cross after an arc and get behind the shield before you open the cabin door.", worth: 11000.0, tough: 3.2, par: PAR[5] },
+    ShipInfo { name: "Brass Tally", kind: "Customs cutter", blurb: "Takes in goods at the dock, scans them, and keeps what is not paid for.", warn: "Scanner coils arc around the bay. Cross after an arc. The breaker is in the cabin, and air rushes out of its door.", worth: 11000.0, tough: 3.2, par: PAR[5] },
 ];
 
 /// A bonus job: deliver `need` parts called `part` to the right bay. An empty name means lose nothing.

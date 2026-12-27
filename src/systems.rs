@@ -346,6 +346,7 @@ impl Game {
             if (p - self.eye).len() < 1.5 { near = true; }
         }
         if near {
+            if self.hurt <= 0.0 { self.say("An arc hit you. Get clear.", 2); }
             self.slip("Flew into an arc", 10);
             self.suit -= 20.0 * DT * self.armour();
             self.hurt = self.hurt.max(0.7);
