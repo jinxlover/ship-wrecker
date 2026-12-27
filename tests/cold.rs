@@ -4,7 +4,7 @@ use common::*;
 use ship_wrecker::{cold::*, math::*, ships::*, sim::*};
 
 const S: usize = SHADE;
-fn ship(lv: u8) -> Game { let mut g = Game::new(); g.save.ext.open = (1 << SHIPS.len()) - 1; g.save.up = [lv; 6]; g.start(S); g.eye = v(-30.0, 0.0, 0.0); g }
+fn ship(lv: u8) -> Game { let mut g = Game::new(); g.save.ext.open = (1 << SHIPS.len()) - 1; g.save.up = [lv; 6]; g.start(S); g.eye = v(0.0, 0.0, -34.0); g }
 fn named(g: &Game, n: &str) -> Vec<usize> { (0..g.parts.len()).filter(|&i| g.parts[i].alive && g.parts[i].name == n).collect() }
 fn one(g: &Game, n: &str) -> usize { named(g, n)[0] }
 /// Take parts away cleanly, as if already delivered.
@@ -126,7 +126,7 @@ fn run(g: &mut Game, secs: f32) { wait(g, secs, |_| false); }
         run(&mut g, 4.0);
         // the end freezes over in the shade: what is left stays until the sun is on it
         assert!(g.wet(p) && g.parts[p].content < 0.8, "{} left", g.parts[p].content);
-        g.eye = v(-30.0, 0.0, 0.0);
+        g.eye = v(0.0, 0.0, -34.0);
         strip(&mut g, "Low shade panel");
         run(&mut g, 40.0);
         assert!(g.parts[p].alive && !g.wet(p), "an open end did not let the sun dry it");
