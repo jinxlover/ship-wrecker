@@ -290,11 +290,14 @@ fn latches(g: &Game) -> Vec<usize> { (0..g.joints.len()).filter(|&k| g.joints[k]
         assert_eq!([0, 1, 2, 3, 4, 5].map(|i| g.unlocked(i)), [true, true, true, true, true, opens], "Winter Assembly at {winter}");
         assert_eq!(save_text(&g), "500,1,1,1,1,1,1,90,90,90,90,90");
     }
-    let e = "1,8,13000,1,3,7,0,2,5,900,800,700,800,750,63,5,640,88";
+    // its own record comes back, also after an older build has rewritten the shared line with only five ships open
     let mut g = Game::new();
-    apply_ext(&mut g, e);
-    assert_eq!((g.save.ext.orders[5], g.save.ext.score[5], g.save.best[5]), (5, 640, 88));
-    assert_eq!(save_ext(&g), e);
+    apply_ext(&mut g, "1,8,13000,1,3,7,0,2,5,900,800,700,800,600,31");
+    apply_six(&mut g, "5,640,88");
+    assert_eq!((g.save.ext.orders[5], g.save.ext.score[5], g.save.best[5], g.unlocked(5)), (5, 640, 88, true));
+    assert_eq!(save_six(&g), "5,640,88");
+    assert_eq!(save_ext(&g).split(',').count(), 15);
+    for s in ["", "junk", "1,2"] { apply_six(&mut g, s); assert_eq!(save_six(&g), "5,640,88"); }
 }
 /// A strike needs a clear line. The same spot is hit in the open and safe behind a shut door or a wall.
 #[test] fn steel_stops_a_strike_and_a_grating_does_not() {
@@ -313,6 +316,7 @@ fn latches(g: &Game) -> Vec<usize> { (0..g.joints.len()).filter(|&k| g.joints[k]
     // outside the block wall and in the neck, both within reach
     assert!((v(0.5, -1.5, -5.0) - coil).len() < 3.3 && (v(1.9, -0.3, coil.z) - coil).len() < 3.4);
     assert!(!hit(v(0.5, -1.5, -5.0), false), "struck through a wall");
+    assert!(!hit(v(1.9, -0.3, coil.z), false), "struck through the hull");
     assert!(!hit(v(0.9, -1.5, -4.5), false), "struck through a shut door");
     assert!(hit(v(0.9, -1.5, -4.5), true), "the open doorway stopped the strike");
 }
@@ -381,6 +385,18 @@ fn latches(g: &Game) -> Vec<usize> { (0..g.joints.len()).filter(|&k| g.joints[k]
         assert!(g.msgs.iter().any(|m| m.0.contains("is empty")), "{:?}", g.msgs);
         assert_eq!(g.msgs.iter().any(|m| m.0.contains("still live")), !off, "{:?}", g.msgs);
     }
+    // power off but charge left, then drained with air left
+    let mut g = fresh(5, 0);
+    for i in roles(&g, Role::Breaker) { g.parts[i].on = false; }
+    g.nets();
+    for r in &mut g.rooms { r.p = 0.0; }
+    g.rooms[0].p = 0.05; g.venting[0] = true;
+    assert!(wait(&mut g, 2.0, |g| g.rooms[0].p <= 0.0));
+    assert!(g.msgs.iter().any(|m| m.0 == "The guard post is empty. The coils still hold charge."), "{:?}", g.msgs);
+    g.msgs.clear();
+    g.rooms[0].p = 1.0;
+    assert!(wait(&mut g, 16.0, |g| roles(g, Role::Coil).iter().all(|&i| g.charge(i) <= 0.0)));
+    assert!(g.msgs.iter().any(|m| m.0 == "Coils drained. Some rooms still hold air."), "{:?}", g.msgs);
 }
 /// Dropping the whole ship off its keel with every room still full is a mistake for each room, and no free ride.
 #[test] fn dropping_a_full_ship_costs_every_room() {
@@ -416,4 +432,46 @@ fn latches(g: &Game) -> Vec<usize> { (0..g.joints.len()).filter(|&k| g.joints[k]
         let mut g = fresh(5, 0);
         for _ in 0..600 { g.eye = eye; g.vel = ZERO; g.step(); assert!(!g.arcing() && !g.charging(), "false alarm at {eye:?}"); }
     }
+}
+/// With the wall between two landings cut away both can reach the player. Each strike, from either, still shows on screen.
+#[test] fn the_warning_covers_every_coil_in_reach() {
+    let mut g = fresh(5, 0);
+    for p in &mut g.parts { if p.style == Style::Bulkhead || p.role == Role::Door { p.alive = false; } }
+    for r in &mut g.rooms { r.p = 0.0; }
+    let coils = roles(&g, Role::Coil);
+    let mut from = [0, 0];
+    for _ in 0..900 {
+        // nearer to the first landing than to the second
+        g.eye = v(-1.0, 0.0, -1.4); g.vel = ZERO; g.suit = 100.0;
+        g.step();
+        if g.suit < 100.0 {
+            assert!(g.arcing(), "struck with nothing on screen");
+            for &i in &coils { if g.beat(i) > 3.6 { let z = g.ppos(i).z; if z < -2.0 { from[0] += 1; } else if z < 2.0 { from[1] += 1; } } }
+        }
+    }
+    assert!(from[0] > 0 && from[1] > 0, "the spot is not in reach of two landings: {from:?}");
+}
+/// Coils behind steel are quieter than coils in view.
+#[test] fn steel_dulls_a_coil() {
+    let mut g = fresh(5, 0);
+    let mut loud = vec![];
+    for _ in 0..600 { g.eye = v(0.5, -1.5, -3.0); g.vel = ZERO; g.step(); for e in g.ev.drain(..) { if e.name == "arc" { loud.push((e.p.z < -0.5, e.m)); } } }
+    assert!(loud.len() > 5 && loud.iter().all(|&(near, m)| m == if near { 1.0 } else { 0.4 }), "{loud:?}");
+}
+/// Rooms with a number go without "the", every clamp on a cell warns of the pressure behind it, and a burst panel is thrown.
+#[test] fn cells_are_named_sealed_and_burst_outward() {
+    let mut g = fresh(5, 0);
+    let named = |g: &Game, n: &str| (0..g.parts.len()).find(|&i| g.parts[i].name == n).unwrap();
+    let i = *roles(&g, Role::AirValve).iter().find(|&&i| g.rooms[g.parts[i].rooms[0] as usize].name == "cell 2").unwrap();
+    use_part(&mut g, i);
+    assert!(g.msgs.iter().any(|m| m.0 == "Venting cell 2."), "{:?}", g.msgs);
+    let rail = named(&g, "Cell rail");
+    let held: Vec<_> = g.joints.iter().filter(|j| (j.a == rail || j.b == rail) && [j.a, j.b].iter().any(|&i| g.parts[i].name.starts_with("Cell ") && i != rail)).collect();
+    assert_eq!(held.len(), 4);
+    assert!(held.iter().all(|j| j.seal), "a rail clamp gives no pressure warning");
+    let roof = named(&g, "Cell roof");
+    g.rooms[g.parts[roof].rooms[0] as usize].p = 1.0;
+    let v0 = g.bodies[0].vel;
+    g.detached(&[roof], 0);
+    assert!((g.bodies[0].vel - v0).len() > 0.0, "the panel was not thrown");
 }

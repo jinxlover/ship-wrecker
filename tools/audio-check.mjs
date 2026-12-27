@@ -118,7 +118,7 @@ async function rules() {
   // 200 events in one second, with every loop running
   out.flood = await page.evaluate(async names => {
     let most = 0; S.peak = 0; const p = (i, r) => [Math.sin(i) * r, 0, -Math.cos(i) * r], t0 = performance.now();
-    const s = { eye: [0, 0, 0], atmos: .8, room: 500, air: .1, airSecs: 9, suit: 20, reload: 0, heat: 1, thrust: [0, 0, 1], grab: 1, tethers: 5, core: 1, emberPos: [0, 0, -9], coils: [p(1, 5), p(2, 6)], fires: [1, 2, 3, 4, 5, 6].map(i => p(i, i + 3)), leaks: [1, 2, 3, 4].map(i => [...p(i, i + 2), .8]), bays: [1, 2, 3].map(i => ({ pos: p(i, 20), busy: 1 })), creak: 1, danger: 1, busy: 1, charging: true };
+    const s = { eye: [0, 0, 0], atmos: .8, room: 500, air: .1, airSecs: 9, suit: 20, reload: 0, heat: 1, thrust: [0, 0, 1], grab: 1, tethers: 5, core: 1, emberPos: [0, 0, -9], coils: [p(1, 5), p(2, 6)], fires: [1, 2, 3, 4, 5, 6].map(i => p(i, i + 3)), leaks: [1, 2, 3, 4].map(i => [...p(i, i + 2), .8]), bays: [1, 2, 3].map(i => ({ pos: p(i, 20), busy: 1 })), creak: 1, danger: 1, busy: 1, beats: [1, 2], walls: [0, 1], tones: [0, 3.3] };
     let sent = 0; while (sent < 200) { const due = Math.min(200, (performance.now() - t0) / 5); while (sent < due) { S.event(names[sent % names.length], p(sent * 1.7, 2 + sent % 25), 1 + sent % 90, sent % 11); sent++; } S.frame(s, .016); most = Math.max(most, S.stats().voices); await new Promise(r => setTimeout(r, 8)); }
     const dt = performance.now() - t0; let c = 0; const q0 = performance.now(); for (let i = 0; i < 200; i++) { S.frame(s, .016); c++; }
     return { ms: Math.round(dt), most, peak: S.stats().peakVoices, frameMs: +((performance.now() - q0) / c).toFixed(3) };

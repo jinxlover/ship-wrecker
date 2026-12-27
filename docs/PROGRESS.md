@@ -5,6 +5,7 @@
 - [x] Sound and music (`tools/audio`, `web/src/audio.js`)
 - [x] Native tests, scripted player on all five ships, browser tests
 - [x] README, CREDITS, design notes, pictures, `dist/` and the itch zip
+- [x] Sixth ship, Slate Dovecote ([notes](ships/slate-dovecote.md))
 - [ ] A person plays it on a real PC: frame rate, flight feel, sound, Firefox, Edge
 - [ ] The owner sets their own pars (`PAR` in `src/ships/mod.rs`)
 
@@ -31,3 +32,4 @@ Each rule was broken on purpose in a copy. A test failed every time.
 - Real frame rate is untested. The browser tests use a software renderer.
 - Nobody has listened to the sound. [AUDIO.md](AUDIO.md) has measurements only.
 - Only Chromium has been tested.
+- Close to a big ship the Low preset draws more triangles than its menu budget: 1.8 M beside Winter Assembly, 1.5 M beside Slate Dovecote.

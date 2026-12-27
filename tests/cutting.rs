@@ -82,7 +82,7 @@ fn plate(g: &Game) -> (usize, V3, V3) {
         worst = worst.max(line.dot(cut).abs().min(1.0).acos().to_degrees());
     } }
     println!("{tried} shots, worst {worst:.0} degrees off");
-    assert!(tried > 35 && worst < 5.0);
+    assert!(tried >= SHIPS.len() * 7 && worst < 5.0);
 }
 #[test] fn one_shot_splits_a_plate_and_loses_nothing() {
     for s in 0..SHIPS.len() {

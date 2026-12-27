@@ -19,7 +19,7 @@ A contractor paid by the head. It shows only in how the ship is built:
 |---|---|
 | Kind | Prison transport |
 | Blurb | Four cells and a store, run by a contractor paid by the head. |
-| Warning | The door circuit is fed from both ends. Open both breakers, let the coils drain, and vent every cell. |
+| Warning | The door circuit is fed from both ends. Open both breakers, let the coils drain, and vent the rooms. |
 | Worth | 10,500. Toughness 2.7 |
 | Work orders | Five door coils, 900. Three property lockers in three rooms, 600. Lose nothing, 900 |
 | Opens at | 700 on Winter Assembly |
@@ -93,7 +93,7 @@ Bow at -z, sizes in metres. Everything is off-centre on purpose: the head and ga
 | Seams | 224 | 207 | 251 |
 | Worth per minute of par | 457 | 692 | 565 |
 
-Length sits between the two. Parts, seams and mass are a little above both: eleven rooms need walls. Par is 1,115 s: the fastest of eight scripted shifts took 558 s.
+Length sits between the two. Parts, seams and mass are a little above both: eleven rooms need walls. Par is 1,185 s: the fastest of eight scripted shifts took 592 s.
 
 ## Names searched
 Web search, 27 December 2026. Not a legal check.
@@ -111,11 +111,12 @@ Chosen: ship **Slate Dovecote**, corporation **Ostrand Custody**.
 |---|---|
 | `src/ships/mod.rs` | Module line, `PAR`, `SHIPS`, `JOBS`, `build` |
 | `src/sim.rs` | Sixth place in saves and scores, fifth entry in `OPENS`, limits read from `SHIPS` |
-| `src/lib.rs` | The menu camera starts on the cell side. `lw-ext` gains three numbers at the end. `lw-save` keeps its 12 |
+| `src/lib.rs` | The menu camera starts on the cell side. The sixth ship has its own save key, `lw-six`. `lw-save` and `lw-ext` keep their form |
 | `src/systems.rs`, `src/render.rs` | A strike needs a clear line to the player. Coils may fire in turn (all others keep one beat). A room bursts once however many plates leave, each room counts, and the message names the full side of the wall. Breaker and "safe to cut" messages tell the truth |
-| `web/src` | Accent, lining, stencils, part lines, "supplies on" in the display. Models of the cells, bunk, screen and counter. Coil light stays in its own room. Coils that take turns have their own pitch and sound duller through steel. Menu rows a little closer together |
+| `web/src` | Accent, lining, stencils, part lines, "breakers on" in the display. Models of the cells, bunk, screen and counter. Coil light stays in its own room. Coils that take turns have their own pitch and sound duller through steel. Menu rows a little closer together |
 | `tools/scenes.js` | `T.pos` read the turn of a part instead of its place |
 | `tests`, `tools`, `examples` | Loops run over every ship |
+| `README.md`, `docs/DESIGN.md`, `docs/PROGRESS.md` | A row or line for the sixth ship |
 
 ## Review log
 ### Review 1, paper: idea, job, corporation, hazards
@@ -199,3 +200,23 @@ Not taken: "skipping the vents still finishes". A first cut leaks the room befor
 | "The cell 2" | Fixed |
 
 The reviewer also found the picture tool reading the wrong numbers for part positions. Fixed.
+
+### Review 6, damage elsewhere
+| Fault | What was done |
+|---|---|
+| Going back to the older game wiped this ship's record | Fixed. It has its own key, `lw-six`, which older builds never touch. `lw-ext` keeps its old length |
+| Three doors on older ships changed their lettering | Fixed. Door labels are used on this ship only |
+| README, DESIGN and PROGRESS described five ships | Fixed |
+| Eight broken rules passed every test | Fixed. Each now has a check. All eight were broken again in a copy, one at a time, and a test failed every time |
+| The cutting test could lose a whole ship and pass | Fixed. It needs seven tries per ship |
+| The sound check used an old input | Fixed. It runs the coils charging and firing. It does not measure the pitch of each landing |
+| No page test for the new display | Fixed. `ship5` opens a breaker and reads the count, and checks every coil has a light box |
+| `examples/bench.rs` timed Mudlark six times | Fixed. It did so before this branch too |
+| "Vent every cell" when one is empty, "three clamps" when the store has four | Fixed |
+| Low preset passes 1.2 M triangles close to the ship | **Not fixed.** Winter Assembly is heavier from the same place (1.84 M against 1.48 M) and was so before. Noted in PROGRESS and DESIGN as a menu budget |
+| "Wait bench" had a line but no part | Removed |
+| A save with a full Winter Assembly but no score does not open this ship | Kept. Ships open by score |
+
+Found clean: the five older ships' parts, seams, rooms, values, pars and orders are identical to before. Old saves load the same.
+
+Moving one thruster in Review 5 changed the scripted shifts, so par was set again from eight new ones: 592 to 999 s, all at 100%.
