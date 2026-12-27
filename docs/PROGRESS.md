@@ -16,6 +16,8 @@
 
 ## Standing Lintel (seventh ship, on its own branch)
 - [x] Ship, rooms, finish, tests. Design, order of work and review log: [ships/standing-lintel.md](ships/standing-lintel.md)
+- [x] Seven reviews
+- [ ] A person plays it: is the carrying fun, does a long shift drag, how does it sound
 - [ ] The owner decides whether it joins the game
 
 ## Tests

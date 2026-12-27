@@ -285,3 +285,17 @@ fn latches(g: &Game) -> Vec<usize> { (0..g.joints.len()).filter(|&k| g.joints[k]
     }
     assert!(worst > 5.0 && worst < 27.0, "took {worst}");
 }
+/// The page warns with a little to spare, wherever an arc can hurt.
+#[test] fn standing_too_close_to_a_live_coil_is_known_before_it_fires() {
+    for s in 0..SHIPS.len() {
+        let g0 = fresh(s, 0);
+        for c in roles(&g0, Role::Coil) {
+            for d in [v(1.0, 0.0, 0.0), v(0.0, 1.0, 0.0), v(0.0, 0.0, -1.0)] { for k in [2.5f32, 3.4, 4.6, 7.0] {
+                let mut g = fresh(s, 0);
+                let e = g.ppos(c) + d * k;
+                let mut warned = false;
+                while g.time < 5.0 { g.eye = e; g.vel = ZERO; let was = g.suit; g.step(); if g.time < 3.5 { warned |= g.charging() && { g.eye = e; g.by_coil(0.4) }; } if g.shocked > 0.0 || g.slips.iter().any(|x| x.name == "Flew into an arc") { assert!(warned, "{}: hurt with no warning at {k} m, suit {was}", SHIPS[s].name); break; } }
+            } }
+        }
+    }
+}

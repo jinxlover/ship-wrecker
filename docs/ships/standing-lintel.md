@@ -1,6 +1,6 @@
 # Standing Lintel, a station builder
 
-Status: playable. The scripted player finishes on eight of eight seeds with the best tools and seven of eight with the first ones. Review 7 to come. Branch `claude/eloquent-faraday-8341mn`, from `claude/beautiful-rubin-hh42kg`.
+Status: finished, seven reviews done, waiting for the owner. The scripted player reaches the end of the shift on eight of eight seeds with the best tools and with the first ones. No person has played it. Branch `claude/eloquent-faraday-8341mn`, from `claude/beautiful-rubin-hh42kg`.
 Hazards: **strong magnets** (rule by the lead ship, Patient Harrow, branch `claude/wonderful-tesla-4in1ux`) with **live power**. No air, no fuel, no loaded beams, no ember.
 
 ## Job
@@ -154,6 +154,7 @@ Searched 2026-12-27.
 | `src/systems.rs` | The "drained" message goes by the coils that are off, since this ship has two circuits. Nothing changes on a ship with one |
 | `web/src/ui.js`, `src/lib.rs` | Number of closed breakers on a ship with more than one, drain shown per circuit, each magnet called by its own name |
 | `src/lib.rs` | A damaged number in the second save counts as 0. A ninth ship stops the build |
+| `web/src/ui.js`, `src/lib.rs`, `src/systems.rs` | The warning line: steel on its way comes first, coils only within about 14 m, and it says when you are in reach. A live coil and a keeper that sits wrong say so at the crosshair. Same damage as before |
 | Tests, examples, tools | Loops over `SHIPS.len()`, one line per ship, the way of a keeper round this ship in `tests/play.rs`. New file `tests/lintel.rs` |
 
 ## Lead branch
@@ -263,7 +264,7 @@ Verdict: not ready. Two shared changes had hurt older ships, and no test saw eit
 
 | Fault | What was done |
 |---|---|
-| 1. Coils went to the page with a fourth number, and the arc light passed it on. Frames were lost while coils arced on Quiet Thunder, Winter Assembly and this ship | Fixed in `web/src/fx.js`. The browser job of every ship with coils now draws 60 frames during arcs. With the fault put back, 31 of 60 break |
+| 1. Coils went to the page with a fourth number, and the arc light passed it on. Frames were lost while coils arced on Quiet Thunder, Winter Assembly and this ship | Fixed in `web/src/fx.js`. The browser job of every ship with coils now draws frames during arcs, in a small window. With the fault put back, 6 of 24 break |
 | 2. A merge put Patient Harrow's pay back to 26000 | Fixed: 17000, as the lead set it. A test holds what each ship pays |
 | 3. The open flags hold eight ships | Not widened here: about 20 branches share those lines. A ninth ship now stops the build with a message. **Whoever merges a ninth ship must widen `Ext::open` and `Game::old_open`, and the test helpers that write them** |
 | 4. Nothing guarded the seventh ship's unlock | Test added: a round trip, a six-ship save, one point too few |
@@ -274,3 +275,27 @@ Verdict: not ready. Two shared changes had hurt older ships, and no test saw eit
 Rejected: 5, rule step over 4 ms. That came from cutting half of all seams at the same moment. Through whole scripted shifts the worst two seconds average 0.79 ms on this ship and 0.85 ms on Winter Assembly, native, with no single step over 4 ms.
 
 Old saves from five and six ships load with nothing lost. Nothing older than this ship changed its rules or its par.
+
+### Review 7 of 7, a cold look
+Verdict: not today, but yes once faults 1 and 2 are fixed. "It looks at least as good as Winter Assembly from outside and half dismantled."
+
+| Fault | What was done |
+|---|---|
+| 1. The coil warning hid "Pulled steel coming at you" for more than half the time | Fixed: steel comes first. A browser check sets both and reads the line |
+| 2. Arcs reach through closed hull, and nothing said you were in reach | Fixed as a warning: "Coil charging. You are too close", about a second before it fires, wherever an arc can hurt. A test walks round every coil of every ship. A live coil says so at the crosshair. The arcs still go through hull: changing that would change two older ships |
+| 3. A keeper caught on a magnet's corner was told to come off, with no reason | Fixed: "Not across the poles. Drag it off, then lay it over N and S" |
+| 4. The coil warning was on screen half the time | Fixed: only near a live coil |
+| 5. HIGH VOLTAGE ran under a corner post | Fixed: moved up and inboard |
+| 6. Tools drawn through each other on the boards | Fixed: spaced by their width. The board now says TOOLS |
+| 7. A bolted keeper did not say it must be cut free | Fixed |
+
+Rejected: nothing.
+
+## Not tested
+- No person has played it. Whether the carrying is fun, and whether a shift of 42 minutes drags, is open.
+- Nobody has listened to it.
+- Real frame rate. Everything ran on a software renderer.
+- Firefox, Safari and Edge.
+
+## Pictures
+`docs/shots/ships/standing-lintel/`: two outside, two inside, two of the hazards, the menu.

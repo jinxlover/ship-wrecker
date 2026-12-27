@@ -193,6 +193,8 @@ pub fn state(g: &mut Game, s: &mut String) {
     list(s, "sparks", g.arcs.iter().map(|a| g.world(a.part, a.at)));
     if play {
         // with the part's number, so a hum stays with its coil when others go dead
+        // 2: the next arc reaches the player. 1: a coil is close enough to matter
+        let _ = write!(s, ",\"near\":{}", if g.by_coil(0.4) { 2 } else { g.by_coil(10.0) as u32 });
         s.push_str(",\"coils\":[");
         for (n, i) in (0..g.parts.len()).filter(|&i| g.parts[i].alive && g.parts[i].role == ships::Role::Coil && g.powered(i)).enumerate() { let p = g.ppos(i); let _ = write!(s, "{}[{:.2},{:.2},{:.2},{i}]", if n > 0 { "," } else { "" }, p.x, p.y, p.z); }
         s.push(']');
@@ -234,6 +236,7 @@ pub fn state(g: &mut Game, s: &mut String) {
                     p.name, p.bay as i32, p.value.round().max(1.0), if loose { g.bodies[p.body].mass } else { p.mass } as u32, g.split_at(i, g.aim.n, g.aim.p).is_some(), g.volatile(i), p.load);
                 // what the magnets make of it
                 s.pop();
+                if p.role == ships::Role::Coil && g.powered(i) { s.push_str(",\"coil\":true"); }
                 if p.role == ships::Role::Magnet { let _ = write!(s, ",\"as\":{:?},\"poles\":{}", g.magnet_name(i), if p.content <= 0.0 { 0 } else if g.shielded(i) { 4 } else if g.closed(i) { 1 } else if g.blocked(i) { 2 } else if g.hung(i) { 5 } else { 3 }); if let Some((k, f)) = g.sends(i) { fated(g, s, k, f); } }
                 else if let Some(h) = g.held(p.body) { let _ = write!(s, ",\"held\":{:?},\"seat\":{}", g.magnet_name(h.magnet), h.seat); pulled(g, s, i); }
                 else { pulled(g, s, i); }

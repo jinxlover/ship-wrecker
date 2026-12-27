@@ -319,6 +319,8 @@ impl Game {
     pub fn arcing(&self) -> bool { self.time % 5.0 > 3.6 && self.parts.iter().enumerate().any(|(i, p)| p.alive && p.role == Role::Coil && self.powered(i)) }
     /// About to arc: the coils hum up for a second first.
     pub fn charging(&self) -> bool { let t = self.time % 5.0; t > 2.4 && t <= 3.6 && self.parts.iter().enumerate().any(|(i, p)| p.alive && p.role == Role::Coil && self.powered(i)) }
+    /// In reach of a live coil's arcs, or within `more` metres of it. Hull does not stop them.
+    pub fn by_coil(&self, more: f32) -> bool { (0..self.parts.len()).any(|i| { let p = &self.parts[i]; p.alive && p.role == Role::Coil && self.powered(i) && (self.ppos(i) - self.eye).len() < 3.0 + p.radius * 0.6 + more }) }
     fn electric(&mut self) {
         self.shocked = (self.shocked - DT).max(0.0);
         let t = self.time % 5.0;
@@ -337,8 +339,8 @@ impl Game {
             let p = self.ppos(i);
             if t > 2.4 && t < 2.4 + DT * 1.5 { self.emit("charge", p, 1.0); }
             if t > 3.6 && t < 3.6 + DT * 1.5 { self.emit("arc", p, 1.0); }
-            if t > 3.6 && (p - self.eye).len() < 3.0 + self.parts[i].radius * 0.6 { near = true; }
         }
+        near |= t > 3.6 && self.by_coil(0.0);
         if was > 0.0 && now <= 0.0 { let more = (0..self.parts.len()).any(|i| self.parts[i].alive && self.parts[i].role == Role::Coil && self.powered(i)); self.say(if more { "These coils are drained. Others are still live." } else { "Coils drained. Safe to cut." }, 3); let p = self.eye; self.emit("done", p, 1.0); }
         self.arcs.retain(|a| self.parts[a.part].alive && self.live.get(a.part).copied().unwrap_or(false));
         for a in self.arcs.clone() {
