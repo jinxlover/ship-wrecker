@@ -400,9 +400,9 @@ pub fn build(mut b: Builder) -> Ship {
     let (lo, hi) = bounds(&b, counter);
     b.lamp(hatch, v(-1.2, 5.15, -6.9), v(0.2, -1.0, 0.5), warm, lo, hi);
     let (lo, hi) = bounds(&b, strong);
-    b.lamp(flat[1][0], v(0.75, 3.3, -2.4), v(-0.1, -1.0, 0.2), cold, lo, hi);
-    b.lamp(flat[1][1], v(0.75, 3.3, 1.2), v(-0.1, -1.0, 0.1), cold, lo, hi);
-    b.lamp(flat[1][1], v(0.0, 3.3, 3.4), v(0.0, -1.0, -0.1), warm, lo, hi);
+    b.lamp(flat[1][0], v(0.75, 3.3, -2.4), v(-0.1, -1.0, 0.2), cold * 1.7, lo, hi);
+    b.lamp(flat[1][1], v(0.75, 3.3, 1.2), v(-0.1, -1.0, 0.1), cold * 1.7, lo, hi);
+    b.lamp(flat[1][1], v(0.75, 3.3, 3.4), v(-0.1, -1.0, -0.1), warm * 1.6, lo, hi);
     let (lo, hi) = bounds(&b, cabin);
     b.lamp(cl[0][5].unwrap(), v(0.0, 7.3, -5.0), v(0.0, -1.0, -0.4), warm, lo, hi);
     let _ = sk;

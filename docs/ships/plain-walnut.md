@@ -1,7 +1,7 @@
 # Plain Walnut
 
-Sixth ship on this branch. A deposit ship. Lane: danger from machines still running, with live power.
-Branch `claude/nice-bardeen-7zap5r`, from `claude/beautiful-rubin-hh42kg`. Status: **hull, rooms, look, power and machine parts built; machines at rest until the lead's rule is merged.**
+Seventh ship, after the lead's Patient Hammer. A deposit ship. Lane: danger from machines still running, with live power.
+Branch `claude/nice-bardeen-7zap5r`, from `claude/beautiful-rubin-hh42kg`. Status: **hull, rooms, look, power and machine parts built; all five machines run on the lead's rule.**
 
 ## The job
 Some things cannot be sent as a message, because only the original counts: deeds, seals, wills, keys, samples, stones. Banks keep them in deposit boxes. The Plain Walnut is a bank strongroom that flies. It calls at stations too small for a bank. A customer comes aboard, sits at the counter, and an arm fetches their box.
@@ -53,7 +53,7 @@ Section: vertical sides, flat top and bottom, cut corners (0.75, 0.75). Sides sp
 **Front wall openings.** Gate: x 0.65 each way, y -3.0 to -1.5, grille on the hall face, rises to 0. Counter: y 1.0 to 1.9, shutter rises to 2.8. Round door: radius 1.1, hinged at x 1.2, stands open in the hall and reaches back to z -6.1.
 
 ## The machines
-They run a stock count that never ends: the arms go along the racks, stop at the counter, and start again. The rule is the lead ship's, unchanged: **stop, pin, bleed.** The red handle stops a machine, but it creeps on. The pin goes in from outside the reach while the pointer is in the notch. With the breaker open and every machine on a bottle pinned, the bottle can be bled. Only DEAD is safe to cut.
+They run a stock count that never ends: the arms go along the racks, stop 1 m short of the front wall, and start again. That metre is a safe place to stand just inside the gate and watch. The rule is the lead ship's, unchanged: **stop, pin, bleed.** The red handle stops a machine, but it creeps on. The pin goes in from outside the reach while the pointer is in the notch. With the breaker open and every machine on a bottle pinned, the bottle can be bled. Only DEAD is safe to cut.
 
 Bottles: one for both arms, one for gate and shutter, one for the bridge.
 
@@ -123,7 +123,7 @@ Web search with game, ship, tabletop and Steam as extra words, 27 December 2026.
 | `tests/`, `examples/`, `tools/` | loops follow the ship list; `shot.mjs` opens every ship; browser test has `ship5` |
 
 ## Lead's rule
-`claude/serene-lovelace-ojwjct`, `docs/ships/patient-hammer.md`. On paper only so far (read at 0598f08, 27 December 2026); not merged yet.
+`claude/serene-lovelace-ojwjct`, `docs/ships/patient-hammer.md`. Rule merged at `0ab2d64`, unchanged. Plain Walnut now comes after Patient Hammer: ship 7, opened by 700 on it. Models for handles, pins and bottles, and the warnings on the display, are the lead's and were not there yet at `0ab2d64`.
 
 ## Review log
 

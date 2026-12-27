@@ -58,7 +58,7 @@ const T = {
   'Storm coil|Liner coil': 'Superconducting coil. Bends charged dust away from the hull. Holds its charge after the power is off',
   'Coil arm': 'Holds a coil clear of the hull. Glass fibre, so it does not conduct',
   'Battery bank': 'Supply for the whole circuit. It cannot be switched off, only cut off',
-  'Breaker': 'Cuts the supply. It does not empty the coils',
+  'Breaker': 'Cuts the supply. It does not empty coils or bottles',
   'Power run': 'Copper bar in a steel tray. The cut end arcs if it is live',
   'Storm glass': 'Sealed gas cells that glow when a storm is near',
   'Bow thruster': 'Turns the ship on the spot. Cold gas, no flame',
@@ -105,6 +105,11 @@ const T = {
   'Day gate': 'Rises and drops on a timer, so nobody can hold it open',
   'Gate track|Shutter track|Bridge rail': 'Guides a machine. Cut it only when the machine is safe',
   'Counter shutter': 'Opens when a box arrives at the counter',
+  'Arm 1 stop|Arm 2 stop|Gate stop|Shutter stop|Bridge stop': 'Stops one machine. It creeps on afterwards, so pin it',
+  'Arm 1 pin|Arm 2 pin|Gate pin|Shutter pin|Bridge pin': 'Locks one machine at its mark. It only goes in while the mark lines up',
+  'Arm bottle|Gate bottle|Bridge bottle': 'Holds the pressure that drives a machine. Bleed it once the machine is pinned',
+  'Pressure line': 'Carries pressure to a machine. Empty its bottle before you cut it',
+  'Outer door': 'Way in from the station side. No air behind it',
   'Boarding bridge': 'Slides out to the station for customers',
 };
 const MAP = new Map(); for (const [k, v] of Object.entries(T)) for (const n of k.split('|')) MAP.set(n, v);
