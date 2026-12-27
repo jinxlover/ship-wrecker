@@ -87,7 +87,7 @@ pub fn build(mut b: Builder) -> Ship {
             ends.push(k);
         }
         let bar = |x: f32, z: f32, hx: f32, hz: f32| Prim::new(Form::Box, v(hx, 0.13, hz)).at(v(x, 0.0, z), QI);
-        let co = b.part("Hatch frame", Style::Frame, Bay::Workshop, Mat::Steel, steel, vec![bar(-0.96, 0.0, 0.23, 0.91), bar(0.96, 0.0, 0.23, 0.91), bar(0.0, -0.82, 0.73, 0.09), bar(0.0, 0.82, 0.73, 0.09)], v(0.0, y + s * 0.07, 0.0), QI);
+        let co = b.part("Slot frame", Style::Frame, Bay::Workshop, Mat::Steel, steel, vec![bar(-0.96, 0.0, 0.23, 0.91), bar(0.96, 0.0, 0.23, 0.91), bar(0.0, -0.82, 0.73, 0.09), bar(0.0, 0.82, 0.73, 0.09)], v(0.0, y + s * 0.07, 0.0), QI);
         for (k, z) in [(ends[0], -0.92f32), (ends[1], 0.92)] { for x in [-0.8f32, 0.8] { b.seam(k, co, v(x, y + s * 0.07, z), X, -Y * s, Z, v(0.26, 0.16, 0.13), Kind::Weld, Line::None, false); } }
         let hp = v(0.0, y - s * 0.12, 0.0);
         let ht = b.part("Slot hatch", Style::Door, Bay::Workshop, Mat::Paint, sage, vec![Prim::new(Form::Box, v(0.8, 0.8, 0.05))], hp, Q::axes(X, -Z, Y));
@@ -100,7 +100,7 @@ pub fn build(mut b: Builder) -> Ship {
         let yk = cy - 1.14;
         for (z0, z1, fa, fb) in [(-7.25f32, -2.49f32, f1, w3), (-2.31, 2.31, w3, w4), (2.49, 7.08, w4, stern)] {
             for x in [-0.95f32, 0.95] {
-                let k = b.bx("Keel rail", Style::Beam, Bay::Press, Mat::Paint, ink, v(x, yk, (z0 + z1) * 0.5), v(0.13, 0.14, (z1 - z0) * 0.5));
+                let k = b.bx("Hull rail", Style::Beam, Bay::Press, Mat::Paint, ink, v(x, yk, (z0 + z1) * 0.5), v(0.13, 0.14, (z1 - z0) * 0.5));
                 b.join(k, fa, v(x * 0.2, yk + 0.2, z0 + 0.6));
                 b.join(k, fb, v(x * 0.2, yk + 0.2, z1 - 0.6));
                 rails.push(k);
@@ -225,7 +225,7 @@ pub fn build(mut b: Builder) -> Ship {
     b.join(lug, all_fr[0][5], v(0.0, top + 0.1, DRUM - 0.9));
 
     // ---- boarding gear on the right ----
-    let co = b.parts.iter().enumerate().filter(|p| p.1.name == "Hatch frame").map(|p| p.0).collect::<Vec<_>>();
+    let co = b.parts.iter().enumerate().filter(|p| p.1.name == "Slot frame").map(|p| p.0).collect::<Vec<_>>();
     let gw = b.bx("Gangway", Style::Truss, Bay::Press, Mat::Paint, brass, v(1.18, -1.2, 0.6), v(0.3, 0.07, 1.7));
     b.join(gw, co[1], v(2.0, -1.1, 0.4));
     b.join(gw, co[1], v(0.7, -0.7, 0.4));

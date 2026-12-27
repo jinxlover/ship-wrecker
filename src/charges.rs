@@ -8,7 +8,7 @@ use crate::sim::*;
 use crate::systems::Arc;
 
 /// A cut this close to a charge heats it. The first is a warning, the second sets it off.
-pub const HEAT: f32 = 1.2;
+pub const HEAT: f32 = 1.0;
 /// A loose charge that touches something at this speed goes off.
 pub const KNOCK: f32 = 3.0;
 /// The grapple never swings a charge faster than this, measured from the player.
@@ -101,6 +101,7 @@ impl Game {
         if self.parts[i].on || !self.is_shot(i) {
             let on = !self.parts[i].on;
             self.parts[i].on = on;
+            self.dirty.push(i);
             if let Some(k) = self.lead(i) { self.joints[k].alive = on; }
             self.emit("lead", at, on as i32 as f32);
             self.nets();
@@ -163,6 +164,8 @@ impl Game {
         if ids.is_empty() { self.chain.clear(); return; }
         for &i in &ids {
             let p = self.ppos(i);
+            // a warmed collar goes on smoking
+            if self.parts[i].open > 0.5 && (self.time + i as f32 * 0.37) % 0.6 < DT { self.emit("cook", p, 0.1); }
             if self.arcs.iter().any(|a: &Arc| (self.world(a.part, a.at) - p).len() < NEAR) {
                 self.parts[i].heat += DT * 0.7;
                 if self.time % 0.5 < DT { self.emit("cook", p, 0.6); }

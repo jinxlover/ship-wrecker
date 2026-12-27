@@ -33,14 +33,26 @@ fn with<R>(f: impl FnOnce(&mut App) -> R) -> R { APP.with(|a| f(a.borrow_mut().a
 pub fn apply_ext(g: &mut Game, s: &str) {
     let n: Vec<u32> = s.split(',').filter_map(|x| x.trim().parse().ok()).collect();
     if n.len() < 9 || n[0] < 1 { return; }
-    g.save.ext = Ext { shifts: n[1], earned: n[2], orders: std::array::from_fn(|i| if i < 5 { (n[3 + i] & 7) as u8 } else { later(&n, i, 1).min(7) as u8 }), taught: (n[8] & 255) as u8, score: std::array::from_fn(|i| if i < 5 { n.get(9 + i).copied().unwrap_or(0).min(1000) as u16 } else { later(&n, i, 2).min(1000) as u16 }), open: n.get(14).map_or(g.save.ext.open, |&o| (o & ((1 << ships::COUNT) - 1)) as u8) };
-    // a ship added later opens at once for anyone who had already earned it
-    for i in 5..ships::COUNT { if g.save.ext.score[i - 1] as u32 >= OPENS[i - 1] { g.save.ext.open |= 1 << i; } }
-    for i in 5..ships::COUNT { g.save.best[i] = later(&n, i, 0).min(100) as u8; }
+    let at = |i: usize| n.get(i).copied().unwrap_or(0);
+    let from = |i: usize, first: usize, k: usize| at(if i < 5 { first + i } else { 15 + (i - 5) * 3 + k });
+    let mut e = Ext { shifts: n[1], earned: n[2], orders: std::array::from_fn(|i| (from(i, 3, 1) & 7) as u8), taught: (n[8] & 255) as u8, score: std::array::from_fn(|i| from(i, 9, 2).min(1000) as u16), open: n.get(14).map_or(g.save.ext.open, |&o| (o & ((1 << ships::COUNT) - 1)) as u8) };
+    for i in 5..ships::COUNT {
+        g.save.best[i] = from(i, 0, 0).min(100) as u8;
+        // a score made before this ship was added still opens it
+        if e.score[i - 1] as u32 >= OPENS[i - 1] { e.open |= 1 << i; }
+    }
+    g.save.ext = e;
 }
-/// Ships after the first five keep their marks at the end: best salvage, work orders, best score for each.
-fn later(n: &[u32], ship: usize, k: usize) -> u32 { n.get(15 + (ship - 5) * 3 + k).copied().unwrap_or(0) }
-pub fn save_ext(g: &Game) -> String { let e = &g.save.ext; let mut s = format!("1,{},{},{},{},{},{},{},{}", e.shifts, e.earned, e.orders[0], e.orders[1], e.orders[2], e.orders[3], e.orders[4], e.taught); for x in &e.score[..5] { let _ = write!(s, ",{x}"); } let _ = write!(s, ",{}", e.open); for i in 5..ships::COUNT { let _ = write!(s, ",{},{},{}", g.save.best[i], e.orders[i], e.score[i]); } s }
+pub fn save_ext(g: &Game) -> String {
+    let e = &g.save.ext;
+    let mut s = format!("1,{},{},{},{},{},{},{},{}", e.shifts, e.earned, e.orders[0], e.orders[1], e.orders[2], e.orders[3], e.orders[4], e.taught);
+    for x in &e.score[..5] { let _ = write!(s, ",{x}"); }
+    let _ = write!(s, ",{}", e.open);
+    // later ships' numbers follow only once one of them has some, so a save from five ships comes back as it was
+    let last = (5..ships::COUNT).rev().find(|&i| g.save.best[i] > 0 || e.orders[i] > 0 || e.score[i] > 0).unwrap_or(4);
+    for i in 5..=last { let _ = write!(s, ",{},{},{}", g.save.best[i], e.orders[i], e.score[i]); }
+    s
+}
 pub fn save_text(g: &Game) -> String { let mut s = g.save.money.to_string(); for x in g.save.up.iter().chain(&g.save.best[..5]) { let _ = write!(s, ",{x}"); } s }
 /// Save format: money, six upgrade levels, five best salvage percentages, comma separated. Never changed, so old and new builds share it.
 pub fn apply_save(g: &mut Game, s: &str) {
@@ -117,8 +129,8 @@ pub fn apply_save(g: &mut Game, s: &str) {
 #[no_mangle] pub extern "C" fn part_json(i: usize) { with(|a| { a.json.clear(); if i < a.g.parts.len() { part(&a.g, i, &mut a.json); } else { a.json.push_str("null"); } }) }
 fn part(g: &Game, i: usize, s: &mut String) {
     let p = &g.parts[i];
-    let _ = write!(s, "{{\"name\":{:?},\"label\":{:?},\"style\":{},\"mat\":{},\"role\":{},\"bay\":{},\"src\":{},\"burnt\":{},\"tint\":[{:.4},{:.4},{:.4}],\"load\":{},\"half\":[{:.3},{:.3},{:.3}],\"tex\":[{:.3},{:.3},{:.3}],\"param\":[{},{},{},{}],\"pos\":[{:.3},{:.3},{:.3}],\"rot\":[{:.5},{:.5},{:.5},{:.5}],\"prims\":[",
-        p.name, p.label, p.style as i32, p.mat as i32, p.role as i32, p.bay as i32, p.src, p.burnt.iter().enumerate().fold(0, |a, (k, &b)| a | ((b as u32) << k)), p.tint.x, p.tint.y, p.tint.z, p.load, p.half.x, p.half.y, p.half.z, p.tex.x, p.tex.y, p.tex.z, p.param[0], p.param[1], p.param[2], p.param[3],
+    let _ = write!(s, "{{\"name\":{:?},\"label\":{:?},\"style\":{},\"mat\":{},\"role\":{},\"bay\":{},\"src\":{},\"burnt\":{},\"tint\":[{:.4},{:.4},{:.4}],\"load\":{},\"on\":{},\"half\":[{:.3},{:.3},{:.3}],\"tex\":[{:.3},{:.3},{:.3}],\"param\":[{},{},{},{}],\"pos\":[{:.3},{:.3},{:.3}],\"rot\":[{:.5},{:.5},{:.5},{:.5}],\"prims\":[",
+        p.name, p.label, p.style as i32, p.mat as i32, p.role as i32, p.bay as i32, p.src, p.burnt.iter().enumerate().fold(0, |a, (k, &b)| a | ((b as u32) << k)), p.tint.x, p.tint.y, p.tint.z, p.load, p.on, p.half.x, p.half.y, p.half.z, p.tex.x, p.tex.y, p.tex.z, p.param[0], p.param[1], p.param[2], p.param[3],
         p.pos.x, p.pos.y, p.pos.z, p.rot.x, p.rot.y, p.rot.z, p.rot.w);
     for (k, q) in p.prims.iter().enumerate() {
         let (f, e) = match q.form { shape::Form::Box => (0, [0.0; 4]), shape::Form::Plate(e) => (1, e), shape::Form::Cone(a, b) => (2, [a, b, 0.0, 0.0]), shape::Form::Ball => (3, [0.0; 4]) };

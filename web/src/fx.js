@@ -1,5 +1,4 @@
 // Sparks, molten drops, smoke, gas, fire, arcs, beams and cables, all drawn as cards.
-import { effect } from './charges.js';
 import { vadd, vsub, vmul, unit, len, cross } from './geo.js';
 const N = 1500, R = Math.random, rr = (a, b) => a + (b - a) * R(), rdir = () => { let v; do v = [rr(-1, 1), rr(-1, 1), rr(-1, 1)]; while (len(v) > 1 || len(v) < .05); return unit(v) };
 const SPARK = 0, DROP = 1, SMOKE = 2, GAS = 3, FIRE = 4;
@@ -17,12 +16,15 @@ export class Fx {
   glow(p, r, col, life) { this.glows.push({ p, r, col, t: 0, life }) }
   event([name, x, y, z, m, k], s, cam) {
     const p = [x, y, z], to = unit(vsub(cam.eye, p)), air = s.atmos;
-    if (effect(this, name, p, to)) return;
     if (name === 'cut') { this.sparks(p, to, 14, 5, 1.3); this.drops(p, to, 4, 1.1); this.glow(p, .9, [5, 2.2, .8], .3); if (air > .1) this.smoke(p, [0, 0, 0], 4, .25) }
     else if (name === 'slice') { this.sparks(p, to, 24, 6, 1.6); this.drops(p, to, 12, 1.2); this.glow(p, 1.6, [6, 2.6, .9], .4) }
     else if (name === 'clank' && m > 14) this.sparks(p, to, Math.min(26, m / 4 | 0), 3 + Math.min(4, m / 40), 1.8, .8);
     else if (name === 'bump' && m > 3.5) this.sparks(p, to, m * 1.5 | 0, 2, 1.8, .7);
     else if (name === 'boom') { this.flash = Math.max(this.flash, m); this.shock = 6; for (let i = 0; i < 46; i++) this.add(FIRE, p, vmul(rdir(), rr(1, 9) * m), rr(.35, 1.1), rr(.5, 1.5) * m, [7, 3, .9], 2.6); for (let i = 0; i < 34; i++) { const d = rdir(); this.smoke(vadd(p, vmul(d, rr(.3, 2.4) * m)), vmul(d, rr(.6, 3)), 1, rr(.5, 1.7) * m, rr(.05, .2), 3.6, .38) } this.sparks(p, to, 160, 15, 9, 1.8); this.drops(p, to, 50, 7); this.glow(p, 14 * m, [30, 14, 5], .5); this.rings.push({ p, t: 0, life: .55, r: 11 * m, col: [2.4, 1.6, 1] }) }
+    else if (name === 'bolt') { this.flash = Math.max(this.flash, .3); this.shock = Math.max(this.shock, 3); this.sparks(p, to, 60, 17, 9, 1.5); this.drops(p, to, 14, 6); for (let i = 0; i < 14; i++) this.smoke(p, vmul(rdir(), rr(1, 4)), 1, rr(.3, .8), .3, 2.6, .4); for (let i = 0; i < 9; i++) this.add(FIRE, p, vmul(rdir(), rr(1, 5)), rr(.12, .3), rr(.2, .5), [8, 5, 2], 2.6); this.glow(p, 5, [26, 17, 8], .25); this.rings.push({ p, t: 0, life: .35, r: 5, col: [1.8, 1.5, 1.1] }) }
+    else if (name === 'cook') this.smoke(p, vmul(rdir(), .25), m > .5 ? 8 : 1, .22, .35, 2.2, .35);
+    else if (name === 'horn') this.glow(p, 2.4, [9, 1.6, .5], .4);
+    else if (name === 'lead' || name === 'draw') this.sparks(p, to, 3, 1.5, 1.5, .6);
     else if (name === 'burst') { this.flash = Math.max(this.flash, .12); this.shock = 4; const d = to; for (let i = 0; i < 70; i++) this.gas(p, rdir(), 1, rr(3, 13), rr(.3, .9), .3); this.sparks(p, d, 24, 8, 4); this.rings.push({ p, t: 0, life: .45, r: 6, col: [.6, .75, .9] }) }
     else if (name === 'leak') this.gas(p, to, 14, 6, .22);
     else if (name === 'vent') this.gas(p, to, 26, 5, .3, .22);
