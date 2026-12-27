@@ -6,61 +6,68 @@ Sixth ship (index 5). A stone hauler. Lane: danger from load and order.
 Stations need heavy walls to shelter behind when a sun flares. Cut stone is the cheapest mass there is, so quarries on dead moons saw it into blocks, slabs and drums, and ships like this one haul it. The Slow Quarry carries three packs of it and almost nothing else.
 
 ## What drives it, and why it looks like this
-- Four engines sit at the **front**, on the tug, turned outward so the exhaust clears the load. The tug pulls. A pulled ship can be made of rope, which weighs far less than a hull stiff enough to be pushed. Real design studies reach the same answer (see Valkyrie, below).
-- Stone is strong when squeezed and weak when stretched. So the load is **squeezed end to end** by eight wire stays that run from the tow ring behind the tug, out over the heads of four spars, and in to the tail ring. The stays carry the pull. The stone carries the squeeze. There is no hull, because the cargo is the backbone.
-- The spars hold the stays away from the middle so the long ship cannot whip. Four spars, eight stays, a short nose and a long tail: seen from any side it is a kite.
+- Four engines sit at the **front**, on the tug, turned 30 degrees outward so the exhaust clears the load. That costs an eighth of the thrust. The fuel tanks sit ahead of the engines, out of the exhaust, and blast plates guard the tow ring. The tug pulls. A pulled ship can be held by wire, which weighs far less than a hull stiff enough to be pushed (see Valkyrie, below).
+- There is no hull. One **spine** runs down the middle: a steel tube that only keeps things apart. Eight wire stays run from the tow ring behind the tug, out over the heads of four spars, and in to the tail ring. They keep the long spine straight, as the guys keep a mast straight.
+- The stone rides on the spine in three packs. The stone packs are **not** in the path of the stays. Slabs and drums are each squeezed between two end frames by their own tie rods, so nothing can shift under thrust. Bare spine shows between the packs.
+- The spars are raked 12 degrees forward, so that the stays push each head straight back along its spar and not sideways.
+- **Loading:** each pack was made up at the quarry, tied, and slid on from the tail along the loading rail under the spine, before the tail house went on. The kerb load was lashed on last.
+- **Why not just slacken the screws?** Every rope and rod has a tightening screw, and it is on show. Bare steel threads left tight in vacuum weld themselves together. That is why the ship is being cut.
 
-Silhouette: a diamond of taut wire about 18 m across and 32 m long, a small tug at the point, bare stone down the middle. No other ship is an open shape drawn by wire, has its engines in front, or shows its cargo.
+Silhouette: a kite of taut banded wire about 18 m across, a tug at the point with four engines splayed ahead of the load, bare stone down the middle. No other ship is an open shape drawn by wire, has its engines in front, or shows its cargo.
 
 ## Layout (metres, bow at -z, tail at +z)
 | z | What |
 |---|---|
-| -19 to -10 | Tug: cockpit, cabin, machine room. Engines on four diagonal arms. Fuel tanks behind the arms. On its roof the **kerb load**: a pallet of kerb stones under 4 lashings |
-| -9.5 | Tow ring: eight stay clamps on a circle 2.3 m in radius, 32 degrees apart in each pair |
-| -8 to -4 | Course A, **blocks**: 8 long blocks round the spine. No ties of their own: only the main stays hold them |
-| -3 | Spar hub: four spars, 8.5 m, up, down, port, starboard. Each has a cross-tree with two saddles, 2 m apart |
-| -2 to 3 | Course B, **slabs**: 14 thin slabs in four stacks, 6 ties with unequal loads |
-| 4 to 9 | Course C, **drums**: 8 round drums, 5 ties; the sixth parted years ago |
-| 9.5 to 13 | Tail house: one pressurised room for the riggers, with a window on the load. Trim tank beside it |
-| 14 | Tail ring: eight stay clamps on a circle 2.3 m in radius |
+| -18.5 to -9.5 | Tug: cabin (forward, glazed) and machine room. Engines on four diagonal arms, tanks ahead of them. Door in the stern plate |
+| -9.5 to -7.5 | Tow frame: four legs from the tug to the ring, open enough to fly through |
+| -7.5 | Tow ring: eight stay sockets on a circle 2.3 m in radius, 32 degrees apart in each pair |
+| -6 to -2.2 | Course A, **blocks**: 4 long blocks set round the spine like a pinwheel, each on two locating clips |
+| 0 | Spar hub: four raked spars, heads 8.5 m out, up, down, port, starboard. Each has a cross-tree with two saddles 2 m apart, and a light. The yard holds the ship here |
+| 2.2 to 6.3 | Course B, **slabs**: 12 thick slabs, three layers of four in a pinwheel, 6 ties with unequal loads |
+| 8.5 to 13 | Course C, **drums**: 6 round drums, 5 ties between them; the sixth parted years ago |
+| 15.2 to 18.8 | Tail house: one small pressurised room where the riggers rode, window on the load, door aft. Trim tank beside it, in the clear angle between two stays |
+| 20 | Tail ring: eight stay sockets on a circle 2.3 m in radius |
+| 20.7 to 22.3 | **Kerb load**: a small bundle of kerb stones behind the tail ring under 4 lashings. The first thing in front of you when the shift starts |
 
-A square spine runs through the middle. A fuel trim line and a power cable run along it, between the stones.
+The gaps before, between and after the packs are about 2.2 m, enough to stand in. A fuel trim line and a power cable run along the spine through the packs. A loading rail hangs under the spine from the hub to the tail house; the yard's second clamp holds that, not the stone.
 
-## The hazard: a squeezed pack
-**Rule in one line: every tight rope is balanced by the ones across from it. Take them off so the pack never leans too far.**
+Each aft stay is two lengths joined by a socket, so no piece is much over 9 m. Seams that count as cutting a rope: its ring socket, its saddle clamp, its middle socket.
 
-1. Four **packs** are each squeezed by a set of ropes or rods round a centre. Each rope carries a load in tonnes, painted on its tag.
-2. The **lean** is the sum of every load still on, each in its own direction. Balanced, it is zero. Cut a rope and the pack bends toward the ropes still tight, and starts to gape on the side you let go.
-3. The **limit** is what the clamp frame holds by itself plus a share of the squeeze still on. A pack that is squeezed hard can stand more lean, so **the limit shrinks as ropes come off**.
-4. Past the limit the pack opens: the ropes still on tear free, the stones jump out on the side you let go, some crack, and anything run through the pack (the fuel line) tears too.
-5. Members in the path of the load (stones, frames, spars, tow and tail rings) cannot come out while the load is on. Freeing one opens the pack. Ropes first, then the thing they held.
-6. The main stays squeeze every course, so they come off before any stone does.
-7. **A shot is judged as a whole**, after everything on the blade's line has parted. Two ropes across from each other in one shot leave the balance as it was.
-8. A **tie rod** that parts under load shoots out along its own line. A **stay** is bent over a spar head: when it parts it snaps straight and sweeps the inside of the bend. So stand off the end of a rod, and stand **outside** the wire, not between the wire and the stones.
-9. A **yard tether as a guy.** Hooked from a pack's frame to a bay, a spar or anything else that is held fast, it takes up lean toward its other end, only as much as is needed, up to 4, 5, 6, 7 or 8 tonnes by tether level. It never pulls the pack over by itself. Bays lie port and starboard; the spars give up and down. A guy that is let go stops holding at once.
+## The hazard: loads that balance
+**Rule in one line: every tight rope is balanced by the ones across from it. Take them off so the lean never goes too far.**
+
+1. Four sets of ropes are under load: the kerb lashings, the main stays, the slab ties, the drum ties. Each rope carries a load in tonnes, painted on its tag. The sets do not affect each other, and can be done in any order.
+2. The **lean** is the sum of every load still on, each in its own direction. Balanced, it is zero. Cut a rope and the pack (or, for the stays, the spine) bends toward the ropes still tight.
+3. The **limit** is what the frames hold by themselves plus a share of the squeeze still on, so **the limit shrinks as ropes come off**.
+4. Past the limit it lets go: the ropes still on tear free, the stones jump out on the side you let go, they crack, and a full fuel line run through them catches fire. For the stays, the spine bows and throws the blocks of course A.
+5. Members in the path of the load cannot come out while it is on. Freeing one lets the lot go. For slabs and drums: the stones and the two end frames. For the stays: the spine, the spars, the tow ring and the tail ring. None of these can be cut in half.
+6. **A shot is judged as a whole**, after everything on the blade's line has parted. Two ropes that cancel, cut in one shot, leave the balance as it was.
+7. A **rod or lashing** that parts under load shoots out along its own line, up to 6 m past each end, until something solid stops it. Behind cover is safe. So stand off to the side.
+8. A **stay** is bent over a spar head. When it parts it snaps straight and sweeps the inside of the bend. So stand **outside** the wire, not between the wire and the stones.
+9. **A yard tether as a guy.** Hook it first to a stone, frame, ring or spar of the pack, then to a bay or to another part of the ship. It holds back a lean away from its far end, only as much as is needed, up to 5, 6, 7, 8 or 9 tonnes by tether level. (It holds far more than it pulls, as a winch brake does.) What counts is how far it pulls across the ship: a guy to the Vault, straight astern, holds nothing. **One guy a pack**: the first one hooked. Letting go of a guy that is holding a pack shut asks twice.
 
 Worked out from the loads. Nothing is random. The same cuts always give the same result.
 
-### The four packs
-Angles clockwise from the top, seen from the tail. Limit = frame + share x load still on.
+### The four sets
+Angles clockwise from the top. Limit = frame + share x load still on.
 
-| Pack | Ropes (t) at angles | Frame | Share | Safe orders if cut blind | A player who only avoids the next bad cut | "Cut any, then the one across" |
-|---|---|---|---|---|---|---|
-| Kerb load | 3 3 3 3 at 45 135 225 315 | 3.2 | .05 | 33% | 100% | 100% |
-| Main stays | 10 5 9 8 6 10 7 8 at -16 16 74 106 164 196 254 286 | 6 | .10 | 0.9% | 34% | 8% |
-| Slabs | 9 4 4 7 6 3 at 30 90 150 210 270 330 | 5 | .08 | 1.3% | 24% | 0% |
-| Drums | 6 9 11 6 11 at 60 120 180 240 300 | 7 | .10 | 3.3% | 25% | 7% |
+| Set | Ropes (t) at angles | Frame | Share | Safe orders if cut blind | A player who only avoids the next bad cut | The same with one good guy | "Cut any, then the one across" |
+|---|---|---|---|---|---|---|---|
+| Kerb load | 3 3 3 3 at 45 135 225 315 | 3.2 | .05 | 33% | 100% | - | 100% |
+| Main stays | 9 5 7 10 4 6 10 7 at -16 16 74 106 164 196 254 286 | 5.5 | .10 | 0.8% | 35% | 100% | 8% |
+| Slabs | 9 4 4 7 6 3 at 30 90 150 210 270 330 | 5 | .08 | 1.3% | 24% | 34 to 100% by side | 0% |
+| Drums | 6 9 11 6 11 at 60 120 180 240 300 | 7 | .10 | 3.3% | 25% | 61 to 100% by side | 7% |
 
-So the warning on the display is fair but does not play the game: following it blindly ends in a **dead end**, a state where every rope left is a bad cut, two or three times in four. A dead end is never the end: one guy opens every one of them (checked over every reachable state). Always taking the heaviest rope that is safe solves the stays, fails on the slabs. The drums start at 90% of their limit. These figures are locked by tests.
+So the warning on the display is fair but does not play the game: following it blindly ends in a **dead end**, a state where every rope left is a bad cut, two or three times in four. A dead end is never the end of it: at the lowest tether level one guy opens every one. Even a good guy leaves cutting blind at 4% to 27%. Always taking the heaviest rope that is safe solves the stays, fails on the slabs. The drums start at 90% of their limit. These figures are locked by tests.
 
 ### What it costs
 | Event | Safety points | And |
 |---|---|---|
-| Kerb load opens | 15 | its stones crack to half their price |
-| Any other pack opens | 40 | its stones crack to half their price; a full fuel line burns; "Lose nothing" is likely lost |
+| Kerb load lets go | 15 | its stones crack to half their price |
+| Slabs, drums or stays let go | 40 each | the stones crack to half their price; a full fuel line burns |
 | Hit by a rope or rod | 10 | a hard knock to the suit |
 
-40 is as much as the worst existing mishap. A test plays a "blow every pack" shift and checks it scores well below a careful one.
+Each set is its own line on the score sheet, so two at once count twice. 40 is as much as the worst existing mishap. A test plays a "let everything go" shift and checks it scores well below a careful one.
 
 ### How the player sees it
 - In the world: a tag with the load on each rope, frames that really lean, taut ropes straight and slack ones in curves.
@@ -71,22 +78,22 @@ So the warning on the display is fair but does not play the game: following it b
 Mudlark's loaded beams ask one thing: stand to one side. Fuel, power and air ask you to find a switch and wait. Here there is no switch, and every cut changes what the next cut will do. The player plans several cuts ahead, and can buy speed with skill: one blade line through two ropes that cancel, or a guy to hold a side.
 
 ### Steps up
-- **Kerb load**: small, cheap, outside the wire. Four equal lashings. Go across. That is the lesson.
-- **Main stays**: eight unequal ropes. Taking the heavy ones first, side against side, works. Pairs hang 1.3 m apart at the rings and 2 m apart on the cross-trees, so a careless wide blade takes both of a pair, which is the worst cut there is. Two ropes right across the ring are 4.4 m apart: only a wide cutter from far off can take both, so that shortcut has to be bought.
+- **Kerb load**: small, cheap, right in front of the start. Four equal lashings. Go across, and do not stand behind them. That is the lesson.
+- **Main stays**: eight unequal ropes. Taking the heavy ones first, side against side, works. Pairs hang 1.3 m apart at the rings and 2 m apart on the cross-trees, so a careless wide blade takes both of a pair, which is the worst cut there is. Two ropes right across the ring are 4.4 m apart. The two widest blades can span that from far off; that is a perk they paid for, and it still has to be the right two.
 - **Slabs**: neither "across" nor "heaviest first" works. Read the tags and plan.
-- **Drums**: starts leaning, because a tie parted long ago. Two first cuts are safe.
+- **Drums**: start leaning, because a tie parted long ago. Two first cuts are safe.
 
 ### Works together with
-- **Fuel**: the trim line from the tail tank to the tug runs through all three courses. If a pack opens on a full line it burns. Close, purge, then start on the ropes.
+- **Fuel**: the trim line from the tail tank to the tug runs through every pack. If one lets go on a full line it burns. Close, purge, then start on the ropes.
 - **Air**: the tug and the tail house are pressurised.
 - **Power**: one breaker in the machine room feeds the tail house and the spar lights.
-- **Tethers** as temporary guys. Cut the spars too early and there is nothing left to guy up or down to.
+- **Tethers** as temporary guys. The spars are the only thing to guy up or down to, so there is a reason to leave them standing.
 
 ## Real practice
 What fits the rule:
 - Bolted flanges are undone a bit at a time in a crossing pattern, because load moves on to the bolts left. ASME PCC-1, joint disassembly. (Known from secondary summaries; the standard itself is behind a paywall and was not read.)
 - Post-tensioned tendons are let down in a planned order by people who stand clear of the anchor line. [Florida DOT on detensioning external tendons](https://www.fdot.gov/docs/default-source/content-docs/structures/posttensioning/detensioningexternalpttendons.pdf) covers the method for one tendon.
-- A joint that only carries a squeeze stays shut while the push passes near the middle. [Middle-third rule](https://en.wikipedia.org/wiki/Middle-third_rule). This is why the limit grows with the squeeze.
+- A guyed mast or a mast with stays bends when its guys pull unevenly. A squeezed joint stays shut only while the push passes near the middle: [middle-third rule](https://en.wikipedia.org/wiki/Middle-third_rule). This is why the limit grows with the squeeze.
 - A mooring rope's whole deck is treated as a snap-back zone, and a rope led round a corner sweeps the inside of the corner. UK Code of Safe Working Practices for Merchant Seafarers, chapter 26, as quoted by [P&I guidance](https://static.igpandi.org/igpi_website/media/adminfiles/IGPI_-_Guidance_notes_for_videos_A5_Act_1.pdf); see also [MGN 592](https://assets.publishing.service.gov.uk/media/66f1826b76558d051527ac19/FINAL_MGN_592__M__Amend_2_Mooring__towing_or_hauling_equipment_on_all_vessels_-_safe_installation_and_safe_operation.pdf).
 
 What fits the **temporary guy** only:
@@ -98,12 +105,13 @@ Pulled ships made of tethers: [Project Valkyrie](https://en.wikipedia.org/wiki/P
 Where the game simplifies: the load of the ropes left does not change when one goes (in life it shifts on to its neighbours), and a lean past the limit opens the pack all at once instead of a joint at a time.
 
 ## Order of work a good player would use
-1. Kerb load off the tug's roof: it is in the open and clear of everything.
-2. Shut the fuel valves in the tug and at the tail tank, purge, open the breaker, vent the rooms.
-3. Main stays, from outside the wire, side against side, at the tail ring or the spar heads.
-4. Course A comes out by hand: nothing holds it now.
-5. Slabs and drums: ties by plan, guyed to a spar or bay where it helps, then the stones, outside in.
-6. Then the slack stays, spars, frames, tail house, engines, tug.
+1. Kerb load, in front of the start. Then in by the aft door: close the trim tank valve, vent the tail house.
+2. Tug: close its valve, purge, open the breaker, vent.
+3. Main stays, from outside the wire, mostly at the tail ring from astern.
+4. Slabs and drums: ties by plan, guyed to a spar or a bay where it helps, then the stones.
+5. Course A off its clips, slack stays, spars, tail house, tug, engines. Spine and hub last: the packs, rail and houses all hang on the spine, and the yard holds the hub.
+
+30-odd stones became 26, of four kinds, in bundles that come free together once their set is off.
 
 ## Name search
 First name: Stone Kite. **Dropped after review 1**: a [games studio of that name](https://gameinformer.com/2026/10/01/stone-kite-is-a-new-studio-from-halo-destiny-creator-jason-jones-and-author-margaret) was launched in October 2026. The first search had not included "studio".
@@ -133,3 +141,24 @@ Settled on: **Slow Quarry**. Searched 2026-12-27: "Slow Quarry" with game, studi
 | 11 | The eight-rope pack came before the lesson; too many signals | Kerb load added outside the wire as the first lesson. Brass world dials and the hum dropped |
 
 **Rejected in part:** taking the hollow dot away outside the first pack. Every other hazard in the game warns about the shot being aimed, and a rule that can cost 40 points without a warning would be unfair. It stays, one step ahead only; the loads make sure that is not enough.
+
+### Review 2 of 7: engineering, on paper
+| # | Fault found | What was done |
+|---|---|---|
+| 1 | Guys up and down were refused by the code; side guys missed one dead end; several guys at once removed the hazard | One guy a pack. Part-to-part guys allowed for a loaded pack. Stays re-searched so a side guy opens every dead end at the lowest level. Table rerun |
+| 2 | "Cargo is the backbone" and a spine cannot both be true; nothing held course A | The spine is the column, the stays keep it straight, the stone packs ride on it and are squeezed only by their own ties. Blocks sit on clips |
+| 3 | Spars at the wrong angle, bent at the root | Raked 12 degrees forward so the push runs down the spar |
+| 4 | No room off the ends of the rods; what do they hit? | Gaps opened to 2.2 m. Cover stops a rod |
+| 5 | Ties before stays; packs affecting each other; splitting; saddles; tether to a stone; Vault; wording; two at once merging | All answered in rules 1, 5 and 9 and the cost table. The packs are now truly separate, which the gaps show |
+| 6 | The shortcut is not bought at the top level | Accepted and said so |
+| 7 | 18 m stays are too long for a bay | Socket in the middle; a cut rope curls up |
+| 8 | Tanks in the exhaust | Tanks ahead, engines 30 degrees out, blast plates |
+| 9 | Stones do not fit the ties | Pinwheel layers of four slabs, six drums with the ties between them |
+| 10 | No masses, no loading, no reason not to unscrew | Loading rail; screws welded by vacuum; winch brake explained. Stones are the heaviest single things in the game (1 to 5 t) |
+| 11 | Rooms too tight, no way through the stern | Two tug rooms, 2 m tow frame, slimmer tail house, door aft |
+| 12 | First lesson at the far end | Kerb load moved to the tail, in front of the start |
+| 13 | Yard clamps would hold cargo | Hub over the first, loading rail over the second |
+| 14 | Eight thin wires may not read | Stays 0.2 m thick, banded, with sockets, screws and spar lights. To be judged on a blockout |
+| 15 | 30 near-identical stones | 26 of four kinds; the eight blocks became four |
+
+**Rejected in part (10):** true stone weight. A block that size weighs about 15 t; every mass in the game is scaled down by about ten, and the stone is scaled with it so that the first tether can still move it.
