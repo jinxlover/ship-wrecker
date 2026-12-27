@@ -94,7 +94,7 @@ A purge port on the header is kept as a way out, for a player who has put every 
 
 ### Where they meet
 1. **You cannot have a safe pipe and a hot furnace.** It is one or the other, furnace by furnace.
-2. **Metal lights fuel.** A pour that lands on a full arm sets it alight. The aim line says so before the shot: "Will light fuel arm 2".
+2. **Metal lights fuel.** A pour that lands on a full arm sets it alight. The aim line says so before the shot: "Will set fire to fuel arm 2".
 3. **Every arm stands in front of somebody else's moulds.** To pour one furnace you put out another.
 
 ### Who blocks whom
@@ -119,18 +119,18 @@ A purge port on the header is kept as a way out, for a player who has put every 
 **Shutting everything at the start** makes every pipe safe in four seconds and starts five clocks, with nine lines still blocked. A very fast player might save it. This has to lose clearly for everyone else, and the scripted player must show that in numbers before review 3.
 
 ### Set times, by the lead's formula
-Ingots here are 0.7 x 0.5 x 0.26 m, 0.091 m³, so that every bath really holds the ingots it promises.
+Ingots are 0.7 x 0.5 x 0.18 m, 0.063 m³, so that every bath really holds the ingots it promises.
 
-| Furnace | Bath, m | Holds, m³ | Ingots | Off the heat |
-|---|---|---|---|---|
-| 1 | 0.62 across, 0.92 deep | 0.278 | 3 = 0.273 | about 161 s |
-| 2 | 0.52 across, 0.88 deep | 0.187 | 2 = 0.182 | about 121 s |
-| 3 | 0.50 across, 0.94 deep | 0.185 | 2 | about 117 s |
-| 4 | 0.48 across, 1.02 deep | 0.185 | 2 | about 113 s |
-| 5 | 0.60 across, 0.98 deep | 0.277 | 3 | about 158 s |
-| Ingot | 0.7 x 0.5 x 0.26 | 0.091 | | about 57 s |
+| Furnace | Bath, m | Ingots | Off the heat |
+|---|---|---|---|
+| 1 | 0.42 across, 1.38 deep | 3 | about 100 s |
+| 2 | 0.36 across, 1.26 deep | 2 | about 74 s |
+| 3 | 0.35 across, 1.34 deep | 2 | about 72 s |
+| 4 | 0.34 across, 1.40 deep | 2 | about 69 s |
+| 5 | 0.44 across, 1.25 deep | 3 | about 105 s |
+| Ingot | 0.7 x 0.5 x 0.18 | | about 37 s |
 
-These are starting points, to be tuned so that all-off loses and a slow, careful player does not.
+The first baths were wider and set in 113 to 161 s. The scripted player then did best by putting every flame out first, so the baths and ingots were made smaller.
 
 ### It cannot be skipped, and it cannot trap you
 - Any order can be finished. Metal that sets in a furnace is safe to send off but has lost most of its worth.
@@ -148,7 +148,7 @@ These are starting points, to be tuned so that all-off loses and a slow, careful
 
 Bays: skins and beams to the Press (port), machinery to the Workshop (starboard), ingots and crates to the Vault (stern).
 
-About 230 parts. Aim: a scripted shift between Unrung Bell's (about 700 to 880 s) and Winter Assembly's (about 1200 to 1700 s).
+276 parts, 498 seams, 22 t.
 
 ## Real practice behind it
 Read as search extracts; most page fetches are blocked from this session.
@@ -170,11 +170,37 @@ Kettle: an old word for a melting pot. Crooked: it is lopsided. Pattern: adjecti
 
 That is what was found, not a promise that nothing exists. No word is shared with a ship name in `docs/ships/` on any remote `claude/` branch on that date.
 
+## Built: the burner rule
+`src/burner.rs`, all of it new and all of it skipped by a ship with no burners.
+- A burner is a fuel pipe that a furnace lists as its heat. It is lit while it is attached and has fuel in it, and a lit burner heats that furnace just as a live winding does.
+- With no open supply behind it, a lit burner empties the pipes it is joined to in about 4 s and goes out. The game says so once.
+- Metal that lands on a full pipe sets it alight: slip "Poured metal on a full fuel pipe", 20. The aim line warns first.
+- Valves name their number: "Close fuel valve 3".
+
 ## Shared lines touched
-None yet.
+| File | What |
+|---|---|
+| `src/ships/mod.rs` | Ship list, par, jobs, new styles at the end of the list |
+| `src/sim.rs`, `src/lib.rs` | One more ship in the arrays and the save; opened by 750 on Unrung Bell; flames and furnace numbers in the page data |
+| `src/melt.rs` | A burner counts as heat; the aim line and a landing stream ask the burner rule about fuel |
+| `src/systems.rs` | Burner step, valve text |
+| `web/src/kettle.js` (new), `models.js`, `parts.js`, `fx.js`, `audio.js`, `ui.js`, `main.js` | Models, part lines, stencils, flames, sound, two warnings, accent colour |
+| `web/src/engine.js` | Room for 1800 parts and seams, up from 1200. This ship has the most seams and overran it |
+| `tests/`, `tools/`, `examples/` | One more ship; the scripted player can wait for a flame, and pours the cheapest line first |
 
 ## Lead commit used
-None yet. Rule read at `3d12bc8`.
+`3d12bc8`, merged.
+
+## Numbers
+| | |
+|---|---|
+| Scripted shifts, seeds 1, 2, 3, 5, 8, 13, 21, 99 | 897, 877, 1115, 880, **873**, 922, 991, 937 s. 99% each. Scores 910 to 962 |
+| Par | 1746 s, double the fastest |
+| Never pours, lets it all set | 662 points, no safety |
+| All flames out first, with 1.5 s of thought before each act | 6 or 7 of 12 ingots. In the right order: 12 of 12 |
+| Triangles a frame, High, 720p | 2.0 to 3.1 M by view. The 3 M figure in `docs/DESIGN.md` is a guide, so detail was kept |
+
+A scripted player with no thinking time still saves nearly everything after putting all flames out. Only slower players lose by it.
 
 ## Review log
 ### Review 1, on paper: job, corporation, hazards

@@ -276,7 +276,11 @@ pub fn build(mut b: Builder) -> Ship {
         let floor = b.bx("Rubber floor", Style::Deck, Bay::Press, Mat::Rubber, ink, v(0.0, -0.18, -7.9), v(1.85, 0.05, 1.72));
         b.join(floor, f1, v(1.5, 0.2, -7.9)); b.join(floor, f1, v(-1.5, 0.2, -7.9));
         for (w, s) in [(f0, -1.0f32), (f2, 1.0)] { b.door("Strip curtain", w, way, s, 1.0, [NOROOM; 2], orange); }
-        let bench = b.bx("Sorting bench", Style::Table, Bay::Workshop, Mat::Steel, steel, v(-1.5, 0.3, -7.9), v(0.32, 0.42, 1.3));
+        let bench = {
+            let mut p = vec![block(v(0.32, 0.04, 1.3), v(0.0, 0.38, 0.0)), block(v(0.26, 0.03, 1.2), v(0.0, -0.2, 0.0))];
+            for x in [-0.26f32, 0.26] { for z in [-1.2f32, 0.0, 1.2] { p.push(block(v(0.04, 0.38, 0.04), v(x, -0.04, z))); } }
+            b.part("Sorting bench", Style::Cradle, Bay::Workshop, Mat::Steel, steel, p, v(-1.5, 0.3, -7.9), QI)
+        };
         b.join(bench, floor, v(-1.1, -0.1, -7.4)); b.join(bench, floor, v(-1.1, -0.1, -8.4));
         for (k, n) in ["ALUMINIUM", "COPPER", "STEEL", "NICKEL", "REJECT"].into_iter().enumerate() {
             let i = b.bx("Sorting bin", Style::Crate, Bay::Vault, Mat::Paint, [grey, c(0x9a5f3a), iron, white, dull][k], v(1.45, 0.15, -9.28 + 0.69 * k as f32), v(0.3, 0.27, 0.3));
@@ -385,7 +389,7 @@ pub fn build(mut b: Builder) -> Ship {
         b.label(f, digit[n]);
         b.role(f, Role::Vessel);
         for s in [-1.0f32, 1.0] { b.join(f, k, v(FX, 0.1, z + s * (r + 0.5))); }
-        let l = b.part("Furnace lid", Style::Cradle, Bay::Press, Mat::Dark, soot, vec![Prim::new(Form::Cone(r + 0.08, r * 0.7), v(r + 0.08, r + 0.08, 0.13))], v(FX, 1.39, z), Q::frame(Y, Z));
+        let l = b.part("Furnace lid", Style::Lid, Bay::Press, Mat::Dark, soot, vec![Prim::new(Form::Cone(r + 0.08, r * 0.7), v(r + 0.08, r + 0.08, 0.13))], v(FX, 1.39, z), Q::frame(Y, Z));
         for s in [-1.0f32, 1.0] { b.join(l, f, v(FX - 0.35, 1.3, z + s * (r + 0.6))); }
         let h = b.rod("Charge chute", Style::Pylon, Bay::Press, Mat::Steel, steel, v(FX, 1.54, z), v(FX, 2.94, z), 0.3, 0.38);
         b.join(h, l, v(FX + 0.8, 1.6, z)); b.join(h, belts[n], v(FX + 0.8, 2.8, z + 0.3));
@@ -490,5 +494,6 @@ pub fn build(mut b: Builder) -> Ship {
         b.join(arm, kerb[half(gz)], v(-1.85, -1.5, gz));
     }
     let _ = (posts, cradle, fur);
+    for p in &mut b.parts { match p.name { "Strip curtain" => p.style = Style::Curtain, "Firebrick wall" => p.style = Style::Brick, _ => {} } }
     b.finish(6, v(12.5, 4.5, -23.0))
 }
