@@ -23,7 +23,7 @@ export class Geo {
   constructor() { this.pos = []; this.nrm = []; this.uv = []; this.edge = []; this.info = []; this.tint = []; this.idx = [[], [], []]; this.lod = 0; this.q = [0, 0, 0, 1]; this.p = [0, 0, 0]; this.stack = []; this.shift = [0, 0, 0]; this.set(M.PAINT, [.5, .5, .5]) }
   get count() { return this.pos.length / 3 }
   /** Material, colour (linear), wear 0-1, flags and baked shade 0-1 for what follows. */
-  set(mat, tint, wear = .5, flags = 0, ao = 1) { this.mat = mat; if (tint) this.col = tint; this.wear = wear; this.flags = flags; this.ao = ao; return this }
+  set(mat, tint, wear = .5, flags = 0, ao = 1) { this.mat = mat; if (tint) this.col = tint; this.wear = wear * (this.worn ?? 1); this.flags = flags; this.ao = ao; return this }
   push(p, q) { this.stack.push([this.p, this.q]); this.p = vadd(this.p, qrot(this.q, p)); if (q) this.q = qmul(this.q, q); return this }
   pop() { [this.p, this.q] = this.stack.pop(); return this }
   with(p, q, f) { this.push(p, q); f(this); this.pop(); return this }

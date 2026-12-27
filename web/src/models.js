@@ -1,7 +1,7 @@
 // Turns each ship part into a detailed model. The convex pieces from the game core set the outline;
 // this adds plating, frames, bolts, pipes and markings inside that outline.
 import { stencils } from './parts.js';
-import { parish, lining as parishLining, board } from './models-parish.js';
+import { parish, lining as parishLining, board, endBoard } from './models-parish.js';
 import { cross, M, F, rng, mix, vadd, vsub, vmul, unit, len, qrot, qlook, qaxis } from './geo.js';
 const S = ['Skin', 'Frame', 'Deck', 'Bulkhead', 'Beam', 'Truss', 'Engine', 'Bell', 'Tank', 'Pipe', 'Wire', 'Valve', 'Breaker', 'Crate', 'Locker', 'Console', 'Seat', 'Glass', 'Dome', 'Dish', 'Mast', 'Coil', 'Battery', 'Radiator', 'Wing', 'Tree', 'Tray', 'Door', 'Cradle', 'Ember', 'Pump', 'Bunk', 'Fender', 'Winch', 'Gauge', 'Spire', 'Pylon', 'Pod', 'Organ', 'Table',
   'Bolt', 'Shot', 'Firer', 'Yoke', 'Knee', 'Foot', 'Breech', 'Drum', 'Spring', 'Ram', 'Parish'];
@@ -101,7 +101,7 @@ const make = {
   Truss(g, p) { each(g, p, q => q.form === 2 ? (g.set(M.PAINT, p.tint, .7), g.cyl(q.e[0], -q.h[2], q.h[2], 12, .01, q.e[1])) : long(g, q.h, h => truss(g, h, p.tint))) },
   Deck(g, p) { g.shift = [...p.tex]; each(g, p, q => { const h = q.h, e = q.form === 1 ? q.e : [-h[0], h[0], -h[0], h[0]], hot = [M.CUT, C.steel, 1, 0], b = p.burnt, side = { '-x': b & 1 ? hot : [M.DARK, C.dark, .8], '+x': b & 2 ? hot : [M.DARK, C.dark, .8], '-z': b & 16 ? hot : [M.DARK, C.dark, .8], '+z': b & 32 ? hot : [M.DARK, C.dark, .8], '-y': [M.PAINT, C.green, .5, 0, .7] }, t = Math.min(h[1], .025);
     g.set(p.mat === 0 ? M.PAINT : M.TREAD, p.tint, .5, p.mat === 0 ? F.RIVET | F.LINES : 0); g.with([0, h[1] - t, 0], null, () => g.plate(e, [0, t, h[2]], .008, side)); if (h[1] - t < .02) return; const n = Math.max(1, Math.round(h[2] * 2 / .8)); g.set(M.PAINT, C.dark, .6, 0, .8); for (let i = 0; i <= n; i++) { const z = -h[2] + .02 + i * (h[2] * 2 - .04) / n; g.span([LEFT(e, h, z) + .02, -h[1], z - .015], [RIGHT(e, h, z) - .02, h[1] - t * 2, z + .015], .004) } for (const x of [-.6, 0, .6]) g.span([x * h[0] - .012, -h[1] + .005, -h[2] + .02], [x * h[0] + .012, h[1] - t * 2, h[2] - .02], .004) }); g.shift = [0, 0, 0] },
-  Bulkhead(g, p, ctx) { each(g, p, (q, i) => { const h = q.h; g.set(M.PAINT, p.tint, .5, F.RIVET); g.plate(q.e, h, .01); const w = Math.max(...q.e.map(Math.abs)), n = Math.round(w * 2 / .6); g.detail(() => { g.set(M.PAINT, shade(p.tint, .8), .65); for (let k = 1; k < n; k++) { const x = -w + k * w * 2 / n; if (x > Math.max(q.e[0], q.e[2]) + .05 && x < Math.min(q.e[1], q.e[3]) - .05) for (const s of [-1, 1]) g.with([x, s * (h[1] + .014), 0], null, () => g.box([.025, .014, h[2] - .02], .006)) } }) });
+  Bulkhead(g, p, ctx) { each(g, p, (q, i) => { const h = q.h; g.set(M.PAINT, p.tint, .5, F.RIVET); g.plate(q.e, h, .01); if (ctx.which === 6) endBoard(g, p, q, ctx); const w = Math.max(...q.e.map(Math.abs)), n = Math.round(w * 2 / .6); g.detail(() => { g.set(M.PAINT, shade(p.tint, .8), .65); for (let k = 1; k < n; k++) { const x = -w + k * w * 2 / n; if (x > Math.max(q.e[0], q.e[2]) + .05 && x < Math.min(q.e[1], q.e[3]) - .05) for (const s of [-1, 1]) g.with([x, s * (h[1] + .014), 0], null, () => g.box([.025, .014, h[2] - .02], .006)) } }) });
     // door surround: find the gap the strips leave
     const R = p.prims.map(P).filter(q => q.form === 1), pairs = []; for (const a of R) for (const b of R) if (a.pos[0] + a.e[1] < b.pos[0] + b.e[0] - .5 && Math.abs(a.pos[1] - b.pos[1]) < .02 && Math.abs(a.e[1] - a.e[3]) < .01) pairs.push([a.pos[0] + a.e[1], b.pos[0] + b.e[0], a.pos[1] - a.h[2], a.pos[1] + a.h[2]]);
     if (pairs.length) { const x0 = pairs[0][0], x1 = pairs[0][1], y0 = Math.min(...pairs.map(a => a[2])), y1 = Math.max(...pairs.map(a => a[3])), t = R[0].h[1] + .02; g.set(M.HAZARD, C.yellow, .7); g.span([x0 - .07, y0 - .02, -t], [x0 + .004, y1 + .02, t], .012); g.span([x1 - .004, y0 - .02, -t], [x1 + .07, y1 + .02, t], .012); g.span([x0 - .07, y1 - .004, -t], [x1 + .07, y1 + .07, t], .012); g.set(M.TREAD, C.steel, .8).span([x0 - .07, y0 - .05, -t], [x1 + .07, y0 + .004, t], .01); g.detail(() => { const k = ctx.st.text('MIND THE SILL'); for (const s of [-1, 1]) g.mark(k, [(x0 + x1) / 2, y1 + .17, s * R[0].h[1]], [s, 0, 0], [0, 0, s], .085, ctx.light(p.tint)) }) }
@@ -170,7 +170,7 @@ const make = {
 };
 
 /** Build one part into `g` (solid) and ctx.glass. */
-export function model(g, p, ctx) { const f = make[S[p.style]] || generic; try { f(g, p, ctx) } catch (e) { console.error('model', p.name, e); generic(g, p) } if (p.load) loaded(g, p) }
+export function model(g, p, ctx) { const f = make[S[p.style]] || generic; g.worn = ctx.which === 6 ? .62 : 1; try { f(g, p, ctx) } catch (e) { console.error('model', p.name, e); generic(g, p) } if (p.load) loaded(g, p); g.worn = 1 }
 /** Members built in under tension carry a hazard band, the yard's sign to stand to one side. */
 function loaded(g, p) { const q = P(p.prims[0]), h = q.form === 2 ? [Math.max(q.e[0], q.e[1]), Math.max(q.e[0], q.e[1]), q.h[2]] : [...q.h], a = h.indexOf(Math.max(...h)), b = h.map((v, i) => i === a ? Math.min(.14, v * .2) : v * 1.02 + .006); g.set(M.HAZARD, C.yellow, .6).with(q.pos, q.rot, () => g.box(b, .006)) }
 

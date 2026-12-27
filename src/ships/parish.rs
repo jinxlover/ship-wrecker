@@ -472,7 +472,7 @@ pub fn build(mut b: Builder) -> Ship {
     b.join(h, g, v(-0.5, 1.4, -7.0));
 
     // ---- lights ----
-    let (cool, warm) = (v(0.86, 0.94, 1.0) * 5.0, v(1.0, 0.82, 0.6) * 5.0);
+    let (cool, warm) = (v(0.86, 0.94, 1.0) * 8.0, v(1.0, 0.82, 0.6) * 5.0);
     let mut l = |p: usize, at: V3, d: V3, col: V3, r: u8, g: f32| { let (lo, hi) = (b.rooms[r as usize].lo - v(g, g, 0.05), b.rooms[r as usize].hi + v(g, g, 0.05)); b.lamp(p, at, d, col, lo, hi); };
     l(wrf[0], v(-1.8, 1.9, -6.68), v(0.2, -0.1, -1.0), cool, works, 0.35);
     l(wrf[1], v(1.8, -1.9, -6.68), v(-0.1, 0.2, -1.0), cool, works, 0.35);

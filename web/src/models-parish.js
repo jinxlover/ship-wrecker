@@ -1,7 +1,7 @@
 // Folded Parish draws its own fittings, by part name. Gloss panels over plain galvanised metal, and one cheap bracket everywhere.
 import { M, F, rng, mix, vadd, vsub, vmul, unit, len, qlook, qaxis } from './geo.js';
 const srgb = h => [16, 8, 0].map(s => ((h >> s & 255) / 255) ** 2.2), X = [1, 0, 0], Y = [0, 1, 0], Z = [0, 0, 1], NX = [-1, 0, 0], NY = [0, -1, 0], NZ = [0, 0, -1];
-const T = { pink: srgb(0xd98a80), cream: srgb(0xe2d5b4), petrol: srgb(0x1f4a54), zinc: srgb(0x8d949a), wool: srgb(0x8c8468), char: srgb(0x4a3a31), red: srgb(0x8a2f24), orange: srgb(0xc46a2b) };
+const T = { pink: srgb(0xd98a80), cream: srgb(0xe2d5b4), petrol: srgb(0x1f4a54), zinc: srgb(0x8d949a), wool: srgb(0x8c8468), char: srgb(0x4a3a31), red: srgb(0x8a2f24), orange: srgb(0xc46a2b), board: srgb(0x7f9a90) };
 const TAU = Math.PI * 2, ring = (n, f) => { for (let i = 0; i < n; i++) f(i / n * TAU, i) };
 /** Inside of the walls: bare wool behind netting above, a gloss board up to shoulder height below. */
 export function lining() { return [M.CLOTH, T.wool, .5, 0, .8] }
@@ -10,6 +10,16 @@ export function board(g, p, ctx, e, h, y) {
   const l = z => mix(e[0], e[2], z / h[2] * .5 + .5) + .05, r = z => mix(e[1], e[3], z / h[2] * .5 + .5) - .05; if (r(a) - l(a) < .1 || r(b) - l(b) < .1) return;
   const s = [...g.shift]; g.shift = [...p.tex]; g.set(M.PAINT, ctx.home(p)[2] < -6 ? T.cream : T.pink, .3, F.RIVET, .9).quad([l(a), y, a], [r(a), y, a], [r(b), y, b], [l(b), y, b], true);
   g.set(M.STEEL, T.zinc, .5).span([l(b), y - .012, b - .02], [r(b), y + .006, b + .02], .003); g.shift = s;
+}
+/** The same gloss board on an end wall, up from each deck, on the side the room is on. */
+export function endBoard(g, p, q, ctx) {
+  const [hx, hy, hz] = ctx.home(p), e = q.e, h = q.h; for (const d of hz < -5 ? [-3.7] : hz < 0 ? [-3.1, -.98] : [-2.1]) {
+    const w = y => (y - hy - q.pos[1]), a = Math.max(-h[2] + .02, w(d) + .05), b = Math.min(h[2] - .02, w(d) + 1.2); if (b - a < .06) continue;
+    const l = z => mix(e[0], e[2], z / h[2] * .5 + .5) + .04, r = z => mix(e[1], e[3], z / h[2] * .5 + .5) - .04; if (r(a) - l(a) < .1 || r(b) - l(b) < .1) continue;
+    const top = w(d) + 1.2 < h[2] - .01;
+    g.set(M.PAINT, hz < -5 ? T.cream : hz < 0 && d < -2 ? T.board : T.pink, .3, F.RIVET, .9); for (const s of [-1, 1]) { const y = s * (h[1] + .016), Q = [[l(a), y, a], [r(a), y, a], [r(b), y, b], [l(b), y, b]]; g.quad(...(s < 0 ? Q : Q.reverse()), true) }
+    if (top) { g.set(M.STEEL, T.zinc, .5); g.span([l(b), -h[1] - .022, b - .02], [r(b), h[1] + .022, b + .02], .003) }
+  }
 }
 /** The one bracket this company buys: a pressed angle with two bolts. */
 const bracket = (g, p, n, k = 1) => g.detail(() => g.with(p, qlook(n), () => { g.set(M.STEEL, T.zinc, .6).span([-.05 * k, -.035 * k, 0], [.05 * k, .035 * k, .008 * k], .002); g.span([-.05 * k, -.035 * k, 0], [.05 * k, -.027 * k, .06 * k], .002); for (const x of [-.03, .03]) g.bolt([x * k, .008 * k, .008 * k], Z, .009 * k) }));
