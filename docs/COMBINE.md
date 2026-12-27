@@ -50,6 +50,7 @@ All can be undone.
 - **Two welds on one line became one weld**, so a few ships have fewer seams than their notes say.
 - **Short and long jobs take turns** where the pars allow it, and each ship after Quiet Thunder brings one new hazard: hot sources, cold liquid, magnets, running machines, mirrors, turning cages, charges, molten metal, and last Winter Assembly with its core. The order is one line, `ORDER` in `src/ships/mod.rs`, and the scores that open the next ship are `OPENS` in `src/sim.rs`.
 - **A big room fills through a small hole.** A trace of air used to be rounded away every step, so a very large room could never start to fill. The fix comes from a ship that was left out, Ordinary Rain.
+- **The bays reel in the last few loose pieces on every ship**, but never one that could still do harm: wet pipes, charges, metal that has not set, machines not pinned and bled, open magnets, bare hot sources, bending glass (`risky` in `src/bays.rs`). While a cage or anything else is still fixed to the yard, nothing is reeled in.
 - **Triangle limits** bind on Low and Medium only. High and Ultra are reported.
 
 ## Merged ship by ship

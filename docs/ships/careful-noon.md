@@ -277,6 +277,7 @@ Reviewer verdict: not good enough yet, 0 fatal, 3 serious, 7 minor.
 - *Two part lines were colour, not fact; the public ship table left this ship out; the prompt said "it".* Fixed.
 - *Cutting the mast loose and leaving it there is enough.* Kept: it is how every loose piece behaves, and cutting it loose is the work the order asks for. The text used to promise more; it does not now.
 - *Side on, the hull is a long flat slab.* Kept: the mirrors are the shape of this ship, and they fan across it.
+- *One scripted shift in eight stopped with two crated mirrors left.* The two crates had drifted face to face, so neither last clip could be seen. The bot gave up there; a player could have pulled them apart. With the bays reeling in the last pieces and coming to rest, that shift now ends with everything sold.
 
 The scripted player now also heeds the live power warning any player sees. Eight shifts: 690, 712, 838, 845, 983, 1,021, 1,137 and 1,214 seconds, all 100 percent, no shocks. Par 23:00. The two slowest would miss the scripted player's own bar for a quick shift (200 of 250 for speed) if run by hand with those seeds; the ship is finished all the same.
 

@@ -156,6 +156,18 @@ impl Game {
             }
         }
     }
+    /// Is there anything about this piece that would do harm on its way or in a bay? Such a piece stays the player's to deal with:
+    /// liquid in a pipe, charges, metal that has not set, a machine that is not pinned and bled (a full bottle bursts as it comes loose), an open
+    /// magnet, a hot source outside its cask, and glass that is bending. A cage that still turns is fixed to the yard, so nothing is reeled in at all.
+    pub fn risky(&self, b: usize) -> bool {
+        use crate::ships::Role;
+        (0..self.parts.len()).any(|i| {
+            let p = &self.parts[i];
+            p.alive && p.body == b && (self.wet(i) || p.role == Role::Charge || self.liquid(i) > 0.0 
+                || self.machine_of(i).is_some_and(|m| !self.dead(m))
+                || self.pulls(i) || self.strain.iter().any(|s| s.0 == i))
+        }) || self.hot_load(b) || self.parts.iter().any(|p| p.alive && p.body == b && crate::hot::heat(p) > 0.0) && !self.parts.iter().any(|p| p.alive && p.body == b && p.style == crate::ships::Style::Cask)
+    }
     /// The end of a ship: once nothing is fixed to the yard any more and only a few pieces are left adrift, the bays reel them in by themselves.
     /// Chasing the last scraps through empty space is no work worth having. A load for two bays still waits to be cut apart.
     pub fn last_few(&mut self) {
@@ -165,7 +177,7 @@ impl Game {
             let (b, k) = (self.parts[i].body, self.parts[i].bay as usize);
             // it comes to rest instead of tumbling off, so the last cut can be aimed
             if self.mixed(b, k) { let bd = &mut self.bodies[b]; bd.vel *= 1.0 - 0.8 * DT; bd.w *= 1.0 - DT; continue; }
-            if self.wet(i) || self.parts[i].role == crate::ships::Role::Charge || self.bodies[b].sent == Some(k) && self.bodies[b].vel.len() > 3.0 || self.grab.is_some_and(|g| self.parts[g.0].body == b) || self.intake.iter().any(|n| n.body == b) || self.tethers.iter().any(|t| matches!(t.a, End::Part(q, _) if self.parts[q].body == b)) { continue; }
+            if self.risky(b) || self.bodies[b].sent == Some(k) && self.bodies[b].vel.len() > 3.0 || self.grab.is_some_and(|g| self.parts[g.0].body == b) || self.intake.iter().any(|n| n.body == b) || self.tethers.iter().any(|t| matches!(t.a, End::Part(q, _) if self.parts[q].body == b)) { continue; }
             let at = self.bodies[b].pos;
             self.tethers.push(Tether::new(End::Part(i, self.local(i, at)), End::Bay(k)));
             self.bodies[b].sent = Some(k);
