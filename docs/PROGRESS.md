@@ -5,14 +5,13 @@
 - [x] Sound and music (`tools/audio`, `web/src/audio.js`)
 - [x] Native tests, scripted player on all six ships, browser tests
 - [x] README, CREDITS, design notes, pictures, `dist/` and the itch zip
+- [x] Evening Ropewalk, the sixth ship: spin, seven reviews, pictures. See [its own page](ships/evening-ropewalk.md)
 - [ ] A person plays it on a real PC: frame rate, flight feel, sound, Firefox, Edge
 - [ ] The owner sets their own pars (`PAR` in `src/ships/mod.rs`)
 
 ## Tests
 - `npm test`, or `cargo test --release` and `node tools/browser-test.mjs`
 - `cargo run --release --example look -- 0 out.ppm` draws a ship's shapes without a browser. `--example names` lists every part.
-
-- [x] Evening Ropewalk, the sixth ship: spin, seven reviews, pictures. See [its own page](ships/evening-ropewalk.md)
 
 ## Proof that the tests can fail
 Each rule was broken on purpose in a copy. A test failed every time.
