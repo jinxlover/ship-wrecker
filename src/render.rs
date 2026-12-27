@@ -35,10 +35,12 @@ impl Look<'_> {
         let p = &g.parts[o.0];
         let f = self.feeding(p.body);
         let seen = (p.alive || f.is_some()) && j.half.x > 0.0;
+        // the seams of a stay that is about to tear beat faster and faster
+        let beat = g.strain.iter().find(|t| t.0 == j.a || t.0 == j.b).map(|t| 0.35 + 0.35 * (g.time * (6.0 + 12.0 * (1.0 - t.1 / crate::pairs::HOLD))).sin());
         let (pp, pq) = g.pose(o.0);
         let (w, q) = (pp + pq.rot(o.1), pq.mul(o.2));
         [[q.x, q.y, q.z, q.w], [w.x, w.y, w.z, seen as i32 as f32], [0.0, 0.0, 0.0, (i as f32 * 3.7 + s as f32) % 10.0], [j.half.x, j.half.y, j.half.z, f.unwrap_or(-1.0)],
-            [j.hot, 0.0, 0.0, 0.0], [0.0, 0.0, p.glow, 0.0], [0.0, j.alive as i32 as f32, if on { 1.0 } else if of { 0.3 } else { 0.0 }, if g.scan { p.bay as i32 as f32 } else { -1.0 }],
+            [j.hot, 0.0, 0.0, 0.0], [0.0, 0.0, p.glow, 0.0], [0.0, j.alive as i32 as f32, if on { 1.0 } else if let Some(b) = beat { b } else if of { 0.3 } else { 0.0 }, if g.scan { p.bay as i32 as f32 } else { -1.0 }],
             [-1.0, -1.0, if j.alive { j.heat.min(1.0) } else { 1.0 }, j.alive as i32 as f32], [(j.left & 0xff_ffff) as f32, (j.left >> 24 & 0xff_ffff) as f32, j.n as f32, 0.0], [0.0, j.kind as i32 as f32, j.line as i32 as f32, (j.kind == Kind::Weld) as i32 as f32], bite, [0.0; 4], [0.0; 4], [0.0; 4]]
     }
     fn part(&self, i: usize) -> [[f32; 4]; TEXELS] {
@@ -47,7 +49,9 @@ impl Look<'_> {
         let f = self.feeding(p.body);
         // a part that blew up is gone; one being fed to a bay is still on show
         let seen = p.alive || f.is_some();
-        let (w, q) = g.pose(i);
+        let (mut w, q) = g.pose(i);
+        // an overloaded stay shivers
+        if let Some(t) = g.strain.iter().find(|t| t.0 == i) { w = w + q.rot(v((g.time * 97.0).sin(), (g.time * 83.0).cos(), 0.0)) * (0.004 + 0.012 * (1.0 - t.1 / crate::pairs::HOLD)); }
         let burnt = p.burnt.iter().enumerate().fold(0, |a, (k, &b)| a | ((b as u32) << k)) as f32;
         let lit = match p.role {
             Role::AirValve => (p.rooms[0] != NOROOM && g.rooms[p.rooms[0] as usize].p > 0.0) as i32 as f32,
@@ -129,6 +133,7 @@ impl Frame {
         for r in LIT { for &i in g.of(r) { part(i); } }
         if !g.intake.is_empty() { for (i, p) in g.parts.iter().enumerate() { if g.intake.iter().any(|n| n.body == p.body) { part(i); } } }
         for r in &look.rows { part(r.0); }
+        for t in &g.strain { part(t.0); }
         if let Some(i) = look.aimed { part(i); }
         for &i in &parts { now.push(nj + i); for &k in &g.grid.links[i] { seam(k, &mut now); } }
         for &k in g.marked.iter().chain(&g.grid.moved_seams).chain(&g.grid.warm_seams) { seam(k, &mut now); }

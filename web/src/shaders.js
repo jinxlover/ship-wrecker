@@ -1,7 +1,7 @@
 // All shaders. Units are metres and linear light; the sun is 5 bright.
 import { M, F } from './geo.js';
 import { TEXELS, PER_ROW } from './gl.js';
-const HEAD = `precision highp float;precision highp int;precision highp sampler3D;precision highp sampler2DArray;precision highp sampler2DArrayShadow;precision highp sampler2DShadow;precision highp samplerCube;
+export const HEAD = `precision highp float;precision highp int;precision highp sampler3D;precision highp sampler2DArray;precision highp sampler2DArrayShadow;precision highp sampler2DShadow;precision highp samplerCube;
 #define sat(x) clamp(x,0.,1.)
 const float PI=3.14159265;const vec3 SUN=vec3(.6963,.5312,.4826);const vec3 SUNCOL=vec3(5.2,4.85,4.4);
 vec3 rot(vec4 q,vec3 v){vec3 t=2.*cross(q.xyz,v);return v+q.w*t+cross(q.xyz,t);}

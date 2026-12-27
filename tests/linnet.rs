@@ -39,8 +39,8 @@ fn on_fuel(g: &Game) -> bool { g.marked.iter().any(|&m| g.joints[m].line == Line
         if sdf(&g, e) < 0.05 { continue; }
         let a = g.cast(e, (t - e).norm(), 14.0, false);
         match a.hit {
-            Hit::Part(k) if inside.contains(&k) => seen.push((g.parts[k].name, a.p)),
-            Hit::Joint(j) if inside.contains(&g.joints[j].a) || inside.contains(&g.joints[j].b) => seen.push((g.parts[g.joints[j].b].name, a.p)),
+            Hit::Part(k) if inside.contains(&k) => seen.push((g.parts[k].name, a.p, e)),
+            Hit::Joint(j) if inside.contains(&g.joints[j].a) || inside.contains(&g.joints[j].b) => seen.push((g.parts[g.joints[j].b].name, a.p, e)),
             Hit::Part(k) if g.parts[k].name == "Pump cover" => { covers += 1; assert!(g.split_at(k, a.n, a.p).is_none(), "a shot can split a cover"); }
             _ => {}
         }
@@ -323,4 +323,39 @@ fn told(g: &mut Game) -> String { let mut s = String::new(); ship_wrecker::state
     let mut g = fresh(LINNET, 4);
     make_safe(&mut g);
     assert!(g.slips.is_empty() && g.suit > 99.0 && g.parts.iter().all(|p| p.role != Role::FuelLine || p.content < 0.05));
+}
+/// Free one stay of an arm and the other holds for a while, then tears loose and bends the arm. Cut it in time and nothing is lost.
+#[test] fn stays_pull_in_pairs() {
+    let cut = |g: &mut Game, i: usize| for k in 0..g.joints.len() { if g.joints[k].alive && (g.joints[k].a == i || g.joints[k].b == i) { g.cut_joint(k); } };
+    for arm in 0..3 {
+        for quick in [true, false] {
+            let mut g = fresh(LINNET, 4);
+            make_safe(&mut g);
+            let away = v(0.0, 60.0, 0.0);
+            g.eye = away;
+            let stays: Vec<usize> = (0..g.parts.len()).filter(|&i| g.parts[i].name == "Stay").collect();
+            let (a, b) = (stays[arm * 2], stays[arm * 2 + 1]);
+            assert_eq!((g.partner(a), g.partner(b)), (Some(b), Some(a)));
+            let (worth, slips) = (g.total - g.lost, g.slips.len());
+            cut(&mut g, a);
+            assert_eq!(g.strain.len(), 1);
+            for _ in 0..240 { g.eye = away; g.step(); }
+            assert!(g.parts[b].load, "it holds for a while");
+            if quick { cut(&mut g, b); }
+            for _ in 0..900 { g.eye = away; g.step(); }
+            assert!(g.strain.is_empty() && !g.parts[b].load && g.loose(b));
+            assert_eq!(g.slips.len(), slips + !quick as usize);
+            assert!(if quick { g.total - g.lost > worth - 0.5 } else { g.total - g.lost < worth - 5.0 }, "arm {arm}, quick {quick}");
+        }
+    }
+}
+/// Taking an arm off with both its stays, or the engine first, never leaves one stay counting down.
+#[test] fn an_arm_that_goes_as_one_piece_tears_nothing() {
+    let mut g = fresh(LINNET, 4);
+    make_safe(&mut g);
+    g.eye = v(0.0, 60.0, 0.0);
+    let arm = named(&g, "Jet arm");
+    for k in 0..g.joints.len() { let j = &g.joints[k]; let n = [g.parts[j.a].name, g.parts[j.b].name]; if j.alive && ((j.a == arm || j.b == arm) && !n.contains(&"Stay") && !n.contains(&"Turn jet") || n.contains(&"Stay") && !n.contains(&"Jet arm")) { g.cut_joint(k); } }
+    for _ in 0..900 { g.eye = v(0.0, 60.0, 0.0); g.step(); }
+    assert!(!g.slips.iter().any(|s| s.name == "Let a stay tear loose"));
 }

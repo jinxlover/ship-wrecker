@@ -227,8 +227,10 @@ impl Game {
         }
         // a member built in under tension lets go of it all at once; several on one piece never throw it faster than one could
         let was = self.bodies[b].vel;
+        let mut free = vec![];
         for &i in set {
             if set.len() > 4 && self.tight() || !std::mem::take(&mut self.parts[i].load) || set.len() > 4 { continue; }
+            free.push(i);
             let (at, out) = (self.ppos(i), self.way(i, from));
             let kick = (700.0 / self.bodies[b].mass).clamp(0.9, 3.0);
             self.bodies[b].vel += out * kick;
@@ -242,6 +244,7 @@ impl Game {
                 self.say("That part was under load. Stand to one side when you free one.", 2);
             }
         }
+        for i in free { self.unpaired(i); }
         let gain = self.bodies[b].vel - was;
         if gain.len() > 3.0 { self.bodies[b].vel = was + gain * (3.0 / gain.len()); }
         if from.is_some() { return; }
@@ -611,6 +614,7 @@ impl Game {
         self.electric();
         self.ember();
         self.cold();
+        self.pairs();
     }
     /// The ember procedure, for the display: feed shut, cooled, latches left, out.
     pub fn procedure(&self) -> Option<[u32; 4]> {

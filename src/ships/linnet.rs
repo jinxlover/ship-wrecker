@@ -131,7 +131,7 @@ pub fn build(mut b: Builder) -> Ship {
     let mut covers = vec![];
     for (x, ds, rail) in [(1.0f32, [18.0f32, 54.0, 90.0], 125.0f32), (-1.0, [342.0, 306.0, 270.0], 235.0)] {
         let m = v(x * 0.75, 0.5, 1.98);
-        let mut p: Vec<Prim> = ds.iter().map(|d| facet(*d, 1.17, 1.0, 2.96, 0.08, 0.014, m)).collect();
+        let mut p: Vec<Prim> = ds.iter().map(|d| facet(*d, 1.17, 1.0, 3.12, 0.08, 0.014, m)).collect();
         // the tab that latches to the rail
         let (t0, t1) = (v(x * 1.13, -0.3, 2.35), at(rail, 1.44, 2.35) + v(x * -0.05, 0.05, 0.0));
         p.push(bar(t0, t1, 0.16, 0.05, m));

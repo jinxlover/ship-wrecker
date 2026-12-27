@@ -1,6 +1,8 @@
 //! Ship Wrecker: everything the browser page calls.
+pub mod bays;
 pub mod cold;
 pub mod grid;
+pub mod pairs;
 pub mod weld;
 pub mod light;
 pub mod math;
@@ -112,8 +114,8 @@ pub fn apply_save(g: &mut Game, s: &str) {
         let g = &mut a.g;
         g.grid.moved.clear(); g.grid.moved_seams.clear();
         a.cam = if g.phase == Phase::Menu {
-            let t = g.time * 0.05 + match g.which { ships::BURDOCK => 2.65, ships::SHADE => -0.75, _ => 0.85 };
-            let d = if g.big { 150.0 } else { 7.0 + (g.bays[2].pos.z - 23.0) * 1.5 };
+            let t = (g.time * 0.11).sin() * 0.24 + match g.which { ships::BURDOCK => 2.65, ships::SHADE => -0.75, _ => 0.85 };
+            let d = if g.big { 150.0 } else { 7.0 + g.rear * 1.5 };
             let e = math::v(t.sin() * d, d * (0.2 + 0.06 * (g.time * 0.07).sin()), t.cos() * d);
             let f = (math::v(0.0, 0.8, 0.0) - e).norm();
             [e.x, e.y, e.z, f.x, f.y, f.z, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
@@ -147,7 +149,7 @@ pub fn apply_save(g: &mut Game, s: &str) {
             s.push(']');
         }
         let _ = write!(s, ",\"radius\":{:.2},\"bays\":[", g.bodies[0].radius);
-        for (i, b) in g.bays.iter().enumerate() { let _ = write!(s, "{}[{:.3},{:.3},{:.3},{},{},{}]", if i > 0 { "," } else { "" }, b.pos.x, b.pos.y, b.pos.z, b.dir.x, b.dir.y, b.dir.z); }
+        for (i, b) in g.bays.iter().enumerate() { let _ = write!(s, "{}[{:.3},{:.3},{:.3},{},{},{},{:.3}]", if i > 0 { "," } else { "" }, b.pos.x, b.pos.y, b.pos.z, b.dir.x, b.dir.y, b.dir.z, b.size); }
         s.push(']');
         list(s, "yard", g.yard.iter().flat_map(|&(c, h)| [c, h]));
         s.push('}');
@@ -211,10 +213,11 @@ pub fn state(g: &mut Game, s: &mut String) {
     s.push_str(",\"jobs\":[");
     for (i, j) in ships::JOBS[g.which].iter().enumerate() { let _ = write!(s, "{}[{:?},{},{},{}]", if i > 0 { "," } else { "" }, j.text, g.jobs[i], j.need, j.pay); }
     s.push(']');
-    list(s, "bays", g.bays.iter().map(|b| b.pos + math::v(0.0, 7.4, 0.0)));
+    list(s, "bays", g.bays.iter().map(|b| b.pos + math::v(0.0, 15.6 * b.size, 0.0)));
     list(s, "fires", g.fires.iter().map(|f| g.fire_pos(f)));
     let _ = write!(s, ",\"near\":{}", g.fire_near());
     let _ = write!(s, ",\"cook\":{}", g.fires.iter().any(|f| g.parts[f.part].role == ships::Role::Tank));
+    if let Some(t) = g.strain.iter().min_by(|a, b| a.1.total_cmp(&b.1)) { let _ = write!(s, ",\"strain\":[{:?},{}]", g.parts[t.0].label, t.1.ceil()); }
     list(s, "sparks", g.arcs.iter().map(|a| g.world(a.part, a.at)));
     if play {
         list(s, "coils", g.of(ships::Role::Coil).iter().filter(|&&i| g.parts[i].alive && g.powered(i)).map(|&i| g.ppos(i)));
@@ -268,6 +271,7 @@ pub fn state(g: &mut Game, s: &mut String) {
         s.push(']');
         if let Some((_, u)) = g.usable() { let _ = write!(s, ",\"use\":{u:?}"); }
     }
+    if g.phase == Phase::Play { let p = &g.pull; let _ = write!(s, ",\"pull\":[{},{:.3},{}]", p.bay, p.level, p.warn > 0.0); }
     s.push_str(",\"intake\":[");
     for (i, n) in g.intake.iter().enumerate() { let _ = write!(s, "{}[{},{:.3}]", if i > 0 { "," } else { "" }, n.bay, n.t / n.dur); }
     let _ = write!(s, "],\"dirty\":{:?},\"ev\":[", g.dirty);

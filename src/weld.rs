@@ -77,9 +77,10 @@ pub fn fit(ship: &mut Ship) {
             }
             // a pipe or cable is held right round: the band lies just proud of it
             Kind::Collar | Kind::Plug => {
-                let (y, r) = (j.rot.rot(Y), |p: V3| parts[j.a].sdf(p).0.min(parts[j.b].sdf(p).0));
-                let mut t = 0.03;
-                while t < 0.34 && r(j.pos + y * t) < 0.004 { t += 0.01; }
+                let y = j.rot.rot(Y);
+                // the thinner of the two is the pipe; the other may be the wall it goes through
+                let t = [j.a, j.b].map(|i| { let mut t = 0.03; while t < 0.34 && parts[i].sdf(j.pos + y * t).0 < 0.004 { t += 0.01; } if t > 0.031 { t } else { 0.34 } });
+                let t = t[0].min(t[1]);
                 let t = t.clamp(0.06, j.half.y.max(0.1)) + 0.012;
                 j.half = v(t.min(j.half.x.max(0.1)), t, j.half.z.min(0.09));
             }
@@ -123,7 +124,7 @@ fn lay(parts: &[Part], cells: &Cells, j: &mut Joint) {
     let reach = LONGEST + 0.6;
     let (mut near, r) = (vec![], v(reach, reach, reach) + v(0.2, 0.2, 0.2));
     cells.near(j.pos - r, j.pos + r, &mut near);
-    let near: Vec<(&Part, V3, V3)> = near.into_iter().filter(|&i| i != j.a && i != j.b && (parts[i].pos - j.pos).len() < parts[i].radius + reach).map(|i| { let (b, r) = (part_box(&parts[i]), v(0.2, 0.2, 0.2)); (&parts[i], b.0 - r, b.1 + r) }).collect();
+    let near: Vec<&Part> = near.into_iter().filter(|&i| i != j.a && i != j.b && (parts[i].pos - j.pos).len() < parts[i].radius + reach).map(|i| &parts[i]).collect();
     // a panel's edge: seen from outside, or from inside along the frame where the outside is covered.
     // any other contact: whichever side of the patch has the longest clear edge
     let tries: &[(f32, V3, V3)] = if j.kind == Kind::Weld { &[(0.0, x0, y0), (0.1, x0, -y0)] } else { &[(0.0, x0, y0), (0.0, y0, x0), (0.0, y0, -x0), (0.0, x0, -y0)] };
@@ -145,10 +146,13 @@ fn lay(parts: &[Part], cells: &Cells, j: &mut Joint) {
         let open = |t: f32| {
             let p = line + x * t;
             let g = gap(p - y * 0.02);
-            g.0 < ta + 0.01 && g.1 < tb.max(if j.kind == Kind::Weld { 0.22 } else { 0.0 }) + 0.01 && { let p = p + y * 0.05; !near.iter().any(|(q, lo, hi)| p.x > lo.x && p.x < hi.x && p.y > lo.y && p.y < hi.y && p.z > lo.z && p.z < hi.z && q.sdf(p).0 < 0.03) }
+            g.0 < ta + 0.01 && g.1 < tb.max(if j.kind == Kind::Weld { 0.22 } else { 0.0 }) + 0.01 && !near.iter().any(|q| q.within(p + y * 0.05, 0.03))
         };
         let n = (LONGEST / 0.05) as i32;
-        let ok: Vec<bool> = (-n..=n).map(|i| open(i as f32 * 0.05)).collect();
+        // only a stretch that comes near the middle can be the seam, so look there first and follow it outwards
+        let mut ok = vec![false; (2 * n + 1) as usize];
+        for i in -14..=14 { ok[(i + n) as usize] = open(i as f32 * 0.05); }
+        for s in [1, -1] { let mut i = 14; while i < n && ok[(s * i + n) as usize] { i += 1; ok[(s * i + n) as usize] = open((s * i) as f32 * 0.05); } }
         // contact has to be one piece from the middle outwards; the longest clear stretch of it is the seam
         let (mut runs, mut from) = (vec![], None);
         for i in 0..=ok.len() { match (i < ok.len() && ok[i], from) { (true, None) => from = Some(i), (false, Some(f)) => { runs.push((f as i32 - n, i as i32 - 1 - n)); from = None; } _ => {} } }
