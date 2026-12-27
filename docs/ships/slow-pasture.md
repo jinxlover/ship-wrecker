@@ -39,7 +39,7 @@ Nothing new in `src/systems.rs`.
 5. Back to pen 2: dump. Out through pen 3 and the race while it drains, and start on the outside gear.
 6. Tubs, then fittings, then the tank bay, then the post.
 
-Other orders work, and each has a result you can see. Dump pen 2 on the way up and the next gate pulls you through it. Leave a gate shut and the space behind it stays full. Open both race doors and the stack empties through them with you in the wind, in about 20 s, the same as the valve with no service kit upgrades. Slicing a hull plate lets a pen down slowly without a mishap, as on every ship, but it does not save the climb: the last fuel valve and the purge port are still in the plant. Once the air is gone, cutting out through a plant plate is a fair short way home.
+Other orders work, and each has a result you can see. Dump pen 2 on the way up and the next gate pulls you through it. Leave a gate shut and the space behind it stays full. Open both race doors and the stack empties through them with you in the wind, in about 20 s, the same as the valve with no service kit upgrades. Slicing a hull plate lets a pen down slowly without a mishap, as on every ship: 31 s a pen, 38 s for the plant. A player who slices every space and flies in through a plant plate can skip the climb. That is allowed. It takes about as long as the gates, scored 932 and 936 in a script against 942 to 974 for the gates, and the last fuel valve and the port are still inside. Once the air is gone, cutting out through a plant plate is a fair short way home.
 
 ### Air numbers
 Worked with the game's own flow rule at all five service kit levels, all gates open. With the one valve in the middle, no linked space is above 17 kPa when it says its room is empty. A burst needs 25. With a full kit a valve in the plant leaves 31 kPa in pen 3, and one in pen 3 leaves 26 in the plant. A test holds this in the built ship.
@@ -84,6 +84,8 @@ The number of ships was written as 5 in many places. It is now `COUNT` in `src/s
 |---|---|
 | `src/ships/mod.rs` | `COUNT`, and one line each in `PAR`, `SHIPS`, `JOBS`, `mod` and `build` |
 | `src/sim.rs` | Array sizes and limits use `COUNT`. `OPENS` has a fifth score, 650 |
+| `src/systems.rs` | From review 3, for all ships: a room bursts once however many plates leave together, and only if one side is fuller; `frees_kpa` warns on the last weld holding a full room; the valve names a full room behind a shut door; a purge speaks only for its own line; shut valves with no tank are not counted. No new hazard |
+| `web/src/ui.js` | The danger line stays under an E prompt. The pause card repeats the ship's warning |
 | `src/lib.rs` | The second save key gains three numbers per later ship at its end. The first key keeps its 12 numbers. A save that already has 650 on Winter Assembly opens this ship |
 | `web/src/stock.js` | New file: this ship's own part models, by part name |
 | `web/src/models.js` | One import, one line in `lining`, and `model` looks in `stock` first |
@@ -131,3 +133,18 @@ Verdict: not ready to build.
 | Race doors do not fit the usual tools; no openings given | Fixed. Own wall and door builder; openings given |
 | Four near-identical pens crossed twice is dull | Fixed. Three bigger pens, one landmark each, and a way out through the plant once empty |
 | Paper and code disagreed on the warning; helper cannot reach 2 kPa; cab volume wrong | Fixed. Warning rewritten, helper opens gates and presses the valve again, volumes come from the built rooms |
+
+### Review 3 of 7: first playable, clear and fair
+Verdict: not ready.
+
+| Fault | What was done |
+|---|---|
+| A cab left shut killed at 100 suit in one shot, with a green blade | Fixed. One burst a room, not one a plate, and the blade warns on any weld that is the last hold on a full room. Test added |
+| "Safe to cut" while a room behind a shut door was full | Fixed. The valve names the room and its pressure. Test added |
+| Cutting a gate between two equally full rooms counted as a burst | Fixed. Only a difference pushes. Test added |
+| The climb can be skipped by slicing from outside | Accepted and the claim corrected. It is slower work of its own kind, allowed on every ship, and scored no better. The test that claimed otherwise is renamed for what it checks |
+| Nothing said how to get in; the briefing fades | Fixed. The warning names the stock race, the door is stencilled STOCK RACE, the pause card repeats the warning |
+| "Lines purged" when a cut-off line was still full | Fixed. Test added |
+| At valves and the port, red was the only danger sign | Fixed. The danger line shows under the E prompt |
+| The fuel system can be delivered live | Rejected. The same is true of Tin Orchard, it costs a mishap and value, and the reviewer's own estimate is that it loses more than it saves |
+| Stencil said KEEP GATES SHUT; valve count wrong after a blast; plant gate sank 4 cm into the blower | Fixed |

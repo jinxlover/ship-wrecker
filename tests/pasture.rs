@@ -65,7 +65,7 @@ fn open_gates(g: &mut Game) { for i in gates(g) { use_part(g, i); } wait(g, 2.0,
     assert!(views > 5);
 }
 /// The race is the only way in: no other door opens to space, and no valve or port can be used from outside but the three at the stern.
-#[test] fn the_climb_cannot_be_skipped() {
+#[test] fn one_door_and_the_last_valve_is_inside() {
     let g = fresh(SHIP, 0);
     assert_eq!(roles(&g, Role::Door).iter().filter(|&&i| g.parts[i].rooms.contains(&NOROOM)).count(), 1);
     for i in [roles(&g, Role::FuelValve), roles(&g, Role::Purge), roles(&g, Role::AirValve)].concat() {
@@ -105,3 +105,55 @@ fn between_walls(g: &Game, e: V3) -> bool { [X, -X, Y, -Y].iter().all(|&d| g.cas
     assert_eq!((h.save.best[5], h.save.ext.orders[5], h.save.ext.score[5], h.save.ext), (88, 5, 777, g.save.ext));
     assert_eq!(save_text(&h).split(',').count(), 12, "the old save keeps its twelve numbers");
 }
+/// One door left shut: the valve names the room still full, the last weld holding it warns, and a mistake there hurts without ending the shift.
+#[test] fn a_forgotten_door_is_named_and_warned_about() {
+    let mut g = fresh(SHIP, 0);
+    for i in gates(&g) { if g.parts[i].name != "Cab door" { use_part(&mut g, i); } }
+    g.msgs.clear();
+    let v = roles(&g, Role::AirValve)[0];
+    use_part(&mut g, v);
+    wait(&mut g, 40.0, |g| !g.venting.contains(&true));
+    let said: Vec<_> = g.msgs.iter().map(|m| m.0.clone()).collect();
+    assert!(said.iter().any(|m| m.contains("cab still holds 101 kPa")) && !said.iter().any(|m| m.contains("Safe to cut")), "{said:?}");
+    let cab: Vec<usize> = (0..g.parts.len()).filter(|&i| g.parts[i].pos.z < -10.3 || g.parts[i].name == "Cab door").collect();
+    let mut ks: Vec<usize> = (0..g.joints.len()).filter(|&k| cab.contains(&g.joints[k].a) != cab.contains(&g.joints[k].b)).collect();
+    ks.sort_by_key(|&k| !g.joints[k].seal);
+    let last = ks.pop().unwrap();
+    assert!(!g.joints[last].seal, "the last weld should not be a seal, or this proves nothing");
+    for k in ks { g.eye = v3far(); g.cut_joint(k); }
+    assert!(g.frees_kpa(&[last]) > 80.0, "no warning on the last weld");
+    g.slips.clear();
+    g.suit = 100.0;
+    g.eye = g.jpos(last) + v3(0.0, 0.8, 0.0);
+    g.cut_joint(last);
+    let burst: u32 = g.slips.iter().filter(|s| s.name == "Burst a pressurised room").map(|s| s.count).sum();
+    assert!(burst == 1 && g.suit > 50.0 && g.suit < 90.0, "{burst} bursts, suit {}", g.suit);
+}
+/// Equal pressure on both sides pushes nothing. A full room against an empty one does.
+#[test] fn a_gate_between_equal_rooms_does_not_burst() {
+    for (other, bursts) in [(1.0, false), (0.0, true)] {
+        let mut g = fresh(SHIP, 0);
+        let i = gates(&g).into_iter().find(|&i| g.parts[i].label.contains("2 / 3")).unwrap();
+        let r = g.parts[i].rooms[0] as usize;
+        g.rooms[r].p = other;
+        let ks: Vec<usize> = (0..g.joints.len()).filter(|&k| g.joints[k].a == i || g.joints[k].b == i).collect();
+        assert_eq!(g.frees_kpa(&ks) > 80.0, bursts);
+        for k in ks { g.cut_joint(k); }
+        assert_eq!(g.slips.iter().any(|s| s.name == "Burst a pressurised room"), bursts);
+    }
+}
+/// A purge only speaks for the line it is joined to.
+#[test] fn a_purge_does_not_speak_for_a_line_cut_off() {
+    let mut g = fresh(SHIP, 0);
+    for i in roles(&g, Role::FuelValve) { use_part(&mut g, i); }
+    let port = roles(&g, Role::Purge)[0];
+    let k = (0..g.joints.len()).find(|&k| { let j = &g.joints[k]; j.line == Line::Fuel && g.parts[j.a].name == "Heater main" && g.parts[j.b].name == "Heater main" }).unwrap();
+    g.joints[k].alive = false;
+    use_part(&mut g, port);
+    g.msgs.clear();
+    wait(&mut g, 6.0, |g| g.purge <= 0.0);
+    let said: Vec<_> = g.msgs.iter().map(|m| m.0.clone()).collect();
+    assert!(said.iter().any(|m| m.contains("still holds fuel")) && !said.iter().any(|m| m.contains("Safe to cut")), "{said:?}");
+}
+fn v3(x: f32, y: f32, z: f32) -> V3 { v(x, y, z) }
+fn v3far() -> V3 { v(0.0, 60.0, 0.0) }

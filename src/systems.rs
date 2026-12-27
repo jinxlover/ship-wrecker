@@ -21,6 +21,8 @@ const SEAM_HOLE: f32 = 0.05;
 /// Seconds for a full coil to drain once its supply is off.
 pub const DRAIN: f32 = 14.0;
 pub const KPA: f32 = 101.0;
+/// Above this, a part that comes off a room is thrown. In atmospheres.
+pub const BURST: f32 = 0.25;
 
 impl Game {
     /// Work out which parts have power and which have fuel behind them.
@@ -64,6 +66,25 @@ impl Game {
     pub fn atmos(&self) -> f32 { self.room_at(self.eye).map_or(0.0, |r| self.rooms[r].p) }
     pub fn room_at(&self, p: V3) -> Option<usize> { if !self.bodies[0].alive { return None; } self.rooms.iter().position(|r| r.has(p)) }
     pub fn seals(p: &Part) -> bool { p.rooms[0] != NOROOM && p.role != Role::AirValve }
+    /// The push of air across a sealing part, in atmospheres.
+    fn across(&self, i: usize) -> f32 {
+        let p = |r: u8| if r == NOROOM { 0.0 } else { self.rooms[r as usize].p };
+        (p(self.parts[i].rooms[0]) - p(self.parts[i].rooms[1])).abs()
+    }
+    /// The most air any part would let go if these seams were cut and it came off the ship, in kPa. A weld that is not
+    /// a seal itself can still be the last thing holding a full room on.
+    pub fn frees_kpa(&self, cut: &[usize]) -> f32 {
+        if cut.is_empty() || self.rooms.iter().all(|r| r.p <= BURST) { return 0.0; }
+        let Some(from) = self.parts.iter().position(|p| p.alive && p.anchor) else { return 0.0 };
+        let mut near = vec![vec![]; self.parts.len()];
+        for (k, j) in self.joints.iter().enumerate() { if j.alive && !cut.contains(&k) { near[j.a].push(j.b); near[j.b].push(j.a); } }
+        let mut held = vec![false; self.parts.len()];
+        let mut q = vec![from];
+        held[from] = true;
+        while let Some(i) = q.pop() { for &n in &near[i] { if !held[n] { held[n] = true; q.push(n); } } }
+        let home = self.parts[from].body;
+        (0..self.parts.len()).filter(|&i| self.parts[i].alive && self.parts[i].body == home && !held[i] && Self::seals(&self.parts[i])).map(|i| self.across(i)).filter(|&p| p > BURST).fold(0.0, f32::max) * KPA
+    }
 
     // ---- what cutting sets off ----
     pub fn cut_state(&self, k: usize) -> Before {
@@ -144,6 +165,7 @@ impl Game {
     fn beep_at_eye(&mut self, n: &'static str) { let p = self.eye; self.emit(n, p, 1.0); }
     /// Parts that have just left the ship as body `b`.
     pub fn detached(&mut self, set: &[usize], b: usize) {
+        let (mut told, mut struck) = (vec![], vec![]);   // a room bursts once, however many of its plates leave together
         // a member built in under tension lets go of it all at once
         for &i in set {
             if !std::mem::take(&mut self.parts[i].load) || set.len() > 4 { continue; }
@@ -164,22 +186,27 @@ impl Game {
             if self.parts[i].role == Role::Ember && !self.latched(i) { self.free_ember(); }
             if !Self::seals(&self.parts[i]) { continue; }
             let (r, to) = (self.parts[i].rooms[0], self.parts[i].rooms[1]);
-            let p = self.rooms[r as usize].p.max(if to == NOROOM { 0.0 } else { self.rooms[to as usize].p });
+            let p = self.across(i);
+            let full = if to != NOROOM && self.rooms[to as usize].p > self.rooms[r as usize].p { to } else { r };
             let h = self.parts[i].half;
             let area = (h.x * h.y).max(h.y * h.z).max(h.x * h.z) * 3.0;
             let at = self.ppos(i);
             self.leaks.push(Leak { room: r, to, pos: at, area: area.min(6.0) });
             if p < 0.06 { continue; }
             // the panel leaves in a hurry
-            let out = (at - self.rooms[r as usize].mid()).norm();
+            let out = (at - self.rooms[full as usize].mid()).norm();
             let m = self.bodies[b].mass;
             self.bodies[b].vel += out * (p * area * 900.0 / m).min(9.0);
             self.emit("burst", at, p);
-            if p > 0.25 {
-                self.slip("Burst a pressurised room", 20);
-                let (name, part) = (self.rooms[r as usize].name, self.parts[i].name);
-                self.say(format!("{part} blew out: the {name} was at {:.0} kPa. Vent it first.", p * KPA), 2);
-                if (self.eye - at).len() < 7.0 {
+            if p > BURST {
+                if !told.contains(&full) {
+                    told.push(full);
+                    self.slip("Burst a pressurised room", 20);
+                    let (name, part) = (self.rooms[full as usize].name, self.parts[i].name);
+                    self.say(format!("{part} blew out: the {name} was at {:.0} kPa. Vent it first.", self.rooms[full as usize].p * KPA), 2);
+                }
+                if (self.eye - at).len() < 7.0 && !struck.contains(&full) {
+                    struck.push(full);
                     self.hit(40.0 * p, "A pressurised room burst on you and the suit failed. Vent rooms before you cut them.");
                     self.vel += (self.eye - at).norm() * (6.0 * p);
                 }
@@ -217,18 +244,23 @@ impl Game {
         }
     }
     pub fn fire_pos(&self, f: &Fire) -> V3 { self.world(f.part, f.a.lerp(f.b, (f.t / f.dur).min(1.0))) }
+    /// Everything a purge from this port reaches: along joined pipe, as far as a shut valve or a tank.
+    fn line_from(&self, port: usize) -> Vec<usize> {
+        let (mut q, mut seen, mut out) = (vec![port], vec![port], vec![]);
+        while let Some(i) = q.pop() {
+            if self.parts[i].role == Role::FuelValve && !self.parts[i].on || self.parts[i].role == Role::Tank { continue; }
+            out.push(i);
+            for (_, k) in self.links(i, Line::Fuel) { if !seen.contains(&k) { seen.push(k); q.push(k); } }
+        }
+        out
+    }
     fn fuel(&mut self) {
         if self.purge > 0.0 {
             let kit = self.kit();
             self.purge -= DT * kit;
             if let Some(port) = (0..self.parts.len()).find(|&i| self.parts[i].alive && self.parts[i].role == Role::Purge) {
-                let (mut q, mut seen) = (vec![port], vec![port]);
-                while let Some(i) = q.pop() {
-                    if self.parts[i].role == Role::FuelValve && !self.parts[i].on || self.parts[i].role == Role::Tank { continue; }
-                    if !self.fed[i] || self.parts[i].role == Role::FuelLine { self.parts[i].content = (self.parts[i].content - 0.42 * DT * kit).max(0.0); }
-                    for (_, k) in self.links(i, Line::Fuel) { if !seen.contains(&k) { seen.push(k); q.push(k); } }
-                }
-                if self.purge <= 0.0 { let p = self.ppos(port); self.emit("done", p, 1.0); self.say("Lines purged. Safe to cut.", 3); }
+                for i in self.line_from(port) { if !self.fed[i] || self.parts[i].role == Role::FuelLine { self.parts[i].content = (self.parts[i].content - 0.42 * DT * kit).max(0.0); } }
+                if self.purge <= 0.0 { let p = self.ppos(port); self.emit("done", p, 1.0); if self.parts.iter().any(|q| q.alive && q.role == Role::FuelLine && q.content > 0.05) { self.say("This line is purged. A line cut off from it still holds fuel.", 1); } else { self.say("Lines purged. Safe to cut.", 3); } }
             }
         } else {
             for i in 0..self.parts.len() {
@@ -269,13 +301,23 @@ impl Game {
     }
 
     // ---- air ----
+    /// A valve has done its work. A full room with no valve of its own is behind a shut door, so say which.
+    fn emptied(&mut self, r: usize) {
+        let m = self.rooms[r].name;
+        let own = |k: usize| self.parts.iter().any(|p| p.alive && p.role == Role::AirValve && p.rooms[0] as usize == k);
+        match (0..self.rooms.len()).rev().find(|&k| self.rooms[k].p > BURST && !own(k)) {
+            Some(k) => { let (f, p) = (self.rooms[k].name, self.rooms[k].p * KPA); self.say(format!("The {m} is empty. The {f} still holds {p:.0} kPa. Open the way to it and vent again."), 1) }
+            None => self.say(format!("The {m} is empty. Safe to cut."), 3),
+        }
+        self.beep_at_eye("done");
+    }
     fn air_flow(&mut self) {
         let n = self.rooms.len();
         if n == 0 { return; }
         let gone = !self.bodies[0].alive;
         let mut push: Vec<(V3, f32, u8, u8)> = vec![];
         let kit = self.kit();
-        for r in 0..n { if self.venting[r] { self.rooms[r].p = (self.rooms[r].p * (1.0 - 0.9 * DT * kit) - 0.02 * DT * kit).max(0.0); if self.rooms[r].p < 0.02 { self.rooms[r].p = 0.0; self.venting[r] = false; let m = self.rooms[r].name; self.say(format!("The {m} is empty. Safe to cut."), 3); self.beep_at_eye("done"); } } }
+        for r in 0..n { if self.venting[r] { self.rooms[r].p = (self.rooms[r].p * (1.0 - 0.9 * DT * kit) - 0.02 * DT * kit).max(0.0); if self.rooms[r].p < 0.02 { self.rooms[r].p = 0.0; self.venting[r] = false; self.emptied(r); } } }
         let mut holes: Vec<Leak> = self.leaks.clone();
         for i in 0..self.parts.len() {
             let p = &self.parts[i];
@@ -394,7 +436,7 @@ impl Game {
                 if p.rooms == [NOROOM; 2] { "Open the door".into() } else { name(far) }
             },
             Role::FuelValve => if p.on { "Close the fuel valve".into() } else { "Open the fuel valve".into() },
-            Role::Purge if self.purge <= 0.0 && self.parts.iter().any(|q| q.alive && q.role == Role::FuelLine && q.content > 0.05) => "Purge the fuel lines".into(),
+            Role::Purge if self.purge <= 0.0 && self.line_from(i).iter().any(|&k| self.parts[k].role == Role::FuelLine && self.parts[k].content > 0.05) => "Purge the fuel lines".into(),
             Role::Breaker => if p.on { "Open the breaker".into() } else { "Close the breaker".into() },
             Role::Feed => if p.on { "Shut the ember feed".into() } else { "Open the ember feed".into() },
             Role::Coolant if self.coolant <= 0.0 && !self.core_loose => "Run the coolant pump".into(),
@@ -421,7 +463,7 @@ impl Game {
                 self.parts[i].on = !on;
                 self.nets();
                 self.emit("valve", at, 1.0);
-                let open = self.parts.iter().filter(|p| p.alive && p.role == Role::FuelValve && p.on).count();
+                let open = self.parts.iter().enumerate().filter(|(i, p)| p.alive && p.role == Role::FuelValve && p.on && self.fed[*i]).count();
                 self.say(if on { if open == 0 { "Every tank is shut off. Purge the lines next.".to_string() } else { format!("Valve closed. {open} still open.") } } else { "Valve open. The line is filling.".to_string() }, if on { 3 } else { 1 });
             }
             Role::Purge => {

@@ -120,7 +120,7 @@ pub fn build(mut b: Builder) -> Ship {
         for z in [-9.5f32, -7.5] { b.join(i, side, v(s * 4.83, 1.6, z)); b.join(i, side, v(s * 4.83, -1.6, z)); }
     }
     let on_floor = |b: &mut Builder, i: usize, hint: V3| { b.join(i, d0, hint); };
-    let blow = b.bx("Blower", Style::Pump, Bay::Workshop, Mat::Paint, zinc, v(-3.95, 0.0, -7.29), v(0.55, 0.8, 0.6));
+    let blow = b.bx("Blower", Style::Pump, Bay::Workshop, Mat::Paint, zinc, v(-4.0, 0.0, -7.29), v(0.5, 0.8, 0.6));
     on_floor(&mut b, blow, v(-3.95, 1.3, -7.0));
     on_floor(&mut b, blow, v(-3.95, -1.3, -7.0));
     for (x, y, h) in [(0.4f32, -1.5f32, 0.34f32), (3.0, -1.36, 0.44)] {
@@ -220,7 +220,7 @@ pub fn build(mut b: Builder) -> Ship {
     let ow = side_wall(&mut b, "Race end", salmon, v(5.62, 0.0, oz), Z, 0.12, &[-1.03, -0.75, 0.75, 1.03], |_| 0.0, ol, od, rails);
     b.parts[ow].rooms = [race, NOROOM];
     let odr = side_door(&mut b, "Race door", ow, od, ol, 0.12, -1.0, [race, NOROOM], straw);
-    b.label(odr, "STOCK ONLY");
+    b.label(odr, "STOCK RACE");
     let weld = |b: &mut Builder, i: usize, j: usize, h: V3| { b.join_as(i, j, h, Kind::Weld, Line::None); };
     weld(&mut b, fore, pw, v(3.6, 0.0, 1.2));
     weld(&mut b, fore, ow, v(5.2, 0.0, 1.3));
@@ -298,7 +298,7 @@ pub fn build(mut b: Builder) -> Ship {
         b.join(h, deck[n], v(-1.0, 1.5, z));
     }
     // inside the plant: day tank, its valve, the burner and the purge port
-    let inner = line(&mut b, "Fuel line", &[v(mx, 1.92, zr), v(mx, 1.68, zr), v(3.6, 1.68, zr), v(3.6, 1.24, zr)], 0.09);
+    let inner = line(&mut b, "Fuel line", &[v(mx, 1.92, zr), v(mx, 1.68, zr), v(3.6, 1.68, zr), v(3.6, 1.3, zr)], 0.09);
     collar(&mut b, main[0], inner, v(mx, 2.08, zr), Z, X);
     let day = b.ball("Day tank", Style::Tank, Bay::Workshop, Mat::Paint, straw, v(2.3, -0.1, -7.3), v(0.6, 0.6, 0.6));
     b.role(day, Role::Tank);
@@ -312,7 +312,7 @@ pub fn build(mut b: Builder) -> Ship {
     let burn = b.crate_("Start-up burner", slate, v(3.6, 0.76, -7.1), v(0.4, 0.42, 0.4));
     b.label(burn, "BURNER");
     b.join(burn, d0, v(4.2, 0.76, -6.9));
-    collar(&mut b, inner, burn, v(3.6, 1.18, zr), X, -Z);
+    collar(&mut b, inner, burn, v(3.6, 1.24, zr), X, -Z);
     let port = b.bx("Purge port", Style::Pump, Bay::Workshop, Mat::Paint, c(0xc9a227), v(1.55, 1.3, -7.0), v(0.2, 0.28, 0.24));
     b.role(port, Role::Purge);
     collar(&mut b, port, inner, v(1.55, 1.58, zr), X, -Z);
