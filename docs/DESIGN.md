@@ -24,6 +24,7 @@ Goal: the same game, rebuilt to look, sound and work like a real breaking yard. 
 | Tin Orchard | Fuel: tanks, valves, purge, line fires |
 | Quiet Thunder | Power: breaker, live runs, coils |
 | Winter Assembly | Ember: feed, coolant, latches, extraction |
+| Slow Pasture | Nothing new: air and fuel together, in a stack of linked rooms ([notes](ships/slow-pasture.md)) |
 
 - Air leaves through real holes: a cut seam leaks slowly, a missing panel empties a room at once. Doors equalise. The prompt on a door or valve gives the pressure on the other side.
 - Fuel burns along the line at 1.6 m/s towards the tank. A closed valve or a cut ahead of the fire stops it. Full lines stay dangerous until purged.
@@ -41,6 +42,7 @@ People live around many stars. Nothing carries a message faster than a ship, and
 | Tin Orchard | Feeds dry stations with live trees | Slow engines on a fuel that holds its own oxygen | Isolate, purge, then hot work | Gas fitters, shipbreakers |
 | Quiet Thunder | Reads storms on gas giants for fuel skimmers | Superconducting coils bend charged dust away | Lock out the supply, then wait for stored charge to drain | Electricians |
 | Winter Assembly | Carried passengers between stars for forty years | One reactor core, the ember, cooled by the spires | Shut the feed, run the coolant, move the core cold | Nuclear decommissioning |
+| Slow Pasture | Moves breeding stock between farm stations | One engine burning low the whole way, so its push is the gravity and every floor is a wall across the ship | Isolate a line fed from both ends, when one valve is behind all the air | Livestock shipping, confined-space work |
 
 ### Real practice behind each hazard
 - **Stored charge.** Lockout rules treat residual energy as live until it is released and checked. Opening the breaker stops the supply; the coils take 14 seconds to drain, and the display counts it down.
@@ -62,9 +64,10 @@ Salvage 500, speed 250, safety 250. The clock only counts toward the score. It n
 | Paper Heron | 5:03 | 10:05 | 550 |
 | Tin Orchard | 6:08 | 12:15 | 600 |
 | Quiet Thunder | 7:06 | 14:10 | 650 |
-| Winter Assembly | 19:34 | 39:10 | |
+| Winter Assembly | 19:34 | 39:10 | 650 |
+| Slow Pasture | 8:22 | 16:45 | |
 
-- **Par** is double the fastest of eight scripted shifts, rounded to 5 seconds. The scripted player carries one more upgrade level on each later ship. All five pars are in one line, `PAR` in `src/ships/mod.rs`, ready for the owner's own times.
+- **Par** is double the fastest of eight scripted shifts, rounded to 5 seconds. The scripted player carries one more upgrade level on each later ship. All pars are in one line, `PAR` in `src/ships/mod.rs`, ready for the owner's own times.
 - **Speed** is full at half of par, two thirds at par and gone at twice par.
 - **Unlocking** is by score (`OPENS` in `src/sim.rs`). A whole ship with no speed and no safety is 500, so each later ship asks for cleaner, quicker work. The ships are the tutorial: each one proves the skill the next one needs. Ships already open in an old save stay open.
 - **Suit** damage lasts for the whole shift. At zero the shift is lost: it scores nothing and costs 15% of what was earned. There is no air meter.

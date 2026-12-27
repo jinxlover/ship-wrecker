@@ -7,7 +7,7 @@ pub mod ships;
 pub mod sim;
 pub mod systems;
 
-use ships::SHIPS;
+use ships::{COUNT, SHIPS};
 use sim::*;
 use std::cell::RefCell;
 use std::fmt::Write;
@@ -31,10 +31,17 @@ fn with<R>(f: impl FnOnce(&mut App) -> R) -> R { APP.with(|a| f(a.borrow_mut().a
 pub fn apply_ext(g: &mut Game, s: &str) {
     let n: Vec<u32> = s.split(',').filter_map(|x| x.trim().parse().ok()).collect();
     if n.len() < 9 || n[0] < 1 { return; }
-    g.save.ext = Ext { shifts: n[1], earned: n[2], orders: [3, 4, 5, 6, 7].map(|i| (n[i] & 7) as u8), taught: (n[8] & 255) as u8, score: [9, 10, 11, 12, 13].map(|i| n.get(i).copied().unwrap_or(0).min(1000) as u16), open: n.get(14).map_or(g.save.ext.open, |&o| (o & 31) as u8) };
+    // ships after the first five: best salvage, work orders and best score, in threes after everything older builds read
+    let more = |i: usize, k: usize| if i < 5 { None } else { Some(n.get(15 + (i - 5) * 3 + k).copied().unwrap_or(0)) };
+    g.save.ext = Ext { shifts: n[1], earned: n[2], orders: std::array::from_fn(|i| (more(i, 1).unwrap_or(n[3 + i.min(4)]) & 7) as u8), taught: (n[8] & 255) as u8, score: std::array::from_fn(|i| more(i, 2).unwrap_or(n.get(9 + i.min(4)).copied().unwrap_or(0)).min(1000) as u16), open: n.get(14).map_or(g.save.ext.open, |&o| (o & ((1 << COUNT) - 1)) as u8) };
+    for i in 5..COUNT {
+        g.save.best[i] = more(i, 0).unwrap_or(0).min(100) as u8;
+        // a save from before this ship existed may already hold the score that opens it
+        if g.save.ext.score[i - 1] as u32 >= OPENS[i - 1] { g.save.ext.open |= 1 << i; }
+    }
 }
-pub fn save_ext(g: &Game) -> String { let e = &g.save.ext; let mut s = format!("1,{},{},{},{},{},{},{},{}", e.shifts, e.earned, e.orders[0], e.orders[1], e.orders[2], e.orders[3], e.orders[4], e.taught); for x in e.score { let _ = write!(s, ",{x}"); } let _ = write!(s, ",{}", e.open); s }
-pub fn save_text(g: &Game) -> String { let mut s = g.save.money.to_string(); for x in g.save.up.iter().chain(g.save.best.iter()) { let _ = write!(s, ",{x}"); } s }
+pub fn save_ext(g: &Game) -> String { let e = &g.save.ext; let mut s = format!("1,{},{},{},{},{},{},{},{}", e.shifts, e.earned, e.orders[0], e.orders[1], e.orders[2], e.orders[3], e.orders[4], e.taught); for x in &e.score[..5] { let _ = write!(s, ",{x}"); } let _ = write!(s, ",{}", e.open); for i in 5..COUNT { let _ = write!(s, ",{},{},{}", g.save.best[i], e.orders[i], e.score[i]); } s }
+pub fn save_text(g: &Game) -> String { let mut s = g.save.money.to_string(); for x in g.save.up.iter().chain(g.save.best[..5].iter()) { let _ = write!(s, ",{x}"); } s }
 /// Save format: money, six upgrade levels, five best salvage percentages, comma separated. Never changed, so old and new builds share it.
 pub fn apply_save(g: &mut Game, s: &str) {
     let n: Vec<u32> = s.split(',').filter_map(|x| x.trim().parse().ok()).collect();
@@ -132,7 +139,7 @@ fn state(g: &mut Game, s: &mut String) {
     let sv = &g.save;
     let play = g.phase == Phase::Play;
     let _ = write!(s, "{{\"phase\":{},\"ship\":{},\"time\":{:.3},\"money\":{},\"up\":{:?},\"best\":{:?},\"open\":{:?},\"suit\":{:.1},\"pct\":{}",
-        g.phase as i32, g.which, g.time, sv.money, sv.up, sv.best, [0, 1, 2, 3, 4].map(|i| g.unlocked(i)), g.suit, g.pct());
+        g.phase as i32, g.which, g.time, sv.money, sv.up, sv.best, std::array::from_fn::<bool, COUNT, _>(|i| g.unlocked(i)), g.suit, g.pct());
     let _ = write!(s, ",\"paid\":{},\"lost\":{},\"total\":{},\"fee\":{},\"old\":{},\"towed\":{:?},\"tut\":{},\"tethers\":[{},{}],\"pending\":{},\"scan\":{},\"left\":{}",
         g.paid.round() as u32, g.lost.round() as u32, g.total.round() as u32, g.fee, g.old_open, g.towed, g.tut, g.tethers.len(), g.tether_max(), g.pending.is_some(), g.scan, g.parts.iter().filter(|p| p.alive).count());
     let _ = write!(s, ",\"has\":{:?},\"core\":{:.3},\"loose\":{},\"soak\":{:.1},\"arc\":{},\"charge\":{},\"laser\":{},\"tool\":{:.3},\"speed\":{:.2},\"brake\":{},\"purge\":{},\"drain\":{:.2},\"changed\":{},\"ext\":{{\"shifts\":{},\"earned\":{},\"orders\":{:?},\"taught\":{}}}",

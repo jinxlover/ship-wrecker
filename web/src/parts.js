@@ -78,10 +78,37 @@ const T = {
   'Coolant pump|Coolant line': 'Carries heat from the ember to the spires. Run it before you cut a latch',
   'Davit|Lifeboat': 'Lifeboat gear. Must work with no power at all',
   'Chart organ|Music box|Silver case|Painting crate|Clock crate|Wine chest': 'Goods from the hold. Handle with care: the Vault pays for whole ones',
+  'Pen side|Pen corner|Pen roof|Pen belly': 'Side of a pen. One sheet of a pressed tub, sloped so the tubs nest. Painted once, washed often',
+  'Pen floor|Plant floor': 'A wall now, a floor when the engine ran. Wash water ran off into the gutter round its rim',
+  'Centre post': 'Carries the push of the engine to every floor. Cut it last: the yard holds the ship by it',
+  'Pen gate': 'Air-tight gate. The two numbers are the rooms on either side',
+  'Stall rail': 'Holds stock clear of the pipes. Steel tube, dipped in zinc',
+  'Feed trough': 'Folded sheet steel. Filled from the spout above',
+  'Stock ramp|Loading ramp': 'Boards with a cleat on each, so a hoof can grip',
+  'Calving box': 'Padded stall for one animal. Empty',
+  'Shearing stand': 'Work stand with a head clamp',
+  'Hose reel': 'Wash-down hose. Drained and dry',
+  'Dump valve': 'Empties every room that is open to pen 2. A shut gate holds its air back',
+  'Dump pipe': 'Carries dumped air out through the belly',
+  'Race wall|Race side|Race floor|Race end|Race strut': 'The stock race: a lock between the pen and the loading ramp',
+  'Race door': 'Lock door. It can be shut from inside or outside',
+  'Plant side|Plant corner|Plant roof|Plant belly': 'Air plant casing. Thin plate in primer: nobody paid for paint',
+  'Fan drum': 'Moves air for a full hold. Forty changes an hour',
+  'Blower': 'Pushes air down the duct to the pens',
+  'Air duct|Duct boot': 'Fresh air for the pens. The dampers are wound shut, so no air passes',
+  'Feed hopper|Hopper stand|Feed chute|Feed spout': 'Dry feed slid down to the pens. The spouts are capped',
+  'Wash tank': 'Water for washing down the pens',
+  'Waste tank|Drain pipe': 'Catches what the gutters bring. Pumped out and sealed',
+  'Heater main|Heater branch': 'Fuel for the pen heaters, straight from the engine tanks. Fed from both ends',
+  'Tube heater': 'Burns fuel in a sealed tube to warm a pen. Part of the fuel line',
+  'Day tank': 'Small tank for the start-up burner. Shut its valve, or it feeds the line from the bow',
+  'Start-up burner': 'Warms the air plant before the engine is lit',
+  'Thrust leg': 'Carries the push from the engine mount to the rim of the last floor',
+  'Carrier engine': 'One long-burning engine. It ran the whole trip, to keep the stock on their feet',
 };
 const MAP = new Map(); for (const [k, v] of Object.entries(T)) for (const n of k.split('|')) MAP.set(n, v);
 export const about = n => MAP.get(n) || '';
 /** Small stencils on the skins: first the ones every yard hand knows, then the ones for this ship. */
 const ALL = ['NO STEP', 'LIFT HERE', 'INSPECT', 'JACK POINT', 'EARTH POINT', 'KEEP DRY', 'TEST FOR GAS', 'AL-LI 8 MM', 'FRAME 14'];
-const SHIP = [['CRANE SWINGS', 'MAX PUSH 90 KN', 'STAYS UNDER LOAD'], ['CABIN PRESSURE', 'CONFINED SPACE', 'VENT BEFORE CUTTING'], ['NO HOT WORK', 'PURGE WITH NITROGEN', 'MIXED FUEL'], ['LOCK OUT FIRST', 'COILS HOLD CHARGE', 'RING UNDER LOAD'], ['CONFINED SPACE', 'CORE STAYS HOT', 'STRINGER UNDER LOAD', 'NO HOT WORK']];
+const SHIP = [['CRANE SWINGS', 'MAX PUSH 90 KN', 'STAYS UNDER LOAD'], ['CABIN PRESSURE', 'CONFINED SPACE', 'VENT BEFORE CUTTING'], ['NO HOT WORK', 'PURGE WITH NITROGEN', 'MIXED FUEL'], ['LOCK OUT FIRST', 'COILS HOLD CHARGE', 'RING UNDER LOAD'], ['CONFINED SPACE', 'CORE STAYS HOT', 'STRINGER UNDER LOAD', 'NO HOT WORK'], ['WASH DOWN DAILY', 'LOT 118', 'OXGARTH', 'KEEP GATES SHUT', 'HEATER FUEL']];
 export const stencils = which => [...ALL, ...(SHIP[which] || []), ...(SHIP[which] || [])];

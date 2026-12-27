@@ -12,7 +12,7 @@ fn spot(c: Cell) -> V3 { v(c.0 as f32 * CELL, c.1 as f32 * CELL, c.2 as f32 * CE
 
 struct Bot { g: Game, secs: f32, skip: HashMap<usize, u32>, rng: Rng, why: Vec<String> }
 impl Bot {
-    fn new(s: usize) -> Bot { let mut g = Game::new(); g.save.ext.open = 30; g.save.up = [s.min(4) as u8; 6]; g.start(s); Bot { g, secs: 0.0, skip: HashMap::new(), rng: Rng(std::env::var("SEED").ok().and_then(|s| s.parse().ok()).unwrap_or(99)), why: vec![] } }
+    fn new(s: usize) -> Bot { let mut g = Game::new(); g.save.ext.open = 63; g.save.up = [s.min(4) as u8; 6]; g.start(s); Bot { g, secs: 0.0, skip: HashMap::new(), rng: Rng(std::env::var("SEED").ok().and_then(|s| s.parse().ok()).unwrap_or(99)), why: vec![] } }
     fn over(&self) -> bool { self.g.phase != Phase::Play }
     fn step(&mut self) { self.g.step(); self.secs += DT; self.g.ev.clear(); for (m, k) in std::mem::take(&mut self.g.msgs) { if k == 2 { self.why.push(format!("{:.0}s {m}", self.secs)); } } }
     fn tap(&mut self, k: u32) { self.g.key(k, true); self.step(); self.g.key(k, false); }
@@ -148,11 +148,56 @@ impl Bot {
     }
     fn rest(&mut self, secs: f32) { let e = self.g.eye; for _ in 0..(secs * 60.0) as i32 { self.hold(e); self.step(); if self.over() { return; } } }
     fn all(&self, r: Role) -> Vec<usize> { (0..self.g.parts.len()).filter(|&i| self.g.parts[i].alive && self.g.parts[i].role == r).collect() }
-    fn make_safe(&mut self) {
-        for (r, wait) in [(Role::FuelValve, 0.2), (Role::Purge, 4.0), (Role::Breaker, DRAIN + 1.0), (Role::Feed, 0.2), (Role::AirValve, 0.2), (Role::Coolant, 13.0)] {
-            for i in self.all(r) { let mut ok = false; for _ in 0..4 { if self.switch(i) { ok = true; break; } } if !ok { self.why.push(format!("could not reach {}", self.g.parts[i].name)); } self.rest(wait); if self.over() { return; } }
+    /// Go to another room door by door, shutting an outer door behind on the way in.
+    fn enter(&mut self, to: u8) -> bool {
+        let here = self.g.room_at(self.g.eye).map_or(NOROOM, |r| r as u8);
+        // doors in order, found by spreading out from the far end
+        let mut from: HashMap<u8, (usize, u8)> = HashMap::new();
+        let mut q = vec![to];
+        while !q.is_empty() && here != to {
+            let r = q.remove(0);
+            for i in self.all(Role::Door) {
+                let k = self.g.parts[i].rooms;
+                if !k.contains(&r) { continue; }
+                let n = if k[0] == r { k[1] } else { k[0] };
+                if n != to && !from.contains_key(&n) { from.insert(n, (i, r)); q.push(n); }
+            }
         }
+        let mut at = here;
+        while at != to {
+            let Some(&(i, next)) = from.get(&at) else { return false };
+            let p = &self.g.parts[i];
+            let (c, n) = (self.g.ppos(i) - p.slide * p.open, self.g.pose(i).1.rot(Z));
+            let mid = if next == NOROOM { c * 3.0 } else { self.g.rooms[next as usize].mid() };
+            let on = n * if (mid - c).dot(n) > 0.0 { 1.0 } else { -1.0 };
+            if !self.go(c - on * 0.9) || !self.go(c + on * 0.95) { return false; }
+            if at == NOROOM {
+                let e = self.g.eye;
+                let lip = self.g.ppos(i) - (self.g.ppos(i) - c).norm() * 0.66;
+                self.look_at(e, |_| lip);
+                if self.g.usable().is_some_and(|u| u.0 == i) { self.tap(13); } else { self.why.push("could not shut the outer door from inside".into()); }
+                self.rest(1.0);
+            }
+            at = next;
+        }
+        true
+    }
+    fn make_safe(&mut self) {
+        let linked = !common::gates(&self.g).is_empty();
+        let room = |b: &Bot, i: usize| b.g.room_at(b.g.ppos(i)).map_or(NOROOM, |r| r as u8);
+        for (r, wait) in [(Role::FuelValve, 0.2), (Role::Purge, 4.0), (Role::Breaker, DRAIN + 1.0), (Role::Feed, 0.2), (Role::AirValve, 0.2), (Role::Coolant, 13.0)] {
+            let mut todo = self.all(r);
+            // on a ship entered by a lock, outside comes first, and every gate is open before the air is dumped
+            if linked { todo.sort_by_key(|&i| room(self, i) != NOROOM); }
+            if linked && r == Role::AirValve { let g = common::gates(&self.g); todo.splice(0..0, g); }
+            for i in todo {
+                if linked && room(self, i) != NOROOM { for _ in 0..3 { let to = room(self, i); if self.enter(to) { break; } } }
+                let mut ok = false; for _ in 0..4 { if self.switch(i) { ok = true; break; } } if !ok { self.why.push(format!("could not reach {}", self.g.parts[i].name)); } self.rest(wait); if self.over() { return; } }
+        }
+        // leave by the lock while the last of the air drains
+        if linked { for _ in 0..3 { if self.enter(NOROOM) { break; } } }
         for _ in 0..40 { if self.g.rooms.iter().all(|r| r.p < 0.03) { break; } self.rest(0.5); }
+        if linked { println!("  made safe in {:.0} s, suit {:.0}, {:?}", self.secs, self.g.suit, self.g.slips.iter().map(|x| x.name).collect::<Vec<_>>()); }
     }
     /// Tether every loose piece in reach, nearest first.
     fn send(&mut self) -> bool {
@@ -249,3 +294,4 @@ fn finish(s: usize) {
 #[test] fn plays_the_tin_orchard() { finish(2) }
 #[test] fn plays_the_quiet_thunder() { finish(3) }
 #[test] fn plays_the_winter_assembly() { finish(4) }
+#[test] fn plays_the_slow_pasture() { finish(5) }

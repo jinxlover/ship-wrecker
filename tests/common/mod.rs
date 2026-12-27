@@ -2,7 +2,7 @@
 //! Helpers shared by the native tests.
 use ship_wrecker::{math::*, ships::*, sim::*};
 
-pub fn fresh(s: usize, lv: u8) -> Game { let mut g = Game::new(); g.save.ext.open = 30; g.save.up = [lv; 6]; g.start(s); g }
+pub fn fresh(s: usize, lv: u8) -> Game { let mut g = Game::new(); g.save.ext.open = 63; g.save.up = [lv; 6]; g.start(s); g }
 pub fn aim_at(g: &mut Game, p: V3) {
     // turn the shortest way from where the player is already facing
     let d = (p - g.eye).norm();
@@ -51,12 +51,19 @@ pub fn wait(g: &mut Game, secs: f32, done: impl Fn(&Game) -> bool) -> bool {
     for _ in 0..(secs * 60.0) as usize { if done(g) { return true; } g.eye = e; g.vel = ZERO; g.step(); }
     done(g)
 }
+/// Rooms full of air with no vent valve of their own: they empty through an open gate.
+pub fn gated(g: &Game) -> Vec<usize> { (0..g.rooms.len()).filter(|&r| !roles(g, Role::AirValve).iter().any(|&i| g.parts[i].rooms[0] as usize == r) && g.parts.iter().any(|p| p.role == Role::Door && p.rooms.contains(&(r as u8)) && !p.rooms.contains(&NOROOM))).collect() }
+/// The shut gates that join such a room to another full one.
+pub fn gates(g: &Game) -> Vec<usize> { let v = gated(g); roles(g, Role::Door).into_iter().filter(|&i| { let r = g.parts[i].rooms; !g.parts[i].on && r.iter().all(|&k| k != NOROOM && g.rooms[k as usize].p > 0.02) && r.iter().any(|&k| v.contains(&(k as usize))) }).collect() }
 /// Follow the safe procedure for everything the ship carries.
 pub fn make_safe(g: &mut Game) {
     for i in roles(g, Role::FuelValve) { use_part(g, i); }
     for i in roles(g, Role::Purge) { use_part(g, i); assert!(wait(g, 5.0, |g| g.purge <= 0.0), "purge never ended"); }
     for i in roles(g, Role::Breaker) { use_part(g, i); }
+    for i in gates(g) { use_part(g, i); }
     for i in roles(g, Role::AirValve) { use_part(g, i); }
+    // a valve shuts when its own room is empty; air still coming through open gates needs a second press
+    if !gated(g).is_empty() { for _ in 0..3 { wait(g, 12.0, |g| !g.venting.contains(&true)); for i in roles(g, Role::AirValve) { if g.rooms[g.parts[i].rooms[0] as usize].p > 0.0 { use_part(g, i); } } } }
     assert!(wait(g, 12.0, |g| g.rooms.iter().all(|r| r.p < 0.02)), "rooms still hold air: {:?}", g.rooms);
     for i in roles(g, Role::Feed) { use_part(g, i); }
     for i in roles(g, Role::Coolant) { use_part(g, i); assert!(wait(g, 14.0, |g| g.coolant <= 0.0)); }

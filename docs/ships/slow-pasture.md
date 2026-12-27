@@ -2,7 +2,7 @@
 
 Ship index 5, file `src/ships/pasture.rs`. A livestock carrier built and run by the Oxgarth Combine. Medium to large: between Tin Orchard and Quiet Thunder in parts, shift length and pay.
 
-Status: paper. See the review log at the end.
+Status: playable. See the review log at the end.
 
 ## The job
 Moves breeding stock between farm stations. She has been empty for years: no animals and no remains aboard, only stalls, troughs, chutes, hoses and a very large air plant.
@@ -39,10 +39,10 @@ Nothing new in `src/systems.rs`.
 5. Back to pen 2: dump. Out through pen 3 and the race while it drains, and start on the outside gear.
 6. Tubs, then fittings, then the tank bay, then the post.
 
-Other orders work, and each has a result you can see. Dump pen 2 on the way up and the next gate pulls you through it. Leave a gate shut and the space behind it stays full. Open both race doors and the stack empties through them with you in the wind, in about the time the valve takes. Slicing a hull plate lets a pen down slowly without a mishap, as on every ship, but it does not save the climb: the last fuel valve and the purge port are still in the plant. Once the air is gone, cutting out through a plant plate is a fair short way home.
+Other orders work, and each has a result you can see. Dump pen 2 on the way up and the next gate pulls you through it. Leave a gate shut and the space behind it stays full. Open both race doors and the stack empties through them with you in the wind, in about 20 s, the same as the valve with no service kit upgrades. Slicing a hull plate lets a pen down slowly without a mishap, as on every ship, but it does not save the climb: the last fuel valve and the purge port are still in the plant. Once the air is gone, cutting out through a plant plate is a fair short way home.
 
 ### Air numbers
-Worked with the game's own flow rule at all five service kit levels, all gates open. With the one valve in the middle, no linked space is above 17 kPa when it says its room is empty. A burst needs 25. A valve at either end leaves 31 to 58 kPa at the far end with a full kit. A test holds this in the built ship.
+Worked with the game's own flow rule at all five service kit levels, all gates open. With the one valve in the middle, no linked space is above 17 kPa when it says its room is empty. A burst needs 25. With a full kit a valve in the plant leaves 31 kPa in pen 3, and one in pen 3 leaves 26 in the plant. A test holds this in the built ship.
 
 ## Shape and structure
 x is starboard, y up, z towards the stern; the push is towards the bow, so inside, "up" is the bow. Sizes in metres.
@@ -53,7 +53,7 @@ x is starboard, y up, z towards the stern; the push is towards the bow, so insid
 | Air plant | -10.4 to -6.6 | Flat box 9.6 wide, 3.0 high at the bow and 4.4 at the stern, salmon |
 | Fan drums | -8.5 | 3.0 across, axis sideways, x 4.8 to 6.2 each side |
 | Pens 1, 2, 3 | -6.6 to 3.3 | 3.3 each. 4.7 x 4.0 at the ceiling, 7.4 x 6.6 at the floor. Floor plates stand 0.1 proud as a gutter |
-| Centre post | -10.4 to 7.0 | Steel post on the engine line through every floor. The load path, and the part the yard holds |
+| Centre post | -10.4 to 7.0 | Steel box post on the engine line through every floor. The load path, and the part the yard holds |
 | Race | 1.4 to 3.4, x 2.9 to 5.5 | Box lock on pen 3's sloped side; that side is built as jambs and a header round the doorway |
 | Tank bay | 3.3 to 7 | Three 2.4 balls at 1.75 off the post, on saddles; three thrust legs between them from the floor rim to the mount; waste tank at the rim, below the gutters |
 | Engine | 7 to 13.7 | Cross mount, one engine 2.3 across, one bell, its own fuel feed off the same line |
@@ -64,7 +64,7 @@ x is starboard, y up, z towards the stern; the push is towards the bow, so insid
 
 Inside, everything stands on or hangs from a floor plate. Each pen has a rail stall, a trough, a tube heater, and one landmark of its own: pen 1 the calving box, pen 2 the shearing stand and the dump valve, pen 3 the hose reel. The plant holds the blower, two scrubber banks, the day tank and its valve, the burner and the purge port. The cab has a console, a seat and a locker.
 
-About 135 parts. Tin Orchard has 125, Quiet Thunder 131, Winter Assembly 231.
+140 parts and 230 seams. Tin Orchard has 125, Quiet Thunder 131, Winter Assembly 231.
 
 ## Names
 Searched the web on 2026-12-27, with games, Steam, tabletop games and brands in the queries. A search can miss things, so none of these is claimed to be unused.
@@ -78,7 +78,21 @@ Searched the web on 2026-12-27, with games, Steam, tabletop games and brands in 
 Real practice behind it: [EU transport rules for livestock vessels](https://legislation.gov.uk/eur/2005/1/annex/I/chapter/IV/data.html) ask for 30 to 40 air changes an hour and drainage that works in all conditions. [Radiant tube heaters](https://ssl.acesag.auburn.edu/poultryventilation/documents/RadiantTubeHeatPaper.pdf) in barns hang near the ceiling and burn gas.
 
 ## Shared lines touched
-Kept current as they change.
+The number of ships was written as 5 in many places. It is now `COUNT` in `src/ships/mod.rs`, so the next ship changes one number.
+
+| File | Change |
+|---|---|
+| `src/ships/mod.rs` | `COUNT`, and one line each in `PAR`, `SHIPS`, `JOBS`, `mod` and `build` |
+| `src/sim.rs` | Array sizes and limits use `COUNT`. `OPENS` has a fifth score, 650 |
+| `src/lib.rs` | The second save key gains three numbers per later ship at its end. The first key keeps its 12 numbers. A save that already has 650 on Winter Assembly opens this ship |
+| `web/src/stock.js` | New file: this ship's own part models, by part name |
+| `web/src/models.js` | One import, one line in `lining`, and `model` looks in `stock` first |
+| `web/src/parts.js` | Part texts and one row of stencils |
+| `web/src/main.js` | One accent colour; the menu starts on the last open ship, however many there are |
+| `tests/*`, `examples/*` | Loops use `COUNT`. The careful-player helpers open gates to rooms with no valve of their own, and press a valve again if air comes back. The scripted player can go through a lock. The other five ships never meet either case |
+| `tools/browser-test.mjs`, `tools/shot.mjs` | One more ship |
+| `docs/DESIGN.md` | One row in three tables |
+| `tests/pasture.rs` | New file: tests for this ship |
 
 ## Review log
 
