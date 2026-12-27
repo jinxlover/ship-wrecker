@@ -3,7 +3,7 @@
 A solar furnace tender, medium size, built by Vennimore Optical. Sixth ship on this branch.
 New hazard: **mirrors**. Original hazard it is paired with: **power**.
 
-Status: built and playable; reviews 5 to 7 to come.
+Status: built and playable; reviews 6 and 7 to come.
 
 Menu words
 - Kind: Solar furnace tender
@@ -148,6 +148,8 @@ New files: `src/mirrors.rs`, `src/ships/careful.rs`, `tests/mirrors.rs`, `tests/
 | `src/systems.rs` | covers slide like doors, hinges turn, prompts for covers and petals, breaker prompt uses the part's own name | |
 | `src/lib.rs` | text buffer 256 to 1024 bytes; bounce data for the display; each ship after the fifth adds three numbers at the end of the second save string (orders, score, best) | other branches may have picked another layout for the same thing. Keep one |
 | `web/src/geo.js`, `shaders.js` | material 25, mirror; `clean`, a scale on wear | the number 25 may be taken elsewhere |
+| `web/src/engine.js`, `gl.js` use | `reflect()`: true pictures for the five largest mirrors in view, one or two redrawn a frame; `spick`, a scale on dirt | drawn only when the ship has mirrors, so other ships pay nothing |
+| `web/src/models.js` | styles Mirror, Lens, Cover, Case, Ingot, Hopper, Shield at the end of the list; `label` now drawn on tanks and breakers that have one | a fuel ball labelled FUEL keeps its own lettering |
 | `web/src/models.js`, `parts.js` | drawings, lining and lines for this ship's parts | |
 | `web/src/fx.js`, `ui.js`, `audio.js`, `main.js` | dashed line and crosses, bounce words, `glass` and `ring` sounds, sixth accent colour, no fixed count of ships | |
 | `tests/`, `tools/`, `examples/` | loops run over all ships instead of five; scripted player opens covers, reads bounce words, leaves live seams for the breaker | |
@@ -240,3 +242,19 @@ Not taken, with reasons:
 Eight scripted shifts after these changes: 752, 755, 803, 830, 836, 884, 965 and 1,081 seconds, all 100 percent with no glass cracked. Par 25:05. One seed ended with 4 percent suit left after flying into a live arc four times.
 
 Found on the way, not fixed here: a tether between a heavy and a light loose piece pulls the two ends with different force, so the pair can drive itself round the yard. It is in the shared rules (`physics` in `src/sim.rs`) and touches every ship.
+
+### 5 of 7, pictures and sound
+Reviewer verdict: not good enough, 1 fatal, 8 serious, 6 minor, from 50 pictures beside the older ships.
+- *Fatal: the mirrors did not look like mirrors.* Blank indoors, blobs outdoors. The five largest in view now carry a true picture of the ship and the yard, curved glass included. The rest fall back to the old rough reflection. The player's own body and the cutter's glow are not in the picture.
+- *Both breakers were blank yellow boxes with their faces against the battery.* They face the aisle and say FURNACE and SHELL.
+- *"Comes back at you" was drawn as if it were safe.* A red cross marks the glass it would leave from.
+- *The spotless ship was spotted and its clamps rusty.* Dirt and wear are scaled down on this ship only.
+- *VENNIMORE OPTICAL hid behind the water tanks.* Moved forward of the ship's name.
+- *The numbers on the mirror backs hid behind the ribs.* They stand clear.
+- *COPPER ORE, HOT WORK, KEEP LAGGED and WATER were never drawn.* They are.
+- *The foredeck was plain.* The ore bin is open and heaped, the heat shields are ribbed and strapped, the helm house has brass beading.
+- *The shell folded almost in silence.* A crack as the holds let go, a groan and a reel for the travel, a clank at the stop. Nobody has listened to it.
+- Minor: broken glass now breaks the picture into leaning shards; harm is drawn in short dots as well as red; only the middle safe line is drawn whole; the machine room has water mains and steam gauges; the cutter ticks while it waits instead of buzzing.
+- *Rusty bars beside the mirror clips looked stuck on.* They are the clips' own halves; they are clean now and stand in the mirror's picture.
+
+Eight scripted shifts after the new pipes: 759, 774, 791, 792, 807, 962, 994 and 1,163 seconds, all 100 percent. Par 25:20. The heaviest view measured is 45 draws and 1.9 M triangles.

@@ -65,7 +65,7 @@ Salvage 500, speed 250, safety 250. The clock only counts toward the score. It n
 | Tin Orchard | 6:08 | 12:15 | 600 |
 | Quiet Thunder | 7:06 | 14:10 | 650 |
 | Winter Assembly | 19:34 | 39:10 | 700 |
-| Careful Noon | 12:32 | 25:05 | |
+| Careful Noon | 12:39 | 25:20 | |
 
 - **Par** is double the fastest of eight scripted shifts, rounded to 5 seconds. The scripted player carries one more upgrade level on each later ship. All six pars are in one line, `PAR` in `src/ships/mod.rs`, ready for the owner's own times.
 - **Speed** is full at half of par, two thirds at par and gone at twice par.
@@ -92,9 +92,9 @@ Set for 60 fps at 1080p on an RTX 3060 at High, and integrated graphics at Low. 
 
 | | Measured | Budget | Checked by |
 |---|---|---|---|
-| Draw calls | 39 at most | 150 | `browser-test.mjs ship0` to `ship4` |
+| Draw calls | 45 at most | 150 | `browser-test.mjs ship0` to `ship5` |
 | Triangles a frame, High, heaviest ship | 2.5 M | 3 M | the same |
 | Triangles a frame on that ship: Low, Medium, High, Ultra | 1.1, 1.4, 2.1, 2.1 M on average | 1.2, 1.8, 2.5, 3 M | `browser-test.mjs presets` |
-| Texture memory: Low, Medium, High, Ultra | 56, 146, 188, 248 MB at 720p. High at 1080p: 269 MB | none set | the same |
+| Texture memory: Low, Medium, High, Ultra | 56, 146, 188, 248 MB at 720p. High at 1080p: 269 MB, 291 MB on a ship with mirrors | none set | the same |
 | Rules step, largest ship | 0.3 ms | 4 ms | `browser-test.mjs ship4` |
 | Download | 23 MB, 17 MB zipped | 40 MB | `build.mjs` |

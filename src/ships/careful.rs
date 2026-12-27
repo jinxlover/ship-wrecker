@@ -48,7 +48,7 @@ pub fn build(mut b: Builder) -> Ship {
             (0, 0) | (0, 4) => p("Bow panel", enamel, "V-06"),
             (0, _) => skin("Bow panel", black),
             (2, 0) | (2, 4) => p("Side plate", enamel, "CAREFUL NOON"),
-            (3, 0) | (3, 4) => p("Side plate", enamel, "VENNIMORE OPTICAL"),
+            (1, 0) | (1, 4) => p("Side plate", enamel, "VENNIMORE OPTICAL"),
             (_, 0) | (_, 4) => skin("Side plate", enamel),
             (_, 2) => skin("Belly plate", black),
             _ => skin("Bilge plate", black),
@@ -163,7 +163,7 @@ pub fn build(mut b: Builder) -> Ship {
         ];
         // the ends step in under the curve of the drum
         for z in [-0.92f32, 0.92] { for (y0, y1, w) in [(0.73f32, 1.49f32, 0.9f32), (1.49, 1.62, 0.62), (1.6, 1.85, 0.42), (1.85, 2.24, 0.25)] { wrap.push(Prim::new(Form::Box, v(w * 0.5, (y1 - y0) * 0.5, 0.03)).at(v(-x * w * 0.5, (y0 + y1) * 0.5 - 1.55, z), QI)); } }
-        let sh = b.part("Heat shield", Style::Pylon, Bay::Press, Mat::Steel, steel, wrap, v(x * 0.98, 1.55, -0.6), QI);
+        let sh = b.part("Heat shield", Style::Shield, Bay::Press, Mat::Steel, steel, wrap, v(x * 0.98, 1.55, -0.6), QI);
         for z in [-1.2f32, 0.0] { b.join(sh, tower, v(x * 0.95, 0.4, z)); }
         let m = v(x * 1.12, 0.2, -0.6);
         let n = ((v(x * 4.2, 1.9, -0.6) - m).norm() + (hold - Y * 0.08 - m).norm()).norm();
@@ -185,7 +185,7 @@ pub fn build(mut b: Builder) -> Ship {
     b.join(cap, side[5], v(2.6, 0.6, 0.2));
 
     // ---- ore bin and ram ----
-    let bin = b.part("Ore bin", Style::Tank, Bay::Press, Mat::Paint, enamel, vec![
+    let bin = b.part("Ore bin", Style::Hopper, Bay::Press, Mat::Paint, enamel, vec![
         Prim::new(Form::Box, v(0.72, 0.95, 0.8)),
         Prim::new(Form::Box, v(0.24, 0.22, 0.3)).at(v(0.94, 0.42, 0.0), QI),
     ], v(-1.85, 0.97, -3.7), QI);
@@ -231,14 +231,14 @@ pub fn build(mut b: Builder) -> Ship {
 
     // ---- power: furnace circuit ----
     let bank = |b: &mut Builder, p: V3| { let i = b.bx("Battery bank", Style::Battery, Bay::Workshop, Mat::Dark, enamel, p, v(0.42, 0.55, 0.6)); b.role(i, Role::Source); i };
-    let fuse = |b: &mut Builder, name: &'static str, p: V3, label: &'static str| { let i = b.bx(name, Style::Breaker, Bay::Workshop, Mat::Paint, brass, p, v(0.38, 0.6, 0.2)); b.role(i, Role::Breaker); b.label(i, label); i };
+    let fuse = |b: &mut Builder, name: &'static str, p: V3, label: &'static str| { let i = b.bx(name, Style::Breaker, Bay::Workshop, Mat::Paint, brass, p, v(0.2, 0.6, 0.38)); b.role(i, Role::Breaker); b.label(i, label); i };
     let fb = bank(&mut b, v(-1.25, fl + 0.56, -3.5));
-    let fk = fuse(&mut b, "Furnace breaker", v(-1.25, fl + 0.61, -4.32), "FURNACE");
+    let fk = fuse(&mut b, "Furnace breaker", v(-1.25, fl + 0.61, -4.52), "FURNACE");
     b.join(fb, floor[0], v(-0.4, fl + 0.3, -3.5));
-    b.join(fk, floor[0], v(-0.4, fl + 0.3, -4.32));
+    b.join(fk, floor[0], v(-0.4, fl + 0.3, -4.52));
     b.join_as(fb, fk, v(-1.25, -1.3, -4.1), Kind::Plug, Line::Power);
-    let f1 = b.run("Power run", Role::Wire, &[v(-1.25, -1.6, -4.4), v(-1.25, -0.4, -4.4), v(-2.2, -0.23, -2.72)], 0.07, wire);
-    b.join_as(f1, fk, v(-0.8, -1.5, -4.6), Kind::Plug, Line::Power);
+    let f1 = b.run("Power run", Role::Wire, &[v(-1.25, -1.6, -4.52), v(-1.25, -0.4, -4.52), v(-2.2, -0.23, -2.72)], 0.07, wire);
+    b.join_as(f1, fk, v(-0.8, -1.5, -4.72), Kind::Plug, Line::Power);
     let f2 = b.run("Power run", Role::Wire, &[v(-2.2, 0.08, -2.76), v(-2.2, 0.08, 0.6), v(-0.25, 0.08, 0.6), v(-0.25, 1.5, 0.14)], 0.07, wire);
     b.join_as(f2, f1, v(-2.0, 0.5, -2.5), Kind::Plug, Line::Power);
     b.join(f2, side[4], v(-2.6, 0.4, -1.2));
@@ -274,6 +274,7 @@ pub fn build(mut b: Builder) -> Ship {
         b.polish(glass, 12.5, 8.5);
         b.label(glass, ["M1", "M2", "M3", "M4", "M5"][k]);
         b.label(back, ["1", "2", "3", "4", "5"][k]);
+        b.parts[back].param = [0.0, 0.0, -0.42, 1.45]; // the number stands clear of the rib
         // the motor's feed runs on through the collar to warm the glass, so the collar is live for as long as the shell is held open
         b.join_as(rib, mo, pin - Z * 0.6 + d * 0.1, Kind::Collar, Line::Power);
         b.join(back, rib, at(1.6, -0.6) + x * 0.5);
@@ -289,12 +290,12 @@ pub fn build(mut b: Builder) -> Ship {
 
     // ---- power: shell circuit ----
     let sb = bank(&mut b, v(-1.25, fl + 0.56, 6.0));
-    let sk_ = fuse(&mut b, "Shell breaker", v(-1.25, fl + 0.61, 5.18), "SHELL");
+    let sk_ = fuse(&mut b, "Shell breaker", v(-1.25, fl + 0.61, 4.98), "SHELL");
     b.join(sb, floor[2], v(-0.4, fl + 0.3, 6.0));
-    b.join(sk_, floor[2], v(-0.4, fl + 0.3, 5.18));
+    b.join(sk_, floor[2], v(-0.4, fl + 0.3, 4.98));
     b.join_as(sb, sk_, v(-1.25, -1.3, 5.4), Kind::Plug, Line::Power);
-    let s1 = b.run("Power run", Role::Wire, &[v(-1.25, -1.6, 5.1), v(-1.25, -0.4, 5.1), v(-1.25, -0.23, 5.5)], 0.07, wire);
-    b.join_as(s1, sk_, v(-0.8, -1.5, 4.9), Kind::Plug, Line::Power);
+    let s1 = b.run("Power run", Role::Wire, &[v(-1.25, -1.6, 4.98), v(-1.25, -0.4, 4.98), v(-1.25, -0.23, 5.5)], 0.07, wire);
+    b.join_as(s1, sk_, v(-0.8, -1.5, 4.78), Kind::Plug, Line::Power);
     let s2 = b.run("Power run", Role::Wire, &[v(-1.2, 0.08, 5.5), v(-0.5, 0.08, 5.5), v(-0.1, 0.08, 4.72), v(-0.1, 1.2, 4.72)], 0.07, wire);
     b.join_as(s2, s1, v(-1.0, 0.5, 5.7), Kind::Plug, Line::Power);
     b.join(s2, post_at, v(-0.5, 0.5, 5.8));
@@ -322,6 +323,16 @@ pub fn build(mut b: Builder) -> Ship {
     b.join(pump, floor[2], v(0.4, fl + 0.3, 6.4));
     let rp = b.bx("Ram pump", Style::Pump, Bay::Workshop, Mat::Paint, brass, v(1.25, fl + 0.42, 4.5), v(0.4, 0.42, 0.6));
     b.join(rp, floor[2], v(0.4, fl + 0.3, 4.5));
+    // feed and return run fore and aft along the starboard wall
+    for (y, z0, z1, on, zp) in [(-0.75f32, 3.5f32, 7.9f32, pump, 6.75f32), (-1.15, 3.5, 7.9, rp, 4.75)] {
+        let p = b.run("Water pipe", Role::Plain, &[v(1.25, fl + 0.86, zp), v(1.25, y, zp), v(2.6, y, zp)], 0.07, brass);
+        let main = b.run("Water pipe", Role::Plain, &[v(2.68, y, z0), v(2.68, y, z1)], 0.1, steel);
+        b.join_as(p, on, v(1.25, fl + 1.0, zp + 0.3), Kind::Collar, Line::None);
+        b.join_as(p, main, v(2.4, y + 0.3, zp), Kind::Collar, Line::None);
+        b.join(main, sk[3][0].unwrap(), v(2.6, y + 0.3, z1 - 0.7));
+    }
+    let sg = b.bx("Steam gauges", Style::Gauge, Bay::Vault, Mat::Steel, brass, v(1.75, -1.3, 3.27), v(0.6, 0.5, 0.12));
+    b.join(sg, w2, v(1.75, -0.6, 3.5));
     for x in [-1.0f32, 1.0] {
         let bell = b.bell("Steam bell", v(x * 1.6, -1.7, 8.62), v(x * 1.6, -1.7, 9.9), 0.32, 0.72);
         b.join(bell, stern, v(x * 2.3, -1.3, 8.9));

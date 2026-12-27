@@ -772,7 +772,7 @@ impl Game {
         self.frame = self.frame.wrapping_add(1);
         if self.frame % 4 == 0 || self.glassy() { self.look_along(); }
         if self.input.laser && self.grab.is_none() && self.reload <= 0.0 {
-            if !self.unread() { self.fire(); } else if self.time - self.denied > 0.5 { self.denied = self.time; self.beep("deny"); }
+            if !self.unread() { self.fire(); } else if self.time - self.denied > 0.5 { self.denied = self.time; self.beep("wait"); }
         }
         self.grapple();
     }

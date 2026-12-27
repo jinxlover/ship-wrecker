@@ -243,7 +243,8 @@ impl Game {
                     self.hinges[h].want = !on;
                     if (0..self.parts.len()).any(|i| self.carried(h, i)) {
                         let p = self.hinges[h].pivot;
-                        self.emit("door", p, 1.0);
+                        let secs = self.hinges[h].secs;
+                        self.emit("swing", p, secs);
                         let w = self.hinges[h].what;
                         let t = if on { format!("The {w} has power. It is opening.") } else { format!("The {w} lost power. It is folding shut.") };
                         if !self.msgs.iter().any(|m| m.0 == t) { self.say(t, 1); }
@@ -261,6 +262,7 @@ impl Game {
                 for i in glass { self.crack(i); }
             }
             self.hinges[h].at += step;
+            if self.hinges[h].drive.is_some() && self.hinges[h].at == end && (0..self.parts.len()).any(|i| self.carried(h, i)) { let p = self.hinges[h].pivot; self.emit("stop", p, 1.0); }
             let k = self.hinges[h].clone();
             // a hinge riding on another turns about wherever that one has carried its line
             let (piv, axis) = match k.on { Some(u) => { let u = &self.hinges[u]; let q = Q::axis(u.axis, u.angle * u.at); (u.pivot + q.rot(k.pivot - u.pivot), q.rot(k.axis)) } None => (k.pivot, k.axis) };

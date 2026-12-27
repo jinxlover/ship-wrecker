@@ -44,6 +44,10 @@ export const EVENTS = {
   // a cut going off polish rings
   ring: () => ['hit_glass_l', { touch: 1, gain: .6, rate: 1.5, at: .015 }],
   door: () => ['door', { touch: .6, size: 1.5 }],
+  // the shell on its springs: a crack as the holds let go, a long groan for the travel, and a heavy stop
+  swing: (e, S) => !S.once('swing') ? [] : [['breaker', { touch: .7, gain: .8 }], ['groan', { touch: .7, size: 4, gain: 1.1, rate: 1.15 }], ['reel', { touch: .5, size: 3, gain: .8, at: .1, rate: .7 }], ['reel', { touch: .5, size: 3, gain: .7, at: .1 + num(e.m, 3) * .5, rate: .62 }]],
+  stop: (e, S) => !S.once('stop') ? [] : [['hit_steel_h', { touch: .8, size: 3, gain: .9, rate: .75 }], ['latch', { touch: .8, at: .06 }]],
+  wait: () => ['click', { ui: 1, gain: .6, rate: .7 }],
   latch: () => ['latch', { touch: .8 }],
   alarm: (e, S) => [S.near(e.pos, S.s.emberPos, 6) ? 'alarm_ember' : S.s.fires && S.s.fires.length ? 'alarm_fire' : 'alarm_heat', { suit: 1, gain: .4 + .6 * Math.min(1, e.m), duck: .35 }],
   low: () => ['alarm_low', { suit: 1, duck: .4 }],
@@ -283,6 +287,8 @@ export class Sound {
   /** A held trigger settles down over its first few shots, so a long run does not wear on the ear. */
   rapid() { const t = this.ctx.currentTime; this.run = t - (this.shotAt ?? -9) < .42 ? Math.min(4, this.run + 1) : 0; this.shotAt = t; return 1 - .08 * this.run; }
   /** How many seams have already parted in this same blow. */
+  /** True for the first of several events of one kind that come together. */
+  once(k) { const t = this.ctx.currentTime, o = this.onces ||= {}, first = !(t - o[k] < .4); if (first) o[k] = t; return first; }
   nth() { const t = this.ctx.currentTime, b = this.blow; if (b && t - b.t < .09) return ++b.n; this.blow = { t, n: 0 }; return 0; }
   ui(name) { const b = UI[name]; if (b) this.play(b, { ui: 1 }); }
 

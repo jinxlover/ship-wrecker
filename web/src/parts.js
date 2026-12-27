@@ -107,11 +107,12 @@ const T = {
   'Heat pipe': 'Carries spare heat from the furnace to the heat store',
   'Heat store': 'Drum of hot brick. Boils water for the bells when the sun is behind the ship',
   'Steam pipe|Steam bell': 'Steam drive. Gentle push, no fuel',
+  'Water pipe': 'Water to and from the tanks outside',
   'Water pump': 'Sends water to the heat store',
   'House side|House back|House roof': 'Thin steel house over the helm',
   'Helm window': 'Fused silica in three layers. Covered when nobody is looking out',
   'Helm floor|Floor plate': 'Ribbed steel floor',
-  'Helm desk|Shell desk|Sun gauges': 'Instruments. The makers kept them better than most ships keep engines',
+  'Helm desk|Shell desk|Sun gauges|Steam gauges': 'Instruments. The makers kept them better than most ships keep engines',
   'Rail': 'Brass handrail. Polished by gloves',
 };
 const MAP = new Map(); for (const [k, v] of Object.entries(T)) for (const n of k.split('|')) MAP.set(n, v);
