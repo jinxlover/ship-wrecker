@@ -48,14 +48,19 @@ fn hold(g: &mut Game, at: V3, secs: f32) { for _ in 0..(secs * 60.0) as usize { 
         put(&mut g, stop);
         for p in [DESK, FILM, v(0.0, 0.0, 12.5), v(0.0, 0.0, 16.0)] { assert!(stay(&g, p) > 3600.0, "stop {stop}, {p:?}: {:.0} s", stay(&g, p)); }
     }
-    // the slab that pinches the tube is also what shades the desk and the film
+    // the keel shades the wall as well: a player who leaves its frames standing has them for cover
     put(&mut g, 0);
+    let mut h = fresh(5, 0);
+    clear(&mut h, "Torn plate"); clear(&mut h, "Slipped slab");
+    assert!(stay(&h, FILM) * FOG > 600.0, "the frames give no cover: {:.0} s", stay(&h, FILM) * FOG);
+    // the slab on the tube is also what shades the desk and the film
+    for n in KEEL { clear(&mut g, n); }
     let slip = named(&g, "Slipped slab");
     let was = [stay(&g, DESK), stay(&g, FILM)];
     cut_off(&mut g, slip);
     g.parts[slip].alive = false;
     assert!(was[0] / stay(&g, DESK) > 10.0 && was[1] / stay(&g, FILM) > 10.0, "cutting the slab changed nothing");
-    assert!(stay(&g, FILM) * FOG < 60.0, "the film is in no danger: {:.0} s", stay(&g, FILM) * FOG);
+    assert!(stay(&g, FILM) * FOG < 120.0, "the film is in no danger: {:.0} s", stay(&g, FILM) * FOG);
     // from the middle cup the same hole hardly matters: that is what the cup is for
     put(&mut g, 1);
     assert!(stay(&g, DESK) > 3600.0 && stay(&g, FILM) * FOG > 600.0);
@@ -74,21 +79,33 @@ fn hold(g: &mut Game, at: V3, secs: f32) { for _ in 0..(secs * 60.0) as usize { 
     hold(&mut g, lit, t * 0.6);
     assert!(g.phase == Phase::Done && g.towed.contains("dose limit"), "{:?} {}", g.phase, g.towed);
 }
-#[test] fn each_jam_stops_the_source_and_the_order_is_forced() {
+/// Cut loose everything of one name and take it away.
+fn clear(g: &mut Game, n: &str) { for i in 0..g.parts.len() { if g.parts[i].alive && g.parts[i].name == n { cut_off(g, i); g.parts[i].alive = false; } } }
+const KEEL: [&str; 5] = ["Torn plate", "Keel plate", "Keel floor", "Keel frame", "Squeezed frame"];
+const JAMS: [&str; 5] = ["Broken block", "Torn plate", "Keel floor", "Squeezed frame", "Slipped slab"];
+#[test] fn each_jam_stops_the_source_until_it_is_hauled_clear() {
     let mut g = fresh(5, 0);
-    let (tip, mid, home) = (0.0, mile(STOPS[1]), mile(STOPS[2]));
-    assert!(g.stuck(mid).unwrap().contains("middle cup"));
-    let b = named(&g, "Broken block"); cut_off(&mut g, b);
-    assert!(g.stuck(mid).is_none());
-    assert!(g.stuck(home).unwrap().contains("bent brace"));
-    let b = named(&g, "Bent brace"); cut_off(&mut g, b);
-    assert!(g.stuck(home).unwrap().contains("wall"));
-    let s = named(&g, "Slipped slab"); cut_off(&mut g, s);
-    assert!(g.stuck(home).is_none());
-    assert!(tip < mid && mid < home);
+    let (mid, home) = (mile(STOPS[1]), mile(STOPS[2]));
+    // cutting is not enough: a freed piece lies where it was until someone takes it away
+    let jams = roles(&g, Role::Jam);
+    assert_eq!(jams.len(), 13);
+    for &i in &jams {
+        // this one alone on the tube
+        g = fresh(5, 0);
+        for &j in &jams { if j != i { g.parts[j].alive = false; } }
+        let goal = if g.parts[i].param[0] < mid { mid } else { g.rad.s = mid; home };
+        let word = match g.parts[i].name { "Broken block" => "lead block", "Slipped slab" => "slab of the wall", _ => "customer's keel" };
+        assert!(g.stuck(goal).is_some_and(|w| w.contains(word)), "{word}: {:?}", g.stuck(goal));
+        g.parts[i].load = false;
+        cut_off(&mut g, i); calm(&mut g);
+        hold(&mut g, v(0.0, 80.0, 0.0), 1.0);
+        assert!(g.stuck(goal).is_some_and(|w| w.contains("Haul it clear")), "{word} cleared itself: {:?}", g.stuck(goal));
+        haul_jams(&mut g);
+        assert!(g.stuck(goal).is_none(), "{:?}", g.stuck(goal));
+    }
     // no tube, no winding
     let mut h = fresh(5, 0);
-    for n in ["Broken block", "Bent brace", "Slipped slab"] { let i = named(&h, n); cut_off(&mut h, i); }
+    for n in JAMS { clear(&mut h, n); }
     let k = (0..h.joints.len()).find(|&k| { let j = &h.joints[k]; h.parts[j.a].role == Role::GuideTube && h.parts[j.b].role == Role::GuideTube }).unwrap();
     let (a, c) = (h.joints[k].a, h.joints[k].b); h.parts[if a == h.rad.part.unwrap() { c } else { a }].alive = false;
     assert!(h.stuck(home).unwrap().contains("cut"));
@@ -96,7 +113,7 @@ fn hold(g: &mut Game, at: V3, secs: f32) { for _ in 0..(secs * 60.0) as usize { 
 #[test] fn the_motor_winds_by_itself_and_the_crank_needs_a_hand_on_it() {
     let run = |power: bool, near: bool| {
         let mut g = fresh(5, 0);
-        for n in ["Broken block", "Bent brace", "Slipped slab"] { let i = named(&g, n); cut_off(&mut g, i); g.parts[i].alive = false; }
+        for n in JAMS { clear(&mut g, n); }
         if !power { for b in roles(&g, Role::Breaker) { g.parts[b].on = false; } g.nets(); }
         let i = roles(&g, Role::WindIn)[0];
         use_part(&mut g, i);
@@ -129,7 +146,8 @@ fn hold(g: &mut Game, at: V3, secs: f32) { for _ in 0..(secs * 60.0) as usize { 
     let far = v(0.0, 70.0, 0.0);
     hold(&mut g, far, 60.0);
     assert_eq!(paid(&g), was);
-    let s = named(&g, "Slipped slab"); cut_off(&mut g, s); g.parts[s].alive = false;
+    for n in KEEL { clear(&mut g, n); }
+    clear(&mut g, "Slipped slab");
     for _ in 0..6 { if paid(&g) < was * 0.3 { break; } hold(&mut g, far, 60.0); g.rad.dose = 0.0; }
     assert!(paid(&g) < was * 0.3 && g.parts.iter().any(|p| p.name == "Fogged film"));
 }
@@ -158,8 +176,8 @@ fn hold(g: &mut Game, at: V3, secs: f32) { for _ in 0..(secs * 60.0) as usize { 
 }
 #[test] fn rings_show_only_what_a_cut_would_light() {
     let mut g = fresh(5, 4);
-    // behind the wall, looking at the slipped slab from the hull side
-    let s = named(&g, "Slipped slab");
+    // from behind a torn plate, inside the keel
+    let s = g.parts.iter().position(|p| p.name == "Torn plate").unwrap();
     let t = g.ppos(s);
     let e = vantage(&g, t, Hit::Part(s), 9).expect("a view of the slab");
     let mut rings = 0;
@@ -224,4 +242,20 @@ fn hold(g: &mut Game, at: V3, secs: f32) { for _ in 0..(secs * 60.0) as usize { 
     hold(&mut g, v(0.0, 60.0, 0.0), 0.5); assert!(!said(&g, "open"));
     let p = named(&g, "Flask plug"); cut_off(&mut g, p);
     hold(&mut g, v(0.0, 60.0, 0.0), 0.2); assert!(said(&g, "flask is open"));
+}
+/// The middle cup throws all its light into one plate of the keel. Take that plate and the far side of the keel is no longer safe.
+#[test] fn cutting_the_plate_beside_the_cup_opens_its_beam() {
+    let mut g = fresh(5, 4);
+    for n in ["Torn plate"] { let near: Vec<usize> = (0..g.parts.len()).filter(|&i| g.parts[i].name == n && (g.ppos(i).z + 8.7).abs() < 0.1).collect();
+        put(&mut g, 1);
+        let inside = v(-2.2, 1.2, -8.7);
+        let was = stay(&g, inside);
+        assert!(was > 60.0, "{was}");
+        for i in near { cut_off(&mut g, i); g.parts[i].alive = false; }
+        let now = stay(&g, inside);
+        assert!(now < 18.75 * STAY && was / now > 8.0, "{was} {now}");
+        // wound back to the tip, the same place is in the shade of the plates ahead
+        put(&mut g, 0);
+        assert!(stay(&g, inside) > 60.0, "{}", stay(&g, inside));
+    }
 }

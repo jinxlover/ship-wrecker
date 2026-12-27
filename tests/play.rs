@@ -172,16 +172,20 @@ impl Bot {
         };
         let mut jams = self.all(Role::Jam);
         jams.sort_by(|&a, &b| self.g.parts[a].param[0].total_cmp(&self.g.parts[b].param[0]));
-        for (n, jam) in jams.into_iter().enumerate() {
+        for (n, &jam) in jams.iter().enumerate() {
             shield(self, jam);
             if self.over() { return; }
-            let next = [6.0f32, 40.0].into_iter().find(|&m| m > self.g.rad.s + 0.1).unwrap();
-            if self.g.stuck(next.min(mile(STOPS[2]))).is_some() { continue; }
+            // cut loose is not clear: haul it off the tube
+            for _ in 0..12 { if self.g.tethers.iter().any(|t| matches!(t.a, End::Part(k, _) if self.g.parts[k].body == self.g.parts[jam].body)) || !self.g.parts[jam].alive { break; } if !self.send_only(Some(jam)) { self.rest(1.0); } }
+            // only go to the handle once nothing is left on this stretch
+            let next = [6.0f32, mile(STOPS[2])].into_iter().find(|&m| m > self.g.rad.s + 0.1).unwrap();
+            if jams[n + 1..].iter().any(|&j| self.g.parts[j].param[0] < next) { continue; }
+            for _ in 0..80 { if self.g.jammed(self.g.rad.s, next).is_none() || self.over() { break; } self.rest(0.5); }
             for i in self.all(Role::WindIn) {
                 if !(0..4).any(|n| { if n > 0 { self.travel(v(0.2, 0.3, 5.4)); } self.switch(i) }) { self.why.push(format!("could not reach the handle from {:?}", self.g.eye)); }
                 for _ in 0..80 { if self.g.rad.goal.is_none() || self.over() { break; } self.rest(0.25); }
             }
-            self.why.push(format!("{:.0}s jam {n} clear, dose {:.0}%, home {}", self.secs, self.g.rad.dose * 100.0, self.g.rad.home));
+            self.why.push(format!("{:.0}s jam {n} clear, dose {:.0}%, s {:.1}, home {}", self.secs, self.g.rad.dose * 100.0, self.g.rad.s, self.g.rad.home));
         }
     }
     fn make_safe(&mut self) {
@@ -194,15 +198,16 @@ impl Bot {
         }
         for (r, wait) in [(Role::FuelValve, 0.2), (Role::Purge, 4.0), (Role::Breaker, DRAIN + 1.0), (Role::Feed, 0.2), (Role::AirValve, 0.2), (Role::Coolant, 13.0)] {
             if rad && matches!(r, Role::FuelValve | Role::Purge) { continue; }
-            for i in self.all(r) { let mut ok = false; for _ in 0..4 { if self.switch(i) { ok = true; break; } } if !ok { self.why.push(format!("could not reach {}", self.g.parts[i].name)); } self.rest(wait); if self.over() { return; } }
+            for i in self.all(r) { let mut ok = false; for _ in 0..4 { if self.switch(i) { ok = true; break; } } if !ok && (r != Role::AirValve || self.g.rooms[self.g.parts[i].rooms[0] as usize].p > 0.05) { self.why.push(format!("could not reach {}", self.g.parts[i].name)); } self.rest(wait); if self.over() { return; } }
         }
         for _ in 0..40 { if self.g.rooms.iter().all(|r| r.p < 0.03) { break; } self.rest(0.5); }
     }
     /// Tether every loose piece in reach, nearest first.
-    fn send(&mut self) -> bool {
+    fn send(&mut self) -> bool { self.send_only(None) }
+    fn send_only(&mut self, only: Option<usize>) -> bool {
         if self.g.tethers.len() >= self.g.tether_max() { return false; }
         let used = |g: &Game, b: usize| g.tethers.iter().any(|t| matches!(t.a, End::Part(k, _) if g.parts[k].body == b)) || g.intake.iter().any(|n| n.body == b);
-        let mut list: Vec<(f32, usize)> = (0..self.g.parts.len()).filter(|&i| { let g = &self.g; g.parts[i].alive && g.loose(i) && !used(g, g.parts[i].body) && !g.parts.iter().any(|q| q.alive && q.body == g.parts[i].body && q.bay != g.parts[i].bay) })
+        let mut list: Vec<(f32, usize)> = (0..self.g.parts.len()).filter(|&i| { let g = &self.g; only.is_none_or(|o| o == i) && g.parts[i].alive && g.loose(i) && !used(g, g.parts[i].body) && !g.parts.iter().any(|q| q.alive && q.body == g.parts[i].body && q.bay != g.parts[i].bay) })
             .map(|i| (if self.g.parts[i].role == Role::Ember { 0.0 } else { (self.g.ppos(i) - self.g.eye).len() }, i)).collect();
         list.sort_by(|a, b| a.0.total_cmp(&b.0));
         for (d, i) in list.into_iter().take(4) {
