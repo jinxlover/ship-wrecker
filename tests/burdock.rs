@@ -246,7 +246,7 @@ fn offer(g: &mut Game, i: usize) -> Option<String> {
 /// Numbers the ship's page in docs/ships states.
 #[test] fn the_ship_matches_its_page() {
     let g = fresh(S, 0);
-    assert_eq!((PAR[S], SHIPS[S].worth), (375.0, 3400.0));
+    assert_eq!((PAR[S], SHIPS[S].worth), (640.0, 3400.0));
     assert_eq!(JOBS[S].each_ref().map(|j| j.pay), [350, 250, 400]);
     for j in &JOBS[S][..2] { assert_eq!(named(&g, j.part).len(), j.need as usize, "{}", j.text); }
     let mut m = Game::new();

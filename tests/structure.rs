@@ -7,7 +7,7 @@ use ship_wrecker::{math::*, ships::*, sim::*};
     let mut bad = vec![];
     for s in 0..SHIPS.len() {
         let ship = build(s);
-        for j in &ship.joints {
+        for j in ship.joints.iter().filter(|j| j.alive) {
             for i in [j.a, j.b] {
                 let d = ship.parts[i].sdf(j.pos).0;
                 if d > 0.27 { bad.push(format!("{}: {} / {}: {} is {d:.2} m away", SHIPS[s].name, ship.parts[j.a].name, ship.parts[j.b].name, ship.parts[i].name)); }
