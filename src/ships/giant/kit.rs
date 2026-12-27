@@ -198,6 +198,8 @@ impl Kit {
                 let k = self.b.panel(d, p, mid - v(0.0, cy, mid.z), th, 0.018);
                 self.b.label(k, d.label);
                 self.skins.push(k);
+                // the mark of her own skin, not that of a boat aboard: people fixed things to it
+                self.b.parts[k].param[3] = 1.0;
                 let q = self.b.parts[k].rot;
                 let (x, y, z) = (q.rot(X), q.rot(Y), q.rot(Z));
                 for m in a..=e {

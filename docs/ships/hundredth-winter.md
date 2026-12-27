@@ -31,7 +31,7 @@ She was built in four goes, each in the way of its time. Read from the bow, at 2
 |---|---|---|---|---|
 | Bow watch | -126 to -90 | Narrow, 7.5 wide and 15 high, drawn to a tall stem. A stayed lattice mast 19 m high stands on it, a lookout cab stands out on a beam to each side, and the anchors hang in houses like cheeks | A hundred years. Small riveted plates, soot black under a bone roof, plate over plate | Someone always keeps watch ahead, and from the cabs one can look along the whole side. The first ship was only this and the chapel |
 | Berths | -90 to -42 | Broad and flat topped, 11 wide, 19 high. Eleven small cabins stick out over the sides, no two rows alike. A wash house and four water tanks on the roof | Twenty-five years. Long straight plates, winter blue with a band of bone under the windows, black below | Homes want space and flat walls. A family that grew built one more bed out over the side |
-| Long table | -42 to -24 | As the berths, with a row of tall windows, a terrace along them, a raised roof light and four grain hoppers below | Twenty-five years | Everyone eats together, by daylight when there is some. The grain falls from the store into carts |
+| Long table | -42 to -24 | As the berths, with a row of tall windows, a terrace along them, a raised roof light and four grain hoppers below | Twenty-five years | Everyone eats together, by daylight when there is some. Carts are filled at the necks of the hoppers |
 | Chapel | -24 to 0 | A tall round nave, 13.5 wide, 32 high, ten metres above every other roof. Stepped buttresses down its sides, glass along its ridge, and eight flues in two rows that lean out like a crown | A hundred years, and mended most. Soot black with copper gone green, many patches | Four hundred people can see the ember at once, from a gallery on every deck. The height also gives room to swing the ember up out of its hearth for service, and the flues carry its heat away, which needs length |
 | Waist | 0 to 24 | Only 4 wide and 12 high. Open pipes, four long braces, and six great radiators standing out from it | Forty years. Bare steel | Distance and radiators keep the ember's heat from the boats' fuel |
 | Boat hall | 24 to 66 | The widest part, 14.5 wide, 22 high, square. Eight ribs on the blind side, a mouth 30 m long in the starboard side with a hood over it, two jibs that reach out past it, two docking arms | Ten years, the newest. Grey, big plain plates in frames | Boats must go in and out whole |
@@ -59,6 +59,19 @@ Decks are numbered from the top, 1 to 7, three metres apart. The main deck is 4.
 | Boat hall | 1 to 6 | The hall, three decks high and as wide as the ship. Over it: boat workshop, net loft, travellers' trunks. Under it: door engines |
 | Stokers' deck | 2 to 7 | The melting hall with three crucibles, mould shop, switch room, stokers' bunks and mess, pump room |
 | Engine house | 2 to 6 | Governors, gauge boards, the way into the engine mounts |
+
+### Boats and small craft
+She carries five big boats, which can cross from ship to port, and fourteen small craft, which cannot. A hall this size is only worth its weight if it is full, so everything that lands four hundred people somewhere without a port is in it.
+
+| What | How many and where | What it is for | Why it is still aboard |
+|---|---|---|---|
+| Boats one, three and five | On cradles across the hall | Ship to port, 20 people | Dry. On the slow run in there was fuel for two boats and no more, so it was all put into two and four, which had the newest engines |
+| Boats two and four | Gone. Their cradles stand open with clear floor on all sides, a board on each, and the end of a fuel hose lies beside them | The same | They went in to port ahead of the ship (event 9) and stayed there |
+| Launches, seven | Two racked, two under the racks, one on the work stand, one on the forward docking arm, one at the stage on the port side | Twelve people from orbit to a landing place and back. An hour of flight | An hour of flight is not enough to reach port. Tanks drained for the boats |
+| One-person tugs, four | Racked and under the racks | Moving boats and cargo close to the ship | Too small to go anywhere, and dry |
+| Stores lighters, three | One racked, one below, one on the after docking arm | Grain, water and tents for a landing | The landing never came. The stores are still tied down |
+
+The launch on the stand, Slow Hare, was being repaired when the news came. Her motors are on blocks beside her, and her roof and one side went to mend others. Trolleys, hoses and the gantry stand where the hands left them. The yard takes each craft whole through the mouth, or cut up in the hall.
 
 ## Ways through
 The first plan had five straight passages one above the other, joined by shafts that went through every deck. One could see for 118 metres, and every shaft led everywhere. Now no deck can be walked from end to end, and no passage can be seen for more than 27 metres.
@@ -148,6 +161,8 @@ One thing to remember in each room: the star globe in the bow watch, the model o
 | Chapel, by the hearth | Feed bars in a rack, each stamped, and a feed board | "Feed 6 and 6. Joss, Adel, Wren, Tomas." |
 | Chapel, by the hearth | Four bunks, and a bench from the long table with a kettle and four cups: they slept by the ember, to be near it | |
 | Trunk room | A tag with no trunk | "Berth 40. Ines. Trunk left at Tarn." |
+| Boat hall | On cradles one, three and five | "One. Patience.", "Three. Thrift." and "Five. Warm Hands." |
+| Boat hall | Forward wall | "All the fuel is in Two and Four. The rest are dry." |
 
 One version each:
 

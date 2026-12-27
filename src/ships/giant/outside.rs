@@ -231,7 +231,7 @@ fn hall(t: &mut Kit, k: &Ink) {
     }
 }
 
-/// The stokers' deck: slag falls into hoppers under the floor, and what is still hot waits in boxes on the side.
+/// The stokers' deck: slag goes into hoppers under the floor, and what is still hot waits in boxes on the side.
 fn stokers(t: &mut Kit, k: &Ink) {
     for (x, z) in [(-4.2f32, 75.0f32), (4.2, 75.0), (-4.2, 81.0), (4.2, 81.0), (-4.2, 87.0), (4.2, 87.0)] { hopper(t, "Slag hopper", k.black, x, z, 2.1, 2.7); }
     for (s, z) in [(-1.0f32, 90.0f32), (-1.0, 86.0)] { side(t, "Slag box", of(k.stoke * 0.8), s, -2.4, z, v(1.2, 1.7, 1.6)); }

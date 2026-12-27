@@ -98,6 +98,9 @@ pub(super) fn tell(t: &mut Kit, k: &Ink, story: u8) {
     // the empty cradles have a board each
     let gone = of(["14 hurt and\nthe kids.\nGone in.", "Took the worst\n20 in to port.", "Gone in to\nask for bars."]);
     for z in [37.2f32, 53.2] { t.hang("Cradle board", gone, wood, v(-0.6, t.floors[5] + 0.32, z), X, 0.09).expect("no cradle for its board"); }
+    for (z, n) in [(29.2f32, "One.\nPatience."), (45.2, "Three.\nThrift."), (61.2, "Five.\nWarm Hands.")] { t.hang("Cradle name", n, wood, v(0.6, t.floors[5] + 0.32, z), -X, 0.12).expect("no cradle for its name"); }
+    // why the small craft are still here
+    t.hang("Boat board", "All the fuel is\nin Two and Four.\nThe rest are dry.", wood, v(5.0, t.floors[5] + 1.6, 26.0), -Z, 0.12).expect("no wall for the boat board");
     // no words on these
     t.hang("Voyage chart", "", paper, { let (lo, hi) = t.space(at(3, 0, 5)); v((lo.x + hi.x) * 0.5, lo.y + 1.5, (lo.z + hi.z) * 0.5) }, X, 0.3);
 

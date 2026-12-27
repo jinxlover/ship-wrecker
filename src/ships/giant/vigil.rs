@@ -4,7 +4,7 @@ use super::kit::*;
 use super::voyage;
 use super::super::*;
 
-const FLOORS: [f32; 7] = [9.0, 6.0, 3.0, 0.0, -3.0, -6.0, -9.0];
+pub(super) const FLOORS: [f32; 7] = [9.0, 6.0, 3.0, 0.0, -3.0, -6.0, -9.0];
 pub(super) const NAMES: [(usize, &str); 8] = [(0, "Bow watch"), (4, "Berths"), (12, "Long table"), (15, "Chapel"), (19, "Waist"), (23, "Boat hall"), (30, "Stokers' deck"), (35, "Engine house")];
 /// Where the plan begins. The bow and the stern go on past its ends.
 const Z0: f32 = -114.0;
@@ -153,6 +153,7 @@ fn raise(b: Builder, story: u8) -> (Kit, Ship) {
     nave(&mut t, &k);
     stokers(&mut t, &k, story);
     outside(&mut t, &k, story);
+    super::craft::stow(&mut t, &k);
     voyage::close(&mut t, &k, story);
     broken(&mut t, &k);
     doors(&mut t, &k);
