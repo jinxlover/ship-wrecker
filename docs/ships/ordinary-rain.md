@@ -8,7 +8,7 @@ A water carrier. It brings water to stations that have none, and it has run the 
 - **Why the drums lie across.** A crane can lift one drum out without touching the next. The short way of the drum also lies along the push of the engine, so less water sloshes fore and aft.
 - **How the water gets out.** One path: drum, outlet under the drum, pump, loading arm, station. A rubber sheet across each drum keeps the water on the low side and air at 160 kPa on the high side. Without that air behind the water, a pump in space sucks vapour and stops.
 - **Why the crew go through a drum.** The air side is always dry. It is the crew's way from the cab to the pump room.
-- **Why it has power.** Induction heaters hang on the air side of drum 1 and keep the water from freezing. Two pumps stand in the pump room. Both kinds have capacitors, which really do hold a lethal charge after the supply is off.
+- **Why it has power.** Induction heaters hang on the air side of drum 1 and keep the water from freezing. They have capacitors, which really do hold a lethal charge after the supply is off.
 - **What is left aboard.** The heaters in drum 2 failed. The last of its water froze to the shell, and clean ice is worth carrying out whole.
 - **What drives it.** Steam. A boiler takes a little of the cargo, boils it and blows it out of one fat nozzle. No fuel aboard, so no fuel hazard. The heat core was taken out before the ship came to the yard.
 
@@ -34,8 +34,8 @@ Silhouette: a row of fat barrels seen end on, a missing one, upright arms. No ot
 | Room | Air at the start | Lining | In it |
 |---|---|---|---|
 | Cab | 101 kPa | Painted board, two-tone | Desk, seat, lockers |
-| Drum 1 | 162 kPa | White enamel, water stained | Live heater coils along the middle, baffles |
-| Pump room | 101 kPa | Bare green paint, pipes | Two pumps with live coils, battery banks, the one **breaker**, the **air valves** for both drums, meters |
+| Drum 1 | 162 kPa | White enamel, water stained | Two live heater coils on the middle line, a clear aisle between them |
+| Pump room | 101 kPa | Bare green paint, pipes | Two pumps, battery banks, the one **breaker**, the **air valves** for both drums, meters |
 | Drum 2 | 162 kPa | White enamel under frost | Ice blocks frozen to the shell. No power |
 
 Hatches: outside to cab, cab to drum 1, drum 1 to pump room, pump room to drum 2. No drum and no pump room opens to space.
@@ -43,14 +43,15 @@ Hatches: outside to cab, cab to drum 1, drum 1 to pump room, pump room to drum 2
 ## How the two hazards affect each other
 **The air says wait. The power says go.** The breaker and the drum valves are both in the pump room, behind drum 1, and drum 1 is live and under pressure at once.
 - Heater coils arc for 1.4 s in every 5 s, after a 1.2 s hum. Arcs reach every corner of drum 1, so nobody can float there and let the air settle.
-- Opening a hatch between 162 and 101 kPa moves air, and air moves the player. Into the cab, it throws you back. Into the pump room, it carries you in, towards the live pump coils.
+- Opening a hatch between 162 and 101 kPa moves air, and air moves the player. Into the cab, it throws you back. Into the pump room, it carries you in.
 - Leave the cab door open behind you and the whole drum empties through the cab, with you in the stream for several seconds.
 
 What the player decides, and what each choice costs:
 | Way | Cost |
 |---|---|
 | Shut the cab door, open the hatch from one side, cross in the quiet 3.6 s, open the pump room hatch right after an arc | Timing. Fastest |
-| Leave the doors open and let it all blow out | Thrown out of the cab, then the same live drum without air |
+| Leave the doors open and let it all blow out | About ten seconds of wind out of the cab, then the same live drum without air |
+| Bleed the pump room from outside and go in through its wall | Slower, but no arcs |
 | Bleed drum 1 from outside: cut single clamps, wait for zero, take an end off | Slower. The coils behind it are still live |
 | Free a panel while the room is full | 20 safety and up to 64 suit |
 
@@ -58,8 +59,49 @@ One breaker, so "Power live", the hum and the drain figure mean one thing. One r
 
 Quiet Thunder asks "is the power off?" with its breaker behind an ordinary door. This ship asks "which way will the air throw me, and what is there when it does?"
 
-## Order of work after it is safe
-Drum 1: pull the coils, take the ends and plates off. Drum 2: open an end first, because the ice has to come out whole, then the plates. Pump room, frame, boiler and engine, keel last.
+## Engineering
+Metres. x is to the right, y up, z towards the engine. The drum middles are at y = 0.
+
+| Piece | Where | How it is held |
+|---|---|---|
+| Keel beam, 3 lengths | x 0, y -3.75, z -16 to 12, 0.6 x 0.7 | Welded end to end. The middle length is the yard's anchor |
+| Side girders, 2 each side | x 3.9 and -3.9, same height, z -12 to 12 | Cross beams |
+| Cross beams, 4 | Under keel and girders, z -11.9, -3.3, 5.7, 11.2 | Three clamps each: keel and both girders |
+| Drum chocks, 3 to a berth | Between frame and drum, y -3.4 to -3.0 | One clamp down, one up |
+| Drum straps, 2 to a drum, each in two halves | Over the drum at x 3.7 and -3.7, buckled on top | Girder and buckle. Under load: they spring when freed |
+| Drum 1, drum 2 | Eight flats, 6 m across, z -8.9 and 2.3, x -5.2 to 5.2 | Chocks, straps, necks |
+| Cab | 4.6 wide, 4 high, z -16.6 to -12.3, y -2.55 to 1.45 | Two stands on the keel, neck to drum 1 |
+| Pump room | 5.4 wide, 4 high, z -5.6 to -1.0 | Two stands on the keel, a neck to each drum |
+| Necks, 3, all the same | Short square collars around each hatch | Two welds to each side |
+| Loading arms, 2 | Pump room roof, folded upright, to y 6 | Turntable base |
+| Water pipes, 3 | From the bottom of each berth to the pump room belly. The third ends in a cap | Collars |
+| Thrust frame | z 11.9 | Keel, both girders, two stays forward to the girders |
+| Boiler, engine, bell | z 12.2 to 17.6, y -1.0 | Thrust frame |
+
+**A drum.** Four ring frames at x -4.5, -1.4, 1.4, 4.5. The middle bay has single plates, with a hatch plate on the front and back. The outer bays have thick plates bent once, each covering two flats, so there are fewer and heavier pieces. Each end is one dished piece on four welds, with the number on it. Every shell weld is a seal, so cutting one lets air out.
+
+**Thrust.** The engine pushes at y -1.0: below the drums, above the frame, near the middle of the empty ship's mass.
+
+**Air.** Drum 1 holds about 280 m3, the cab 70, the pump room 90. An open door is 1.8 m2. So:
+- Outside door open: the cab is empty in about two seconds.
+- Outside door shut behind you, then the hatch: the blow lasts about a second and drum 1 settles near 128 kPa.
+- Outside door left open, then the hatch: about ten seconds of wind, straight out of the cab.
+- Then the pump room hatch: the wind goes your way, from 128 to 101 kPa.
+
+**Power.** Battery banks, breaker, one cable through the hatch plate into drum 1, two branches, two heater coils at x -2.2 and 2.2 on the axis of the drum. Each reaches about 3.35 m. That covers the inside of the drum almost to the ends, and stops before anyone outside the shell, in the cab or in the pump room. The aisle between the hatches is clear of metal. There are no live coils in the pump room: a room that small cannot hold their reach, so it is the safe place you are trying to get to.
+
+**The far hatch.** E works from 6 m. From the first hatchway the far hatch is about 5.8 m away, so a sharp player opens it before entering.
+
+**Valves.** Blue valves for drum 1, drum 2 and the pump room are on the pump room wall. The cab's own valve is outside on its roof.
+
+## Order of work, piece by piece
+1. Cab: open the door, let it empty, go in, shut the door.
+2. Drum 1: open the hatch from beside it, wait for the wind and the arc, cross, into the pump room.
+3. Breaker. Valves. Coils drain in 14 s while the drums empty.
+4. Straps first (stand aside), then the drum ends, which open both drums wide.
+5. Coils and cables out of drum 1. Ice out of drum 2 through its open ends.
+6. Shell plates, rings, necks, chocks.
+7. Pump room, arms, cab, boiler and engine, then the frame.
 
 ## Bays
 Press: plates, rings, ends, girders. Workshop: engine, boiler, pumps, coils, wires, doors, valves, arms. Vault: ice, water meters, cab glass.
