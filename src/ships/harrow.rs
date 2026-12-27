@@ -12,7 +12,7 @@ const STEEL: [(&str, f32); 21] = [
 ];
 
 pub fn build(mut b: Builder) -> Ship {
-    let (ochre, bone, slate, ink, moss, scale, rust, bronze) = (c(0xc79a2e), c(0xb9b6a6), c(0x5e6870), c(0x24272c), c(0x55644c), c(0x4b4f55), c(0x7a4a34), c(0xbd9a55));
+    let (ochre, bone, slate, ink, moss, scale, rust, bronze) = (c(0xc79a2e), c(0xb9b6a6), c(0x5e6870), c(0x24272c), c(0x55644c), c(0x4b4f55), c(0x7a4a34), c(0x8a5e34));
     let o = chamfered(0.7, 0.5);
     let st = [Station(-5.0, 3.0, 1.9, 0.0), Station(-0.8, 3.0, 1.9, 0.0), Station(3.2, 3.0, 1.9, 0.0), Station(7.0, 3.0, 1.9, 0.0), Station(10.0, 2.3, 1.6, 0.0)];
     let cabin = b.room("crew cabin", v(-2.86, -1.76, 3.27), v(2.86, 1.76, 6.93), 1.0);
@@ -114,8 +114,9 @@ pub fn build(mut b: Builder) -> Ship {
         let pan = b.panel(floor, [v(x * 2.0, yf, zf), v(x * 7.9, yf, zf), v(x * 2.85, yf, zb), v(x * 2.0, yf, zb)], Y, 0.08, 0.012);
         b.join(pan, boom, v(x * 4.6, -1.8, -8.6));
         b.join(pan, mid, v(x * 2.0, -0.8, -8.9));
-        let wall = b.panel(Skin { name: "Chute wall", label: if x > 0.0 { "KEEP CLEAR OF POLES" } else { "" }, style: Style::Skin, mat: Mat::Paint, bay: Bay::Press, tint: bone },
+        let wall = b.panel(Skin { name: "Chute wall", label: "", style: Style::Skin, mat: Mat::Paint, bay: Bay::Press, tint: bone },
             [v(x * 7.9, yf + 0.02, zf), v(x * 7.9, 0.8, zf), v(x * 2.85, 0.8, zb), v(x * 2.85, yf + 0.02, zb)], v(x * 4.0, 0.0, 4.0), 0.09, 0.01);
+        b.label(wall, "KEEP CLEAR OF POLES");
         for z in [-9.0f32, -6.6] { let w = mix(7.9, 2.85, (z - zf) / (zb - zf)); b.join(wall, pan, v(x * (w - 0.7), -0.8, z)); }
         b.join(wall, f0, v(x * 2.4, 0.2, -5.7));
         let rail = b.bx("Chute rail", Style::Beam, Bay::Press, Mat::Steel, scale, v(x * 1.2, yf + 0.1, -7.5), v(0.12, 0.09, 2.15));
@@ -144,10 +145,10 @@ pub fn build(mut b: Builder) -> Ship {
         // two loaded braces a side: one out to the tip, one over the top
         let foot = b.bx("Brace foot", Style::Pylon, Bay::Press, Mat::Paint, slate, v(x * 3.14, 0.62, -4.5), v(0.12, 0.3, 0.4));
         b.join_as(foot, sk[0][if x > 0.0 { 1 } else { 5 }].unwrap(), v(x * 3.2, 0.0, -4.5), Kind::Weld, Line::None);
-        let br = b.rod("Boom brace", Style::Mast, Bay::Press, Mat::Steel, scale, v(x * 3.24, 1.06, -4.6), v(x * 8.7, 1.12, zb0 + 0.53), 0.13, 0.13);
+        let br = b.rod("Boom brace", Style::Stay, Bay::Press, Mat::Steel, scale, v(x * 3.24, 1.06, -4.6), v(x * 8.7, 1.12, zb0 + 0.53), 0.13, 0.13);
         b.join(br, foot, v(x * 3.5, 0.9, -4.5));
         b.join(br, s, v(x * 8.6, 1.9, zb0 + 0.5));
-        let br = b.rod("Boom brace", Style::Mast, Bay::Press, Mat::Steel, scale, v(x * 1.8, 1.88, -5.0), v(x * 4.6, 1.59, zb0), 0.13, 0.13);
+        let br = b.rod("Boom brace", Style::Stay, Bay::Press, Mat::Steel, scale, v(x * 1.8, 1.88, -5.0), v(x * 4.6, 1.59, zb0), 0.13, 0.13);
         b.join(br, f0, v(x * 1.5, 1.9, -5.3));
         b.join(br, s, v(x * 4.9, 1.8, zb0));
         let jet = b.rod("Steering jet", Style::Engine, Bay::Workshop, Mat::Steel, scale, v(x * 9.73, yb - 0.95, zb0), v(x * 9.73, yb + 0.95, zb0), 0.41, 0.41);
@@ -157,7 +158,7 @@ pub fn build(mut b: Builder) -> Ship {
     for i in 0..12 {
         let x = -8.8 + 1.6 * i as f32;
         let s = if x < -3.16 { bp } else if x > 3.16 { bs } else { bm };
-        let t = b.rod("Tine", Style::Mast, Bay::Workshop, Mat::Copper, bronze, v(x, yb - 0.1, zb0 - 0.5), v(x, yb - 2.5, zb0 - 1.5), 0.1, 0.05);
+        let t = b.rod("Tine", Style::Tine, Bay::Workshop, Mat::Copper, bronze, v(x, yb - 0.1, zb0 - 0.5), v(x, yb - 2.5, zb0 - 1.5), 0.15, 0.08);
         b.join(t, s, v(x + 0.2, yb + 0.5, zb0 - 0.6));
     }
     // three magnets on its aft face, each with something of its last catch
@@ -218,7 +219,7 @@ pub fn build(mut b: Builder) -> Ship {
         let s = b.bx("Seat", Style::Seat, Bay::Workshop, Mat::Dark, ochre, v(x, 3.07, 4.8), v(0.3, 0.45, 0.32));
         b.join(s, cskin[0][3].unwrap(), v(x * 0.4, 2.8, 4.8));
     }
-    let plot = b.bx("Lane plotter", Style::Gauge, Bay::Workshop, Mat::Dark, slate, v(-1.2, 3.1, 6.1), v(0.35, 0.42, 0.45));
+    let plot = b.bx("Lane plotter", Style::Console, Bay::Workshop, Mat::Dark, slate, v(-1.2, 3.1, 6.1), v(0.35, 0.42, 0.45));
     b.join(plot, cskin[1][3].unwrap(), v(-0.5, 2.8, 6.0));
     let mast = b.rod("Lane radar", Style::Mast, Bay::Workshop, Mat::Copper, bronze, v(0.0, 4.85, 5.9), v(0.0, 6.4, 5.9), 0.14, 0.07);
     b.join(mast, cskin[1][7].unwrap(), v(0.5, 5.0, 5.9));
@@ -254,7 +255,7 @@ pub fn build(mut b: Builder) -> Ship {
     b.join(n, eng, v(0.0, -1.3, 14.6));
     for (x, y) in [(-1.0f32, 1.0f32), (1.0, 1.0), (-1.0, -1.0), (1.0, -1.0)] {
         let p = v(x * 1.42, y * 1.15, 0.0);
-        let t = b.rod("Argon tank", Style::Tank, Bay::Workshop, Mat::Steel, bone, p + Z * 10.12, p + Z * 13.2, 0.6, 0.6);
+        let t = b.rod("Argon tank", Style::Tank, Bay::Workshop, Mat::Steel, scale, p + Z * 10.12, p + Z * 13.2, 0.6, 0.6);
         b.join(t, eng, v(x * 1.3, y * 0.3, 11.6));
         b.join(t, stern, v(x * 1.9, y * 0.4, 10.2));
     }
@@ -304,6 +305,13 @@ pub fn build(mut b: Builder) -> Ship {
     b.join(scr, w3, v(0.9, 0.4, 7.3));
     let tc = b.bx("Tool chest", Style::Crate, Bay::Vault, Mat::Steel, scale, v(1.3, y0 + 0.3, 7.55), v(0.35, 0.3, 0.35));
     b.join(tc, deck[3], v(0.7, y0 + 0.3, 7.5));
+
+    let sw = b.bx("Switchboard", Style::Locker, Bay::Vault, Mat::Dark, slate, v(2.1, 0.05, 8.75), v(0.24, 0.62, 0.55));
+    b.join(sw, sk[3][1].unwrap(), v(2.1, 0.8, 8.75));
+    for z in [8.75f32, 9.25] {
+        let s = b.rod("Spare argon", Style::Tank, Bay::Workshop, Mat::Paint, bone, v(-2.02, -0.55, z), v(-2.02, 0.85, z), 0.21, 0.21);
+        b.join(s, sk[3][5].unwrap(), v(-2.0, 1.0, z));
+    }
 
     // ---- lights ----
     let (warm, cold) = (v(1.0, 0.74, 0.45) * 4.5, v(0.7, 0.87, 1.0) * 4.0);

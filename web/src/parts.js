@@ -102,6 +102,8 @@ const T = {
   'Field shield': 'Thick steel bolted across the engine magnet. It keeps the field in',
   'Argon tank': 'Argon gas. It does not burn',
   'Argon pump': 'Feeds the engine. Drained by the last crew',
+  'Switchboard': 'Power for the pump, the cab and the lamps. Dead now',
+  'Spare argon': 'Two bottles in reserve. Aluminium, so no magnet moves them',
   'Power plant': 'Sealed unit. Run down and cold',
   'Finds crate': 'Small things worth keeping, sorted by the crew',
   'Tool chest': 'Bronze tools for work near the poles. The chest is steel',

@@ -1,6 +1,6 @@
 # Patient Harrow, a lane sweeper
 
-Status: playable, Reviews 1 to 4 done. Branch `claude/wonderful-tesla-4in1ux`, from `claude/beautiful-rubin-hh42kg`.
+Status: playable, Reviews 1 to 5 done. Branch `claude/wonderful-tesla-4in1ux`, from `claude/beautiful-rubin-hh42kg`.
 
 ## Job
 Ships lose steel: bolts, hatches, anchors, whole girders. It drifts along the lanes in streams. The Patient Harrow matches speed with a stream, spreads its magnets across it and lets the steel come to them. It is the airfield magnet bar, the kind towed down a runway to pick up nails, built for space.
@@ -56,10 +56,10 @@ And one trick: tether a magnet's catch while it is gripped, two or three pieces.
 
 ### How the player sees it
 - **Steel dust** hangs round each open magnet in the curved lines of its field. No field, no lines. The outer edge of the dust is the reach.
-- **Beards** of filings stand on steel inside a field, pointing at the magnet.
+- **Poles** are red for north and white for south, and an open one bristles with filings. A closed one does not.
 - **Pull line**: aim at steel that would fly, and grit streams from it to the magnet that would take it. The game flies the piece ahead of time through the real shapes, so the words are right: `Steel. The port magnet will take it`, with `hard enough to crack` only when it is. If you stand in the path it says so before you cut.
 - **Closing a magnet**: aim at it, or at what it holds, and the display says what would be thrown at which other magnet. Put a tether on that piece and the warning goes.
-- A field meter in the suit clicks faster as the field rises.
+- A field meter in the suit clicks faster as the field rises. Close to the poles the display says `Strong field`.
 - A closed magnet has a bar across it. No permanent counter on the display.
 - A tether on a piece that a magnet holds says so by name, and does not go on its usual detours.
 
@@ -137,14 +137,14 @@ The ship is `src/ships/harrow.rs` and its rule is `src/magnets.rs`. Everything e
 
 | File | What changed |
 |---|---|
-| `src/ships/mod.rs` | `mod harrow`; sixth row in `PAR`, `SHIPS`, `LOADED`, `JOBS`; `build` match; `Role::Magnet`, `Role::Keeper`, `Role::Shield`; `Style::Magnet`, `Keeper`, `Scrap`; `Kind::Grip` (a joint that is only a field) |
+| `src/ships/mod.rs` | `mod harrow`; sixth row in `PAR`, `SHIPS`, `LOADED`, `JOBS`; `build` match; `Role::Magnet`, `Role::Keeper`, `Role::Shield`; `Style::Magnet`, `Keeper`, `Scrap`, `Tine`, `Stay`; `Kind::Grip` (a joint that is only a field) |
 | `src/sim.rs` | Fifth number in `OPENS`; six slots in `best`, `orders`, `score`; `Game.mag`; hooks in `load_ship`, `fire`, `grapple`, `physics`, `collide`, `touch`, `deliver`, `press_tether`. All of them do nothing on a ship without magnets |
 | `src/lib.rs` | Four numbers added to the END of the second save string: open ships already there, then the sixth ship's work orders, best score, best salvage. The first save string keeps its twelve. The state gains `mags`, `field`, `incoming`, and what a magnet would do with the part in view |
 | `src/render.rs` | Grips are not drawn; a magnet reports whether it is open |
-| `web/src` | `models.js`: three models, a lining, the FE stamp. `fx.js`: dust, pull line, bent tethers. `ui.js`: warnings. `audio.js`: five events, one loop. `parts.js`: part lines and stencils. `main.js`: accent colour, last ship from the list |
-| `tools/audio` | Five one-shots and one loop, from our own script |
+| `web/src` | `models.js`: five models, a lining, the FE stamp, and a finish for steel that only this ship uses. The underside of a bronze deck is bronze. `fx.js`: dust, pull line, bent tethers. `ui.js`: warnings. `audio.js`: five events, one loop. `parts.js`: part lines and stencils. `main.js`: accent colour, last ship from the list |
+| `tools/audio` | Six one-shots and one loop, from our own script |
 | `tests` | `0..5` became `0..6`; `common` closes magnets as part of making a ship safe; the scripted player can carry a keeper; new `tests/magnets.rs` |
-| `tools` | `browser-test.mjs`: job `ship5`. `shot.mjs`: opens the sixth ship |
+| `tools` | `browser-test.mjs`: job `ship5`. `shot.mjs`: opens the sixth ship. `scenes.js`: `pos()` read a part's rotation, not its place |
 
 ## Reviews
 
@@ -216,8 +216,49 @@ Verdict: not good enough. The reviewer ran 24 normal shifts, 15 with the magnets
 | 5. The pay was out of line | Fixed. Worth went from 26,000 to 17,000, and par went up. Pay per par minute is 788 against 692 on Quiet Thunder. By then a player can have bought every upgrade: true of the game before this ship too |
 | 6. The work orders finished themselves | Changed. The anchor order is now the engine magnet, closed. It needs a keeper kept back |
 | 7. The pay sat away from the skill | Fixed. Catch, braces, winches and gate pay three times as much, engine, nozzle and tanks less. The five magnets are 28 % of the ship |
-| 8. Par was stale | Set again from the eight seeds, 1295 s. The reviewer wants a median of more seeds. Rejected: double the fastest of eight is the owner's rule |
+| 8. Par was stale | Set again from the eight seeds, 1295 s at the time. The reviewer wants a median of more seeds. Rejected: double the fastest of eight is the owner's rule |
 | 9. The first tools still cracked magnets | Not fixed. "Clean at the first tools" in Review 3 was tested with the keeper already at the poles, not carried there. Few players reach the sixth ship with no upgrades |
 | 10. Small stretches: 54 s with no delivery, thin frames with many seams | Left. Winter Assembly has 92 s |
 
 Found while fixing: the sweep cab had a "Mind the sill" sign over its window. It now says "Watch the poles".
+
+### Review 5 of 7, pictures and sound
+Verdict: not good enough yet. The outline held up beside the old ships. The picture language of the hazard did not. Twelve faults, worst first.
+
+| Fault | What was done |
+|---|---|
+| 1. Steel could not be told from the rest by eye | Fixed. Every steel part now has one bare, dark, rusty finish. Painted parts and bronze on this ship no longer rust. The hold and chute are lined with pale primer. FE is on the broad faces |
+| 2. The hold magnet sent you to the stern for a keeper that hangs right above it | Fixed. "Open. Cut loose the keeper above it" |
+| 3. Field dust looked like scratches | Fixed. Short grains along the arcs, half the loose streaks, nothing right in front of the visor |
+| 4. Open and closed looked alike from a distance | Fixed. Red and white pole faces, dust seen from 44 m, filings only on an open magnet |
+| 5. The tines were radio masts with red lamps | Fixed. Bent bronze teeth with worn points. The braces had the same fault and are tension rods now |
+| 6. Bronze looked like yellow paint, green underneath | Fixed. Brown bronze on both sides |
+| 7. Broken or missing lettering | Fixed: upside-down FE and NEVER OFF, FE hanging off the scrap, the missing chute sign. Not fixed: a clamp still covers a letter of the sign over a doorway. The old ships have the same |
+| 8. Too many words | Fixed. One line under the name, the most urgent one. The field percentage is gone |
+| 9. The crack had no crack in it | Fixed. The bright band rose from 30 dB below the total to 17 |
+| 10. The slide sound said "let go" three times | Fixed. Scrape and release are two sounds, with five takes of the scrape |
+| 11. The field tick would grate | Fixed. 10 dB quieter, at most about 4 a second instead of 9 |
+| 12. Small: hum tied to a list position, blank lane plotter, bare machine room, wrong test helper, old numbers in AUDIO.md | Fixed. The machine room has a switchboard and two spare argon bottles |
+
+Found while fixing: five of eight scripted players cracked the engine magnet. Traced, not guessed. They swung a 600 kg keeper into the poles at 4 to 6 m/s because they never stopped first. With a stop over the poles, seven of eight finish clean at 100 %. The eighth opened the magnet with loose deck plate beside it, buried the poles and had to burn the magnet out: 93 %. The rule was not changed.
+
+Nobody has listened to the sounds. They are measured only.
+
+### Review 6 of 7, damage elsewhere
+Verdict: the five old ships are untouched and old saves lose nothing. The tests were the weak part. The reviewer broke 51 rules on purpose, and 16 breaks got through.
+
+Held: identical state, draw data and shapes on the old ships over 4 seeds of random input; identical scores in the scripted shifts; 14 kinds of old, short and broken saves; every budget. Winter Assembly stays the heaviest ship.
+
+| Fault | What was done |
+|---|---|
+| 1. The runaway-magnet test passed with the old bug put back, because both magnets weighed the same | Fixed. It now also uses one three times heavier, and watches the whole run. The old bug fails it |
+| 2. `ship5` passed with the ship locked | Fixed for all six ship jobs: the shift has to start |
+| 3. No test saw the words, the dust or the sounds | Fixed for the dust, three kinds of line and the four open magnets on the page. A missing sound was already caught by `audio-check.py`. The look of steel is still checked by eye only |
+| 4. `dist/` is the old game | Rejected. The owner's rule is that `dist/` is never committed here. PROGRESS says so now |
+| 5. An old build that opens a new save drops the sixth ship's score | Not changed, written in DESIGN. Only a rollback in the same browser does this, and the old build cannot be taught a key it does not know |
+| 6. A save from before scores existed does not open the sixth ship | Rejected. A score on Winter Assembly is the rule and that save has none. There is a test for it now |
+| 7. Magnet rules without a test | Fixed: six new tests and three made stricter. Two breaks are still not caught, below |
+| 8. `examples/bench.rs` timed the first ship six times | Fixed. All loose: this ship 4.0 ms, Winter Assembly 6.9 ms |
+| 9. Old numbers in CREDITS and DESIGN | Fixed |
+
+Still not caught, and no harm found in either: taking out only the counter-push between two magnets, since each also pulls the other; and letting pieces on one magnet collide, since a held piece is put back every step.

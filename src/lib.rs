@@ -197,7 +197,7 @@ fn state(g: &mut Game, s: &mut String) {
         s.push(']');
         if !g.magnets().is_empty() {
             let _ = write!(s, ",\"field\":{:.3},\"incoming\":{},\"mags\":[", g.mag.field, g.incoming());
-            for (n, m) in g.magnets().into_iter().filter(|&m| g.pulls(m)).enumerate() { let ((p, d), q) = (g.poles(m), g.pose(m).1); let x = q.rot(math::v(1.0, 0.0, 0.0)); let _ = write!(s, "{}[{:.2},{:.2},{:.2},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3}]", if n > 0 { "," } else { "" }, p.x, p.y, p.z, d.x, d.y, d.z, x.x, x.y, x.z); }
+            for (n, m) in g.magnets().into_iter().filter(|&m| g.pulls(m)).enumerate() { let ((p, d), q) = (g.poles(m), g.pose(m).1); let x = q.rot(math::v(1.0, 0.0, 0.0)); let _ = write!(s, "{}[{:.2},{:.2},{:.2},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{m}]", if n > 0 { "," } else { "" }, p.x, p.y, p.z, d.x, d.y, d.z, x.x, x.y, x.z); }
             s.push(']');
         }
         vec3(s, "vel", g.vel);
@@ -230,7 +230,7 @@ fn state(g: &mut Game, s: &mut String) {
                     p.name, p.bay as i32, p.value.round().max(1.0), if loose { g.bodies[p.body].mass } else { p.mass } as u32, g.split_at(i, g.aim.n, g.aim.p).is_some(), g.volatile(i), p.load);
                 // what the magnets make of it
                 s.pop();
-                if p.role == ships::Role::Magnet { let _ = write!(s, ",\"as\":{:?},\"poles\":{}", g.magnet_name(i), if p.content <= 0.0 { 0 } else if g.shielded(i) { 4 } else if g.closed(i) { 1 } else if g.blocked(i) { 2 } else { 3 }); if let Some((k, f)) = g.sends(i) { fated(g, s, k, f); } }
+                if p.role == ships::Role::Magnet { let _ = write!(s, ",\"as\":{:?},\"poles\":{}", g.magnet_name(i), if p.content <= 0.0 { 0 } else if g.shielded(i) { 4 } else if g.closed(i) { 1 } else if g.blocked(i) { 2 } else if g.hung(i) { 5 } else { 3 }); if let Some((k, f)) = g.sends(i) { fated(g, s, k, f); } }
                 else if let Some(h) = g.held(p.body) { let _ = write!(s, ",\"held\":{:?},\"seat\":{}", g.magnet_name(h.magnet), h.seat); pulled(g, s, i); }
                 else { pulled(g, s, i); }
                 s.push('}');

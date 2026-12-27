@@ -10,8 +10,8 @@
 
 ## Patient Harrow (sixth ship, on its own branch)
 - [x] Ship, magnets, sounds, native and browser tests. Design, sources and review log: [ships/patient-harrow.md](ships/patient-harrow.md)
-- [ ] Reviews 5 to 7
-- [ ] The owner decides whether it joins the game
+- [ ] Review 7
+- [ ] The owner decides whether it joins the game. `dist/` on this branch is still the five-ship build and is not committed on purpose: run `node build.mjs` first to play all six
 
 ## Standing Lintel (seventh ship, on its own branch)
 - [x] Ship, rooms, finish, tests. Design, order of work and review log: [ships/standing-lintel.md](ships/standing-lintel.md)
@@ -34,6 +34,18 @@ Each rule was broken on purpose in a copy. A test failed every time.
 | Save fields in the wrong order | `systems` |
 | Mishaps cost nothing | `score` |
 | Time ignored | `score` |
+| Two loose magnets push each other along | `magnets` |
+| Steel is not pulled, or from too far, or never cracks a magnet | `magnets` |
+| A keeper does not close a magnet, or seats through steel on the poles | `magnets` |
+| The display's warnings: where steel goes, how hard, who is in the way, what closing a magnet throws, the last keeper | `magnets` |
+| One crash charged again and again, or free | `magnets` |
+| Heat never kills a magnet, a burned or open magnet pays in full | `magnets` |
+| Sixth ship's save numbers swapped, dropped or cut off | `magnets`, `browser-test flow` |
+| Sixth ship cannot be opened | `browser-test ship5` |
+| No field dust, no pull line, no magnet lines on the page | `browser-test ship5` |
+| A sound event with no sound | `audio-check.py` |
+
+Not caught by any test, only by eye: the bare finish and FE stamp on steel.
 
 ## Known limits
 - A piece takes four slanted cuts, then only straight ones.

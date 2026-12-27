@@ -62,6 +62,8 @@ impl Game {
     pub fn magnets(&self) -> Vec<usize> { (0..self.parts.len()).filter(|&i| self.parts[i].alive && self.parts[i].role == Role::Magnet).collect() }
     /// A keeper lies across the poles.
     pub fn closed(&self, m: usize) -> bool { self.mag.holds.iter().any(|h| h.seat && h.magnet == m) || self.shielded(m) }
+    /// Its keeper still hangs right over it.
+    pub fn hung(&self, m: usize) -> bool { let at = self.poles(m).0; self.joints.iter().any(|j| j.alive && [j.a, j.b].iter().any(|&i| self.parts[i].role == Role::Keeper && (self.ppos(i) - at).len() < 3.0)) }
     /// Its own shield is still bolted across it.
     pub fn shielded(&self, m: usize) -> bool { self.joints.iter().any(|j| j.alive && (j.a == m && self.parts[j.b].role == Role::Shield || j.b == m && self.parts[j.a].role == Role::Shield)) }
     /// Open and still magnetic.

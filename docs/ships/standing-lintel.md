@@ -155,7 +155,7 @@ Searched 2026-12-27.
 | Tests, examples, tools | Loops over `SHIPS.len()`, one line per ship, the way of a keeper round this ship in `tests/play.rs`. New file `tests/lintel.rs` |
 
 ## Lead branch
-Merged at `db78800` (first playable build), `687eebc` (pull line fix), `759b1a8` (its Review 3), `6a317c0` (steel let go stays where it was) and `d874c72` (its Review 4: loose magnets, last keeper kept). Goes after Patient Harrow in the list.
+Merged at `db78800` (first playable build), `687eebc` (pull line fix), `759b1a8` (its Review 3), `6a317c0` (steel let go stays where it was), `13234ba` (its Reviews 5 and 6: steel you can tell by its finish, clearer dust, new sounds) and `d874c72` (its Review 4: loose magnets, last keeper kept). Goes after Patient Harrow in the list.
 
 ## Par
 Scripted player, best tools, seeds 1, 2, 3, 5, 8, 13, 21, 99. Fastest 1343 s (seed 8), so par is 2685 s. All eight finish: five at 949 to 999 points, the others at 892, 842 and 601. With the first tools, which nobody should still have by the seventh ship, seven of eight finish, in 1968 to 2742 s. Seed 13 runs out of its hour at 65%: it cut up the hull beside the open hall magnet, and the first grapple could not slide the pile off.
