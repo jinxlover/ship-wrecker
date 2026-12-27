@@ -90,7 +90,7 @@ The number of ships was written as 5 in many places. It is now `COUNT` in `src/s
 | `src/systems.rs` | From review 3, for all ships: a room bursts once however many plates leave together, and only if one side is fuller; `frees_kpa` warns on the last weld holding a full room; the valve names a full room behind a shut door; a purge speaks only for its own line; shut valves with no tank are not counted. From review 5: `drafts` lists moving air. No new hazard |
 | `web/src/audio.js` | Echo now tells a 17 m³ cab from a 100 m³ pen. Before, every room under about 200 m³ sounded alike |
 | `web/src/ui.js` | The danger line stays under an E prompt. The pause card repeats the ship's warning |
-| `src/lib.rs` | The second save key gains three numbers per later ship at its end. The first key keeps its 12 numbers. A save that already has 650 on Winter Assembly opens this ship |
+| `src/lib.rs` | The second save key gains three numbers per later ship at its end, once there is progress on it. The first key keeps its 12 numbers. A save that already has 650 on Winter Assembly opens this ship |
 | `web/src/stock.js` | New file: this ship's own part models, by part name |
 | `web/src/models.js` | One import, one line in `lining`, and `model` looks in `stock` first |
 | `web/src/parts.js` | Part texts and one row of stencils |
