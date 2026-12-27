@@ -1,7 +1,7 @@
 # Evening Ropewalk
 
 A rope layer. Very large. New hazard: **things that spin**.
-Status: ready to cut. All seven reviews done. Source: `src/ships/ropewalk.rs` and `src/spin.rs`. Its own tests: `tests/spin.rs`. Pictures in `docs/shots/ships/evening-ropewalk/`. PARLINE Nobody has listened to its sounds, played it as a real newcomer or measured it on a real graphics card.
+Status: ready to cut. All seven reviews done. Source: `src/ships/ropewalk.rs` and `src/spin.rs`. Its own tests: `tests/spin.rs`. Pictures in `docs/shots/ships/evening-ropewalk/`. Par 3200 s: double the fastest of eight scripted shifts with the seamless welds and pulling bays (1600 to 2267 s; seven of the eight salvage 99 to 100% and score 891 to 1000, one sent a load to the wrong bay and ended at 88% and 820). Nobody has listened to its sounds, played it as a real newcomer or measured it on a real graphics card.
 
 It was the sixth ship when it was built, so the log below compares it with five others. It is number 12 now.
 

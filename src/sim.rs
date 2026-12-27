@@ -507,6 +507,7 @@ impl Game {
     pub fn cut_part(&mut self, i: usize, cut: Split) {
         let (axis, at) = (cut.axis, if cut.axis == 0 { (cut.at + cut.end) * 0.5 } else { cut.at });
         const KERF: f32 = 0.02;
+        self.nick(&[i]);
         let mut q = self.parts[i].clone();
         let g = self.parts[i].prims[0];
         let h = g.half;

@@ -158,7 +158,7 @@ pub const ORDER: [usize; SHIPS.len()] = [0, LINNET, 1, 2, BURDOCK, 3, SHADE, ALM
 pub fn place(ship: usize) -> usize { ORDER.iter().position(|&s| s == ship).unwrap_or(0) }
 
 /// Par for each ship, in seconds: double the fastest shift of the scripted player in `tests/play.rs`. Change these to retune the speed score.
-pub const PAR: &[f32] = &[410.0, 740.0, 1035.0, 1255.0, 2915.0, 330.0, 640.0, 2245.0, 1610.0, 1870.0, 1860.0, 2290.0, 3400.0];
+pub const PAR: &[f32] = &[410.0, 740.0, 1035.0, 1255.0, 2915.0, 330.0, 640.0, 2245.0, 1610.0, 1870.0, 1860.0, 2290.0, 3200.0];
 pub struct ShipInfo { pub name: &'static str, pub kind: &'static str, pub blurb: &'static str, pub warn: &'static str, pub worth: f32, pub tough: f32, /** Target time for a full speed score, in seconds. */ pub par: f32 }
 pub const SHIPS: &[ShipInfo] = &[
     ShipInfo { name: "Mudlark", kind: "Harbour tug", blurb: "Pushes dead hulls into dock and lifts the heavy parts off them.", warn: "The crane legs are under load. Stand to one side when you free them.", worth: 1400.0, tough: 1.0, par: PAR[0] },
