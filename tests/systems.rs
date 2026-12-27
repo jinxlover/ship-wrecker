@@ -140,7 +140,7 @@ fn run(g: &mut Game, secs: f32) { for _ in 0..(secs * 60.0) as usize { g.eye = v
 fn named(g: &Game, n: &str) -> usize { g.parts.iter().position(|p| p.name == n).unwrap_or_else(|| panic!("no {n}")) }
 fn flash(g: &Game, e: V3) -> bool { roles(g, Role::Coil).iter().any(|&c| (g.ppos(c) - e).len() < 3.0 + g.parts[c].radius * 0.6) }
 #[test] fn one_breaker_of_two_changes_nothing_and_says_so() {
-    for (first, second) in [("Main breaker", "Bow breaker"), ("Bow breaker", "Main breaker")] {
+    for (first, second) in [("Workshop breaker", "Bow breaker"), ("Bow breaker", "Workshop breaker")] {
         let mut g = fresh(5, 0);
         assert_eq!(g.breakers(), [2, 2]);
         unbar(&mut g);
@@ -174,7 +174,7 @@ fn flash(g: &Game, e: V3) -> bool { roles(g, Role::Coil).iter().any(|&c| (g.ppos
     let seen = |g: &Game, i: usize, inside: bool| { let t = g.ppos(i); let mut r = Rng(9); (0..30000).filter_map(|_| { let d = r.dir(); let e = t + d * r.r(1.0, 6.0); (g.cast(e, -d, 20.0, false).hit == Hit::Part(i) && sdf(g, e) > 0.55 && g.room_at(e).is_some() == inside).then_some(e) }).collect::<Vec<_>>() };
     assert!(seen(&g, bow, false).is_empty(), "the bow breaker can be thrown with the hatch still barred");
     unbar(&mut g);
-    for n in ["Main breaker", "Bow breaker"] {
+    for n in ["Workshop breaker", "Bow breaker"] {
         let all = seen(&g, named(&g, n), true);
         let safe = all.iter().filter(|&&e| !flash(&g, e)).count();
         assert!(safe > 60, "{n}: only {safe} of {} places to stand are clear of the flash", all.len());
@@ -355,7 +355,7 @@ fn latches(g: &Game) -> Vec<usize> { (0..g.joints.len()).filter(|&k| g.joints[k]
     assert!(g.phase == Phase::Done && g.why.contains("No breaker"), "{}", g.why);
 }
 #[test] fn the_prompt_names_which_breaker() {
-    for (s, n, want) in [(5usize, "Bow breaker", "Open the bow breaker"), (5, "Main breaker", "Open the main breaker"), (3, "Breaker", "Open the breaker")] {
+    for (s, n, want) in [(5usize, "Bow breaker", "Open the bow breaker"), (5, "Workshop breaker", "Open the workshop breaker"), (3, "Breaker", "Open the breaker")] {
         let mut g = fresh(s, 0);
         let i = named(&g, n);
         let t = g.ppos(i);
@@ -478,6 +478,45 @@ fn latches(g: &Game) -> Vec<usize> { (0..g.joints.len()).filter(|&k| g.joints[k]
         if seen >= 12 && n < 8 { bad.push((g.parts[i].name, n, seen)); }
     }
     assert!(bad.is_empty(), "a quick way in from outside: {bad:?}");
+}
+/// One or two shots across any plate of the bow house or its porch must not open a safe way to the breaker.
+#[test] fn splitting_a_plate_of_the_bow_house_does_not_reach_the_breaker() {
+    let base = fresh(5, 4);
+    let bow = named(&base, "Bow breaker");
+    let list: Vec<usize> = (0..base.parts.len()).filter(|&i| base.parts[i].pos.z < -12.9 && base.parts[i].bay == Bay::Press && !["Launch rail", "Storm bar"].contains(&base.parts[i].name)).collect();
+    let (mut shots, mut bad) = (0, vec![]);
+    for i in list {
+        let p = &base.parts[i];
+        // the outer face of the plate, hit at the middle and either side of it, with the blade level and upright
+        for u in [-0.45f32, 0.0, 0.45] { for turn in [false, true] {
+            let mut g = fresh(5, 4);
+            let up = p.rot.rot(Y) * if p.rot.rot(Y).dot(p.pos - v(0.0, 0.2, -15.0)) < 0.0 { -1.0 } else { 1.0 };
+            let at = p.pos + p.rot.rot(v(u * p.half.x, 0.0, 0.0));
+            let Some(e) = [1.2f32, 0.8, 2.5].into_iter().map(|d| at + up * d).find(|&e| g.cast(e, (at - e).norm(), 8.0, false).part == Some(i)) else { continue };
+            g.eye = e; g.vel = ZERO; aim_at(&mut g, at); g.step();
+            if turn { g.key(14, true); g.key(14, false); }
+            let n = g.parts.len();
+            g.input.laser = true; g.step(); g.input.laser = false;
+            for _ in 0..20 { g.step(); }
+            if g.parts.len() == n { continue; }
+            shots += 1;
+            // whatever is adrift, or hangs by two seams or fewer, is gone in another shot or two
+            for k in [i, n] { let held = g.joints.iter().filter(|j| j.alive && (j.a == k || j.b == k)).count(); if held <= 2 { g.parts[k].alive = false; } }
+            g.step();
+            // every point on the breaker's near face, from a grid of spots in and round the porch, by the prompt the player gets
+            let (t, h) = (g.ppos(bow), g.parts[bow].half);
+            let mut seen = 0;
+            for x in 0..8 { for y in 0..9 { for z in 0..12 {
+                let e = v(2.4 + x as f32 * 0.3, -1.4 + y as f32 * 0.35, -17.0 + z as f32 * 0.4);
+                if (t - e).len() > 6.3 || sdf(&g, e) < 0.45 || g.room_at(e).is_some() || flash(&g, e) { continue; }
+                let hit = (0..9).find(|k| { let q = t + v(h.x, (k % 3 - 1) as f32 * h.y * 0.8, (k / 3 - 1) as f32 * h.z * 0.8); g.cast(e, (q - e).norm(), 7.0, false).part == Some(bow) });
+                if let Some(k) = hit { let q = t + v(h.x, (k % 3 - 1) as f32 * h.y * 0.8, (k / 3 - 1) as f32 * h.z * 0.8); g.eye = e; g.vel = ZERO; aim_at(&mut g, q); g.step(); if g.usable().is_some_and(|u| u.0 == bow) { seen += 1; } }
+            } } }
+            if seen > 0 { bad.push((i, p.name, u, turn, seen, g.eye, [i, n].map(|k| g.parts[k].alive), g.parts[n].half)); }
+        } }
+    }
+    assert!(shots > 30, "only {shots} plates were split");
+    assert!(bad.is_empty(), "{bad:?}");
 }
 #[test] fn a_section_with_the_hatch_on_it_is_not_thrown() {
     let mut g = fresh(5, 0);

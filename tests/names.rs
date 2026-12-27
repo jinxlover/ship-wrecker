@@ -21,10 +21,10 @@ use ship_wrecker::ships::*;
 #[test] fn the_signs_that_guide_the_player_are_there() {
     let s = build(5);
     let sign = |part: &str, text: &str| assert!(s.parts.iter().any(|p| p.name == part && p.label == text), "{part} does not say {text}");
-    for (p, t) in [("Porch plate", "BOW BREAKER"), ("Bow hatch", "UNDER LOAD"), ("Workshop door", "BOTH ENDS LIVE"), ("Stern plate", "STERN LIGHT LIVE"), ("Stern battery", "NO BREAKER"), ("Crane boom", "STAYS UNDER LOAD")] { sign(p, t); }
+    for (p, t) in [("Porch plate", "BOW BREAKER"), ("Bow hatch", "UNDER LOAD"), ("Workshop door", "BREAKER INSIDE"), ("Engine room door", "STERN LIGHT LIVE"), ("Stern plate", "STERN LIGHT LIVE"), ("Stern battery", "NO BREAKER"), ("Crane boom", "STAYS UNDER LOAD")] { sign(p, t); }
     // each battery stands in the room its name says, beside the breaker of the same name
     let z = |n: &str| s.parts.iter().find(|p| p.name == n).unwrap().pos.z;
-    assert!(z("Bow battery") < -10.0 && z("Bow breaker") < -10.0 && (0.0..9.0).contains(&z("Main battery")) && (0.0..9.0).contains(&z("Main breaker")) && z("Stern battery") > 12.0);
+    assert!(z("Bow battery") < -10.0 && z("Bow breaker") < -10.0 && (0.0..9.0).contains(&z("Workshop battery")) && (0.0..9.0).contains(&z("Workshop breaker")) && z("Stern battery") > 12.0);
 }
 #[test] fn no_ship_is_out_of_line_on_pay() {
     // worth climbs with the work: pay for each seam stays within a band across the six

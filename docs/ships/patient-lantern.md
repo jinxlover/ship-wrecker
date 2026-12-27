@@ -66,14 +66,14 @@ The lamps, coils, weights and rails get their own models. Quiet Thunder's coil, 
 |---|---|---|
 | Fore peak | bare steel in red lead | line drum |
 | Bow house | bare steel in red lead | bow battery, bow breaker |
-| Lamp workshop | cream boards over dark green, windows to port | main battery, main breaker, lamp bench with a live coil on test, hoist with a half-stripped lamp, lens rack, polishing wheel |
+| Lamp workshop | cream boards over dark green, windows to port | workshop battery, workshop breaker, lamp bench with a live coil on test, hoist with a half-stripped lamp, lens rack, polishing wheel |
 | Crew cabin | wood | bunks, table, stove, log chest |
 | Engine room | foil | stern light coil on its own battery, drive pump, gyro, water tank |
 | Wheelhouse | wood below glass | helm, chart table, seat |
 
 ## The electrics
 ```
-main battery - MAIN BREAKER - run -+- starboard rail 1 = 2 = 3 -+- run - BOW BREAKER - bow battery
+workshop battery - WORKSHOP BREAKER - run -+- starboard rail 1 = 2 = 3 -+- run - BOW BREAKER - bow battery
    (workshop)        |             +- port rail 1 = 2 = 3 ------+             (bow house)
                  bench coil           each lamp plugs into the rail beside it
 
@@ -91,14 +91,14 @@ A coil follows the game's normal five-second cycle: dark, a hum, then a flash th
 Each deck battery plugs straight into its breaker, so with both open the deck is dead. The stern light is not.
 
 ## How the two hazards affect each other
-1. **Power hides behind power.** Open the main breaker and nothing stops. The bow battery still feeds every lamp through the rails.
+1. **Power hides behind power.** Open the workshop breaker and nothing stops. The bow battery still feeds every lamp through the rails.
    The bench coil keeps flashing, and the message counts the breakers still closed.
 2. **Both hazards cross at the bow hatch.** The bar has three latches. Two can be shot from a distance. The third, at the fore end, can
    only be seen from inside the porch, and the way into the porch lies through the flash of the foremost starboard lamp. So: go in
    while the coils are dark, wait in the dark pocket at the fore end, and shoot the last latch from one side, because the bar then
    springs out across the porch. Then get to the bow breaker inside the battery room. A small part of that room is still in reach of the flash.
 3. **Another way in.** Plates can be cut off the battery room instead, but the breaker stands against a switchboard that hides it from
-   outside. The player still has to go in. Only taking off the whole roof, the end wall or the inner bulkhead (8 to 17 seams) gives a view of it from a safe place.
+   outside. The hatch has ribs that stop it being split, and a raised sill inside blocks the view from under the bilge, so the player still has to go in. Only taking off the whole roof, the end wall or the inner bulkhead (8 to 17 seams) gives a view of it from a safe place.
 4. **Power guards the steel.** The rails are loaded *and* live. Dead first, then aside. A rail can also be left hanging by its cable:
    then cutting the plug is what makes it spring.
 5. **One coil stays live to the end.** The stern light flashes through the walls of the cabin and engine room. The hull round it has to be opened
@@ -111,7 +111,7 @@ backstay up and to port, the storm bar to starboard.
 
 ## Order of work (one good way)
 1. Bow, nearest the start: the storm bar's after latches from a distance, in while the coils are dark, the last latch from one side, then the bow breaker.
-2. Workshop, flying outside the row of lamps: main breaker, on the starboard side by the door. The bench coil's flash covers about two thirds of this room, so time it. Now the coils drain (14 s with no service kit, 5 s with the best).
+2. Workshop, flying outside the row of lamps: workshop breaker, on the starboard side by the door. The bench coil's flash covers about two thirds of this room, so time it. Now the coils drain (14 s with no service kit, 5 s with the best).
 3. Forward rails first, or they trap the bow house roof. Then lenses, starboard coils and port weights, which have a clear way out,
    then the port coils and starboard weights through the gap they leave.
 4. Trestles, crane stays, boom and post.
@@ -134,8 +134,8 @@ All changes to files the other ships use. Everything is generic or added at the 
 | `tests/`, `tools/`, `examples/` | loops over all ships, the scripted player frees a barred hatch and keeps out of live coils, a sixth camera view |
 
 ## Measured
-Eight scripted shifts after Review 5, all 100% salvaged: 572, 636, 638, 704, 715, 794, 808, 891 s. Par 1145 s. Scores 894 to 994 against the par before it (1070 s), four shifts with no mishap.
-Triangles a frame, average: Low 1.04, Medium 1.36, High 1.92, Ultra 1.91 M. Most in one test view at High: 2.23 M. Winter Assembly is heavier at every level. 235 parts.
+Eight scripted shifts after Review 7, all 100% salvaged: 493, 541, 581, 635, 667, 731, 737, 1065 s. Par 985 s. Scores 903 to 999, worked out against the par before it (1145 s), three shifts with no mishap.
+Triangles a frame, average: Low 1.04, Medium 1.36, High 1.92, Ultra 1.91 M. Most in one test view at High: 2.23 M. Winter Assembly is heavier at every level. 238 parts. The averages and part counts by level are from Review 6; the parts added since are about 12,000 triangles.
 The deck lamps are dead after about half a minute. The stern light leaves part way through, somewhere between two and nine minutes in, with 41 to 98% salvaged when last measured (Review 4). Before Review 4 all power was gone at 33 s.
 The other five ships score the same as before: 1000, 993, 1000, 965, 956.
 The scripted Winter Assembly shift scores 956, so its gate of 700 can be reached.
@@ -243,3 +243,22 @@ Measured by the reviewer: the other five ships give the same state step for step
 | "Shared lines touched" was wrong about signs | Fixed |
 | The seam test tried twelve times for every ship | Fixed: one strict search again. The twelve tries were hiding why it was hard: loose hull plates were left hanging in the way. The test now sends them off first, as a player does |
 | Heaviest ship for the rules with every part loose (8.2 ms a step, Winter 7.2) | Recorded in `docs/DESIGN.md`. **Not changed:** no shift gets there, parts leave as they are cut |
+
+### Review 7: a cold look, as a first-time player and as the owner
+The reviewer drove the real page and moved between spots by a test command. They did not play a whole shift.
+
+| Fault | Answer |
+|---|---|
+| One level cut across the hatch under the bar let the lower half drift off, and the breaker could be thrown through the gap with no risk | Fixed: the hatch has two heavy ribs and cannot be split |
+| Found while testing that fix: splitting the starboard bilge plate also gave a safe view of the breaker, from below | Fixed: a raised sill inside the hatch. A new test splits every plate of the bow house and porch. It fails if the ribs or the sill are taken out |
+| This file said the player "has to go in", which was not true | True now |
+| The "oak" switchboard and log chest looked like painted steel | Fixed: planked wood with brass corners |
+| The stove was drawn as a pump | Fixed: a stove with two plates, a rail and a kettle |
+| The flash coil's line hinted that draining it does harm | Fixed: it says to let it run flat first |
+| The stern light burns through a shut door and nothing says so there | Fixed: STERN LIGHT LIVE on the engine room door |
+| The bar's danger was named too late. The UNDER LOAD sign on the hatch was hidden behind the bar | Fixed: the sign stands below the bar |
+| One breaker had two names | Fixed: it is the workshop breaker everywhere, and its door says BREAKER INSIDE |
+| The bow was a blank white box | Fixed: red, with the trust's name and two rubber fenders |
+| Vague part lines, sailor's words, one name used by two ships | Fixed |
+| "Under load" shows on the bar but not on its latches | **Not changed:** it is the same on every ship, so it is the owner's choice |
+| The middle and the end are partly plain plate work | **Not changed:** true. A person should play it before anything is taken out |

@@ -41,9 +41,10 @@ pub fn build(mut b: Builder) -> Ship {
         _ => skin("Shoulder plate", buff),
     });
     let dr = b.door("Workshop door", w0, d_front, 1.0, -1.0, [shop, NOROOM], ox);
-    b.label(dr, "BOTH ENDS LIVE");
+    b.label(dr, "BREAKER INSIDE");
     b.door("Cabin door", w2, d_in, 1.0, 1.0, [shop, cabin], ox);
-    b.door("Engine room door", w3, d_in, 1.0, 1.0, [cabin, eng], ox);
+    let ed = b.door("Engine room door", w3, d_in, 1.0, 1.0, [cabin, eng], ox);
+    b.label(ed, "STERN LIGHT LIVE");
 
     // ---- keel ----
     let kb = |b: &mut Builder, z0: f32, z1: f32| b.bx("Keel beam", Style::Beam, Bay::Press, Mat::Paint, ink, v(0.0, ky, (z0 + z1) * 0.5), v(0.26, 0.15, (z1 - z0) * 0.5));
@@ -153,7 +154,7 @@ pub fn build(mut b: Builder) -> Ship {
     // the battery room is welded along every edge, not only at its ends
     for i in 2..8usize { let (p, q) = (hs[1][i].unwrap(), hs[1][(i + 1) % 8].unwrap()); let u = oh[(i + 1) % 8]; for z in [-14.5f32, -13.6] { b.join_as(p, q, v(u.0 * 3.0, 0.2 + u.1 * 1.7, z), Kind::Weld, Line::None); } }
     for s in [1.0f32, -1.0] { b.join_as(hw, fr[0], v(s * 1.7, 0.5, -12.8), Kind::Weld, Line::None); }
-    let stem = b.beam("Stem post", Style::Beam, Bay::Press, Mat::Paint, ink, v(0.0, ky, -13.0), v(0.0, -0.93, -17.05), 0.2, 0.13);
+    let stem = b.beam("Bow stem", Style::Beam, Bay::Press, Mat::Paint, ink, v(0.0, ky, -13.0), v(0.0, -0.93, -17.05), 0.2, 0.13);
     b.join_as(stem, k[0], v(0.0, -1.2, -12.8), Kind::Weld, Line::None);
     b.join(stem, hs[0][3].unwrap(), v(0.9, -1.2, -16.4));
     // the hatch: a plain plate held shut by one bar across it, pulled tight at both ends. Its fore latch
@@ -162,6 +163,9 @@ pub fn build(mut b: Builder) -> Ship {
     let q = [hp(&sh[1], oh[1]), hp(&sh[1], oh[2]), hp(&sh[2], oh[2]), hp(&sh[2], oh[1])];
     let hatch = b.panel(skin("Bow hatch", ox).unwrap(), q, X, 0.12, 0.05);
     b.label(hatch, "UNDER LOAD");
+    // two heavy ribs along it: too stiff to split, so the bar is the only way to open it
+    let hh = b.parts[hatch].half;
+    for x in [-0.72f32, 0.72] { b.parts[hatch].prims.push(Prim::new(Form::Box, v(0.06, 0.045, hh.z * 0.94)).at(v(x * hh.x, hh.y + 0.035, 0.0), QI)); }
     b.parts[hatch].rooms = [bow, NOROOM];
     let (ba, bz) = (v(2.54, 0.22, -12.98), v(2.27, 0.22, -15.52));
     let (bm, br) = ((ba + bz) * 0.5, Q::frame(bz - ba, Y));
@@ -180,7 +184,12 @@ pub fn build(mut b: Builder) -> Ship {
     let side = porch(&mut b, "BOW BREAKER", lead, [v(px, pt, pf - 0.12), v(px, pb, pf - 0.12), v(px, pb, pa), v(px, pt, pa)], X);
     let top = porch(&mut b, "", lead, [ph(-17.15, 1.0), v(px - 0.1, pt, pf), v(px - 0.1, pt, pa), ph(pa, 1.0)], Y);
     let foot = porch(&mut b, "", ink, [v(px - 0.1, pb, pf), ph(-17.15, -1.0), ph(pa, -1.0), v(px - 0.1, pb, pa)], -Y);
-    let end = porch(&mut b, "", lead, [ph(-17.32, 1.0) + v(-0.16, 0.42, 0.0), ph(-17.32, -1.0) - v(0.16, 0.42, 0.0), v(px + 0.05, pb - 0.12, pf - 0.18), v(px + 0.05, pt + 0.12, pf - 0.18)], -Z);
+    let end = porch(&mut b, "ORROW LIGHTS TRUST", ox, [ph(-17.32, 1.0) + v(-0.16, 0.42, 0.0), ph(-17.32, -1.0) - v(0.16, 0.42, 0.0), v(px + 0.05, pb - 0.12, pf - 0.18), v(px + 0.05, pt + 0.12, pf - 0.18)], -Z);
+    // rubber fenders where the bow comes up against a lamp or a dock
+    for x in [1.66f32, 4.42] {
+        let f = b.bx("Bow fender", Style::Fender, Bay::Press, Mat::Rubber, ink, v(x, 0.38, mix(-17.62, -17.06, (x - 1.4) / 3.2) - 0.14), v(0.17, 0.95, 0.16));
+        b.join(f, end, v(x + if x < 3.0 { 0.2 } else { -0.2 }, 0.9, -17.4));
+    }
     for z in [-15.5f32, -13.7] { b.join(side, top, v(4.9, 1.8, z)); b.join(side, foot, v(4.9, -1.2, z)); }
     b.join(side, end, v(4.9, 0.7, -16.7));
     b.join(side, end, v(4.9, -0.1, -16.7));
@@ -191,6 +200,10 @@ pub fn build(mut b: Builder) -> Ship {
     let hf = b.bx("Bow house floor", Style::Deck, Bay::Press, Mat::Steel, ox, v(0.0, -0.7, -14.05), v(1.8, 0.04, 0.82));
     b.join(hf, hw, v(0.6, -0.2, -13.4));
     b.join(hf, hr, v(0.6, -0.2, -14.7));
+    // a raised sill inside the hatch, so nobody sees the breaker from under the bilge
+    let sl = b.bx("Hatch sill", Style::Beam, Bay::Press, Mat::Paint, brass, v(1.62, -0.49, -14.05), v(0.06, 0.17, 0.8));
+    b.join(sl, hw, v(1.4, -0.35, -13.35));
+    b.join(sl, hr, v(1.4, -0.35, -14.75));
     let ld = b.rod("Line drum", Style::Winch, Bay::Workshop, Mat::Paint, brass, v(-0.55, 0.1, -15.6), v(0.55, 0.1, -15.6), 0.42, 0.42);
     b.join(ld, hr, v(0.0, 0.7, -15.2));
 
@@ -261,8 +274,8 @@ pub fn build(mut b: Builder) -> Ship {
     b.join(d3, k[5], v(0.0, -1.2, 13.9));
     let bank = |b: &mut Builder, name, p: V3, h: V3| { let i = b.bx(name, Style::Battery, Bay::Workshop, Mat::Dark, green, p, h); b.role(i, Role::Source); i };
     let brk = |b: &mut Builder, name, p: V3, h: V3| { let i = b.bx(name, Style::Breaker, Bay::Workshop, Mat::Paint, brass, p, h); b.role(i, Role::Breaker); i };
-    let mb = bank(&mut b, "Main battery", v(1.9, yd + 0.55, 5.32), v(0.42, 0.55, 0.6));
-    let mk = brk(&mut b, "Main breaker", v(2.02, yd + 0.62, 4.33), v(0.2, 0.62, 0.36));
+    let mb = bank(&mut b, "Workshop battery", v(1.9, yd + 0.55, 5.32), v(0.42, 0.55, 0.6));
+    let mk = brk(&mut b, "Workshop breaker", v(2.02, yd + 0.62, 4.33), v(0.2, 0.62, 0.36));
     b.join(mb, deck[0], v(1.1, yd + 0.3, 5.4));
     b.join(mk, deck[0], v(1.1, yd + 0.3, 4.4));
     b.join_as(mb, mk, v(1.7, -0.1, 4.7), Kind::Plug, Line::Power);

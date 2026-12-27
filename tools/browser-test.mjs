@@ -55,7 +55,7 @@ if (job === 'flow' || job === 'zip') {
     const view = v => p.evaluate(v => SW.X.debug_view(...v), v);
     await view([7, 3, -6, 0, .5, -5]); await until(3.9, 4.2); let t = await text(); check(/closed: 2/.test(t.hz) && /discharging/.test(t.warn), `live deck: ${t.hz} / ${t.warn}`);
     await view([20, 12, -30, 0, .5, -5]); await until(3.9, 4.2); t = await text(); check(!t.warn, 'no coil warning from far off');
-    for (const b of ['Main breaker', 'Bow breaker']) await p.evaluate(b => { for (const r of [1.2, 1.7, 2.3]) for (const d of [[0, 0, 1], [1, 0, 0], [-1, 0, 0], [0, 0, -1], [.7, .3, .7], [-.7, .3, .7], [.7, .3, -.7], [.7, .5, 0]]) { T.look(SW.ship.parts.find(q => q.name === b).pos, d.map(x => x * r)); if ((T.state().use || '').endsWith(b.toLowerCase())) { T.key(13); T.run(2); T.key(13, 0); return } } console.error('cannot reach ' + b) }, b);
+    for (const b of ['Workshop breaker', 'Bow breaker']) await p.evaluate(b => { for (const r of [1.2, 1.7, 2.3]) for (const d of [[0, 0, 1], [1, 0, 0], [-1, 0, 0], [0, 0, -1], [.7, .3, .7], [-.7, .3, .7], [.7, .3, -.7], [.7, .5, 0]]) { T.look(SW.ship.parts.find(q => q.name === b).pos, d.map(x => x * r)); if ((T.state().use || '').endsWith(b.toLowerCase())) { T.key(13); T.run(2); T.key(13, 0); return } } console.error('cannot reach ' + b) }, b);
     await view([20, 12, -30, 0, .5, -5]); await p.evaluate(() => T.run(500)); t = await text(); check(/no breaker/.test(t.hz) && !/closed/.test(t.hz), `breakers open: ${t.hz}`);
     await p.evaluate(() => { SW.ship.joints.forEach((j, i) => { if (j[1] === 2) SW.X.debug_cut(i) }); T.run(300) }); t = await text(); check(/arcing\. No breaker/.test(t.warn), `cut battery plugs: ${t.warn}`);
   }
