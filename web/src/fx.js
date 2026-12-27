@@ -1,7 +1,7 @@
 // Sparks, molten drops, smoke, gas, fire, arcs, beams and cables, all drawn as cards.
 import { vadd, vsub, vmul, unit, len, cross } from './geo.js';
 const N = 1500, R = Math.random, rr = (a, b) => a + (b - a) * R(), rdir = () => { let v; do v = [rr(-1, 1), rr(-1, 1), rr(-1, 1)]; while (len(v) > 1 || len(v) < .05); return unit(v) };
-const SPARK = 0, DROP = 1, SMOKE = 2, GAS = 3, FIRE = 4;
+const SPARK = 0, DROP = 1, SMOKE = 2, GAS = 3, FIRE = 4, RAY = 5, RING = 6;
 export class Fx {
   constructor(e) { this.e = e; this.p = []; this.flash = 0; this.shock = 0; this.rings = []; this.glows = []; this.shots = []; this.shotN = 0; this.lights = []; this.acc = {}; this.calm = false }
   fire(s, cam, yard, eye) {
@@ -50,6 +50,8 @@ export class Fx {
     s.sparks.forEach((p, i) => { const on = Math.sin(t * 47 + i * 5) + Math.sin(t * 31) > (this.calm ? 1.2 : -.2); if (on) { for (let k = 0; k < 3; k++) this.jag(p, vadd(p, vmul(rdir(), rr(.2, .75))), 1, vmul([5, 8, 18], fl), .016); e.card(3, p, .6, p, .6, vmul([2.4, 4, 9], fl)); L.push({ p, r: 7, c: vmul([7, 11, 24], fl), pri: 25 }) } this.sparks(p, rdir(), this.every('as' + i, 20, dt), 3, 2) });
     (s.coils || []).forEach((p, i, A) => { const g = s.arc ? 1 : s.charge ? .45 : .1; e.card(3, p, 1.5 + g, p, 1.5 + g, vmul([.5, .8, 2.1], g * fl)); if (s.arc) { const q = A[(i + 1) % A.length]; if (R() < .75) this.jag(p, len(vsub(p, q)) < 12 && R() < .6 ? q : vadd(p, vmul(rdir(), rr(1.2, 3.6))), 1.2, vmul([6, 9, 20], fl), .035); L.push({ p, r: 14, c: vmul([12, 18, 42], fl), pri: 10 }) } else if (s.charge && R() < .3) this.jag(p, vadd(p, vmul(rdir(), rr(.5, 1.1))), 1, vmul([2, 3, 7], fl), .014) });
     if (s.ember) { const k = .2 + s.core * s.core * 1.6, f = .94 + .06 * Math.sin(t * 7); e.card(3, s.ember, 1.2 + 2 * k, s.ember, 1.2 + 2 * k, vmul([5, 1.5, .3], k * f)); L.push({ p: s.ember, r: 11, c: vmul([38, 11, 2.4], k * f), pri: 12 }) }
+    // the source, as the suit's camera sees it: specks streaking straight away from it, and hollow rings where a cut would let it in
+    if (playing) for (const [x, y, z, a, b, c, rate, ghost] of s.motes || []) { const k = Math.min(1, .28 + .24 * Math.log10(1 + rate * 700)); this.add(ghost ? RING : RAY, [x, y, z], vmul([a, b, c], ghost ? .15 : 1.2 + 3 * k), ghost ? .7 : .22 + .2 * R(), ghost ? .07 + .07 * k : .05 + .32 * k, vmul(ghost ? [2.6, 1.5, .4] : [1.5, 2.1, 2.9], ghost ? 1 : .35 + 1.5 * k)) }
     if (yard.weld && R() < .6) { this.sparks(yard.weld, [0, 1, 0], 3, 4, 1.4); e.card(3, yard.weld, .5, yard.weld, .5, [6, 8, 14]) }
     if (playing && s.push && len(s.push) > .1) { const n = this.every('th', 40, dt), v = vmul(s.push, -1); for (let i = 0; i < n; i++) { const sd = R() < .5 ? -1 : 1, p = vadd(vadd(eye, vmul(cam.right, sd * rr(.42, .6))), vadd(vmul(cam.up, rr(-.5, -.3)), vmul(cam.fwd, rr(.35, .6)))); this.add(GAS, p, vadd(vmul(v, 5), s.vel || [0, 0, 0]), .16, .035, [.5, .56, .62, .07], .5) } }
     // fixed glows: work lamps
@@ -59,6 +61,8 @@ export class Fx {
       if (q.k === SPARK) { const f = (1 - u) * (1 - u * .4), b = vsub(q.p, vmul(q.v, Math.min(.028, q.t))); e.card(0, b, q.size * .5, q.p, q.size, [q.col[0] * f, q.col[1] * f * f, q.col[2] * f * f * f]) }
       else if (q.k === DROP) { const f = Math.pow(1 - u, 1.6); e.card(0, q.p, q.size * 1.6, q.p, q.size * 1.6, [q.col[0] * f + .02, q.col[1] * f * f + .015, q.col[2] * f * f * f + .012]) }
       else if (q.k === FIRE) { const f = 1 - u; e.card(7, q.p, q.size * (.5 + u), q.p, q.size * (.5 + u), vmul(q.col, f * f), .3, q.seed) }
+      else if (q.k === RAY) { const f = Math.sin(u * 3.1416), d = unit(q.v); e.card(2, q.p, .004, vadd(q.p, vmul(d, q.size)), .009, vmul(q.col, f)) }
+      else if (q.k === RING) e.card(6, q.p, q.size, q.p, q.size, vmul(q.col, Math.sin(u * 3.1416)))
       else { const g = q.k === GAS, sz = q.size * (g ? .4 + 2.6 * u : .5 + 2.2 * Math.sqrt(u)), a = q.col[3] * Math.min(1, u * 8) * (1 - u) * (1 - u); e.card(1, q.p, sz, q.p, sz, q.col, a, q.seed) } } P.length = w;
     this.glows = this.glows.filter(g => { g.t += dt; const u = 1 - g.t / g.life; if (u <= 0) return false; e.card(3, g.p, g.r * (1.2 - u * .3), g.p, g.r * (1.2 - u * .3), vmul(g.col, u * u * fl)); L.push({ p: g.p, r: g.r * 5, c: vmul(g.col, u * u * 3 * fl), pri: 15 }); return true });
     this.rings = this.rings.filter(g => { g.t += dt; const u = g.t / g.life; if (u >= 1) return false; const r = g.r * Math.sqrt(u); e.card(6, g.p, r, g.p, r, vmul(g.col, (1 - u) * (1 - u) * fl)); return true });

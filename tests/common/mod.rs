@@ -51,6 +51,8 @@ pub fn wait(g: &mut Game, secs: f32, done: impl Fn(&Game) -> bool) -> bool {
     for _ in 0..(secs * 60.0) as usize { if done(g) { return true; } g.eye = e; g.vel = ZERO; g.step(); }
     done(g)
 }
+/// The source at rest in its flask, for tests that are about something else.
+pub fn home() -> ship_wrecker::rays::Rad { ship_wrecker::rays::Rad { home: true, ..Default::default() } }
 /// Clear whatever jams the guide tube and wind the source home, with the motor.
 pub fn home_source(g: &mut Game) {
     if g.rad.part.is_none() { return; }
