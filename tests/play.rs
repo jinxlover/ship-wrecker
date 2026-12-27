@@ -165,9 +165,14 @@ impl Bot {
         let tp = self.g.world(pin, self.g.parts[pin].prims[0].pos);
         let ts = self.g.world(stop, self.g.parts[stop].prims[0].pos);
         // of a few places to drive the pin from, the one nearest the handle
-        let mut spots: Vec<V3> = (0..4).filter_map(|_| self.stand(tp, |_, a| a.hit == Hit::Part(pin), 1.2, 2.3)).collect();
+        let mut spots: Vec<V3> = (0..6000).filter_map(|_| {
+            let d = self.rng.dir();
+            let e = tp + d * self.rng.r(1.2, 2.3);
+            (self.g.cast(e, -d, 20.0, false).hit == Hit::Part(pin) && sdf_fixed(&self.g, e) > 0.55 && self.g.reached(e, 0.5).is_none()).then_some(e)
+        }).collect();
         spots.sort_by(|a, b| (*a - ts).len().total_cmp(&(*b - ts).len()));
-        let Some(&by) = spots.first() else { return };
+        let from = spots.iter().step_by((spots.len() / 12).max(1)).copied().find(|e| self.path(*e).is_some());
+        let Some(by) = from else { return };
         if self.g.machines[m].run == Run::Creeping && !self.g.machines[m].lined_up() { if !self.switch(stop) { return; } }
         if self.g.machines[m].run != Run::Creeping {
             // the place at the handle that is closest to the pin

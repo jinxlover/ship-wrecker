@@ -232,7 +232,7 @@ fn latches(g: &Game) -> Vec<usize> { (0..g.joints.len()).filter(|&k| g.joints[k]
     assert_eq!(save_ext(&g), e);
     assert_eq!(g.save.ext.score[..5], [900, 0, 1000, 0, 12]);
     // and one that comes from this version survives the trip, scores of the later ships included
-    let e = "1,7,12000,1,3,7,0,2,5,900,0,1000,0,12,3,7,840,96,5,731,88";
+    let e = "1,7,12000,1,3,7,0,2,5,900,0,1000,0,12,67,7,840,96,5,731,88";
     apply_ext(&mut g, e);
     assert_eq!(save_ext(&g), e);
     assert_eq!((g.save.best[5..].to_vec(), g.save.ext.orders[5..].to_vec(), g.save.ext.score[5..].to_vec()), (vec![96, 88], vec![7, 5], vec![840, 731]));

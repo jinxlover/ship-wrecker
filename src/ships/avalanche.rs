@@ -94,7 +94,7 @@ pub fn build(mut b: Builder) -> Ship {
     b.join(base, js[0][7].unwrap(), v(0.9, 3.3, cz + 2.0));
     let wall = |b: &mut Builder, name, tint, at: V3, q: Q, o| { let w = b.part(name, Style::Bulkhead, Bay::Press, Mat::Paint, tint, holed(cw - 0.075, 2.05, 0.06, o), at, q); b.parts[w].rooms = [cab, NOROOM]; w };
     let my = 5.44f32;
-    let fore = wall(&mut b, "Cab front", lead, v(cx, my, cz - cw + 0.06), QI, (-0.95, 0.95, 0.45, 1.6));
+    let fore = wall(&mut b, "Cab face", lead, v(cx, my, cz - cw + 0.06), QI, (-0.95, 0.95, 0.45, 1.6));
     let aft = wall(&mut b, "Cab back", lead, v(cx, my, cz + cw - 0.06), QI, (-0.7, 0.7, -1.9, 0.0));
     let port = b.part("Cab side", Style::Bulkhead, Bay::Press, Mat::Paint, lead, vec![slab(ZERO, v(0.06, 2.05, cw))], v(cx - cw + 0.0, my, cz), QI);
     let star = b.part("Cab side", Style::Bulkhead, Bay::Press, Mat::Paint, lead, vec![slab(ZERO, v(0.06, 2.05, cw))], v(cx + cw, my, cz), QI);
@@ -392,6 +392,7 @@ pub fn build(mut b: Builder) -> Ship {
         let k = if name == "Stop handle" { b.part(name, Style::Stop, Bay::Workshop, Mat::Paint, tint, vec![slab(v(0.0, 0.0, -0.08), v(0.16, 0.26, 0.09)), slab(v(0.0, -0.08, 0.09), v(0.2, 0.06, 0.09))], at, Q::frame(out, up)) }
             else { b.part(name, Style::Pin, Bay::Workshop, Mat::Steel, tint, vec![slab(v(0.0, 0.0, -0.08), v(0.15, 0.15, 0.09)), slab(v(0.0, 0.0, 0.13), v(0.07, 0.07, 0.14))], at, Q::frame(out, up)) };
         b.role(k, if name == "Stop handle" { Role::Stop } else { Role::Pin });
+        if name == "Stop handle" { b.label(k, "STOP"); }
         b.join(k, on, hint);
         k
     };
