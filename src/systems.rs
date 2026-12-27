@@ -76,6 +76,7 @@ impl Game {
         }
     }
     pub fn seam_cut(&mut self, k: usize, at: V3, was: Before) {
+        if self.joints[k].line == Line::Acid { self.acid_cut(k); }
         let (a, b, line, kind) = (self.joints[k].a, self.joints[k].b, self.joints[k].line, self.joints[k].kind);
         if was.coil > 0.0 && !was.powered {
             // the breaker may be open, but the coil has not emptied yet
@@ -386,7 +387,7 @@ impl Game {
         if self.aim.t > 6.0 || !p.alive { return None; }
         let name = |r: u8| if r == NOROOM { "Open the outer door".to_string() } else { let r = &self.rooms[r as usize]; format!("Open the door to the {}, {:.0} kPa", r.name, r.p * KPA) };
         let t = match p.role {
-            Role::AirValve if p.rooms[0] != NOROOM && self.rooms[p.rooms[0] as usize].p > 0.0 && !self.venting[p.rooms[0] as usize] => format!("Vent the {}", self.rooms[p.rooms[0] as usize].name),
+            Role::AirValve if p.rooms[0] != NOROOM && self.rooms[p.rooms[0] as usize].p > 0.0 && !self.venting[p.rooms[0] as usize] => format!("Vent the {}{}", self.rooms[p.rooms[0] as usize].name, if p.rooms[0] == 0 && self.wet_pipes(0) + self.wet_pipes(1) > 0 { ". Its air clears the acid pipes" } else { "" }),
             Role::Door if !self.loose(i) => if p.on { "Close the door".into() } else {
                 // name the side the player is not on
                 let near = self.room_at(self.eye).map_or(NOROOM, |r| r as u8);
@@ -399,6 +400,7 @@ impl Game {
             Role::Feed => if p.on { "Shut the ember feed".into() } else { "Open the ember feed".into() },
             Role::Coolant if self.coolant <= 0.0 && !self.core_loose => "Run the coolant pump".into(),
             Role::Ember if self.core_loose && self.quench <= 0.0 => "Cool the ember".into(),
+            Role::Lever | Role::Flask => self.acid_use(i)?,
             _ => return None,
         };
         Some((i, t))
@@ -445,6 +447,7 @@ impl Game {
                 self.say(if self.feed_open() { "Coolant is running, but the feed keeps heating the ember. Shut the feed." } else { "Coolant is running. Wait for the ember to go dark, then cut its latches." }, if self.feed_open() { 1 } else { 0 });
             }
             Role::Ember => { self.core = (self.core - 0.45).max(0.0); self.quench = 14.0; self.emit("vent", at, 0.7); }
+            Role::Lever | Role::Flask => self.acid_press(i),
             _ => {}
         }
     }
@@ -466,6 +469,7 @@ impl Game {
         self.fuel();
         self.electric();
         self.ember();
+        self.acid_step();
     }
     /// The ember procedure, for the display: feed shut, cooled, latches left, out.
     pub fn procedure(&self) -> Option<[u32; 4]> {

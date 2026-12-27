@@ -2,7 +2,7 @@
 //! Helpers shared by the native tests.
 use ship_wrecker::{math::*, ships::*, sim::*};
 
-pub fn fresh(s: usize, lv: u8) -> Game { let mut g = Game::new(); g.save.ext.open = 30; g.save.up = [lv; 6]; g.start(s); g }
+pub fn fresh(s: usize, lv: u8) -> Game { let mut g = Game::new(); g.save.ext.open = 62; g.save.up = [lv; 6]; g.start(s); g }
 pub fn aim_at(g: &mut Game, p: V3) {
     // turn the shortest way from where the player is already facing
     let d = (p - g.eye).norm();
@@ -29,11 +29,20 @@ pub fn vantage(g: &Game, t: V3, want: Hit, seed: u32) -> Option<V3> {
     (0..1200).find_map(|_| {
         let d = r.dir();
         let e = t + d * r.r(1.0, 6.0);
-        (g.cast(e, -d, 20.0, false).hit == want && sdf(g, e) > 0.5).then_some(e)
+        (g.cast(e, -d, 20.0, false).hit == want && sdf(g, e) > 0.5 && g.acid_near(e) > 0.9).then_some(e)
     })
 }
 pub fn roles(g: &Game, r: Role) -> Vec<usize> { (0..g.parts.len()).filter(|&i| g.parts[i].alive && g.parts[i].role == r).collect() }
 pub fn calm(g: &mut Game) { g.vel = ZERO; for b in &mut g.bodies { b.vel = ZERO; b.w = ZERO; } }
+/// Keep out of the way until acid on the move has landed and spent itself.
+pub fn settle(g: &mut Game) {
+    let e = g.eye;
+    for _ in 0..4800 {
+        if !g.acid.beads.iter().any(|b| b.on.is_some() || b.v != ZERO) && !g.acid.spilling() { break; }
+        g.eye = v(0.0, 40.0, 0.0); g.vel = ZERO; g.step();
+    }
+    g.eye = e;
+}
 /// Turn a switch the way a player would: from a clear spot, by looking at it and pressing E.
 pub fn use_part(g: &mut Game, i: usize) {
     let mut t = g.ppos(i);
@@ -53,6 +62,7 @@ pub fn wait(g: &mut Game, secs: f32, done: impl Fn(&Game) -> bool) -> bool {
 }
 /// Follow the safe procedure for everything the ship carries.
 pub fn make_safe(g: &mut Game) {
+    for i in roles(g, Role::Lever) { use_part(g, i); assert!(wait(g, 12.0, |g| g.acid.blow == [None; 2]), "the blow never ended"); }
     for i in roles(g, Role::FuelValve) { use_part(g, i); }
     for i in roles(g, Role::Purge) { use_part(g, i); assert!(wait(g, 5.0, |g| g.purge <= 0.0), "purge never ended"); }
     for i in roles(g, Role::Breaker) { use_part(g, i); }
@@ -61,5 +71,6 @@ pub fn make_safe(g: &mut Game) {
     for i in roles(g, Role::Feed) { use_part(g, i); }
     for i in roles(g, Role::Coolant) { use_part(g, i); assert!(wait(g, 14.0, |g| g.coolant <= 0.0)); }
     assert!(!g.parts.iter().any(|p| p.role == Role::FuelLine && p.content > 0.05), "fuel left in a line");
+    assert!(!roles(g, Role::Acid).iter().any(|&i| g.wet(i)), "acid left in a pipe");
     assert!(!roles(g, Role::Coil).iter().any(|&i| g.powered(i)), "a coil still has power");
 }
