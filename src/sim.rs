@@ -238,6 +238,7 @@ impl Game {
         if !why.is_empty() { self.fee = ((self.paid * 0.15) as u32).min(self.save.money); self.save.money -= self.fee; }
         let pc = self.pct();
         if why.is_empty() && pc >= 75 && self.lost < 0.5 { self.credit(""); }
+        if why.is_empty() && pc >= 75 && !self.slips.iter().any(|s| s.name == "Burst a pressurised room") { self.credit(CALM); }
         if pc > self.save.best[self.which] { self.save.best[self.which] = pc; }
         let sc = self.score().iter().sum::<u32>() as u16;
         if sc > self.save.ext.score[self.which] { self.save.ext.score[self.which] = sc; }
@@ -977,7 +978,7 @@ impl Game {
         self.scratch = pts;
     }
     /// Count a delivery (or "" for a clean shift) towards the ship's work orders.
-    fn credit(&mut self, name: &str) {
+    pub fn credit(&mut self, name: &str) {
         for k in 0..3 {
             let j = &JOBS[self.which][k];
             if j.part != name || self.jobs[k] >= j.need { continue; }

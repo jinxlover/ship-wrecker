@@ -20,6 +20,7 @@ const FLOW: f32 = 57.0;
 const SEAM_HOLE: f32 = 0.05;
 const SPRING: &str = "Launch spring";
 const POST: &str = "Spring post";
+const STRAP: &str = "Spring strap";
 /// Seconds for a full coil to drain once its supply is off.
 pub const DRAIN: f32 = 14.0;
 pub const KPA: f32 = 101.0;
@@ -148,7 +149,7 @@ impl Game {
     pub fn detached(&mut self, set: &[usize], b: usize) {
         // a member built in under tension lets go of it all at once
         for &i in set {
-            if self.parts[i].name == SPRING { continue; } // these answer to their foot, see `let_go`
+            if self.sprung(i) { continue; } // these answer to their foot, see `let_go`
             if !std::mem::take(&mut self.parts[i].load) || set.len() > 4 { continue; }
             let at = self.ppos(i);
             let out = v(at.x, at.y, 0.0).norm();
@@ -192,26 +193,56 @@ impl Game {
     }
 
     // ---- launch springs ----
+    /// A spring on its own, or a boat with its spring built in.
+    fn sprung(&self, i: usize) -> bool { self.parts[i].name == SPRING || self.parts[i].style == Style::Boat }
+    /// What the player would call the thing a spring throws.
+    fn thrown(&self, i: usize) -> &'static str { if self.parts[i].style == Style::Boat { "boat" } else { "spring" } }
+    /// The room a spring's foot stands in.
+    fn foot_room(&self, i: usize) -> usize { let p = &self.parts[i]; if p.style == Style::Boat { p.param[2] as usize } else { p.rooms[0] as usize } }
     /// The seam that holds a launch spring cocked, while it holds.
     pub fn foot(&self, i: usize) -> Option<usize> { self.joints.iter().position(|j| j.alive && (j.a == i && self.parts[j.b].name == POST || j.b == i && self.parts[j.a].name == POST)) }
+    /// Seams that still hold it, apart from its foot. A bare spring counts its strap as part of itself.
+    pub fn clamps(&self, i: usize) -> usize {
+        let of = |k: usize| k == i || (self.parts[k].name == STRAP && self.joints.iter().any(|j| j.alive && (j.a == i && j.b == k || j.b == i && j.a == k)));
+        self.joints.iter().filter(|j| j.alive && of(j.a) != of(j.b) && self.parts[j.a].name != POST && self.parts[j.b].name != POST).count()
+    }
+    /// The way a spring throws points away from the bay its load belongs in.
+    fn wrong_way(&self, i: usize) -> bool { self.pose(i).1.rot(Z).dot(self.bays[self.parts[i].bay as usize].pos - self.ppos(i)) < 0.0 }
+    pub fn tethered(&self, i: usize) -> bool { self.tethers.iter().any(|t| [t.a, t.b].iter().any(|e| matches!(e, End::Part(k, _) if self.parts[*k].body == self.parts[i].body && (*k == i || self.loose(i))))) }
     /// Parts that have just come apart from the rest as body `b`. A launch spring lets go once its foot is cut, and throws
     /// whatever is on its head along its own line. The heavier the load, the slower it goes.
     pub fn let_go(&mut self, set: &[usize], b: usize) {
         for &i in set {
-            if self.parts[i].name != SPRING || !self.parts[i].load || self.foot(i).is_some() { continue; }
+            if !self.sprung(i) || !self.parts[i].load || self.foot(i).is_some() { continue; }
             self.parts[i].load = false;
             let (at, out) = (self.ppos(i), self.pose(i).1.rot(Z));
-            let boat = set.iter().any(|&k| self.parts[k].style == Style::Boat);
+            let (boat, r) = (self.parts[i].style == Style::Boat, self.foot_room(i));
+            let mut clean = true;
+            // the port of a boat's spring can open into another room than its hatch
+            if boat && r != self.parts[i].rooms[0] as usize {
+                let (p, hole) = (self.rooms[r].p, at - out * 1.5);
+                self.leaks.push(Leak { room: r as u8, to: NOROOM, pos: hole, area: 0.1 });
+                if p > 0.25 {
+                    self.slip("Burst a pressurised room", 20);
+                    self.say(format!("The spring left its port open and the {} was at {:.0} kPa. Let it empty first.", self.rooms[r].name, p * KPA), 2);
+                    self.emit("burst", hole, p);
+                    if (self.eye - hole).len() < 7.0 { self.hit(40.0 * p, "A pressurised room burst on you and the suit failed. Vent rooms before you cut them."); }
+                    clean = false;
+                }
+            }
+            if boat && self.rooms[self.parts[i].rooms[0] as usize].p > 0.25 { clean = false; }
             let kick = (700.0 / self.bodies[b].mass).clamp(0.3, 3.0);
             self.bodies[b].vel += out * kick;
             self.emit("clank", at, 60.0);
             let d = self.eye - at;
             if d.len() < 4.0 && d.norm().dot(out) > 0.6 {
+                clean = false;
                 self.slip("Stood in front of a launch spring", 10);
                 self.hit(10.0, "A launch spring threw its load into you and the suit failed. Stay behind it when you cut the foot or the last clamp.");
                 self.vel += out * 3.0;
                 self.say(if boat { "The spring threw the boat into you. Stay out of its path." } else { "The spring jumped out into you. Stay out of its path." }, 2);
             }
+            if boat && clean && set.len() == 1 { self.credit(LAUNCH); }
         }
     }
     fn has_valve(&self, r: usize) -> bool { self.parts.iter().any(|p| p.alive && p.role == Role::AirValve && p.rooms[0] == r as u8) }
@@ -230,7 +261,7 @@ impl Game {
         // a seam just past the tip of the blade counts too: hands drift
         let cut: Vec<usize> = self.fan_of(self.blade()).1.into_iter().chain(self.fan_of(self.blade() * 1.15 + 0.05).1).collect();
         let held = self.held_without(&cut);
-        (0..self.parts.len()).filter(|&i| self.parts[i].alive && !held[i] && !self.loose(i) && Self::seals(&self.parts[i])).find_map(|i| self.parts[i].rooms.iter().map(|&r| r as usize).find(|&r| r < self.rooms.len() && self.rooms[r].p > 0.25 && !self.has_valve(r)).map(|r| (r, i)))
+        (0..self.parts.len()).filter(|&i| self.parts[i].alive && !held[i] && !self.loose(i) && Self::seals(&self.parts[i])).find_map(|i| self.parts[i].rooms.iter().map(|&r| r as usize).chain(self.sprung(i).then(|| self.foot_room(i))).find(|&r| r < self.rooms.len() && self.rooms[r].p > 0.25 && !self.has_valve(r)).map(|r| (r, i)))
     }
     /// A line for the player about what they aim at: a room with no valve, or a launch spring. True if it is a warning.
     pub fn note(&self) -> Option<(String, bool)> {
@@ -239,32 +270,31 @@ impl Game {
         if let Some(r) = self.marked.iter().filter(|&&k| self.joints[k].alive && self.joints[k].seal).flat_map(|&k| [self.joints[k].a, self.joints[k].b]).flat_map(|i| self.parts[i].rooms).map(|r| r as usize).find(|&r| r < self.rooms.len() && self.rooms[r].p > 0.02 && !self.has_valve(r)) {
             return Some((format!("{:.0} kPa and no valve. One cut lets it out slowly", self.rooms[r].p * KPA), true));
         }
-        let springs: Vec<usize> = (0..self.parts.len()).filter(|&i| self.parts[i].alive && self.parts[i].load && self.parts[i].name == SPRING).collect();
+        let springs: Vec<usize> = (0..self.parts.len()).filter(|&i| self.parts[i].alive && self.parts[i].load && self.sprung(i)).collect();
         if springs.is_empty() || self.marked.iter().any(|&k| self.joints[k].seal && self.parts[self.joints[k].a].rooms.iter().any(|&r| (r as usize) < self.rooms.len() && self.rooms[r as usize].p > 0.02)) { return None; }
-        // what a spring pushes on, and the seams that still hold that
-        let head = |i: usize| self.joints.iter().filter(|j| j.alive && (j.a == i || j.b == i)).map(|j| if j.a == i { j.b } else { j.a }).find(|&k| self.parts[k].name != POST);
-        let clamps = |h: usize, i: usize| self.joints.iter().filter(|j| j.alive && (j.a == h && j.b != i || j.b == h && j.a != i)).count();
-        let what = |h: Option<usize>| if h.is_some_and(|h| self.parts[h].style == Style::Boat) { "boat" } else { "spring" };
         if !self.marked.is_empty() {
             let held = self.held_without(&self.marked);
             for &i in &springs {
                 let foot = self.foot(i);
                 if foot.is_some_and(|k| !self.marked.contains(&k)) || (foot.is_none() && self.loose(i)) { continue; }
-                if !held[i] { return Some((format!("This shot throws the {} out", what(head(i))), true)); }
-                if foot.is_some() { return Some(match head(i) { Some(h) => (format!("Spring foot. Outside, {} of {} clamps still hold", clamps(h, i), what(Some(h))), false), None => ("Spring foot".to_string(), false) }); }
+                let what = self.thrown(i);
+                if !held[i] { return Some(if self.wrong_way(i) && !self.tethered(i) { (format!("This shot throws the {what} away from its bay. Tether it first"), true) } else { (format!("This shot throws the {what} out"), true) }); }
+                if foot.is_some() { let n = self.clamps(i); return Some((format!("Spring foot. {n} clamp{} outside still hold{} the {what}", if n == 1 { "" } else { "s" }, if n == 1 { "s" } else { "" }), false)); }
             }
         }
         let Hit::Part(i) = self.aim.hit else { return None };
         if self.loose(i) {
             // a freed wall can still have a spring through its port
-            let threaded = matches!(self.parts[i].name, "Hall wall" | "Cab wall") && (0..self.parts.len()).any(|k| self.parts[k].alive && self.parts[k].name == SPRING && self.parts[k].body != self.parts[i].body && self.parts[i].sdf_through(self.ppos(k), self.pose(k).1.rot(Z), self.pose(i)));
+            let threaded = matches!(self.parts[i].name, "Hall wall" | "Cab wall") && springs.iter().any(|&k| {
+                let coil = self.world(k, self.parts[k].prims[if self.parts[k].style == Style::Boat { 5 } else { 0 }].pos);
+                self.parts[k].body != self.parts[i].body && self.parts[i].sdf_through(coil, self.pose(k).1.rot(Z), self.pose(i))
+            });
             return threaded.then(|| ("A launch spring runs through it. Free the spring first".to_string(), false));
         }
-        let s = springs.iter().copied().find(|&k| k == i || head(k) == Some(i))?;
-        let h = head(s)?;
-        let n = clamps(h, s);
-        Some(if self.foot(s).is_none() { (format!("Its spring foot is cut. The last clamp throws the {} out", what(Some(h))), true) }
-            else if n == 0 { (format!("Only the spring holds it. Cut the spring foot, in the {}", self.rooms[self.parts[s].rooms[0] as usize].name), false) }
+        let s = springs.iter().copied().find(|&k| k == i || (self.parts[i].name == STRAP && self.parts[k].name == SPRING))?;
+        let (n, what) = (self.clamps(s), self.thrown(s));
+        Some(if self.foot(s).is_none() { (format!("Its spring foot is cut. The last clamp throws the {what} out"), true) }
+            else if n == 0 { (format!("Only its spring holds it. Cut the spring foot, in the {}", self.rooms[self.foot_room(s)].name), false) }
             else { (format!("On a cocked spring. {n} clamp{} left", if n > 1 { "s" } else { "" }), false) })
     }
 

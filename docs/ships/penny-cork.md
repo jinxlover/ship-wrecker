@@ -24,11 +24,13 @@ Builds safety gear down to a price. It shows only in what the player can see and
 - Labels in place of guards. Each one is flat and true: VENT HALL FIRST, NO VALVE IN CAB, CAB VENTS THROUGH HALL, BLEED CAB AT ONE WELD, 30 S, SPRING IS COCKED, SPRING FOOT IS A SEAL, STAND CLEAR OF BOATS, BOAT 1, BOAT 2, BOAT 3, PLACE 4 CLOSED, 12 PERSONS, LID BOLTED, PLATE 3 MM, NO STEP, CORROW SAFETY SUPPLY. The yellow and black band stays on loaded steel only, as on every other ship.
 
 ## Launch gear
-Each spring stands in a port through the wall. Its **foot** is inside, hooked to a **spring post** that stands on the keel. Its **head** is pinned to an arm on the boat. The foot hook is what holds it cocked: trip the foot and the spring throws whatever is on its head. That is how the ship launches a boat.
+Each boat has its spring built into an arm on its side. The spring goes through a port in the wall. Its **foot** is inside, hooked to a **spring post** that stands on the keel, under a **hood** with an open side. The foot hook is what holds it cocked: trip the foot and the spring throws the boat. That is how the ship launches a boat, and it is the only way a boat comes off.
 
-No shot from outside reaches a foot hook or the weld under its post; a test fires at each from everywhere round the ship. A post carries one spring and nothing else. A spring stays cocked for as long as its foot holds, even on a big piece that has already come away.
+No shot from outside the whole ship reaches a foot hook or the weld under its post; a test fires at each from everywhere. With one plate off the hull, a foot shows from at most 4 in 100 outside spots, because of the hood. A spring stays cocked for as long as its foot holds, even on a big piece that has already come away.
 
-A boat is one piece: shell, flange, arm. It has two hatch collars and one cradle latch, all outside, plus the spring. Boat and spring both belong to the Workshop, so the two go home as one.
+A boat is one piece: shell, flange, arm, spring. It has two hatch collars and one cradle latch, all outside, plus the foot, inside. All of it, the post too, belongs to the Workshop.
+
+The Workshop is on the right. The two right-hand springs throw their boats towards it. The two on the left throw away from it, so boat 3 needs a tether before you cut its foot. The words at the crosshair say so.
 
 | Place | What is there | Spring foot is in |
 |---|---|---|
@@ -41,26 +43,28 @@ A boat is one piece: shell, flange, arm. It has two hatch collars and one cradle
 **Air** is in the hall and the cab. **Loaded steel** is the four springs.
 1. The feet can only be seen from inside. So the springs decide which rooms you must empty and enter, and the air decides when.
 2. A foot is a pressure seal. Let a spring go while its room is full and the push of the spring and the air come together, and the room bursts.
-3. The blue valve empties the hall only. The two front springs stand in the cab, which has no valve. The cab empties through the hall door once you are in, or in about 30 seconds through one cut weld if you thought of it early. A game line says when it is empty. A shot that would take a whole panel off a full cab says so before you fire, because a blade can cut two welds at once.
+3. The blue valve empties the hall only. The two front springs stand in the cab, which has no valve. The cab empties through the hall door once you are in, or in about 30 seconds through one cut weld if you thought of it early. More cuts empty it faster and are more likely to free a panel. A game line says when it is empty. A shot that would take a whole panel off a full cab says so before you fire, because a blade can cut two welds at once.
 4. A way in is a hole in the hall: a boat's hatchway, or the blank plate.
 5. Opening the cab door sends its air past you and out of the hole you made. It shoves you and drags loose pieces. It does not hurt by itself.
 
 ## Order of work
 1. Blue valve on the roof. While it vents, cut one cab weld and let the cab bleed (quick players).
 2. Cut the collars and latch of a boat from outside. Its spring still holds it.
-3. Tether the boat to the Workshop. Take the blank plate off and go in.
+3. Tether the boat to the Workshop. On the left side this is a must. Take the blank plate off and go in.
 4. Trip the spring foot from behind. The boat is thrown clear and the tether takes it home, spring and all.
 5. Cab: open the door, or walk in if it has bled. Trip the front two.
 6. Strip the trunk, hall, cab and engines. Keel last.
 
-The slow way: cut the head pin outside, take the boat off by hand, then deal with a cocked spring on its own. The wrong way: trip the foot first, then cut the last collar from in front of the boat. It jumps at you.
+The wrong way: trip the foot first, then cut the last collar from in front of the boat. It jumps at you.
 
 So the danger of a spring is the order of the cuts. Someone cutting a foot stands inside, behind the spring, and is safe from it.
 
 Nothing can lock: every sealed room can be bled through a weld, and every seam shows from somewhere a person can be.
 
 ## Pay
-Worth 3,400. It is small and quick and opens last, so it pays a little more for each minute than Winter Assembly, not many times more. Par is 290 seconds: double the fastest of eight scripted shifts (144). Jobs: the three boats (400), the four launch springs (250), lose nothing (350).
+Worth 3,400. By the scripted shifts it pays about as much for each minute as Winter Assembly, a little more for a quick player. By the time it opens, a player may own every upgrade already; where it opens is the owner's decision. Par is 276 seconds: double the fastest of eight scripted shifts (138).
+
+Jobs: launch three boats and hit nobody (400), burst no rooms (250), lose nothing (350). A launch counts when the boat leaves alone, with its rooms empty and nobody in front of it.
 
 ## Name search
 Searched the web on 2026-12-27 (general search, plus Steam, itch.io, BoardGameGeek and DriveThruRPG for the ship name). No result used the name for a ship, game or company. That is not proof that nobody uses it.
@@ -72,14 +76,29 @@ Searched the web on 2026-12-27 (general search, plus Steam, itch.io, BoardGameGe
 | Not used | Spare Mercy, Varnum Safety, Tarn & Oddy, Ostrel | Varnum, Tarn, Oddy and Optrel are close to real firms |
 
 ## Shared lines touched
-- `src/ships/mod.rs`: `mod cork`, styles `Spring` and `Boat`, "Launch spring" in the loaded list, sixth row in `PAR`, `SHIPS`, `JOBS`, one arm in `build`, `Part::sdf_through`.
-- `src/sim.rs`: `OPENS` has a fifth score (700 on Winter Assembly), save arrays hold six, `fan_of`, one call to `let_go`.
-- `src/systems.rs`: launch springs answer to their foot (`let_go`), the words at the crosshair (`note`, `bursts`), and a line when a room without a valve is empty. All of it applies only to parts called "Launch spring" and to rooms without a valve; no other ship has either.
+- `src/ships/mod.rs`: `mod cork`, styles `Spring` and `Boat`, "Launch spring" in the loaded list, sixth row in `PAR`, `SHIPS`, `JOBS`, two work orders that are not about a part (`LAUNCH`, `CALM`), one arm in `build`, `Part::sdf_through`.
+- `src/sim.rs`: `OPENS` has a fifth score (700 on Winter Assembly), save arrays hold six, `fan_of`, one call to `let_go`, one line that pays the `CALM` order.
+- `src/systems.rs`: launch springs answer to their foot (`let_go`), the words at the crosshair (`note`, `bursts`), and a line when a room without a valve is empty. All of it applies only to launch springs, boats and rooms without a valve; no other ship has either.
 - `src/lib.rs`: `lw-save` keeps its 12 numbers. Three numbers are added to the end of `lw-ext`, only once there is something to store. `note` in the state.
 - `web/src/models.js`, `parts.js`, `main.js`, `ui.js`: models, words, accent, one line for `note`.
 - `tests/`: loops over all ships, `bleed_seams`, a scripted player that bleeds rooms without a valve. `tests/cork.rs` is new. `tools/shot.mjs` and `tools/browser-test.mjs` know ship 5.
 
 ## Review log
+### Review 4 (whole shift: flow, value, par)
+Fixed:
+- Boats could be unpinned from outside and pulled off, so nobody had to launch one. The spring is part of the boat now and the foot is the only way.
+- With two plates off, every foot could be shot from outside. Each foot has a hood with an open side.
+- Boat 3 is thrown away from its bay and nothing said so. The words now say to tether it first, and a test checks that only the left side says it.
+- All three jobs came free. Two are new: launch three boats and hit nobody, burst no rooms.
+- The scripted player knew nothing about springs. It now cuts clamps first, tethers, and cuts the foot last.
+- Small chores. Three springs became part of their boats, two grab rails became one piece, the post goes to the same bay as the boat.
+- Par measured again. The sentence on pay was wrong.
+
+Rejected:
+- Make a burst cost more, because a careless player loses little. Mishap prices are shared by all ships.
+- Make the ship open earlier so its pay matters. The place in the order was given.
+- Keep one launch for the end of the shift. The player chooses the order.
+
 ### Review 3 (first playable: clear, fair, no cheating, no dead ends)
 Fixed:
 - Two boats could be launched from outside by shooting the weld under the spring post through the keel slot. The slots fit the keel now and the weld moved. A test fires at it from everywhere.
@@ -90,7 +109,7 @@ Fixed:
 - A freed wall with a spring through it gave false advice. It now says to free the spring first.
 - "That beam was under load" for a boat. It has its own words and its own line on the pay slip.
 - Springs went slack without a word when a whole side came away. They stay cocked.
-- The scripted player burst the cab in some shifts. It now reads the same warning as a player. Eight shifts, no mishaps.
+- The scripted player burst the cab in some shifts. It now reads the same warning as a player. 
 - One wall ran past two hatchways on each side and could not leave until both boats had. It is two walls now.
 
 Rejected:

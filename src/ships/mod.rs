@@ -82,7 +82,7 @@ impl Part {
     }
     /// True if a line through `at` along `d` passes close by this part, given where the part is now.
     pub fn sdf_through(&self, at: V3, d: V3, pose: (V3, Q)) -> bool {
-        (-8..=2).any(|k| { let l = pose.1.inv(at + d * (k as f32 * 0.2) - pose.0); self.prims.iter().any(|q| q.sdf(q.rot.inv(l - q.pos)).0 < 0.35) })
+        (-4..=4).any(|k| { let l = pose.1.inv(at + d * (k as f32 * 0.2) - pose.0); self.prims.iter().any(|q| q.sdf(q.rot.inv(l - q.pos)).0 < 0.35) })
     }
 }
 /// A cut point. `rot` puts x along the seam, y out of the surface and z across the gap, towards `a`.
@@ -105,7 +105,7 @@ impl Room {
 pub struct Lamp { pub pos: V3, pub dir: V3, pub col: V3, pub part: usize, pub at: V3, pub lo: V3, pub hi: V3 }
 
 /// Par for each ship, in seconds: double the fastest shift of the scripted player in `tests/play.rs`. Change these to retune the speed score.
-pub const PAR: [f32; 6] = [255.0, 605.0, 735.0, 850.0, 2350.0, 290.0];
+pub const PAR: [f32; 6] = [255.0, 605.0, 735.0, 850.0, 2350.0, 276.0];
 pub struct ShipInfo { pub name: &'static str, pub kind: &'static str, pub blurb: &'static str, pub warn: &'static str, pub worth: f32, pub tough: f32, /** Target time for a full speed score, in seconds. */ pub par: f32 }
 pub const SHIPS: [ShipInfo; 6] = [
     ShipInfo { name: "Mudlark", kind: "Harbour tug", blurb: "Pushes dead hulls into dock and lifts the heavy parts off them.", warn: "The crane legs are under load. Stand to one side when you free them.", worth: 1400.0, tough: 1.0, par: PAR[0] },
@@ -120,14 +120,17 @@ pub const SHIPS: [ShipInfo; 6] = [
 pub struct Job { pub text: &'static str, pub part: &'static str, pub need: u32, pub pay: u32 }
 const fn job(text: &'static str, part: &'static str, need: u32, pay: u32) -> Job { Job { text, part, need, pay } }
 /// Members the builders left under tension: crane stays, wing spars, truss braces, the storm ring, hull stringers, launch springs.
-const LOADED: [&str; 6] = ["Crane leg", "Wing spar", "Truss brace", "Ring section", "Side stringer", "Launch spring"];
+const LOADED: [&str; 7] = ["Crane leg", "Wing spar", "Truss brace", "Ring section", "Side stringer", "Launch spring", "Rescue boat"];
+/// Work orders that are not about a part.
+pub const LAUNCH: &str = "*launch";
+pub const CALM: &str = "*calm";
 pub const JOBS: [[Job; 3]; 6] = [
     [job("Deliver both tug engines", "Tug engine", 2, 120), job("Deliver the tool crate", "Tool crate", 1, 60), job("Lose nothing, salvage 75%", "", 1, 150)],
     [job("Deliver both courier engines", "Courier engine", 2, 250), job("Deliver the letter crates", "Letter crate", 3, 200), job("Lose nothing, salvage 75%", "", 1, 300)],
     [job("Deliver the lemon trees", "Lemon tree", 2, 350), job("Deliver the fuel tanks", "Fuel tank", 3, 500), job("Lose nothing, salvage 75%", "", 1, 550)],
     [job("Deliver the storm coils", "Storm coil", 6, 900), job("Deliver the storm glass", "Storm glass", 3, 500), job("Lose nothing, salvage 75%", "", 1, 900)],
     [job("Deliver the ember", "Ember", 1, 2000), job("Deliver the liner engines", "Liner engine", 4, 1200), job("Lose nothing, salvage 75%", "", 1, 1800)],
-    [job("Deliver the rescue boats", "Rescue boat", 3, 400), job("Deliver the launch springs", "Launch spring", 4, 250), job("Lose nothing, salvage 75%", "", 1, 350)],
+    [job("Launch three boats, hit nobody", LAUNCH, 3, 400), job("Burst no rooms, salvage 75%", CALM, 1, 250), job("Lose nothing, salvage 75%", "", 1, 350)],
 ];
 
 pub struct Ship {

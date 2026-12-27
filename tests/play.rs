@@ -166,22 +166,27 @@ impl Bot {
         let mut list: Vec<(f32, usize)> = (0..self.g.parts.len()).filter(|&i| { let g = &self.g; g.parts[i].alive && g.loose(i) && !used(g, g.parts[i].body) && !g.parts.iter().any(|q| q.alive && q.body == g.parts[i].body && q.bay != g.parts[i].bay) })
             .map(|i| (if self.g.parts[i].role == Role::Ember { 0.0 } else { (self.g.ppos(i) - self.g.eye).len() }, i)).collect();
         list.sort_by(|a, b| a.0.total_cmp(&b.0));
-        for (d, i) in list.into_iter().take(4) {
-            let same = |g: &Game, a: &Aim| match a.hit { Hit::Part(k) => g.parts[k].body == g.parts[i].body, _ => false };
+        list.into_iter().take(4).any(|(d, i)| self.tie_from(i, d))
+    }
+    fn tie(&mut self, i: usize) -> bool { self.tie_from(i, 99.0) }
+    /// Put a tether on one piece and lead it to its bay.
+    fn tie_from(&mut self, i: usize, d: f32) -> bool {
+        {
+            let same = |g: &Game, a: &Aim| match a.hit { Hit::Part(k) => k == i || (g.loose(i) && g.parts[k].body == g.parts[i].body), _ => false };
             let c = self.g.world(i, self.g.parts[i].prims[0].pos);
             let bay = self.g.parts[i].bay as usize;
             let open = |g: &Game, e: V3| [ZERO, v(0.0, 2.5, 0.0), v(0.0, -2.5, 0.0), v(0.0, 0.0, 2.5)].into_iter().map(|o| g.bays[bay].pos + o).find(|p| g.cast(e, (*p - e).norm(), 80.0, true).hit == Hit::Bay(bay));
             let here = d < 18.0 && (c - self.g.eye).len() < 18.0 && same(&self.g, &self.g.cast(self.g.eye, (c - self.g.eye).norm(), 22.0, false)) && open(&self.g, self.g.eye).is_some();
             if !here {
                 let e = self.stand(c, |g, a| same(g, a) && open(g, a.p - (a.p - c).norm() * 0.0).is_some() || same(g, a), 2.0, 13.0);
-                let Some(e) = e else { continue };
-                if !self.go(e) { continue; }
+                let Some(e) = e else { return false };
+                if !self.go(e) { return false; }
             }
             let stay = self.g.eye;
             self.look_at(stay, |g| g.world(i, g.parts[i].prims[0].pos));
-            if !same(&self.g, &self.g.cast(self.g.eye, self.g.fwd(), 23.0, false)) { continue; }
+            if !same(&self.g, &self.g.cast(self.g.eye, self.g.fwd(), 23.0, false)) { return false; }
             self.tap(10);
-            if self.g.pending.is_none() { continue; }
+            if self.g.pending.is_none() { return false; }
             // find somewhere the bay can be seen from
             let mut aim = open(&self.g, self.g.eye);
             for _ in 0..12 {
@@ -190,13 +195,12 @@ impl Bot {
                 self.go(to);
                 aim = open(&self.g, self.g.eye);
             }
-            let Some(p) = aim else { self.tap(11); continue };
+            let Some(p) = aim else { self.tap(11); return false };
             let stay = self.g.eye;
             self.look_at(stay, |_| p);
             self.tap(10);
-            return true;
+            true
         }
-        false
     }
     /// Pick a seam in reach, fly to it and shoot until it parts.
     fn cut(&mut self) -> bool {
@@ -205,16 +209,22 @@ impl Bot {
         let ember = |g: &Game, k: usize| [g.joints[k].a, g.joints[k].b].iter().any(|&i| g.parts[i].role == Role::Ember);
         let holds = |g: &Game, k: usize| { let cradle = |i: usize| g.joints.iter().any(|j| j.alive && (j.a == i && g.parts[j.b].role == Role::Ember || j.b == i && g.parts[j.a].role == Role::Ember)); cradle(g.joints[k].a) || cradle(g.joints[k].b) };
         let pump = |g: &Game, k: usize| [g.joints[k].a, g.joints[k].b].iter().any(|&i| g.parts[i].role == Role::Coolant) && g.parts.iter().any(|p| p.alive && p.role == Role::Ember);
-        let mut list: Vec<(f32, usize)> = (0..self.g.joints.len()).filter(|&k| self.g.joints[k].alive && !self.full(k)).map(|k| ((self.g.jpos(k) - e).len() + 40.0 * *self.skip.get(&k).unwrap_or(&0) as f32 + if ember(&self.g, k) { 500.0 } else if pump(&self.g, k) || holds(&self.g, k) { 900.0 } else { 0.0 }, k)).collect();
+        let mut list: Vec<(f32, usize)> = (0..self.g.joints.len()).filter(|&k| self.g.joints[k].alive && !self.full(k)).map(|k| ((self.g.jpos(k) - e).len() + 40.0 * *self.skip.get(&k).unwrap_or(&0) as f32 + if ember(&self.g, k) { 500.0 } else if pump(&self.g, k) || holds(&self.g, k) { 900.0 } else if self.sprung(k) { 30.0 } else { 0.0 }, k)).collect();
         list.sort_by(|a, b| a.0.total_cmp(&b.0));
         for (_, k) in list.into_iter().take(6) {
             // cool it again right before letting it go
             if ember(&self.g, k) && self.g.soak < 15.0 { for i in self.all(Role::Coolant) { if self.switch(i) { self.rest(12.0); } } }
-            if self.shoot(k, e) { return true; }
+            // a boat that would fly away from its bay goes on a tether first
+            if let Some(i) = self.boat(k) { if self.g.clamps(i) == 0 && !self.g.tethered(i) && self.g.tethers.len() < self.g.tether_max() { self.tie(i); } }
+            if self.shoot(k, self.g.eye) { return true; }
             *self.skip.entry(k).or_default() += 1;
         }
         false
     }
+    /// The boat whose spring foot this seam is.
+    fn boat(&self, k: usize) -> Option<usize> { let g = &self.g; [g.joints[k].a, g.joints[k].b].into_iter().find(|&i| g.parts[i].name == "Rescue boat" && g.foot(i) == Some(k)) }
+    /// The foot of a boat that is still clamped waits, the clamps come first.
+    fn sprung(&self, k: usize) -> bool { self.boat(k).is_some_and(|i| self.g.clamps(i) > 0) }
     /// Fly to one seam and shoot until it parts.
     fn shoot(&mut self, k: usize, e: V3) -> bool {
         let t = self.g.jpos(k);

@@ -55,9 +55,11 @@ fn park(g: &mut Game) { (g.core, g.eye, g.vel) = (0.0, v(0.0, 80.0, 0.0), ZERO);
 #[test] fn work_orders_can_be_filled() {
     for s in 0..SHIPS.len() {
         let mut g = fresh(s, 4);
-        for j in JOBS[s].iter().filter(|j| !j.part.is_empty()) { assert!(g.parts.iter().filter(|p| p.name == j.part).count() as u32 >= j.need, "{}: {} is impossible", SHIPS[s].name, j.text); }
+        for j in JOBS[s].iter().filter(|j| !j.part.is_empty() && !j.part.starts_with('*')) { assert!(g.parts.iter().filter(|p| p.name == j.part).count() as u32 >= j.need, "{}: {} is impossible", SHIPS[s].name, j.text); }
         let m = g.save.money;
         dead(&mut g);
+        // boats on springs go the proper way: clamps first, foot last
+        for i in 0..g.parts.len() { if let Some(f) = g.foot(i) { for k in 0..g.joints.len() { if k != f && g.joints[k].alive && (g.joints[k].a == i || g.joints[k].b == i) { g.cut_joint(k); } } g.cut_joint(f); } }
         while let Some(k) = (0..g.joints.len()).find(|&k| g.joints[k].alive) { g.cut_joint(k); }
         for i in 0..g.parts.len() {
             if g.phase != Phase::Play { break; }
@@ -67,7 +69,7 @@ fn park(g: &mut Game) { (g.core, g.eye, g.vel) = (0.0, v(0.0, 80.0, 0.0), ZERO);
             g.step();
         }
         let want: u32 = JOBS[s].iter().map(|j| j.pay).sum();
-        assert!(g.phase == Phase::Done && g.pct() >= 99 && g.save.money - m >= want + (g.total * 0.99) as u32, "{}", SHIPS[s].name);
+        assert!(g.phase == Phase::Done && g.pct() >= 99 && g.save.money - m >= want + (g.total * 0.99) as u32, "{}: orders {:?}, {}%, slips {:?}", SHIPS[s].name, g.jobs, g.pct(), g.slips.iter().map(|x| x.name).collect::<Vec<_>>());
         assert_eq!(g.save.ext.orders[s], 7);
     }
 }

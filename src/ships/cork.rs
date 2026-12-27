@@ -129,15 +129,23 @@ pub fn build(mut b: Builder) -> Ship {
         let collars = |b: &mut Builder, i: usize| for k in [-1.0f32, 1.0] { b.seam(i, side, v(s * 1.97, k * into * 0.2, zc + k * into * 0.93), Y, X * s, Z, v(0.22, 0.16, 0.14), Kind::Collar, Line::None, true); };
         // the post stands on the keel and carries one spring, nothing else
         let m = v(s * 1.13, 0.0, zs);
-        let post = b.part("Spring post", Style::Pylon, Bay::Press, Mat::Paint, grey, vec![bx(s * 1.06, s * 1.2, -1.36, 0.36, zs - 0.09, zs + 0.09, m), bx(s * 0.25, s * 1.07, -1.36, -1.18, zs - 0.09, zs + 0.09, m)], m, QI);
+        let mut l = vec![bx(s * 1.06, s * 1.2, -1.14, 0.36, zs - 0.09, zs + 0.09, m), bx(s * 0.06, s * 1.07, -1.14, -0.98, zs - 0.09, zs + 0.09, m)];
+        // a hood round the foot, open to the front, and in the narrow cab to the middle too
+        let (z0, z1) = if zc > 0.0 { (zs - 0.5, zs + 0.2) } else { (zs - 0.36, zs + 0.2) };
+        let x0 = if zc > 0.0 { 0.94 } else { 1.0 };
+        for (y0, y1) in [(0.42, 0.47), (-0.47, -0.42)] { l.push(bx(s * x0, s * 1.62, y0, y1, z0, z1, m)); }
+        for (y0, y1) in [(0.18, 0.42), (-0.42, -0.18)] { l.push(bx(s * 1.57, s * 1.62, y0, y1, z0, z1, m)); }
+        for (a, c) in [(z0, zs - 0.18), (zs + 0.18, z1)] { l.push(bx(s * 1.57, s * 1.62, -0.18, 0.18, a, c, m)); }
+        l.push(bx(s * x0, s * 1.57, -0.42, 0.42, z1 - 0.05, z1, m));
+        if zc > 0.0 { l.push(bx(s * 0.94, s * 0.99, -0.42, 0.42, z0, z1 - 0.05, m)); }
+        let post = b.part("Spring post", Style::Pylon, Bay::Workshop, Mat::Paint, grey, l, m, QI);
         // the weld keeps to the front of the post, out of line with the keel slots in both walls
-        b.seam(post, keel, v(s * 0.24, -1.12, zs - 0.12), X, Y, Z, v(0.3, 0.15, 0.12), Kind::Bracket, Line::None, false);
+        b.seam(post, keel, v(s * 0.24, -1.06, zs - 0.1), X, Y, Z, v(0.28, 0.14, 0.12), Kind::Bracket, Line::None, false);
         // the spring's own frame has z outward and sits at its head, where it pushes
         let r = Q::frame(X * s, Y);
         let cone = |x0: f32, x1: f32, a: f32| Prim::new(Form::Cone(a, a), v(a, a, (x1 - x0) * 0.5)).at(v(0.0, 0.0, (x0 + x1) * 0.5 - 2.7), QI);
-        let spring = b.part("Launch spring", Style::Spring, Bay::Workshop, Mat::Steel, steel, vec![cone(1.22, 2.6, 0.15), cone(1.91, 1.99, 0.24), cone(2.6, 2.7, 0.24)], v(s * 2.7, 0.0, zs), r);
-        b.parts[spring].rooms = [room, NOROOM];
-        b.seam(spring, post, v(s * 1.21, 0.0, zs - 0.05), Y, -Z, X, v(0.32, 0.16, 0.15), Kind::Bracket, Line::None, true);
+        let coil = vec![cone(1.22, 2.6, 0.15), cone(1.91, 1.99, 0.24), cone(2.6, 2.7, 0.24)];
+        let (foot, fh) = (v(s * 1.21, 0.0, zs - 0.05), v(0.32, 0.16, 0.15));
         // rail under the place
         let m = v(s * 2.6, -0.8, zc);
         let mut l = vec![bx(s * 1.91, s * 2.0, -0.91, -0.68, zc - 0.62, zc + 0.62, m), bx(s * 3.6, s * 3.74, -0.91, -0.8, zc - 0.46, zc + 0.46, m)];
@@ -161,15 +169,21 @@ pub fn build(mut b: Builder) -> Ship {
             l.push(Prim::new(Form::Box, v((p - q) * 0.5, 0.11, 0.075)).at(v(lx(into * (p + q) * 0.5), 0.0, 2.79 - 3.4), QI));
             let (u, w) = (v(lx(into * 0.7), 0.0, 3.75 - 3.4), v(lx(into * (dz.abs() + 0.05)), 0.0, 2.88 - 3.4));
             l.push(Prim::new(Form::Box, v(0.05, 0.05, (w - u).len() * 0.5)).at((u + w) * 0.5, Q::frame(w - u, Y)));
+            // its spring is built into the arm
+            for q in coil { l.push(Prim { pos: q.pos + v(lx(dz), 0.0, 2.7 - 3.4), ..q }); }
             let i = b.part("Rescue boat", Style::Boat, Bay::Workshop, Mat::Paint, if old { faded } else { orange }, l, at, r);
             b.parts[i].rooms = [hall, NOROOM];
-            b.parts[i].param = [n as f32, if old { 1.0 } else { 0.0 }, 0.0, 0.0];
+            b.parts[i].param = [n as f32, if old { 1.0 } else { 0.0 }, room as f32, 0.0];
             b.label(i, ["BOAT 1", "BOAT 2", "BOAT 3"][n - 1]);
+            // a boat can plug two rooms, so the port of its spring is dealt with when it goes, not by this seam
+            b.seam(i, post, foot, Y, -Z, X, fh, Kind::Bracket, Line::None, room == hall);
             collars(&mut b, i);
             b.join_as(i, rail, v(s * 3.2, -0.9, zc + 1.2), Kind::Latch, Line::None);
             if old { b.join_as(i, rail, v(s * 3.2, -0.9, zc - 1.2), Kind::Latch, Line::None); }
-            b.join(spring, i, v(s * 2.7, 1.0, zs));
         } else {
+            let spring = b.part("Launch spring", Style::Spring, Bay::Workshop, Mat::Steel, steel, coil, v(s * 2.7, 0.0, zs), r);
+            b.parts[spring].rooms = [room, NOROOM];
+            b.seam(spring, post, foot, Y, -Z, X, fh, Kind::Bracket, Line::None, true);
             let y = 0.655;
             let p = [v(s * 2.03, -y, zc - 0.9), v(s * 2.03, y, zc - 0.9), v(s * 2.03, y, zc + 0.9), v(s * 2.03, -y, zc + 0.9)];
             let i = b.panel(Skin { label: "PLACE 4 CLOSED", ..skin("Blank plate", faded).unwrap() }, p, X * s, 0.115, 0.0);
@@ -219,11 +233,13 @@ pub fn build(mut b: Builder) -> Ship {
     let gp = b.rod("Grab post", Style::Mast, Bay::Workshop, Mat::Steel, steel, v(0.0, -0.95, 0.33), v(0.0, 1.4, 0.33), 0.045, 0.045);
     b.join(gp, fb, v(0.5, -0.6, 0.6));
     b.join(gp, roof2, v(0.5, 1.1, 0.6));
+    // two rails overhead, joined across the middle
+    let mut l: Vec<Prim> = [-0.72f32, 0.72].iter().map(|&x| Prim::new(Form::Cone(0.04, 0.04), v(0.04, 0.04, 2.5)).at(v(x, 0.0, 0.0), QI)).collect();
+    l.push(Prim::new(Form::Cone(0.04, 0.04), v(0.04, 0.04, 0.7)).at(v(0.0, 0.0, 0.45), Q::frame(X, Y)));
+    let g = b.part("Grab rails", Style::Pipe, Bay::Workshop, Mat::Steel, c(0xc98f1e), l, v(0.0, 1.09, 0.2), QI);
+    b.join(g, w1, v(-0.72, 0.6, -2.0));
+    b.join(g, w2, v(0.72, 0.6, 2.4));
     for x in [-0.72f32, 0.72] {
-        let g = b.rod("Grab rail", Style::Pipe, Bay::Workshop, Mat::Steel, c(0xc98f1e), v(x, 1.09, -2.3), v(x, 1.09, 2.7), 0.04, 0.04);
-        b.join(g, w1, v(x, 0.6, -2.0));
-        b.join(g, r3, v(x, 0.7, 0.3));
-        b.join(g, w2, v(x, 0.6, 2.4));
         let t = b.bx("Folding seat", Style::Seat, Bay::Workshop, Mat::Rubber, ink, v(x.signum() * 1.28, -0.25, 0.0), v(0.22, 0.42, 0.22));
         b.join(t, r3, v(x.signum() * 1.3, -0.9, -0.6));
     }
@@ -246,7 +262,7 @@ pub fn build(mut b: Builder) -> Ship {
     for x in [-1.0f32, 1.0] { let k = b.join(win, nose, v(x * 1.2, 0.25, -5.7)); b.joints[k].seal = true; }
     let helm = b.bx("Helm console", Style::Console, Bay::Workshop, Mat::Dark, grey, v(0.0, -0.6, -4.42), v(0.6, 0.35, 0.18));
     b.join(helm, cf, v(0.9, -0.7, -3.9));
-    let seat = b.bx("Helm seat", Style::Seat, Bay::Workshop, Mat::Rubber, ink, v(0.0, -0.45, -3.62), v(0.3, 0.5, 0.32));
+    let seat = b.bx("Helm seat", Style::Seat, Bay::Workshop, Mat::Rubber, ink, v(0.0, -0.45, -3.78), v(0.27, 0.5, 0.27));
     b.join(seat, cf, v(0.6, -0.7, -3.6));
     let set = b.bx("Radio set", Style::Console, Bay::Workshop, Mat::Dark, teal, v(1.28, 0.45, -3.9), v(0.24, 0.3, 0.3));
     b.join(set, r1, v(1.0, 0.0, -3.9));
