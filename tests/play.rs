@@ -286,7 +286,8 @@ impl Bot {
             self.tie(d, i);
         }
     }
-    /// Standing Lintel: the stock magnet first, because the second breaker is behind what it holds. Then the walk plates
+    /// Standing Lintel: the stock magnet first, because the second breaker is behind what it holds. The shutter goes on a
+    /// tether before that, or it flies at the portal. Then the walk plates
     /// come off the arms on a tether, so that a keeper can be let down from above.
     fn lintel(&mut self) {
         let find = |g: &Game, l: &str| g.magnets().into_iter().find(|&m| g.parts[m].label == l);

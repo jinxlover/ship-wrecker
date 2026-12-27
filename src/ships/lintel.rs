@@ -4,12 +4,12 @@
 use super::*;
 
 /// What each piece of steel weighs, in kilograms. The bay sets the mass of everything else.
-const STEEL: [(&str, f32); 38] = [
+const STEEL: [(&str, f32); 40] = [
     ("Keeper", 600.0), ("Station node", 950.0), ("Unfinished section", 700.0), ("Shutter plate", 280.0), ("Crossbeam", 420.0), ("Jig beam", 190.0),
     ("Splice plate", 85.0), ("Stock girder", 380.0), ("Jig cradle", 240.0), ("Rack post", 120.0), ("Wear rail", 160.0), ("Assembly jig", 460.0),
     ("Plate stack", 620.0), ("Bar stock", 300.0), ("Keel beam", 640.0), ("Arm girder", 680.0), ("Deck plate", 560.0), ("Walk plate", 330.0),
     ("Walkway", 240.0), ("Mess floor", 320.0), ("Cab floor", 250.0), ("Magnet bed", 260.0), ("Magnet hanger", 110.0), ("Crane rail", 180.0),
-    ("Portal hoist", 140.0), ("Hoist rail", 190.0), ("Hoist trolley", 80.0), ("Sling rail", 60.0), ("Lifting hook", 45.0), ("Chain bin", 150.0),
+    ("Portal hoist", 140.0), ("Hoist rail", 190.0), ("Hoist trolley", 80.0), ("Sling rail", 60.0), ("Lifting hook", 45.0), ("Crane hook", 240.0), ("Hoist rope", 28.0), ("Chain bin", 150.0),
     ("Tool locker", 120.0), ("Contractor engine", 1200.0), ("Braking jet", 190.0), ("Drained tank", 420.0), ("Water tank", 120.0),
     ("Water pipe", 25.0), ("Galley", 70.0), ("Radio mast", 20.0),
 ];
@@ -191,8 +191,13 @@ pub fn build(mut b: Builder) -> Ship {
     let rail = b.bx("Crane rail", Style::Beam, Bay::Press, Mat::Steel, steel, v(0.0, 9.36, -4.0), v(2.9, 0.11, 0.13));
     b.join(rail, beams[0], v(1.9, 9.4, -4.8));
     b.join(rail, beams[1], v(-1.9, 9.4, -4.8));
-    let hoist = b.rod("Portal hoist", Style::Winch, Bay::Workshop, Mat::Steel, ochre, v(1.5, 8.93, -4.0), v(2.5, 8.93, -4.0), 0.32, 0.32);
-    b.join(hoist, rail, v(2.0, 9.0, -4.8));
+    let hoist = b.rod("Portal hoist", Style::Winch, Bay::Workshop, Mat::Steel, ochre, v(-2.5, 8.93, -4.0), v(-1.5, 8.93, -4.0), 0.32, 0.32);
+    b.join(hoist, rail, v(-2.0, 9.0, -4.8));
+    // its hook was left hanging over the mouth of the hall, under the portal's magnet
+    let rope = b.run("Hoist rope", Role::Plain, &[v(-2.0, 8.6, -4.0), v(-2.0, 3.65, -4.0)], 0.05, dark);
+    b.join_as(rope, hoist, v(-2.2, 8.5, -4.2), Kind::Collar, Line::None);
+    let hk = b.part("Crane hook", Style::Winch, Bay::Workshop, Mat::Steel, ochre, vec![slab(v(0.24, 0.42, 0.3), v(0.0, 0.2, 0.0)), bar(v(0.0, -0.95, 0.0), v(0.0, -0.15, 0.0), 0.13), bar(v(0.0, -0.95, -0.3), v(0.0, -0.95, 0.3), 0.15)], v(-2.0, 3.0, -4.0), QI);
+    b.join_as(hk, rope, v(-2.2, 3.7, -4.0), Kind::Collar, Line::None);
 
     // ---- battery house on the starboard roof, crew tower on the port one ----
     let sq: Outline = vec![(1.0, 1.0), (1.0, -1.0), (-1.0, -1.0), (-1.0, 1.0)];
@@ -390,8 +395,9 @@ pub fn build(mut b: Builder) -> Ship {
     b.join(ws, floor[1], v(-1.9, hf + 0.3, 2.3));
     let ps = b.bx("Plate stack", Style::Deck, Bay::Press, Mat::Steel, steel, v(-2.9, hf + 0.26, 4.5), v(0.9, 0.24, 1.0));
     for z in [4.0f32, 5.0] { b.join(ps, floor[3], v(-1.7, hf + 0.3, z)); }
-    let bs = b.part("Bar stock", Style::Pipe, Bay::Press, Mat::Steel, steel, (0..5).map(|i| { let (x, y) = [(-0.36f32, 0.0f32), (0.0, 0.0), (0.36, 0.0), (-0.18, 0.31), (0.18, 0.31)][i]; bar(v(x, y, -1.2), v(x, y, 1.2), 0.17) }).collect(), v(3.0, hf + 0.18, 4.7), QI);
-    for z in [4.0f32, 5.4] { b.join(bs, floor[2], v(2.2, hf + 0.3, z)); }
+    let bs = b.part("Bar stock", Style::Pipe, Bay::Press, Mat::Steel, steel, (0..5).map(|i| { let (x, y) = [(-0.36f32, 0.0f32), (0.0, 0.0), (0.36, 0.0), (-0.18, 0.31), (0.18, 0.31)][i]; bar(v(x, y, -1.2), v(x, y, 1.2), 0.17) }).collect(), v(-1.3, 2.94, 0.2), QI);
+    // lashed on the roof, with nothing between it and the poles of the stock magnet
+    for z in [-0.4f32, 0.8] { b.join(bs, hall[0][11].unwrap(), v(-0.6, 2.9, z)); }
     for x in [1.0f32, -1.0] {
         let k = b.bx("Tool locker", Style::Locker, Bay::Vault, Mat::Steel, if x > 0.0 { teal } else { brick }, v(x * 2.75, hf + 1.02, 6.5), v(0.85, 1.0, 0.33));
         b.join(k, floor[if x > 0.0 { 2 } else { 3 }], v(x * 2.3, hf + 0.3, 5.8));

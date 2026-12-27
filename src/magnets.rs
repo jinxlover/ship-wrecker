@@ -19,6 +19,8 @@ const SLIDING: f32 = 1.6;
 const STRUCK: f32 = 3.5;
 /// Seconds before another shot heats the same magnet further.
 const SOAK: f32 = 1.2;
+/// How fast steel drifts off a magnet that has just been closed, in m/s. Slow enough to stay where it was let go.
+const LETGO: f32 = 0.18;
 
 /// A piece held on a magnet. `seat` marks a keeper across the poles.
 #[derive(Clone, Debug)]
@@ -163,7 +165,7 @@ impl Game {
         let near: Vec<(usize, V3, f32)> = (0..self.parts.len()).filter(|&k| self.parts[k].alive && !set.contains(&k)).map(|k| (k, self.ppos(k), self.parts[k].radius)).filter(|o| (o.1 - c).len() < o.2 + radius + REACH + 1.0).collect();
         let tow = self.tethers.iter().find_map(|t| match (t.a, t.b) { (End::Part(k, _), End::Bay(b)) if set.contains(&k) => Some(self.bays[b].pos), _ => None });
         let (mut off, mut vel, mut way) = (ZERO, ZERO, false);
-        if let Some(h) = &on { let (o, n) = self.poles(h.magnet); vel = (n + (c - o).norm() * 0.6).norm() * 0.35; } else if !self.bodies[body].fixed { vel = self.bodies[body].vel; }
+        if let Some(h) = &on { let (o, n) = self.poles(h.magnet); vel = (n + (c - o).norm() * 0.6).norm() * LETGO; } else if !self.bodies[body].fixed { vel = self.bodies[body].vel; }
         let mut last = ZERO;
         // small steps when it flies, longer ones while it drifts: up to half a minute ahead
         for n in 0..300 {
@@ -343,7 +345,7 @@ impl Game {
             let (o, n) = self.poles(m);
             let out = (n + (self.bodies[b].pos - o).norm() * 0.6).norm();
             let mb = self.parts[m].body;
-            self.bodies[b].vel = self.bodies[mb].vel_at(o) + out * 0.35;
+            self.bodies[b].vel = self.bodies[mb].vel_at(o) + out * LETGO;
             self.bodies[b].w = self.rng.dir() * 0.05;
         }
         if !free.is_empty() { self.changed += 1; }

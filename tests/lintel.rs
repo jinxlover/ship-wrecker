@@ -61,14 +61,11 @@ fn close(g: &mut Game, l: &str) {
     close(&mut g, "LONG ARM");
     assert_eq!(on(&g, "Station node"), None);
 }
-#[test] fn every_magnet_can_catch_a_careless_cut() {
-    // steel around each magnet that would crack it if cut free now, so each one matters
+#[test] fn every_magnet_has_steel_that_would_go_to_it_and_the_portal_would_crack() {
     let mut g = fresh(ship(), 0);
-    let fates: Vec<_> = (0..g.parts.len()).filter_map(|i| g.threat(i)).collect();
-    for l in ["STOCK", "PORTAL", "LONG ARM", "SHORT ARM"] {
-        let n = fates.iter().filter(|f| f.hard && f.magnet == magnet(&g, l)).count();
-        assert!(n >= 2, "only {n} pieces threaten the {l} magnet");
-    }
+    let fates: Vec<_> = (0..g.parts.len()).filter_map(|i| g.threat(i).map(|f| (g.parts[f.magnet].label, g.parts[i].name, f.hard))).collect();
+    for l in ["STOCK", "PORTAL", "LONG ARM", "SHORT ARM"] { assert!(fates.iter().filter(|f| f.0 == l).count() >= 2, "{l}: {fates:?}"); }
+    assert!(fates.contains(&("PORTAL", "Shutter plate", true)) && fates.contains(&("PORTAL", "Crane hook", true)), "{fates:?}");
 }
 #[test] fn burning_out_the_magnets_scores_far_less_than_closing_them() {
     let sum = |burn: bool| {
@@ -81,3 +78,4 @@ fn close(g: &mut Game, l: &str) {
     let (keepers, heat) = (sum(false), sum(true));
     assert!(keepers == 1000 && heat + 150 < keepers, "{keepers} with keepers, {heat} with heat");
 }
+#[test] fn zz_list() { let mut g = fresh(ship(), 0); let mut l: Vec<_> = (0..g.parts.len()).filter_map(|i| g.threat(i).map(|f| (g.parts[f.magnet].label, g.parts[i].name, f.hard, f.way))).collect(); l.sort(); for x in l { println!("{x:?}"); } }

@@ -127,6 +127,7 @@ const T = {
   'Plate rolls': 'Three rollers bend a flat plate into a hull',
   'Pillar drill|Welding set|Line-up bench': 'Shop machine, bolted down. Workshops always want one',
   'Tool locker|Spares case|Chain bin': 'Steel box of tools. Sold as one lot',
+  'Hoist rope|Crane hook': 'Left hanging where the last lift ended. Steel, right under a magnet',
   'Sling rail|Lifting hook': 'Slings and blocks, hung up where they can be checked',
   'Water pipe': 'Drinking water, from the tank to the scrubber and the mess',
   'Generator': 'Charges the batteries between jobs. Run down',
