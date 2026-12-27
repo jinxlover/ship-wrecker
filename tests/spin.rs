@@ -456,3 +456,13 @@ fn free(g: &mut Game, i: usize) { let js: Vec<usize> = (0..g.joints.len()).filte
     while g.parts.len() + g.joints.len() * 2 < MOST_DRAWN { g.joints.push(seam.clone()); }
     assert!(g.split_at(i, n, at).is_none());
 }
+/// The band is explained before it costs anything, and the brake says how it is switched off.
+#[test] fn the_words_come_before_the_bill() {
+    let mut g = fresh(SHIP, 0);
+    let b = fit(&g, Role::Brake, 0);
+    g.spin_press(b);
+    assert!(g.msgs.iter().any(|m| m.0.starts_with("Press E again")) && g.spin_use(b).unwrap().starts_with("Brake off"));
+    g.rotors[0].w = g.rotors[0].hi + 0.01;
+    assert!(run(&mut g, 2.0, |g| g.msgs.iter().any(|m| m.0.contains("striped band"))), "no word about the band");
+    assert!(g.slips.is_empty() && !g.rotors[0].thrown);
+}

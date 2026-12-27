@@ -86,11 +86,11 @@ Never a dead end: with the power gone, the bearings still slow a cage, only slow
 ### Works with the other systems
 - **Power.** On Quiet Thunder the breaker goes first. Here it goes last, because the brakes need it. The live runs stay live until then, so the player must work round them.
 - **Air.** The strand room and cabin are full.
-- **Loaded steel.** The bed's tie bars were fitted under tension.
+- **Loaded steel.** The bed's tie bars and its keel were fitted under tension. The keel comes off last, and each length springs down.
 
 ### What the player sees and hears
 - The cages turning, the retarder disc glowing from black to red to orange, the pin sliding in, the cage visibly wobbling in the band.
-- Near a turning cage, one small strip at the bottom left: a speed bar with the band in stripes, **one tick showing how far down the brake can pull before it burns out**, and one word (`TURNING`, `BRAKING`, `LET GO`, `SHAKING`, `BURNT OUT`, `PIN IT`, `PINNING`). The heat itself has no gauge: the disc glows, and the tick moves. Nothing when far away or done.
+- Near a turning cage, one small strip at the bottom left: a speed bar with the band in stripes, **one tick showing how far down the brake can pull before it burns out**, and one word (`TURNING`, `BRAKING`, `BRAKE OFF`, `BRAKE NOW`, `IN THE BAND`, `SHAKING`, `BURNT OUT`, `PIN IT`, `PINNING`). The heat itself has no gauge: the disc glows, and the tick moves. Nothing when far away or done.
 - A rumble whose pitch follows speed, a whine from the brake, a hard rattle in the band, a clank from the pin.
 
 ### Real practice behind it
@@ -243,7 +243,7 @@ The reviewer played eight scripted shifts here and eight on Winter Assembly, wit
 | "Worth more than anything else aboard" was false, and a bobbin was as light as a panel | Fixed. New line. Bobbins and the core reel have a weight set by hand |
 | The finished rope was scrap for the Press | Fixed. The three laid lengths go to the Vault |
 | A battery lead was plugged in too close to the wall | Fixed |
-| Par was a guess | Set to 1845: double the fastest of the eight shifts (923 s) |
+| Par was a guess | Set to 1845: double the fastest of the eight shifts (923 s). Set again after review 7 |
 | The pars of the other ships are out of date: Winter Assembly would be 2110, not 2350 | **Not changed.** Four branches share that line, and changing another ship's par moves the owner's saved scores. It is in the final report |
 | Money has nothing left to buy by this ship | **Not changed.** It is true of the whole game and is the owner's choice |
 
@@ -311,3 +311,23 @@ Rules broken again after the new tests:
 Triangles, most in one frame of 770 places looked at from, in 1080p: Low 2.1, Medium 2.9, High 3.1 M. That High figure is one view from a corner of the yard, 5% over the hard limit of 3 M. By a later decision that limit is a guide on High and Ultra, so the close detail stays. Winter Assembly, the same way: 1.9, 2.7, 2.8 M.
 
 Still caught by nothing: the glow of the disc, which only pictures show, and a tether from the hull that goes weak. The brake reaching zero also survives, because the brake lets go at the same step either way.
+
+### 7. A cold look
+The reviewer played it from the game's own words first, before reading anything. Its verdict: **slightly worse than Winter Assembly**; the first two faults alone would bring it level.
+
+| Fault | What was done |
+|---|---|
+| "Let go" told a new player to release a key, but the key is a switch. Doing as told burnt out the brake | Fixed. `BRAKE OFF` in the prompt and the strip, and "Press E again before the bar reaches the yellow mark" |
+| The burn-out message said "at" the mark, the first one "before" | Fixed. "Switch it off sooner next time" |
+| The breaker faced the wall, so the player saw a blank sheet | Fixed. It faces the room, with handle, lamp and name |
+| The names on the brakes lay flat and could not be read. Review 5 called this fixed. It was not | Fixed, and checked in a picture this time |
+| The drama is over early. The last third has no event | **Partly fixed.** The keel is now under load, so each of its lengths springs at the very end, with the usual warning. That is less than Winter's ember. A second new system would break the rule of one for each ship |
+| The striped band was explained only after a bobbin was lost | Fixed. One line, free, when a cage first enters it |
+| The strip said `TURNING` inside the band, and the mark vanished when it was time to brake | Fixed. `IN THE BAND` and `BRAKE NOW` |
+| The pin is hidden by its post from in front | Partly fixed. The message says where it is, and its green ring blinks while the cage waits for it. It stays behind the post, because the hole it drops into is there |
+| "Brake" meant your suit as well as the cage | Fixed. Shift is now `Stop` |
+| A key was shown for a burnt brake; knots repeated; strips showed inside sealed rooms | Fixed, all three |
+
+After it: seams, overlaps, spin rules and loaded beams tested again, and eight new scripted shifts. The fastest took 869 s, so par is 1740 s. All eight reached 100%, with scores from 835 to 979.
+
+**All seven reviews are done.** Pictures: `docs/shots/ships/evening-ropewalk/`.

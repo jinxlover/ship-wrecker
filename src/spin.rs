@@ -228,10 +228,12 @@ impl Game {
                 r.burnt = true; r.on = false;
                 self.slip("Burnt out a brake", 10);
                 self.emit("burnout", at, 1.0);
-                self.say("The brake burnt out. It stays off until the disc is cold. Let go at the yellow mark next time.", 2);
+                self.say("The brake burnt out. It stays off until the disc is cold. Switch it off sooner next time.", 2);
             }
             let r = &mut self.rotors[k];
-            if r.on && w <= CRAWL * 0.61 { r.on = false; self.emit("brake_off", at, 1.0); self.say(format!("{} is down to a crawl. The brake cannot hold it. Set the lock pin.", self.rotors[k].name), 1); }
+            if r.on && w <= CRAWL * 0.61 { r.on = false; self.emit("brake_off", at, 1.0); self.say(format!("{} is down to a crawl. The brake cannot hold it. Set the lock pin, on the post above the shaft.", self.rotors[k].name), 1); }
+            let r = &mut self.rotors[k];
+            if r.in_band() && r.shake <= 0.0 && !r.thrown && !self.warned { self.warned = true; self.say("It shakes in the striped band. Brake straight through.", 1); }
             let r = &mut self.rotors[k];
             if r.in_band() { if !r.thrown { r.shake += DT / BUILD; } else { r.shake = (r.shake - DT * 0.5).max(0.0); } }
             else { r.shake = (r.shake - DT / 2.0).max(0.0); r.thrown = false; }
@@ -323,7 +325,7 @@ impl Game {
         if self.loose(i) || !self.caged(k) || self.held(k) || r.pinning { return None; }
         match self.parts[i].role {
             Role::Brake if r.burnt => Some("Brake burnt out, still hot".into()),
-            Role::Brake if r.on => Some(format!("Let go: {}", r.name)),
+            Role::Brake if r.on => Some(format!("Brake off: {}", r.name)),
             Role::Brake if r.w <= CRAWL => None,
             Role::Brake if !self.powered(i) => Some(format!("Brake {}: no power", r.name)),
             Role::Brake => Some(format!("Brake {}", r.name)),
@@ -345,7 +347,7 @@ impl Game {
         else if !live { self.emit("deny", at, 1.0); let on = self.parts.iter().any(|p| p.alive && p.role == Role::Breaker && p.on); self.say(if on { "This brake has no power. Its cable is gone." } else { "The brakes are magnets. They need the breaker closed." }, 1); }
         else {
             r.on = true; r.driven = false; self.emit("brake_on", at, 1.0);
-            if !self.shown { self.shown = true; self.say("Let go before the bar reaches the yellow mark. Then let the disc cool.", 0); }
+            if !self.shown { self.shown = true; self.say("Press E again before the bar reaches the yellow mark. Then let the disc cool.", 0); }
         }
     }
 }

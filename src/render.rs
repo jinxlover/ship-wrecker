@@ -64,7 +64,8 @@ impl Frame {
                 Role::Purge => (g.purge > 0.0) as i32 as f32,
                 // disc heat, with 2 added while the magnets are on
                 Role::Brake => g.rotors.get(p.param[3] as usize).map_or(0.0, |r| r.heat.min(1.0) + if r.on { 2.0 } else { 0.0 }),
-                Role::Pin => p.on as i32 as f32,
+                // green once it is in, and blinking while the cage waits for it
+                Role::Pin => if p.on { 1.0 } else if g.rotors.get(p.param[3] as usize).is_some_and(|r| !r.pinned && !r.lost && r.w <= crate::spin::CRAWL) { (g.time * 5.0).sin().max(0.0) } else { 0.0 },
                 _ if p.style == Style::Drum && p.name == "Brake disc" => g.rotor_of(i).map_or(0.0, |k| (g.rotors[k].heat - 0.15).max(0.0) * 14.0),
                 _ => 0.0,
             };

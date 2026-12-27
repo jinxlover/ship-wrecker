@@ -12,6 +12,8 @@
 - `npm test`, or `cargo test --release` and `node tools/browser-test.mjs`
 - `cargo run --release --example look -- 0 out.ppm` draws a ship's shapes without a browser. `--example names` lists every part.
 
+- [x] Evening Ropewalk, the sixth ship: spin, seven reviews, pictures. See [its own page](ships/evening-ropewalk.md)
+
 ## Proof that the tests can fail
 Each rule was broken on purpose in a copy. A test failed every time.
 

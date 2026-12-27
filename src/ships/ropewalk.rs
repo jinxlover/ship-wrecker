@@ -397,6 +397,8 @@ pub fn build(mut b: Builder) -> Ship {
     let (b0, b1) = (bank(&mut b, 12.5), bank(&mut b, 13.75));
     // the breaker hangs in the open on the haul room wall; each bank feeds it through the doorway
     let brk = b.bx("Breaker", Style::Breaker, Bay::Workshop, Mat::Paint, yellow, v(1.42, -0.2, 11.56), v(0.4, 0.62, 0.15));
+    // its face to the room
+    b.parts[brk].rot = Q::axis(Y, PI);
     b.role(brk, Role::Breaker);
     b.join(brk, g2, v(1.42, 0.55, 11.6));
     b.join(brk, g2, v(1.95, -0.6, 11.6));
