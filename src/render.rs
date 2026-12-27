@@ -62,7 +62,7 @@ impl Frame {
                 Role::Ember => 0.25 + g.core * 1.6,
                 Role::Coolant => (g.coolant > 0.0) as i32 as f32,
                 Role::Purge => (g.purge > 0.0) as i32 as f32,
-                Role::Charge => if g.wired[i] { 1.0 } else { 0.0 },
+                Role::Charge | Role::Plain => g.wired[i] as i32 as f32,
                 Role::Firing => if g.horn > 0.0 { 0.4 + 0.6 * ((g.horn * 2.0).fract() > 0.5) as i32 as f32 } else { (!g.on_line().is_empty()) as i32 as f32 * 0.5 },
                 _ => 0.0,
             };

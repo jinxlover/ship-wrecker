@@ -67,7 +67,7 @@ fn leg(b: &mut Builder, kind: Leg, yoke: usize, root: V3, knee: V3, foot: V3, ti
     // the spring lies under the thigh, squeezed between root and knee
     // on the jumping legs it is beside the thigh, out of the way of the shin
     let (o0, o1, side) = if kind == Leg::Jump { { let w = n.cross(d).norm(); let w = if w.z < 0.0 { -w } else { w }; (w * 0.53 + d * 0.06, w * 0.52 + d * 0.04, w * 0.95) } } else { (d * 0.08 - n * 0.32, d * 0.06 - n * 0.26, Z * 0.3 - n * 0.9) };
-    let sp = b.rod("Leg spring", Style::Coil, Bay::Workshop, Mat::Steel, steel, a + o0, e + o1, 0.13 + 0.04 * big, 0.13 + 0.04 * big);
+    let sp = b.rod("Leg spring", Style::Spring, Bay::Workshop, Mat::Steel, steel, a + o0, e + o1, 0.13 + 0.04 * big, 0.13 + 0.04 * big);
     b.join(sp, r, a + side + d * 0.1);
     b.join(sp, kj, e + side - d * 0.1);
     let q = (foot - knee).norm();
@@ -79,9 +79,9 @@ fn leg(b: &mut Builder, kind: Leg, yoke: usize, root: V3, knee: V3, foot: V3, ti
     match kind {
         Leg::Ram => {
             let h = a.lerp(e, 0.55);
-            let u = b.rod("Shin tube", Style::Pod, Bay::Workshop, Mat::Paint, tint, a, h, 0.27, 0.27);
+            let u = b.rod("Shin tube", Style::Ram, Bay::Workshop, Mat::Paint, tint, a, h, 0.27, 0.27);
             b.join(u, kj, a + m * 0.9);
-            let l = b.rod("Shin ram", Style::Pod, Bay::Workshop, Mat::Steel, steel, h + q2 * 0.01, e, 0.16, 0.16);
+            let l = b.rod("Shin ram", Style::Ram, Bay::Workshop, Mat::Steel, steel, h + q2 * 0.01, e, 0.16, 0.16);
             b.join(l, u, h + m * 0.8);
             b.join(l, an, e + m * 0.8);
         }
@@ -93,7 +93,7 @@ fn leg(b: &mut Builder, kind: Leg, yoke: usize, root: V3, knee: V3, foot: V3, ti
             if kind == Leg::Jump {
                 // the ram that throws the leg straight
                 let t0 = root.lerp(knee, 0.62) - n * 0.85;
-                let ram = b.rod("Jump ram", Style::Pod, Bay::Workshop, Mat::Steel, steel, t0, knee.lerp(ank, 0.24) - m * (s * 0.36), 0.14, 0.14);
+                let ram = b.rod("Jump ram", Style::Ram, Bay::Workshop, Mat::Steel, steel, t0, knee.lerp(ank, 0.24) - m * (s * 0.36), 0.14, 0.14);
                 b.join(ram, u, knee.lerp(ank, 0.22) + Z * 0.9);
             }
         }
@@ -120,8 +120,8 @@ pub fn build(mut b: Builder) -> Ship {
     let store = b.room("shot store", v(-3.05, -2.25, -3.33), v(3.05, 0.61, 3.33), 1.0);
 
     // ---- hull ----
-    let d2 = (0.75f32, 0.7f32, -1.35f32, 0.75f32);
-    let d3 = (-0.75f32, 0.7f32, 0.85f32, 2.6f32);
+    let d2 = (0.5f32, 0.7f32, -1.35f32, 0.75f32);
+    let d3 = (-0.5f32, 0.7f32, 0.85f32, 2.6f32);
     let d5 = (-0.45f32, 0.7f32, 0.85f32, 2.6f32);
     let bow = b.bulkhead("Bow plate", st[0], &o, 0.0, 0.16, dark, None);
     let f1 = b.ring(st[1], &o, 0.15, steel);
@@ -303,11 +303,12 @@ pub fn build(mut b: Builder) -> Ship {
         let g = |p: V3, h: V3| Prim::new(Form::Box, h).at(v(x * p.x, p.y - sy, p.z - 3.95), QI);
         let sh = b.part("Collar shroud", Style::Pylon, Bay::Press, Mat::Paint, c(0xc3992f), vec![
             g(v(2.3, sy, 3.86), v(0.04, hy, 0.36)), g(v(1.98, sy, 4.26), v(0.3, hy, 0.04)),
-            g(v(1.7, 0.86, 4.02), v(0.03, 0.44, 0.2)), g(v(1.7, -0.26, 4.02), v(0.03, 0.44, 0.2)),
+            // the inner wall, up against the beams, with a slot for the line
+            g(v(1.665, 1.43, 4.02), v(0.03, 1.01, 0.2)), g(v(1.665, -0.83, 4.02), v(0.03, 1.01, 0.2)),
             g(v(1.98, sy + hy - 0.04, 3.86), v(0.28, 0.04, 0.35)), g(v(1.98, sy - hy + 0.04, 3.86), v(0.28, 0.04, 0.35)),
         ], v(0.0, sy, 3.95), QI);
         b.parts[sh].label = "BOLTS";
-        for y in [sy - 0.19, sy + 0.19] { let k = b.join(sh, stern, v(x * 2.6, y, 3.6)); b.joints[k].half.x = 0.16; }
+        for y in [sy - 0.15, sy + 0.15] { let k = b.join(sh, stern, v(x * 2.6, y, 3.6)); b.joints[k].half.x = 0.13; }
     }
     for (y, up) in [(ya, 1.0f32), (yb2, -1.0)] { let k = b.beam("Tail brace", Style::Truss, Bay::Press, Mat::Steel, steel, v(-1.2, y, 6.1), v(1.2, y, 8.7), 0.08, 0.08); b.join(k, fr2[0], v(-1.0, y + up, 6.0)); b.join(k, fr2[1], v(1.0, y + up, 8.8)); }
     // back legs, on the first tail frame
@@ -349,7 +350,7 @@ pub fn build(mut b: Builder) -> Ship {
         let p = b.bx("Jet base", Style::Pylon, Bay::Press, Mat::Paint, dark, v(0.0, y + 0.24, z), v(0.56, 0.21, 0.6));
         b.join(p, top(seg), v(-1.0, y + 0.1, z));
         b.join(p, top(seg), v(0.0, y + 0.1, z + 1.1));
-        let e = b.rod("Hold-down jet", Style::Pump, Bay::Workshop, Mat::Steel, steel, v(0.0, y + 0.46, z), v(0.0, y + 1.3, z), 0.42, 0.42);
+        let e = b.rod("Hold-down jet", Style::Ram, Bay::Workshop, Mat::Steel, steel, v(0.0, y + 0.46, z), v(0.0, y + 1.3, z), 0.42, 0.42);
         b.join(e, p, v(-0.9, y + 0.5, z));
         let n = b.bell("Jet bell", v(0.0, y + 1.32, z), v(0.0, y + 2.1, z), 0.24, 0.6);
         b.join(n, e, v(-0.9, y + 1.3, z));
@@ -453,11 +454,11 @@ pub fn build(mut b: Builder) -> Ship {
     let bat = b.bx("Battery bank", Style::Battery, Bay::Workshop, Mat::Dark, c(0x46584c), v(-1.15, -1.02, -5.5), v(0.42, 0.6, 0.7));
     b.role(bat, Role::Source);
     b.join(bat, fl1, v(-0.2, -1.4, -5.5));
-    let brk = b.bx("Breaker", Style::Breaker, Bay::Workshop, Mat::Paint, c(0xc3992f), v(-1.15, -1.0, -4.4), v(0.4, 0.6, 0.2));
+    let brk = b.bx("Breaker", Style::Breaker, Bay::Workshop, Mat::Paint, c(0xc3992f), v(-1.42, -1.02, -4.3), v(0.18, 0.6, 0.42));
     b.role(brk, Role::Breaker);
     b.join(brk, fl1, v(-0.2, -1.4, -4.4));
-    b.join_as(brk, bat, v(-0.4, -0.5, -4.7), Kind::Plug, Line::Power);
-    let p0 = b.run("Power run", Role::Wire, &[v(-1.6, -0.35, -4.4), v(-1.9, 1.9, -4.4), v(-1.9, 2.0, -3.52)], 0.07, wt);
+    b.join_as(brk, bat, v(-1.35, 0.1, -4.75), Kind::Plug, Line::Power);
+    let p0 = b.run("Power run", Role::Wire, &[v(-1.5, -0.36, -4.3), v(-1.9, 1.9, -4.3), v(-1.9, 2.0, -3.52)], 0.07, wt);
     b.join_as(p0, brk, v(-1.5, 0.2, -4.3), Kind::Plug, Line::Power);
     let p1 = b.run("Power run", Role::Wire, &[v(-1.9, 2.0, -3.28), v(-1.9, 2.0, 3.28)], 0.07, wt);
     b.join_as(p1, p0, v(-1.6, 2.3, -3.4), Kind::Plug, Line::Power);
@@ -500,7 +501,7 @@ pub fn build(mut b: Builder) -> Ship {
     }
     let lk = b.bx("Locker", Style::Locker, Bay::Workshop, Mat::Paint, slate, v(-2.05, y0 + 0.5, -1.6), v(0.35, 0.5, 0.7));
     b.join(lk, dk0, v(-1.4, y0 + 0.3, -1.6));
-    let tab = b.bx("Map table", Style::Table, Bay::Vault, Mat::Wood, timber, v(0.0, y0 + 0.42, 1.1), v(0.55, 0.42, 0.7));
+    let tab = b.bx("Map table", Style::Table, Bay::Vault, Mat::Wood, timber, v(0.0, y0 + 0.3, 1.1), v(0.5, 0.3, 0.65));
     b.join(tab, dk1, v(0.0, y0 + 0.3, 2.1));
     // ---- shot store ----
     for x in [-1.0f32, 1.0] {

@@ -12,7 +12,7 @@ fn spot(c: Cell) -> V3 { v(c.0 as f32 * CELL, c.1 as f32 * CELL, c.2 as f32 * CE
 
 struct Bot { g: Game, secs: f32, skip: HashMap<usize, u32>, rng: Rng, why: Vec<String> }
 impl Bot {
-    fn new(s: usize) -> Bot { let mut g = Game::new(); g.save.ext.open = 30; g.save.up = [s.min(4) as u8; 6]; g.start(s); Bot { g, secs: 0.0, skip: HashMap::new(), rng: Rng(std::env::var("SEED").ok().and_then(|s| s.parse().ok()).unwrap_or(99)), why: vec![] } }
+    fn new(s: usize) -> Bot { let mut g = Game::new(); g.save.ext.open = 62; g.save.up = [s.min(4) as u8; 6]; g.start(s); Bot { g, secs: 0.0, skip: HashMap::new(), rng: Rng(std::env::var("SEED").ok().and_then(|s| s.parse().ok()).unwrap_or(99)), why: vec![] } }
     fn over(&self) -> bool { self.g.phase != Phase::Play }
     fn step(&mut self) { self.g.step(); self.secs += DT; self.g.ev.clear(); for (m, k) in std::mem::take(&mut self.g.msgs) { if k == 2 { self.why.push(format!("{:.0}s {m}", self.secs)); } } }
     fn tap(&mut self, k: u32) { self.g.key(k, true); self.step(); self.g.key(k, false); }
@@ -57,7 +57,7 @@ impl Bot {
         let mut done = HashSet::new();
         while let Some((_, c)) = heap.pop() {
             if !done.insert(c) { continue; }
-            if done.len() > 60000 { return None; }
+            if done.len() > 200000 { return None; }
             if c == z {
                 let (mut way, mut c) = (vec![to], c);
                 while c != a { way.push(spot(c)); c = cost[&c].1; }
@@ -128,11 +128,12 @@ impl Bot {
     fn stand(&mut self, t: V3, want: impl Fn(&Game, &Aim) -> bool, near: f32, far: f32) -> Option<V3> {
         let from = self.g.eye;
         let mut found: Vec<V3> = vec![];
-        for _ in 0..500 {
+        for n in 0..2500 {
             let d = self.rng.dir();
             let e = t + d * self.rng.r(near, far);
             let a = self.g.cast(e, -d, 20.0, false);
-            if want(&self.g, &a) && sdf_fixed(&self.g, e) > 0.6 && !self.g.bays.iter().any(|b| (e - b.pos).len() < 9.0) { found.push(e); if found.len() > 7 { break; } }
+            if want(&self.g, &a) && sdf_fixed(&self.g, e) > if n < 500 { 0.6 } else { 0.5 } && !self.g.bays.iter().any(|b| (e - b.pos).len() < 9.0) { found.push(e); if found.len() > 7 { break; } }
+            if n >= 500 && !found.is_empty() { break; }
         }
         found.sort_by(|a, b| (*a - from).len().total_cmp(&(*b - from).len()));
         found.into_iter().take(3).find(|e| self.path(*e).is_some())
@@ -150,7 +151,7 @@ impl Bot {
     fn all(&self, r: Role) -> Vec<usize> { (0..self.g.parts.len()).filter(|&i| self.g.parts[i].alive && self.g.parts[i].role == r).collect() }
     fn make_safe(&mut self) {
         for (r, wait) in [(Role::FuelValve, 0.2), (Role::Purge, 4.0), (Role::Breaker, DRAIN + 1.0), (Role::Feed, 0.2), (Role::AirValve, 0.2), (Role::Coolant, 13.0)] {
-            for i in self.all(r) { let mut ok = false; for _ in 0..4 { if self.switch(i) { ok = true; break; } } if !ok { self.why.push(format!("could not reach {}", self.g.parts[i].name)); } self.rest(wait); if self.over() { return; } }
+            for i in self.all(r) { if r == Role::AirValve && self.g.rooms[self.g.parts[i].rooms[0] as usize].p < 0.02 { continue; } let mut ok = false; for _ in 0..4 { if self.switch(i) { ok = true; break; } } if !ok { self.why.push(format!("could not reach {}", self.g.parts[i].name)); } self.rest(wait); if self.over() { return; } }
         }
         for _ in 0..40 { if self.g.rooms.iter().all(|r| r.p < 0.03) { break; } self.rest(0.5); }
     }
@@ -211,14 +212,124 @@ impl Bot {
             let Some(to) = to else { *self.skip.entry(k).or_default() += 1; continue };
             if !here && !self.go(to) { *self.skip.entry(k).or_default() += 1; continue; }
             self.look_at(to, |g| g.jpos(k));
-            for _ in 0..90 { if !self.g.joints[k].alive || self.over() { break; } let t = self.g.jpos(k); self.hold(to); self.turn(t); self.g.key(7, true); self.step(); self.g.key(7, false); }
+            if !self.cool(to, k) { *self.skip.entry(k).or_default() += 1; continue; }
+            for _ in 0..90 { if !self.g.joints[k].alive || self.over() { break; } if self.g.hot_charge.is_some() { break; } let t = self.g.jpos(k); self.hold(to); self.turn(t); self.g.key(7, true); self.step(); self.g.key(7, false); }
             if !self.g.joints[k].alive { return true; }
             *self.skip.entry(k).or_default() += 1;
         }
         false
     }
+    /// Would this shot warm a charge? Try the blade the other way round before giving up on it.
+    fn cool(&mut self, stay: V3, k: usize) -> bool {
+        if self.g.charge_ids().is_empty() { return true; }
+        for n in 0..8 {
+            for _ in 0..6 { let t = self.g.jpos(k); self.hold(stay); self.turn(t); self.step(); }
+            let line = self.g.marked.iter().any(|&j| j != k && self.g.joints[j].line == Line::Firing);
+            if self.g.hot_charge.is_none() && !line { return true; }
+            self.tap(14);
+            if n % 2 == 1 { self.g.key(16, true); for _ in 0..16 { self.hold(stay); self.step(); } self.g.key(16, false); }
+        }
+        false
+    }
+    fn must(&mut self, i: usize) { for _ in 0..5 { if self.switch(i) { return; } } self.why.push(format!("could not reach {}", self.g.parts[i].name)); }
+    /// Cut a named part free and send it in.
+    fn take(&mut self, i: usize) {
+        for _ in 0..12 {
+            if self.over() || !self.g.parts[i].alive { return; }
+            let mine: Vec<usize> = (0..self.g.joints.len()).filter(|&k| { let j = &self.g.joints[k]; j.alive && (j.a == i || j.b == i) }).collect();
+            if mine.is_empty() { break; }
+            for k in mine {
+                let t = self.g.jpos(k);
+                let Some(to) = self.stand(t, |_, a| a.hit == Hit::Joint(k), 1.2, 6.0) else { continue };
+                if !self.go(to) { continue; }
+                self.look_at(to, |g| g.jpos(k));
+                if !self.cool(to, k) { continue; }
+                for _ in 0..90 { if !self.g.joints[k].alive || self.over() || self.g.hot_charge.is_some() { break; } let t = self.g.jpos(k); self.hold(to); self.turn(t); self.g.key(7, true); self.step(); self.g.key(7, false); }
+            }
+        }
+        if !self.g.loose(i) { self.why.push(format!("could not free {} {:?}", self.g.parts[i].name, (0..self.g.joints.len()).filter(|&k| { let j = &self.g.joints[k]; j.alive && (j.a == i || j.b == i) }).map(|k| (self.g.jpos(k), self.g.parts[self.g.joints[k].a].name, self.g.parts[self.g.joints[k].b].name)).collect::<Vec<_>>())); }
+        for _ in 0..6 { if !self.send() { break; } }
+    }
+    /// Pick cover first, press the box, then get there before the horn stops.
+    fn fire(&mut self) { for _ in 0..5 { if self.g.on_line().is_empty() || self.over() || self.press() { return; } } self.why.push("cannot use the box".into()); }
+    fn press(&mut self) -> bool {
+        let b = self.all(Role::Firing)[0];
+        let at = self.g.ppos(b);
+        let Some(e) = self.stand(at, |_, a| a.hit == Hit::Part(b), 1.5, 4.0) else { return false };
+        if !self.go(e) { return false; }
+        let on = self.g.on_line();
+        let mut spots: Vec<V3> = (0..6000).map(|_| self.g.eye + self.rng.dir() * self.rng.r(0.0, 13.0)).filter(|&p| sdf_fixed(&self.g, p) > 0.7 && { let mut q = Rng(7); (0..14).all(|k| { let o = q.dir() * (0.03 * k as f32); on.iter().all(|&i| !self.g.exposed(i, p + o)) }) }).collect();
+        spots.sort_by(|a, b| (*a - e).len().total_cmp(&(*b - e).len()));
+        let long = |p: V3| self.path(p).map(|w| w.iter().fold((0.0, e), |(l, a), &b| (l + (b - a).len(), b)).0);
+        let Some((hide, _)) = spots.into_iter().step_by(3).take(24).filter_map(|p| long(p).map(|l| (p, l))).min_by(|a, b| a.1.total_cmp(&b.1)) else { self.why.push("nowhere to hide".into()); return false };
+        self.look_at(e, |g| g.ppos(b));
+        if !self.g.usable().is_some_and(|u| u.0 == b) { return false; }
+        self.tap(13);
+        let t0 = self.secs;
+        self.go(hide);
+        println!("  cover {:.1} m away, there after {:.1} s, horn {:.1}", (hide - e).len(), self.secs - t0, self.g.horn);
+        if self.g.charge_state().2 > 0 { self.why.push("caught in the open".into()); }
+        while self.g.horn > 0.0 { self.hold(hide); self.step(); }
+        self.rest(0.5);
+        true
+    }
+    /// Draw a shot, carry it slowly by `way`, then hand it to a tether. `from` is where to float, seen from the shot.
+    fn draw(&mut self, i: usize, from: V3, way: V3) { for n in 0..10 { if self.over() || !self.g.parts[i].alive || self.pull(i, from, way, 0.35 + 0.1 * n as f32) { return; } } self.why.push("cannot draw a shot".into()); }
+    fn pull(&mut self, i: usize, from: V3, way: V3, wide: f32) -> bool {
+        let c = self.g.ppos(i);
+        let mut r = self.rng.0;
+        let e = (0..300).map(|_| { let mut q = Rng(r); let d = q.dir(); r = q.0; c + (from.norm() + d * wide).norm() * from.len() * self.rng.r(0.7, 1.2) }).find(|&e| self.g.cast(e, (c - e).norm(), 9.0, false).hit == Hit::Part(i) && sdf_fixed(&self.g, e) > 0.6);
+        self.rng.0 = r;
+        let Some(e) = e else { return false };
+        if !self.go(e) { return false; }
+        self.look_at(e, |g| g.ppos(i));
+        if !self.g.usable().is_some_and(|u| u.0 == i) { return false; }
+        self.tap(13);
+        self.g.key(8, true);
+        let off = self.g.ppos(i) - self.g.eye;
+        let end = self.g.ppos(i) + way;
+        for _ in 0..900 {
+            if self.over() || !self.g.parts[i].alive { break; }
+            let d = end - self.g.ppos(i);
+            if d.len() < 0.4 { break; }
+            self.drive(d.limit(1.1));
+            let p = self.g.eye + off;
+            self.turn(p);
+            self.step();
+        }
+        for _ in 0..40 { let e = self.g.eye; self.hold(e); self.step(); }
+        self.g.key(8, false);
+        self.step();
+        for _ in 0..4 { if self.send() { break; } }
+        true
+    }
+    /// The Slate Cricket's own job, in the order the yard would want it done.
+    fn charges(&mut self) {
+        let named = |g: &Game, n: &str| (0..g.parts.len()).filter(|&i| g.parts[i].alive && g.parts[i].name == n).collect::<Vec<_>>();
+        let (shots, bolts): (Vec<usize>, Vec<usize>) = self.g.charge_ids().into_iter().partition(|&i| self.g.is_shot(i));
+        let tail = |g: &Game, i: usize| g.parts[g.parts[i].param[1] as usize].name == "Tail foot";
+        for &i in bolts.iter().filter(|&&i| !self.g.parts[i].on && !tail(&self.g, i)).collect::<Vec<_>>() { self.must(i); }
+        self.must(shots[3]);
+        for &i in &shots[..3] { self.must(i); }
+        self.fire();
+        self.draw(shots[3], v(-3.0, -1.6, -1.6), v(-2.0, -2.0, 0.0));
+        for i in named(&self.g, "Collar shroud") { self.take(i); }
+        for _ in 0..3 {
+            for &i in &bolts { if self.g.parts[i].alive && !self.g.parts[i].on { self.must(i); } }
+            self.fire();
+        }
+        // the wall beside the breeches comes off, then the rack behind it, and the shots come out sideways
+        let side = named(&self.g, "Underside plate").into_iter().filter(|&i| self.g.parts[i].pos.x > 0.0).max_by(|&a, &b| self.g.parts[a].pos.z.total_cmp(&self.g.parts[b].pos.z)).unwrap();
+        for i in (0..self.g.joints.len()).filter(|&k| self.g.joints[k].alive && self.g.joints[k].b == side).map(|k| self.g.joints[k].a).collect::<Vec<_>>() { if self.g.parts[i].name != "Leg yoke" { self.take(i); } }
+        self.take(side);
+        let rack = named(&self.g, "Core rack").into_iter().find(|&i| self.g.parts[i].pos.x > 0.0).unwrap();
+        self.take(rack);
+        for k in [2, 1, 0] { self.draw(shots[k], v(3.3, -0.8, 0.0), v(4.5, -1.0, 0.0)); }
+        println!("  charges gone by {:.0} s, left {:?}", self.secs, self.g.charge_ids().iter().map(|&i| self.g.ppos(i).z).collect::<Vec<_>>());
+    }
     fn play(&mut self) {
         self.make_safe();
+        if !self.all(Role::Charge).is_empty() { self.charges(); }
         let mut idle = 0;
         while !self.over() && self.secs < 3600.0 && idle < 60 {
            
@@ -249,3 +360,4 @@ fn finish(s: usize) {
 #[test] fn plays_the_tin_orchard() { finish(2) }
 #[test] fn plays_the_quiet_thunder() { finish(3) }
 #[test] fn plays_the_winter_assembly() { finish(4) }
+#[test] fn plays_the_slate_cricket() { finish(5) }

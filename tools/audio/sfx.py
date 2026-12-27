@@ -570,6 +570,49 @@ def done(r, v):
     return unit(clunk(r, n, .003, .12, .0006, 125, .1) + .45 * unit(bar(n, r, 392, .09, .9) + .5 * bar(n, r, 587.3, .09, .8)))
 
 # name -> (function, variants, target loudness in LUFS (loudest 400 ms), category)
+# ---------------------------------------------------------------- charges
+def bolt(r, v):
+    """Release bolt: a crack with almost no body, then a heavy collar springing open and ringing."""
+    n = N(1.9)
+    y = np.zeros(n)
+    y[:N(.012)] += noise(N(.012), r) * decay(N(.012), .012) * 1.6
+    y += .9 * unit(bp(noise(n, r), 900, 7000) * decay(n, .16, .001)) + .7 * unit(bp(noise(n, r), 90, 420) * decay(n, .4, .002))
+    f, a = plate(r, 1.1, .7, .012, 70)
+    y += .55 * unit(resonate(pulse(n, .0009), f, a, damp(f, .9, 1500)))
+    y += .5 * clunk(r, n, .05, .4, .0012, 74, .5)
+    for _ in range(9):
+        q = .1 + r.exponential(.28)
+        m = N(.35); ff, aa = plate(r, r.uniform(.05, .2), .12, .004, 20)
+        add(y, unit(resonate(pulse(m, .0006), ff, aa, damp(ff, .25, 2500))), q, r.uniform(.03, .14) * np.exp(-q))
+    return unit(hp(sat(unit(y), 2.6), 28))
+def firing_horn(r, v):
+    """One pulse of the firing horn: two low reeds a rough interval apart."""
+    n = N(.8)
+    y = tone(r, n, 233, 5) + .8 * tone(r, n, 277, 5)
+    return sat(unit(unit(y) * env(n, (0, 0), (.02, 1), (.5, .9), (.72, 0))), 1.6)
+def lead(r, v):
+    """A plug with a spring collar, pushed on or pulled off."""
+    n = N(.45)
+    y = .5 * clunk(r, n, .003, .05, .0003, 420, .05) + clunk(r, n, .085 + r.uniform(0, .015), .08, .0004, 260, .09)
+    return sat(unit(y + .12 * unit(bp(noise(n, r), 1800, 7000) * env(n, (0, 0), (.02, .6), (.08, .2), (.16, 0)))), 1.4)
+def draw(r, v):
+    """A greased steel case sliding out of its tube."""
+    n = N(1.1)
+    amp = env(n, (0, 0), (.1, .8), (.7, 1), (.85, 0))
+    f, a = plate(r, .5, .3, .006, 40)
+    y = .8 * unit(resonate(bp(noise(n, r), 200, 2600) * amp * (.6 + wander(n, r, 11)), f, a, damp(f, .12, 900)))
+    return sat(unit(y + .7 * clunk(r, n, .82, .15, .0007, 130, .16)), 1.4)
+def tick(r, v):
+    n = N(.16)
+    return unit(clunk(r, n, .002, .03, .0002, 900, .03) + .6 * clunk(r, n, .05, .03, .0002, 1250, .02))
+def cook(r, v):
+    """Hot case: a creak of steel and a thin hiss."""
+    n = N(1.4)
+    y = unit(bp(noise(n, r), 2600, 9000) * env(n, (0, 0), (.06, 1), (.4, .5), (1.35, 0)))
+    f, a = plate(r, .2, .15, .006, 24)
+    x = sum(pulse(n, .0005, q, .6) for q in r.uniform(.01, .7, 7))
+    return unit(y * .6 + unit(resonate(x, f, a, damp(f, .12, 1800))))
+
 BANK = {}
 for mat, fn in dict(paint=hit_paint, steel=hit_steel, tank=hit_tank, glass=hit_glass, rubber=hit_rubber, wood=hit_wood).items():
     for lv, i in LV.items():
@@ -584,4 +627,4 @@ for a in [(bump_soft, 4, -23, 'suit'), (bump_hard, 4, -18, 'suit'), (hurt, 4, -1
           (intake_shop, 4, -18, 'machine'), (intake_vault, 4, -19, 'machine'), (alarm_low, 2, -21, 'alarm'), (alarm_air, 2, -20, 'alarm'), (alarm_heat, 2, -20, 'alarm'),
           (alarm_fire, 2, -20, 'alarm'), (alarm_ember, 2, -19, 'alarm'), (refill, 4, -25, 'suit'), (breath_in, 5, -28, 'breath'), (breath_out, 5, -29.5, 'breath'),
           (gasp_in, 5, -24, 'breath'), (gasp_out, 5, -25, 'breath'), (heart, 4, -25, 'breath'), (click, 4, -27, 'ui'), (hover, 4, -36, 'ui'), (ui_open, 3, -27, 'ui'),
-          (ui_close, 3, -27, 'ui'), (deny, 4, -22, 'ui'), (buy, 3, -21, 'ui'), (pay, 4, -21, 'ui'), (order, 3, -19, 'ui'), (done, 3, -24, 'ui')]: _b(*a)
+          (bolt, 4, -11, 'hazard'), (firing_horn, 2, -16, 'alarm', 'horn'), (lead, 4, -21, 'machine'), (draw, 3, -20, 'machine'), (tick, 4, -23, 'alarm'), (cook, 3, -20, 'hazard'), (ui_close, 3, -27, 'ui'), (deny, 4, -22, 'ui'), (buy, 3, -21, 'ui'), (pay, 4, -21, 'ui'), (order, 3, -19, 'ui'), (done, 3, -24, 'ui')]: _b(*a)
