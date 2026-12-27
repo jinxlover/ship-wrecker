@@ -253,4 +253,6 @@ Found while fixing: the yard clamp held only one keel beam, so when the keel was
 
 In `tests/cold.rs`, this ship's own test file, the vent test and the drying test were rewritten for the new rule, and got stricter.
 
+`tests/deliver.rs` empties every pipe and wire before it takes a ship apart. It already left fuel tanks full; it now leaves nitrogen tanks full too, because they are cargo. What it checks is the same.
+
 A careless player who ignores the cold now scores 665 and 737 on two seeds, against 1000 and 995.
