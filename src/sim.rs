@@ -100,6 +100,8 @@ pub struct Game {
     pub grid: Grid, pub big: bool,
     /// The player asked for the giant version where a ship has one.
     pub giant: bool, pub loads: u32,
+    /// The shift on a giant, and the record of its wreck between shifts. See `wreck.rs`.
+    pub wreck: crate::wreck::Wreck, pub kept: String, pub beside: Option<u8>,
 }
 
 impl Game {
@@ -116,7 +118,7 @@ impl Game {
             eye: ZERO, vel: ZERO, view: QI, roll: 0.0, thrust: 0.0, pushing: ZERO, input: Input::default(), suit: 100.0, hurt: 0.0, shake: 0.0, why: "",
             aim: NOAIM, cuts: vec![], shot: Shot::default(), reload: 0.0, turned: false, marked: vec![], scan: false, tool: 0.0,
             grab: None, tethers: vec![], pending: None, intake: vec![],
-            total: 1.0, paid: 0.0, lost: 0.0, burned: 0.0, focus: None, strain: vec![], fee: 0, old_open: 0, old_score: 0, clock: 0.0, slips: vec![], towed: "", ev: vec![], msgs: vec![], rng: Rng(0x1234567), jobs: [0; 3], tut: 0, has: [false; 4], dirty: vec![], changed: 0, frame: 0, scratch: vec![], grid: Grid::default(), big: false, giant: false, loads: 0,
+            total: 1.0, paid: 0.0, lost: 0.0, burned: 0.0, focus: None, strain: vec![], fee: 0, old_open: 0, old_score: 0, clock: 0.0, slips: vec![], towed: "", ev: vec![], msgs: vec![], rng: Rng(0x1234567), jobs: [0; 3], tut: 0, has: [false; 4], dirty: vec![], changed: 0, frame: 0, scratch: vec![], grid: Grid::default(), big: false, giant: false, loads: 0, wreck: Default::default(), kept: String::new(), beside: None,
         };
         g.load_ship(0);
         g
@@ -142,11 +144,12 @@ impl Game {
     /// Both bonuses grow with the salvage, so rushing out with an empty hold earns nothing. A lost shift scores nothing.
     pub fn score(&self) -> [u32; 3] {
         let part = (self.paid / self.total).clamp(0.0, 1.0);
-        let par = SHIPS[self.which].par;
+        let par = self.par();
         let speed = ((par * 2.0 - self.clock) / (par * 1.5)).clamp(0.0, 1.0);
-        let k = if self.towed.is_empty() { [1.0, speed, self.safety() as f32 / 100.0] } else { [0.0; 3] };
+        let k = if self.towed.is_empty() || self.big { [1.0, speed, if self.big { (self.wreck.care + self.safety() as f32) / (self.wreck.shift + 1) as f32 } else { self.safety() as f32 } / 100.0] } else { [0.0; 3] };
         [0, 1, 2].map(|i| (POINTS[i] * part * k[i]).round() as u32)
     }
+    pub fn par(&self) -> f32 { if self.big { BIG_PAR } else { SHIPS[self.which].par } }
     /// Safety left, in percent, after every mishap this shift.
     pub fn safety(&self) -> u32 { 100u32.saturating_sub(self.slips.iter().map(|s| s.cost * s.count).sum()) }
     /// Mark a mishap. Repeats within a second are the same one.
@@ -175,6 +178,7 @@ impl Game {
     pub fn load_ship(&mut self, i: usize) {
         self.big = self.giant && GIANTS.contains(&i);
         self.take_ship(i, if self.big { build_big(i) } else { build(i) });
+        if self.big { self.begin_wreck(); }
     }
     /// Put a finished ship in the yard.
     pub fn take_ship(&mut self, i: usize, s: Ship) {
@@ -182,8 +186,6 @@ impl Game {
         self.bays = bays::places(s.rear, s.wide, s.start, s.parts.iter().map(|p| p.pos.len() + p.radius).fold(0.0, f32::max), s.parts.iter().map(|p| p.radius).fold(0.0, f32::max));
         self.rear = s.rear;
         self.pull = Pull::default();
-        // a giant is far longer than a tether: its bays stand beside the stretch being worked
-        if self.big { let far = s.wide + 45.0; self.bays = [(-far, 0.0, 1.0), (far, -26.0, -1.0), (far, 26.0, -1.0)].map(|(x, z, d)| BayBox { pos: v(x, 1.0, s.start.z + z), dir: v(d, 0.0, 0.0), size: 1.8 }); }
         self.total = s.parts.iter().map(|p| p.value).sum();
         let radius = s.parts.iter().map(|p| p.pos.len() + p.radius).fold(0.0, f32::max);
         self.bodies = vec![Body { pos: ZERO, rot: QI, vel: ZERO, w: ZERO, mass: 1e9, inertia: 1e9, radius, fixed: true, alive: true, sent: None }];
@@ -214,7 +216,7 @@ impl Game {
         self.nets();
     }
     /// The yard's own steel, as boxes the player cannot fly through: the two main beams, a post under each bay and the keel clamps.
-    fn build_yard(&mut self) {
+    pub(crate) fn build_yard(&mut self) {
         self.yard.clear();
         let low = self.parts.iter().map(|p| p.pos.y - p.radius).fold(0.0, f32::min);
         let y = (low - 4.0).min(-1.8 - self.bays[0].collar());
@@ -261,21 +263,27 @@ impl Game {
         true
     }
     /// Ends the shift. `why` is empty for a normal finish; otherwise the shift was lost, for a fee.
-    pub fn finish(&mut self, why: &'static str) {
+    pub fn finish(&mut self, why: &'static str) { self.end(why, false) }
+    /// The same, and a giant that is not finished is given up as it is: its score counts and the next shift gets a whole one.
+    pub fn release(&mut self) { self.end("", true) }
+    fn end(&mut self, why: &'static str, release: bool) {
         if self.phase != Phase::Play { return; }
+        let done = !self.big || self.end_wreck(release);
         self.phase = Phase::Done;
         self.towed = why;
-        if !why.is_empty() { self.fee = ((self.paid * 0.15) as u32).min(self.save.money); self.save.money -= self.fee; }
+        if !why.is_empty() { self.fee = ((if self.big { self.shift_paid() } else { self.paid } * 0.15) as u32).min(self.save.money); self.save.money -= self.fee; }
         let pc = self.pct();
-        if why.is_empty() && pc >= 75 && self.lost - self.burned < 0.5 && self.burned < self.total * 0.02 { self.credit(""); }
-        let best = &mut self.save.best[self.which];
-        *best = pc.max(*best);
-        let sc = self.score().iter().sum::<u32>() as u16;
-        let score = &mut self.save.ext.score[self.which];
-        *score = sc.max(*score);
-        self.open_ships();
+        if done && why.is_empty() && pc >= 75 && self.lost - self.burned < 0.5 && self.burned < self.total * 0.02 { self.credit(""); }
+        if done {
+            let best = &mut self.save.best[self.which];
+            *best = pc.max(*best);
+            let sc = self.score().iter().sum::<u32>() as u16;
+            let score = &mut self.save.ext.score[self.which];
+            *score = sc.max(*score);
+            self.open_ships();
+        }
         self.save.ext.shifts += 1;
-        self.save.ext.earned = self.save.ext.earned.saturating_add(self.paid.round() as u32);
+        self.save.ext.earned = self.save.ext.earned.saturating_add(if self.big { self.shift_paid() } else { self.paid }.round() as u32);
         self.input = Input::default();
         self.grab = None;
         self.beep(if why.is_empty() { "win" } else { "fail" });
@@ -746,6 +754,7 @@ impl Game {
         self.feed_bays();
         if self.phase != Phase::Play { self.physics(); return; }
         self.clock += DT;
+        if self.big { self.shift_goal(); }
         self.player();
         self.tools();
         self.bays_step();

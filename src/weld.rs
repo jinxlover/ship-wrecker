@@ -109,14 +109,14 @@ pub fn fit(ship: &mut Ship) {
     } }
     ship.joints.extend((0..SPARE.max(ship.parts.len() / 12)).map(|_| Joint::spare()));
 }
-fn near_parts(parts: &[Part]) -> Cells {
+fn near_parts(parts: &[Part]) -> (Cells, Vec<(V3, V3)>) {
     let b: Vec<(V3, V3)> = parts.iter().map(part_box).collect();
     let (lo, hi) = b.iter().fold((v(1e9, 1e9, 1e9), v(-1e9, -1e9, -1e9)), |a, b| (a.0.min(b.0), a.1.max(b.1)));
     let mut c = Cells::new(lo, hi);
-    for (i, b) in b.into_iter().enumerate() { c.put(i, Some(b)); }
-    c
+    for (i, &b) in b.iter().enumerate() { c.put(i, Some(b)); }
+    (c, b)
 }
-fn lay(parts: &[Part], cells: &Cells, j: &mut Joint) {
+fn lay(parts: &[Part], (cells, boxes): &(Cells, Vec<(V3, V3)>), j: &mut Joint) {
     let (a, b) = (&parts[j.a], &parts[j.b]);
     let (x0, y0, z) = (j.rot.rot(X), j.rot.rot(Y), j.rot.rot(Z));
     let was = (j.pos, j.half);
@@ -124,7 +124,7 @@ fn lay(parts: &[Part], cells: &Cells, j: &mut Joint) {
     let reach = LONGEST + 0.6;
     let (mut near, r) = (vec![], v(reach, reach, reach) + v(0.2, 0.2, 0.2));
     cells.near(j.pos - r, j.pos + r, &mut near);
-    let near: Vec<&Part> = near.into_iter().filter(|&i| i != j.a && i != j.b && (parts[i].pos - j.pos).len() < parts[i].radius + reach).map(|i| &parts[i]).collect();
+    let near: Vec<(&Part, (V3, V3))> = near.into_iter().filter(|&i| i != j.a && i != j.b).map(|i| (&parts[i], boxes[i])).collect();
     // a panel's edge: seen from outside, or from inside along the frame where the outside is covered.
     // any other contact: whichever side of the patch has the longest clear edge
     let tries: &[(f32, V3, V3)] = if j.kind == Kind::Weld { &[(0.0, x0, y0), (0.1, x0, -y0)] } else { &[(0.0, x0, y0), (0.0, y0, x0), (0.0, y0, -x0), (0.0, x0, -y0)] };
@@ -143,16 +143,22 @@ fn lay(parts: &[Part], cells: &Cells, j: &mut Joint) {
             top = i as f32 * step;
         }
         let line = o + y * top;
-        let open = |t: f32| {
-            let p = line + x * t;
-            let g = gap(p - y * 0.02);
-            g.0 < ta + 0.01 && g.1 < tb.max(if j.kind == Kind::Weld { 0.22 } else { 0.0 }) + 0.01 && !near.iter().any(|q| q.within(p + y * 0.05, 0.03))
-        };
+        let meet = |t: f32| { let g = gap(line + x * t - y * 0.02); g.0 < ta + 0.01 && g.1 < tb.max(if j.kind == Kind::Weld { 0.22 } else { 0.0 }) + 0.01 };
         let n = (LONGEST / 0.05) as i32;
-        // only a stretch that comes near the middle can be the seam, so look there first and follow it outwards
-        let mut ok = vec![false; (2 * n + 1) as usize];
-        for i in -14..=14 { ok[(i + n) as usize] = open(i as f32 * 0.05); }
-        for s in [1, -1] { let mut i = 14; while i < n && ok[(s * i + n) as usize] { i += 1; ok[(s * i + n) as usize] = open((s * i) as f32 * 0.05); } }
+        // only a stretch that comes near the middle can be the seam, so look there first and follow it outwards:
+        // first how far the two parts meet at all, then what else lies along that
+        let grow = |open: &dyn Fn(i32) -> bool| {
+            let mut ok = vec![false; (2 * n + 1) as usize];
+            for i in -14..=14 { ok[(i + n) as usize] = open(i); }
+            for s in [1, -1] { let mut i = 14; while i < n && ok[(s * i + n) as usize] { i += 1; ok[(s * i + n) as usize] = open(s * i); } }
+            ok
+        };
+        let met = grow(&|i| meet(i as f32 * 0.05));
+        let (Some(first), Some(last)) = (met.iter().position(|&k| k), met.iter().rposition(|&k| k)) else { continue };
+        let (p, q) = [first, last].map(|k| line + x * ((k as i32 - n) as f32 * 0.05) + y * 0.05).into();
+        let (lo, hi, r) = (p.min(q), p.max(q), v(0.04, 0.04, 0.04));
+        let over: Vec<&Part> = near.iter().filter(|(_, b)| b.0.x < hi.x + r.x && b.1.x > lo.x - r.x && b.0.y < hi.y + r.y && b.1.y > lo.y - r.y && b.0.z < hi.z + r.z && b.1.z > lo.z - r.z).map(|x| x.0).collect();
+        let ok = grow(&|i| met[(i + n) as usize] && { let p = line + x * (i as f32 * 0.05) + y * 0.05; !over.iter().any(|q| q.within(p, 0.03)) });
         // contact has to be one piece from the middle outwards; the longest clear stretch of it is the seam
         let (mut runs, mut from) = (vec![], None);
         for i in 0..=ok.len() { match (i < ok.len() && ok[i], from) { (true, None) => from = Some(i), (false, Some(f)) => { runs.push((f as i32 - n, i as i32 - 1 - n)); from = None; } _ => {} } }

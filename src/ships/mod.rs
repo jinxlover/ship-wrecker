@@ -462,10 +462,14 @@ impl Builder {
 
 /// The ship numbers that also have a giant version.
 pub const GIANTS: [usize; 1] = [4];
+/// Seconds of work, over all shifts, that a giant is meant to take.
+pub const BIG_PAR: f32 = 14400.0;
+thread_local! { static SLIP: std::cell::RefCell<Option<(usize, Ship)>> = const { std::cell::RefCell::new(None) }; }
 pub fn build_big(which: usize) -> Ship {
-    let mut s = giant::pilgrimage(Builder::new(which));
-    crate::weld::fit(&mut s);
-    s
+    SLIP.with_borrow_mut(|y| {
+        if y.as_ref().is_none_or(|y| y.0 != which) { let mut s = giant::pilgrimage(Builder::new(which)); crate::weld::fit(&mut s); *y = Some((which, s)); }
+        y.as_ref().unwrap().1.clone()
+    })
 }
 thread_local! { static YARD: std::cell::RefCell<Vec<Option<Ship>>> = const { std::cell::RefCell::new(vec![]) }; }
 /// A whole ship. Laying its seams takes a moment, so each is worked out once and copied from then on.

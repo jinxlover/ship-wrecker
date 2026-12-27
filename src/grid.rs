@@ -115,7 +115,7 @@ impl Game {
         let (mut lo, mut hi) = (v(1e9, 1e9, 1e9), v(-1e9, -1e9, -1e9));
         for p in &self.parts { let b = part_box(p); lo = lo.min(b.0); hi = hi.max(b.1); }
         let pad = v(3.0, 3.0, 3.0);
-        self.grid = Grid { parts: Cells::new(lo - pad, hi + pad), seams: Cells::new(lo - pad, hi + pad), by: vec![vec![]], ..Default::default() };
+        self.grid = Grid { parts: Cells::new(lo - pad, hi + pad), seams: Cells::new(lo - pad, hi + pad), by: vec![vec![]; self.bodies.len()], loose: (1..self.bodies.len()).collect(), awake: (1..self.bodies.len()).collect(), ..Default::default() };
         for i in 0..self.parts.len() { self.file_part(i); }
         for k in 0..self.joints.len() { self.file_seam(k); }
     }

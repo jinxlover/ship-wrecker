@@ -4,6 +4,7 @@ pub mod cold;
 pub mod grid;
 pub mod pairs;
 pub mod weld;
+pub mod wreck;
 pub mod light;
 pub mod math;
 pub mod render;
@@ -83,6 +84,14 @@ pub fn apply_save(g: &mut Game, s: &str) {
 #[no_mangle] pub extern "C" fn start(i: usize) { with(|a| a.g.start(i)) }
 #[no_mangle] pub extern "C" fn menu(i: usize) { with(|a| a.g.menu(i)) }
 #[no_mangle] pub extern "C" fn finish() { with(|a| a.g.finish("")) }
+#[no_mangle] pub extern "C" fn release() { with(|a| a.g.release()) }
+/// Which section of a giant the shift stands beside.
+#[no_mangle] pub extern "C" fn front(k: u32) { with(|a| a.g.set_front(k.min(200) as u8)) }
+/// Room for the record of a wreck, and handing it over before the ship is loaded.
+#[no_mangle] pub extern "C" fn wreck_room(n: usize) -> *const u8 { with(|a| { a.inbuf.resize(n.clamp(SAVE_ROOM, 4 << 20), 0); a.inbuf.as_ptr() }) }
+#[no_mangle] pub extern "C" fn load_wreck(n: usize) { with(|a| a.g.kept = String::from_utf8_lossy(&a.inbuf[..n.min(a.inbuf.len())]).to_string()) }
+/// The record of the wreck as it stands now, or as it was left. Empty when there is none to keep.
+#[no_mangle] pub extern "C" fn wreck_text() { with(|a| { a.json = if a.g.big && a.g.phase == Phase::Play { a.g.record() } else { a.g.kept.clone() } }) }
 #[no_mangle] pub extern "C" fn buy(i: usize) -> u32 { with(|a| a.g.buy(i) as u32) }
 #[no_mangle] pub extern "C" fn ents_ptr() -> *const f32 { with(|a| a.f.ents.as_ptr()) }
 #[no_mangle] pub extern "C" fn ents_len() -> usize { with(|a| a.f.ents.len()) }
@@ -188,9 +197,10 @@ pub fn state(g: &mut Game, s: &mut String) {
     let _ = write!(s, ",\"has\":{:?},\"core\":{:.3},\"loose\":{},\"soak\":{:.1},\"arc\":{},\"charge\":{},\"laser\":{},\"tool\":{:.3},\"speed\":{:.2},\"brake\":{},\"purge\":{},\"drain\":{:.2},\"changed\":{},\"ext\":{{\"shifts\":{},\"earned\":{},\"orders\":{:?},\"taught\":{}}}",
         g.has, g.core, g.core_loose, g.soak, play && g.arcing(), play && g.charging(), g.reload > 0.0 && play, g.tool, g.vel.len(), g.input.brake, g.purge > 0.0, g.of(ships::Role::Coil).iter().filter(|&&i| !g.powered(i)).map(|&i| g.charge(i)).fold(0.0, f32::max), g.changed, sv.ext.shifts, sv.ext.earned, sv.ext.orders, sv.ext.taught);
     let sc = g.score();
-    let _ = write!(s, ",\"score\":{:?},\"scores\":{:?},\"oldScore\":{},\"clock\":{:.1},\"par\":{},\"safety\":{},\"slips\":[", sc, sv.ext.score, g.old_score, g.clock, ships::SHIPS[g.which].par, g.safety());
+    let _ = write!(s, ",\"score\":{:?},\"scores\":{:?},\"oldScore\":{},\"clock\":{:.1},\"par\":{},\"safety\":{},\"slips\":[", sc, sv.ext.score, g.old_score, g.clock, g.par(), g.safety());
     for (i, x) in g.slips.iter().enumerate() { let _ = write!(s, "{}[{:?},{},{}]", if i > 0 { "," } else { "" }, x.name, x.count, x.cost); }
     s.push(']');
+    if g.big { let w = &g.wreck; let _ = write!(s, ",\"wreck\":{{\"shift\":{},\"front\":{},\"goal\":{},\"got\":{},\"met\":{},\"clock\":{:.1},\"kept\":{}}}", w.shift + 1, w.front, w.goal.round(), g.shift_paid().round(), w.met, g.clock - w.clock, !g.kept.is_empty()); }
     let fuel = g.of(ships::Role::FuelLine).iter().map(|&i| &g.parts[i]).filter(|p| p.alive).map(|p| p.content).fold(0.0, f32::max);
     let open = g.of(ships::Role::FuelValve).iter().filter(|&&i| g.tank_valve_open(i)).count();
     let live = [ships::Role::Coil, ships::Role::Wire].iter().any(|&r| g.of(r).iter().any(|&i| g.parts[i].alive && g.powered(i)));
