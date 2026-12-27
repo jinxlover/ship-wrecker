@@ -41,6 +41,7 @@ impl Game {
             }
             if line == Line::Power { self.live = seen; } else { self.fed = seen; }
         }
+        self.wire_up();
     }
     fn links(&self, i: usize, line: Line) -> Vec<(usize, usize)> {
         (0..self.joints.len()).filter(|&k| self.joints[k].alive && self.joints[k].line == line).filter_map(|k| {
@@ -398,6 +399,8 @@ impl Game {
             Role::Breaker => if p.on { "Open the breaker".into() } else { "Close the breaker".into() },
             Role::Feed => if p.on { "Shut the ember feed".into() } else { "Open the ember feed".into() },
             Role::Coolant if self.coolant <= 0.0 && !self.core_loose => "Run the coolant pump".into(),
+            Role::Charge => return self.charge_use(i).map(|t| (i, t.into())),
+            Role::Firing if !self.loose(i) => self.box_use()?,
             Role::Ember if self.core_loose && self.quench <= 0.0 => "Cool the ember".into(),
             _ => return None,
         };
@@ -445,6 +448,8 @@ impl Game {
                 self.say(if self.feed_open() { "Coolant is running, but the feed keeps heating the ember. Shut the feed." } else { "Coolant is running. Wait for the ember to go dark, then cut its latches." }, if self.feed_open() { 1 } else { 0 });
             }
             Role::Ember => { self.core = (self.core - 0.45).max(0.0); self.quench = 14.0; self.emit("vent", at, 0.7); }
+            Role::Charge => self.press_charge(i),
+            Role::Firing => self.press_box(i),
             _ => {}
         }
     }
@@ -466,6 +471,7 @@ impl Game {
         self.fuel();
         self.electric();
         self.ember();
+        self.charges();
     }
     /// The ember procedure, for the display: feed shut, cooled, latches left, out.
     pub fn procedure(&self) -> Option<[u32; 4]> {
