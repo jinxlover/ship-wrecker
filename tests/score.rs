@@ -70,3 +70,26 @@ fn sum(g: &Game) -> u32 { g.score().iter().sum() }
     apply_ext(&mut h, "1,7,12000,1,3,7,0,2,5");
     assert_eq!((h.save.ext.shifts, h.save.ext.score), (7, [0; SHIPS.len()]));
 }
+/// Saves written before the sixth ship: 15 numbers in the long line, 12 in the short one. Nothing in them may change.
+#[test] fn saves_from_five_ships_lose_nothing() {
+    for (score, opens) in [(OPENS[4] - 1, false), (OPENS[4], true)] {
+        let mut g = Game::new();
+        apply_save(&mut g, "4200,1,2,3,0,1,2,100,97,88,71,64");
+        apply_ext(&mut g, &format!("1,9,31000,7,3,5,1,2,37,1000,800,760,655,{score},31"));
+        assert_eq!((g.save.money, g.save.up, g.save.best), (4200, [1, 2, 3, 0, 1, 2], [100, 97, 88, 71, 64, 0, 0]));
+        assert_eq!((g.save.ext.shifts, g.save.ext.earned, g.save.ext.orders, g.save.ext.taught), (9, 31000, [7, 3, 5, 1, 2, 0, 0], 37));
+        assert_eq!(g.save.ext.score, [1000, 800, 760, 655, score as u16, 0, 0]);
+        assert_eq!((0..6).map(|i| g.unlocked(i)).collect::<Vec<_>>(), [true, true, true, true, true, opens]);
+        // an older build reads the first 15 numbers and must still find its own there
+        assert_eq!(save_text(&g), "4200,1,2,3,0,1,2,100,97,88,71,64");
+        assert!(save_ext(&g).starts_with(&format!("1,9,31000,7,3,5,1,2,37,1000,800,760,655,{score},")));
+    }
+}
+#[test] fn the_sixth_ship_is_saved_too() {
+    let mut g = Game::new();
+    (g.save.best[5], g.save.ext.score[5], g.save.ext.orders[5], g.save.ext.open) = (93, 812, 5, 127);
+    let mut h = Game::new();
+    apply_save(&mut h, &save_text(&g));
+    apply_ext(&mut h, &save_ext(&g));
+    assert_eq!((h.save.best, &h.save.ext), (g.save.best, &g.save.ext));
+}

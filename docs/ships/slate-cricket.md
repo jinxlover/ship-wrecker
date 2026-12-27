@@ -24,10 +24,10 @@ Three facts, and the player can see each one:
 | Fact | What it means | How it shows |
 |---|---|---|
 | **The line fires everything joined to it** | `E` on a charge pulls its lead off or pushes it on. `E` on the box fires the lot after a 5 s horn. `E` again stops it | A pin on each cap: standing up when joined, flat when not. The box counts bolts and shots apart: "Fire the line: 6 bolts, 4 shots" |
-| **Heat and knocks set a charge off** | A cut within 1.2 m of one is a warning, the next sets it off. It never cools. A loose charge that touches anything at 3 m/s or more goes off | The collar smokes after the warning. A loose charge ticks when it is moving too fast. The crosshair says so before the shot, measured from the whole blade line |
+| **Heat and knocks set a charge off** | A cut within 1 m of one is a warning, the next sets it off. It never cools. A loose charge that touches anything at 3 m/s or more goes off | The collar smokes after the warning. A loose charge ticks when it is moving too fast. The crosshair says so before the shot, measured from the whole blade line |
 | **What it can see, it hits** | A bolt throws pieces 40 m. Steel in between stops them. The whole suit has to be covered, not only the eyes | During the horn, one line of text says whether a bolt can see the player |
 
-There are 12 **release bolts**: six legs, two booms, and four at the root of the tail. They cannot be pulled out, and cutting the collar means cutting within 1.2 m of the charge. So the clean way to take a leg off is the way it was made to come off: fire it.
+There are 12 **release bolts**: six legs, two booms, and four at the root of the tail. They cannot be pulled out, and cutting the collar means cutting within 1 m of the charge. So the clean way to take a leg off is the way it was made to come off: fire it.
 
 There are 4 **survey shots**. These must *not* be fired here: one tears a 6 m hole. Take their leads off, draw them (`E` again once the lead is off), carry them out and send them to the Vault.
 

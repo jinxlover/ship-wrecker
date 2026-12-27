@@ -3,7 +3,6 @@
 // Two ways to be heard. Air: full range, placed in space, with the room's echo. Body: what comes through hull, boots and
 // glove, dull and close, the only way in vacuum. `atmos` blends them, and only for sources that share the player's room.
 
-import { chargeSounds } from './charges-ui.js';
 const MATS = ['paint', 'steel', 'steel', 'paint', 'tank', 'rubber', 'paint', 'glass', 'rubber', 'wood', 'glass'];   // same order as Mat in src/ships
 const MATRATE = [1, 1, .84, .9, 1.08, 1, 1.35, 1, 1.25, 1, 1.12];
 const LIMIT = { impact: 10, tool: 8, cutter: 4, ship: 4, machine: 7, hazard: 9, alarm: 3, suit: 6, breath: 4, ui: 6, sting: 2 };
@@ -29,6 +28,12 @@ export const EVENTS = {
   intake: (e) => [['intake_press', 'intake_shop', 'intake_vault'][e.k] || 'intake_shop', { gain: Math.min(1.25, .75 + e.m / 6000), size: 3 }],
   boom: (e, S) => e.d > 45 ? ['boom_far', { gain: Math.min(1.3, .6 + e.m * .5), size: 12, duck: .5 }]
     : [['boom_near', { gain: Math.min(1.25, .6 + e.m * .5), size: 9, duck: .85, touch: e.d < 12 ? .8 : 0 }], ['boom_far', { gain: .5, size: 12, touch: .5 }]],
+  bolt: (e) => [['bolt', { size: 4, duck: .5, touch: .6, gain: Math.min(1.2, 1.25 - e.d / 80) }], ['hit_steel_h', { size: 3, touch: .5, gain: .7, at: .03 }]],
+  horn: (e) => ['horn', { size: 3, touch: .5, gain: .7 + .5 * e.m, duck: .15, suit: e.d > 12 ? 1 : 0 }],
+  lead: (e) => ['lead', { touch: .9, rate: e.m > 0 ? 1.06 : .92 }],
+  draw: () => ['draw', { touch: .9 }],
+  tick: (e) => ['tick', { suit: 1, gain: .5 + Math.min(.6, e.m / 10) }],
+  cook: (e) => e.m > .5 ? ['cook', { touch: .6, size: 1.2 }] : [],
   burst: () => ['burst', { size: 6, duck: .7, touch: .5 }],
   leak: (e) => ['leak_burst', { gain: Math.min(1.2, .45 + e.m * .7), size: 1.5, touch: .3 }],
   vent: (e, S) => [S.near(e.pos, S.s.emberPos, 6) ? 'coolant' : 'vent', { size: 1.8, touch: .3 }],
@@ -48,7 +53,6 @@ export const EVENTS = {
   air: () => ['refill', { suit: 1 }],                      // the sim sends "air" while a buoy is filling the suit
   hurt: () => ['hurt', { suit: 1, duck: .55 }],
   buy: () => ['buy', { ui: 1 }], pay: () => ['pay', { ui: 1, duck: .15 }], order: () => ['order', { ui: 1, duck: .45 }], done: () => ['done', { ui: 1 }],
-  ...chargeSounds,
   click: () => ['click', { ui: 1 }], deny: () => ['deny', { ui: 1 }],
   win: () => ['win', { ui: 1, duck: .9, hold: 6 }], fail: () => ['fail', { ui: 1, duck: .9, hold: 6 }],
 };

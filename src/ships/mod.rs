@@ -37,7 +37,7 @@ pub enum Style {
     Wire, Valve, Breaker, Crate, Locker, Console, Seat, Glass, Dome, Dish,
     Mast, Coil, Battery, Radiator, Wing, Tree, Tray, Door, Cradle, Ember,
     Pump, Bunk, Fender, Winch, Gauge, Spire, Pylon, Pod, Organ, Table,
-    Bolt, Shot, Firer, Yoke, Knee, Foot, Breech, Drum,
+    Bolt, Shot, Firer, Yoke, Knee, Foot, Breech, Drum, Spring, Ram,
     /// Folded Parish draws its own parts by name, in `web/src/models-parish.js`.
     Parish,
 }
