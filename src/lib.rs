@@ -155,7 +155,7 @@ fn state(g: &mut Game, s: &mut String) {
     if !g.rotors.is_empty() {
         s.push_str(",\"cages\":[");
         let mut n = 0;
-        for (k, r) in g.rotors.iter().enumerate() { if !g.caged(k) { continue; } let _ = write!(s, "{}[{:?},{:.3},{:.2},{:.2},{:.3},{:.3},{:.3},{},{},{},{:.2},{:.2},{:.2},{:.2}]", if n > 0 { "," } else { "" }, r.name, r.w, r.lo, r.hi, r.reach(), r.heat, r.shake.max(0.0), r.on, r.burnt, g.held(k), r.centre.x, r.centre.y, r.centre.z, g.fitting(k, ships::Role::Brake).map_or(r.centre.z, |i| g.ppos(i).z)); n += 1; }
+        for (k, r) in g.rotors.iter().enumerate() { if !g.caged(k) { continue; } let _ = write!(s, "{}[{:?},{:.3},{:.2},{:.2},{:.3},{:.3},{:.3},{},{},{},{:.2},{:.2},{:.2},{:.2},{},{},{}]", if n > 0 { "," } else { "" }, r.name, r.w, r.lo, r.hi, r.reach(), r.heat, r.shake.max(0.0), r.on, r.burnt, g.held(k), r.centre.x, r.centre.y, r.centre.z, g.fitting(k, ships::Role::Brake).map_or(r.centre.z, |i| g.ppos(i).z), r.pinning, g.fitting(k, ships::Role::Pin).is_some(), g.fitting(k, ships::Role::Brake).is_some_and(|i| g.powered(i))); n += 1; }
         s.push(']');
     }
     s.push_str(",\"jobs\":[");

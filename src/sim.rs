@@ -73,7 +73,7 @@ pub struct Ext { pub shifts: u32, pub earned: u32, pub orders: [u8; 6], pub taug
     /// One bit for each ship that is open. Once open, a ship stays open.
     pub open: u8 }
 /// Something done unsafely: what it was, the safety it costs each time, and how often.
-pub struct Slip { pub name: &'static str, pub cost: u32, pub count: u32, last: f32 }
+pub struct Slip { pub name: &'static str, pub cost: u32, pub count: u32, pub last: f32 }
 
 pub struct Game {
     pub save: Save, pub phase: Phase, pub which: usize, pub time: f32, acc: f32,
@@ -81,7 +81,7 @@ pub struct Game {
     pub rooms: Vec<Room>, pub lamps: Vec<Lamp>, pub leaks: Vec<Leak>, pub venting: Vec<bool>,
     pub fires: Vec<Fire>, pub live: Vec<bool>, pub fed: Vec<bool>, pub arcs: Vec<Arc>, pub shocked: f32, pub purge: f32,
     pub core: f32, pub core_loose: bool, pub quench: f32, pub coolant: f32, pub soak: f32,
-    pub rotors: Vec<crate::spin::Rotor>,
+    pub rotors: Vec<crate::spin::Rotor>, pub shown: bool,
     pub eye: V3, pub vel: V3, pub view: Q, pub roll: f32, pub thrust: f32, pub pushing: V3, pub input: Input,
     pub suit: f32, pub hurt: f32, pub shake: f32, pub why: &'static str,
     pub aim: Aim, pub cuts: Vec<Slice>, pub shot: Shot, pub reload: f32, pub turned: bool, pub marked: Vec<usize>, pub scan: bool, pub tool: f32,
@@ -99,7 +99,7 @@ impl Game {
             parts: vec![], joints: vec![], bodies: vec![], bays: [bay(), bay(), bay()], yard: vec![],
             rooms: vec![], lamps: vec![], leaks: vec![], venting: vec![], fires: vec![], live: vec![], fed: vec![], arcs: vec![], shocked: 0.0, purge: 0.0,
             core: 0.0, core_loose: false, quench: 0.0, coolant: 0.0, soak: 0.0,
-            rotors: vec![],
+            rotors: vec![], shown: false,
             eye: ZERO, vel: ZERO, view: QI, roll: 0.0, thrust: 0.0, pushing: ZERO, input: Input::default(), suit: 100.0, hurt: 0.0, shake: 0.0, why: "",
             aim: NOAIM, cuts: vec![], shot: Shot::default(), reload: 0.0, turned: false, marked: vec![], scan: false, tool: 0.0,
             grab: None, tethers: vec![], pending: None, intake: vec![],
@@ -169,7 +169,7 @@ impl Game {
         self.joints = s.joints;
         self.rooms = s.rooms;
         self.lamps = s.lamps;
-        self.rotors = s.rotors;
+        self.rotors = s.rotors; self.shown = false;
         self.venting = vec![false; self.rooms.len()];
         self.leaks.clear(); self.fires.clear(); self.arcs.clear(); self.shocked = 0.0; self.purge = 0.0;
         self.vel = ZERO; self.view = QI; self.roll = 0.0; self.thrust = 0.0; self.pushing = ZERO;
@@ -735,8 +735,8 @@ impl Game {
                     self.vel -= n * (vn * 1.12 * heavy) + rel.off(n) * (0.04 * heavy);
                     self.bodies[bi].push(n * (vn * 110.0 * heavy), at);
                     if vn < -1.2 { let m = self.parts[i].mat as u8; self.emit_k("bump", at, -vn, m); }
-                    if self.rotor_of(i).is_some() && self.surface(i, at).dot(n) > crate::spin::STRIKE { if self.hurt < 0.6 { self.slip("Hit by a turning cage", 5); self.hit((-vn - 1.0) * 4.0, "A turning cage struck you and the suit failed. Stay clear until it is pinned."); } }
-                    else if vn < -8.5 && heavy > 0.5 { self.slip("Hit something at speed", 5); self.hit((-vn - 7.0) * 5.0, "You hit the hull too fast and the suit failed."); }
+                    if self.rotor_of(i).is_some() && self.surface(i, at).dot(n) > crate::spin::STRIKE { if self.hurt < 0.6 { self.slip("Hit by a turning cage", 5); self.hit((-vn - 1.0) * 4.0, "A turning cage struck you and the suit failed. Stay clear until it is pinned."); self.say("The cage hit you. Stay clear until it is pinned.", 2); } }
+                    else if vn < -8.5 && heavy > 0.5 && !self.slips.iter().any(|s| s.name == "Hit by a turning cage" && self.time - s.last < 1.0) { self.slip("Hit something at speed", 5); self.hit((-vn - 7.0) * 5.0, "You hit the hull too fast and the suit failed."); }
                 }
                 break;
             }
@@ -861,6 +861,8 @@ impl Game {
             let (pa, pb) = (self.end_pos(a), self.end_pos(b));
             let d = pb - pa;
             let (l, n) = (d.len(), d.norm());
+            // two loose pieces pull on each other equally: the light one sets how hard
+            let least = [a, b].iter().filter_map(|e| if let End::Part(i, _) = e { Some(&self.bodies[self.parts[*i].body]) } else { None }).filter(|b| !b.fixed).map(|b| b.mass).fold(9e9, f32::min);
             for (e, s, p) in [(a, 1.0, pa), (b, -1.0, pb)] {
                 let End::Part(i, _) = e else { continue };
                 // the moment a piece comes loose: if the hull stands between it and its bay, move clear of the hull first
@@ -898,7 +900,7 @@ impl Game {
                 // steer out sideways drift so pieces fly straight to the bay
                 let side = bd.vel - n * bd.vel.dot(n);
                 bd.vel -= side * (0.9 * DT);
-                if close < 8.0 { let f = tug.min(bd.mass * 12.0); bd.push(n * (s * f * DT), p); }
+                if close < 8.0 { let f = tug.min(least * 12.0); bd.push(n * (s * f * DT), p); }
                 bd.w *= 1.0 - 0.9 * DT;
             }
         }

@@ -281,3 +281,22 @@ fn latches(g: &Game) -> Vec<usize> { (0..g.joints.len()).filter(|&k| g.joints[k]
     }
     assert!(worst > 5.0 && worst < 27.0, "took {worst}");
 }
+/// Two loose pieces tied together pull on each other equally, so the pair cannot fly off by itself.
+#[test] fn a_tied_pair_goes_nowhere() {
+    let mut g = fresh(4, 4);
+    make_safe(&mut g);
+    // the whole ship cut to pieces, then a light one tied to a heavy one, far from the rest
+    let (mut light, mut heavy) = ((9e9f32, 0), (0.0f32, 0));
+    while let Some(k) = (0..g.joints.len()).find(|&k| g.joints[k].alive) { g.cut_joint(k); g.core = 0.0; }
+    for i in (0..g.parts.len()).filter(|&i| g.parts[i].alive && g.parts[i].role == Role::Plain) { let m = g.parts[i].mass; if m < light.0 { light = (m, i); } if m > heavy.0 { heavy = (m, i); } }
+    assert!(heavy.0 > light.0 * 5.0);
+    calm(&mut g);
+    for (i, x) in [(light.1, 45.0), (heavy.1, 38.0)] { let b = g.parts[i].body; g.bodies[b].pos = v(x, -20.0, 0.0); }
+    g.tethers.clear();
+    g.tethers.push(Tether::new(End::Part(light.1, ZERO), End::Part(heavy.1, ZERO)));
+    let mid = |g: &Game| { let (a, b) = (&g.bodies[g.parts[light.1].body], &g.bodies[g.parts[heavy.1].body]); (a.pos * a.mass + b.pos * b.mass) * (1.0 / (a.mass + b.mass)) };
+    let was = mid(&g);
+    let mut most = 0.0f32;
+    for _ in 0..1200 { g.eye = v(-50.0, 40.0, 0.0); g.vel = ZERO; g.core = 0.0; g.step(); most = most.max((mid(&g) - was).len()); }
+    assert!(most < 4.0, "the pair went {most:.1} m on its own");
+}

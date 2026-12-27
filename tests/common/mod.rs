@@ -70,7 +70,7 @@ pub fn brake_wants(r: &ship_wrecker::spin::Rotor, park: f32) -> bool {
     if r.w <= ship_wrecker::spin::CRAWL || r.burnt { return false; }
     if r.w < r.lo { return r.heat < if r.on { 0.95 } else { 0.7 }; }
     if r.w < r.hi || r.reach() < r.lo - 0.02 { return true; }
-    let room = r.w > park.max(r.hi + 0.03) && r.heat < 0.93;
+    let room = r.w > park.max(r.hi + 0.03) && r.heat < 0.85;
     if r.on { room } else { room && r.heat < 0.3 }
 }
 /// Brake every cage down, let the discs cool above the band, take each through in one pull and pin it.

@@ -163,6 +163,7 @@ impl Bot {
                     .or_else(|| n.clone().find(|&k| !g.held(k) && !g.rotors[k].pinning && g.rotors[k].w <= ship_wrecker::spin::CRAWL).map(|k| fit(g, Role::Pin, k))) });
             match act {
                 Some(i) if self.g.usable().is_some_and(|u| u.0 == i) => { self.tap(13); }
+                Some(i) if { let e = self.g.eye; (self.g.world(i, self.g.parts[i].prims[0].pos) - e).len() < 5.0 && { self.look_at(e, |g| g.world(i, g.parts[i].prims[0].pos)); self.g.usable().is_some_and(|u| u.0 == i) } } => { self.tap(13); }
                 Some(i) => { if !self.switch(i) { self.why.push(format!("{:.0}s could not reach {} from {:?}, using {:?}", self.secs, self.g.parts[i].name, self.g.eye, self.g.usable())); self.rest(0.3); } }
                 None => self.rest(0.05),
             }

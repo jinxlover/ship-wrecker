@@ -13,6 +13,8 @@ pub const COOL: [f32; 2] = [0.02, 0.06];
 pub const COAST: f32 = 1.0 / 500.0;
 /// Seconds in the band before the cage throws a bobbin.
 pub const BUILD: f32 = 4.0;
+/// At most this many charges for cuts into one cage: a whole wrecked shift, not a long bill.
+pub const MOST: u32 = 3;
 /// A turning wheel hurts from this speed up. It does not give, so the limit is lower than for a hull.
 pub const STRIKE: f32 = 3.0;
 
@@ -35,12 +37,17 @@ pub struct Rotor {
     pub pinning: bool, past: f32,
     /// It has already thrown a bobbin on this trip through the band.
     pub thrown: bool,
-    kicked: bool, wobble: V3,
+    /// Cuts paid for so far, turning and unpinned, and when the last one was.
+    paid: [u32; 2], last: f32, wobble: V3,
+    /// The shaft of a cage that came off whole while it turned, until it has jammed.
+    jam: Option<usize>,
 }
 impl Rotor {
     pub fn new(name: &'static str, centre: V3, top: f32, load: f32, stop: f32, lo: f32, hi: f32) -> Rotor {
-        Rotor { name, centre, top, load, stop, lo, hi, w: 1.0, heat: 0.0, shake: 0.0, on: false, burnt: false, pinned: false, driven: true, pinning: false, past: 0.0, thrown: false, kicked: false, wobble: ZERO }
+        Rotor { name, centre, top, load, stop, lo, hi, w: 1.0, heat: 0.0, shake: 0.0, on: false, burnt: false, pinned: false, driven: true, pinning: false, past: 0.0, thrown: false, paid: [0; 2], last: -9.0, wobble: ZERO, jam: None }
     }
+    /// Turning fast enough to do harm. The slow roll on to the next pin hole does not count.
+    pub fn fast(&self) -> bool { self.w > CRAWL && !self.pinning }
     pub fn in_band(&self) -> bool { self.w > self.lo && self.w < self.hi }
     /// How far down the brake can pull from here before its disc is full. Cooling on the way is left out, so there is always a little more.
     pub fn reach(&self) -> f32 { (self.w * self.w - (1.0 - self.heat).max(0.0) / self.load).max(0.0).sqrt() }
@@ -56,45 +63,85 @@ impl Game {
     }
     /// True while any part of cage `r` is still on the ship.
     pub fn caged(&self, r: usize) -> bool { (0..self.parts.len()).any(|i| self.rotor_of(i) == Some(r)) }
+    /// A cage is still on the ship with no pin in.
+    pub fn loose_cage(&self) -> bool { (0..self.rotors.len()).any(|r| self.caged(r) && !self.held(r)) }
     pub fn fitting(&self, r: usize, role: Role) -> Option<usize> { (0..self.parts.len()).find(|&i| { let p = &self.parts[i]; p.alive && p.body == 0 && p.role == role && p.param[3] as usize == r }) }
     /// Once dropped, the bolt stays in the disc, even if its housing is cut away.
     pub fn held(&self, r: usize) -> bool { self.rotors[r].pinned }
     pub fn braking(&self, i: usize) -> bool { self.parts[i].role == Role::Brake && self.rotors.get(self.parts[i].param[3] as usize).is_some_and(|r| r.on) }
+    /// The cage that turns in this bearing stand.
+    fn carries(&self, i: usize) -> Option<usize> {
+        let p = &self.parts[i];
+        if p.name != "Bearing stand" || !p.alive || p.body != 0 { return None; }
+        self.joints.iter().filter(|j| j.alive && (j.a == i || j.b == i)).find_map(|j| self.rotor_of(j.a + j.b - i))
+    }
+    /// At least one of its stands is still bolted to the bed.
+    fn borne(&self, k: usize) -> bool {
+        self.joints.iter().any(|j| j.alive && [(j.a, j.b), (j.b, j.a)].iter().any(|&(s, r)| self.parts[r].name == "Bed rail" && self.carries(s) == Some(k)))
+    }
+    /// The cages that a group of parts belongs to.
+    fn cages_in(&self, set: &[usize]) -> Vec<usize> { (0..self.rotors.len()).filter(|&k| set.iter().any(|&i| self.parts[i].spin as usize == k + 1)).collect() }
     /// The speed a group of parts has at the moment it leaves the ship: about its own middle, and as a whole.
     pub fn flung(&self, set: &[usize], com: V3) -> (V3, V3) {
-        let Some(r) = set.iter().map(|&i| self.parts[i].spin).find(|&s| s > 0).and_then(|s| self.rotors.get(s as usize - 1)) else { return (ZERO, ZERO) };
-        let m = |f: fn(&Part) -> bool| set.iter().map(|&i| &self.parts[i]).filter(|p| f(p)).map(|p| p.mass).sum::<f32>();
-        // stands that come away with a turning cage soak up some of its turning
-        let w = Z * (r.top * r.w * m(|p| p.spin > 0) / m(|_| true));
-        (w.cross(com - r.centre), w)
+        let whole = set.iter().map(|&i| self.parts[i].mass).sum::<f32>();
+        let (mut u, mut t) = (ZERO, ZERO);
+        for k in self.cages_in(set) {
+            let r = &self.rotors[k];
+            let m = set.iter().map(|&i| &self.parts[i]).filter(|p| p.spin as usize == k + 1).map(|p| p.mass).sum::<f32>();
+            // stands that come away with a turning cage soak up some of its turning
+            let w = Z * (r.top * r.w * m / whole);
+            u += w.cross(com - r.centre);
+            t += w;
+        }
+        (u, t)
+    }
+    /// One mishap for each cage and each second, so quick cuts are not cheaper than slow ones. True if it is a new one.
+    fn bill(&mut self, k: usize, turning: bool) -> bool {
+        let now = self.time;
+        let r = &mut self.rotors[k];
+        if now - r.last < 1.0 { return false; }
+        r.last = now;
+        let n = &mut r.paid[!turning as usize];
+        *n += 1;
+        if *n > MOST { return true; }
+        let (name, cost) = if turning { ("Cut a turning cage", 20) } else { ("Cut a cage with no pin in", 10) };
+        match self.slips.iter_mut().find(|s| s.name == name) {
+            Some(s) => { s.count += 1; s.last = now; }
+            None => self.slips.push(Slip { name, cost, count: 1, last: now }),
+        }
+        true
     }
     /// Pieces of a cage have just left the ship as body `b`.
     pub fn flew(&mut self, set: &[usize], b: usize) {
-        let Some(k) = set.iter().map(|&i| self.parts[i].spin).find(|&s| s > 0).map(|s| s as usize - 1) else { return };
+        let cages = self.cages_in(set);
         for &i in set { self.parts[i].spin = 0; }
         let at = self.bodies[b].pos;
-        if self.rotors[k].w > CRAWL {
-            if self.rotors[k].thrown && self.rotors[k].shake < 0.0 { return; }
-            self.slip("Cut a turning cage", 20);
-            self.emit("throw", at, self.rotors[k].w);
-            self.say("That was still turning, so it left at speed. Brake the cage and pin it first.", 2);
-        } else if !self.held(k) && !self.rotors[k].kicked {
-            self.rotors[k].kicked = true;
-            self.slip("Cut a cage with no pin in", 10);
-            let out = (at - self.rotors[k].centre).off(Z).norm();
-            self.bodies[b].vel += Z.cross(out) * (self.rotors[k].top.signum() * 2.5);
-            self.emit("throw", at, 0.3);
-            self.say("The cage rolled as that came off. Set the lock pin before you cut.", 2);
+        for k in cages {
+            if self.rotors[k].fast() {
+                if self.rotors[k].thrown && self.rotors[k].shake < 0.0 { continue; }
+                self.emit("throw", at, self.rotors[k].w);
+                self.rotors[k].jam = set.iter().copied().find(|&i| self.parts[i].name == "Cage shaft");
+                if self.bill(k, true) { self.say("That was still turning. Brake the cage and pin it first.", 2); }
+            } else if !self.held(k) {
+                // every heavy piece that goes leaves the rest out of balance
+                let out = (at - self.rotors[k].centre).off(Z).norm();
+                self.bodies[b].vel += Z.cross(out) * (self.rotors[k].top.signum() * 2.5);
+                self.emit("throw", at, 0.3);
+                if self.bill(k, false) { self.say("The cage rolled as that came off. Set the lock pin before you cut.", 2); }
+            }
         }
     }
     /// What the blade's warning says about a seam: 4 for a cage that turns, 5 for one with no pin in.
     pub fn cage_risk(&self, k: usize) -> i32 {
         let j = &self.joints[k];
-        [j.a, j.b].iter().filter_map(|&i| self.rotor_of(i)).map(|r| if self.rotors[r].w > CRAWL { 4 } else if !self.held(r) { 5 } else { 0 }).max().unwrap_or(0)
+        [j.a, j.b].iter().map(|&i| if let Some(r) = self.rotor_of(i) { let r = &self.rotors[r]; if r.fast() { 4 } else if !r.pinned { 5 } else { 0 } }
+            else if self.carries(i).is_some_and(|r| self.rotors[r].fast()) { 4 } else { 0 }).max().unwrap_or(0)
     }
-    /// A cut into a turning cage, or into what it turns in.
+    /// A cut into a turning cage, or into a stand it turns in.
     pub fn nick(&mut self, set: &[usize]) {
-        if let Some(k) = set.iter().find_map(|&i| self.rotor_of(i)) { if self.rotors[k].w > CRAWL { self.slip("Cut a turning cage", 20); } }
+        if self.rotors.is_empty() { return; }
+        let Some(k) = set.iter().find_map(|&i| self.rotor_of(i).or_else(|| self.carries(i))) else { return };
+        if self.rotors[k].fast() && self.bill(k, true) { self.say("That was still turning. Brake the cage and pin it first.", 2); }
     }
     /// Shaken past what the cradles can hold: a bobbin goes. It always leaves from the rising side, so it goes straight up.
     fn throw(&mut self, k: usize) {
@@ -122,14 +169,20 @@ impl Game {
     }
     pub fn spin(&mut self) {
         for k in 0..self.rotors.len() {
+            if let Some(i) = self.rotors[k].jam.take() { self.jam(k, i); }
             if !self.caged(k) { self.rotors[k].on = false; continue; }
             let brake = self.fitting(k, Role::Brake);
             let live = brake.is_some_and(|i| self.powered(i));
-            let (held, kit) = (self.held(k), self.kit());
+            // better tools help a disc shed heat, but never enough to hold the brake on from full speed
+            let (held, kit) = (self.held(k), 1.0 + (self.kit() - 1.0) * 0.15);
+            if self.rotors[k].fast() && !self.borne(k) { self.let_go(k); continue; }
+            let motor = (0..self.parts.len()).any(|i| { let p = &self.parts[i]; p.name == "Cage motor" && p.alive && p.body == 0 && p.param[3] as usize == k });
             let at = brake.map_or(self.rotors[k].centre, |i| self.ppos(i));
             let r = &mut self.rotors[k];
             let was = r.w;
             if r.on && !live { r.on = false; self.emit("brake_off", at, 0.5); self.say("The brake lost its power.", 2); }
+            let r = &mut self.rotors[k];
+            if !motor && live && r.driven { r.driven = false; self.say(format!("{} has lost its motor. It is coasting.", self.rotors[k].name), 1); }
             let r = &mut self.rotors[k];
             if !live && r.driven { r.driven = false; self.say(format!("{} has lost its motor and its brake. It is coasting.", self.rotors[k].name), 1); }
             let r = &mut self.rotors[k];
@@ -155,7 +208,7 @@ impl Game {
                 r.burnt = true; r.on = false;
                 self.slip("Burnt out a brake", 10);
                 self.emit("burnout", at, 1.0);
-                self.say("The brake burnt out. It stays off until the disc is cold.", 2);
+                self.say("The brake burnt out. It stays off until the disc is cold. Let go at the yellow mark next time.", 2);
             }
             let r = &mut self.rotors[k];
             if r.on && w <= CRAWL * 0.61 { r.on = false; self.emit("brake_off", at, 1.0); self.say(format!("{} is down to a crawl. The brake cannot hold it. Set the lock pin.", self.rotors[k].name), 1); }
@@ -164,7 +217,7 @@ impl Game {
             else { r.shake = (r.shake - DT / 2.0).max(0.0); r.thrown = false; }
             if r.shake >= 1.0 { self.throw(k); }
             self.turn(k);
-            if self.rotors[k].w > CRAWL && self.tethers.iter().any(|t| [t.a, t.b].iter().any(|e| matches!(e, End::Part(i, _) if self.rotor_of(*i) == Some(k)))) {
+            if self.rotors[k].fast() && self.tethers.iter().any(|t| [t.a, t.b].iter().any(|e| matches!(e, End::Part(i, _) if self.rotor_of(*i) == Some(k)))) {
                 let gone: Vec<bool> = self.tethers.iter().map(|t| [t.a, t.b].iter().any(|e| matches!(e, End::Part(i, _) if self.rotor_of(*i) == Some(k)))).collect();
                 let mut n = 0;
                 self.tethers.retain(|_| { n += 1; !gone[n - 1] });
@@ -178,6 +231,30 @@ impl Game {
             if r.shake > 0.0 && d < 16.0 { self.shake = self.shake.max(r.shake * 0.45 * (1.0 - d / 16.0)); }
         }
     }
+    /// A cage let go whole drops on the bed and stops dead, and the bobbins on its open side carry on.
+    fn jam(&mut self, k: usize, shaft: usize) {
+        let (b, r) = (self.parts[shaft].body, self.rotors[k].clone());
+        let c = self.ppos(shaft);
+        let go: Vec<usize> = (0..self.parts.len()).filter(|&i| self.parts[i].alive && self.parts[i].body == b && self.parts[i].style == Style::Bobbin && self.ppos(i).y > c.y - 0.3).collect();
+        for j in &mut self.joints { if j.alive && (go.contains(&j.a) || go.contains(&j.b)) { j.alive = false; j.hot = 0.6; } }
+        self.nets();
+        self.rebuild(b, c);
+        for i in go {
+            let out = (self.ppos(i) - c).off(Z);
+            let n = self.parts[i].body;
+            self.bodies[n].vel = (Z * (r.top * r.w)).cross(out) * 0.7 + out.norm() * 2.5;
+        }
+    }
+    /// Nothing is left to carry a turning cage. Whatever else it hung on tears.
+    fn let_go(&mut self, k: usize) {
+        let mine: Vec<bool> = (0..self.parts.len()).map(|i| self.rotor_of(i) == Some(k) || self.carries(i) == Some(k)).collect();
+        for n in 0..self.joints.len() {
+            let j = &self.joints[n];
+            if j.alive && mine[j.a] != mine[j.b] { self.joints[n].alive = false; self.joints[n].hot = 0.6; }
+        }
+        self.nets();
+        self.rebuild(0, self.rotors[k].centre);
+    }
     fn pinned(&mut self, k: usize) {
         let Some(i) = self.fitting(k, Role::Pin) else { return };
         let at = self.ppos(i);
@@ -188,7 +265,8 @@ impl Game {
         self.changed += 1;
         self.emit("pin", at, 1.0);
         let left = (0..self.rotors.len()).filter(|&r| !self.held(r) && self.caged(r)).count();
-        self.say(if left > 0 { format!("{} is pinned. It is safe to cut once the power is off.", self.rotors[k].name) } else { "Both cages are pinned. Now open the breaker.".into() }, 3);
+        let off = !self.parts.iter().any(|p| p.alive && p.role == Role::Breaker && p.on);
+        self.say(if off { format!("{} is pinned. It is safe to cut.", self.rotors[k].name) } else if left > 0 { format!("{} is pinned. It is safe to cut once the power is off.", self.rotors[k].name) } else { "The last cage is pinned. Now open the breaker.".into() }, 3);
     }
     /// Move every part of a cage round its axis, with the seams between them.
     fn turn(&mut self, k: usize) {
@@ -244,7 +322,10 @@ impl Game {
             self.emit("click", at, 1.0);
         } else if r.burnt { self.emit("deny", at, 1.0); self.say("That brake burnt out. Wait until the disc is cold.", 1); }
         else if r.on { r.on = false; self.emit("brake_off", at, 1.0); }
-        else if !live { self.emit("deny", at, 1.0); self.say("The brakes are magnets. They need the breaker closed.", 1); }
-        else { r.on = true; r.driven = false; self.emit("brake_on", at, 1.0); }
+        else if !live { self.emit("deny", at, 1.0); let on = self.parts.iter().any(|p| p.alive && p.role == Role::Breaker && p.on); self.say(if on { "This brake has no power. Its cable is gone." } else { "The brakes are magnets. They need the breaker closed." }, 1); }
+        else {
+            r.on = true; r.driven = false; self.emit("brake_on", at, 1.0);
+            if !self.shown { self.shown = true; self.say("Let go before the bar reaches the yellow mark. Then let the disc cool.", 0); }
+        }
     }
 }

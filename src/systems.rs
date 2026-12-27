@@ -90,7 +90,7 @@ impl Game {
             if (self.eye - at).len() < 7.0 {
                 // one shot can part several live seams, but it is one shock
                 if self.shocked <= 0.0 { self.shocked = 0.4; self.hit(26.0, "A live cable shocked you and the suit failed. Open the breaker before you cut power."); }
-                self.say("Shock! That run was still live. Open the breaker first.", 2);
+                self.say(if self.loose_cage() { "Shock! That run is live. Pin the cages, then open the breaker, then cut it." } else { "Shock! That run was still live. Open the breaker first." }, 2);
             } else { self.say("That run was live. The cut end is arcing.", 2); }
             if line == Line::Power { for i in [a, b] { if self.parts[i].alive && self.powered(i) { let l = self.local(i, at); self.arcs.push(Arc { part: i, at: l }); } } }
         }
@@ -433,7 +433,7 @@ impl Game {
                 self.parts[i].on = !on;
                 self.nets();
                 self.emit("breaker", at, 1.0);
-                self.say(if on { if (0..self.rotors.len()).any(|r| self.caged(r) && !self.held(r)) { "Breaker open, but the cages are not pinned and the brakes need power. Close it again." } else if self.parts.iter().any(|p| p.alive && p.role == Role::Coil && p.content > 0.0) { "Supply off. The coils still hold charge. Wait for them to drain." } else { "Breaker open. That circuit is dead." } } else { "Breaker closed. That circuit is live." }, if on { 3 } else { 1 });
+                self.say(if on { if self.loose_cage() { "Breaker open, but the cages are not pinned and the brakes need power. Close it again." } else if self.parts.iter().any(|p| p.alive && p.role == Role::Coil && p.content > 0.0) { "Supply off. The coils still hold charge. Wait for them to drain." } else { "Breaker open. That circuit is dead." } } else { "Breaker closed. That circuit is live." }, if on && self.loose_cage() { 2 } else if on { 3 } else { 1 });
             }
             Role::Feed => {
                 self.parts[i].on = !on;

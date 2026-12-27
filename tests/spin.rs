@@ -62,11 +62,13 @@ fn free(g: &mut Game, i: usize) { let js: Vec<usize> = (0..g.joints.len()).filte
     }
 }
 #[test] fn holding_the_brake_burns_it_out() {
-    for k in 0..2 {
-        let mut g = fresh(SHIP, 0);
+    // the best tools must not take the hazard away
+    for (k, kit) in (0..10).map(|n| (n % 2, n as u8 / 2)) {
+        let mut g = fresh(SHIP, kit);
         let b = fit(&g, Role::Brake, k);
         use_part(&mut g, b);
-        assert!(run(&mut g, 20.0, |g| g.rotors[k].burnt), "cage {k} stopped on one pull");
+        assert!(run(&mut g, 20.0, |g| g.rotors[k].burnt), "cage {k} stopped on one pull with kit {kit}");
+        println!("kit {kit} cage {k} burns out at {:.3}", g.rotors[k].w);
         assert!(g.rotors[k].w > CRAWL && !g.rotors[k].on);
         assert_eq!(slips(&g, "Burnt out a brake"), 1);
         g.spin_press(b);
@@ -122,14 +124,18 @@ fn free(g: &mut Game, i: usize) { let js: Vec<usize> = (0..g.joints.len()).filte
     assert!(!g.caged(0) && !g.caged(1), "a cage still hangs on something");
     assert!(slips(&g, "Cut a turning cage") >= 1);
 }
-#[test] fn an_unpinned_cage_kicks_once() {
+#[test] fn an_unpinned_cage_kicks_each_time() {
     let mut g = fresh(SHIP, 0);
     g.rotors[0].driven = false; g.rotors[0].w = 0.03;
     let (a, b) = { let v: Vec<usize> = (0..g.parts.len()).filter(|&i| g.parts[i].name == "Bobbin" && g.rotor_of(i) == Some(0)).collect(); (v[0], v[1]) };
     free(&mut g, a);
     assert!(g.bodies[g.parts[a].body].vel.len() > 2.0);
     free(&mut g, b);
-    assert_eq!(slips(&g, "Cut a cage with no pin in"), 1);
+    assert_eq!(slips(&g, "Cut a cage with no pin in"), 1, "two cuts in the same second are one mishap");
+    run(&mut g, 1.2, |_| false);
+    let c = named(&g, "Bobbin", 0);
+    free(&mut g, c);
+    assert_eq!(slips(&g, "Cut a cage with no pin in"), 2, "leaving the pin out costs only once");
 }
 #[test] fn the_pin_will_not_go_in_at_speed() {
     let mut g = fresh(SHIP, 0);
@@ -229,4 +235,48 @@ fn free(g: &mut Game, i: usize) { let js: Vec<usize> = (0..g.joints.len()).filte
     // an older build reads the first part and ignores the rest
     assert!(y.starts_with("1,7,12000,1,3,7,0,2,5,900,0,1000,0,12,63"));
     assert_eq!(x.split(',').count(), 12);
+}
+/// Quick cuts are not cheaper than slow ones, and the bill has an end.
+#[test] fn every_second_of_cutting_a_turning_cage_is_charged() {
+    for gap in [0.7f32, 1.1] {
+        let mut g = fresh(SHIP, 0);
+        away(&mut g); g.step();
+        let js: Vec<usize> = (0..g.joints.len()).filter(|&k| g.rotor_of(g.joints[k].a) == Some(1) && g.rotor_of(g.joints[k].b) == Some(1)).take(10).collect();
+        for k in js { if g.joints[k].alive { g.cut_joint(k); } run(&mut g, gap, |_| false); }
+        assert_eq!(slips(&g, "Cut a turning cage"), MOST, "a cut every {gap} s");
+    }
+}
+/// Every way to set a cage free warns first and is paid for, for each cage.
+#[test] fn cutting_the_stands_warns_and_lets_each_cage_go() {
+    for k in 0..2 {
+        let mut g = fresh(SHIP, 0);
+        away(&mut g); g.step();
+        let rails: Vec<usize> = (0..g.joints.len()).filter(|&n| { let j = &g.joints[n]; let s = [j.a, j.b].into_iter().find(|&i| g.parts[i].name == "Bearing stand"); s.is_some_and(|s| [j.a, j.b].iter().any(|&i| g.parts[i].name == "Bed rail") && g.joints.iter().any(|q| (q.a == s && g.rotor_of(q.b) == Some(k)) || (q.b == s && g.rotor_of(q.a) == Some(k)))) }).collect();
+        assert_eq!(rails.len(), 4);
+        for &n in &rails { assert_eq!(g.cage_risk(n), 4, "no warning on a stand"); }
+        for n in rails { g.cut_joint(n); }
+        let fast = |g: &Game| (0..g.parts.len()).filter(|&i| g.parts[i].name == "Bobbin" && g.parts[i].body != 0 && g.bodies[g.parts[i].body].vel.len() > 4.0).count();
+        assert!(run(&mut g, 0.2, |g| fast(g) >= 3), "a cage let go threw nothing");
+        assert!(!g.caged(k), "cage {k} turns on with nothing to stand on");
+        assert!(slips(&g, "Cut a turning cage") >= 1);
+    }
+}
+#[test] fn a_cage_without_its_motor_coasts() {
+    let mut g = fresh(SHIP, 0);
+    let m = (0..g.parts.len()).find(|&i| g.parts[i].name == "Cage motor" && g.parts[i].param[3] == 0.0).unwrap();
+    free(&mut g, m);
+    run(&mut g, 5.0, |_| false);
+    assert!(g.rotors[0].w < 1.0 && g.rotors[1].w == 1.0);
+}
+/// The slow roll on to the next hole is not "turning": no snapped tether, no charge for a turning cage.
+#[test] fn rolling_on_to_the_pin_hole_is_not_turning() {
+    let mut g = fresh(SHIP, 0);
+    g.rotors[1].driven = false; g.rotors[1].w = 0.03;
+    let (p, i) = (fit(&g, Role::Pin, 1), named(&g, "Bobbin", 1));
+    g.spin_press(p);
+    g.tethers.push(Tether::new(End::Part(i, ZERO), End::Bay(2)));
+    run(&mut g, 0.3, |_| false);
+    assert!(g.rotors[1].pinning && g.rotors[1].w > CRAWL && !g.tethers.is_empty());
+    free(&mut g, i);
+    assert_eq!((slips(&g, "Cut a turning cage"), slips(&g, "Cut a cage with no pin in")), (0, 1));
 }

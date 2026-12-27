@@ -145,6 +145,7 @@ pub fn build(mut b: Builder) -> Ship {
         b.join(pipe, re, v(1.6, 0.4, zs + 0.3));
         b.join(pipe, ra, v(0.7, 2.6, zs + 0.2));
         let mo = b.part("Cage motor", Style::Engine, Bay::Workshop, Mat::Steel, blue, vec![Prim::new(Form::Cone(0.33, 0.33), v(0.33, 0.33, 0.33)), Prim::new(Form::Cone(0.17, 0.17), v(0.17, 0.17, 0.16)).at(v(0.0, 0.13, 0.5), QI)], v(0.0, -1.95, zs + 0.475), QI);
+        b.parts[mo].param[3] = k as f32;
         b.join(mo, stands[0], v(0.0, -2.4, zs + 0.1));
         cages.push((shaft, stands, re, zs, mo));
         b.rotors.push(if k == 0 { Rotor::new("Cage A", v(0.0, 0.0, (zf + za) * 0.5), 3.2 * sign, 1.9, 8.0, 0.34, 0.5) } else { Rotor::new("Cage B", v(0.0, 0.0, (zf + za) * 0.5), 2.7 * sign, 2.6, 12.0, 0.32, 0.54) });

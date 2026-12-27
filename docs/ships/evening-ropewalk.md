@@ -62,22 +62,20 @@ Cage A is light and forgiving. Cage B has twice the bobbins, so it carries more 
 | Burnt brake returns at heat | 0.15 | same |
 | Bearings alone | about 8 minutes to stop | same |
 
-Simulated before any code:
-| How it is played | A | B |
+Measured in the finished game, one full first pull from full speed, brake held:
+| Service kit | A burns out at | B burns out at |
 |---|---|---|
-| Hold the brake on and hope | burns out | burns out, throws a bobbin |
-| Let go at 65%, wait, pull through | 16 s, clean | 27 s, clean |
-| Let go at 75% | 17 s, clean | 38 s, clean |
-| Let go just above the band | burns out | burns out |
-| Open the breaker first and let them coast | 8 minutes, one bobbin | the same |
-| Leave them alone | never stop | the same |
+| None | 60% | 73% |
+| Best | 56% | 70% |
+
+So the first pull always ends above the band on a held brake, and a player has to let go before that, wait, and pull again. The service kit helps a disc cool by at most 30%, so no upgrade can take the hazard away. A brake that is held again each time it comes back also burns out inside or just above the band.
 
 ### What goes wrong
 | Mistake | Result | Safety |
 |---|---|---|
-| Cut into any part of a turning cage, or cut away what holds it | It leaves in a straight line at the speed it was turning (up to 11 m/s) | -20 |
+| Cut into any part of a turning cage, or into a stand it turns in | The piece leaves in a straight line at the speed it was turning (single bobbins up to 7.5 m/s). A cage let go whole drops on the bed, jams, and the bobbins on its open side fly out | -20, at most three times for each cage |
 | Let a cage shake itself full | It throws a bobbin, always off the rising side, so it goes straight up. Only once for each trip through the band | -20 |
-| Cut a stopped cage with no pin in | It rolls and kicks the piece out | -10 |
+| Cut a stopped cage with no pin in | It rolls and kicks the piece out, every time | -10, at most three times for each cage |
 | Burn out a brake | It drops off until the disc is cold, often inside the band | -10 |
 | Tether a turning cage | The tether snaps | 0 |
 | Fly into a turning wheel | Hits from 3 m/s up, lower than the usual limit, because a wheel does not give | -5 and suit |
@@ -91,7 +89,7 @@ Never a dead end: with the power gone, the bearings still slow a cage, only slow
 
 ### What the player sees and hears
 - The cages turning, the retarder disc glowing from black to red to orange, the pin sliding in, the cage visibly wobbling in the band.
-- Near a turning cage, one small strip at the top: a speed bar with the band in stripes, **one tick showing how far down the brake can pull before it burns out**, and one word (`TURNING`, `SHAKING`, `BURNT OUT`, `PIN IT`). The heat itself has no gauge: the disc glows, and the tick moves. Nothing when far away or done.
+- Near a turning cage, one small strip at the bottom left: a speed bar with the band in stripes, **one tick showing how far down the brake can pull before it burns out**, and one word (`TURNING`, `BRAKING`, `LET GO`, `SHAKING`, `BURNT OUT`, `PIN IT`, `PINNING`). The heat itself has no gauge: the disc glows, and the tick moves. Nothing when far away or done.
 - A rumble whose pitch follows speed, a whine from the brake, a hard rattle in the band, a clank from the pin.
 
 ### Real practice behind it
@@ -110,7 +108,7 @@ These pages were found and read through search results and their extracts. The b
 
 ## Order of work (planned)
 1. Look. Both cages turning. Vent the cabin and strand room on the way past.
-2. Brake cage A to about 65%, let go. Same for cage B while A cools.
+2. Brake cage A to about 65%, let go. Cage B to about 78%, let go, while A cools.
 3. A through the band to a crawl, pin. Then B.
 4. Breaker open.
 5. Hoist beam and portals, rope, then bobbins (Vault), cradles, wheel rims, shafts, dies, stands.
@@ -129,7 +127,7 @@ For whoever merges. Everything below is outside `src/ships/ropewalk.rs`, `src/sp
 | File | What |
 |---|---|
 | `src/ships/mod.rs` | `mod ropewalk`; roles `Brake`, `Pin`; styles `Bobbin`, `Retarder`, `Drum`, `Rope`, `Pin` at the end of the list (*); `Part.spin`; `rotors` in `Ship` and `Builder`; sixth entries in `PAR`, `SHIPS`, `LOADED`, `JOBS` (*); `match` in `build` (*) |
-| `src/sim.rs` | `OPENS` has a fifth number (*); arrays in `Save` and `Ext` go from 5 to 6 (*); limits `i > 5`, `min(5)`, `which < 5` (*); `Game.rotors`; `nick` in `cut_joint` and `cut_part`; `flung` and `flew` where a piece leaves the ship; `surface` in place of `vel_at` for bumps, and the turning-wheel bump |
+| `src/sim.rs` | `OPENS` has a fifth number (*); arrays in `Save` and `Ext` go from 5 to 6 (*); limits `i > 5`, `min(5)`, `which < 5` (*); `Game.rotors`; `nick` in `cut_joint` and `cut_part`; `flung` and `flew` where a piece leaves the ship; `surface` in place of `vel_at` for bumps, and the turning-wheel bump; `Game.shown`; `Slip.last` is public; equal pull at both ends of a tether between two loose pieces |
 | `src/systems.rs` | `Brake` and `Pin` in the use key; the breaker's message while a cage is loose; `self.spin()` in the step |
 | `src/lib.rs` | `pub mod spin`; the save's extra line (*); six ships in `unlocked` (*); `cages` in the state; two more cut warnings, 4 and 5 |
 | `src/render.rs` | Glow value for `Brake`, `Pin` and the brake disc |
@@ -178,3 +176,28 @@ For whoever merges. Everything below is outside `src/ships/ropewalk.rs`, `src/sp
 | Wheels hidden behind the bow house; might read as Tin Orchard | Fixed on paper: 4.8 m houses, 7 m wheels, nothing hung along the bed. To be checked in pictures |
 | Fewer parts and rooms than Winter Assembly (231 parts, 369 seams, four rooms) | Aim is 235 or more parts and five rooms |
 | Called a planetary closer but described a rigid one | Fixed. Rigid, and the source changed |
+
+### 3. First playable build
+The reviewer wrote its own simulations: cheats, first-time players, clumsy players, 15 full shifts, 344 fly-past tracks.
+| Fault | What was done |
+|---|---|
+| The best service kit cooled the disc three times faster, so holding the brake stopped both cages with no penalty | Fixed. The kit now helps by at most 30%. A test holds the brake at every kit level and must burn out |
+| The brake burnt out 3 seconds after the first press, before anything explained the bar | Fixed. The first press says what the yellow mark means, the bar's word changes to "Let go" as it gets close, and the burn-out message says it again |
+| Aiming at a live cable said "Open the breaker", which is wrong while the cages turn | Fixed. It now says to leave it until the cages are pinned. The shock message and the breaker message changed too |
+| Quick cuts were all one mishap, slow cuts were one each | Fixed. One for each cage and each second, up to three |
+| A cage could be let go through its stands with no warning; two cages could go for one charge | Fixed. Stands warn and charge. Each cage is charged |
+| A cage let go whole stopped in the air with no danger | Fixed. It jams on the bed and throws its upper bobbins |
+| Rolling on to the pin hole counted as "turning" | Fixed. Own word, own rule, tethers stay on |
+| A cage kept its speed with its motor gone, or with both stands gone | Fixed. No motor: it coasts. No stand on the bed: it comes off |
+| Five messages could be false | Fixed |
+| First cut into a cage, and a hit by a wheel, gave no message | Fixed. One line each |
+| Leaving the pin out cost 10 once for a whole cage | Fixed. It kicks every time, up to three charges |
+| A wheel could charge you, then the wall it knocked you into | Fixed |
+| The document did not match the game | Fixed here. Par and the tables in `docs/DESIGN.md` are set after review 4, when the ship has stopped changing |
+| Cutting the yard keel first on a sealed ship prints many false "blew out" messages | **Not changed.** That code is shared, and every ship does it. It belongs in a change of its own |
+
+Found while checking these fixes, not by the reviewer: two loose pieces tied together pulled on each other unequally, so the pair sped up from nothing and flew round the yard for ever. One scripted shift chased such a pair for 40 minutes. It is an old fault in `src/sim.rs` and could happen on any ship. Fixed there in two lines, with a test (`a_tied_pair_goes_nowhere`) that fails on the old code by 59 m. All six ships were played again after it.
+
+The scripted player also got two changes, both in how it plays and not in what is asserted: it lets go of a brake a little earlier, and looks back at the brake before flying off to find a new spot.
+
+My own test `an_unpinned_cage_kicks_once` became `an_unpinned_cage_kicks_each_time`, because the rule itself changed.
