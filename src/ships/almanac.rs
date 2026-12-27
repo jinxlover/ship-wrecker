@@ -3,9 +3,12 @@
 use super::*;
 
 /// The ship's number in the list.
-pub const WHICH: usize = 5;
+pub const WHICH: usize = 6;
 /// Height of the stem, the lead and the heat source.
 const AXIS: f32 = 0.45;
+/// How hard the heat source and a bare core shine, next to the source of the Honest Shadow.
+pub const HEAT: f32 = 2.7;
+pub const CORE: f32 = 0.135;
 
 fn turn(deg: f32) -> V3 { let a = deg.to_radians(); v(a.sin(), a.cos(), 0.0) }
 fn off(d: V3, r: f32, z: f32) -> V3 { v(d.x * r, AXIS + d.y * r, z) }
@@ -105,11 +108,11 @@ pub fn build(mut b: Builder) -> Ship {
     };
     let end = frame(&mut b, "End frame", 11.78, true);
     for y in [0.7f32, -0.7] { b.join(stem[1], end, v(0.6, AXIS + y, 11.5)); }
-    // two layers of lead, split across each other, so no joint makes a line of light
+    // two layers of lead with their joints well apart, so no joint makes a line of light
     let slab = |b: &mut Builder, pos: V3, half: V3| b.bx("Lead slab", Style::Lead, press, Mat::Dark, lead, pos, half);
     let mut slabs = vec![];
     for x in [-1.0f32, 1.0] { let s = slab(&mut b, v(x * 0.68, AXIS, 11.96), v(0.67, 1.35, 0.075)); b.join(s, end, v(x * 1.9, AXIS + 0.5, 11.88)); b.join(s, end, v(x * 0.7, AXIS + 1.9, 11.88)); b.join(s, end, v(x * 0.7, AXIS - 1.9, 11.88)); slabs.push(s); }
-    for y in [-1.0f32, 1.0] { let s = slab(&mut b, v(0.0, AXIS + y * 0.68, 12.13), v(1.35, 0.67, 0.075)); b.join(s, slabs[0], v(-1.9, AXIS + y * 0.5, 12.05)); b.join(s, slabs[1], v(1.9, AXIS + y * 0.5, 12.05)); b.label(s, "HOT SOURCE"); }
+    for (n, x, w) in [(0, -0.455, 0.895f32), (1, 0.905f32, 0.445)] { let s = slab(&mut b, v(x, AXIS, 12.13), v(w, 1.35, 0.075)); b.join(s, slabs[n], v([-1.9, 1.9][n], AXIS, 12.05)); b.label(s, "HOT SOURCE"); }
     let hold = frame(&mut b, "Housing frame", 12.62, true);
     for x in [-1.0f32, 1.0] { for y in [-1.0f32, 1.0] {
         let s = b.bx("Stem strut", Style::Beam, press, Mat::Paint, grey, v(x * 1.52, AXIS + y * 1.52, 12.2), v(0.08, 0.08, 0.32));
@@ -125,13 +128,14 @@ pub fn build(mut b: Builder) -> Ship {
         let d = turn(60.0 * i as f32);
         let r = Q::axes(v(d.y, -d.x, 0.0), d, v(d.y, -d.x, 0.0).cross(d));
         if i % 2 == 1 { q.push(Prim::new(Form::Box, v(0.3, 0.03, 1.02)).at(d * 0.68, r)); }
-        else if i < 4 { q.push(Prim::new(Form::Box, v(0.33, 0.13, 0.12)).at(d * 0.53 + v(0.0, 0.0, 0.25), r)); }
+        else if i < 4 { q.push(Prim::new(Form::Box, v(0.33, 0.1, 0.12)).at(d * 0.57 + v(0.0, 0.0, 0.25), r)); }
     }
     let house = b.part("Heat source housing", Style::Pod, press, Mat::Steel, grey, q, hub, QI);
     b.join(house, hold, v(0.9, AXIS + 0.7, 12.7));
     b.join(house, hold, v(-0.9, AXIS - 0.7, 12.7));
     let src = b.rod("Heat source", Style::Isotope, vault, Mat::Glow, c(0xb7bcc4), v(0.0, AXIS, 13.05), v(0.0, AXIS, 14.75), 0.36, 0.36);
     b.role(src, Role::Source);
+    b.parts[src].param[3] = HEAT;
     for i in [0, 2] { let d = turn(60.0 * i as f32); b.join_as(src, house, off(d, 1.1, 14.55), Kind::Latch, Line::None); }
     for i in 0..6 {
         let d = turn(30.0 + 60.0 * i as f32);
@@ -143,7 +147,7 @@ pub fn build(mut b: Builder) -> Ship {
     // ---- power: the source feeds the breaker through a duct round the edge of the lead ----
     let wt = c(0x1c1d20);
     let base = v(0.0, 1.45, 8.5);
-    let path = [v(-0.4, 1.45, 8.5), v(-1.95, 1.5, 9.4), v(-1.95, 1.5, 13.0), v(-1.95, -0.3, 13.75), v(-1.5, -0.42, 13.85), v(-0.42, 0.2, 13.85)];
+    let path = [v(-0.4, 1.45, 8.5), v(-1.95, 1.5, 9.4), v(-1.95, 1.5, 13.0), v(-1.95, -0.3, 13.75), v(-1.5, -0.42, 13.85), v(-0.5, 0.16, 13.85)];
     let mut q = vec![Prim::new(Form::Box, v(0.4, 0.58, 0.18))];
     for w in path.windows(2) { let d = w[1] - w[0]; q.push(Prim::new(Form::Cone(0.08, 0.08), v(0.08, 0.08, d.len() * 0.5 + 0.03)).at((w[0] + w[1]) * 0.5 - base, Q::frame(d, Y))); }
     let brk = b.part("Breaker", Style::Breaker, shop, Mat::Paint, yellow, q, base, QI);
@@ -186,6 +190,7 @@ pub fn build(mut b: Builder) -> Ship {
     b.join(bench, dc, v(0.3, y0 + 0.2, -6.45));
     let by = y0 + 0.82;
     let core = b.rod("Hot core", Style::Core, vault, Mat::Glow, c(0x8f8a80), v(0.84, by + 0.12, -6.75), v(0.84, by + 0.12, -6.15), 0.1, 0.1);
+    b.parts[core].param[3] = CORE;
     b.join_as(core, bench, v(0.84, by + 0.35, -5.6), Kind::Latch, Line::None);
     let q = vec![
         Prim::new(Form::Box, v(0.28, 0.06, 0.46)).at(v(0.0, 0.24, 0.0), QI),
@@ -252,6 +257,7 @@ pub fn build(mut b: Builder) -> Ship {
     b.label(cask, "HOT CORE UNDER");
     b.join(cask, ds, v(0.2, y0 + 0.2, cz));
     let core2 = b.rod("Hot core", Style::Core, vault, Mat::Glow, c(0x8f8a80), v(0.82, y0 + 0.15, cz), v(0.82, y0 + 0.75, cz), 0.1, 0.1);
+    b.parts[core2].param[3] = CORE;
     b.join_as(core2, cask, v(1.0, y0 + 0.6, cz), Kind::Latch, Line::None);
     let oven = b.bx("Neutron oven", Style::Oven, vault, Mat::Paint, chalk, v(0.55, y0 + 0.72, 6.05), v(0.6, 0.7, 0.42));
     b.label(oven, "OI 0375");

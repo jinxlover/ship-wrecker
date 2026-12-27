@@ -399,6 +399,7 @@ impl Game {
             Role::Feed => if p.on { "Shut the ember feed".into() } else { "Open the ember feed".into() },
             Role::Coolant if self.coolant <= 0.0 && !self.core_loose => "Run the coolant pump".into(),
             Role::Ember if self.core_loose && self.quench <= 0.0 => "Cool the ember".into(),
+            Role::WindIn | Role::WindOut if !self.loose(i) => self.wind_prompt(p.role == Role::WindIn)?,
             _ => return None,
         };
         Some((i, t))
@@ -445,6 +446,8 @@ impl Game {
                 self.say(if self.feed_open() { "Coolant is running, but the feed keeps heating the ember. Shut the feed." } else { "Coolant is running. Wait for the ember to go dark, then cut its latches." }, if self.feed_open() { 1 } else { 0 });
             }
             Role::Ember => { self.core = (self.core - 0.45).max(0.0); self.quench = 14.0; self.emit("vent", at, 0.7); }
+            Role::WindIn => self.wind(true, at),
+            Role::WindOut => self.wind(false, at),
             _ => {}
         }
     }
@@ -466,6 +469,7 @@ impl Game {
         self.fuel();
         self.electric();
         self.ember();
+        self.rays();
     }
     /// The ember procedure, for the display: feed shut, cooled, latches left, out.
     pub fn procedure(&self) -> Option<[u32; 4]> {

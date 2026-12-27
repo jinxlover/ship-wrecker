@@ -1,0 +1,153 @@
+//! Lean Almanac: where the light falls, what opens a hole in the shade, and that no short cut beats doing it properly.
+mod common;
+use common::*;
+use ship_wrecker::{hot::FOUL, math::*, ships::*, sim::*};
+
+const S: usize = almanac::WHICH;
+const ALL: usize = usize::MAX;
+fn named(g: &Game, n: &str) -> Vec<usize> { (0..g.parts.len()).filter(|&i| g.parts[i].alive && g.parts[i].name == n).collect() }
+fn heat(g: &Game) -> usize { named(g, "Heat source")[0] }
+fn between(g: &Game, a: usize, b: usize) -> Vec<usize> { (0..g.joints.len()).filter(|&k| { let j = &g.joints[k]; j.alive && ((j.a, j.b) == (a, b) || (j.a, j.b) == (b, a)) }).collect() }
+fn free(g: &mut Game, i: usize) { for k in 0..g.joints.len() { if g.joints[k].alive && (g.joints[k].a == i || g.joints[k].b == i) { g.cut_joint(k); } } }
+/// Seconds a player could stay at a spot before the limit is used up.
+fn stay(g: &Game, p: V3) -> f32 { 1.0 / g.dose_at(p, ALL).max(1e-9) }
+/// Put a loose piece into a bay the way a tether would.
+fn send(g: &mut Game, i: usize, bay: usize) {
+    let b = g.parts[i].body;
+    assert!(!g.bodies[b].fixed, "{} is still fixed to the ship", g.parts[i].name);
+    g.tethers.push(Tether::new(End::Part(i, ZERO), End::Bay(bay)));
+    g.bodies[b].vel = ZERO;
+    g.bodies[b].pos = g.bays[bay].pos;
+    g.eye = v(0.0, 60.0, -60.0);
+    g.step();
+}
+
+#[test] fn the_lead_keeps_the_ship_and_the_start_dark() {
+    let g = fresh(S, 0);
+    assert!(stay(&g, g.eye) > 1200.0, "the start is lit: {:.0} s", stay(&g, g.eye));
+    for (n, p) in [("nose", v(0.0, 0.4, -10.0)), ("port arm tip", v(-11.0, 6.6, -10.5)), ("starboard arm tip", v(11.0, 6.6, -10.5)), ("post top", v(0.6, 7.6, -1.1)), ("living box", v(0.3, 0.4, -2.0)), ("breaker", v(0.0, 1.5, 9.6))] {
+        assert!(stay(&g, p) > 600.0, "{n} is lit: {:.0} s", stay(&g, p));
+    }
+    for (n, p) in [("behind an engine bell", v(4.7, 0.3, 9.6)), ("beside the housing", v(3.0, 0.5, 14.0))] { assert!(stay(&g, p) < 40.0, "{n} should be lit: {:.0} s", stay(&g, p)); }
+}
+#[test] fn the_lead_has_no_line_of_light_through_its_joints() {
+    let g = fresh(S, 0);
+    let s = g.ppos(heat(&g));
+    let mut r = Rng(5);
+    for _ in 0..4000 {
+        let to = v(r.r(-2.2, 2.2), r.r(-1.8, 2.6), r.r(-8.0, 6.0));
+        assert!(g.through(s, to, ALL) < 0.02, "light gets to {to:?}: {}", g.through(s, to, ALL));
+    }
+}
+#[test] fn taking_the_lead_away_lights_the_ship() {
+    let mut g = fresh(S, 0);
+    let p = v(0.6, 3.2, -4.6);
+    // the cores inside shine here too, so look at the light of the heat source alone
+    let past = |g: &Game| g.through(g.ppos(heat(g)), p, ALL);
+    let before = past(&g);
+    for i in named(&g, "Lead slab") { let b = i; free(&mut g, b); g.step(); }
+    calm(&mut g);
+    for i in named(&g, "Lead slab") { let b = g.parts[i].body; g.bodies[b].pos = v(40.0, 40.0, 0.0); }
+    assert!(before < 1e-3 && past(&g) > 0.05, "{before} got through with the lead, {} without", past(&g));
+}
+#[test] fn distance_and_a_hand_shield_both_work() {
+    let mut g = fresh(S, 0);
+    let s = g.ppos(heat(&g));
+    let d = v(0.75f32.cos(), 0.0, 0.75f32.sin());
+    let (near, far) = (stay(&g, s + d * 4.0), stay(&g, s + d * 12.0));
+    assert!(far > near * 8.0 && far > 50.0, "{near:.0} s at 4 m, {far:.0} s at 12 m");
+    let h = named(&g, "Hand shield")[0];
+    free(&mut g, h);
+    g.step(); calm(&mut g);
+    let b = g.parts[h].body;
+    let q = Q::frame(d, Y).mul(Q::axis(Y, std::f32::consts::FRAC_PI_2));
+    g.bodies[b].rot = q.mul(g.parts[h].rot.conj());
+    let at2 = g.bodies[b].at(g.parts[h].pos) - g.bodies[b].pos;
+    g.bodies[b].pos = s + d * 3.0 - at2;
+    assert!(stay(&g, s + d * 4.0) > near * 40.0, "the hand shield does nothing: {:.0} s", stay(&g, s + d * 4.0));
+}
+#[test] fn an_open_breaker_makes_the_plug_on_the_source_safe() {
+    for open in [false, true] {
+        let mut g = fresh(S, 0);
+        let i = heat(&g);
+        let brk = roles(&g, Role::Breaker)[0];
+        if open { use_part(&mut g, brk); }
+        let k = between(&g, i, brk)[0];
+        let Some(e) = vantage(&g, g.jpos(k), Hit::Joint(k), 9) else { panic!("the plug cannot be seen") };
+        g.eye = e; g.vel = ZERO; g.step();
+        let suit = g.suit;
+        g.cut_joint(k);
+        g.step();
+        assert_eq!(g.slips.iter().any(|x| x.name.contains("live")) || g.suit < suit - 5.0, !open, "open {open}, {:?}", g.slips.iter().map(|x| x.name).collect::<Vec<_>>());
+    }
+}
+#[test] fn the_counter_and_the_broken_cask_shine_where_the_paper_says() {
+    let mut g = fresh(S, 0);
+    let cover = named(&g, "Lead cover")[0];
+    let bench = named(&g, "Hot core").into_iter().min_by(|a, b| g.ppos(*a).z.total_cmp(&g.ppos(*b).z)).unwrap();
+    let c = g.ppos(bench);
+    // seen from above the cover is lead; from the side there is a lit gap over the bench
+    assert!(stay(&g, c + v(-0.8, 1.2, 0.0)) > 300.0);
+    assert!(g.dose_at(c + v(-1.4, -0.12, 0.0), ALL) > g.dose_at(c + v(-1.0, 1.0, 0.0), ALL) * 5.0, "no light under the cover");
+    free(&mut g, cover);
+    g.step(); calm(&mut g);
+    let b = g.parts[cover].body;
+    g.bodies[b].pos = v(40.0, 40.0, 0.0);
+    assert!(stay(&g, c + v(-0.8, 1.2, 0.0)) < 40.0, "lifting the cover changes nothing");
+    let k = g.ppos(named(&g, "Broken cask")[0]);
+    let (over, beside) = (g.dose_at(k + v(0.22, 1.6, 0.0), ALL), g.dose_at(k + v(-1.2, 1.1, 0.0), ALL));
+    assert!(over > beside * 10.0, "over the open half {over}, beside it {beside}");
+}
+#[test] fn a_core_may_travel_in_its_cask_but_not_on_the_bench() {
+    let mut g = fresh(S, 0);
+    let cask = named(&g, "Broken cask")[0];
+    for k in 0..g.joints.len() { let j = &g.joints[k]; if (j.a == cask || j.b == cask) && ![j.a, j.b].iter().any(|&i| g.parts[i].name == "Hot core") { g.cut_joint(k); } }
+    g.step();
+    let paid = g.paid;
+    send(&mut g, cask, 2);
+    assert!(g.paid > paid && g.slips.is_empty(), "{:?}", g.why);
+    let bench = named(&g, "Counter bench")[0];
+    let deck = named(&g, "Deck plate");
+    for k in 0..g.joints.len() { let j = &g.joints[k]; if (j.a == bench && deck.contains(&j.b)) || (j.b == bench && deck.contains(&j.a)) { g.cut_joint(k); } }
+    g.step();
+    let paid = g.paid;
+    send(&mut g, bench, 1);
+    assert_eq!(g.paid, paid);
+    assert!(g.slips.iter().any(|x| x.cost == FOUL), "no mishap for a source sent on a bench");
+}
+/// Cut the stem off at the hull, lead, source and all, and drop it in the Vault from the shade.
+#[test] fn sending_the_whole_stem_scores_less_than_doing_it_properly() {
+    let score = |cheat: bool| {
+        let mut g = fresh(S, 4);
+        let brk = roles(&g, Role::Breaker)[0];
+        use_part(&mut g, brk);
+        g.rad.dose = 0.0;
+        let src = heat(&g);
+        if cheat {
+            // everything aft of the stern plate stays in one piece
+            let aft = |g: &Game, i: usize| g.parts[i].pos.z > 7.02 && g.parts[i].pos.x.abs() < 2.2 && !["Power run", "Stay cable", "Stay coupling", "Stern door", "Engine bell"].contains(&g.parts[i].name);
+            for k in 0..g.joints.len() { if g.joints[k].alive && aft(&g, g.joints[k].a) != aft(&g, g.joints[k].b) { g.cut_joint(k); } }
+            g.step(); calm(&mut g);
+            send(&mut g, src, 2);
+        }
+        // the rest of the shift is perfect either way
+        let left: f32 = g.parts.iter().filter(|p| p.alive).map(|p| p.value).sum();
+        g.paid += left;
+        g.clock = SHIPS[S].par * if cheat { 0.5 } else { 0.62 };
+        // a proper job takes a quarter of the dose limit
+        if !cheat { g.slip("Took a quarter of the dose limit", 10); }
+        g.finish("");
+        g.score().iter().sum::<u32>()
+    };
+    let (proper, cheat) = (score(false), score(true));
+    println!("proper {proper}, cheat {cheat}");
+    assert!(cheat + 60 < proper, "proper {proper}, cheat {cheat}");
+}
+#[test] fn the_ship_goes_dark_once_every_source_has_left() {
+    let mut g = fresh(S, 0);
+    assert!(g.lit());
+    for i in named(&g, "Heat source").into_iter().chain(named(&g, "Hot core")) { free(&mut g, i); g.step(); calm(&mut g); send(&mut g, i, 2); }
+    assert!(!g.lit());
+    assert_eq!(g.dose_at(v(0.0, 0.5, 14.0), ALL), 0.0);
+    assert!(g.slips.iter().all(|x| x.cost != FOUL));
+}

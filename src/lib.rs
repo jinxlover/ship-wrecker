@@ -1,6 +1,8 @@
 //! Ship Wrecker: everything the browser page calls.
+pub mod hot;
 pub mod light;
 pub mod math;
+pub mod rays;
 pub mod render;
 pub mod shape;
 pub mod ships;
@@ -27,22 +29,21 @@ fn with<R>(f: impl FnOnce(&mut App) -> R) -> R { APP.with(|a| f(a.borrow_mut().a
 #[no_mangle] pub extern "C" fn load_ext(n: usize) {
     with(|a| { let s = String::from_utf8_lossy(&a.inbuf[..n.min(256)]).to_string(); apply_ext(&mut a.g, &s); })
 }
-/// Later additions, under their own key: version, shifts, marks earned, five work order marks, hints seen, five best scores, which ships are open, then three numbers for each ship after the fifth.
+/// Later additions, under their own key: version, shifts, marks earned, five work order marks, hints seen, five best scores, which ships are open, then four numbers for each ship after the fifth: work orders, best score, best salvage, open.
 pub fn apply_ext(g: &mut Game, s: &str) {
     let n: Vec<u32> = s.split(',').filter_map(|x| x.trim().parse().ok()).collect();
     if n.len() < 9 || n[0] < 1 { return; }
     let at = |i: usize| n.get(i).copied().unwrap_or(0);
-    // the sixth ship and later come after everything else, three numbers each: work order marks, best score, best salvage
-    let late = |i: usize, k: usize| at(15 + (i - 5) * 3 + k);
+    let late = |i: usize, k: usize| at(15 + (i - 5) * 4 + k);
     g.save.ext = Ext {
         shifts: n[1], earned: n[2], taught: (n[8] & 255) as u8,
         orders: std::array::from_fn(|i| (if i < 5 { n[3 + i] } else { late(i, 0) } & 7) as u8),
         score: std::array::from_fn(|i| if i < 5 { at(9 + i) } else { late(i, 1) }.min(1000) as u16),
-        open: n.get(14).map_or(g.save.ext.open, |&o| o & ((1 << SHIPS.len()) - 1)),
+        open: n.get(14).map_or(g.save.ext.open, |&o| o & 31) | (5..SHIPS.len()).fold(0, |o, i| o | late(i, 3).min(1) << i),
     };
     for i in 5..SHIPS.len() { g.save.best[i] = late(i, 2).min(100) as u8; }
 }
-pub fn save_ext(g: &Game) -> String { let e = &g.save.ext; let mut s = format!("1,{},{},{},{},{},{},{},{}", e.shifts, e.earned, e.orders[0], e.orders[1], e.orders[2], e.orders[3], e.orders[4], e.taught); for x in &e.score[..5] { let _ = write!(s, ",{x}"); } let _ = write!(s, ",{}", e.open); for i in 5..SHIPS.len() { let _ = write!(s, ",{},{},{}", e.orders[i], e.score[i], g.save.best[i]); } s }
+pub fn save_ext(g: &Game) -> String { let e = &g.save.ext; let mut s = format!("1,{},{},{},{},{},{},{},{}", e.shifts, e.earned, e.orders[0], e.orders[1], e.orders[2], e.orders[3], e.orders[4], e.taught); for x in &e.score[..5] { let _ = write!(s, ",{x}"); } let _ = write!(s, ",{}", e.open & 31); for i in 5..SHIPS.len() { let _ = write!(s, ",{},{},{},{}", e.orders[i], e.score[i], g.save.best[i], e.open >> i & 1); } s }
 pub fn save_text(g: &Game) -> String { let mut s = g.save.money.to_string(); for x in g.save.up.iter().chain(g.save.best[..5].iter()) { let _ = write!(s, ",{x}"); } s }
 /// Save format: money, six upgrade levels, five best salvage percentages, comma separated. Never changed, so old and new builds share it.
 pub fn apply_save(g: &mut Game, s: &str) {
@@ -162,6 +163,11 @@ fn state(g: &mut Game, s: &mut String) {
     for (i, j) in ships::JOBS[g.which].iter().enumerate() { let _ = write!(s, "{}[{:?},{},{},{}]", if i > 0 { "," } else { "" }, j.text, g.jobs[i], j.need, j.pay); }
     s.push(']');
     list(s, "bays", g.bays.iter().map(|b| b.pos + math::v(0.0, 7.4, 0.0)));
+    if g.lit() && play {
+        let _ = write!(s, ",\"rad\":[{:.4},{:.5},{}],\"motes\":[", g.rad.dose, g.rad.rate, g.rad.goal.is_some());
+        for (i, m) in g.rad.motes.iter().enumerate() { let _ = write!(s, "{}[{:.2},{:.2},{:.2},{:.2},{:.2},{:.2},{:.4},{}]", if i > 0 { "," } else { "" }, m.p.x, m.p.y, m.p.z, m.d.x, m.d.y, m.d.z, m.rate, m.ghost as i32); }
+        s.push(']');
+    }
     list(s, "fires", g.fires.iter().map(|f| g.fire_pos(f)));
     list(s, "sparks", g.arcs.iter().map(|a| g.world(a.part, a.at)));
     if play {
