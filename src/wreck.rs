@@ -258,8 +258,8 @@ impl Game {
         // off the sunny side and astern of the section, looking forward along the hull, so that it runs away ahead in full light
         let side = s.hi.x.clamp(8.0, 14.5);
         let fore = s.lo.z - self.sections[0].lo.z > 30.0;
-        self.eye = if fore { v(side + 16.0, 9.0, s.hi.z + 20.0) } else { v(side + 17.0, 7.0, s.lo.z - 12.0) };
-        let aim = if fore { v(9.0, 2.0, s.lo.z - 40.0) } else { v(6.0, 0.0, s.hi.z + 40.0) };
+        self.eye = if fore { v(side + 23.0, 8.0, s.hi.z + 24.0) } else { v(side + 17.0, 7.0, s.lo.z - 12.0) };
+        let aim = if fore { v(9.0, 1.0, s.lo.z - 40.0) } else { v(6.0, 0.0, s.hi.z + 40.0) };
         self.view = QI;
         let d = (aim - self.eye).norm();
         self.look(d.x.atan2(-d.z), -d.y.asin());

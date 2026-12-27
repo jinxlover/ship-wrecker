@@ -172,6 +172,7 @@ fn paint(k: &Ink, kind: u8, c: Cell) -> (V3, V3) {
         b'e' => (k.green, floor),
         b'H' | b'k' | b'n' => (c2(0x57636b), floor),
         b'o' | b'u' => (c2(0x7a4a36), floor),
+        b'v' | b'a' | b'j' => (c2(0x5b574c), floor),
         _ => (k.ivory, floor),
     }
 }
@@ -680,7 +681,8 @@ fn home(t: &mut Kit, s: &Space) -> bool {
     let (col, fill, name, rod, h) = match s.kind {
         b'b' | b'2' => (v(1.0, 0.72, 0.42) * 5.0, 0.012, "Cabin canopy", 0.0, ZERO),
         b'c' => (v(1.0, 0.70, 0.38) * 8.0, 0.012, "Ceiling lamp", 0.0, v(0.3, 0.07, 0.3)),
-        b'1' | b'i' | b'v' | b'j' | b'h' | b'g' | b'o' => (v(1.0, 0.80, 0.55) * 8.5, 0.010, "Hanging lamp", 0.3, v(0.24, 0.14, 0.24)),
+        b'v' | b'j' => (v(1.0, 0.80, 0.55) * 11.0, 0.016, "Hanging lamp", 0.3, v(0.24, 0.14, 0.24)),
+        b'1' | b'i' | b'h' | b'g' | b'o' => (v(1.0, 0.80, 0.55) * 8.5, 0.010, "Hanging lamp", 0.3, v(0.24, 0.14, 0.24)),
         b'y' | b'3' | b'u' => (v(1.0, 0.82, 0.62) * 6.5, 0.010, "Ceiling lamp", 0.0, v(0.3, 0.07, 0.3)),
         b'q' | b'w' | b'l' | b't' | b's' | b'k' => (v(1.0, 0.92, 0.78) * 6.5, 0.010, "Ceiling lamp", 0.0, v(0.3, 0.07, 0.3)),
         b'T' => (v(1.0, 0.78, 0.50) * 17.0, 0.007, "Hanging lamp", 2.1, v(0.34, 0.2, 0.34)),
@@ -688,7 +690,7 @@ fn home(t: &mut Kit, s: &Space) -> bool {
     };
     let (mut lo, mut hi) = (v(1e9, 1e9, 1e9), v(-1e9, -1e9, -1e9));
     for c in &s.cells { let (l, h) = t.space(*c); lo = lo.min(l); hi = hi.max(h); }
-    let (a, b) = (lo - v(0.1, 0.2, 0.2), hi + v(0.1, 0.4, 0.2));
+    let (a, b) = out(s, lo - v(0.1, 0.2, 0.2), hi + v(0.1, 0.4, 0.2));
     let (s0, s1) = (s.cells.iter().map(|c| c.seg).min().unwrap(), s.cells.iter().map(|c| c.seg).max().unwrap());
     let top = s.cells.iter().map(|c| c.deck).min().unwrap();
     if name == "Cabin canopy" {
@@ -729,6 +731,8 @@ fn home(t: &mut Kit, s: &Space) -> bool {
     }
     true
 }
+/// A room by the hull is lit as far as the plates of it.
+fn out(s: &Space, mut a: V3, mut b: V3) -> (V3, V3) { let by = |o: usize, i: usize| s.cells.iter().any(|c| c.lane == o || c.lane == i && (c.seg < 4 || (19..23).contains(&c.seg) || c.seg > 34)); if by(0, 1) { a.x -= 1.4; } if by(4, 3) { b.x += 1.4; } (a, b) }
 #[allow(clippy::too_many_arguments)]
 fn shine(t: &mut Kit, part: usize, at: V3, col: V3, (lo, hi): (V3, V3), reach: f32, soft: f32, fill: f32) {
     t.b.lamp(part, at, -Y, col, lo, hi);
@@ -752,8 +756,8 @@ fn lights(t: &mut Kit) {
             let (mut a, mut b) = (v(1e9, 1e9, 1e9), v(-1e9, -1e9, -1e9));
             for c in &s.cells { let (l, h) = t.space(*c); a = a.min(l); b = b.max(h); }
             let at = t.b.parts[p].pos + Y * up;
-            t.b.lamp(p, at, v(0.0, -1.0, 0.0), col, a - v(0.3, 0.2, 0.3), b + v(0.3, 0.5, 0.3));
-            t.b.lamps.last_mut().unwrap().reach = reach;
+            let (a, b) = out(&s, a - v(0.3, 0.2, 0.3), b + v(0.3, 0.5, 0.3));
+            shine(t, p, at, col, (a, b), reach, 2.0, if s.kind == b'H' { 0.0025 } else { 0.0012 });
         } }
         let every = match s.kind { b'.' => 3, b'^' => 9, b'C' | b'K' | b'H' | b'M' | b'T' => 5, _ => 4 };
         let col = match s.kind { b'C' | b'K' | b'M' => amber, b'H' | b'k' | b'x' | b'f' | b'p' => cold, _ => warm };
