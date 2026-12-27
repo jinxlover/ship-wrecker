@@ -2,7 +2,7 @@
 
 A one-seat racing skiff from **Halvane Race Engines**, a racing team that sells engines. Hazards: **fuel** and **loaded steel**. Ship index 5, opened by a score on Winter Assembly. Smaller than Mudlark (target under 60 parts, 90 seams, and a hull half as wide).
 
-Status: paper design. Nothing built yet.
+Status: built and playable. 50 parts, 81 seams. Source: `src/ships/linnet.rs`. Its own tests: `tests/linnet.rs`.
 
 ## Job
 Races around marker buoys: hard burn, turn end for end, hard burn again. It carries one pilot, one race of fuel and nothing else. What the team really sells is the engine, so the ship is built to be taken apart round it.
@@ -54,15 +54,16 @@ Only rules already in `src/systems.rs`. What each line of this section rests on 
 
 How they lock together:
 1. The fuel cannot be made safe until the bottle's valve is reached, and it is behind a sprung cover. So the first cuts on this ship are made beside full lines.
-2. Each cover has two fixings: a **latch** low on its side, to the rail, and the **top latch** it shares with the other cover. In line with each side latch, about 0.9 m further forward, is a fuel **collar**: the joint in the feed line on the right, the purge port's collar on the left. The blade starts level, along the ship. Level, a wide blade takes latch and collar together and lights the line. Turned upright it takes the latch alone. The collar is in plain sight and lights up under the blade before the shot. [`fan`, `marked`]
+2. Each cover has two fixings: a **latch** low on its side, to the rail, and the **top latch** it shares with the other cover. In line with each side latch, 1.1 m further forward, is a fuel **collar**: the joint in the feed line on the right, the purge port's collar on the left. The blade starts level, along the ship. Level, the third cutter upgrade and up (`Cutter` level 2 to 4) takes latch and collar together and lights the line; the first blade is too narrow and the second only just reaches. Turned upright it takes the latch alone. The collar is in plain sight and lights up under the blade before the shot. [`fan`, `marked`]
 3. A cover leaves up and to its own side. Anyone within 4 m and within about 53 degrees of that way is hit. So the top latch is cut from straight above or from the far side, not from the side of the cover being freed.
 4. The stays put the same question six more times, and three of them end on the engine.
 5. The cutter at full upgrade is 3.4 m wide. It cannot be made narrower, only turned, so the better the cutter the more this matters.
 
 No way round it:
-- The side latches hold to the rails and the floor's fixings are inside the bay, so nothing that can be cut from outside frees a cover with more than 4 parts on it. Every way of opening the bay fires a spring. To be tested.
-- The covers are built of several plates, so one shot cannot split them [`spans`]. The bottle's valve must not be visible from anywhere outside with the covers on. To be tested.
-- Blowing the bottle on purpose from out of range opens the bay but costs 80 safety and the valuable parts. To be tested: it must score worse than doing the job.
+- The side latches hold to the rails and the floor's fixings are inside the bay, so no four cuts anywhere free a cover with more than 4 parts on it. Tested over every such set. Cutting both whole rails and everything they carry loose would still do it, at about 14 cuts beside full lines instead of 2.
+- The top latch is nearly 1 m further forward than the side latches, so one upright shot from beside the ship does not take both.
+- The covers are built of several plates, so one shot cannot split them [`spans`]. Nothing in the bay can be seen from outside with the covers on. Both tested.
+- Blowing the bottle on purpose from out of range opens the bay but costs 80 safety and the valuable parts. Tested: it scores under 700, against 940 to 1000 for doing the job.
 
 What a mistake costs:
 - Cutting the feed or drain with the tank valve shut: the line burns, 20 safety, and hurts anyone within 1.7 m. It stops at the mount, because a flame only passes to a full line or a valve. So shutting the tank valve first really does make the first cuts survivable.
@@ -102,7 +103,18 @@ Searched on the web, 27 December 2026. None of this proves that a name is unused
 Not searched: company registers, shop fronts inside Steam itself.
 
 ## Shared lines touched
-None yet.
+For whoever merges. Everything is added at the end of its list unless it says otherwise.
+
+| File | What |
+|---|---|
+| `src/ships/mod.rs` | `mod linnet`, five `Style`s (Cover, Stay, Liner, Tube, Jet), one entry each in `PAR`, `SHIPS`, `JOBS`, two in `LOADED`, one arm in `build()`, array lengths |
+| `src/sim.rs` | `OPENS` gains 700; `best`, `orders`, `score` hold six; `start`, `menu` and `finish` use `SHIPS.len()` in place of 4 |
+| `src/lib.rs` | `lw-ext` may end in three more numbers (work orders, best score, best salvage of ship six), written only once there is something to keep. The `open` number may hold bit 32. `lw-save` is still 12 numbers. A saved Winter Assembly score of 700 opens the ship |
+| `web/src/main.js` | sixth `ACCENTS` entry, menu picks up to the last ship, less wear on this ship's seams |
+| `web/src/geo.js` | `keep`: a share of wear, 1 for every other ship |
+| `web/src/models.js` | the five styles and `tiles`; a cockpit lining; ship 5 only: less wear, bare metal ribs, fewer fittings on skins, race number; valves made of more than one piece; a label on an engine that has one |
+| `web/src/parts.js` | a line for each new part name, stencils |
+| `tests/`, `examples/`, `tools/` | loops run to six; upgrade level capped at 4; opening the pump bay in `make_safe` and in the scripted player; `tools/shot.mjs` opens every ship |
 
 ## Review log
 

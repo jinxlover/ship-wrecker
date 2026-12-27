@@ -32,6 +32,8 @@ pub fn apply_ext(g: &mut Game, s: &str) {
     let n: Vec<u32> = s.split(',').filter_map(|x| x.trim().parse().ok()).collect();
     if n.len() < 9 || n[0] < 1 { return; }
     g.save.ext = Ext { shifts: n[1], earned: n[2], orders: [3, 4, 5, 6, 7, 15].map(|i| (n.get(i).copied().unwrap_or(0) & 7) as u8), taught: (n[8] & 255) as u8, score: [9, 10, 11, 12, 13, 16].map(|i| n.get(i).copied().unwrap_or(0).min(1000) as u16), open: n.get(14).map_or(g.save.ext.open, |&o| (o & 63) as u8) };
+    // a ship added later opens for anyone who already has the score for it
+    if g.save.ext.score[4] as u32 >= OPENS[4] { g.save.ext.open |= 32; }
     g.save.best[5] = n.get(17).copied().unwrap_or(0).min(100) as u8;
 }
 pub fn save_ext(g: &Game) -> String { let e = &g.save.ext; let mut s = format!("1,{},{},{},{},{},{},{},{}", e.shifts, e.earned, e.orders[0], e.orders[1], e.orders[2], e.orders[3], e.orders[4], e.taught); for x in &e.score[..5] { let _ = write!(s, ",{x}"); } let _ = write!(s, ",{}", e.open);

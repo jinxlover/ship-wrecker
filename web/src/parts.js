@@ -77,11 +77,31 @@ const T = {
   'Ember feed|Feed pipe': 'Keeps the ember burning. Shut it first',
   'Coolant pump|Coolant line': 'Carries heat from the ember to the spires. Run it before you cut a latch',
   'Davit|Lifeboat': 'Lifeboat gear. Must work with no power at all',
+  'Backbone': 'Takes the push of the engine under the tank. Cut it last: the yard holds the ship by it',
+  'Side rail': 'Polished steel tube. Carries push past the tank, and holds the pump covers shut',
+  'Nose cowl': 'Outer skin over the nose. Aluminium, 1 mm, so handle it gently',
+  'Cockpit frame|Cockpit wall|Hub frame': 'Machined from one block, then cut away until only the strength was left',
+  'Roll hoop': 'Keeps the pilot clear if the ship tumbles. Also holds the top stay',
+  'Windscreen': 'Stops grit. The cockpit holds no air, so there is no roof',
+  'Control box': 'Flight controls and nothing else. Gold contacts',
+  'Lap recorder': 'Times every lap and logs the engine. The team wants the data back',
+  'Ball tank': 'Mixed fuel. A ball holds the most for the least metal. Safe only behind a shut valve',
+  'Tank valve|Bottle valve': 'Shuts one tank off from the lines. Both must be shut before the lines will purge',
+  'Tank clip': 'Holds the ball to a rail. Slides a little as the cold tank shrinks',
+  'Bay floor': 'Thin metal and heat-proof tile, to keep engine heat off the tank',
+  'Pump cover': 'Bent over the bay and latched, so it cannot rattle. Under load: it jumps up and out when its last latch goes',
+  'Start bottle': 'Small tank that lights the engine. Mixed fuel, with its own valve',
+  'Start line|Feed line|Drain line': 'Fuel and oxygen, ready mixed. A flame runs along the inside, even in a vacuum',
+  'Fuel pump': 'Pushes fuel into the engine. Isolated and drained by the last crew',
+  'Race engine': 'Rebuilt after every race. This is what the team sells',
+  'Jet arm': 'Long, so a small jet turns the ship fast',
+  'Turn jet': 'Cold gas, no flame. One nozzle each way',
+  'Stay': 'Steel rod wound tight so the arms cannot whip. Under load',
   'Chart organ|Music box|Silver case|Painting crate|Clock crate|Wine chest': 'Goods from the hold. Handle with care: the Vault pays for whole ones',
 };
 const MAP = new Map(); for (const [k, v] of Object.entries(T)) for (const n of k.split('|')) MAP.set(n, v);
 export const about = n => MAP.get(n) || '';
 /** Small stencils on the skins: first the ones every yard hand knows, then the ones for this ship. */
 const ALL = ['NO STEP', 'LIFT HERE', 'INSPECT', 'JACK POINT', 'EARTH POINT', 'KEEP DRY', 'TEST FOR GAS', 'AL-LI 8 MM', 'FRAME 14'];
-const SHIP = [['CRANE SWINGS', 'MAX PUSH 90 KN', 'STAYS UNDER LOAD'], ['CABIN PRESSURE', 'CONFINED SPACE', 'VENT BEFORE CUTTING'], ['NO HOT WORK', 'PURGE WITH NITROGEN', 'MIXED FUEL'], ['LOCK OUT FIRST', 'COILS HOLD CHARGE', 'RING UNDER LOAD'], ['CONFINED SPACE', 'CORE STAYS HOT', 'STRINGER UNDER LOAD', 'NO HOT WORK']];
+const SHIP = [['CRANE SWINGS', 'MAX PUSH 90 KN', 'STAYS UNDER LOAD'], ['CABIN PRESSURE', 'CONFINED SPACE', 'VENT BEFORE CUTTING'], ['NO HOT WORK', 'PURGE WITH NITROGEN', 'MIXED FUEL'], ['LOCK OUT FIRST', 'COILS HOLD CHARGE', 'RING UNDER LOAD'], ['CONFINED SPACE', 'CORE STAYS HOT', 'STRINGER UNDER LOAD', 'NO HOT WORK'], ['STAYS UNDER LOAD', 'CHECK TORQUE', 'NO STEP']];
 export const stencils = which => [...ALL, ...(SHIP[which] || []), ...(SHIP[which] || [])];

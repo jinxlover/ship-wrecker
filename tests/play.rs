@@ -278,6 +278,22 @@ fn finish(s: usize) {
     assert!(g.pct() >= 95, "{} reached {}%", SHIPS[s].name, g.pct());
     assert!(sc[0] >= 475 && sc[1] >= 200 && g.save.ext.score[s] as u32 >= OPENS.get(s).copied().unwrap_or(0), "a good, quick shift scores well: {sc:?}");
 }
+/// Blowing the Quick Linnet's tanks from out of range opens the bay, but must pay worse than doing the job.
+#[test] fn blowing_the_skiff_open_pays_worse() {
+    let mut b = Bot::new(5);
+    let k = common::seam_of(&b.g, "Feed line", "Feed line")[0];
+    let t = b.g.jpos(k);
+    let e = b.stand(t, |_, a| a.hit == Hit::Joint(k), 11.0, 12.8).expect("no far view of the collar");
+    b.go(e);
+    b.look_at(e, |g| g.jpos(k));
+    for _ in 0..90 { if !b.g.joints[k].alive { break; } let t = b.g.jpos(k); b.hold(e); b.turn(t); b.g.key(7, true); b.step(); b.g.key(7, false); }
+    b.rest(9.0);
+    assert!(b.all(Role::Tank).is_empty(), "the tanks did not go");
+    b.play();
+    let (g, sc) = (&b.g, b.g.score());
+    println!("blown open: {}% in {:.0} s, score {sc:?}", g.pct(), b.secs);
+    assert!(sc.iter().sum::<u32>() < 700, "a cheat scored {sc:?}");
+}
 #[test] fn plays_the_mudlark() { finish(0) }
 #[test] fn plays_the_paper_heron() { finish(1) }
 #[test] fn plays_the_tin_orchard() { finish(2) }

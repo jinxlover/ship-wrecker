@@ -8,7 +8,7 @@ fn park(g: &mut Game) { (g.core, g.eye, g.vel) = (0.0, v(0.0, 80.0, 0.0), ZERO);
 
 #[test] fn tethers_deliver_whole_ships() {
     std::thread::scope(|sc| for s in 0..6 { sc.spawn(move || {
-        let mut g = fresh(s, s as u8);
+        let mut g = fresh(s, s.min(4) as u8);
         dead(&mut g);
         while let Some(k) = (0..g.joints.len()).find(|&k| g.joints[k].alive) { g.cut_joint(k); }
         let mut secs = 0.0;
@@ -36,7 +36,7 @@ fn park(g: &mut Game) { (g.core, g.eye, g.vel) = (0.0, v(0.0, 80.0, 0.0), ZERO);
         let n = fresh(s, 0).parts.len();
         let (mut tried, mut slow) = (0, vec![]);
         for i in 0..n {
-            let mut g = fresh(s, s as u8);
+            let mut g = fresh(s, s.min(4) as u8);
             let side = match g.parts[i].bay { Bay::Press => -1.0, Bay::Workshop => 1.0, Bay::Vault => continue };
             let p = &g.parts[i];
             if p.anchor || p.pos.x * side > -1.8 || g.cast(g.ppos(i) - v(side * 12.0, 0.0, 0.0), v(side, 0.0, 0.0), 30.0, false).part != Some(i) { continue; }

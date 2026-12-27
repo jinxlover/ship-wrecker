@@ -20,7 +20,7 @@ export const rng = s => { s = (s * 2654435761 >>> 0) || 7; const f = () => { s ^
 const FAR = 9;
 
 export class Geo {
-  constructor() { this.pos = []; this.nrm = []; this.uv = []; this.edge = []; this.info = []; this.tint = []; this.idx = [[], [], []]; this.lod = 0; this.q = [0, 0, 0, 1]; this.p = [0, 0, 0]; this.stack = []; this.shift = [0, 0, 0]; this.set(M.PAINT, [.5, .5, .5]) }
+  constructor() { this.pos = []; this.nrm = []; this.uv = []; this.edge = []; this.info = []; this.tint = []; this.idx = [[], [], []]; this.lod = 0; this.q = [0, 0, 0, 1]; this.p = [0, 0, 0]; this.stack = []; this.shift = [0, 0, 0]; /* share of the wear that shows: below 1 on a ship that was looked after */ this.keep = 1; this.set(M.PAINT, [.5, .5, .5]) }
   get count() { return this.pos.length / 3 }
   /** Material, colour (linear), wear 0-1, flags and baked shade 0-1 for what follows. */
   set(mat, tint, wear = .5, flags = 0, ao = 1) { this.mat = mat; if (tint) this.col = tint; this.wear = wear; this.flags = flags; this.ao = ao; return this }
@@ -32,7 +32,7 @@ export class Geo {
   vert(p, n, uv, e) {
     const w = vadd(this.p, qrot(this.q, p)), m = qrot(this.q, n);
     this.pos.push(w[0], w[1], w[2]); this.nrm.push(m[0], m[1], m[2]); this.uv.push(uv[0], uv[1]); this.edge.push(e ? e[0] : FAR, e ? e[1] : FAR, e ? e[2] : FAR, e ? e[3] : FAR);
-    this.info.push(this.mat, this.wear * 255, this.ao * 255, this.flags); const c = this.col; this.tint.push(Math.sqrt(c[0]) * 255, Math.sqrt(c[1]) * 255, Math.sqrt(c[2]) * 255, 255); return this.count - 1
+    this.info.push(this.mat, this.wear * this.keep * 255, this.ao * 255, this.flags); const c = this.col; this.tint.push(Math.sqrt(c[0]) * 255, Math.sqrt(c[1]) * 255, Math.sqrt(c[2]) * 255, 255); return this.count - 1
   }
   tri(a, b, c) { this.idx[this.lod].push(a, b, c) }
   /** Flat four-sided face, corners in order. `edges` turns on distances to its sides; `uv` overrides the pattern. */

@@ -229,12 +229,23 @@ fn latches(g: &Game) -> Vec<usize> { (0..g.joints.len()).filter(|&k| g.joints[k]
     assert_eq!(save_ext(&g), e);
     apply_ext(&mut g, "nonsense");
     assert_eq!(save_ext(&g), e);
+    // the sixth ship keeps its marks after the old numbers, which stay where they were
+    let six = "1,7,12000,1,3,7,0,2,5,900,0,1000,0,12,63,5,640,88";
+    apply_ext(&mut g, six);
+    assert_eq!((g.save.ext.orders[5], g.save.ext.score[5], g.save.best[5]), (5, 640, 88));
+    assert_eq!(save_ext(&g), six);
+    assert_eq!(save_text(&g).split(',').count(), 12);
+    // a score earned on Winter Assembly before the sixth ship existed opens it
+    for (score, opens) in [(699, false), (700, true)] {
+        apply_ext(&mut g, &format!("1,7,12000,1,3,7,0,2,5,900,0,1000,0,{score},31"));
+        assert_eq!((g.unlocked(5), g.save.ext.score[5], g.save.best[5]), (opens, 0, 0));
+    }
 }
 #[test] fn ships_unlock_upgrades_cost_and_failure_costs() {
     let mut g = Game::new();
     assert!(g.unlocked(0) && !g.unlocked(1));
     // a ship opens on the score of the one before it, and stays open
-    for s in 0..4 {
+    for s in 0..5 {
         for (over, opens) in [(-0.02, false), (0.02, true)] {
             let mut g = fresh(s, 0);
             g.save.ext.open = 1 << s; g.clock = 9e4;
@@ -243,7 +254,7 @@ fn latches(g: &Game) -> Vec<usize> { (0..g.joints.len()).filter(|&k| g.joints[k]
             g.paid = g.total * need / 0.75;
             g.finish("");
             assert_eq!(g.unlocked(s + 1), opens, "ship {s}, {:?}", g.score());
-            assert!(!(s + 2..5).any(|i| g.unlocked(i)));
+            assert!(!(s + 2..6).any(|i| g.unlocked(i)));
             g.start(s); g.finish("");
             assert_eq!(g.unlocked(s + 1), opens, "a bad shift closed a ship");
         }
