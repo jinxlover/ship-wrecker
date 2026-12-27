@@ -165,7 +165,7 @@ fn state(g: &mut Game, s: &mut String) {
         let _ = write!(s, ",\"mach\":{:?},\"moving\":{},\"near\":{near:?},\"topin\":{:?}", g.machine_count(), g.machines.iter().any(|m| m.moving()), g.to_pin());
     }
     if let Some(p) = g.procedure() { let _ = write!(s, ",\"steps\":{p:?}"); }
-    if !g.machines.is_empty() {
+    if g.which == 6 {
         s.push_str(",\"gears\":[");
         for (i, m) in g.machines.iter().enumerate() { let p = g.ppos(m.plan.movers[0]); let _ = write!(s, "{}[{:.2},{:.2},{:.2},{:.3}]", if i > 0 { "," } else { "" }, p.x, p.y, p.z, if m.run == machines::Run::Wrecked { 0.0 } else { m.plan.speed(m.t) * m.rate }); }
         s.push_str("],\"dials\":[");

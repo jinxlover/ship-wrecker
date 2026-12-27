@@ -92,6 +92,13 @@ fn poses(s: &Ship, m: &Plan) -> Vec<(V3, Q)> { let p = &s.parts[m.movers[0]]; (0
     for k in 0..g.joints.len() { let j = &g.joints[k]; if keel.contains(&j.a) && keel.contains(&j.b) { g.cut_joint(k); } }
     let loose = (0..g.parts.len()).filter(|&i| g.loose(i)).count();
     assert!(loose == 0, "{loose} parts adrift");
+    // each end stands in a clamp of its own: cut every seam but the ones on those three lengths of keel, and all three are still held
+    let own: Vec<usize> = keel.iter().copied().filter(|&i| g.parts[i].anchor).collect();
+    for k in 0..g.joints.len() { let j = &g.joints[k]; if !own.contains(&j.a) && !own.contains(&j.b) { g.cut_joint(k); } }
+    let held: Vec<f32> = own.iter().filter(|&&i| !g.loose(i)).map(|&i| g.ppos(i).z).collect();
+    assert!(held.len() == 3 && held[0] < -8.0 && held[1].abs() < 6.0 && held[2] > 6.0, "held at {held:.1?}");
+    // and a yard beam comes up under each
+    for i in &own { let p = g.ppos(*i) - Y * (g.parts[*i].half.y + 0.1); assert!(g.yard.iter().any(|(c, h)| { let d = p - *c; d.x.abs() <= h.x && d.y.abs() <= h.y && (d.z.abs() - h.z) <= g.parts[*i].half.z }), "nothing under the keel at {p:.1?}"); }
 }
 /// Fly in a straight line at a pace anyone can hold, bumping into whatever is really there. True on arrival.
 fn fly(g: &mut Game, to: V3, secs: f32) -> bool {
@@ -168,22 +175,26 @@ fn fly(g: &mut Game, to: V3, secs: f32) -> bool {
     let mut all: Vec<V3> = g.machines.iter().flat_map(|m| [(m.plan.stop, 1.6), (m.plan.pin, 1.6)]).map(|(i, d)| front(i, d)).collect();
     let k = roles(&g, Role::Breaker)[0];
     all.push(g.ppos(k) + Z * 1.6);
-    for e in all { for &c in &hoops { let (d, r) = ((g.ppos(c) - e).len(), 3.0 + g.parts[c].radius * 0.6); assert!(d > r + 0.2, "an arc reaches {e:?}: {d:.2} m from a hoop that reaches {r:.2} m"); } }
+    for e in all { for &c in &hoops { let (d, r) = ((g.ppos(c) - e).len(), ship_wrecker::systems::arc_reach(&g.parts[c])); assert!(d > r + 0.2, "an arc reaches {e:?}: {d:.2} m from a hoop that reaches {r:.2} m"); } }
 }
 /// A crush is always shown before it lands: anywhere a machine can strike, the display has already named it.
 #[test] fn every_blow_is_announced() {
-    let g = quiet();
+    let mut g = quiet();
     let ship = build(S);
     let mut r = Rng(31);
     let (mut n, mut quiet_hits) = (0, vec![]);
     for m in &ship.machines { let p = &ship.parts[m.movers[0]]; for at in poses(&ship, m) { let pts = skin(p, at); for _ in 0..12 {
         let e = pts[(r.f() * pts.len() as f32) as usize % pts.len()] + r.dir() * 0.41;
         n += 1;
-        if g.reached(e, 0.6).is_none() { quiet_hits.push((m.name, e)); }
+        g.eye = e;
+        if g.machine_near().is_empty() { quiet_hits.push((m.name, e)); }
     } } }
     assert!(n > 1000 && quiet_hits.is_empty(), "{} of {n} unannounced, such as {:.1?}", quiet_hits.len(), quiet_hits.first());
 }
 #[test] fn cutting_what_holds_a_live_machine_costs_you() {
+    let ship = build(S);
+    let want: [&[&str]; 5] = [&["Kicker rail", "Kicker rail", "Kicker ram"], &["Sweep hub"], &["Jaw bearing", "Jaw bearing"], &["Trough floor"; 3], &["Wheel yoke"]];
+    for (m, w) in ship.machines.iter().zip(want) { let mut h: Vec<_> = m.holds.iter().map(|&i| ship.parts[i].name).collect(); h.sort(); assert_eq!(h, w, "what holds the {}", m.name); }
     for m in 0..5 {
         for h in quiet().machines[m].plan.holds.clone() {
             let mut g = quiet();

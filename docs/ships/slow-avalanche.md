@@ -1,7 +1,7 @@
 # Slow Avalanche
 
 An ore carrier. Very large. New hazard: **machines still running** (the rule belongs to the lead ship, Patient Hammer). Original hazard: **power**.
-Branch `claude/peaceful-fermi-xw7q4l`, from `claude/beautiful-rubin-hh42kg`. State: playable from start to finish on the lead's rule; reviews 1 and 2 done on paper, 3 to 5 on the built ship. To do: 6 (damage elsewhere), 7 (cold look).
+Branch `claude/peaceful-fermi-xw7q4l`, from `claude/beautiful-rubin-hh42kg`. State: playable from start to finish on the lead's rule; reviews 1 and 2 done on paper, 3 to 6 on the built ship. To do: 7 (cold look).
 
 ## The job
 Raw ore is mostly waste rock. Hauling waste is dear, so this ship works through its load on the way home. It crushes the rock, picks out the ore, grinds what is left to sand and **throws the sand out of the back to push itself along**. The waste is the fuel. That is why the line never stops: with no waste to throw, there is no engine.
@@ -10,7 +10,7 @@ It starts a trip with a full rock hold and empty cribs, and ends with an empty h
 
 Menu text
 - Kind: Ore carrier
-- Blurb: Crushes its load on the way home and throws the waste out of the back to push itself along.
+- Blurb: Crushes ore on the way home and throws the waste out behind it.
 - Warning: Every machine is still running. Stop it, pin it, then bleed it. The coils stay live until the breaker is open.
 
 ## How the rock moves
@@ -186,7 +186,7 @@ Branch `claude/serene-lovelace-ojwjct`. Merged at `0ab2d64` (rule), `8c6efb0` (m
 All small, all at the end of a list where there is one.
 - `src/ships/mod.rs`: module, `PAR`, `SHIPS`, `JOBS`, `build`. `src/sim.rs`: `N` (how many ships) in place of a written five or six, one more number in `OPENS`.
 - `src/lib.rs`: save numbers for any count of ships, three more for each ship past the fifth and only once it has been worked; `gears` (where each machine is, for sound) and `dials`.
-- `web/src/main.js` accent, `parts.js` lines and stencils, `models.js` one hook to `avalanche.js`, `fx.js` dial pointers and gas, `audio.js` one loop for a running machine, `main.js` hands it `gears` and lets the menu open on any ship.
+- `web/src/main.js` accent, `lw-more` (later ships' numbers, safe from older builds), `--row` (ship list height; also `web/style.css`), `parts.js` lines and stencils, `models.js` one hook to `avalanche.js`, `fx.js` dial pointers and gas, `audio.js` one loop for a running machine, `main.js` hands it `gears` and lets the menu open on any ship.
 - `tests/`: loops run over every ship, one more `finish`, one more seam test, helpers wait for coils to drain. `tools/`: open masks, views.
 
 ## Review log
@@ -287,3 +287,21 @@ Verdict: do not ship yet. Twelve faults.
 Rejected: nothing. Not given pictures of their own: the pin, lever, knock and seat events, which are heard and seen as moving parts.
 
 Par: eight shifts took 704 to 1175 seconds, all 100%, scores 938 to 1000, so 1410. All seven ships are finished by the scripted player.
+
+### Review 6 of 7: damage elsewhere
+Verdict: do not ship yet. Twelve faults. Ships 1 to 6 are unchanged in shape and rules, old saves load whole, no assertion was weakened.
+
+| Fault | What was done |
+|---|---|
+| At UI size Big the seventh row of the menu was hidden under the name band | Rows, and the band a little, shrink to fit the count and the window. Checked with every ship chosen. New browser check: every row can be clicked at four sizes in three windows |
+| Opening an older build once wiped the later ships' scores | They are also kept in `lw-more` and put back. Checked with a six-ship and a five-ship save; erasing still erases |
+| No test for how an old save opens ship seven | 749 and 750 are tested |
+| Four tests could not fail: blow announced, keel held, arcs clear, holds paid for | Now they ask the display itself, check three clamps and the beams under them, share the game's own arc reach, and name what must hold each machine. Each was seen to fail with its fault put back |
+| `bench` measured the first ship seven times | Fixed. This ship: step 0.10 ms, all seams cut 6.0 ms (Winter Assembly 5.8, native, on a slow shared machine) |
+| Dials and running sound untested, and the sound had spread to Patient Hammer | Tested in the page. The loop is this ship's alone until the lead wants it |
+| Score table and README out of date | Filled in |
+
+Not taken, and why:
+- **Low and Medium go over the triangle budget inside a shift** (1.52 M of 1.2, 2.14 of 1.8). True, but the budget check has always been made in the menu, and Winter Assembly (1.72, 2.41) and Patient Hammer (1.79, 2.41) go over by more. It is the renderer's to settle for all ships. High and Ultra are inside.
+- **Patient Hammer's par** (1305; the reviewer's fastest run was 665 s, so 1330). The lead's number, left to the lead.
+- **A damaged `lw-save` resets.** The same as before either ship.

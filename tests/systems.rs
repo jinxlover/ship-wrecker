@@ -243,6 +243,7 @@ fn latches(g: &Game) -> Vec<usize> { (0..g.joints.len()).filter(|&k| g.joints[k]
     assert_eq!(save_ext(&one), e);
     // the sixth ship is open at once to a player who had already earned it, and to nobody else
     for (score, open) in [(699, false), (700, true)] { let mut g = Game::new(); apply_ext(&mut g, &format!("1,7,12000,1,3,7,0,2,5,900,900,900,900,{score},31")); assert_eq!((g.unlocked(5), (0..5).all(|i| g.unlocked(i))), (open, true)); }
+    for (score, open) in [(749, false), (750, true)] { let mut g = Game::new(); apply_ext(&mut g, &format!("1,7,12000,1,3,7,0,2,5,900,900,900,900,900,63,7,{score},96")); assert_eq!((g.unlocked(6), (0..6).all(|i| g.unlocked(i))), (open, true)); }
 }
 #[test] fn ships_unlock_upgrades_cost_and_failure_costs() {
     let mut g = Game::new();
