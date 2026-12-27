@@ -172,7 +172,8 @@ Added at the end of a list or beside like lines, unless it says otherwise.
 | `tools/browser-test.mjs`, `shot.mjs` | sixth ship |
 | `tools/scenes.js` | **A bug fixed:** `T.pos` read a piece's rotation as its position, so the older browser tests aimed near the origin and passed by luck. They still pass now that it reads the position |
 | `web/style.css` | the ship list is set a little smaller so six names fit where five did; a smaller title on windows under 480 px high |
-| `tests/` | loops over six ships, a structure test for this ship, the scripted player learns the cold valves |
+| `README.md`, `docs/DESIGN.md`, `docs/AUDIO.md`, `docs/PROGRESS.md`, `examples/bench.rs`, `examples/names.rs`, `web/audio/manifest.json` | the sixth ship, its numbers and its sounds |
+| `tests/` (`cutting`, `score`, `structure`, `systems`, `deliver`, `play`) | loops over six ships, a structure test for this ship, the scripted player learns the cold valves and takes low panels from the bow back |
 
 **Saves.** The 12-number save is unchanged. The second key gains three numbers at its end, only once this ship has been scored. A player who had already scored 700 on Winter Assembly finds this ship open.
 
