@@ -104,3 +104,9 @@ A fresh save, the normal page, real keys and mouse, acting only on what the scre
 - **Against it.** The first tries were 20 pixels off, which is the script's hand. The last was on the line. The cause is in the game: the winch is a solid cylinder to the aim, but it is drawn as a drum on feet with a gap under it.
 - **Changed.** Aimed through that gap, the cutter closes on the winch's own seam. From above, with the drum in the way, it still does not. New test in `tests/cutting.rs`; it fails without the change.
 - **After.** Same spot, same two clicks: the winch is free and nothing is burned. [Before and after](shots/play/first-winch.jpg).
+
+### Round 5. When am I done? **Kept.**
+- **Seen.** A shift ends by itself only when every part is gone. Otherwise the player has to know that Esc has an "End shift" button, and that the score is already enough. At 72% salvaged, with 699 points against the 500 needed, nothing on screen said either. The speed score was running down.
+- **Against it.** Most people press Esc sooner or later. But they would not know they can stop with a good score, and the last few parts of a ship are the slowest.
+- **Changed.** The first time a score is enough for the next ship, one line shows for 14 s: "That is enough to unlock CCV Market Leader. Carry on, or press Esc to end the shift." It never shows once that ship is open. No new thing on screen: it uses the tip's place.
+- **After.** It showed at 727 points. Getting there was skipped with a test call, so nobody has yet played a whole shift up to this line.
