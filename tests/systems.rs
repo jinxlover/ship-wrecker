@@ -234,7 +234,7 @@ fn latches(g: &Game) -> Vec<usize> { (0..g.joints.len()).filter(|&k| g.joints[k]
     let mut g = Game::new();
     assert!(g.unlocked(0) && !g.unlocked(1));
     // a ship opens on the score of the one before it, and stays open
-    for s in 0..4 {
+    for s in 0..OPENS.len() {
         for (over, opens) in [(-0.02, false), (0.02, true)] {
             let mut g = fresh(s, 0);
             g.save.ext.open = 1 << s; g.clock = 9e4;
@@ -243,7 +243,7 @@ fn latches(g: &Game) -> Vec<usize> { (0..g.joints.len()).filter(|&k| g.joints[k]
             g.paid = g.total * need / 0.75;
             g.finish("");
             assert_eq!(g.unlocked(s + 1), opens, "ship {s}, {:?}", g.score());
-            assert!(!(s + 2..5).any(|i| g.unlocked(i)));
+            assert!(!(s + 2..SHIPS.len()).any(|i| g.unlocked(i)));
             g.start(s); g.finish("");
             assert_eq!(g.unlocked(s + 1), opens, "a bad shift closed a ship");
         }
@@ -280,4 +280,58 @@ fn latches(g: &Game) -> Vec<usize> { (0..g.joints.len()).filter(|&k| g.joints[k]
         }
     }
     assert!(worst > 5.0 && worst < 27.0, "took {worst}");
+}
+/// The sixth ship came later: old saves open it if they earned it, and its own numbers survive a save.
+#[test] fn the_sixth_ship_fits_old_and_new_saves() {
+    for (winter, opens) in [(699, false), (700, true)] {
+        let mut g = Game::new();
+        apply_save(&mut g, "500,1,1,1,1,1,1,90,90,90,90,90");
+        apply_ext(&mut g, &format!("1,7,12000,1,3,7,0,2,5,900,800,700,800,{winter},31"));
+        assert_eq!([0, 1, 2, 3, 4, 5].map(|i| g.unlocked(i)), [true, true, true, true, true, opens], "Winter Assembly at {winter}");
+        assert_eq!(save_text(&g), "500,1,1,1,1,1,1,90,90,90,90,90");
+    }
+    let e = "1,8,13000,1,3,7,0,2,5,900,800,700,800,750,63,5,640,88";
+    let mut g = Game::new();
+    apply_ext(&mut g, e);
+    assert_eq!((g.save.ext.orders[5], g.save.ext.score[5], g.save.best[5]), (5, 640, 88));
+    assert_eq!(save_ext(&g), e);
+}
+/// A strike needs a clear line. The same spot is hit in the open and safe behind a shut door or a wall.
+#[test] fn steel_stops_a_strike_and_a_grating_does_not() {
+    let hit = |eye: V3, open: bool| {
+        let mut g = fresh(5, 0);
+        for i in roles(&g, Role::Door) { g.parts[i].on = open; }
+        for r in &mut g.rooms { r.p = 0.0; }
+        g.time = 2.0;
+        for _ in 0..170 { g.eye = eye; g.vel = ZERO; g.step(); }
+        g.suit < 100.0
+    };
+    let coil = { let g = fresh(5, 0); g.ppos(*roles(&g, Role::Coil).iter().min_by(|&&a, &&b| (g.ppos(a) - v(1.3, -0.3, -3.0)).len().total_cmp(&(g.ppos(b) - v(1.3, -0.3, -3.0)).len())).unwrap()) };
+    // below the coil on the landing, and above it through the grating
+    assert!(hit(v(-0.3, -1.5, coil.z), false), "a coil in plain sight does not strike");
+    assert!(hit(v(0.7, 1.0, coil.z), false), "the grating stopped a strike");
+    // outside the block wall and in the neck, both within reach
+    assert!((v(-0.5, -1.5, -5.0) - coil).len() < 3.3 && (v(-1.9, -0.3, coil.z) - coil).len() < 3.4);
+    assert!(!hit(v(-0.5, -1.5, -5.0), false), "struck through a wall");
+    assert!(!hit(v(-0.9, -1.5, -4.5), false), "struck through a shut door");
+    assert!(hit(v(-0.9, -1.5, -4.5), true), "the open doorway stopped the strike");
+}
+/// Two breakers feed one line. The first one opened must not claim the line is dead.
+#[test] fn one_breaker_of_two_leaves_the_line_live() {
+    let mut g = fresh(5, 0);
+    let b = roles(&g, Role::Breaker);
+    let coils = roles(&g, Role::Coil);
+    assert_eq!((b.len(), coils.len(), g.supplies()), (2, 6, 2));
+    for (n, &i) in b.iter().enumerate() {
+        g.msgs.clear();
+        use_part(&mut g, i);
+        assert_eq!(coils.iter().all(|&c| g.powered(c)), n == 0, "after breaker {n}");
+        assert_eq!(g.msgs.iter().any(|m| m.0.contains("other breaker")), n == 0, "{:?}", g.msgs);
+        assert_eq!(g.supplies(), 1 - n);
+    }
+    // a ship with one breaker still gets the plain message
+    let mut g = fresh(3, 0);
+    let i = roles(&g, Role::Breaker)[0];
+    use_part(&mut g, i);
+    assert!(g.msgs.iter().any(|m| m.0.starts_with("Supply off")), "{:?}", g.msgs);
 }

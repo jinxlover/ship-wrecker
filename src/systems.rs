@@ -319,6 +319,20 @@ impl Game {
     pub fn arcing(&self) -> bool { self.time % 5.0 > 3.6 && self.parts.iter().enumerate().any(|(i, p)| p.alive && p.role == Role::Coil && self.powered(i)) }
     /// About to arc: the coils hum up for a second first.
     pub fn charging(&self) -> bool { let t = self.time % 5.0; t > 2.4 && t <= 3.6 && self.parts.iter().enumerate().any(|(i, p)| p.alive && p.role == Role::Coil && self.powered(i)) }
+    /// Steel between a coil and the player takes the strike: hull skin, a wall or a shut door.
+    fn walled(&self, from: V3) -> bool {
+        let d = self.eye - from;
+        let (l, n) = (d.len(), d.norm());
+        (0..self.parts.len()).any(|i| {
+            let p = &self.parts[i];
+            if !p.alive || !(p.rooms[0] != NOROOM && p.role != Role::AirValve || p.style == Style::Bulkhead) { return false; }
+            let (pp, pq) = self.pose(i);
+            let (o, r) = (pq.inv(from - pp), pq.inv(n));
+            p.prims.iter().any(|q| q.ray(q.rot.inv(o - q.pos), q.rot.inv(r)).is_some_and(|h| h.0 < l))
+        })
+    }
+    /// Breakers still feeding a live circuit.
+    pub fn supplies(&self) -> usize { (0..self.parts.len()).filter(|&i| self.parts[i].alive && self.parts[i].role == Role::Breaker && self.powered(i)).count() }
     fn electric(&mut self) {
         self.shocked = (self.shocked - DT).max(0.0);
         let t = self.time % 5.0;
@@ -336,7 +350,7 @@ impl Game {
             let p = self.ppos(i);
             if t > 2.4 && t < 2.4 + DT * 1.5 { self.emit("charge", p, 1.0); }
             if t > 3.6 && t < 3.6 + DT * 1.5 { self.emit("arc", p, 1.0); }
-            if t > 3.6 && (p - self.eye).len() < 3.0 + self.parts[i].radius * 0.6 { near = true; }
+            if t > 3.6 && (p - self.eye).len() < 3.0 + self.parts[i].radius * 0.6 && !self.walled(p) { near = true; }
         }
         if was > 0.0 && now <= 0.0 { self.say("Coils drained. Safe to cut.", 3); let p = self.eye; self.emit("done", p, 1.0); }
         self.arcs.retain(|a| self.parts[a.part].alive && self.live.get(a.part).copied().unwrap_or(false));
@@ -432,7 +446,8 @@ impl Game {
                 self.parts[i].on = !on;
                 self.nets();
                 self.emit("breaker", at, 1.0);
-                self.say(if on { if self.parts.iter().any(|p| p.alive && p.role == Role::Coil && p.content > 0.0) { "Supply off. The coils still hold charge. Wait for them to drain." } else { "Breaker open. That circuit is dead." } } else { "Breaker closed. That circuit is live." }, if on { 3 } else { 1 });
+                let fed = (0..self.parts.len()).any(|i| self.parts[i].role != Role::Breaker && self.live[i] && self.parts[i].alive && matches!(self.parts[i].role, Role::Wire | Role::Coil)) && self.supplies() > 0;
+                self.say(if on && fed { "Breaker open, but another supply still feeds the line. Find the other breaker." } else if on { if self.parts.iter().any(|p| p.alive && p.role == Role::Coil && p.content > 0.0) { "Supply off. The coils still hold charge. Wait for them to drain." } else { "Breaker open. That circuit is dead." } } else { "Breaker closed. That circuit is live." }, if on && !fed { 3 } else { 1 });
             }
             Role::Feed => {
                 self.parts[i].on = !on;
