@@ -131,7 +131,7 @@ fn park(g: &mut Game) { g.eye = v(0.0, 70.0, 0.0); g.vel = ZERO; }
         aim_at(&mut g, t);
         for _ in 0..4 { g.step(); }
         let (text, bad) = g.note().expect("the foot has words");
-        assert!(bad && text.contains("throws the"), "{text}");
+        assert!(!bad && text.contains("throws the"), "{text}");
         told.push(text.contains("Tether it first"));
         // with a tether on it, the advice goes
         let at = g.parts[i].bay as usize;
@@ -155,8 +155,12 @@ fn park(g: &mut Game) { g.eye = v(0.0, 70.0, 0.0); g.vel = ZERO; }
     for k in seams(&g, plate) { g.cut_joint(k); }
     let d = roles(&g, Role::Door)[0];
     use_part(&mut g, d);
-    for _ in 0..360 { park(&mut g); g.step(); }
-    assert!(g.rooms[cab].p < 0.05 && g.slips.is_empty() && g.suit > 99.0, "{}", g.rooms[cab].p);
+    // it opens a crack first, so this takes a while too, but less than a weld
+    let mut t = 0.0;
+    while g.rooms[cab].p > 0.05 { park(&mut g); g.step(); t += DT; assert!(t < 30.0); }
+    assert!((6.0..12.0).contains(&t) && g.slips.is_empty() && g.suit > 99.0, "through the door in {t:.1} s");
+    for _ in 0..90 { park(&mut g); g.step(); }
+    assert!(g.parts[d].open > 0.95, "the door stays a crack");
     // or at one weld, in about the time written on the wall
     let mut g = full;
     let k = bleed_seams(&g).iter().copied().find(|&k| g.parts[g.joints[k].a].rooms[0] == cab as u8).unwrap();
@@ -413,4 +417,72 @@ fn heard(g: &Game, t: &str) -> bool { g.msgs.iter().any(|m| m.0.contains(t)) }
     let rate = |s: usize| SHIPS[s].worth / SHIPS[s].par;
     let k = rate(5) / rate(4);
     assert!((0.6..1.6).contains(&k), "{k:.2} times the liner's pay for a minute");
+}
+
+// ---- faults found by the seventh review ----
+/// The freed strap floats past the spring's head. However long you take to reach the foot, the spring still jumps clear.
+#[test] fn the_bare_spring_never_catches_on_its_strap() {
+    for wall_last in [false, true] { for wait in [0.0, 1.0, 1.5, 2.1, 2.7, 3.3, 3.9, 4.5, 8.0, 13.0] {
+        let mut g = fresh(5, 0);
+        empty(&mut g);
+        let i = springs(&g).into_iter().find(|&i| g.parts[i].name == "Launch spring").unwrap();
+        let strap = g.parts.iter().position(|p| p.name == "Spring strap").unwrap();
+        let mut order = seams(&g, strap);
+        if wall_last { order.reverse(); }
+        for k in order { g.cut_joint(k); for _ in 0..20 { park(&mut g); g.step(); } }
+        for _ in 0..(wait * 60.0) as usize { park(&mut g); g.step(); }
+        let (from, f) = (g.ppos(i), foot(&g, i));
+        g.cut_joint(f);
+        for _ in 0..120 { park(&mut g); g.step(); }
+        assert!((g.ppos(i) - from).len() > 3.0, "after {wait} s it moved only {:.2} m", (g.ppos(i) - from).len());
+    } }
+}
+/// Every plate of the full cab says what to do about it, and never to vent what cannot be vented.
+#[test] fn the_cabs_plates_do_not_ask_for_a_valve() {
+    let g0 = fresh(5, 0);
+    let cab = g0.rooms.iter().position(|r| r.name == "cab").unwrap() as u8;
+    let mut told = 0;
+    for p in (0..g0.parts.len()).filter(|&p| g0.parts[p].rooms.contains(&cab) && matches!(g0.parts[p].name, "Cab roof" | "Cab side" | "Cab wall" | "Cab belly")) {
+        for seed in 0..12 {
+            let mut g = fresh(5, 0);
+            let q = g.parts[p].prims[0].pos;
+            let t = g.world(p, q);
+            let Some(e) = vantage(&g, t, Hit::Part(p), 1 + seed) else { continue };
+            (g.eye, g.vel) = (e, ZERO);
+            aim_at(&mut g, t);
+            for _ in 0..4 { g.step(); }
+            assert!(g.said.is_some(), "{} is silent", g.parts[p].name);
+            if words(&g) == "101 kPa inside and no valve. Bleed it at one weld" { told += 1; }
+        }
+    }
+    assert!(told > 20, "{told}");
+}
+#[test] fn the_words_change_when_you_float_in_the_way() {
+    let mut g = fresh(5, 0);
+    empty(&mut g);
+    let i = springs(&g)[1];
+    // foot first, then the last clamp from in front of the boat
+    let mut c = clamps(&g, i);
+    let last = c.pop().unwrap();
+    for k in c { g.cut_joint(k); }
+    let f = foot(&g, i);
+    g.cut_joint(f);
+    let (t, at) = (g.jpos(last), g.ppos(i));
+    let mut r = Rng(4);
+    let (mut front, mut side) = (0, 0);
+    for _ in 0..20000 {
+        let d = r.dir();
+        let e = t + d * r.r(1.0, 5.0);
+        if g.cast(e, -d, 20.0, false).hit != Hit::Joint(last) || sdf(&g, e) < 0.4 { continue; }
+        let x = e - at;
+        let danger = x.len() < 4.0 && x.x * at.x.signum() / x.len() > 0.6;
+        (g.eye, g.vel) = (e, ZERO);
+        aim_at(&mut g, t);
+        for _ in 0..4 { (g.eye, g.vel) = (e, ZERO); g.step(); }
+        if !g.marked.contains(&last) { continue; }
+        assert_eq!(words(&g), if danger { "This shot throws the boat at you. Move aside" } else { "This shot throws the boat out" });
+        if danger { front += 1 } else { side += 1 }
+        if front > 3 && side > 3 { return; }
+    }
+    assert!(front > 0 && side > 0, "{front} in front, {side} beside");
 }

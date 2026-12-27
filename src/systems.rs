@@ -182,7 +182,8 @@ impl Game {
             if p > 0.25 {
                 self.slip("Burst a pressurised room", 20);
                 let (name, part) = (self.rooms[r as usize].name, self.parts[i].name);
-                self.say(format!("{part} blew out: the {name} was at {:.0} kPa. Vent it first.", p * KPA), 2);
+                let how = if self.bleed[r as usize] { "Bleed" } else { "Vent" };
+                self.say(format!("{part} blew out: the {name} was at {:.0} kPa. {how} it first.", p * KPA), 2);
                 if (self.eye - at).len() < 7.0 {
                     self.hit(40.0 * p, "A pressurised room burst on you and the suit failed. Vent rooms before you cut them.");
                     self.vel += (self.eye - at).norm() * (6.0 * p);
@@ -208,6 +209,8 @@ impl Game {
     }
     /// The way a spring throws points away from the bay its load belongs in.
     fn wrong_way(&self, i: usize) -> bool { self.pose(i).1.rot(Z).dot(self.bays[self.parts[i].bay as usize].pos - self.ppos(i)) < 0.0 }
+    /// The player floats where this spring would throw its load.
+    fn in_path(&self, i: usize) -> bool { let d = self.eye - self.ppos(i); d.len() < 4.0 && d.norm().dot(self.pose(i).1.rot(Z)) > 0.6 }
     pub fn tethered(&self, i: usize) -> bool { self.tethers.iter().any(|t| [t.a, t.b].iter().any(|e| matches!(e, End::Part(k, _) if self.parts[*k].body == self.parts[i].body && (*k == i || self.loose(i))))) }
     /// Parts that have just come apart from the rest as body `b`. A launch spring lets go once its foot is cut, and throws
     /// whatever is on its head along its own line. The heavier the load, the slower it goes.
@@ -215,7 +218,7 @@ impl Game {
         for &i in set {
             if !self.sprung(i) || !self.parts[i].load || self.foot(i).is_some() { continue; }
             self.parts[i].load = false;
-            let (at, out) = (self.ppos(i), self.pose(i).1.rot(Z));
+            let (at, out, in_path) = (self.ppos(i), self.pose(i).1.rot(Z), self.in_path(i));
             let (boat, r) = (self.parts[i].style == Style::Boat, self.foot_room(i));
             let mut clean = true;
             // the port of a boat's spring can open into another room than its hatch
@@ -234,8 +237,7 @@ impl Game {
             let kick = (700.0 / self.bodies[b].mass).clamp(0.3, 3.0);
             self.bodies[b].vel += out * kick;
             self.emit("launch", at, if boat { 1.0 } else { 0.4 });
-            let d = self.eye - at;
-            if d.len() < 4.0 && d.norm().dot(out) > 0.6 {
+            if in_path {
                 clean = false;
                 self.slip("Stood in front of a launch spring", 10);
                 self.hit(10.0, "A launch spring threw its load into you and the suit failed. Stay behind it when you cut the foot or the last clamp.");
@@ -269,6 +271,14 @@ impl Game {
         if let Some(r) = self.marked.iter().filter(|&&k| self.joints[k].alive && self.joints[k].seal).flat_map(|&k| [self.joints[k].a, self.joints[k].b]).flat_map(|i| self.parts[i].rooms).map(|r| r as usize).find(|&r| r < self.rooms.len() && self.rooms[r].p > 0.02 && self.bleed[r]) {
             return Some((format!("{:.0} kPa and no valve. One cut lets it out slowly", self.rooms[r].p * KPA), true));
         }
+        // the same for its plates, and a word about the door before the air comes out
+        if let (Hit::Part(i), false) = (self.aim.hit, self.marked.iter().any(|&k| self.sprung(self.joints[k].a) || self.sprung(self.joints[k].b))) {
+            let p = &self.parts[i];
+            if let Some(r) = p.rooms.iter().map(|&r| r as usize).find(|&r| r < self.rooms.len() && self.bleed[r] && self.rooms[r].p > 0.02) {
+                if p.role == Role::Door && !p.on && self.gap(i) > 0.3 { return Some(("The air inside will push you".to_string(), true)); }
+                if p.role != Role::Door && Self::seals(p) && !self.loose(i) && !self.sprung(i) { return Some((format!("{:.0} kPa inside and no valve. Bleed it at one weld", self.rooms[r].p * KPA), true)); }
+            }
+        }
         let springs: Vec<usize> = (0..self.parts.len()).filter(|&i| self.parts[i].alive && self.parts[i].load && self.sprung(i)).collect();
         if springs.is_empty() || self.marked.iter().any(|&k| self.joints[k].seal && self.parts[self.joints[k].a].rooms.iter().any(|&r| (r as usize) < self.rooms.len() && self.rooms[r as usize].p > 0.02)) { return None; }
         if !self.marked.is_empty() {
@@ -277,7 +287,7 @@ impl Game {
                 let foot = self.foot(i);
                 if foot.is_some_and(|k| !self.marked.contains(&k)) || (foot.is_none() && self.loose(i)) { continue; }
                 let what = self.thrown(i);
-                if !held[i] { return Some(if self.wrong_way(i) && !self.tethered(i) { (format!("This shot throws the {what} away from its bay. Tether it first"), true) } else { (format!("This shot throws the {what} out"), true) }); }
+                if !held[i] { return Some(if self.in_path(i) { (format!("This shot throws the {what} at you. Move aside"), true) } else if self.wrong_way(i) && !self.tethered(i) { (format!("This shot throws the {what} away from its bay. Tether it first"), false) } else { (format!("This shot throws the {what} out"), false) }); }
                 if foot.is_some() { let n = self.clamps(i); return Some((format!("Spring foot. {n} clamp{} outside still hold{} the {what}", if n == 1 { "" } else { "s" }, if n == 1 { "s" } else { "" }), false)); }
             }
         }
@@ -293,6 +303,7 @@ impl Game {
         let s = springs.iter().copied().find(|&k| k == i || (self.parts[i].name == STRAP && self.parts[k].name == SPRING))?;
         let (n, what) = (self.clamps(s), self.thrown(s));
         Some(if self.foot(s).is_none() { (format!("Its spring foot is cut. The last clamp throws the {what} out"), true) }
+            else if n == 0 && self.wrong_way(s) && !self.tethered(s) { (format!("Tether the {what} to its bay. Then cut the spring foot, in the {}", self.rooms[self.foot_room(s)].name), false) }
             else if n == 0 { (format!("Only its spring holds it. Cut the spring foot, in the {}", self.rooms[self.foot_room(s)].name), false) }
             else { (format!("On a cocked spring. {n} clamp{} left", if n > 1 { "s" } else { "" }), false) })
     }
@@ -527,7 +538,7 @@ impl Game {
                 self.emit("door", at, 1.0);
                 let r = self.parts[i].rooms;
                 let p = |r: u8| if r == NOROOM { 0.0 } else { self.rooms[r as usize].p };
-                if !on && (p(r[0]) - p(r[1])).abs() > 0.3 { self.emit("leak", at, (p(r[0]) - p(r[1])).abs()); self.say("Air rushes through the door.", 1); }
+                if !on && (p(r[0]) - p(r[1])).abs() > 0.3 { self.emit("leak", at, (p(r[0]) - p(r[1])).abs()); self.say(if self.held_shut(i) { "The air holds the door. It opens when the air is out." } else { "Air rushes through the door." }, 1); }
             }
             Role::FuelValve => {
                 self.parts[i].on = !on;
@@ -560,11 +571,16 @@ impl Game {
             _ => {}
         }
     }
+    /// The difference in pressure between the two sides of a door.
+    fn gap(&self, i: usize) -> f32 { let p = |r: u8| if r == NOROOM { 0.0 } else { self.rooms[r as usize].p }; (p(self.parts[i].rooms[0]) - p(self.parts[i].rooms[1])).abs() }
+    /// The door of a room without a valve is a cheap one: it only opens a crack while air still leans on it.
+    fn held_shut(&self, i: usize) -> bool { self.parts[i].rooms.iter().any(|&r| (r as usize) < self.bleed.len() && self.bleed[r as usize]) && self.gap(i) > 0.08 }
     fn doors(&mut self) {
         for i in 0..self.parts.len() {
             if self.parts[i].role != Role::Door || !self.parts[i].alive { continue; }
+            let crack = self.held_shut(i);
             let p = &mut self.parts[i];
-            let want = p.on as i32 as f32;
+            let want = if p.on && crack { p.open.max(0.07) } else { p.on as i32 as f32 };
             let step = (want - p.open).clamp(-1.6 * DT, 1.6 * DT);
             p.open += step;
             let s = p.slide * step;

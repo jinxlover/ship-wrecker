@@ -803,7 +803,7 @@ impl Game {
             if seen.contains(&i) { continue; }
             seen.push(i);
             if self.volatile(i) { if centre.hit == Hit::Part(i) { self.scorch(i, a.p); } continue; }
-            if centre.hit == Hit::Part(i) && !near { split = self.split_at(i, centre.n, centre.p).map(|c| (i, c)); continue; }
+            if centre.hit == Hit::Part(i) && !near { split = self.split_at(i, centre.n, centre.p).map(|c| (i, c)); if matches!(self.parts[i].name, "Hall wall" | "Cab wall") { self.say("Too many holes to split. Cut its welds.", 0); } continue; }
             // plates beside the target are only scored, along the same line
             if self.spans(i).is_none() { continue; }
             let k = self.pose(i).1.inv(self.fwd().cross(self.edge()));
@@ -928,6 +928,8 @@ impl Game {
                     let ri = self.parts[i].radius;
                     if (pi - self.bodies[b].pos).len() > ri + self.bodies[b].radius { continue; }
                     for &k in &by[b] {
+                        // a cut strap must not catch the spring it held
+                        if matches!((self.parts[i].name, self.parts[k].name), ("Spring strap", "Launch spring") | ("Launch spring", "Spring strap")) { continue; }
                         if (pi - self.ppos(k)).len() < ri + self.parts[k].radius { self.touch(a, i, b, k); }
                     }
                 }

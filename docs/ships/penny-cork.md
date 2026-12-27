@@ -45,7 +45,7 @@ The Workshop is on the right. The two right-hand springs throw their boats towar
 2. A foot is a pressure seal. Let a spring go while its room is full and the push of the spring and the air come together, and the room bursts.
 3. The blue valve empties the hall only. The two front springs stand in the cab, which has no valve. The cab empties through the hall door once you are in, or in about 30 seconds through one cut weld if you thought of it early. More cuts empty it faster and are more likely to free a panel. A game line says when it is empty. A shot that would take a whole panel off a full cab says so before you fire, because a blade can cut two welds at once.
 4. A way in is a hole in the hall: a boat's hatchway, or the blank plate.
-5. Opening the cab door sends its air past you and out of the hole you made. It shoves you and drags loose pieces. It does not hurt by itself.
+5. The cab door opens only a crack while air leans on it, so the cab takes about 9 seconds to empty that way. The air goes past you and out of the hole you made. It shoves you and drags loose pieces. It does not hurt by itself.
 
 ## Order of work
 1. Blue valve on the roof. While it vents, cut one cab weld and let the cab bleed (quick players).
@@ -62,7 +62,7 @@ So the danger of a spring is the order of the cuts. Someone cutting a foot stand
 Nothing can lock: every sealed room can be bled through a weld, and every seam shows from somewhere a person can be.
 
 ## Pay
-Worth 3,400. By the scripted shifts it pays about as much for each minute as Winter Assembly, a little more for a quick player. By the time it opens, a player may own every upgrade already; where it opens is the owner's decision. Par is 300 seconds: double the fastest of eight scripted shifts (151), rounded to 5.
+Worth 3,400. By the scripted shifts it pays about as much for each minute as Winter Assembly, a little more for a quick player. By the time it opens, a player may own every upgrade already; where it opens is the owner's decision. Par is 315 seconds: double the fastest of eight scripted shifts (157), rounded to 5.
 
 Jobs: launch three boats and hit nobody (400), burst no rooms (250), lose nothing (350). A launch counts when the boat leaves alone, with its rooms empty and nobody in front of it.
 
@@ -87,6 +87,24 @@ Searched the web on 2026-12-27 (general search, plus Steam, itch.io, BoardGameGe
 - `tests/`: loops over all ships, `bleed_seams`, a scripted player that bleeds rooms without a valve. `tests/cork.rs` is new. `tools/shot.mjs` and `tools/browser-test.mjs` know ship 5.
 
 ## Review log
+### Review 7 (cold look, as a new player and as the owner)
+The reviewer would keep the ship once the first four faults were fixed.
+
+Fixed:
+- Plates of the cab still said "Vent it first", and so did the line after a burst. The cab has no valve. They say to bleed it.
+- Spring 4 jammed on its own strap if the strap's wall weld was cut last and a few seconds went by. A test tries both orders and ten waits.
+- "Tether it first" for boat 3 came only once you were inside. It shows from outside now, as soon as the clamps are off.
+- The V view called the skin 8 mm aluminium on a ship that is all 3 mm steel. This ship has its own lines.
+- The door emptied the cab in two seconds, so bleeding it early was never worth a shot. The door opens a crack until the air is out. The prompt says the air will push you.
+- The side walls took a shot without a word. They say there are too many holes to split them.
+- The words for a safe launch and for standing in the way were the same. Red is now only for standing in the way.
+- Small ones: small text upside down on the left shoulder, "12 PERSONS" three times, copper pipes on the spring posts that led nowhere, a line that contradicted itself, "feet" in the warning before anyone knows what a foot is. The cab has its own colour.
+
+Rejected:
+- A boat thrown without a tether bounces off the wrong bay and drifts back, with no penalty. Every ship treats strays like that.
+- A plate that is split loses its big lettering. The same on every ship, and it is shared code.
+- `T.pos` in `tools/scenes.js` reads the wrong three numbers. True, but it is older than this ship and the tests that use it search until they find their mark. Left for the owner.
+
 ### Review 6 (damage elsewhere)
 Fixed:
 - The new words for a room without a valve also came up on Paper Heron and Quiet Thunder, in rooms that fill through a door. They belong only to rooms that start full and were built without a valve. A test opens every door on the other ships.
