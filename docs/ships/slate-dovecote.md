@@ -3,15 +3,15 @@
 Ship index 5. A prison transport, long empty. Built for the yard as one more ship after Winter Assembly.
 
 ## In one paragraph
-Six cells hang off a narrow gallery like boxes on a rail. Air can only be let down from inside: every cell valve is on the gallery wall, next to that cell's door coil. The door circuit runs the length of the ship and is **fed from both ends**, so opening one breaker changes nothing. The second breaker is behind the block, past the live coils.
+Six cells stand two high and three long against one side of a tall gallery. Shut doors split the gallery into three landings, each its own sealed room. The door circuit runs through all three and is **fed from both ends**: opening the first breaker changes nothing. The second is past six live coils. Each landing's valve is on the near side of its door, so the way in is: valve, back to cover, door, through.
 
 ## Corporation: Ostrand Custody
 A contractor paid by the head. It shows only in how the ship is built:
 - Slate grey outside, off-white block letters, pale green paint inside.
 - Everything is numbered: `BERTH 1` to `BERTH 6`, `SUPPLY 1 OF 2`, `SUPPLY 2 OF 2`.
 - Nothing has a loose edge: bunks are welded steel, windows sit behind bars, doors slide.
-- No doorway lines up with the next one.
-- Cells are separate boxes with a gap between them. No shared walls.
+- No doorway lines up with the next one: low, low, high, low, high.
+- Cells are separate boxes. No two share a wall.
 - One valve on the outside, at the guard post. All others are inside.
 
 ## Menu text and pay
@@ -25,52 +25,64 @@ A contractor paid by the head. It shows only in how the ship is built:
 | Opens at | 700 on Winter Assembly |
 
 ## Shape
-Bow at -z. About 28 m long, 9 m across the cells, 5 m tall. Reach is between Tin Orchard and Quiet Thunder.
+Bow at -z, sizes in metres. Everything is off-centre on purpose: head and gallery to port, cells to starboard, engine on the middle line behind the weight.
 
-| Section | z | Outside | Room |
+| Section | z | Size | Outside |
 |---|---|---|---|
-| Guard post | -12.4 to -7.0 | Blunt eight-sided block, barred windows, loading door in the bow | 101 kPa |
-| Sally port | -7.0 to -4.0 | Bare square neck, four loaded braces around it | 0 kPa, double doors out of line |
-| Gallery | -4.0 to 6.5 | Same square tube, cells both sides, keel under it. Two baffle walls inside, openings left then right | 101 kPa |
-| Cells 1 to 6 | three a side | Separate boxes, 2.8 m deep, 0.8 m gaps, on two rails | see below |
-| Plant room | 6.5 to 10.5 | Square block, no way in but the gallery | 101 kPa |
-| Engine | 10.6 to 15.4 | One fat engine and one bell on the centre line | |
+| Guard post | -12.0 to -7.0 | 5.2 wide, 4.6 tall, centred on x -1.5, y -1.4 | Blunt eight-sided head, low and to port. Barred windows, loading door in the bow |
+| Neck | -7.0 to -4.0 | 3.2 wide, 3.2 tall | Bare square tube, four loaded braces |
+| Gallery | -4.0 to 6.5 | 3.2 wide, 6.2 tall, x -3.1 to 0.1 | Tall blank port wall with ribs and block letters |
+| Cells | three bays of 3.5 | Each 3.0 deep, 2.8 long, 2.8 tall. Gaps 0.7 fore and aft, 0.4 between tiers | A rack of six numbered boxes, x 0.1 to 3.1 |
+| Plant room | 6.5 to 9.4 | 6.8 by 7.0, down to 3.4 square | Four-sided wedge that spreads the push of the engine |
+| Engine | 9.5 to 13.6 | 1.3 radius | One fat engine, one bell |
 
-**Load path.** The one engine pushes the stern plate, plant room, keel and the two berth rails. Cells sit on the rails and clamp to the gallery wall. The guard post stands on the front of the keel, steadied by four braces.
+**One bay, drawn to scale (metres from the bay wall).** Bay wall 0 to 0.07. Dropper cable 0.2. Cell box 0.3 to 3.1. Doorway 0.42 to 1.58. Door slab shut 0.34 to 1.66, open 1.60 to 2.92. Cell valve 2.5, above the open slab. Next bay's door slab 3.31 to 3.42. Doorways are 1.16 by 1.9, centred on y +1.5 and -1.5. Coils lie along the wall over each doorway. A grating runs between the tiers at y 0 and leaves 1.75 m clear beside it.
 
-**Silhouette.** Blunt head, thin neck, comb of boxes, square tail, single bell. The others: stubby tug with a crane, winged jet, open truss with pods, ring around a hull, spired liner.
+**Load path.** Engine, stern plate, wedge, plant wall, gallery tube, front wall, neck, guard post. One keel runs under the whole length at y -3.3, from the guard post wall to the plant wall, in three lengths. The cells bolt to the gallery wall and to one rail between the tiers, held by cross bearers. **The yard holds the middle keel length.**
 
-### The six cells
-| Cell | Air | Inside | Why it is different work |
+**What comes loose at each cut**
+| Cut | Loose |
+|---|---|
+| Two wall clamps and one rail clamp | One whole cell, Press only if emptied |
+| Rail bearers and plant wall end | The rail |
+| Neck skins, braces, front keel joint | The guard post. Strip battery, breaker, desk and valve first, they are Workshop goods |
+| Plant wall clamps, rear keel joint | Wedge and engine |
+
+**Silhouette.** Low head to port, bare neck, tall slab with a rack of boxes on one side only, wedge, single bell. The other ships are all the same on both sides.
+
+### The rooms
+| Room | Air | Walls | Fixed in it |
 |---|---|---|---|
-| 1 port | full | Two steel bunks | Empty the air and the whole box can go to the Press |
-| 2 starboard | full | Two steel bunks | The same, across the gallery |
-| 3 port | full | Three property lockers, Vault | Best pay on the ship. Out by the door or the end wall |
-| 4 starboard | full | Sick bay: couch and scanner, Workshop, medicine case, Vault | Mixed bays: sort it first |
-| 5 port | **0 kPa**, no valve | Holding chair | Opening it from a full gallery pulls you in |
-| 6 starboard | full | Ration crates, Vault | Tight. The end wall is the quick way out |
+| Guard post | 101 kPa | Grey-green steel, warm light | Desk and seat, crew bunk, locker, battery bank, breaker `SUPPLY 1 OF 2` |
+| Neck | 0 kPa | Bare steel, cold light | Head-count recorder, bench. The first landing's valve |
+| Landings 1 to 3 | 101 kPa each | Pale green steel, cold light | Grating, two coils, cable, two cell valves, valve for the next room |
+| Cell 1, fore low | 101 kPa | Pale steel | Two steel bunks |
+| Cell 2, fore high | 101 kPa | Pale steel | Three property lockers, Vault |
+| Cell 3, middle low | 101 kPa | White | Sick couch and scanner, Workshop. Medicine case, Vault |
+| Cell 4, middle high | **0 kPa**, no valve | Padded | Holding chair |
+| Cell 5, aft low | 101 kPa | Pale steel | Two steel bunks |
+| Cell 6, aft high | 101 kPa | Bare steel | Ration crates, Vault |
+| Plant room | 101 kPa | Dark insulation, red light | Standby bank, breaker `SUPPLY 2 OF 2`, gyro, air scrubber, water tank |
 
 ## Hazards, all existing ones
-Numbers at upgrade level 0, then level 4, which is what a player here is likely to have.
+**Power.** Battery and breaker at each end. One cable, six door coils, one over each cell door. A coil drives its door; the door still slides by hand with E. A live coil strikes within about 3.3 m for 1.4 s in every 5 s, after a 1.2 s warning. Steel wall, skin or a shut door stops the strike. A grating does not. Drain is 14 s at upgrade level 0 and 5 s at level 4, after the **last** supply is off.
 
-**Power.** Battery bank and breaker in the guard post. Standby bank and breaker in the plant room. Both feed one bus along the gallery ceiling. Six door coils hang on it, one over each cell door. A coil drives its door; the door still slides by hand with E. Live coils strike anything in sight within about 3.3 m for 1.4 s in every 5 s, after a 1.2 s warning. Drain is 14 s, or 5 s, after the **last** supply is off.
-
-**Air.** Guard post, gallery, plant room and five cells are full. One valve each. Only the guard post valve is outside.
+**Air.** Eleven rooms, nine full. A shut door is the only thing between a full landing and an empty one.
 
 **How they affect each other**
-1. The cell valves are beside the coils. Air work waits for electrical work.
-2. The second breaker is past six live coils. The baffles make the run a weave, not a straight dash. Steel stops a strike, so a cell or the far side of a door is cover.
-3. Supply 2 can be reached from outside, but only by leaking the plant room through a cut clamp and waiting. That is the slow, safe way.
-4. Opening a cell puts its air back in an empty gallery: about 17 kPa for one, 29 for two. Over 25 a burst panel costs safety.
-5. With the coils dead, open every door and one valve empties the lot. Or use the valves one by one.
+1. Three shut doors break the run into three stops, so one 3.6 s quiet spell is not enough for the lot.
+2. Opening a door on a full room pushes you back from it at up to 9 m/s2 for about half a second, back to the coils you just passed. Venting ahead costs a wait but no push.
+3. The valve for the next room is inside the reach of the coils in this one. Press it, then get back behind the last door.
+4. A cell opened into an empty landing fills it again. Half open, half shut, a cut then bursts the panel and costs safety above 25 kPa.
+5. With everything dead and every door open to space, the whole ship empties by itself. That is the reward for doing the electrics first.
 
 ## Order of work
 1. Vent the guard post from outside, or take the rush at the loading door. Open breaker 1. The display says one supply is still on.
-2. Sally port, gallery, weave between strikes, plant room. Open breaker 2.
-3. Back through the gallery while the coils drain: open cell doors, let the air down.
-4. Clear cells 3, 4 and 6. Strip the coils, doors, valves and bus (Workshop).
-5. Take the empty boxes whole: four wall clamps and one rail clamp each, then one tow to the Press.
-6. Neck braces from the side. Guard post, plant room, engine, then gallery, rails and keel last.
+2. Through the neck. For each landing: valve, cover, door. Then the plant room. Open breaker 2.
+3. Wait for the drain. Open cell doors on the way back.
+4. Clear cells 2, 3, 4 and 6. Strip coils, doors, valves and cable (Workshop).
+5. Take the empty boxes whole: three clamps each, then one tow to the Press.
+6. Guard post, plant room and engine, then gallery and rail. Keel last.
 
 ## Names searched
 Web search, 27 December 2026. Not a legal check.
@@ -110,3 +122,18 @@ Chosen: ship **Slate Dovecote**, corporation **Ostrand Custody**.
 | "Dovecote" is close to a pun | Rejected. It is the plain word for a tower of small cells, and it fits Heron and Orchard |
 
 "Corrow Custody" was also dropped for sounding like a real prison contractor.
+
+### Review 2, paper: engineering, silhouette, rooms, order of work
+| Fault | What was done |
+|---|---|
+| Open doors empty the gallery, so no valve matters | Fixed. The gallery is three sealed landings with shut doors. Claims rewritten from the flow code |
+| The live gallery is one free dash | Fixed. A shut door in each bay wall, high then low |
+| Cell doors do not fit the bays | Fixed. One bay drawn to scale, narrower doorways |
+| Silhouette is Tin Orchard again | Fixed. Cells two high on one side only, head low and to port, wedge at the tail |
+| Load path broken at neck and rails | Fixed. Keel runs guard post to plant wall. Rail on bearers and the plant wall |
+| Order of work fails in code; anchor not named | Fixed. Anchor is the middle keel length. Table of what comes loose |
+| The builder cannot make side doors or doorways in side walls | True. The ship file makes its own. Rejected in part: `LOADED` needs no change, "Truss brace" is already in it |
+| Scripted player's 0.5 m grid misses the doorways | Fixed. Every doorway centre is on the grid |
+| Rooms have no identity | Fixed. Table of walls, light and fixtures |
+| Size, pay and par disagree | Kept 8,600: the parts are plain steel. Par will be measured, not guessed. Aim is 150 parts or fewer |
+| Tests ask for upgrade level 5 on ship 6 | Fixed in the shared tests |
