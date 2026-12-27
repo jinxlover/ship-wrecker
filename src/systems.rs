@@ -96,6 +96,7 @@ impl Game {
         }
         if !was.fuel.is_empty() {
             self.slip("Cut a full fuel line", 20);
+            self.msgs.retain(|m| !m.0.starts_with("That holds fuel"));
             self.say("Fuel alight! It is burning towards the tank. Shut a valve in its path or cut the line ahead of it.", 2);
             self.emit("ignite", at, 1.0);
             for i in was.fuel { self.ignite(i, at); }
@@ -437,7 +438,7 @@ impl Game {
                 if p.rooms == [NOROOM; 2] { "Open the door".into() } else { name(far) }
             },
             Role::FuelValve => if p.on { format!("Close the {}", p.name.to_lowercase()) } else { format!("Open the {}", p.name.to_lowercase()) },
-            Role::Purge if (!self.loose(i) || self.port_reaches_fuel(i)) && self.purge <= 0.0 && self.parts.iter().any(|q| q.alive && q.role == Role::FuelLine && q.content > 0.05) => "Purge the fuel lines".into(),
+            Role::Purge if (!self.loose(i) || self.port_reaches_fuel(i)) && self.purge <= 0.0 && self.parts.iter().any(|q| q.alive && q.role == Role::FuelLine && q.content > 0.05) => if self.fed[i] { "Purge: shut the tanks first".into() } else { "Purge the fuel lines".into() },
             Role::Breaker => if p.on { "Open the breaker".into() } else { "Close the breaker".into() },
             Role::Feed => if p.on { "Shut the ember feed".into() } else { "Open the ember feed".into() },
             Role::Coolant if self.coolant <= 0.0 && !self.core_loose => "Run the coolant pump".into(),

@@ -28,7 +28,7 @@ Two, both already in the game: **loaded steel** and **fuel**. The rooms hold no 
 **Fuel.** Small fuel turbines work the leg rams and the drill, as the Space Shuttle's hydrazine units worked its hydraulics. So the fuel does not stop at the engine. A **leg line** runs round the front of the drum, just inside the hips, with a branch into each ram. It has its own **drill tank**, slung under the drill mast, inside the closed legs. A **cross line** joins the leg line to the stern line, with the **cross valve** in the middle. Any tank can then feed everything.
 
 ### What the two do to each other
-1. **The tank is inside the claws.** Its valve can be reached only between the legs, or by going in with them. If fire reaches it, the blast tears seams within 4.4 m: both ends of the two lower legs. They fly.
+1. **The tank is inside the claws.** Its valve faces aft, between the legs. It can be shut from just outside them too, so going in is quicker but not forced. If fire reaches it, the blast tears seams within 4.4 m: both ends of the two lower legs. They fly.
 2. **Hip and ram collar sit about 0.7 m apart.** A wide blade turned the right way takes both in one shot. With the line purged that is the quick, clean cut. With the line full it lights the ring, and the leg springs too.
 3. **The safe places cross over.** The fire side is inside, by the leg line. The spring side is outside. Purging first makes the inside safe, and only then is there a good place to stand for the legs.
 4. **What a valve is between.** Shutting the three tank valves is enough. Shutting the cross valve as well traps fuel in the front half, where the purge cannot reach. Trapped fuel between two shut valves is an everyday cause of real accidents. The game has to say so plainly (see Messages).
@@ -65,24 +65,24 @@ Drill and engine on the z axis, bow at -z. 19.5 m long, 7.3 m wide. Angles are c
 | -7.0 | -4.0 | **Spare rods**: three in a cradle on the upper right rail, next to the string they feed |
 | -2.75 | | **Leg line**, r 1.55, from 90 round the bottom to 360 degrees |
 | -2.5 | 3.1 | **Drum**: six flats, 3.8 m across the flats, two bays of skin on three bulkheads |
-| -2.4 | 5.2 | **Keel beam**: inside the drum, then on aft as the bottom of the thrust frame. Both yard clamps hold it |
+| -2.4 | 5.2 | **Keel beam**: inside the drum, then on aft as the bottom of the thrust frame. The yard holds it, and each bulkhead, on a post of its own |
 | 3.2 | 5.1 | **Thrust frame**: four struts to a ring round the engine, a post up from the keel |
 | 3.85 | 5.55 | **Ball tanks**, 1.7 m across, centres 1.95 m either side, each on a cradle. Valves on top. The **stern line** joins them over the engine, with the feed and the purge port |
 | 4.6 | 8.9 | **Engine**, 1.4 m across and 2.5 m long, and one bell opening to 2.4 m |
 
-**Drum, by flat:** top, lower right and lower left carry the hip blocks, each welded to both the front bulkhead and the hull skin behind it. The belly is clear for the yard clamps. Upper left: the driller's cab, 2 m wide and 1.6 m tall. Upper right: the **core hatch**, a missing panel 2.2 by 2.7 m with its cover standing open, where core boxes went out and the player goes in. Along the right corner: the cross line, with the cross valve half way.
+**Drum, by flat:** top, lower right and lower left carry the hip blocks, each welded to both the front bulkhead and the hull skin behind it. The belly is clear for the yard posts. Upper left: the driller's cab, 2 m wide and 1.6 m tall. Upper right: the **core hatch**, a missing panel 2.2 by 2.7 m with its cover standing open, where core boxes went out and the player goes in. Along the right corner: the cross line, with the cross valve half way.
 
-**Core room** (z -2.4 to 0.2): a wet-deck workroom, lined in ribbed rubber sheet, never pressurised. The driller works suited, so the cab is open to it. The core tube comes through a 0.6 m hole in the front bulkhead and ends over the core table. The core winch stands to one side of it. Core boxes in a rack, barrel rack, tool locker, steel deck.
+**Core room** (z -2.4 to 0.2): a wet-deck workroom, lined in ribbed rubber sheet, never pressurised. The driller works suited, so the cab is open to it. The core tube comes through a 0.6 m hole in the front bulkhead and ends over the core table. The core winch stands to one side of it. Three core boxes in a row under the hatch, the core barrel on the table, tool locker, steel deck.
 
-**Cabin** (z 0.4 to 3.0): the only room that held air, lined in cheap brown cloth, bare foil where that has gone. Bunk, galley locker, table, hour meter, water tank, steel deck. One door to the core room, one aft into the thrust frame. The yard emptied it.
+**Cabin** (z 0.4 to 3.0): the only room that held air, lined in cheap brown cloth, bare foil where that has gone. Bunk, galley locker, hour meter, water tank, steel deck. One door to the core room, one aft into the thrust frame. The yard emptied it.
 
-**Steering and eyes:** four cold gas thrusters on the drum, a search light and a radio mast on the cab, a radiator on the lower left.
+**Steering and eyes:** three cold gas thrusters on the drum, a search light and a radio mast on the cab, a radiator on the lower left.
 
 **Load path:** bell, engine, thrust ring, struts and keel, after bulkhead, keel and skins, front bulkhead (0.2 m, thicker than the others), hip blocks and mast feet. Grip and drill feed push against each other in the same plate, so little of it reaches the hull.
 
 **Which bay:** legs, rams, drill, engine, tanks, controls to the Workshop. Hull, mast, stand, hip blocks to the Press. Core boxes and cab glass to the Vault.
 
-**Parts, about 100:** drum 11 skins, 3 bulkheads, keel, 2 decks, hatch cover, 2 doors; legs 3, rams 3, hip blocks 3, splint; stand; mast 2, muzzle ring, head, screw, 2 rods, bit, core tube, 3 spare rods and cradle, shield; 3 tanks, 2 cradles, 4 valves, purge, about 8 pipes; 4 struts, ring, post, engine, bell; cab 9; thrusters 4, radiator, light, mast; about 14 room fittings; 6 patches.
+**Parts, about 100:** drum 11 skins, 3 bulkheads, keel, 2 decks, hatch cover, 2 doors; legs 3, rams 3, hip blocks 3, splint; stand; mast 2, muzzle ring, head, screw, 2 rods, bit, core tube, 3 spare rods and cradle, shield; 3 tanks, 2 cradles, 4 valves, purge, about 8 pipes; 4 struts, ring, post, engine, bell; cab 9; thrusters 3, radiator, light, mast; about 14 room fittings; 6 patches.
 
 ## Order of work
 The player starts off the bow. One pass from bow to stern makes the ship safe, then it comes apart from either end.
@@ -90,7 +90,7 @@ The player starts off the bow. One pass from bow to stern makes the ship safe, t
 2. Go aft past the cross valve. Leave it open.
 3. Shut the two ball tanks, then purge. "Fuel left in lines" goes out.
 4. Stern while there: engine and tanks, then the four thrust struts, which are under load. Stand clear of the outside.
-5. Core boxes and glass go to the Vault, which is on this side. The boxes stand right under the core hatch.
+5. Core boxes and glass go to the Vault, which is on this side. The boxes stand in a row right under the core hatch, so any of them can go first. A tether pulls straight at the Vault, so guide them out by hand if one catches.
 6. Forward: cab, skins, rooms. The patches can stay on their plates; both go to the Press.
 7. Legs: from the side, hip and ram in one shot, then the claw from the front. Or claw first and the hip last, from inside. Then the stand, drill, tank and mast.
 8. Front bulkhead, hip blocks, keel last.
@@ -123,6 +123,8 @@ Searched on 2026-12-27 with a general web search. A search that finds nothing do
 - `src/sim.rs`: `OPENS`, the sizes of `best`, `orders` and `score`, and three checks that assumed five ships.
 - `src/lib.rs`: the `lw-ext` save reads and writes three more numbers at the end (best salvage, work orders, score), only once this ship has been worked; `lw-save` is untouched. A menu view that starts at the bow for this ship.
 - `src/systems.rs`: four messages, listed under Messages, and prompts that name the valve. Loaded parts of three or more pieces hit along their whole outer side; no other ship has one. A purge port that has come away offers a purge only for lines still on it. A freed loaded part sends the `spring` sound and sounds like its own material.
+- `src/sim.rs`: a ship held at more than one frame gets a yard post under each, and the long yard beam reaches the first of them. Only this ship is held that way. The same message is not said twice at once, and "another shot will set it off" is dropped when that shot did. Both heard on every ship.
+- `src/systems.rs`: the purge port says "Purge: shut the tanks first" while a tank still feeds it, on every ship with fuel.
 - `web/src/ui.js`: "Tank valves open" (was "Fuel valves open"). On the last hold on a loaded part the brackets turn red and the display says so. Seen on every ship.
 - `web/style.css`, `main.js`: at interface size Big the ship list is a little tighter, so that six rows fit above the title.
 - `web/src/burdock.js`: new, this ship's own part models. `models.js` calls it for this ship only, and draws a plain ring round its core tube hole.
@@ -132,7 +134,7 @@ Searched on 2026-12-27 with a general web search. A search that finds nothing do
 - `tests/`, `examples/`, `tools/`: ship lists. The scripted routines leave a valve open if it is not on a tank. New file `tests/burdock.rs`.
 
 ## Numbers
-Scripted shifts, seeds 1 2 3 5 8 13 21 99: 177, 198, 247, 176, 201, 215, 240, 223 s. All eight delivered 100%; five were hit by loaded steel, because the script does not look where it stands. Fastest 176 s, so par is 350 s, rounded to 5 s like the others. With the first kit it takes 408 s. Worth 3,400 marks. It opens on a score of 700 on the Winter Assembly.
+Scripted shifts, seeds 1 2 3 5 8 13 21 99: 191, 278, 206, 263, 188, 256, 312, 293 s. All eight delivered 100%; the script does not look where it stands, so loaded steel hits it in most of them. Fastest 188 s, so par is 375 s, rounded to 5 s like the others. With the first kit it takes 408 s. Worth 3,400 marks. It opens on a score of 700 on the Winter Assembly.
 
 ## Review log
 ### Review 1: idea, job, corporation, hazards (paper)
@@ -227,3 +229,19 @@ Limits that stay:
 - The save keeps the sixth ship by place, not by name. If another ship is merged as number six, it takes over these numbers. Whoever merges more ships should give each its own key, and the ship list will need a new layout at size Big.
 - With every seam cut at once, a step takes over 4 ms here and on Winter Assembly. Winter Assembly was over before this ship came.
 - `T.pos` in `tools/scenes.js` reads a part's rotation, not its place. Older than this ship and left alone; this ship's check does not use it.
+
+### Review 7: a cold look, as a first-time player and as the owner
+Thirteen points, from a reviewer who had never seen the game. Changed:
+- The main hazard did not work. A freed leg moved 10 cm and stopped, and still cost the player 10 suit. The foot of the ram was caught under the hip block. Moved 12 cm; every leg now flies 3 m in the first second. The same test showed one thrust strut caught under a fuel pipe. That pipe now goes over the drum. Tests check that each leg and strut really moves.
+- The ship hung on one post, and with the stern gone the frames hung on nothing. There are now four posts, one under everything the yard holds.
+- The core boxes blocked each other. They now stand in one row.
+- "TENPEG 31" read as another ship's name. It says "TENPEG HIRE 31".
+- The patches looked like signs. They have big rivets and a weld round the edge, and two have a second plate lapped over a corner.
+- The start warning left out the struts. Several part texts were wrong or told stories. One shot could give two messages that disagreed. The purge port offered what it would then refuse.
+- This page listed a cabin table and a fourth thruster that do not exist. The README table had five ships.
+
+Not taken, or only in part:
+- Core boxes can still catch on the way out. From an intact ship each one gets out unaided within a minute, but of three pulled together only two do. The letter crates on Paper Heron do worse (none alone, one of three together), and the game says to guide a snagged piece by hand.
+- Hide the drill tank valve so it can only be shut from inside the legs. It would be a shroud with no other reason to be there. The claim above is corrected instead.
+- A plainer colour for the drill mast. It is the hirer's own paint; the coils were made brighter.
+- Nothing new after the purge. True: this ship uses only hazards the game already had, as asked.

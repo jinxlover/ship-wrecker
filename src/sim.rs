@@ -143,7 +143,8 @@ impl Game {
     pub fn look(&mut self, dx: f32, dy: f32) {
         self.view = self.view.mul(Q::axis(v(0.0, 1.0, 0.0), -dx)).mul(Q::axis(v(1.0, 0.0, 0.0), -dy)).norm();
     }
-    pub fn say(&mut self, s: impl Into<String>, kind: u8) { self.msgs.push((s.into(), kind)); }
+    /// One shot can bring up the same message several times: it is said once.
+    pub fn say(&mut self, s: impl Into<String>, kind: u8) { let s = s.into(); if !self.msgs.iter().any(|m| m.0 == s) { self.msgs.push((s, kind)); } }
     pub fn emit(&mut self, name: &'static str, p: V3, m: f32) { self.emit_k(name, p, m, 0); }
     pub fn emit_k(&mut self, name: &'static str, p: V3, m: f32, k: u8) { if self.ev.len() < 40 { self.ev.push(Ev { name, p, m, k }); } }
     fn beep(&mut self, name: &'static str) { let p = self.eye; self.emit(name, p, 1.0); }
@@ -197,7 +198,10 @@ impl Game {
         let y = (low - 4.0).min(-9.0);
         let (x, z) = (self.bays[1].pos.x, self.bays[2].pos.z);
         self.yard.push((v(0.0, y, 0.0), v(x + 1.9, 0.6, 0.6)));
-        self.yard.push((v(0.0, y, (z + 1.9) * 0.5), v(0.6, 0.6, (z + 1.9) * 0.5)));
+        // a ship held at several frames has a post under each, and the long beam reaches the first of them
+        let held: Vec<(usize, f32)> = if self.parts.iter().filter(|p| p.anchor).count() < 2 { vec![] } else { (0..self.parts.len()).filter(|&i| self.parts[i].anchor).map(|i| { let p = &self.parts[i]; (i, p.pos.z + if p.half.z > 1.0 { p.half.z * 0.85 } else { 0.0 }) }).collect() };
+        let low = held.iter().map(|h| h.1 - 0.9).fold(0.0, f32::min);
+        self.yard.push((v(0.0, y, (z + 1.9 + low) * 0.5), v(0.6, 0.6, (z + 1.9 - low) * 0.5)));
         for (i, b) in self.bays.iter().enumerate() {
             let c = b.pos - b.dir * 1.9;
             let top = b.pos.y - 5.5;
@@ -205,7 +209,12 @@ impl Game {
             self.yard.push((v(c.x, (top + y) * 0.5, c.z), v(0.6, (top - y) * 0.5, 0.6)));
         }
         // clamps reach up to the keel wherever it hangs over the long beam
-        for k in 0..2 {
+        for &(i, z) in &held {
+            let mut t = y + 0.7;
+            for _ in 0..60 { t += self.parts[i].sdf(v(0.0, t, z)).0.max(0.0); }
+            self.yard.push((v(0.0, (t + y) * 0.5, z), v(0.3, (t - y) * 0.5, 0.3)));
+        }
+        for k in 0..if held.is_empty() { 2 } else { 0 } {
             let z = [0.0, (z - 23.0) * 0.45][k];
             let hit = self.cast(v(0.0, y + 0.7, z), v(0.0, 1.0, 0.0), 60.0, false);
             if let Hit::Part(_) = hit.hit { let t = y + 0.7 + hit.t - 0.06; self.yard.push((v(0.0, (t + y) * 0.5, z), v(0.3, (t - y) * 0.5, 0.3))); }
@@ -820,7 +829,7 @@ impl Game {
     /// A shot into something holding fuel. The first is a warning; another before it cools sets it off.
     fn scorch(&mut self, i: usize, p: V3) {
         self.parts[i].heat += 0.6;
-        if self.parts[i].heat > 1.0 { self.overheat(i); } else { self.emit("alarm", p, 1.0); self.say("That holds fuel. Another shot will set it off.", 2); }
+        if self.parts[i].heat > 1.0 { self.overheat(i); } else { self.emit("alarm", p, 1.0); if !self.msgs.iter().any(|m| m.0.starts_with("Fuel alight")) { self.say("That holds fuel. Another shot will set it off.", 2); } }
     }
     fn grapple(&mut self) {
         if !self.input.grab { self.grab = None; return; }

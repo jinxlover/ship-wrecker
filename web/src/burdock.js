@@ -33,7 +33,7 @@ export const own = {
       g.set(M.STEEL, C.steel, .8); for (const s of [-1, 1]) g.with([0, 0, s * (L - .02)], qlook([0, 0, s]), () => { g.lathe([[r * .42, 0], [r * .42, .05], [r * .36, .06], [0, .06]], 6, { crease: 2 }); if (r > .35 && p.label) g.mark(ctx.st.text(p.label.slice(-1)), [0, r * .7, 0], [s, 0, 0].map(v => v * s), Z, r * .45, ctx.light(C.dark)) });
       bolts(g, 10, r * .85, L - .02, 1, .016); bolts(g, 10, r * .85, -L + .02, -1, .016);
       // the hip spring, wound shut, with its tail along the thigh
-      if (r < .27) for (const s of [-1, 1]) { g.set(M.STEEL, C.orange, .5); coil(g, r * .82, .026, s * .37, s * (L - .12), 3) } }) }) },
+      if (r < .27) for (const s of [-1, 1]) { g.set(M.PAINT, C.orange, .25); coil(g, r * .82, .026, s * .37, s * (L - .12), 3) } }) }) },
   'Hip block'(g, p, ctx, { C }) {
     const h = p.half; g.set(M.PAINT, p.tint, .7, F.RIVET).box(h, .03); g.set(M.PAINT, p.tint, .8);
     // two lugs carry the pin, forward of the block
@@ -80,8 +80,9 @@ export const own = {
   'Patch plate'(g, p, ctx, { P, C, bolt }) {
     const q = P(p.prims[0]), h = q.h; if (q.form !== 1) return false; const e = q.e; g.set(M.PAINT, p.tint, .8, F.RIVET).plate(e, h, .008, { '-y': [M.PAINT, primer, .8, 0, .7] });
     // a run of sealant squeezed out all round, and more bolts than it needs
-    g.set(M.RUBBER, C.black, .5); const x0 = Math.min(e[0], e[2]), x1 = Math.max(e[1], e[3]), y = -h[1] + .008; for (const [a, b] of [[[x0, y, -h[2]], [x1, y, -h[2]]], [[x1, y, -h[2]], [x1, y, h[2]]], [[x1, y, h[2]], [x0, y, h[2]]], [[x0, y, h[2]], [x0, y, -h[2]]]]) g.rod(a, b, .014, 6);
-    g.fine(() => { g.set(M.STEEL, C.steel, .8); for (let z = -h[2] + .06; z <= h[2] - .05; z += (h[2] * 2 - .12) / 7) for (const x of [x0 + .05, x1 - .05]) g.bolt([x, h[1], z], Y, .014) });
+    g.set(M.STEEL, C.silver, .5); const x0 = Math.min(e[0], e[2]), x1 = Math.max(e[1], e[3]), y = -h[1] + .008; for (const [a, b] of [[[x0, y, -h[2]], [x1, y, -h[2]]], [[x1, y, -h[2]], [x1, y, h[2]]], [[x1, y, h[2]], [x0, y, h[2]]], [[x0, y, h[2]], [x0, y, -h[2]]]]) g.rod(a, b, .026, 6);
+    if (p.label === 'R4' || p.label === 'R12') g.set(M.PAINT, primer, .9).with([x1 * .62, h[1] + .012, -h[2] * .55], qaxis(Y, .12), () => { g.box([x1 * .42, .012, h[2] * .36], .005); g.set(M.STEEL, C.steel, .8); for (const x of [-1, 1]) for (const z of [-1, 0, 1]) g.bolt([x * x1 * .35, .012, z * h[2] * .29], Y, .024) });
+    g.detail(() => { g.set(M.STEEL, C.steel, .8); for (let z = -h[2] + .06; z <= h[2] - .05; z += (h[2] * 2 - .12) / 7) for (const x of [x0 + .05, x1 - .05]) g.bolt([x, h[1], z], Y, .026) });
     if (p.label && !p.burnt) { const t = ctx.st.text(p.label), a = ctx.up(p) > 0 ? NZ : Z; g.mark(t, [0, h[1], 0], a, Y, .36, ctx.light(p.tint)) } },
 };
 own['Spare rod'] = own['Drill rod']; own['Cross valve'] = own['Fuel valve'];

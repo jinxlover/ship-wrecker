@@ -64,7 +64,7 @@ pub fn build(mut b: Builder) -> Ship {
         (0, 3) => skin("Drum plate", olive),
         (1, 0) => skin("Drum plate", sky),
         (_, 2) => skin("Belly plate", ink),
-        (1, 4) | (1, 1) => Some(Skin { label: "TENPEG 31", ..skin("Drum plate", plum).unwrap() }),
+        (1, 4) | (1, 1) => Some(Skin { label: "TENPEG HIRE 31", ..skin("Drum plate", plum).unwrap() }),
         (1, _) => skin("Drum plate", plum),
         _ => skin("Drum plate", putty),
     });
@@ -220,7 +220,7 @@ pub fn build(mut b: Builder) -> Ship {
     for (l, a) in [(la, 140.0f32), (lb, 215.0), (lc, 315.0)] { b.join(l, front, at(a, 1.0, -2.9)); }
     for (k, a) in LEGS.into_iter().enumerate() {
         let m = at(a, 2.2, -3.7);
-        let r = b.part("Leg ram", Style::Pipe, Bay::Workshop, Mat::Steel, yellow, vec![cone(at(a, 1.46, -2.88), at(a, 1.9, -3.66), 0.13, 0.13, m), cone(at(a, 1.9, -3.66), at(a, 2.72, -4.42), 0.07, 0.07, m)], m, QI);
+        let r = b.part("Leg ram", Style::Pipe, Bay::Workshop, Mat::Steel, yellow, vec![cone(at(a, 1.46, -3.0), at(a, 1.9, -3.66), 0.13, 0.13, m), cone(at(a, 1.9, -3.66), at(a, 2.72, -4.42), 0.07, 0.07, m)], m, QI);
         b.role(r, Role::FuelLine);
         b.parts[r].content = 1.0;
         collar(&mut b, r, [lc, la, lb][k], at(a, 1.3, -3.5) + on(a).rot(X * 0.4));
@@ -255,12 +255,14 @@ pub fn build(mut b: Builder) -> Ship {
     b.join(xf, sk[0][1].unwrap(), side + v(0.1, -0.7, -1.2));
     let xv = valve(&mut b, "Cross valve", side + v(0.05, 0.0, 0.14), 0.34, "CROSS");
     collar(&mut b, xv, xf, side + v(0.6, 0.4, -0.22));
-    let xa = run(&mut b, &[side + Z * 0.52, side + Z * 3.05, v(1.62, 1.16, 3.6), v(0.95, 1.18, 4.56)]);
+    // over the drum and down, clear of the way the strut under it flies
+    let xa = run(&mut b, &[side + Z * 0.52, side + Z * 2.8, v(1.17, 2.02, 2.8), v(0.5, 2.03, 2.8), v(0.5, 2.03, 3.35), v(0.5, 1.2, 4.55)]);
     collar(&mut b, xv, xa, side + v(0.6, 0.4, 0.5));
     b.join(xa, sk[1][1].unwrap(), side + v(0.1, -0.7, 1.7));
     // stern line over the engine
     let sl = run(&mut b, &[v(1.5, 1.18, 4.7), v(-1.5, 1.18, 4.7)]);
-    collar(&mut b, sl, xa, v(0.95, 1.9, 4.5));
+    collar(&mut b, sl, xa, v(0.5, 1.9, 4.5));
+    b.join(xa, sk[1][0].unwrap(), at(60.0, 2.6, 2.75));
     let fd = run(&mut b, &[v(0.0, 1.18, 4.84), v(0.0, 1.18, 5.6), v(0.0, 0.78, 5.6)]);
     collar(&mut b, fd, sl, v(0.0, 1.9, 4.8));
     let purge = b.bx("Purge port", Style::Pump, Bay::Workshop, Mat::Paint, yellow, v(-0.62, 1.47, 4.7), v(0.22, 0.21, 0.24));
@@ -318,21 +320,20 @@ pub fn build(mut b: Builder) -> Ship {
     }
 
     // ---- core room ----
-    let table = b.bx("Core table", Style::Table, Bay::Workshop, Mat::Steel, steel, v(0.0, -0.78, -0.95), v(0.28, 0.46, 0.75));
+    let table = b.bx("Core table", Style::Table, Bay::Workshop, Mat::Steel, steel, v(-0.14, -0.78, -0.95), v(0.28, 0.46, 0.75));
     b.join(table, deck[0], v(0.0, -1.0, 0.1));
-    let mut under = deck[0];
-    for (k, (x, y, z)) in [(0.92f32, -1.03f32, -1.7f32), (0.92, -0.59, -1.7), (0.92, -1.03, -0.45)].into_iter().enumerate() {
-        let i = b.crate_("Core box", [olive, sky, putty][k], v(x, y, z), v(0.36, 0.21, 0.52));
-        b.join(i, if k == 1 { under } else { deck[0] }, v(0.0, y - 0.2, z));
+    for (k, z) in [-1.98f32, -1.22, -0.46].into_iter().enumerate() {
+        let (x, y) = (0.79f32, -1.03f32);
+        let i = b.crate_("Core box", [olive, sky, putty][k], v(x, y, z), v(0.48, 0.21, 0.33));
+        b.join(i, deck[0], v(0.0, y - 0.2, z));
         b.label(i, "CORE");
-        under = i;
     }
     let lock = b.bx("Tool locker", Style::Locker, Bay::Workshop, Mat::Paint, primer, v(-0.95, -0.85, -1.85), v(0.33, 0.4, 0.42));
     b.join(lock, deck[0], v(-0.2, -1.1, -1.85));
     let win = b.rod("Core winch", Style::Winch, Bay::Workshop, Mat::Steel, steel, v(-1.06, -0.86, -0.66), v(-1.06, -0.86, 0.12), 0.3, 0.3);
     b.join(win, mid, v(-1.0, -0.2, -0.3));
-    let barrel = b.rod("Core barrel", Style::Mast, Bay::Workshop, Mat::Steel, steel, v(0.92, -0.72, -0.98), v(0.92, -0.72, 0.1), 0.1, 0.1);
-    b.join(barrel, under, v(0.4, -0.5, -0.45));
+    let barrel = b.rod("Core barrel", Style::Mast, Bay::Workshop, Mat::Steel, steel, v(-0.3, -0.21, -1.6), v(-0.3, -0.21, -0.5), 0.1, 0.1);
+    b.join(barrel, table, v(0.3, -0.1, -0.6));
 
     // ---- cabin ----
     let bunk = b.bx("Cabin bunk", Style::Bunk, Bay::Workshop, Mat::Dark, slate, v(-0.95, -0.95, 1.95), v(0.36, 0.3, 0.92));

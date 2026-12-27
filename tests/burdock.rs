@@ -267,7 +267,7 @@ fn offer(g: &mut Game, i: usize) -> Option<String> {
 /// Numbers the ship's page in docs/ships states.
 #[test] fn the_ship_matches_its_page() {
     let g = fresh(S, 0);
-    assert_eq!((PAR[S], SHIPS[S].worth, OPENS[4]), (350.0, 3400.0, 700));
+    assert_eq!((PAR[S], SHIPS[S].worth, OPENS[4]), (375.0, 3400.0, 700));
     assert_eq!(JOBS[S].each_ref().map(|j| j.pay), [350, 250, 400]);
     for j in &JOBS[S][..2] { assert_eq!(named(&g, j.part).len(), j.need as usize, "{}", j.text); }
     let mut m = Game::new();
@@ -314,4 +314,47 @@ fn offer(g: &mut Game, i: usize) -> Option<String> {
         for k in keep { let j = &g.joints[k]; let o = if j.a == i { j.b } else { j.a }; if g.parts[o].anchor { g.cut_joint(k); } }
         assert!(!g.loose(i), "{n} came away");
     }
+}
+/// Loaded steel has to move, not only cost suit. Every leg, with its ram still on, hip last or claw last.
+#[test] fn a_freed_leg_flies_open() {
+    for n in 0..3 {
+        for hip_last in [false, true] {
+            let mut g = fresh(S, 0);
+            make_safe(&mut g);
+            g.eye = v(0.0, 0.0, -40.0);
+            let (leg, ram) = (named(&g, "Grab leg")[n], named(&g, "Leg ram")[n]);
+            let stand = named(&g, "Transit stand")[0];
+            let mut ks: Vec<usize> = seams(&g, leg).into_iter().chain(seams(&g, ram)).filter(|&k| { let j = &g.joints[k]; let o = [j.a, j.b]; !(o.contains(&leg) && o.contains(&ram)) && !o.iter().any(|&i| g.parts[i].name == "Leg splint") }).collect();
+            ks.sort_by_key(|&k| (g.joints[k].a == stand || g.joints[k].b == stand) == hip_last);
+            if hip_last { ks.reverse(); ks.sort_by_key(|&k| g.joints[k].a != stand && g.joints[k].b != stand); }
+            let at = g.ppos(leg);
+            for k in ks { g.cut_joint(k); }
+            assert!(!g.parts[leg].load);
+            let e = g.eye;
+            for _ in 0..60 { g.eye = e; g.vel = ZERO; g.step(); }
+            let d = g.ppos(leg) - at;
+            println!("leg {n} hip last {hip_last}: {:.2} {:.2} {:.2}, set loose with mass {:.0}", d.x, d.y, d.z, g.bodies[g.parts[leg].body].mass);
+            assert!(d.dot(v(at.x, at.y, 0.0).norm()) > 0.8, "leg {n} moved {d:?}");
+        }
+    }
+}
+#[test] fn a_freed_strut_flies_off() {
+    for n in 0..4 {
+        let mut g = fresh(S, 0);
+        g.eye = v(0.0, 0.0, -40.0);
+        let i = named(&g, "Thrust strut")[n];
+        let at = g.ppos(i);
+        for k in seams(&g, i) { g.cut_joint(k); }
+        for _ in 0..60 { g.eye = v(0.0, 0.0, -40.0); g.vel = ZERO; g.step(); }
+        assert!((g.ppos(i) - at).len() > 0.8, "strut {n} moved {:?}", g.ppos(i) - at);
+    }
+}
+/// What the yard holds must be seen to be held: a post under every clamped frame, and steel under every post.
+#[test] fn every_held_frame_stands_on_a_post() {
+    let g = fresh(S, 0);
+    let posts: Vec<_> = g.yard.iter().filter(|(_, h)| h.x < 0.35 && h.z < 0.35).collect();
+    for i in (0..g.parts.len()).filter(|&i| g.parts[i].anchor) {
+        assert!(posts.iter().any(|(c, h)| g.parts[i].sdf(v(c.x, c.y + h.y, c.z)).0 < 0.05), "{} stands on nothing", g.parts[i].name);
+    }
+    for (c, h) in posts { assert!(g.yard.iter().any(|(b, k)| k.y == 0.6 && (c.z - b.z).abs() < k.z && (c.y - h.y - b.y).abs() < 0.7), "a post at {} stands on nothing", c.z); }
 }
