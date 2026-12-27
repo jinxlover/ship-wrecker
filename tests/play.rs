@@ -160,8 +160,8 @@ impl Bot {
     fn send(&mut self) -> bool {
         if self.g.tethers.len() >= self.g.tether_max() { return false; }
         let used = |g: &Game, b: usize| g.tethers.iter().any(|t| matches!(t.a, End::Part(k, _) if g.parts[k].body == b)) || g.intake.iter().any(|n| n.body == b);
-        let mut list: Vec<(f32, usize)> = (0..self.g.parts.len()).filter(|&i| { let g = &self.g; g.parts[i].alive && g.loose(i) && !(g.parts[i].role == Role::Charge && self.waits(i)) && !used(g, g.parts[i].body) && !g.parts.iter().any(|q| q.alive && q.body == g.parts[i].body && q.bay != g.parts[i].bay) })
-            .map(|i| (if self.g.parts[i].role == Role::Ember { 0.0 } else { (self.g.ppos(i) - self.g.eye).len() }, i)).collect();
+        let mut list: Vec<(f32, usize)> = (0..self.g.parts.len()).filter(|&i| { let g = &self.g; g.parts[i].alive && g.loose(i) && self.secs as u32 >= *self.skip.get(&(400_000 + g.parts[i].body)).unwrap_or(&0) && !(g.parts[i].role == Role::Charge && self.waits(i)) && !(self.all(Role::Firing).is_empty() && g.charge_ids().iter().any(|&c| c != i && g.parts[c].body == g.parts[i].body)) && !used(g, g.parts[i].body) && !g.parts.iter().any(|q| q.alive && q.body == g.parts[i].body && q.bay != g.parts[i].bay) })
+            .map(|i| (if matches!(self.g.parts[i].role, Role::Ember | Role::Charge) { 0.0 } else { (self.g.ppos(i) - self.g.eye).len() }, i)).collect();
         list.sort_by(|a, b| a.0.total_cmp(&b.0));
         for (d, i) in list.into_iter().take(4) {
             let same = |g: &Game, a: &Aim| match a.hit { Hit::Part(k) => g.parts[k].body == g.parts[i].body, _ => false };
@@ -171,8 +171,8 @@ impl Bot {
             let here = d < 18.0 && (c - self.g.eye).len() < 18.0 && same(&self.g, &self.g.cast(self.g.eye, (c - self.g.eye).norm(), 22.0, false)) && open(&self.g, self.g.eye).is_some();
             if !here {
                 let e = self.stand(c, |g, a| same(g, a) && open(g, a.p - (a.p - c).norm() * 0.0).is_some() || same(g, a), 2.0, 13.0);
-                let Some(e) = e else { continue };
-                if !self.go(e) { continue; }
+                // no way to it for now: leave it a while
+                if !e.is_some_and(|e| self.go(e)) { let at = self.secs as u32 + 15; self.skip.insert(400_000 + self.g.parts[i].body, at); continue; }
             }
             let stay = self.g.eye;
             self.look_at(stay, |g| g.world(i, g.parts[i].prims[0].pos));
@@ -203,10 +203,12 @@ impl Bot {
             // drawn, but still where a tether would drag it into something
             if self.g.loose(i) { if self.waits(i) { self.carry(i); return true; } continue; }
             if !self.g.seated(i) || self.under(i) { continue; }
-            if *self.skip.get(&(100_000 + i)).unwrap_or(&0) > 6 { continue; }
-            if !(!self.g.parts[i].on || self.switch(i)) { *self.skip.entry(100_000 + i).or_default() += 1; continue; }
+            // out of reach: look again once more of the ship is off
+            if (self.secs as u32) < *self.skip.get(&(100_000 + i)).unwrap_or(&0) { continue; }
+            if !(!self.g.parts[i].on || self.switch(i)) { let at = self.secs as u32 + 25; self.skip.insert(100_000 + i, at); continue; }
             self.rest(0.1);
             if !self.switch(i) { continue; }
+            println!("  charge drawn at {:.0} s, {}%", self.secs, self.g.pct());
             self.carry(i);
             return true;
         }
@@ -227,7 +229,7 @@ impl Bot {
     /// Loose, on no tether, and with something in the way of its bay.
     fn waits(&self, i: usize) -> bool {
         let g = &self.g;
-        g.parts[i].alive && g.loose(i) && *self.skip.get(&(200_000 + i)).unwrap_or(&0) < 5 && !g.tethers.iter().any(|t| matches!(t.a, End::Part(k, _) if g.parts[k].body == g.parts[i].body)) && !g.intake.iter().any(|n| n.body == g.parts[i].body) && !self.runway(i, g.ppos(i))
+        g.parts[i].alive && g.loose(i) && *self.skip.get(&(200_000 + i)).unwrap_or(&0) < 16 && !g.tethers.iter().any(|t| matches!(t.a, End::Part(k, _) if g.parts[k].body == g.parts[i].body)) && !g.intake.iter().any(|n| n.body == g.parts[i].body) && !self.runway(i, g.ppos(i))
     }
     /// Is sprung steel still fixed within arm's reach of it? Then that comes off first.
     fn under(&self, i: usize) -> bool { let p = self.g.ppos(i); self.g.parts.iter().any(|q| q.alive && q.name == "Roof slab" && self.g.bodies[q.body].fixed && q.sdf(p).0 < 1.0) }
@@ -246,7 +248,7 @@ impl Bot {
             let at = self.g.ppos(i);
             let mut to = vec![];
             for _ in 0..600 { let e = at + self.rng.dir() * self.rng.r(1.0, 10.0); if sdf_fixed(&self.g, e) > 2.2 && self.runway(i, e) { to.push(e); if to.len() > 5 { break; } } }
-            to.sort_by(|a, b| (*a - at).len().total_cmp(&(*b - at).len()));
+            to.sort_by(|a, b| ((*a - at).len() + (*a - self.g.eye).len()).total_cmp(&((*b - at).len() + (*b - self.g.eye).len())));
             let Some(to) = to.into_iter().find(|e| self.path(*e).is_some()) else { break };
             let stay = self.g.eye;
             self.look_at(stay, |g| g.ppos(i));
@@ -267,6 +269,11 @@ impl Bot {
         if live.is_empty() || !self.all(Role::Firing).is_empty() { return 0.0; }
         let j = &g.joints[k];
         if [j.a, j.b].iter().any(|&q| g.parts[q].name == "Roof slab") { return -200.0; }
+        // then the plates that say what is behind them, and nothing that lets half a hull float off with a charge in it
+        if g.pct() > 12 && [j.a, j.b].iter().any(|&q| g.parts[q].label == "CHARGE INSIDE") { return -100.0; }
+        // the after drum stands in front of the second of those
+        if g.pct() > 12 && g.jpos(k).z > 0.0 && [j.a, j.b].iter().any(|&q| ["Drum tie", "Drum wall", "Gun cradle", "Gun ring"].contains(&g.parts[q].name)) { return -60.0; }
+        if [j.a, j.b].iter().any(|&q| g.parts[q].name == "Clamp lug") { return 600.0; }
         let near = |i: usize| g.joints.iter().any(|x| x.alive && (x.a == i || x.b == i) && [j.a, j.b].iter().any(|&q| q != i && (q == x.a || q == x.b) && !g.parts[q].anchor));
         if live.iter().any(|&i| g.seated(i) && near(i)) { 400.0 } else { 0.0 }
     }
@@ -280,7 +287,7 @@ impl Bot {
         let mut list: Vec<(f32, usize)> = (0..self.g.joints.len()).filter(|&k| self.g.joints[k].alive).map(|k| ((self.g.jpos(k) - e).len() + 40.0 * *self.skip.get(&k).unwrap_or(&0) as f32 + if ember(&self.g, k) { 500.0 } else if pump(&self.g, k) || holds(&self.g, k) { 900.0 } else { 0.0 } + self.order(k), k)).collect();
         list.sort_by(|a, b| a.0.total_cmp(&b.0));
         let live = self.g.charge_ids();
-        let hot = |g: &Game, k: usize| live.iter().any(|&i| (g.ppos(i) - g.jpos(k)).len() < HEAT + 1.0 || g.seated(i) && g.parts[g.joints[k].a].load | g.parts[g.joints[k].b].load && g.joints.iter().any(|j| j.alive && (j.a == i || j.b == i) && [g.joints[k].a, g.joints[k].b].iter().any(|&q| q == j.a || q == j.b)));
+        let hot = |g: &Game, k: usize| live.iter().any(|&i| (g.ppos(i) - g.jpos(k)).len() < if g.parts[i].body == g.parts[g.joints[k].a].body { HEAT + 0.1 } else { 0.7 } || g.seated(i) && g.parts[g.joints[k].a].load | g.parts[g.joints[k].b].load && g.joints.iter().any(|j| j.alive && (j.a == i || j.b == i) && [g.joints[k].a, g.joints[k].b].iter().any(|&q| q == j.a || q == j.b)));
         if self.all(Role::Firing).is_empty() { list.retain(|&(_, k)| !hot(&self.g, k)); }
         for (_, k) in list.into_iter().take(6) {
             // cool it again right before letting it go

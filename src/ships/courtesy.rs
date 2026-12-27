@@ -65,6 +65,10 @@ pub fn build(mut b: Builder) -> Ship {
             match (h, g, i) {
                 (_, 3, i) if i == inner => None,
                 (0, 5, 0) | (1, 5, 4) => None,
+                // the sides fore and aft of the middle are laid below, in one length past the drum frame
+                (_, 1 | 2, 0 | 1 | 3 | 4) => None,
+                (_, 4 | 5, 0 | 1 | 3 | 4) if !(h == 0 && i == 0 || h == 1 && i == 4) => None,
+                (0, 5, 2) | (1, 1, 2) => p("Belly plate", red, "CHARGE INSIDE"),
                 (0, 0, 5) => glazed("Sight window"),
                 (0, 3, 5) => p("Escape panel", red, "ESCAPE PANEL"),
                 (1, 3, 4) => p("Blow-off panel", red, "BLOW-OFF PANEL"),
@@ -75,6 +79,9 @@ pub fn build(mut b: Builder) -> Ship {
             }
         });
         let _ = outer;
+        for (a, e, fa, fe, rm) in [(1usize, 3usize, f1, w3, r[0]), (4, 6, w4, stern, r[2])] {
+            b.loft(&[st[a], st[e]], &o, &[fa, fe], &[rm], |_, i| if i == 2 || i == 5 || a == 4 && (h == 0 && i == 0 || h == 1 && i == 4) { None } else { skin("Side plate", red) });
+        }
 
         // ---- hatch into the slot: a machined frame between two short plates ----
         let y = cy - s * HY;
@@ -115,7 +122,7 @@ pub fn build(mut b: Builder) -> Ship {
         let spans: Vec<(f32, f32, usize)> = if h == 0 { vec![(-7.0, -5.2, 0), (-4.4, -2.5, 0), (-2.3, -0.95, 1), (0.95, 2.3, 1), (2.5, 4.4, 2), (5.2, 7.05, 2)] } else { vec![(-7.0, -2.5, 0), (-2.3, 2.3, 1), (2.5, 7.05, 2)] };
         for (z0, z1, seg) in spans {
             let k = b.bx("Deck plate", Style::Deck, Bay::Press, if h == 1 && seg == 1 { Mat::Wood } else { Mat::Steel }, if h == 1 && seg == 1 { wood } else { slate }, v(0.0, cy - 0.95, (z0 + z1) * 0.5), v(1.2, 0.05, (z1 - z0) * 0.5));
-            for x in [-1i32, 1] { b.join(k, rails[n - 6 + seg * 2 + (x > 0) as usize], v(x as f32 * 1.6, cy - 0.95, (z0 + z1) * 0.5 + if x < 0 { -0.25 } else { [[0.25, 0.25, 0.25], [-0.27, 0.0, 0.25]][h][seg] } * (z1 - z0))); }
+            for x in [-1i32, 1] { b.join(k, rails[n - 6 + seg * 2 + (x > 0) as usize], v(x as f32 * 1.6, cy - 0.95, (z0 + z1) * 0.5 + if x < 0 { -0.25 } else { [[0.25, 0.25, 0.25], [0.0, 0.0, 0.25]][h][seg] } * (z1 - z0))); }
             dk.push(k);
         }
         let da = b.door(["Control room door", "Chart room door"][h], w3, d, 1.0, 1.0, [r[0], r[1]], edge);
@@ -201,9 +208,9 @@ pub fn build(mut b: Builder) -> Ship {
             let t = b.rod("Drum tie", Style::Truss, Bay::Press, Mat::Steel, steel, v(x, -1.36, z), v(x, 1.36, z), 0.09, 0.09);
             b.join_as(t, all_fr[0][f], v(x * 2.0, 1.0, z), Kind::Collar, Line::None);
             b.join_as(t, all_fr[1][f], v(x * 2.0, -1.0, z), Kind::Collar, Line::None);
-            // one near the top and one near the bottom, so the blast of one does not reach both ends of the other tie
-            let y = if (di == 0) == (x > 0.0) { 0.8 } else { -0.8 };
-            ties.push((t, v(x + x.signum() * 0.235, y, z)));
+            // one of each pair still has its charge: fore on the right near the top, aft on the left near the bottom
+            let y = if di == 0 { 0.8 } else { -0.8 };
+            if (di == 0) == (x > 0.0) { ties.push((t, v(x + x.signum() * 0.235, y, z))); }
         }
     }
 
@@ -308,20 +315,31 @@ pub fn build(mut b: Builder) -> Ship {
     let inn = -b.parts[bl].rot.rot(Y);
     let inn = if inn.x < 0.0 { -inn } else { inn };
     at.push((bl, b.parts[bl].pos + inn * 0.22 + Z * 0.9, inn));
+    // two on the keel rails, in the low space under a deck: each let one end of a hull go if its keel was bent
+    let mut low = vec![];
+    for (h, z, deck) in [(1usize, -5.95f32, decks[1][0]), (0, 6.05, *decks[0].last().unwrap())] {
+        let p = v(0.61, [CY, -CY][h] - 1.12, z);
+        let k = (0..b.parts.len()).find(|&i| b.parts[i].name == "Hull rail" && b.parts[i].pos.x > 0.0 && (b.parts[i].pos - v(0.95, p.y, z)).len() < 2.6).unwrap();
+        at.push((k, p, -X));
+        low.push(k);
+        b.label(deck, "CHARGE BELOW");
+    }
     let posts1 = posts[1];
     for (k, p, n) in at {
         let tie = b.parts[k].name == "Drum tie";
-        let q = if tie { Q::frame(Y, X) } else { QI };
+        let q = if tie || low.contains(&k) { Q::frame(Y, X) } else { QI };
         let ch = b.part("Release charge", Style::Pod, Bay::Vault, Mat::Paint, edge, vec![Prim::new(Form::Cone(0.13, 0.13), v(0.13, 0.13, 0.2))], p, q);
         b.role(ch, Role::Charge);
         b.parts[ch].on = true;
         b.parts[ch].param = [1.0, 0.0, 0.0, 0.0];
-        let side = if tie { Z } else { X.off(n).norm() };
-        b.join_as(ch, k, p + side * 0.8 + n * 0.3, Kind::Plug, Line::None);
+        let side = if tie { Z } else if low.contains(&k) { v(0.0, -0.3, -1.0) } else { X.off(n).norm() };
+        b.join_as(ch, k, p + side * 0.8 + n * if low.contains(&k) { -0.2 } else { 0.3 }, Kind::Plug, Line::None);
         // its cable, cut off where the firing box was, and the lead that joins the two
         let (pts, clip, hint) = if tie {
             let (x, s) = (p.x - n.x * 0.235, p.y.signum());
             ([v(x, p.y - s * 0.1, p.z - 0.17), v(x, s * 1.34, p.z - 0.17)], all_fr[if s > 0.0 { 0 } else { 1 }][if p.z < 0.0 { 2 } else { 5 }], v(x, s * 1.5, p.z - 0.8))
+        } else if low.contains(&k) {
+            ([p + v(0.15, -0.17, -0.1), p + v(0.15, -0.17, 0.8)], k, p + v(0.0, -0.5, 0.75))
         } else if n.y > 0.9 {
             ([v(0.0, top + 0.07, 0.3), v(0.0, top + 0.07, 2.2)], posts1, v(0.5, top + 0.4, 2.2))
         } else {
@@ -332,7 +350,7 @@ pub fn build(mut b: Builder) -> Ship {
         b.parts[run].style = Style::Wire;
         b.parts[run].mat = Mat::Rubber;
         b.join(run, clip, hint);
-        b.join_as(ch, run, if tie { p - Z * 0.8 } else { p + Z * 0.6 + n * 0.5 }, Kind::Plug, Line::Firing);
+        b.join_as(ch, run, if tie { p - Z * 0.8 } else if low.contains(&k) { p + v(-0.2, -0.7, 0.05) } else { p + Z * 0.6 + n * 0.5 }, Kind::Plug, Line::Firing);
     }
 
     // ---- lights ----
@@ -348,6 +366,8 @@ pub fn build(mut b: Builder) -> Ship {
         let (lo, hi) = l(&b, 2);
         b.lamp(all_fr[h][5], v(0.0, cy + 1.1, 5.0), v(0.0, -1.0, -0.3), [cold, v(1.0, 0.45, 0.25) * 4.0][h], lo, hi);
     }
+    // what the yard pays best for: made charges safe to store, and hand-scraped bearings
+    for p in &mut b.parts { p.value *= match p.name { "Release charge" => 8.0, "Gun ring" => 2.0, "Gun cradle" => 3.0, _ => 1.0 }; }
     b.finish(WHICH, v(21.0, 2.5, 13.0))
 }
 /// Its place in the list.

@@ -1,6 +1,6 @@
 # Grave Courtesy
 
-Status: playable; reviews 4 to 7 and pictures to come. This file is kept current so another worker can pick it up. Branch `claude/upbeat-hypatia-7yskhp`, cut from `claude/beautiful-rubin-hh42kg` at `4a85e67`.
+Status: playable; reviews 5 to 7 and pictures to come. This file is kept current so another worker can pick it up. Branch `claude/upbeat-hypatia-7yskhp`, cut from `claude/beautiful-rubin-hh42kg` at `4a85e67`.
 
 ## The ship in one paragraph
 A patrol frigate, sixty years old, sold for scrap with its guns taken out. Two narrow armoured hulls lie one above the other with an open slot between them. The guns stood in the slot on two drums, so each could turn to either side with a hull over it and under it. The drums are still there, empty, and daylight shows through them. Each hull has its own engine and its own control room, so one could be lost and the other would come home.
@@ -8,14 +8,14 @@ A patrol frigate, sixty years old, sold for scrap with its guns taken out. Two n
 The player never fights or fires anything.
 
 **Menu line:** "Stopped smugglers and lay alongside while they were searched. Two hulls, so one could be lost."
-**Warning:** "Six charges are still fitted. Draw each one before you free the steel it sits on. One is under the roof slab."
+**Warning:** "Six charges are still fitted. Look for the word CHARGE before you cut, and draw each one before you free the steel it sits on."
 
 ## Why it is that shape
 - **Job.** It stopped other ships, lay beside them, and sent a search party across. The party left through the slot, with a hull above and below for cover. A short gangway, a search lamp and rubber fenders on the right-hand edges are still there.
 - **Two hulls.** The slot keeps a fire in one hull out of the other. Hatches face each other across it, so the crew of a holed hull can cross.
 - **Sloped sides.** Each hull is a six-sided tube with a sharp edge at mid height. A sloping plate is thicker along the line of a hit. The bow comes to a thin armoured edge, and that end was kept towards trouble.
 - **Drive.** One engine behind each hull, stacked on the centre line. Lose one and the nose tips, so four bow jets can hold it level.
-- **Drums and ties.** The drums carry the push between the hulls. Two ties beside each drum, pulled up tight, hold the hulls down on it. If the shells in a drum caught fire, charges on the ties let go so the drum could be thrown out of the side.
+- **Drums and ties.** The drums carry the push between the hulls. Two ties beside each drum, pulled up tight, hold the hulls down on it. If the shells in a drum caught fire, a charge on one tie of each pair lets go so the drum could be thrown out of the side.
 
 ### Silhouette against the others
 Mudlark: one stubby tube, a cabin and a crane. Paper Heron: wings. Tin Orchard: a long truss with a glasshouse. Quiet Thunder: a tube through a ring. Winter Assembly: a boat hull with towers. This one: two stacked blades with daylight between them, held apart by two drums, and a long crossbar above and below.
@@ -62,28 +62,28 @@ The yard holds the lower hull from below, like the other ships. A second arm sta
 ### 1. Charges still fitted (new; the rule belongs to Slate Cricket, branch `claude/friendly-thompson-c55xmb`)
 The lead changed the rule on paper after this ship's review 1: no keys. A charge has a lead that comes off with `E`, then it can be drawn with `E` again. Heat within 1.0 m warns once, then sets it off. A loose charge that touches anything at 3 m/s goes off, and sets off others within 3 m. This ship follows that.
 
-The firing box was on the gun desks and left with them, so nothing here can be fired. Six charges are left. A board in the control room says `6 FITTED: DRUMS 4, ROOF 1, STORE 1`. Each has a short cable with white bands.
+The firing box was on the gun desks and left with them, so nothing here can be fired. Six charges are left. A board in the control room says `6 FITTED: DRUMS 2, ROOF 1, STORE 1, DECKS 2`. Each has a short cable with white bands.
 
 | Charge | What makes it different |
 |---|---|
-| Four on the drum ties | In the open, but on sprung steel. Draw the charge, then free the tie. The straight line from the fore ties to the Vault runs into the aft drum, so carry them out sideways first |
+| Two on drum ties, fore right and aft left | In the open, but on sprung steel. Draw the charge, then free the tie |
 | Escape panel in the cabin roof | Under the sprung roof slab, closed in by its skirts, which say `CHARGE BELOW`. The slab has to go first, by its ends, 2.4 m from the charge |
-| Blow-off panel | Inside the shell store. The bare panel outside looks like the easy way in through the armour. A shot there cooks the charge. Draw it in the alley and bring it out through a hatch or a door, or take the bare side plate below it off first (its welds are 2 m clear) and reach in from outside |
+| Blow-off panel | Inside the shell store. Draw it in the alley and bring it out through a hatch or a door, or free the panel or the plate below it by its welds (over 1 m clear) and reach in from outside |
+| Under two decks: chart room, upper engine room | On a keel rail in the low space under the deck. The deck says `CHARGE BELOW`, the belly plate says `CHARGE INSIDE`. Take the belly plate off to reach it. The second plate has the aft drum in front of it, so the drum goes first. Until they are drawn, everything within a metre of them has to wait |
 
 ### 2. Loaded steel (original: Mudlark's)
-The four ties and the roof slab are sprung. They jump outwards when the last seam goes.
+The four ties and the roof slab are sprung. Two of the ties carry no charge. They jump outwards when the last seam goes.
 
 **Where the two meet.** A tie carries its charge. Free the tie with the charge still on it and it springs out at 5 m/s, tears its lead off, and the jolt sets the charge off half a second later. The far end is safe to cut; the near end warms the charge.
 
 No air, fuel, live power or ember.
 
 ## Order of work
-1. Bow slabs, engines, sight bars and side slabs are 3 m from any charge. A crew can cut from the first second.
-2. Draw the four tie charges in the slot and carry them out sideways. Free the ties from the end.
-3. Roof slab off. Escape charge out.
-4. In by a hatch or an engine room hole. Read the board, find the sixth in the shell store, bring it out.
-5. Drums out through the sides, now that the ties no longer bar them.
-6. Hulls, rooms, keels.
+1. Two tie charges in the slot. Bow slabs, engines, sight bars and side slabs can be cut from the first second.
+2. Roof slab off, escape charge out. In by a hatch for the one in the shell store; the board is in the control room.
+3. Lower bow: belly plate off, charge out, then the chart room.
+4. Aft drum out through the side, belly plate off, last charge out, then the upper engine room.
+5. Hulls, rooms, keels.
 
 Choices: tow each charge at once or park it more than 3 m from the next; which hole to carry the sixth out of; strip a slab in the way or reach round it.
 
@@ -108,12 +108,16 @@ Slate Cricket, `claude/friendly-thompson-c55xmb`. Merged at `df940ca`, then at `
 | `web/src/models.js`, `parts.js`, `main.js` | hooks for `courtesy.js`, part lines, stencils, one accent, menu loop without a fixed count |
 | `tests/`, `examples/`, `tools/` | loops by `COUNT`; the scripted player can draw and carry charges; `shot.mjs` opens every ship |
 
+## Timing
+Eight scripted shifts with the current ship and scripted player: 654, 725, 728, 801, 830, 851, 893 and 1041 s. All finished, at 95 to 100%. Four lost one charge after drawing it, knocked while loose. Par is double the fastest: 1310 s. Earlier versions of the scripted player did one shift in 560 s, so a good player can beat 654.
+
 ## Review log
 | Round | Found | Done | Rejected |
 |---|---|---|---|
 | 1, idea | The A and B pairs changed nothing. Eight identical draws. Air was over in four presses. The hatches could set each other off. Nothing on the ship served boarding. Charges on everyday doors. Same pair of hazards as Folded Parish. 24 dull slabs. Drums with no job in the shift. Plates as clutter. Hard words | Circuits now cover different places. Six charges, four kinds of site. Air swapped for loaded steel. Charges moved to ties, an escape panel and a blow-off panel. Gangway, lamp, fenders, bow armour. 16 big slabs that come off whole. Ties make the drums the main job. Plain room names, menu line and warning written | Rename the ship: "grave" is meant as "serious", ships of this kind are named for manners, and nothing in the game plays on it. A way to fire charges on purpose: the player fires nothing on this ship |
 | 2, engineering | A sprung tie was too slow to set its charge off. Both engine room holes lay behind slabs. No room for hatches between keel, deck and skin. Slab studs 0.6 m from charges. Drums and ties hung on thin skin. Alley too tight. Circuit B could be skipped. Fore charges tow straight into the aft drum. Slot barely visible. Bunks shut the cabin. Yard arm in the slot held only skin | Ties kick at 5 m/s. Holes left bare. Twin keel rails, split decks, machined hatch frames. Studs moved to slab ends on the sharp edge, 3 m clear. Drums and ties now stand on their own frames, and the ties bar the drums. Hull 0.6 m wider, slot 0.6 m higher, alley 1.9 m, furniture on one side. Circuits and keys dropped, because the lead's rule dropped them. Yard arm outside the slot on a lug. Shift starts lower and further to the side | Shorter grapple hold: a rule for all ships, the player can back off down the alley. Detour for tethers: carrying it out sideways is the job |
 | 3, first playable | The roof slab did not guard its charge. A tie freed with its charge on did something different on each side. Menu gave the wrong order. One mistake set off two charges. Charge warning hidden by the `E` prompt. No clue to where the charges are. Drawing one changed nothing on screen. No order for them. Doors quoted 0 kPa. | Skirts and wide posts close the slab in. The lead tears and the charge always goes off, once. Charges on opposite ties sit at opposite ends. New menu line, board with places, `n loose`, work order for the six charges, plain door text, both warnings shown. Drawing now says to carry it into the open first. Tests with real shots for all of it | Reaching the sixth charge from outside by taking a side plate off first: kept, it is work and a fair second way. In the lead's rule, left to it: a fitted charge ignores knocks, ramming one is safe, the first warm cut still cuts |
+| 4, whole shift | Worth less than the ships before it. All charges gone by minute 2. A charge paid 17 marks. 39% cheap plate. Second hull repeats the first. Notes wrong about the blow-off panel | Worth 30,000. Two tie charges moved under decks in opposite ends of the two hulls, behind labelled belly plates and one behind a drum: the last draw now comes at 180 to 528 s. A charge pays about 300, gun rings and cradles two and three times more. 14 plates and 28 seams fewer. Order asks for five charges of six. Notes corrected. My own check also found clamps hiding the two new charges; moved, with a test | Moving the ship earlier in the list: the brief puts it last. Ignoring the charges still finishes a shift, but now costs far more |
 
 ## Sources
 - [Queensland regulator](https://www.rshq.qld.gov.au/safety-notices/explosives/decommissioning-disposal-explosives-equipment) and [HSE](https://www.hse.gov.uk/explosives/disposal.htm): things left fitted do turn up at scrap yards.

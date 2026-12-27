@@ -106,7 +106,7 @@ pub struct Lamp { pub pos: V3, pub dir: V3, pub col: V3, pub part: usize, pub at
 /// How many ships there are.
 pub const COUNT: usize = SHIPS.len();
 /// Par for each ship, in seconds: double the fastest shift of the scripted player in `tests/play.rs`. Change these to retune the speed score.
-pub const PAR: [f32; 7] = [255.0, 605.0, 735.0, 850.0, 2350.0, 1800.0, 1410.0];
+pub const PAR: [f32; 7] = [255.0, 605.0, 735.0, 850.0, 2350.0, 1800.0, 1310.0];
 pub struct ShipInfo { pub name: &'static str, pub kind: &'static str, pub blurb: &'static str, pub warn: &'static str, pub worth: f32, pub tough: f32, /** Target time for a full speed score, in seconds. */ pub par: f32 }
 pub const SHIPS: [ShipInfo; 7] = [
     ShipInfo { name: "Mudlark", kind: "Harbour tug", blurb: "Pushes dead hulls into dock and lifts the heavy parts off them.", warn: "The crane legs are under load. Stand to one side when you free them.", worth: 1400.0, tough: 1.0, par: PAR[0] },
@@ -115,7 +115,7 @@ pub const SHIPS: [ShipInfo; 7] = [
     ShipInfo { name: "Quiet Thunder", kind: "Storm surveyor", blurb: "Reads the storms on gas giants, so fuel skimmers know where to fly.", warn: "Open the breaker, then wait. The coils hold their charge after the power is off.", worth: 9800.0, tough: 2.9, par: PAR[3] },
     ShipInfo { name: "Winter Assembly", kind: "Ember liner", blurb: "Carried passengers between stars for forty years on a single ember.", warn: "Air, fuel and power, plus an ember. Shut the feed, cool it, release it, then move fast.", worth: 19000.0, tough: 3.8, par: PAR[4] },
     ShipInfo { name: "Slate Cricket", kind: "Ground sounder", blurb: "Lands on bare rock, sets off a small shot and listens with its feet.", warn: "The leg bolts are live. Take the survey shots off the line, fire the rest, and get behind something first.", worth: 26000.0, tough: 4.4, par: PAR[5] },
-    ShipInfo { name: "Grave Courtesy", kind: "Patrol frigate", blurb: "Stopped smugglers and lay alongside while they were searched. Two hulls, so one could be lost.", warn: "Six charges are still fitted. Draw each one before you free the steel it sits on. One is under the roof slab.", worth: 12000.0, tough: 3.2, par: PAR[6] },
+    ShipInfo { name: "Grave Courtesy", kind: "Patrol frigate", blurb: "Stopped smugglers and lay alongside while they were searched. Two hulls, so one could be lost.", warn: "Six charges are still fitted. Look for the word CHARGE before you cut, and draw each one before you free the steel it sits on.", worth: 30000.0, tough: 4.6, par: PAR[6] },
 ];
 
 /// A bonus job: deliver `need` parts called `part` to the right bay. An empty name means lose nothing.
@@ -130,7 +130,7 @@ pub const JOBS: [[Job; 3]; 7] = [
     [job("Deliver the storm coils", "Storm coil", 6, 900), job("Deliver the storm glass", "Storm glass", 3, 500), job("Lose nothing, salvage 75%", "", 1, 900)],
     [job("Deliver the ember", "Ember", 1, 2000), job("Deliver the liner engines", "Liner engine", 4, 1200), job("Lose nothing, salvage 75%", "", 1, 1800)],
     [job("Deliver the survey shots", "Survey shot", 4, 1800), job("Deliver the listening feet", "Listening foot", 6, 1600), job("Lose nothing, salvage 75%", "", 1, 2400)],
-    [job("Deliver the gun rings", "Gun ring", 4, 900), job("Deliver the six charges", "Release charge", 6, 700), job("Lose nothing, salvage 75%", "", 1, 1200)],
+    [job("Deliver the gun rings", "Gun ring", 4, 2000), job("Deliver five of the charges", "Release charge", 5, 1800), job("Lose nothing, salvage 75%", "", 1, 2900)],
 ];
 
 pub struct Ship {

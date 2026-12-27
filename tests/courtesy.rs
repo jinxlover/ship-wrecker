@@ -20,7 +20,7 @@ fn free(g: &mut Game, i: usize, keep: impl Fn(usize) -> bool) {
     assert!(c.iter().all(|&i| g.is_shot(i) && g.parts[i].on && g.seated(i)));
     let mut on: Vec<_> = c.iter().map(|&i| g.parts[host(&g, i)].name).collect();
     on.sort();
-    assert_eq!(on, ["Blow-off panel", "Drum tie", "Drum tie", "Drum tie", "Drum tie", "Escape panel"]);
+    assert_eq!(on, ["Blow-off panel", "Drum tie", "Drum tie", "Escape panel", "Hull rail", "Hull rail"]);
     assert!(roles(&g, Role::Firing).is_empty() && g.on_line().is_empty(), "nothing on this ship can fire them");
 }
 #[test] fn every_charge_comes_out_in_two_presses_and_the_vault_takes_it() {
@@ -79,23 +79,32 @@ fn free(g: &mut Game, i: usize, keep: impl Fn(usize) -> bool) {
     let held = |g: &Game, up: bool| g.parts.iter().enumerate().filter(|(i, p)| p.alive && !g.loose(*i) && (p.pos.y > 1.5) == up && p.pos.y.abs() > 1.5).count();
     assert!(held(&g, true) > 60 && held(&g, false) > 60, "{} {}", held(&g, true), held(&g, false));
 }
-/// Float near a seam, aim at it and shoot it, like a player.
+/// Float near a seam, aim at it with the blade on that seam alone, and shoot it, like a player.
 fn shoot(g: &mut Game, k: usize) {
     let t = g.jpos(k);
     let mut r = Rng(5);
-    let e = (0..6000).find_map(|_| { let e = t + r.dir() * r.r(1.5, 5.0); (g.cast(e, (t - e).norm(), 9.0, false).hit == Hit::Joint(k) && sdf(g, e) > 0.6).then_some(e) }).expect("no clear shot");
-    g.eye = e;
-    g.vel = ZERO;
-    aim_at(g, t);
-    g.reload = 0.0;
-    g.step();
-    g.key(7, true);
-    g.step();
-    g.key(7, false);
+    for _ in 0..6000 {
+        let e = t + r.dir() * r.r(1.5, 5.0);
+        if g.cast(e, (t - e).norm(), 9.0, false).hit != Hit::Joint(k) || sdf(g, e) < 0.6 { continue; }
+        for _ in 0..2 {
+            for _ in 0..6 { g.eye = e; g.vel = ZERO; aim_at(g, t); g.step(); }
+            if g.marked == [k] {
+                g.reload = 0.0;
+                g.key(7, true);
+                g.step();
+                g.key(7, false);
+                return;
+            }
+            g.key(14, true);
+            g.step();
+            g.key(14, false);
+        }
+    }
+    panic!("no clear shot");
 }
-/// Real shots on all four ties, lead and charge still on: every time it goes off, once, and takes no second charge with it.
+/// Real shots on both ties that still have a charge, lead on: every time it goes off, once, and takes no second charge with it.
 #[test] fn every_tie_that_springs_with_its_charge_on_sets_off_that_one_charge() {
-    for n in 0..4 {
+    for n in 0..2 {
         let mut g = ship();
         let c = g.charge_ids()[n];
         let (t, at) = (host(&g, c), g.ppos(c));
@@ -137,4 +146,21 @@ fn shoot(g: &mut Game, k: usize) {
     let b = g.parts[slab].body;
     g.bodies[b].pos = v(0.0, 80.0, 0.0);
     assert!(reach(&g) > 500, "and only {} spots see it afterwards", reach(&g));
+}
+/// No clamp or plate may hide a charge once the piece that says it is there has come off.
+#[test] fn every_charge_can_be_got_at_once_its_cover_is_off() {
+    let mut g = ship();
+    let views = |g: &Game, c: usize| {
+        let (t, mut r) = (g.ppos(c), Rng(3));
+        (0..4000).filter(|_| { let e = t + r.dir() * r.r(1.2, 4.5); sdf(g, e) > 0.6 && g.cast(e, (t - e).norm(), 6.0, false).hit == Hit::Part(c) }).count()
+    };
+    let hidden = g.charge_ids().iter().filter(|&&c| views(&g, c) == 0).count();
+    assert_eq!(hidden, 3, "the roof slab and two belly plates each hide one");
+    for i in 0..g.parts.len() {
+        if g.parts[i].name != "Roof slab" && g.parts[i].label != "CHARGE INSIDE" { continue; }
+        free(&mut g, i, |_| false);
+        let b = g.parts[i].body;
+        g.bodies[b].pos = v(0.0, 80.0 + i as f32, 0.0);
+    }
+    for c in g.charge_ids() { let n = views(&g, c); assert!(n > 60, "charge on the {}: {n} places to draw it from", g.parts[host(&g, c)].name); }
 }
