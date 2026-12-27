@@ -21,7 +21,7 @@ It skims below orbital speed, so it has weight, and "down" is the planet. Acid f
 
 **What it teaches:** look at what crosses your blade. One shot cuts every clamp on its line, and here full pipes run across the outside of the hull, so the plate you want often has something live in front of it. **The trade it comes from:** pipefitters, who prove a line empty before they open it.
 
-**Menu text.** "Swallows the top of a gas giant and boils it down to fuel." Warning: "Acid and fuel run outside the hull. Empty both before you cut near a pipe."
+**Menu text.** "Swallows the top of a gas giant and boils it down to fuel." Warning: "Shut the red valves and purge. Blow the acid out with the roof levers, then vent. Dead legs stay full: look where the slot points."
 
 ## The corporation
 **Dunmarrow Fuel**, a fuel company that runs its ships like a plant. Seen only in how things are built:
@@ -96,7 +96,7 @@ Seventh ship (index 6), opened by a score of 700 on Iron Laundry. Built in `src/
 | Run | Lever | Path | Ends in |
 |---|---|---|---|
 | Top, the feed | TOP, on the roof behind the wash towers | Tower 2, over the roof, wash pump on the starboard flank, then up again to both tower heads | Acid drum, starboard |
-| Bottom, the drain | LOW, beside it | Tower 1, down the port shoulder, along the flank under the fuel hoop | Slop drum, port, aft |
+| Bottom, the drain | BOTTOM, beside it | Tower 1, down the port shoulder, along the flank under the fuel hoop | Slop drum, port, aft |
 
 A blow takes 35 kPa of the 101 in the pump room. A spare flask on the roof fills it once more. The two towers, the two drums and the sump under the wash room deck stay full. They can be sent to the Workshop whole.
 
@@ -104,20 +104,23 @@ A blow takes 35 kPa of the 101 in the pump room. A spare flask on the roof fills
 
 | Hangs on | First hit | Behind it | Lesson |
 |---|---|---|---|
-| Flank pipe, starboard | Mouth cheek plate, 5 m off | Mouth frame | Cheap. Learn it here |
+| Acid drum, starboard | Mouth cheek plate, 4 m off | Cheek beam | Cheap. Learn it here |
 | Roof pipe | Air flask | Compressor | Use the flask or take it off first |
 | Roof pipe, starboard end | **Fuel valve 2** | Fuel line | Acid opens fuel. Shut and purge first |
-| Riser | Splitter | Fuel valve 3 | The dearest tank on the ship |
-| Port shoulder | Wash tower 1 | Space | Take the tower off first |
+| Wash tower 2 | Compressor | Fuel line | Take the compressor off first |
+| Wash tower 1 | Splitter | Space | The dearest tank on the ship |
 | Port flank, forward | **Fuel valve 1** | Space | As valve 2 |
 | Port flank, middle | **Fuel hoop** | Space | Take the hoop off first |
+| Slop drum, port | Skimmer engine | Engine bell | Take the engine off first |
 | Port flank, aft | Side plate | Plant window | Plate shields glass, until you take it |
 | Wash room pipe | Throat door | Cheek beam | Do not stand in the doorway |
 | Pump room pipe | Fuel pump | Side plate | Take the pump out first |
 
+Four legs hang on vessels worth real money, not on cheap pipe. Sending a vessel with a full leg on it is a mishap, so leaving the legs shut costs more than opening them well.
+
 This is how the two hazards meet, with no new rule: acid that lands within 0.45 m of a seam opens it after five seconds, and a fuel seam that opens while full burns.
 
-**Soda drums:** one on each forward flank, one in the wash room.
+**Soda drums:** one on each forward flank, one on each flank by the fuel spheres, one in the wash room.
 
 ## Order of work
 | Job | Biggest piece | Free it first | Frees |
@@ -190,3 +193,23 @@ Rejected: a line that already weeps when the shift starts. It would punish a pla
 
 Rejected: dropping work platforms because they go to another bay. Platforms are built into the tower part they belong to.
 Kept as a risk: from the stern quarter in the menu it still shows round vessels and an engine, as Winter Assembly does. The ducts, the splitter and the wide lip have to carry it. Review 5 checks this in pictures.
+
+**Review 3 of 7, first playable: clear, fair, no cheats, no dead ends.** Ten faults. The worst was real: players who left every dead leg shut scored 903 against 864 for doing the job. Changed:
+- Four dead legs moved onto the towers and drums, so leaving them shut costs a dear vessel. Means of four players each: by the book 892, legs left shut 826, opened without looking 731, sent off wet 713, all cut wet 705. `the_cloud_ladle_rewards_doing_it_right` holds that order.
+- The menu warning left out venting and the dead legs. Rewritten in the order the job is done.
+- The two levers could not be told apart. Each has a plate on a post, tipped to be read from above and aft, and towers and pipes carry the same word as their lever.
+- Loose beads hung in the throat door and the way in. Moved off both.
+- Soda was out of reach of most dead legs. Two more drums, by the fuel spheres.
+- Par was a placeholder. Now double the fastest of eight shifts.
+- Full pipes now point their slots at a chosen thing, not along an axis.
+
+Also changed: the seam test opened dead legs in list order onto parts still in place, and caught others with a wide shot. Its player now uses the marks, turns the blade, opens dead legs last and puts freed parts aside while the acid flies. It still allows no mishap at all. This also mends Iron Laundry's seam test, which fails at `8504c11` on its own.
+
+Not changed, because the rule is the lead's:
+- The spare flask can be emptied into an open room, and still says the room is full.
+- The air valve says its air clears the pipes. That can be read as "vent to clear them".
+- Cutting a dead leg first and then blowing sprays from the stub with no warning on the lever.
+- A pipe that moves while it drips throws acid where the slot did not point.
+- `cutting_the_iron_laundry_wet_fails_it` fails at `8504c11`: 632 against a limit of 600.
+
+Not accepted in full: skipping the acid altogether still scores about 705, just over the 700 that opens a later ship. Safety is worth 200 and is all lost. More would need a change to the shared scoring.

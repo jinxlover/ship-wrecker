@@ -55,17 +55,32 @@ fn every_seam_can_be_cut(s: usize) {
         let (n, mut secs) = (g.joints.len(), 0.0);
         loop {
             g.core = 0.0;
-            let left: Vec<usize> = (0..n).filter(|&k| g.joints[k].alive).collect();
+            // a careful player leaves the dead legs till last, and picks a view whose cut does not catch one by accident
+            let leg = |g: &Game, k: usize| [g.joints[k].a, g.joints[k].b].iter().any(|&i| g.parts[i].role == Role::Trap);
+            let mut left: Vec<usize> = (0..n).filter(|&k| g.joints[k].alive).collect();
+            left.sort_by_key(|&k| leg(&g, k));
             if left.is_empty() { break; }
-            let Some((k, e)) = left.iter().find_map(|&k| vantage(&g, g.jpos(k), Hit::Joint(k), 77 + k as u32).map(|e| (k, e))) else {
+            let Some((k, mut e)) = left.iter().find_map(|&k| vantage(&g, g.jpos(k), Hit::Joint(k), 77 + k as u32).map(|e| (k, e))) else {
                 panic!("{}: buried seams: {:?}", SHIPS[s].name, left.iter().map(|&k| (g.parts[g.joints[k].a].name, g.parts[g.joints[k].b].name)).collect::<Vec<_>>())
             };
+            let (at, mut aside) = (g.jpos(k), vec![]);
+            if leg(&g, k) {
+                // nothing is delivered in this test, so the parts already cut free are put aside while the acid flies, now that the seam was seen with them there
+                aside = (0..g.parts.len()).filter(|&i| g.parts[i].alive && !g.joints.iter().any(|j| j.alive && (j.a == i || j.b == i))).collect();
+                for &i in &aside { g.parts[i].alive = false; }
+            } else if left.iter().any(|&q| leg(&g, q)) {
+                // the marks show what a shot will take: turn the blade, then move, until no dead leg is among them
+                let views: Vec<V3> = std::iter::once(e).chain((1..30).filter_map(|t| vantage(&g, at, Hit::Joint(k), 77 + (k + t * 1000) as u32))).collect();
+                let mut clean = |e: V3| { g.eye = e; g.vel = ZERO; aim_at(&mut g, at); (0..2).any(|_| { g.key(14, true); g.key(14, false); !g.marked.iter().any(|&q| g.joints[q].alive && leg(&g, q)) }) };
+                if let Some(v) = views.into_iter().find(|&v| clean(v)) { e = v; }
+            }
             g.eye = e;
             g.vel = ZERO;
             g.input.laser = true;
             for _ in 0..600 { if !g.joints[k].alive { break; } let t = g.jpos(k); aim_at(&mut g, t); g.step(); secs += DT; }
             g.input.laser = false;
             settle(&mut g);
+            for i in aside { g.parts[i].alive = true; }
             calm(&mut g);
         }
         // this player stands anywhere with a view, so a loaded beam may catch them; on a safe ship nothing else may

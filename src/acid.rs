@@ -42,7 +42,7 @@ impl Game {
         self.acid = Acid::default();
         // what the last crew left hanging in the throat
         if self.parts.iter().any(|p| p.role == Role::Trap) {
-            let cloud = [(-0.4, 0.5, -7.4, 0.17), (2.7, -1.0, -8.9, 0.13), (-2.8, 0.8, -11.3, 0.2), (0.6, -1.5, -11.9, 0.15), (-0.5, 0.9, -5.2, 0.16), (-1.0, 1.3, -3.3, 0.13)];
+            let cloud = [(0.9, 1.7, -7.3, 0.17), (2.7, -1.0, -8.9, 0.13), (-2.8, 0.8, -11.3, 0.2), (0.6, -1.5, -11.9, 0.15), (0.3, 1.7, -4.0, 0.16), (-2.4, -1.6, -8.0, 0.13)];
             for (x, y, z, r) in if self.which == 6 { cloud } else { [(-0.6, 1.3, -11.2, 0.2), (0.9, 1.6, -9.9, 0.13), (0.3, -1.4, -8.0, 0.17), (-1.6, 1.2, -4.4, 0.14), (1.4, -1.5, -3.2, 0.2), (0.1, 1.35, -0.6, 0.15)] } {
                 self.acid.beads.push(Bead { p: v(x, y, z), v: ZERO, r, on: None, t: 0.0, from: [usize::MAX; 2], bit: false, spill: 0 });
             }

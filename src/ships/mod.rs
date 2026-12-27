@@ -110,7 +110,7 @@ impl Room {
 pub struct Lamp { pub pos: V3, pub dir: V3, pub col: V3, pub part: usize, pub at: V3, pub lo: V3, pub hi: V3 }
 
 /// Par for each ship, in seconds: double the fastest shift of the scripted player in `tests/play.rs`. Change these to retune the speed score.
-pub const PAR: [f32; 7] = [255.0, 605.0, 735.0, 850.0, 2350.0, 2600.0, 2000.0];
+pub const PAR: [f32; 7] = [255.0, 605.0, 735.0, 850.0, 2350.0, 2600.0, 1090.0];
 pub struct ShipInfo { pub name: &'static str, pub kind: &'static str, pub blurb: &'static str, pub warn: &'static str, pub worth: f32, pub tough: f32, /** Target time for a full speed score, in seconds. */ pub par: f32 }
 pub const SHIPS: [ShipInfo; 7] = [
     ShipInfo { name: "Mudlark", kind: "Harbour tug", blurb: "Pushes dead hulls into dock and lifts the heavy parts off them.", warn: "The crane legs are under load. Stand to one side when you free them.", worth: 1400.0, tough: 1.0, par: PAR[0] },
@@ -119,7 +119,7 @@ pub const SHIPS: [ShipInfo; 7] = [
     ShipInfo { name: "Quiet Thunder", kind: "Storm surveyor", blurb: "Reads the storms on gas giants, so fuel skimmers know where to fly.", warn: "Open the breaker, then wait. The coils hold their charge after the power is off.", worth: 9800.0, tough: 2.9, par: PAR[3] },
     ShipInfo { name: "Winter Assembly", kind: "Ember liner", blurb: "Carried passengers between stars for forty years on a single ember.", warn: "Air, fuel and power, plus an ember. Shut the feed, cool it, release it, then move fast.", worth: 19000.0, tough: 3.8, par: PAR[4] },
     ShipInfo { name: "Iron Laundry", kind: "Pickling ship", blurb: "Strips the rust off old steel plate with acid, so it can be welded again.", warn: "Two levers above the cab blow the acid out with the pump room's air. Dead legs keep theirs. Look where the slot points.", worth: 32000.0, tough: 4.6, par: PAR[5] },
-    ShipInfo { name: "Cloud Ladle", kind: "Gas skimmer", blurb: "Swallows the top of a gas giant and boils it down to fuel.", warn: "Acid can open a fuel pipe. Shut the red valves and purge, then blow the acid out with the roof levers.", worth: 34000.0, tough: 4.6, par: PAR[6] },
+    ShipInfo { name: "Cloud Ladle", kind: "Gas skimmer", blurb: "Swallows the top of a gas giant and boils it down to fuel.", warn: "Shut the red valves and purge. Blow the acid out with the roof levers, then vent. Dead legs stay full: look where the slot points.", worth: 34000.0, tough: 4.6, par: PAR[6] },
 ];
 
 /// A bonus job: deliver `need` parts called `part` to the right bay. An empty name means lose nothing.

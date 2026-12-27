@@ -59,6 +59,8 @@ export function own(g, p, ctx) { const f = OWN[p.name]; if (f) f(g, p, ctx); ret
 /** What is added to a part that the common models have already drawn. */
 export function extras(g, p, ctx) {
   const up = [-p.rot[0], -p.rot[1], -p.rot[2], p.rot[3]];
+  if (p.name === 'Blow lever') { // a plate on a post, tipped back so it reads from above and from aft
+    g.with([0, 0, 0], up, () => { const n = unit([0, .75, .66]), c = [0, .56, .1], k = ctx.st.text(p.label), w = .3; g.set(M.STEEL, C.steel, .6).rod([0, .25, 0], c, .02, 6, false); g.with(c, qlook(n), () => { g.set(M.PAINT, C.black, .5).box([w + .03, .125, .012], .004); g.set(M.PAINT, enamel, .4).box([w + .012, .108, .014], .003) }); g.mark(k, vadd(c, vmul(n, .016)), [1, 0, 0], n, Math.min(.17, w * 1.9 / (k ? k.aspect : 4)), C.black) }); return }
   if (p.label && p.role !== 7 && S_PIPE.has(p.style)) g.detail(() => g.with([0, 0, 0], up, () => { // from here on the axes are the ship's
     const Q = p.prims.map(P).sort((a, b) => b.h[2] - a.h[2])[0], d = qrot(p.rot, qrot(Q.rot, Z)), steep = Math.abs(d[1]) > .75, x = Math.sign(p.pos[0]) || 1, r = Math.max(Q.e[0], Q.e[1]);
     const n = steep || Math.abs(d[0]) > Math.abs(d[2]) ? NZ : [x, 0, 0], at = qrot(p.rot, Q.pos); tag(g, p, ctx, steep ? vadd(at, [x * (r + .2), 0, 0]) : at, n, steep ? 0 : r) }));
