@@ -469,6 +469,7 @@ impl Game {
         self.fuel();
         self.electric();
         self.ember();
+        self.seals_age();
         self.acid_step();
     }
     /// The ember procedure, for the display: feed shut, cooled, latches left, out.

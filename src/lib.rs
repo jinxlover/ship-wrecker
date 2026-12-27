@@ -133,14 +133,16 @@ fn list(s: &mut String, name: &str, it: impl Iterator<Item = math::V3>) {
 }
 /// Loose acid, the joints that weep, and what is still full.
 fn acid_state(g: &Game, s: &mut String) {
-    let _ = write!(s, ",\"acid\":{{\"pipes\":[{},{}],\"legs\":{},\"burn\":{:.1},\"beads\":[", g.wet_pipes(0), g.wet_pipes(1), g.dead_legs(), g.acid.burn);
+    let _ = write!(s, ",\"acid\":{{\"pipes\":[{},{}],\"legs\":{},\"burn\":{:.1},\"next\":{:.0},\"soda\":[", g.wet_pipes(0), g.wet_pipes(1), g.dead_legs(), g.acid.burn, g.next_seal().unwrap_or(-1.0));
+    for (i, (p, t)) in g.acid.clouds.iter().enumerate() { let _ = write!(s, "{}[{:.2},{:.2},{:.2},{:.2}]", if i > 0 { "," } else { "" }, p.x, p.y, p.z, t / acid::SODA_HANGS); }
+    s.push_str("],\"beads\":[");
     for (i, b) in g.acid.beads.iter().enumerate() { let p = g.bead_pos(b); let _ = write!(s, "{}[{:.3},{:.3},{:.3},{:.3},{:.2}]", if i > 0 { "," } else { "" }, p.x, p.y, p.z, b.r, if b.on.is_some() { b.t / acid::EATS } else { -1.0 }); }
     s.push_str("],\"weep\":[");
     let mut n = 0;
     for (k, j) in g.joints.iter().enumerate() {
         if !j.alive || j.line != ships::Line::Acid || !(g.wet(j.a) || g.wet(j.b)) { continue; }
         let (p, d) = g.slot(k);
-        let _ = write!(s, "{}[{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{}]", if n > 0 { "," } else { "" }, p.x, p.y, p.z, d.x, d.y, d.z, [j.a, j.b].iter().any(|&i| g.parts[i].role == ships::Role::Trap) as i32);
+        let _ = write!(s, "{}[{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{:.1}]", if n > 0 { "," } else { "" }, p.x, p.y, p.z, d.x, d.y, d.z, g.seal(k).map_or(-1.0, |t| t.min(999.0)));
         n += 1;
     }
     s.push_str("]}");
@@ -200,8 +202,8 @@ fn state(g: &mut Game, s: &mut String) {
                 if g.volatile(i) { prog = p.heat; }
                 let mut kpa = -1.0f32;
                 if Game::seals(p) && !loose { for r in p.rooms { if r != ships::NOROOM { kpa = kpa.max(g.rooms[r as usize].p * systems::KPA); } } }
-                let _ = write!(s, ",\"aim\":{{\"kind\":\"part\",\"name\":{:?},\"bay\":{},\"value\":{},\"mass\":{},\"loose\":{loose},\"mixed\":{mixed},\"cut\":{},\"kpa\":{kpa:.0},\"fuel\":{},\"load\":{}}}",
-                    p.name, p.bay as i32, p.value.round().max(1.0), if loose { g.bodies[p.body].mass } else { p.mass } as u32, g.split_at(i, g.aim.n, g.aim.p).is_some(), g.volatile(i), p.load);
+                let _ = write!(s, ",\"aim\":{{\"kind\":\"part\",\"name\":{:?},\"bay\":{},\"value\":{},\"mass\":{},\"loose\":{loose},\"mixed\":{mixed},\"cut\":{},\"kpa\":{kpa:.0},\"fuel\":{},\"load\":{},\"wet\":{}}}",
+                    p.name, p.bay as i32, p.value.round().max(1.0), if loose { g.bodies[p.body].mass } else { p.mass } as u32, g.split_at(i, g.aim.n, g.aim.p).is_some(), g.volatile(i), p.load, if loose { g.parts.iter().enumerate().any(|(k, q)| q.alive && q.body == p.body && g.wet(k)) } else { g.wet(i) });
             }
             Hit::Bay(k) => { let _ = write!(s, ",\"aim\":{{\"kind\":\"bay\",\"bay\":{k}}}"); }
             _ => {}
@@ -209,9 +211,10 @@ fn state(g: &mut Game, s: &mut String) {
         let _ = write!(s, ",\"prog\":{prog:.3},\"aimAt\":[{:.3},{:.3},{:.3},{:.3}]", g.aim.p.x, g.aim.p.y, g.aim.p.z, g.aim.t);
         vec3(s, "aimN", g.aim.n);
         // anything on the blade's line that would bite back
-        let risk = g.marked.iter().filter(|&&k| g.joints[k].alive).map(|&k| { let j = &g.joints[k]; let coil = g.charge(j.a).max(g.charge(j.b)) > 0.05; match j.line { ships::Line::Power if g.powered(j.a) && g.powered(j.b) => 2, _ if coil => 3, ships::Line::Fuel if g.volatile(j.a) || g.volatile(j.b) => 1, ships::Line::Acid if [j.a, j.b].iter().any(|&i| g.parts[i].role == ships::Role::Acid && g.wet(i)) => 5, ships::Line::Acid if g.wet(j.a) || g.wet(j.b) => 4, _ => 0 } }).max().unwrap_or(0);
+        let risk = g.marked.iter().filter(|&&k| g.joints[k].alive).map(|&k| { let j = &g.joints[k]; let coil = g.charge(j.a).max(g.charge(j.b)) > 0.05; match j.line { ships::Line::Power if g.powered(j.a) && g.powered(j.b) => 2, _ if coil => 3, ships::Line::Fuel if g.volatile(j.a) || g.volatile(j.b) => 1, ships::Line::Acid if [j.a, j.b].iter().any(|&i| g.parts[i].role == ships::Role::Acid && g.wet(i)) => if (0..2).any(|r| g.blowable(r) > 0 && g.piped(r).iter().any(|i| *i == j.a || *i == j.b)) { 5 } else { 6 }, ships::Line::Acid if g.wet(j.a) || g.wet(j.b) => 4, _ => 0 } }).max().unwrap_or(0);
+        let seal = g.marked.iter().filter(|&&k| g.joints[k].alive).filter_map(|&k| g.seal(k)).fold(9e9f32, f32::min).min(9999.0);
         let kpa = g.marked.iter().filter(|&&k| g.joints[k].alive && g.joints[k].seal).flat_map(|&k| [g.joints[k].a, g.joints[k].b]).filter_map(|i| g.rooms.get(g.parts[i].rooms[0] as usize)).map(|r| r.p * systems::KPA).fold(0.0f32, f32::max);
-        let _ = write!(s, ",\"blade\":{{\"half\":{:.2},\"turned\":{},\"seams\":{},\"risk\":{risk},\"kpa\":{kpa:.0},\"load\":{:.2}}}", g.blade(), g.turned, g.marked.len(), 1.0 - g.reload / sim::RELOAD[sv.up[0] as usize]);
+        let _ = write!(s, ",\"blade\":{{\"half\":{:.2},\"turned\":{},\"seams\":{},\"risk\":{risk},\"seal\":{seal:.0},\"kpa\":{kpa:.0},\"load\":{:.2}}}", g.blade(), g.turned, g.marked.len(), 1.0 - g.reload / sim::RELOAD[sv.up[0] as usize]);
         let _ = write!(s, ",\"shot\":{}", g.shot.n);
         if g.shot.age < 0.1 { list(s, "line", g.shot.line.iter().copied()); }
         if let Some((i, l, d)) = g.grab { vec3(s, "grab", g.end_pos(End::Part(i, l))); let _ = write!(s, ",\"reach\":{d:.2}"); }

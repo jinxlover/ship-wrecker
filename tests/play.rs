@@ -11,9 +11,10 @@ fn cell(p: V3) -> Cell { ((p.x / CELL).round() as i32, (p.y / CELL).round() as i
 fn spot(c: Cell) -> V3 { v(c.0 as f32 * CELL, c.1 as f32 * CELL, c.2 as f32 * CELL) }
 
 struct Bot { g: Game, secs: f32, skip: HashMap<usize, u32>, rng: Rng, why: Vec<String>, care: Care }
-/// How the player treats acid: by the book, blowing the pipes but opening dead legs without looking, or cutting everything wet.
+/// How the player treats acid: by the book, blowing the pipes but opening dead legs without looking, cutting everything wet,
+/// leaving every dead leg until the end, or never opening one.
 #[derive(Clone, Copy, PartialEq, Debug)]
-enum Care { Book, NoLook, Wet }
+enum Care { Book, NoLook, Wet, Last, Never }
 impl Bot {
     fn new(s: usize) -> Bot { let mut g = Game::new(); g.save.ext.open = 62; g.save.up = [s.min(4) as u8; 6]; g.start(s); Bot { g, secs: 0.0, skip: HashMap::new(), rng: Rng(std::env::var("SEED").ok().and_then(|s| s.parse().ok()).unwrap_or(99)), why: vec![], care: Care::Book } }
     fn over(&self) -> bool { self.g.phase != Phase::Play }
@@ -208,8 +209,20 @@ impl Bot {
         let holds = |g: &Game, k: usize| { let cradle = |i: usize| g.joints.iter().any(|j| j.alive && (j.a == i && g.parts[j.b].role == Role::Ember || j.b == i && g.parts[j.a].role == Role::Ember)); cradle(g.joints[k].a) || cradle(g.joints[k].b) };
         let pump = |g: &Game, k: usize| [g.joints[k].a, g.joints[k].b].iter().any(|&i| g.parts[i].role == Role::Coolant) && g.parts.iter().any(|p| p.alive && p.role == Role::Ember);
         // a dead leg waits while its slot points at something worth more than sheet
-        let leg = |g: &Game, k: usize| [g.joints[k].a, g.joints[k].b].iter().any(|&i| g.parts[i].role == Role::Trap && g.wet(i)) && g.lands(k).is_some_and(|(i, _)| g.spoils(i) || g.parts[i].load);
-        let mut list: Vec<(f32, usize)> = (0..self.g.joints.len()).filter(|&k| self.g.joints[k].alive).map(|k| ((self.g.jpos(k) - e).len() + 40.0 * *self.skip.get(&k).unwrap_or(&0) as f32 + if ember(&self.g, k) { 500.0 } else if self.care == Care::Book && leg(&self.g, k) { 300.0 } else if pump(&self.g, k) || holds(&self.g, k) { 900.0 } else { 0.0 }, k)).collect();
+        let leg = |g: &Game, k: usize| [g.joints[k].a, g.joints[k].b].iter().any(|&i| g.parts[i].role == Role::Trap && g.wet(i)) && g.lands_all(k).into_iter().any(|i| g.spoils(i) || g.parts[i].load);
+        // what the spouts point at goes first, soonest seal first
+        let faced: Vec<(usize, f32)> = if self.g.which == 5 { (0..self.g.joints.len()).filter(|&k| self.g.joints[k].alive).filter_map(|k| self.g.seal(k).map(|t| (k, t))).flat_map(|(k, t)| self.g.lands_all(k).into_iter().map(move |i| (i, t))).filter(|x| self.g.spoils(x.0) || self.g.parts[x.0].load).collect() } else { vec![] };
+        let now = |i: usize| faced.iter().filter(|x| x.0 == i).map(|x| -(140.0 - x.1 * 0.13).max(30.0)).fold(0.0, f32::min);
+        let any = |g: &Game, k: usize| g.seal(k).is_some();
+        let order = |g: &Game, k: usize| match self.care {
+            _ if g.which != 5 => 0.0,
+            Care::Book if leg(g, k) => 300.0,
+            Care::Book if any(g, k) => -30.0,
+            Care::Book => now(g.joints[k].a).min(now(g.joints[k].b)),
+            Care::Last | Care::Never if any(g, k) => 3000.0,
+            _ => 0.0,
+        };
+        let mut list: Vec<(f32, usize)> = (0..self.g.joints.len()).filter(|&k| self.g.joints[k].alive && !(self.care == Care::Never && any(&self.g, k))).map(|k| ((self.g.jpos(k) - e).len() + 40.0 * *self.skip.get(&k).unwrap_or(&0) as f32 + if ember(&self.g, k) { 500.0 } else if pump(&self.g, k) || holds(&self.g, k) { 900.0 } else { order(&self.g, k) }, k)).collect();
         list.sort_by(|a, b| a.0.total_cmp(&b.0));
         for (_, k) in list.into_iter().take(6) {
             // cool it again right before letting it go
@@ -267,10 +280,13 @@ fn careless(care: Care) -> u32 {
     let mut b = Bot::new(5);
     b.care = care;
     b.play();
+    if !b.over() { b.g.finish(""); }
     let sc = b.g.score();
     println!("{care:?}: {}% in {:.0} s, suit {:.0}, {:?} {sc:?} = {}, mishaps {:?}", b.g.pct(), b.secs, b.g.suit, b.g.phase, sc.iter().sum::<u32>(), b.g.slips.iter().map(|x| (x.name, x.count)).collect::<Vec<_>>());
     sc.iter().sum()
 }
-// careful shifts score 781 to 975 over eight seeds, these 592 to 726 over four
+// careful shifts score 731 to 939 over eight seeds; every one of these scored 613 to 704 over three
 #[test] fn opening_dead_legs_without_looking_costs() { let s = careless(Care::NoLook); assert!(s < 760, "{s}"); }
+#[test] fn leaving_the_dead_legs_until_last_costs() { let s = careless(Care::Last); assert!(s < 760, "{s}"); }
+#[test] fn never_opening_a_dead_leg_costs() { let s = careless(Care::Never); assert!(s < 760, "{s}"); }
 #[test] fn cutting_the_iron_laundry_wet_costs_more() { let s = careless(Care::Wet); assert!(s < 700, "{s}"); }
