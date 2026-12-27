@@ -30,21 +30,22 @@ Metres. Bow is -z, stern is +z, port is -x. The yard's clamp holds the keel beam
 | Source stops | tip (-6, 0, -15), middle (-6, 0, -9), home in the flask | | the guide tube | |
 | Tip cup | lead blocks outboard, above, below and ahead of the source. Open to the film. The rear block is gone | lead | a shoe on the port jaw | Press |
 | Middle cup | five lead blocks, open only to the film | lead | a shoe on the port jaw | Press |
-| Broken block | (-6, 0, -10.4), clamps on its forward face | lead | jammed on the tube and the jaw | Press |
+| Broken block | (-6, 0, -10.4), two clamps on its forward face at z = -10.57 | lead | jammed on the tube and the jaw | Press |
 | Guide tube | four lengths: tip, middle, root, and the loop across to the flask | steel | cups, jaw, flask | Workshop |
 | Jaws | x = -7.6 and +7.6, z = -17.5 to -0.8. Upper and lower chords 2.4 m apart, spliced every 5.6 m, posts and braces between | steel | carriages | Press |
-| Film wall | x = +6.6, z = -17.6 to -4.8, y = -3.7 to +3.7. Eight holders, eight backing slabs, ribs | steel, lead | starboard jaw | Workshop |
-| Shadow wall | z = -1.45, x = -5.7 to +2.3, y = -3.7 to +3.7. Slabs about 2.7 x 2.4 on four posts | lead on steel | yoke rails | Press |
+| Film wall | holders x = +6.83, lead x = +7.03, z = -17.4 to -4.9, y = -3.7 to +3.7. Eight holders, eight backing slabs, ribs | steel, lead | starboard jaw | Workshop |
+| Shadow wall | z = -0.66, x = -5.7 to +2.3, y = -3.7 to +3.7. Ten slabs, 2.7 wide and 1.6 to 2.1 high, on four posts | lead on steel | yoke rails | Press |
 | Slipped slab | just above the tube where it goes through the wall at x = -0.9 | lead | two posts, and jammed on the tube | Press |
-| Flask | (-0.9, 0, 0), behind the wall | lead in steel | a cradle on the bow plate | Vault |
+| Flask | (-0.9, -0.55, 0.38), behind the wall. Closed in front, open behind | lead in steel | its plug | Vault |
+| Flask plug | (-0.9, -0.55, 1.23), two latches to the flask | lead | a cradle on the bow plate | Vault |
 | Winding room | z = 2 to 6.2 | hull 5.2 wide, 5 high | keel and ring frames | |
 | Reading room | z = 6.2 to 11 | | | |
 | Bunk room | z = 11 to 14.2 | | | |
-| Engine room | z = 14.2 to 18 | | | |
+| Engine room | z = 14.2 to 18.6 | | | |
 
-No piece is longer than 6 m, so all of them fit a bay. Port jaw parts go left to the Press; film wall parts go right to the Workshop, so neither has to cross the gap. Lead weighs what lead should against the steel around it.
+Structure is spliced every 6 m or less; only the fuel lines are longer (14 m), and they still go in. Port jaw parts go left to the Press and film wall parts go right to the Workshop. The film wall has to come out past its own jaw, so take it apart rather than towing it whole. Lead weighs what lead should against the steel around it.
 
-**Rooms.** Way in: the stern door to the engine room, then a door to each room forward. Winding room, reading room and bunk room hold air; the engine room does not. Each has a blue valve on the hull. Film goes in and out through a small film lock on the starboard side.
+**Rooms.** Ways in: the bow door straight to the winding room, or the stern door to the engine room and a door to each room forward. Winding room, reading room and bunk room hold air; the engine room does not. Each has a blue valve on the hull. Film goes in and out through a small film lock on the starboard side.
 - Winding room: lead sheet on the walls, held by bolted battens. Winding gear, desk, two handles, periscope eyepiece, meter rack.
 - Reading room: a dark room. Red safelight, black cloth, light tables, drying racks hung with films, film boxes.
 - Bunk room: plain painted board, bunks, lockers, a galley shelf.
@@ -56,7 +57,7 @@ No piece is longer than 6 m, so all of them fit a bay. Port jaw parts go left to
 - The outboard block of the tip cup throws a shade to port. From (-10, 0, -12.2) you are in it, and the line to the broken block's clamps passes between the jaw's chords, 4.5 m away.
 - From the middle stop, with that cup whole, only the film side is lit. The wall can then be opened in the dark. Finding that out is the best move on the ship, and it costs a trip to the desk.
 
-**Start** is off the port bow, in the shade, looking into the open jaws, so the first thing seen is the caliper.
+**Start** is off the port bow at (-20, 8, -29), in the shade, looking into the open jaws, so the first thing seen is the caliper.
 
 **Budget.** 220 to 260 parts. Most outside parts are plain slabs and beams.
 
@@ -68,7 +69,7 @@ No piece is longer than 6 m, so all of them fit a bay. Port jaw parts go left to
 
     dose per second = strength / distance² x what gets through everything on the straight line between you and the source
 
-- Lead lets through 2%. Heavy machinery (tanks, engine, winding gear) 30%. A hull plate, deck or frame 70%. Pipes, glass, cloth and trusses stop nothing worth counting.
+- Lead lets through 1%. Heavy machinery (tanks, engine, winding gear) 30%. A hull plate, deck or frame 70%. Pipes, glass, cloth and trusses stop nothing worth counting.
 - The line is tested against the same convex pieces the laser and collision use, where they are now. A slab cut out of the wall leaves a lit hole in the shadow. A loose slab casts its shadow wherever it drifts, so you can push one ahead of you and work behind it.
 - Dose only goes up. At the limit the yard pulls you out and the shift is lost. A quarter, half and three quarters of the limit cost 10, 15 and 25 safety.
 - No luck in it. Same place, same time, same shields: same dose.
@@ -121,13 +122,42 @@ The pages below were read as search extracts, not in full: the build machine cou
 - Shield one direction and add distance: 2016 NASA study of nuclear engines on a truss, https://ntrs.nasa.gov/citations/20160003181
 - Cameras speckle in gamma fields: https://eprints.soton.ac.uk/473476/
 
+## Changes made while building
+
+Where these differ from the text above, these are what the game does.
+
+- Dose at one metre uses the limit in 1.1 s, not 1.2: 4 s at 2 m, 28 s at 5 m, 110 s at 10 m, 216 s at 14 m.
+- Every twentieth of the dose limit costs 5 safety, so the whole limit costs all of it.
+- Lead lets through 1%. The flask and its plug are far thicker and let through next to nothing.
+- **The customer is still in the jaws**: a length of box keel, 6.4 m wide, 5.2 m tall and 9 m long, x -5.4 to 1.0, z -13.2 to -4.2. Four frames, three floors, twelve side plates. It swung onto the port jaw and its torn edges closed on the source tube.
+- Thirteen things lie on the tube: the broken block, six torn plates, three floors, two squeezed frames and the slipped slab. Each has to be cut loose **and hauled 0.5 m clear** before the source can pass.
+- The keel is thick steel and lets through a tenth. Its frames shade the wall, so the order they go in matters.
+- The motor winds at 1 m/s, the crank at a third of it.
+- A box of film fogs at 5.5% of the dose limit. With slab and keel gone and the source at the tip that is under two minutes; from the middle cup it is over ten.
+- The flask is open behind and closed by a bolted plug. Its latches, and the tube's collars while the source is out, sit under a steel lip: only a shot aimed straight at one cuts it.
+- Ending the shift, or sending off a piece, with the source bare costs 60 safety.
+- A door in the bow plate leads straight into the winding room, so the reading room and bunk room keep their air until they are vented.
+- The jaw screws and thrust struts are under load as well as the yoke braces and squeezed frames.
+- The source is out for 13 to 23% of the scripted player's shift, not the 40% hoped for.
+
 ## Name search
 
 Searched 27 December 2026 for "Honest Shadow", "The Honest Shadow" and "Honest Shadows": general web, video games and Steam, itch.io, tabletop and BoardGameGeek, DriveThruRPG, ship and starship names, books, music and film. No exact match came back. Near names seen: Harsh Shadows (a solo card game), Shadow Games (a tabletop game). A search like this does not prove a name is unused.
 
 ## Shared lines touched
 
-None yet.
+All additions sit at the end of the list they belong to.
+
+| File | What |
+|---|---|
+| `src/ships/mod.rs` | `pub mod shadow`; roles GuideTube to Film after `Coolant`; styles Lead to FilmRack after `Table`; one entry each in `PAR`, `SHIPS`, `JOBS`; the last arm of `build`; "Yoke brace" in `LOADED`; `role()` fills a film box |
+| `src/sim.rs` | `OPENS[4]` = 700; `best`, `orders`, `score` hold six; `rad` field; `load_rays()` after a ship loads; `banked(i)` as a piece is paid for; ship limits 4 to 5 |
+| `src/systems.rs` | prompts and use for the two handles; `rays()` at the end of `systems()` |
+| `src/lib.rs` | `pub mod rays`; `lw-ext` gains four numbers after the old fifteen, written only once the ship is open; `lw-save` untouched; `rad` and `motes` in the frame's JSON |
+| `web/src/models.js` | seven styles at the end of `S`, seven builders after `Pod`, a lining for ship 5 |
+| `web/src/parts.js`, `geo.js`, `main.js`, `ui.js`, `fx.js`, `audio.js` | part lines and stencils; trefoil; accent and dose for the sound; one line in the display; streaks and rings; "wind" and the dose tick |
+| `tools/audio/sfx.py`, `web/audio` | `wind` and `geiger` |
+| `tests`, `tools/browser-test.mjs`, `tools/shot.mjs` | five became six |
 
 ## Review log
 
@@ -173,3 +203,46 @@ A fresh reviewer, playing shipbreaker and naval architect: not good enough to bu
 | 300 parts with no budget | 220 to 260, mostly plain |
 
 Kept against the reviewer: the caliper still reads best from ahead and above. The jaws are the job, so the start puts the player there.
+
+### Review 3, first playable build
+
+A fresh reviewer played it by script five ways: careful, fast, from far off, towing the source away, and ignoring it. Verdict: not good enough yet.
+
+| Fault | What changed |
+|---|---|
+| The flask's plug came off by accident in 5 of 8 shifts, in silence, and was then the worst source on the ship | Its latches only part to a shot aimed at them. An open flask is announced at once. A test fires at every seam beside it |
+| Being careless cost nothing | Dose costs safety from the first twentieth. The source is stronger and there is a third jam. Rushing now takes about 20% of the limit, a careful player 5 to 8% |
+| Walking away with the source out was no mishap (936) | It costs 60 safety and the "lose nothing" order |
+| Ignoring the source scored 858, faster than doing it right | Now 710 |
+| The middle cup was not worth the trip | Film fogs in under a minute without it |
+| Film gave no warning | A warning before the first box is lost, and the slab's label says it when cutting it would light the film |
+| A newcomer was never told the job | The opening line says it. Parts that jam the tube say so when aimed at |
+| Cutting the way home said nothing | It says so |
+| The dose line had a blind band | It shows at a third of the old level |
+
+Found while fixing: a closed flask leaked 1% and cost a dose to stand beside. A wide shot at a jam could also cut the tube next to it and strand the source; the collars are now guarded too.
+
+Kept against the reviewer: a freed block still brushing the tube does not stop the source, because the cable pushes loose things aside. Rushing the source home still scores close to a careful shift, because safety is a quarter of every ship's score.
+
+Checked: eight scripted shifts all finish at 100% salvage in 875 to 1320 s, scoring 884 to 976, with no open flask in any. Par is double the fastest: 1750 s.
+
+### Review 4, the whole shift
+
+A fresh reviewer timed five scripted shifts against Quiet Thunder and Winter Assembly. Verdict: not good enough; the ship's main decision never happened in play. This was the round that changed the most.
+
+| Fault | What changed |
+|---|---|
+| The slipped slab, once cut, stayed in its hole. The source went home through it and the wall never opened. The tests hid this by deleting the slab | A jam counts until it is hauled 0.5 m clear. The test cuts each one, leaves it, sees it still jam, then moves it |
+| Radiation cost almost nothing and the middle cup was pointless | The customer's keel is now in the jaws and most of it has to come off the tube in the light. Over six seeds, working from the shade by way of the middle cup took 24% of the limit; straight from the tip 42%; ignoring the light ended 5 shifts in 12. The source was then made about a quarter weaker |
+| The hazards ended at 12% of the shift | 13 to 23% now, and six more members are sprung |
+| The rooms emptied themselves through the doors | A bow door goes straight to the winding room; the other two rooms keep their air |
+| The money was in empty film holders | Holders and backing slabs cut by 60%. The flask is now 8% of the ship and the film 8% |
+| The wind-out handle had no use | Cutting the plate beside the middle cup opens its beam into the keel. Winding back to the tip closes it again |
+| The slipped slab did not look slipped | It hangs crooked with a gap over it |
+| Two untrue lines in this paper | Corrected |
+
+Found while fixing: once a few seams were cut the whole keel could be towed off in one piece, so its floors are caught on the tube and its parts go to two bays. The check for "clear of the tube" was written in the wrong frame of reference and let the source past too early; the new test caught it.
+
+Not done: the reviewer asked for the source to be out for 35% of the shift. It is out for less for the script, which cuts 40 seams in two minutes and knows where they are. Padding the tube with more jams would only make the same work longer. The point about upgrades running out of things to buy is for the whole game, not this ship.
+
+Checked: eight scripted shifts finish at 100% salvage in 936 to 1206 s, scoring 769 to 969; the 769 took 68% of its dose limit. Par is 1870 s.

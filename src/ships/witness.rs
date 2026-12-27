@@ -13,8 +13,8 @@ const PORT: [V3; 2] = [v(5.43, -2.4077, -3.2), v(5.85, -2.623, -3.2)];
 /// The way the source runs home: through the gate, down the right arm and into the pot. Turned with the boom.
 static PATH: [V3; 4] = [v(-0.17624, -0.7, -3.23406), v(1.38881, -0.7, -3.56672), v(4.64606, -2.4077, -4.25906), v(5.05689, -2.623, -4.34639)];
 /// The cable only pulls, so the crank winds the source one way: home.
-pub static ROUTE: crate::rays::Route = crate::rays::Route { path: &PATH, stops: &[0, 3], port: 2, inside: 0.0, jams: &[(2.0, "Stuck. The fallen stay is clamped on the tube gate, in front of the window."), (99.0, "Stuck. A bent bracket is pinching the tube, out on the right arm.")],
-    lost: Some("The source cannot be wound home any more. Cut free the piece it sits in and send that to a bay. You lose the pay for the flask."),
+pub static ROUTE: crate::rays::Route = crate::rays::Route { path: &PATH, stops: &[0, 3], port: 2, inside: 0.0, jams: &[("Fallen stay", "Stuck. The fallen stay is clamped on the tube gate, in front of the window."), ("Bent bracket", "Stuck. A bent bracket is pinching the tube, out on the right arm.")],
+    lost: Some("The source cannot be wound home any more. Cut free the piece it sits in and send that to a bay. It costs safety and the pay for the flask."),
     safe: "The source is home. The flask still leaks a little close up, so do not wait beside it. Its red plug covers a hole: keep it on." };
 /// A point on the boom, turned with it.
 pub fn boom(p: V3) -> V3 { Q::axis(Y, YAW).rot(p) }
@@ -151,9 +151,9 @@ pub fn build(mut b: Builder) -> Ship {
             let lug = arm(s, 0.42, -0.02, z.signum() * 2.2);
             if s > 0.0 && z < 0.0 {
                 // it broke off its post, flew in at the open end of the guard, and its spring fork clipped over the horns of the gate
-                let m = v(1.03, -0.35, -3.1);
+                let m = v(0.82, -0.35, -3.1);
                 let stay = b.part("Fallen stay", Style::Beam, Bay::Workshop, Mat::Steel, brass, boxes(&[
-                    (m, v(0.44, 0.05, 0.06)), (v(0.8, -0.3, -3.1), v(0.24, 0.05, 0.16)), (v(0.62, -0.24, -3.1), v(0.04, 0.09, 0.05)), (v(0.98, -0.24, -3.1), v(0.04, 0.09, 0.05))], m), m, QI);
+                    (m, v(0.3, 0.05, 0.06)), (v(0.8, -0.3, -3.1), v(0.24, 0.05, 0.16)), (v(0.62, -0.24, -3.1), v(0.04, 0.09, 0.05)), (v(0.98, -0.24, -3.1), v(0.04, 0.09, 0.05))], m), m, QI);
                 b.role(stay, Role::Jam);
                 b.parts[stay].param[0] = 0.3;
                 fallen(&mut b, stay, span[0]);
@@ -238,6 +238,10 @@ pub fn build(mut b: Builder) -> Ship {
     let sx = [Station(2.24, 1.6, 1.0, 0.95), Station(4.82, 1.6, 1.0, 0.95)];
     let way = (-0.2f32, 0.48f32, 0.24f32, 1.36f32);
     let front = b.bulkhead("Store wall", sx[0], &box8, 0.0, 0.16, chalk, Some(way));
+    // a steel sheet on the corner that faces the flask, so a source on its way home does not spoil the front rack
+    let screen = b.bx("Film screen", Style::Holder, Bay::Press, Mat::Paint, ox, v(1.5, 0.36, 2.09), v(0.36, 0.54, 0.02));
+    b.join(screen, front, v(1.35, 0.7, 2.12));
+    b.join(screen, front, v(1.35, 0.1, 2.12));
     let back = b.bulkhead("Store end", sx[1], &box8, 0.0, 0.16, chalk, None);
     b.parts[front].rooms = [cabin, store];
     let ss = b.loft(&sx, &box8, &[front, back], &[], |_, i| match i {

@@ -247,7 +247,7 @@ fn latches(g: &Game) -> Vec<usize> { (0..g.joints.len()).filter(|&k| g.joints[k]
     for s in 0..OPENS.len() {
         for (over, opens) in [(-0.02, false), (0.02, true)] {
             let mut g = fresh(s, 0);
-            g.save.ext.open = 1 << s; g.clock = 9e4;
+            g.save.ext.open = 1 << s; g.clock = 9e4; g.rad = home();
             // full salvage and no speed: safety alone makes up the rest
             let need = OPENS[s] as f32 / 1000.0 + over;
             g.paid = g.total * need / 0.75;

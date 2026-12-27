@@ -2,7 +2,7 @@
 //! It only ever calls `key`, `look` and `step`. It reads the ship to decide what to do, but never moves anything itself.
 mod common;
 use common::sdf;
-use ship_wrecker::{systems::DRAIN, math::*, ships::*, sim::*};
+use ship_wrecker::{rays::mile, ships::shadow::STOPS, systems::DRAIN, math::*, ships::*, sim::*};
 use std::collections::{BinaryHeap, HashMap, HashSet};
 
 const CELL: f32 = 0.5;
@@ -49,6 +49,7 @@ impl Bot {
     /// Shortest way through open space and doorways, as a list of points.
     fn path(&self, to: V3) -> Option<Vec<V3>> {
         let mut seen = HashMap::new();
+        let mut light: HashMap<Cell, f32> = HashMap::new();
         let (a, z) = (cell(self.g.eye), cell(to));
         let est = |c: Cell| (spot(c) - spot(z)).len();
         let mut heap = BinaryHeap::new();
@@ -72,7 +73,9 @@ impl Bot {
                 if room < 0.47 && n != z && (spot(n) - self.g.eye).len() > 0.9 { continue; }
                 // the small inspector's walls are thin enough to plan straight through from close by
                 if self.g.which == witness::WHICH && room < 0.47 && { let d = spot(n) - self.g.eye; d.len() > 0.01 && self.g.cast(self.g.eye, d.norm(), d.len() + 0.1, false).part.is_some_and(|i| self.g.bodies[self.g.parts[i].body].fixed) } { continue; }
-                let step = (spot(n) - spot(c)).len() * if room < 0.8 { 2.2 } else { 1.0 };
+                // near the small inspector's bare source, the way round through the dark is the shorter one
+                let lit = if self.g.which == witness::WHICH && self.g.rad.part.is_some() && !self.g.rad.home { *light.entry(n).or_insert_with(|| (self.g.dose_at(spot(n), usize::MAX) * 60.0).min(12.0)) } else { 0.0 };
+                let step = (spot(n) - spot(c)).len() * (lit + if room < 0.8 { 2.2 } else { 1.0 });
                 if cost.get(&n).is_none_or(|o| base + step < o.0 - 1e-4) { cost.insert(n, (base + step, c)); heap.push((std::cmp::Reverse(((base + step + est(n) * 1.3) * 1000.0) as i64), n)); }
             } } }
         }
@@ -81,7 +84,9 @@ impl Bot {
     fn sight(&self, a: V3, b: V3) -> bool {
         let d = b - a;
         let n = (d.len() / 0.25).ceil() as i32;
-        (1..n).all(|k| sdf_fixed(&self.g, a + d * (k as f32 / n as f32)) > 0.5)
+        // round the small inspector the yard's own beams are close enough to be cut into
+        let beam = |p: V3| self.g.which == witness::WHICH && self.g.yard.iter().any(|(c, h)| { let d = p - *c; d.x.abs() < h.x + 0.5 && d.y.abs() < h.y + 0.5 && d.z.abs() < h.z + 0.5 });
+        (1..n).all(|k| { let p = a + d * (k as f32 / n as f32); sdf_fixed(&self.g, p) > 0.5 && !beam(p) })
     }
     /// Fly there, opening doors on the way.
     fn go(&mut self, to: V3) -> bool {
@@ -200,7 +205,12 @@ impl Bot {
             self.why.push(format!("{:.0}s window out, dose {:.0}%", self.secs, self.g.rad.dose * 100.0));
             let mut jams = self.all(Role::Jam);
             jams.sort_by(|&a, &b| self.g.parts[a].param[0].total_cmp(&self.g.parts[b].param[0]));
-            for i in jams { shield(self, i, self.g.parts[i].param[0] < 1.0); self.why.push(format!("{:.0}s {} free {}, dose {:.0}%", self.secs, self.g.parts[i].name, self.g.loose(i), self.g.rad.dose * 100.0)); }
+            for i in jams { shield(self, i, self.g.parts[i].param[0] < 1.0); self.why.push(format!("{:.0}s {} free {}, dose {:.0}%", self.secs, self.g.parts[i].name, self.g.loose(i), self.g.rad.dose * 100.0));
+                // cut loose is not clear: haul it off the tube
+                for _ in 0..12 { if self.over() || !self.g.parts[i].alive || self.g.tethers.iter().any(|t| matches!(t.a, End::Part(k, _) if self.g.parts[k].body == self.g.parts[i].body)) { break; } if !self.haul(i) { self.rest(1.0); } }
+            }
+            for _ in 0..30 { let home = self.g.home_at(); if self.over() || self.g.jammed(self.g.rad.s, home).is_none() { break; } self.rest(0.5); }
+            self.why.push(format!("{:.0}s still on the tube: {:?}", self.secs, self.g.jammed(self.g.rad.s, self.g.home_at()).map(|i| (self.g.parts[i].name, self.g.ppos(i)))));
             self.why.push(format!("{:.0}s stay clear: {}, dose {:.0}%", self.secs, self.all(Role::Jam).iter().all(|&i| self.g.loose(i)), self.g.rad.dose * 100.0));
             for _ in 0..6 {
                 let Some(i) = self.all(Role::WindIn).first().copied() else { break };
@@ -212,19 +222,25 @@ impl Bot {
                 if self.g.usable().is_some_and(|u| u.0 == i) { self.tap(13); }
                 for _ in 0..80 { if self.g.rad.goal.is_none() || self.over() { break; } self.rest(0.25); }
             }
-            self.why.push(format!("{:.0}s source home: {}, dose {:.0}%", self.secs, self.g.rad.home, self.g.rad.dose * 100.0));
+            self.why.push(format!("{:.0}s source home: {}, dose {:.0}%, film {:.2?}", self.secs, self.g.rad.home, self.g.rad.dose * 100.0, self.all(Role::Film).iter().map(|&i| self.g.parts[i].content).collect::<Vec<_>>()));
             return;
         }
         let mut jams = self.all(Role::Jam);
         jams.sort_by(|&a, &b| self.g.parts[a].param[0].total_cmp(&self.g.parts[b].param[0]));
-        for (n, jam) in jams.into_iter().enumerate() {
+        for (n, &jam) in jams.iter().enumerate() {
             shield(self, jam, false);
             if self.over() { return; }
+            // cut loose is not clear: haul it off the tube
+            for _ in 0..12 { if self.g.tethers.iter().any(|t| matches!(t.a, End::Part(k, _) if self.g.parts[k].body == self.g.parts[jam].body)) || !self.g.parts[jam].alive { break; } if !self.send_only(Some(jam)) { self.rest(1.0); } }
+            // only go to the handle once nothing is left on this stretch
+            let next = [6.0f32, mile(STOPS[2])].into_iter().find(|&m| m > self.g.rad.s + 0.1).unwrap();
+            if jams[n + 1..].iter().any(|&j| self.g.parts[j].param[0] < next) { continue; }
+            for _ in 0..80 { if self.g.jammed(self.g.rad.s, next).is_none() || self.over() { break; } self.rest(0.5); }
             for i in self.all(Role::WindIn) {
                 if !(0..4).any(|n| { if n > 0 { self.travel(v(0.2, 0.3, 5.4)); } self.switch(i) }) { self.why.push(format!("could not reach the handle from {:?}", self.g.eye)); }
                 for _ in 0..80 { if self.g.rad.goal.is_none() || self.over() { break; } self.rest(0.25); }
             }
-            self.why.push(format!("{:.0}s jam {n} clear, dose {:.0}%, home {}", self.secs, self.g.rad.dose * 100.0, self.g.rad.home));
+            self.why.push(format!("{:.0}s jam {n} clear, dose {:.0}%, s {:.1}, home {}", self.secs, self.g.rad.dose * 100.0, self.g.rad.s, self.g.rad.home));
         }
     }
     fn make_safe(&mut self) {
@@ -237,15 +253,16 @@ impl Bot {
         }
         for (r, wait) in [(Role::FuelValve, 0.2), (Role::Purge, 4.0), (Role::Breaker, DRAIN + 1.0), (Role::Feed, 0.2), (Role::AirValve, 0.2), (Role::Coolant, 13.0)] {
             if rad && (matches!(r, Role::FuelValve | Role::Purge) || r == Role::AirValve && self.g.which == witness::WHICH) { continue; }
-            for i in self.all(r) { let mut ok = false; for _ in 0..4 { if self.switch(i) { ok = true; break; } } if !ok { self.why.push(format!("could not reach {}", self.g.parts[i].name)); } self.rest(wait); if self.over() { return; } }
+            for i in self.all(r) { let mut ok = false; for _ in 0..4 { if self.switch(i) { ok = true; break; } } if !ok && (r != Role::AirValve || self.g.rooms[self.g.parts[i].rooms[0] as usize].p > 0.05) { self.why.push(format!("could not reach {}", self.g.parts[i].name)); } self.rest(wait); if self.over() { return; } }
         }
         for _ in 0..40 { if self.g.rooms.iter().all(|r| r.p < 0.03) { break; } self.rest(0.5); }
     }
     /// Tether every loose piece in reach, nearest first.
-    fn send(&mut self) -> bool {
+    fn send(&mut self) -> bool { self.send_only(None) }
+    fn send_only(&mut self, only: Option<usize>) -> bool {
         if self.g.tethers.len() >= self.g.tether_max() { return false; }
         let used = |g: &Game, b: usize| g.tethers.iter().any(|t| matches!(t.a, End::Part(k, _) if g.parts[k].body == b)) || g.intake.iter().any(|n| n.body == b);
-        let mut list: Vec<(f32, usize)> = (0..self.g.parts.len()).filter(|&i| { let g = &self.g; g.parts[i].alive && g.loose(i) && !used(g, g.parts[i].body) && !g.parts.iter().any(|q| q.alive && q.body == g.parts[i].body && q.bay != g.parts[i].bay) })
+        let mut list: Vec<(f32, usize)> = (0..self.g.parts.len()).filter(|&i| { let g = &self.g; only.is_none_or(|o| o == i) && g.parts[i].alive && g.loose(i) && !used(g, g.parts[i].body) && !g.parts.iter().any(|q| q.alive && q.body == g.parts[i].body && q.bay != g.parts[i].bay) })
             .map(|i| (if self.g.parts[i].role == Role::Ember { 0.0 } else { (self.g.ppos(i) - self.g.eye).len() }, i)).collect();
         list.sort_by(|a, b| a.0.total_cmp(&b.0));
         for (d, i) in list.into_iter().take(4) {
@@ -279,6 +296,29 @@ impl Bot {
             return true;
         }
         false
+    }
+    /// Tether one piece with the source still out: hook it from the dark, go round through the dark, and fire the other end from there.
+    fn haul(&mut self, i: usize) -> bool {
+        let c = self.g.world(i, self.g.parts[i].prims[0].pos);
+        let bay = self.g.parts[i].bay as usize;
+        let hooked = |g: &Game, e: V3| g.cast(e, (c - e).norm(), 18.0, false).part == Some(i);
+        let open = |g: &Game, e: V3| [ZERO, v(0.0, 2.5, 0.0), v(0.0, -2.5, 0.0), v(0.0, 0.0, 2.5)].into_iter().map(|o| g.bays[bay].pos + o).find(|p| g.cast(e, (*p - e).norm(), 80.0, true).hit == Hit::Bay(bay));
+        for second in [false, true] {
+            let mut list: Vec<(f32, V3)> = vec![];
+            for n in 0..2500 {
+                let e = if n % 3 == 0 && !second { v(self.rng.r(-1.2, 1.2), self.rng.r(0.0, 1.3), self.rng.r(-1.3, 1.2)) } else { let d = self.rng.dir(); let r = self.rng.r(2.0, 15.0); if second { d * r } else { c + d * r } };
+                if if second { open(&self.g, e).is_none() } else { !hooked(&self.g, e) } || sdf_fixed(&self.g, e) < 0.6 { continue; }
+                list.push((self.g.dose_at(e, usize::MAX) * 5.0 + (e - self.g.eye).len() * 0.003, e));
+            }
+            list.sort_by(|a, b| a.0.total_cmp(&b.0));
+            let Some(e) = list.into_iter().take(6).map(|x| x.1).find(|e| self.path(*e).is_some()) else { return false };
+            if !self.go(e) { if second { self.tap(11); } return false; }
+            let stay = self.g.eye;
+            if second { let Some(p) = open(&self.g, stay) else { self.tap(11); return false }; self.look_at(stay, |_| p); } else { self.look_at(stay, |g| g.world(i, g.parts[i].prims[0].pos)); }
+            self.tap(10);
+            if !second && self.g.pending.is_none() { return false; }
+        }
+        true
     }
     /// Pick a seam in reach, fly to it and shoot until it parts.
     fn cut(&mut self) -> bool {

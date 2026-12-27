@@ -67,7 +67,7 @@ Bow is -z, up is +y, metres. Mudlark is 11.7 long, 8.6 wide. This is about 11 lo
 Ways in: a hatch in the cabin roof; an inner door from the cabin to the store.
 
 ## The two hazards
-**Radiation: the lead agent's rule, used as it is** (paper on branch `claude/modest-mayer-a1j0zp`). Dose per second is strength over distance squared, times what gets through what is in between. Lead lets through 1%, machinery 30%, plate 70%. At the limit the shift is lost. Dose is its own budget, not suit damage. Seconds to the limit: 1.2 x distance squared in the open, so 5 at 2 m, 30 at 5 m, 235 at 14 m; behind lead, 100 times longer.
+**Radiation: the lead agent's rule, used as it is** (paper on branch `claude/modest-mayer-a1j0zp`). Dose per second is strength over distance squared, times what gets through what is in between. Lead lets through 1%, machinery 30%, plate 70%. At the limit the shift is lost. Seconds to the limit: 1.1 x distance squared in the open, so 4 at 2 m, 28 at 5 m, 216 at 14 m; every twentieth of the limit costs 5 safety; behind lead, 100 times longer.
 
 **Air (original).** The cabin is full. Its blue valve is on the left rear of the roof. Reached from behind it is dark; reached from in front or from the side it costs about 1% of the limit a second.
 
@@ -75,7 +75,7 @@ Ways in: a hatch in the cabin roof; an inner door from the cabin to the store.
 1. **The best cover is a full room.** The guard hides the stay's clamps. The place that sees them well is the front window, over the sill, and there the slabs hide the source. But the window has to come out first, and it is a pressure window.
 2. **Air shuts the way in.** The roof hatch opens inwards, so a full cabin holds it shut. The crank is inside. The cabin has to be vented before the source can go home.
 3. **Get it wrong:** free that window while the cabin is full and it bursts. It costs suit and safety. It does not pull anyone at the source; review 3 measured that and the claim was dropped.
-4. **The crank is behind the lead.** It has no motor: you stay and turn it for about 14 seconds.
+4. **The crank is behind the lead.** It has no motor: you stay and turn it for about 17 seconds. Near the end the source passes the film store.
 
 ### What the player decides
 | Way | Costs |
@@ -84,7 +84,8 @@ Ways in: a hatch in the cabin roof; an inner door from the cabin to the store.
 | Stay, from far outside: a small gap in the guard shows a clamp from about 14 m | About 2% of the limit for a five second shot, and a hard shot. It saves the window, nothing else |
 | Stay, from close outside: cut the guard off first | A lot of dose |
 | Bent bracket: it is out on the arm with no cover, so back off, or put the drum between | Distance is the answer here |
-| Strip the slabs first | The cabin and the store are lit. The film fogs in about 36 s, against about an hour with the slabs on |
+| Strip the slabs first | The cabin and the store are lit. The film fogs in seconds, where with the slabs on it keeps for many minutes |
+| Stop the crank with the source out on the arm | The film in the front rack is lost. Wound straight home, the worst box keeps about a third |
 
 One level shot frees both clamps. A blade held upright, or a shot from the wrong side, runs on through the source tube or the crank. The marks on the seams show that before the shot. If the source can no longer be wound home, the game says so at that moment, and what to do instead.
 
@@ -99,10 +100,11 @@ One level shot frees both clamps. A blade held upright, or a shot from the wrong
 ## Order of work
 1. Vent from the roof valve. In by the roof hatch.
 2. Free the front window. Shoot the stay off the gate over the sill: two clamps. Then the bent bracket on the right arm, from far off.
-3. Crank the source home. The flask closes round it.
-4. Now it is cold. Flask to the Vault, trays, tube, boom from the ends in.
-5. Glass, slabs, slew ring, cabin fittings, film boxes.
-6. Skins, store, drive, wheel. Spine last.
+3. Haul both off the tube. The stay can be hooked from the dark of the cabin; then go out by the roof hatch and fire the other end from behind the drum.
+4. Crank the source home. The flask closes round it.
+5. Now it is cold. Flask to the Vault, trays, tube, boom from the ends in.
+6. Glass, slabs, slew ring, cabin fittings, film boxes.
+7. Skins, store, drive, wheel. Spine last.
 
 ### Can it lock?
 | If the player first | Then |
@@ -146,10 +148,10 @@ Done 2026-12-27 by web search. No name is claimed to be free.
 | `tools/`, `tests/`, `examples/` | Loops follow the ship list. The jam helper looks before it cuts on this ship |
 
 ## Lead's rule
-Taken from `claude/modest-mayer-a1j0zp`: 7425843 (rule), then 4d9ec31 (meter, streaks, clicks). Used as it is. Its words say "flask" and "film", so this ship's parts do too.
+Taken from `claude/modest-mayer-a1j0zp`: 7425843 (rule), 4d9ec31 (meter, streaks, clicks), then 67c2151 (dose costs safety by the twentieth, what is cut free must be hauled off the tube, a closed flask does not leak, leaving the source out costs 60, slower winding). Used as it is. Its words say "flask" and "film", so this ship's parts do too.
 
 ## Par
-Double the fastest of eight scripted shifts: 236 s, so 470 s. The eight took 236 to 367 s.
+Double the fastest of eight scripted shifts: 232 s, so 465 s. The eight took 231 to 375 s and scored 899 to 1000, with 0 to 15% of the dose limit. Open: seed 99, the default run, gets 199 for speed where `tests/play.rs` wants 200. To be settled after review 4, not by moving the bar.
 
 ## Review log
 ### Review 1: the idea

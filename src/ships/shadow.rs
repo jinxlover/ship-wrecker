@@ -18,7 +18,8 @@ pub fn build(mut b: Builder) -> Ship {
 
     // ---- hull ----
     let (d_in, d_out) = ((0.0f32, 0.64f32, -1.6f32, 0.75f32), (0.0f32, 0.7f32, -1.1f32, 1.05f32));
-    let bow = b.bulkhead("Bow plate", st[0], &o, 0.0, 0.16, slate, None);
+    let d_bow = (1.0f32, 0.5f32, -0.95f32, 0.95f32);
+    let bow = b.bulkhead("Bow plate", st[0], &o, 0.0, 0.16, slate, Some(d_bow));
     let f1 = b.ring(st[1], &o, 0.15, steel);
     let w2 = b.bulkhead("Bulkhead", st[2], &o, 0.15, 0.14, cream, Some(d_in));
     let w3 = b.bulkhead("Bulkhead", st[3], &o, 0.15, 0.14, cream, Some(d_in));
@@ -46,6 +47,8 @@ pub fn build(mut b: Builder) -> Ship {
             _ => skin("Shoulder plate", if s == 3 { ochre } else { cream }),
         }
     });
+    let db = b.door("Bow door", bow, d_bow, -1.0, 1.0, [wind, NOROOM], ochre);
+    b.label(db, "METER ON");
     b.door("Winding room door", w2, d_in, 1.0, 1.0, [wind, read], ochre);
     b.door("Reading room door", w3, d_in, 1.0, 1.0, [read, bunk], red);
     b.door("Bunk room door", w4, d_in, 1.0, 1.0, [bunk, eng], ochre);
@@ -131,14 +134,6 @@ pub fn build(mut b: Builder) -> Ship {
     let block = |b: &mut Builder, name: &'static str, pos: V3, half: V3, rot: Q| { let i = b.part(name, Style::Lead, Bay::Press, Mat::Dark, lead, vec![Prim::new(Form::Box, half)], pos, rot); b.parts[i].mass *= 2.5; i };
     let trim = block(&mut b, "Trim weight", v(-7.6, -2.13, 0.0), v(0.8, 0.48, 0.42), QI);
     for x in [-8.6f32, -6.6] { b.join(trim, rails[0][0], v(x, -1.7, -1.0)); }
-    // grip pads that clamp the customer
-    for (x, y, z, ch) in [(-1.0f32, 1.2f32, -13.6f32, chords[0][1][2]), (-1.0, -1.2, -3.0, chords[0][0][0]), (1.0, 1.2, -3.0, chords[1][1][0]), (1.0, -1.2, -3.0, chords[1][0][0])] {
-        let a = b.beam("Grip arm", Style::Beam, Bay::Press, Mat::Paint, slate, v(x * 7.41, y, z), v(x * 5.15, y, z), 0.13, 0.13);
-        b.join(a, ch, v(x * 7.0, y + 0.6, z + 0.5));
-        let p = b.bx("Grip pad", Style::Fender, Bay::Workshop, Mat::Rubber, ink, v(x * 5.0, y, z), v(0.13, 0.42, 0.42));
-        b.join(p, a, v(x * 5.4, y + 0.6, z + 0.3));
-    }
-
     // ---- the shadow wall ----
     let px = [-5.7f32, -3.03, -0.37, 2.3];
     let wp: Vec<usize> = px.iter().enumerate().map(|(i, &x)| {
@@ -152,9 +147,9 @@ pub fn build(mut b: Builder) -> Ship {
         for (row, &(y0, y1)) in [(-3.7f32, -2.1f32), (-2.1, -0.47), (-0.47, 1.6), (1.6, 3.7)].iter().enumerate() {
             if col == 2 && (row == 0 || row == 3) { continue; }
             let slipped = col == 1 && row == 2;
-            let (x, y) = ((px[col] + px[col + 1]) * 0.5, (y0 + y1) * 0.5 + if slipped { 0.05 } else { 0.0 });
-            let rot = if slipped { Q::axis(Z, -0.03) } else { QI };
-            let k = block(&mut b, if slipped { "Slipped slab" } else { "Wall slab" }, v(x, y, -0.66), v(1.335, (y1 - y0) * 0.5, 0.085), rot);
+            let (x, y) = ((px[col] + px[col + 1]) * 0.5, if slipped { 0.52 } else { (y0 + y1) * 0.5 });
+            let rot = if slipped { Q::axis(Z, -0.1) } else { QI };
+            let k = block(&mut b, if slipped { "Slipped slab" } else { "Wall slab" }, v(x, y, -0.66), if slipped { v(1.25, 0.85, 0.085) } else { v(1.335, (y1 - y0) * 0.5, 0.085) }, rot);
             for (p, s) in [(wp[col], -1.0f32), (wp[col + 1], 1.0)] { b.join(k, p, v(x + s * 1.2, y, -2.0)); }
             if slipped { slip = k; } else if row == 3 && col == 0 { b.label(k, "SHADOW ENDS HERE"); }
         }
@@ -201,9 +196,53 @@ pub fn build(mut b: Builder) -> Ship {
     for y in [-1.0f32, 1.0] { b.seam(jam, t_mid, v(-6.0, y * 0.16, -10.57), X, -Z, Y, v(0.26, 0.17, 0.13), Kind::Latch, Line::None, false); }
     b.role(jam, Role::Jam);
     b.parts[jam].param[0] = 4.6;
+    // the customer: a length of keel still between the jaws. It swung onto the port jaw and its torn plates closed on the tube
+    let prime = c(0x8f4a2c);
+    let kz = [-13.2f32, -10.2, -7.2, -4.2];
+    let kf: Vec<[usize; 2]> = kz.iter().enumerate().map(|(i, &z)| [-1.33f32, 1.33].map(|y| {
+        let mut prims = vec![Prim::new(Form::Box, v(3.04, 1.25, 0.06))];
+        // the last frame is still squeezed by the jaws, and its torn feet lie on the loop of the tube
+        if i == 3 { prims.push(Prim::new(Form::Box, v(0.2, 0.05, 0.72)).at(v(-1.2, if y > 0.0 { 0.1 } else { -0.35 } - y, 0.75), QI)); }
+        let f = b.part(if i == 3 { "Squeezed frame" } else { "Keel frame" }, Style::Keel, Bay::Press, Mat::Paint, prime, prims, v(-2.2, y, z), QI);
+        if i == 3 { b.role(f, Role::Jam); b.parts[f].param[0] = 13.86; }
+        b.parts[f].mass *= 1.6;
+        f
+    })).collect();
+    let mut plates = [[[0usize; 2]; 3]; 2];
+    for k in 0..3 {
+        let z = (kz[k] + kz[k + 1]) * 0.5;
+        // where the torn edge bears on the tube
+        let lip = [-11.7f32, -7.9, -5.3][k];
+        let floor = b.part("Keel floor", Style::Keel, Bay::Workshop, Mat::Paint, prime, vec![Prim::new(Form::Box, v(3.04, 0.05, 1.42)), Prim::new(Form::Box, v(0.33, 0.045, 0.14)).at(v(-3.37, 0.0, lip - z), QI)], v(-2.2, 0.0, z), QI);
+        b.role(floor, Role::Jam);
+        b.parts[floor].param[0] = lip + 15.0;
+        // caught on the tube, under the plates: the keel cannot be dragged off whole
+        b.join_as(floor, if k == 0 { t_tip } else if k == 1 { t_mid } else { t_root }, v(-5.8, 1.0, lip), Kind::Latch, Line::None);
+        for (f, s) in [(k, -1.0f32), (k + 1, 1.0)] { for (t, y) in [(0usize, -1.0f32), (1, 1.0)] { b.join(floor, kf[f][t], v(-2.2 + s * y * 1.2, y * 0.9, z + s * 0.9)); } }
+        for (side, x) in [(0usize, -5.33f32), (1, 0.93)] { for (t, y) in [(0usize, -1.0f32), (1, 1.0)] {
+            // and these close on it from above and below
+            let mut prims = vec![Prim::new(Form::Box, v(0.07, 1.25, 1.42))];
+            if side == 0 { prims.push(Prim::new(Form::Box, v(0.26, 0.05, 0.2)).at(v(-0.33, -y * 1.16, lip - z), QI)); }
+            let p = b.part(if side == 0 { "Torn plate" } else { "Keel plate" }, Style::Keel, Bay::Workshop, Mat::Paint, if side == 0 { c(0xa35a34) } else { prime }, prims, v(x, y * 1.33, z), QI);
+            // cut from inside the keel, where the plate itself is the shade
+            for (f, s) in [(k, -1.0f32), (k + 1, 1.0)] { b.join(p, kf[f][t], v(-2.2 + (x + 2.2) * 0.8, y * 1.33 + s * 0.3, z + s * 0.9)); }
+            if side == 0 { b.role(p, Role::Jam); b.parts[p].param[0] = lip + 15.0; }
+            plates[side][k][t] = p;
+        } }
+    }
     b.seam(slip, t_loop, v(-0.9, -0.4, -0.78), X, -Z, Y, v(0.26, 0.16, 0.13), Kind::Latch, Line::None, false);
     b.role(slip, Role::Jam);
-    b.parts[slip].param[0] = 18.0;
+    b.parts[slip].param[0] = 17.6;
+
+    // grip pads that clamp the customer
+    for (x, y, z, ch, on) in [(-1.0f32, 1.2f32, -12.9f32, chords[0][1][2], plates[0][0][1]), (-1.0, -1.2, -4.35, chords[0][0][0], plates[0][2][0]), (1.0, 1.2, -4.35, chords[1][1][0], plates[1][2][1]), (1.0, -1.2, -4.35, chords[1][0][0], plates[1][2][0])] {
+        let (pad, arm) = if x < 0.0 { (-5.55f32, -5.7f32) } else { (1.15, 1.3) };
+        let a = b.beam("Grip arm", Style::Beam, Bay::Press, Mat::Paint, slate, v(x * 7.41, y, z), v(arm, y, z), 0.13, 0.13);
+        b.join(a, ch, v(x * 7.0, y + 0.6, z + 0.5));
+        let p = b.bx("Grip pad", Style::Fender, Bay::Workshop, Mat::Rubber, ink, v(pad, y, z), v(0.13, 0.42, 0.42));
+        b.join(p, a, v(pad + x * 0.4, y + 0.6, z + 0.3));
+        b.join(p, on, v(pad, y + y.signum() * 0.9, z));
+    }
 
     // ---- flask ----
     // a lead drum, closed in front and open at the back, where a separate plug bolts on
@@ -214,7 +253,7 @@ pub fn build(mut b: Builder) -> Ship {
     b.role(flask, Role::Flask);
     b.label(flask, "SOURCE INSIDE");
     b.parts[flask].mass *= 9.0;
-    b.parts[flask].value *= 5.0;
+    b.parts[flask].value *= 11.0;
     let plug = b.rod("Flask plug", Style::Lead, Bay::Vault, Mat::Paint, red, v(-0.9, -0.55, 1.14), v(-0.9, -0.55, 1.32), 0.52, 0.52);
     b.role(plug, Role::Plug);
     b.label(plug, "KEEP ON FLASK");
@@ -240,9 +279,11 @@ pub fn build(mut b: Builder) -> Ship {
             let z = (ze[k] + ze[k + 1]) * 0.5;
             let s = b.bx("Backing slab", Style::Lead, Bay::Workshop, Mat::Dark, lead, v(7.03, y, z), v(0.085, 1.85, 1.57));
             b.parts[s].mass *= 2.5;
+            b.parts[s].value *= 0.4;
             b.join(s, ribs[k], v(8.0, y + d * 0.6, z - 1.0));
             b.join(s, ribs[k + 1], v(8.0, y - d * 0.3, z + 1.0));
             let h = b.bx("Film holder", Style::Holder, Bay::Workshop, Mat::Paint, if (k + (d > 0.0) as usize) % 2 == 0 { cream } else { green }, v(6.83, y, z), v(0.09, 1.72, 1.46));
+            b.parts[h].value *= 0.4;
             for e in [-0.8f32, 0.8] { b.join(h, s, v(6.2, y + d * 2.4, z + e)); }
         }
     }
@@ -342,6 +383,7 @@ pub fn build(mut b: Builder) -> Ship {
     // ---- winding room ----
     let win = b.rod("Winding gear", Style::Winch, Bay::Workshop, Mat::Paint, red, v(-1.75, -1.02, 4.0), v(-0.75, -1.02, 4.0), 0.58, 0.58);
     b.role(win, Role::Winder);
+    b.parts[win].value *= 2.5;
     b.join(win, deck[0], v(-1.25, y0 + 0.3, 4.9));
     b.join(win, deck[0], v(-1.25, y0 + 0.3, 3.2));
     b.join_as(w_c, win, v(-0.8, -0.2, 4.4), Kind::Plug, Line::Power);
@@ -379,7 +421,7 @@ pub fn build(mut b: Builder) -> Ship {
         let i = b.bx("Film box", Style::Crate, Bay::Vault, Mat::Paint, if k % 2 == 0 { ochre } else { red }, v(1.42, y0 + 2.12, z), v(0.3, 0.3, 0.31));
         b.role(i, Role::Film);
         b.label(i, "FILM");
-        b.parts[i].value *= 3.0;
+        b.parts[i].value *= 6.0;
         b.join(i, shelf, v(0.7, y0 + 1.9, z));
     }
 

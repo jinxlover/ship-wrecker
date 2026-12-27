@@ -55,6 +55,8 @@ pub fn wait(g: &mut Game, secs: f32, done: impl Fn(&Game) -> bool) -> bool {
 pub fn home() -> ship_wrecker::rays::Rad { ship_wrecker::rays::Rad { home: true, ..Default::default() } }
 /// Sober Witness's window over the desk.
 pub fn front_window(g: &Game) -> usize { (0..g.parts.len()).filter(|&i| g.parts[i].alive && g.parts[i].name == "Cabin window").min_by(|&a, &b| g.ppos(a).z.total_cmp(&g.ppos(b).z)).unwrap() }
+/// Move every freed jam far from the ship.
+pub fn haul_jams(g: &mut Game) { for i in roles(g, Role::Jam) { if g.loose(i) { let b = g.parts[i].body; g.bodies[b].pos += v(0.0, 60.0 + i as f32, 0.0); } } }
 /// Clear whatever jams the guide tube and wind the source home, with the motor.
 pub fn home_source(g: &mut Game) {
     if g.rad.part.is_none() { return; }
@@ -67,7 +69,13 @@ pub fn home_source(g: &mut Game) {
         if !g.joints[k].alive { continue; }
         // a place from which the blade does not run on through the tube
         let spare = |g: &Game| !g.marked.iter().any(|&m| m != k && [g.joints[m].a, g.joints[m].b].iter().any(|&i| g.parts[i].role == Role::GuideTube));
-        let ok = if g.which != witness::WHICH { g.eye = vantage(g, g.jpos(k), Hit::Joint(k), 5).expect("cannot reach a jam"); g.vel = ZERO; true } else { (5..45).any(|seed| [false, true].into_iter().any(|t| {
+        let ok = if g.which != witness::WHICH {
+            // a careful player works from the shade
+            let t = g.jpos(k);
+            g.eye = (1..40).filter_map(|s| vantage(g, t, Hit::Joint(k), s * 7)).min_by(|a, b| g.dose_at(*a, usize::MAX).total_cmp(&g.dose_at(*b, usize::MAX))).expect("cannot reach a jam");
+            g.vel = ZERO;
+            true
+        } else { (5..45).any(|seed| [false, true].into_iter().any(|t| {
             let Some(e) = vantage(g, g.jpos(k), Hit::Joint(k), seed) else { return false };
             (g.eye, g.vel, g.turned) = (e, ZERO, t);
             for _ in 0..4 { let t = g.jpos(k); (g.eye, g.vel) = (e, ZERO); aim_at(g, t); g.step(); }
@@ -79,9 +87,11 @@ pub fn home_source(g: &mut Game) {
         g.input.laser = false;
         assert!(!g.joints[k].alive, "a jam would not cut");
     }
+    // haul them well off the tube; `tests/play.rs` does this with tethers
+    haul_jams(g);
     calm(g);
     for _ in 0..2 { if g.rad.home { break; } for i in roles(g, Role::WindIn) { use_part(g, i); } assert!(wait(g, 30.0, |g| g.rad.goal.is_none()), "the source never arrived"); calm(g); }
-    assert!(g.rad.home, "the source is not home");
+    assert!(g.rad.home, "the source is not home: {:?}", g.msgs);
 }
 /// Follow the safe procedure for everything the ship carries.
 pub fn make_safe(g: &mut Game) {
