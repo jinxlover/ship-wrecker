@@ -63,7 +63,7 @@ fn send(g: &mut Game, i: usize, bay: usize) {
     let q = Q::frame(d, Y).mul(Q::axis(Y, std::f32::consts::FRAC_PI_2));
     g.bodies[b].rot = q.mul(g.parts[h].rot.conj());
     let at2 = g.bodies[b].at(g.parts[h].pos) - g.bodies[b].pos;
-    g.bodies[b].pos = s + d * 3.0 - at2;
+    g.bodies[b].pos = s + d * 3.0 + Y * 0.4 - at2;
     assert!(stay(&g, s + d * 4.0) > near * 40.0, "the hand shield does nothing: {:.0} s", stay(&g, s + d * 4.0));
 }
 #[test] fn an_open_breaker_makes_the_plug_on_the_source_safe() {
@@ -95,8 +95,8 @@ fn send(g: &mut Game, i: usize, bay: usize) {
     g.bodies[b].pos = v(40.0, 40.0, 0.0);
     assert!(stay(&g, c + v(-0.8, 1.2, 0.0)) < 40.0, "lifting the cover changes nothing");
     let k = g.ppos(named(&g, "Broken cask")[0]);
-    let (over, beside) = (g.dose_at(k + v(0.22, 1.6, 0.0), ALL), g.dose_at(k + v(-1.2, 1.1, 0.0), ALL));
-    assert!(over > beside * 10.0, "over the open half {over}, beside it {beside}");
+    let (lane, before) = (g.dose_at(k + v(-1.1, 0.35, 0.0), ALL), g.dose_at(k + v(-0.9, 0.35, -1.5), ALL));
+    assert!(lane > before * 10.0, "in the beam across the lane {lane}, short of it {before}");
 }
 #[test] fn a_core_may_travel_in_its_cask_but_not_on_the_bench() {
     let mut g = fresh(S, 0);
@@ -167,7 +167,7 @@ fn send(g: &mut Game, i: usize, bay: usize) {
             if g.cast(e, -d, LASER_RANGE + 1.0, false).hit != Hit::Joint(k) || sdf(&g, e) < 0.5 { continue; }
             seen += 1;
             if stay(&g, e) > best { best = stay(&g, e); worst = e; }
-            if stay(&g, e) > 140.0 { shade += 1; }
+            if stay(&g, e) * almanac::HEAT > 378.0 { shade += 1; }
             let mut more = 0;
             for &q in seams.iter().filter(|&&q| q != k) {
                 let u = g.jpos(q) - e;
@@ -203,4 +203,40 @@ if u.len() < LASER_RANGE && g.cast(e, u.norm(), LASER_RANGE + 1.0, false).hit ==
     let g = fresh(S, 0);
     let share = g.parts[heat(&g)].value / g.total;
     assert!(share * 500.0 > 26.0, "leaving it costs {:.0} points", share * 500.0);
+}
+/// The slot in the hand shield: the cutter reaches the clamp through it, the source does not reach the player.
+#[test] fn a_clamp_can_be_cut_through_the_slot_of_the_hand_shield_in_its_shade() {
+    let mut r = Rng(3);
+    for n in 0..3 {
+        let mut g = fresh(S, 1);
+        let brk = roles(&g, Role::Breaker)[0];
+        use_part(&mut g, brk);
+        let (i, h) = (heat(&g), named(&g, "Hand shield")[0]);
+        free(&mut g, h);
+        g.step(); calm(&mut g);
+        let b = g.parts[h].body;
+        g.bodies[b].pos = v(60.0, 60.0, 0.0);
+        let k = (0..g.joints.len()).filter(|&k| g.joints[k].a == i || g.joints[k].b == i).nth(n).unwrap();
+        let t = g.jpos(k);
+        let e = (0..20000).find_map(|_| { let d = r.dir(); let e = t + d * r.r(4.0, 6.0); (g.cast(e, -d, 20.0, false).hit == Hit::Joint(k) && sdf(&g, e) > 1.6).then_some(e) }).unwrap();
+        let bare = stay(&g, e);
+        // two metres short of the clamp, the slot on the line to the clamp and lying across the line to the source
+        let d = (t - e).norm();
+        let across = (g.ppos(i) - e).norm().off(d).norm();
+        let q = Q::axes(d, across, d.cross(across));
+        g.bodies[b].rot = q.mul(g.parts[h].rot.conj());
+        g.bodies[b].pos = ZERO;
+        let off = g.ppos(h);
+        g.bodies[b].pos = t - d * 2.0 - off;
+        calm(&mut g);
+        g.eye = e; g.vel = ZERO;
+        assert!(stay(&g, e) > bare * 40.0, "clamp {n}: {bare:.0} s bare, {:.0} s behind the shield", stay(&g, e));
+        aim_at(&mut g, t);
+        g.key(7, true); g.step(); g.key(7, false);
+        assert!(!g.joints[k].alive, "clamp {n} would not cut through the slot, aim {:?}", g.aim.hit);
+    }
+}
+#[test] fn the_stays_and_the_drill_pipe_are_under_load() {
+    let g = fresh(S, 0);
+    for n in ["Stay cable", "Drill pipe"] { assert!(named(&g, n).iter().all(|&i| g.parts[i].load) && !named(&g, n).is_empty(), "{n}"); }
 }

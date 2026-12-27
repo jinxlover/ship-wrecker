@@ -9,7 +9,7 @@ Tells how old dead moons are. It maps a moon's magnetism from above, lowers a dr
 The Oskerry Institute lives on grants. A grant pays for an instrument, never for a hull. So:
 - The hull is three second-hand sections that never matched: an old eight-sided tank, a square cargo box and a short six-sided locker, in three faded paints, bolted in a row on one new keel.
 - Between any two things there is an **adapter ring** or an **adapter plate**, because nothing was made to fit anything else.
-- The instruments are chalk white with one plum band and a stock number. They are the only clean, straight, expensive things aboard, and they carry most of the pay.
+- The instruments are chalk white with one plum band and a stock number. They are the only clean, straight, expensive things aboard, and worth far more than their weight.
 - Lettering is stock-keeping and plain orders: `OI 0371`, `OI 0372`, `TEST BY 09`, `HOT SOURCE`, `STAY BEHIND THE LEAD`. The hull sections carry their old owners' numbers, painted out.
 
 ## Drive and shape
@@ -57,27 +57,28 @@ All three were pumped down by the yard before the shift: no air hazard here. A l
 ## The hazards together
 The heat source is the ship's power supply, so the two hazards are one machine: `Role::Source` is the source itself. Take it away and the ship is dead. Take it away while the breaker is closed and you are cutting its live plug, at arm's length, in its light.
 
-1. **Power.** Until the breaker opens, the two bending magnets and the two engine coils arc every few seconds, and the plug on the source is live. Then the coils take 14 s to drain. The breaker box is on the cold side of the shield; its cable goes round the edge to the hot side, as pipes do on real shadow shields. Box and cable are one part, so an open breaker makes the plug on the source dead. The way there is down the stem, in a shadow that gets narrower as you near the shield.
+1. **Power.** Until the breaker opens, the two bending magnets and the two engine coils arc every few seconds, and the plug on the source is live. Then the coils take 14 s to drain, or 5 s with the best kit. The breaker box is on the cold side of the shield; its cable goes round the edge to the hot side, as pipes do on real shadow shields. Box and cable are one part, so an open breaker makes the plug on the source dead. The way there is down the stem, in a shadow that gets narrower as you near the shield.
 2. **The heat source.** Strong. Held in its housing by two latches and the power plug, on three sides of the tube, each seen only through the gap between two fins. So no single spot sees all three, and none is in the shade. Ways to do it: from far out, slowly, moving round the ship; close and quick; or with the **hand shield**, a loose lead plate clipped to the stem, parked in front of you. Then it has to be towed to the Vault, straight aft. While it moves its light sweeps, and the shield stays behind. Straight ahead of the lead stays dark, the arms and engines light up. Choose where to be before you send it.
 3. **The counter.** The cover stands on the bench on two blocks with a hand's width of gap under it, so light already shows along the bench top. Written on it: `HOT CORE UNDER`. Lift the cover and the core is bare in a small room. Think of the way out first: the loading hatch is right beside the bench. Take it off, uncover the core from outside, cut its clip, and send it out sideways and round, not back through the ship.
-4. **The casks.** Two are shut: cut the floor clamps and send them whole. The third has lost half its lid, and a beam stands up out of it across the store. Work from beside it, not over it. Loose, it turns, and the beam turns with it: tether it so the open end leaves pointing away.
+4. **The casks.** Two are shut: cut the floor clamps and send them whole. The third lies tipped on a block with half its lid gone, and its beam crosses the way through the store. Come at it from its ends or from behind. Loose, it turns, and the beam turns with it.
 5. **The shield.** Lead is worth money. Cut a slab while the source is there and there is a lit hole down the length of the ship.
+6. **The stays.** The arms and the stem hang on steel cable pulled tight, banded yellow and black. Freed, a cable whips outward: stand to one side. The drill pipe is still pressed into its drill and does the same. These come late, when the rest is clean-up.
 
 ### Dose, by distance
-Target: the whole limit is spent after this long in the open. Fitted to the lead agent's rule: the heat source is 2.7 times and a bare core 0.135 times the source of Honest Shadow (`HEAT` and `CORE` in `almanac.rs`).
+Target: the whole limit is spent after this long in the open. Fitted to the lead agent's rule: the heat source is 1.8 times and a bare core 0.135 times the source of Honest Shadow (`HEAT` and `CORE` in `almanac.rs`).
 
 | Distance | Heat source | Bare core |
 |---|---|---|
-| 1.5 m | 1 s | 20 s |
-| 3 m | 4 s | 80 s |
-| 6 m | 16 s | 5 min |
-| 12 m | 64 s | |
-| 14 m (cutter's reach) | 87 s | |
-| 24 m (tether's reach) | 4 min | |
+| 1.5 m | 1.5 s | 20 s |
+| 3 m | 6 s | 80 s |
+| 6 m | 24 s | 5 min |
+| 12 m | 96 s | |
+| 14 m (cutter's reach) | 2 min | |
+| 24 m (tether's reach) | 6 min | |
 
-Lead lets one part in a hundred through, so the hand shield makes any time a hundred times longer: 6 minutes at 3 m. The big shield is two layers thick, so behind it there is nothing worth counting.
+Lead lets one part in a hundred through. The big shield is two layers thick, so behind it there is nothing worth counting.
 
-So the three cuts from 12 m, with the flying between them, cost about half the limit, which is two mishaps. The hand shield makes it nearly free, and costs about 20 s to fetch and place.
+An expert who flies round at 6 to 12 m and never stops spends 13 to 21 % on the three clamps and 16 to 24 % by the time the source is gone, which leaves almost nothing for the cores before the first mishap at 25 %. Slow hands spend more. The hand shield is for them: parked between, with its slot on the line to the clamp, it cuts the light a hundredfold while you aim. It does not help while you fly.
 
 ### Short cuts, and why they do not pay
 - **Cut the whole stem off at the hull and send it.** The bay pays nothing for a source that comes in with other metal on it: a mishap, and everything on the stem is lost, about a sixth of the ship. The test suite must show it scores less than the proper way.
@@ -87,7 +88,7 @@ So the three cuts from 12 m, with the flying between them, cost about half the l
 
 Everything else is ordinary salvage once this is done, or done in the shade before it.
 
-**Not a copy of Honest Shadow.** There the source is wound home inside the ship by a machine, and the ship goes dark. Here nothing can be switched off or wound in. Every source leaves the ship by your hand, so the skill is moving a light: the way out, where you stand, and what is between. Quiet Thunder's breaker is one key press; here the wait for the coils is time to spend in the shade fetching the hand shield.
+**Not a copy of Honest Shadow.** There the source is wound home inside the ship by a machine, and the ship goes dark. Here nothing can be switched off or wound in. Every source leaves the ship by your hand, so the skill is moving a light: the way out, where you stand, and what is between. Quiet Thunder's breaker is one key press; here the wait for the coils is time to spend in the shade.
 
 ## Real practice
 - Power sources on one boom, magnetometer on another, on the opposite side: Voyager. [NASA instruments page](https://science.nasa.gov/mission/voyager/spacecraft), [1977 design paper](https://ntrs.nasa.gov/citations/19790013187)
@@ -151,5 +152,19 @@ Not taken: pylons to two store frames were tried as struts to the store plates b
 10. The edge of the shadow is sharp. That is what a shadow does. The lead now says "HOT SOURCE BEHIND", the light specks show the lit air, and at the edge there are 7 to 13 s to turn back. **Whether a new player reads that in time needs a person.** Not tested.
 11. The short-cut test typed in its clocks. It stays, and tests for 1, 2 and 6 stand beside it.
 
+**Review 4, the whole shift.** Twelve faults. Ten taken, one put to the owner, one refused in part.
+1. The danger was over in the first tenth. Now the tipped cask, the cores and the loaded cables come later: in eight scripted shifts the first dose mishap fell anywhere from 67 to 336 s, and loaded beams struck at 72 and 373 s.
+2. The stays promised tension and did nothing. They are loaded now, and so is the drill pipe. Eleven pieces instead of fifteen.
+3. The hand shield did not do what it said. It has a slot now: a test cuts all three clamps through it with the light cut at least fortyfold. The words and this paper say what it is for.
+4. The cores and instruments were nearly worthless. Raised two to eight times.
+5. **Last in the list, but smaller than the two before it.** The brief says it goes after Honest Shadow, so it does. Where it belongs once all the new ships are in is the owner's choice; by size it fits after Quiet Thunder.
+6. The broken cask asked nothing. It lies tipped now, with its beam across the lane.
+7. Oven and arms are plain cargo. The drill pipe and stays got a job. The oven stays plain: a third system in that room would be clutter.
+8. Every scripted shift took the quarter-dose mishap. The heat source is a third weaker (1.8, was 2.7). One of eight shifts is clean now and scores 980; the scripted player still never uses the shield.
+9. The paper's 14 s wait is 5 s with the best kit. Corrected.
+10. The post leg stood between the two doors. It leans to starboard now. The lamps also stopped short of the side walls, so those were black; they are lit now.
+11. Par is tight. It is what the rule gives: 493 s doubled, 985 s. A time from a person is still missing.
+12. `docs/DESIGN.md` has this ship's rows now. Honest Shadow's are its own agent's to write.
+
 ## Status
-Playable from start to finish; the scripted player finishes it on all eight seeds. Review 3 done. Next: review 4.
+Playable from start to finish; the scripted player finishes it on all eight seeds. Review 4 done. Next: review 5.

@@ -7,7 +7,7 @@ pub const WHICH: usize = 6;
 /// Height of the stem, the lead and the heat source.
 const AXIS: f32 = 0.45;
 /// How hard the heat source and a bare core shine, next to the source of the Honest Shadow.
-pub const HEAT: f32 = 2.7;
+pub const HEAT: f32 = 1.8;
 pub const CORE: f32 = 0.135;
 
 fn turn(deg: f32) -> V3 { let a = deg.to_radians(); v(a.sin(), a.cos(), 0.0) }
@@ -243,8 +243,8 @@ pub fn build(mut b: Builder) -> Ship {
     }
     let water = b.rod("Water tank", Style::Tank, shop, Mat::Steel, steel, v(1.42, y0 + 0.02, 1.02), v(1.42, y0 + 2.4, 1.02), 0.4, 0.4);
     b.join(water, dl, v(0.8, y0 + 0.1, 0.7));
-    let leg = b.rod("Post leg", Style::Pylon, press, Mat::Steel, grey, v(0.0, y0, -1.1), v(0.0, 1.31, -1.1), 0.11, 0.11);
-    b.join(leg, dl, v(0.5, y0 + 0.2, -1.1));
+    let leg = b.rod("Post leg", Style::Pylon, press, Mat::Steel, grey, v(0.95, y0 + 0.02, -1.1), v(0.12, 1.29, -1.1), 0.1, 0.1);
+    b.join(leg, dl, v(1.4, y0 + 0.2, -1.1));
     b.join(leg, lf[1], v(0.5, 1.2, -1.1));
 
     // ---- core store ----
@@ -254,21 +254,24 @@ pub fn build(mut b: Builder) -> Ship {
         b.join(k, ds, v(0.2, y0 + 0.2, z));
         b.join(k, ds, v(0.82, y0 + 0.2, z - 0.7));
     }
-    // the third has lost the outer half of its lid
+    // the third lies tipped on a block and has lost half its lid, so its beam lies across the way through
     let cz = 4.85;
+    let (tip, cat) = (Q::axis(Z, 0.87), v(0.92, y0 + 0.8, cz));
+    let block = b.bx("Cask block", Style::Pylon, press, Mat::Steel, yellow, v(0.92, y0 + 0.07, cz), v(0.3, 0.07, 0.34));
+    b.join(block, ds, v(0.4, y0 + 0.1, cz - 0.6));
     let mut q = vec![Prim::new(Form::Cone(0.42, 0.42), v(0.42, 0.42, 0.06)).at(v(0.0, -0.43, 0.0), Q::frame(Y, Z))];
     for i in 0..8 {
         let a = (i as f32 / 8.0) * std::f32::consts::TAU;
         let d = v(a.sin(), 0.0, a.cos());
         q.push(Prim::new(Form::Box, v(0.165, 0.38, 0.06)).at(d * 0.345, Q::axes(v(d.z, 0.0, -d.x), Y, d)));
     }
-    q.push(Prim::new(Form::Box, v(0.2, 0.06, 0.38)).at(v(-0.2, 0.44, 0.0), QI));
-    let cask = b.part("Broken cask", Style::Cask, vault, Mat::Dark, lead, q, v(0.82, y0 + 0.51, cz), QI);
+    q.push(Prim::new(Form::Box, v(0.2, 0.06, 0.38)).at(v(0.2, 0.44, 0.0), QI));
+    let cask = b.part("Broken cask", Style::Cask, vault, Mat::Dark, lead, q, cat, tip);
     b.label(cask, "OPEN TOP");
-    b.join(cask, ds, v(0.2, y0 + 0.2, cz));
-    let core2 = b.rod("Hot core", Style::Core, vault, Mat::Glow, c(0x8f8a80), v(0.82, y0 + 0.15, cz), v(0.82, y0 + 0.75, cz), 0.1, 0.1);
+    b.join(cask, block, v(0.4, y0 + 0.2, cz));
+    let core2 = b.rod("Hot core", Style::Core, vault, Mat::Glow, c(0x8f8a80), cat + tip.rot(v(0.0, -0.36, 0.0)), cat + tip.rot(v(0.0, 0.24, 0.0)), 0.1, 0.1);
     b.parts[core2].param[3] = CORE;
-    b.join_as(core2, cask, v(1.0, y0 + 0.6, cz), Kind::Latch, Line::None);
+    b.join_as(core2, cask, cat + tip.rot(v(-0.18, 0.3, 0.0)), Kind::Latch, Line::None);
     let oven = b.bx("Neutron oven", Style::Oven, vault, Mat::Paint, chalk, v(0.55, y0 + 0.72, 6.05), v(0.6, 0.7, 0.42));
     b.label(oven, "OI 0375");
     b.join(oven, ds, v(0.3, y0 + 0.2, 5.4));
@@ -288,11 +291,14 @@ pub fn build(mut b: Builder) -> Ship {
     b.join(post, foot, v(-0.5, 2.1, -1.1));
     let cap = b.bx("Post cap", Style::Pylon, press, Mat::Steel, yellow, v(0.0, 7.9, -1.1), v(0.2, 0.09, 0.2));
     b.join(cap, post, v(0.5, 7.7, -1.1));
-    // a stay is two lengths of cable with a coupling between
+    // a stay is steel cable pulled tight by a coupling, and it is under load
     let stay = |b: &mut Builder, a: V3, z: V3, from: usize, to: usize| {
-        let (d, m) = ((z - a).norm(), (a + z) * 0.5);
+        let d = (z - a).norm();
+        // the long one has its coupling half way, the short ones at the foot
+        let m = if (z - a).len() > 11.0 { (a + z) * 0.5 } else { z - d * 0.3 };
         let q = b.rod("Stay coupling", Style::Rig, shop, Mat::Steel, steel, m - d * 0.2, m + d * 0.2, 0.09, 0.09);
         for (s, e, k) in [(a, m - d * 0.21, from), (z, m + d * 0.21, to)] {
+            if (e - s).len() < 1.0 { b.join_as(q, k, e + v(0.0, 0.6, 0.0), Kind::Collar, Line::None); continue; }
             let w = b.rod("Stay cable", Style::Rig, press, Mat::Steel, steel, s, e, 0.035, 0.035);
             b.join(w, k, s + v(0.0, 0.6, 0.0));
             b.join_as(w, q, e + v(0.0, 0.6, 0.0), Kind::Collar, Line::None);
@@ -402,19 +408,26 @@ pub fn build(mut b: Builder) -> Ship {
     b.join(mast, cs[2][7].unwrap(), v(-0.9, 2.8, -4.6));
     let dish = b.rod("Radio dish", Style::Dish, shop, Mat::Steel, chalk, v(-0.5, 4.02, -4.6), v(-0.5, 4.45, -4.6), 0.12, 0.85);
     b.join(dish, mast, v(-0.9, 4.0, -4.6));
-    let hand = b.bx("Hand shield", Style::Lead, press, Mat::Dark, lead, v(0.5, AXIS, 10.5), v(0.075, 0.75, 0.75));
+    // two slabs with a slot between, wide enough for the cutter and too narrow for the source to look through as well
+    let q = [(0.43f32, 0.0f32, 0.38f32, 0.85f32), (-0.43, 0.0, 0.38, 0.85), (0.0, 0.79, 0.05, 0.06), (0.0, -0.79, 0.05, 0.06)].map(|(y, z, h, w)| Prim::new(Form::Box, v(0.075, h, w)).at(v(0.0, y, z), QI)).to_vec();
+    let hand = b.part("Hand shield", Style::Lead, press, Mat::Dark, lead, q, v(0.5, AXIS, 10.5), QI);
     b.label(hand, "STAY BEHIND THE LEAD");
     b.join_as(hand, stem[1], v(0.5, AXIS + 0.9, 10.5), Kind::Latch, Line::None);
 
     // ---- lights ----
-    let (warm, cold, amber) = (v(1.0, 0.72, 0.42) * 4.0, v(0.8, 0.92, 1.0) * 4.6, v(1.0, 0.6, 0.25) * 3.6);
-    let l = |b: &Builder, r: u8| (b.rooms[r as usize].lo, b.rooms[r as usize].hi);
+    let (warm, cold, amber) = (v(1.0, 0.72, 0.42) * 4.0, v(0.8, 0.92, 1.0) * 4.6, v(1.0, 0.66, 0.34) * 9.0);
+    // the light has to reach the plates themselves, which stand a little outside the room's own box
+    let out = v(0.18, 0.18, 0.0);
+    let l = |b: &Builder, r: u8| (b.rooms[r as usize].lo - out, b.rooms[r as usize].hi + out);
     // one at each end, shining down the length of the room, so the walls are lit as well as the deck
     for (r, fore, aft, zf, za, col, y) in [(count, cf[1], cf[3], -7.2f32, -3.85f32, cold, 1.9f32), (live, lf[0], lf[2], -2.95, 1.35, warm, 1.15), (store, sf[0], sf[2], 2.3, 6.4, amber, 1.9)] {
         let (lo, hi) = l(&b, r);
         b.lamp(fore, v(0.0, y, zf), v(0.0, -0.35, 1.0).norm(), col, lo, hi);
         b.lamp(aft, v(0.0, y, za), v(0.0, -0.35, -1.0).norm(), col, lo, hi);
     }
+
+    // what the institute spent its money on
+    for p in &mut b.parts { p.value *= match p.name { "Hot core" => 6.0, "Microscope" => 8.0, "Field probe" | "Ray counter" | "Flight tube" => 3.0, "Neutron oven" | "Bending magnet" | "Drill motor" | "Core bit" => 2.0, _ => 1.0 }; }
 
     b.finish(WHICH, v(7.0, 3.5, -19.0))
 }
