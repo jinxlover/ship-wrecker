@@ -25,7 +25,7 @@ You need a mouse, a keyboard and a current version of Chrome, Edge or Firefox.
 | R or middle click | Turn the blade |
 | Right click | Hold to grab |
 | Mouse wheel | Move a held piece nearer or further |
-| F | Tether a piece, then a bay |
+| F | Tether a piece. F again on it sends it to its own bay, or aim at any bay or piece |
 | G | Release tethers |
 | E | Use doors, valves, breakers and pumps |
 | Q | Shove |
@@ -38,19 +38,20 @@ You need a mouse, a keyboard and a current version of Chrome, Edge or Firefox.
 | Ship | Job | Deal with |
 |---|---|---|
 | Mudlark | Harbour tug | Crane legs under load |
+| Quick Linnet | Racing skiff | A fuel valve hidden under sprung covers |
 | Paper Heron | Mail courier | Rooms full of air |
 | Tin Orchard | Fruit hauler | Fuel that burns in a vacuum |
-| Quiet Thunder | Storm surveyor | Live power, and coils that stay charged after it is off |
-| Winter Assembly | Star liner | All of these, and a reactor core that stays hot |
-| Quick Linnet | Racing skiff | A fuel valve hidden under sprung covers |
 | Slow Burdock | Asteroid prospector | Sprung legs with a fuel tank inside them |
-| Borrowed Shade | Nitrogen carrier | Cold liquid in shut pipes, which bursts them when the sun gets in |
+| Quiet Thunder | Storm surveyor | Live power, and coils that stay charged after it is off |
 | Lean Almanac | Science cruiser | Three hot sources that cannot be switched off, live coils, and stays under load |
+| Borrowed Shade | Nitrogen carrier | Cold liquid in shut pipes, which bursts them when the sun gets in |
 | Patient Harrow | Lane sweeper | Magnets that never switch off, and the loose steel they pull |
-| Grave Courtesy | Old patrol frigate, guns removed | Charges still fitted on loaded steel |
 | Slow Avalanche | Ore carrier | Five machines still running, driven by bottled pressure |
+| Careful Noon | Solar furnace tender | Mirrors that bounce your own cut, and power that holds them open |
 | Evening Ropewalk | Rope layer | Two turning cages that must be braked and pinned |
+| Grave Courtesy | Old patrol frigate, guns removed | Charges still fitted on loaded steel |
 | Unrung Bell | Bell foundry | Three furnaces still full of liquid copper |
+| Winter Assembly | Star liner | All of these, and a reactor core that stays hot |
 
 ## Scoring
 

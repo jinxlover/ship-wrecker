@@ -102,6 +102,58 @@ fn every_seam_at(s: usize, lv: u8) {
 #[test] fn seams_of_the_quick_linnet() { every_seam_can_be_cut(LINNET) }
 #[test] fn seams_of_the_slow_burdock() { every_seam_can_be_cut(BURDOCK) }
 #[test] fn seams_of_the_slow_burdock_with_the_first_cutter() { every_seam_at(BURDOCK, 0) }
+/// True if a shot at this seam from here would come back, crack glass or land on live power.
+fn bites(g: &mut Game, e: V3, k: usize, t: V3) -> bool {
+    let was = (g.eye, g.view, g.focus);
+    g.eye = e;
+    aim_at(g, t);
+    g.aim = g.cast(g.eye, g.fwd(), 80.0, true);
+    g.focus = g.find_focus();
+    g.look_along();
+    let live = |g: &Game, k: usize| { let j = &g.joints[k]; j.line == Line::Power && g.powered(j.a) && g.powered(j.b) };
+    let bad = g.focus.is_none_or(|f| f.0 != k) || g.bounce_word().is_some_and(|w| w.1) || g.marked.iter().any(|&k| live(g, k));
+    (g.eye, g.view, g.focus) = was;
+    bad
+}
+/// Careful Noon: every seam has a place to shoot it from that neither cracks glass, comes back nor touches live power.
+#[test] fn seams_of_the_careful_noon() {
+    let s = CAREFUL;
+    let mut g = fresh(s, 4);
+    make_safe(&mut g);
+    let n = g.joints.len();
+    let mut tries = vec![0; n];
+    loop {
+        // each breaker as soon as nothing is left in the way of what it folds
+        open_breakers(&mut g);
+        assert!(wait(&mut g, 5.0, |g| g.hinges.iter().all(|h| h.at == 0.0 || h.at == 1.0)), "a hinge stuck");
+        if !g.joints.iter().any(|j| j.alive) { break; }
+        // what is still live waits for its breaker
+        let left: Vec<usize> = (0..n).filter(|&k| { let j = &g.joints[k]; j.alive && !(j.line == Line::Power && g.powered(j.a) && g.powered(j.b)) }).collect();
+        // any whole stretch of the seam will do: a player aims at the part they can see
+        let look = |g: &mut Game| left.iter().find_map(|&k| {
+            let mut spots = vec![g.jpos(k)];
+            for (a, b) in g.joints[k].runs() { for t in [0.5, 0.05, 0.95] { spots.push(g.seam_at(k, mix(a, b, t))); } }
+            spots.into_iter().find_map(|t| (0..12).find_map(|n| vantage(g, t, Hit::Joint(k), 77 + k as u32 + (n + tries[k] * 12) * 1000).filter(|&e| !bites(g, e, k, t))).map(|e| (k, e, t)))
+        });
+        let found = look(&mut g).or_else(|| {
+            // loose plates that hide what is left are pulled away
+            for i in 0..g.parts.len() { if g.parts[i].alive && g.loose(i) && !g.joints.iter().any(|j| j.alive && (g.parts[j.a].body == g.parts[i].body || g.parts[j.b].body == g.parts[i].body)) { let b = g.parts[i].body; g.bodies[b].pos = v(40.0 + b as f32 * 3.0, 60.0, 0.0); } }
+            look(&mut g)
+        });
+        let Some((k, e, spot)) = found else { panic!("no harmless shot at: {:?}", left.iter().map(|&k| (g.parts[g.joints[k].a].name, g.parts[g.joints[k].b].name)).collect::<Vec<_>>()) };
+        g.eye = e;
+        g.vel = ZERO;
+        g.input.laser = true;
+        for _ in 0..200 { if !g.joints[k].alive { break; } aim_at(&mut g, spot); g.step(); }
+        g.input.laser = false;
+        calm(&mut g);
+        tries[k] += 1;
+        if tries[k] > 1 { eprintln!("again {}: {} to {} left {:b} aim {:?}", tries[k], g.parts[g.joints[k].a].name, g.parts[g.joints[k].b].name, g.joints[k].left, g.aim.hit); }
+        assert!(!g.joints[k].alive || tries[k] < 12, "a seam in plain view will not part: {} to {}, {:?} aim {:?} focus {:?} word {:?} marked {:?} left {:b} from {e:?} at {:?} half {:?}", g.parts[g.joints[k].a].name, g.parts[g.joints[k].b].name, g.joints[k].kind, g.aim.hit, g.focus, g.bounce_word(), g.marked, g.joints[k].left, g.jpos(k), g.joints[k].half);
+        assert!(g.slips.is_empty() && g.suit == 100.0, "{} to {} from {e:?}: {:?} {}", g.parts[g.joints[k].a].name, g.parts[g.joints[k].b].name, g.slips.iter().map(|x| x.name).collect::<Vec<_>>(), g.suit);
+    }
+    println!("{}: {} parts, {n} seams", SHIPS[s].name, g.parts.len());
+}
 /// Borrowed Shade has pipes to dry first. What the sun does to them is tested in `cold.rs`.
 #[test] fn seams_of_the_borrowed_shade() {
     let s = SHADE;

@@ -396,10 +396,46 @@ const T = {
   'Thrust block|Thrust beam': 'Takes the push of the engines. The yard clamp holds the block, so cut it last',
   'Ring beam|Frame post': 'Open frame round the furnace. Open, so heat and spills can get out',
   'Plant front plate|Plant back plate': 'Closes the end of the plant room. Titanium, 12 mm',
+  // Careful Noon
+  'Shell mirror': 'One fifth of the shell. Ground to a curve, so all five shine on one spot',
+  'Mouth mirror': 'Funnels stray light into the furnace. Polished on the inside',
+  'Sighting mirror': 'Shows the helm its own window cover. Your shot goes where the glass shows',
+  'Inspection mirror': 'Shows a clamp nobody can see straight on. A cut sent at the glass reaches it',
+  'Furnace shield': 'Keeps the furnace from cooking the clamps behind it',
+  'Spare mirror': 'Flat glass, never used. Cased, so nothing touches the face',
+  'Cover': 'Enamel sheet lined with felt. Slides or swings aside',
+  'Mirror case|Lens rack|Mould rack': 'Racking lined with felt or fireclay',
+  'Lens case': 'Spare lenses, packed in felt',
+  'Mirror stand': 'Frame and post. The frame keeps knocks off the edge of the glass',
+  'Sighting lens': 'Bare glass. Tells the shell where the sun is. A cut cracks it',
+  'Furnace eye': 'Bare lens for reading the heat of the melt. A cut cracks it',
+  'Spare lens': 'Bare glass. A cut cracks it',
+  'Sight mast': 'Keeps the shell pointed at the sun. Cut it loose before the shell is folded',
+  'Shell motor': 'Holds one petal open against its spring. No power, no hold',
+  'Shell rib|Back plate': 'Carries a mirror from behind. The glass is clipped on through the front',
+  'Shell hub|Shell post': 'Carries all five petals. Bolted through the deck strip',
+  'Drive ring': 'Feeds the five shell motors from the shell breaker',
+  'Shell breaker': 'Cuts the supply to the shell motors. The springs then fold the shell shut',
+  'Sun furnace breaker': 'Cuts the supply to the furnace. The shell has its own',
+  'Sun furnace': 'Firebrick in a steel drum. Sunlight goes in at one end and ore at the other',
+  'Furnace tower|Ram leg': 'Holds the furnace at the focus of the shell',
+  'Ore ram|Ram pump': 'Pushes crushed ore into the furnace. Nothing falls out here',
+  'Ore bin': 'Crushed copper ore. The neck feeds the ram',
+  'Copper ingot': 'Refined copper, about 40 kg',
+  'Heat pipe': 'Carries spare heat from the furnace to the heat store',
+  'Heat store': 'Drum of hot brick. Boils water for the steam engines when the sun is behind the ship',
+  'Steam pipe|Steam bell': 'Steam drive. Gentle push, no fuel',
+  'Water pipe': 'Water to and from the tanks outside',
+  'Water pump': 'Sends water to the heat store',
+  'House side|House back|House roof': 'Thin steel house over the helm',
+  'Helm window': 'Fused silica in three layers. Covered when nobody is looking out',
+  'Helm floor': 'Ribbed steel floor',
+  'Helm desk|Shell desk|Sun gauges|Steam gauges': 'Dials and gauges behind glass',
+  'Rail': 'Brass handrail',
 };
 const MAP = new Map(); for (const [k, v] of Object.entries(T)) for (const n of k.split('|')) MAP.set(n, v);
 export const about = n => MAP.get(n) || '';
 /** Small stencils on the skins: first the ones every yard hand knows, then the ones for this ship. */
 const ALL = ['NO STEP', 'LIFT HERE', 'INSPECT', 'JACK POINT', 'EARTH POINT', 'KEEP DRY', 'TEST FOR GAS', 'AL-LI 8 MM', 'FRAME 14'];
-const SHIP = [['CRANE SWINGS', 'MAX PUSH 90 KN', 'STAYS UNDER LOAD'], ['CABIN PRESSURE', 'CONFINED SPACE', 'VENT BEFORE CUTTING'], ['NO HOT WORK', 'PURGE WITH NITROGEN', 'MIXED FUEL'], ['LOCK OUT FIRST', 'COILS HOLD CHARGE', 'RING UNDER LOAD'], ['CONFINED SPACE', 'CORE STAYS HOT', 'STRINGER UNDER LOAD', 'NO HOT WORK'], ['STAYS UNDER LOAD', 'CHECK TORQUE', 'NO STEP'], ['HIRE UNIT 31', 'LEGS UNDER LOAD', 'KEEP OUT OF CLAW', 'RETURN CORE BOXES'], ['VENT BEFORE CUTTING', 'KEEP OUT OF SUN', 'LIQUID NITROGEN', 'RAIL UNDER LOAD'], ['TEST BY 09', 'STAY IN SHADOW', 'LEAD LINED', 'OUT OF USE'], ['BARE METAL IS STEEL', 'POLES NEVER OFF', 'KEEPER ON BEFORE WORK'], ['PROVED', 'TORQUE 900', 'STUDS FIRST', 'CHARGE CABLE'], ['WEAR LIMIT 20 MM', 'PLATE 14', 'TURN AND REFIT', 'LOCK OUT FIRST'], ['PIN BEFORE ENTRY', 'WHEELS TURN', 'BRAKE NEEDS POWER', 'TIES UNDER LOAD'], ['HOT METAL', 'STAND CLEAR OF TAP', 'ROD UNDER LOAD', 'NO WATER HERE']];
+const SHIP = [['CRANE SWINGS', 'MAX PUSH 90 KN', 'STAYS UNDER LOAD'], ['CABIN PRESSURE', 'CONFINED SPACE', 'VENT BEFORE CUTTING'], ['NO HOT WORK', 'PURGE WITH NITROGEN', 'MIXED FUEL'], ['LOCK OUT FIRST', 'COILS HOLD CHARGE', 'RING UNDER LOAD'], ['CONFINED SPACE', 'CORE STAYS HOT', 'STRINGER UNDER LOAD', 'NO HOT WORK'], ['STAYS UNDER LOAD', 'CHECK TORQUE', 'NO STEP'], ['HIRE UNIT 31', 'LEGS UNDER LOAD', 'KEEP OUT OF CLAW', 'RETURN CORE BOXES'], ['VENT BEFORE CUTTING', 'KEEP OUT OF SUN', 'LIQUID NITROGEN', 'RAIL UNDER LOAD'], ['TEST BY 09', 'STAY IN SHADOW', 'LEAD LINED', 'OUT OF USE'], ['BARE METAL IS STEEL', 'POLES NEVER OFF', 'KEEPER ON BEFORE WORK'], ['PROVED', 'TORQUE 900', 'STUDS FIRST', 'CHARGE CABLE'], ['WEAR LIMIT 20 MM', 'PLATE 14', 'TURN AND REFIT', 'LOCK OUT FIRST'], ['PIN BEFORE ENTRY', 'WHEELS TURN', 'BRAKE NEEDS POWER', 'TIES UNDER LOAD'], ['HOT METAL', 'STAND CLEAR OF TAP', 'ROD UNDER LOAD', 'NO WATER HERE'], ['DO NOT TOUCH FACE', 'FELT GLOVES ONLY', 'COVER WHEN IDLE']];
 export const stencils = which => [...ALL, ...(SHIP[which] || []), ...(SHIP[which] || [])];

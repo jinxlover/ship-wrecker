@@ -21,6 +21,7 @@ impl Game {
     }
     /// Where to cut a stay that holds alone: its seam on the arm.
     pub fn strained(&self, i: usize) -> V3 {
+        if let Some(k) = self.hangs_by(i) { return self.seam_at(k, 0.0); }
         let arm = self.arm_of(i);
         self.joints.iter().position(|j| j.alive && (j.a == i && Some(j.b) == arm || j.b == i && Some(j.a) == arm)).map_or(self.ppos(i), |k| self.seam_at(k, 0.0))
     }
@@ -38,6 +39,7 @@ impl Game {
     pub(crate) fn pairs(&mut self) {
         for n in (0..self.strain.len()).rev() {
             let (i, was) = self.strain[n];
+            if self.parts[i].role == crate::ships::Role::Mirror { continue; } // hanging glass keeps its own time
             // cut in time, or taken off together with its arm
             if !self.parts[i].alive || !self.parts[i].load || self.arm_of(i).is_none_or(|a| !self.joints.iter().any(|j| j.alive && (j.a == i && j.b == a || j.b == i && j.a == a))) { self.strain.swap_remove(n); continue; }
             let t = was - DT;

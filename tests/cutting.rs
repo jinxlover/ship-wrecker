@@ -4,7 +4,7 @@ use common::*;
 use ship_wrecker::{math::*, ships::*, sim::*};
 
 fn shoot(g: &mut Game) { g.key(7, true); g.step(); g.key(7, false); for _ in 0..60 { g.step(); } }
-fn quiet(g: &mut Game) { for m in &mut g.melts { if m.amount > 0.0 { m.set = 1.0; } } for r in &mut g.rotors { r.w = 0.0; r.driven = false; r.pinned = true; } for m in &mut g.machines { m.run = ship_wrecker::machines::Run::Pinned; } for r in &mut g.rooms { r.p = 0.0; } for p in &mut g.parts { if matches!(p.role, Role::Breaker | Role::FuelValve | Role::Feed) { p.on = false; } if matches!(p.role, Role::FuelLine | Role::Bottle) { p.content = 0.0; } } g.nets(); }
+fn quiet(g: &mut Game) { for m in &mut g.melts { if m.amount > 0.0 { m.set = 1.0; } } for r in &mut g.rotors { r.w = 0.0; r.driven = false; r.pinned = true; } for m in &mut g.machines { m.run = ship_wrecker::machines::Run::Pinned; } for r in &mut g.rooms { r.p = 0.0; } for p in &mut g.parts { if matches!(p.role, Role::Breaker | Role::FuelValve | Role::Feed) { p.on = false; } if matches!(p.role, Role::FuelLine | Role::Bottle) { p.content = 0.0; } } for h in &mut g.hinges { h.drive = None; } g.nets(); }
 fn total(g: &Game) -> (f32, f32) { g.parts.iter().filter(|p| p.alive).fold((0.0, 0.0), |a, p| (a.0 + p.mass, a.1 + p.value)) }
 
 #[test] fn one_shot_parts_one_seam() {
@@ -45,7 +45,11 @@ fn off(g: &Game, k: usize, p: V3) -> f32 { let h = g.joints[k].half.x; let l = (
             quiet(&mut h);
             h.eye = e;
             h.view = t;
-            h.key(7, true); h.step(); h.key(7, false);
+            h.key(7, true);
+            h.step();
+            // a warning is up for a quarter of a second before the cutter fires
+            for _ in 0..20 { if h.shot.n > 0 || !h.unread() { break; } h.step(); }
+            h.key(7, false);
             tried += 1;
             assert!(h.shot.on && h.shot.n == 1, "{}: the blade did not close on seam {k}", SHIPS[s].name);
             assert!(h.shot.line.iter().all(|&p| off(&g, k, p) < 0.02), "{}: the blade left seam {k} ({} / {}, {:?} {:.2} m) for {:?}", SHIPS[s].name, g.parts[j.a].name, g.parts[j.b].name, j.kind, j.half.x * 2.0, h.marked);
@@ -283,4 +287,19 @@ for _ in 0..shots { g.key(7, true); g.step(); g.key(7, false); while g.reload > 
     aim_at(&mut g, mid);
     g.step();
     assert_eq!((g.aim.hit, g.focus), (Hit::Part(i), None));
+}
+/// Every stretch a seam can be left with, under every blade: the blade always lands on it. A rounding error here once stopped the game.
+#[test] fn the_blade_lands_on_any_stretch_that_is_left() {
+    let mut j = fresh(0, 0).joints[0].clone();
+    for len in 1..400 {
+        j.half.x = len as f32 * 0.0123;
+        for n in 1..=24u8 {
+            j.n = n;
+            for from in 0..n { for to in from + 1..=n {
+                j.left = (from..to).fold(0, |m, c| m | 1 << c);
+                let r = j.runs()[0];
+                for blade in [0.42, 0.8, 1.3] { let (at, w) = j.bite(0.1, blade); assert!(at - w > r.0 - 1e-4 && at + w < r.1 + 1e-4 && w > 0.0, "{at} {w} on {r:?}"); }
+            } }
+        }
+    }
 }

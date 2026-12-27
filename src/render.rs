@@ -61,6 +61,13 @@ impl Frame {
             // a part that blew up is gone; one being fed to a bay is still on show
             let seen = p.alive || f.is_some();
             let (mut w, q) = g.pose(i);
+            // glass that hangs by one clip bends away from its plate about that clip
+            let mut q = q;
+            if let (Some(t), Some(k)) = (g.strain.iter().find(|t| t.0 == i), g.hangs_by(i)) {
+                let (at, l) = (g.seam_at(k, 0.0), g.local(i, g.seam_at(k, 0.0)));
+                q = q.mul(Q::axis(X, -0.1 * (1.0 - t.1 / crate::mirrors::HANG).max(0.0).sqrt()));
+                w = at - q.rot(l);
+            }
             // an overloaded stay shivers
             if let Some(t) = g.strain.iter().find(|t| t.0 == i) { w = w + q.rot(v((g.time * 97.0).sin(), (g.time * 83.0).cos(), 0.0)) * (0.004 + 0.012 * (1.0 - t.1 / crate::pairs::HOLD)); }
             let burnt = p.burnt.iter().enumerate().fold(0, |a, (k, &b)| a | ((b as u32) << k)) as f32;
