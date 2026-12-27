@@ -60,6 +60,15 @@ impl Game {
     /// Charge held in a coil, from 0 to 1. Opening the breaker stops the supply; the coil then drains by itself.
     pub fn charge(&self, i: usize) -> f32 { let p = &self.parts[i]; if p.alive && p.role == Role::Coil { p.content } else { 0.0 } }
     pub fn powered(&self, i: usize) -> bool { self.live.get(i).copied().unwrap_or(false) && (self.parts[i].role != Role::Breaker || self.parts[i].on) }
+    /// A seam that would bite: live on both sides, or a wire still fed from elsewhere where it meets an open breaker.
+    pub fn live_seam(&self, k: usize) -> bool {
+        let j = &self.joints[k];
+        let (a, b) = (self.powered(j.a), self.powered(j.b));
+        let fed = |open: usize, wire: usize| self.parts[open].role == Role::Breaker && !self.parts[open].on && self.parts[wire].role != Role::Source;
+        a && b || a && fed(j.b, j.a) || b && fed(j.a, j.b)
+    }
+    /// Breakers still closed, and all of them.
+    pub fn breakers(&self) -> [usize; 2] { let all = || self.parts.iter().filter(|p| p.alive && p.role == Role::Breaker); [all().filter(|p| p.on).count(), all().count()] }
     /// Air pressure around the player, from 0 to 1.
     pub fn atmos(&self) -> f32 { self.room_at(self.eye).map_or(0.0, |r| self.rooms[r].p) }
     pub fn room_at(&self, p: V3) -> Option<usize> { if !self.bodies[0].alive { return None; } self.rooms.iter().position(|r| r.has(p)) }
@@ -69,7 +78,7 @@ impl Game {
     pub fn cut_state(&self, k: usize) -> Before {
         let j = &self.joints[k];
         let coil = [j.a, j.b].iter().map(|&i| self.charge(i)).fold(0.0, f32::max);
-        let line = j.line == Line::Power && self.powered(j.a) && self.powered(j.b);
+        let line = j.line == Line::Power && self.live_seam(k);
         Before {
             powered: line, coil: if coil > 0.05 { coil } else { 0.0 },
             fuel: if j.line == Line::Fuel { [j.a, j.b].into_iter().filter(|&i| self.volatile(i) || (self.parts[i].role == Role::FuelValve && self.parts[i].on && self.fed[i])).collect() } else { vec![] },
@@ -395,7 +404,7 @@ impl Game {
             },
             Role::FuelValve => if p.on { "Close the fuel valve".into() } else { "Open the fuel valve".into() },
             Role::Purge if self.purge <= 0.0 && self.parts.iter().any(|q| q.alive && q.role == Role::FuelLine && q.content > 0.05) => "Purge the fuel lines".into(),
-            Role::Breaker => if p.on { "Open the breaker".into() } else { "Close the breaker".into() },
+            Role::Breaker => format!("{} the {}", if p.on { "Open" } else { "Close" }, if self.breakers()[1] > 1 { p.name.to_lowercase() } else { "breaker".into() }),
             Role::Feed => if p.on { "Shut the ember feed".into() } else { "Open the ember feed".into() },
             Role::Coolant if self.coolant <= 0.0 && !self.core_loose => "Run the coolant pump".into(),
             Role::Ember if self.core_loose && self.quench <= 0.0 => "Cool the ember".into(),
@@ -432,6 +441,10 @@ impl Game {
                 self.parts[i].on = !on;
                 self.nets();
                 self.emit("breaker", at, 1.0);
+                if on && (0..self.parts.len()).any(|i| self.parts[i].alive && self.parts[i].role == Role::Coil && self.powered(i)) {
+                    self.say(format!("Breaker open, but the coils are still fed from the other end. Breakers still closed: {}.", self.breakers()[0]), 1);
+                    return;
+                }
                 self.say(if on { if self.parts.iter().any(|p| p.alive && p.role == Role::Coil && p.content > 0.0) { "Supply off. The coils still hold charge. Wait for them to drain." } else { "Breaker open. That circuit is dead." } } else { "Breaker closed. That circuit is live." }, if on { 3 } else { 1 });
             }
             Role::Feed => {

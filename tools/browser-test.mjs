@@ -1,10 +1,10 @@
 // Tests of the built page in headless Chromium.
 //   node tools/browser-test.mjs            everything, a few jobs at a time
-//   node tools/browser-test.mjs flow|zip|presets|ship0..ship4 [--keep]     one job (--keep saves pictures to docs/shots/after)
+//   node tools/browser-test.mjs flow|zip|presets|ship0..ship5 [--keep]     one job (--keep saves pictures to docs/shots/after)
 import { createRequire } from 'node:module'; import { dirname, join } from 'node:path'; import { fileURLToPath } from 'node:url';
 import { spawn, execFileSync } from 'node:child_process'; import { mkdtempSync, mkdirSync, rmSync, readFileSync } from 'node:fs'; import { tmpdir } from 'node:os';
 const me = fileURLToPath(import.meta.url), root = join(dirname(me), '..'), [job, ...rest] = process.argv.slice(2).filter(a => a !== '--keep'), keep = process.argv.includes('--keep');
-const JOBS = ['flow', 'zip', 'presets', 'ship0', 'ship1', 'ship2', 'ship3', 'ship4'];
+const JOBS = ['flow', 'zip', 'presets', 'ship0', 'ship1', 'ship2', 'ship3', 'ship4', 'ship5'];
 if (!job) {
   const left = [...JOBS]; let bad = 0; const one = () => new Promise(done => { const j = left.shift(); if (!j) return done(); const t = Date.now(), c = spawn(process.execPath, [me, j, ...(keep ? ['--keep'] : [])]); let out = ''; c.stdout.on('data', d => out += d); c.stderr.on('data', d => out += d); c.on('close', k => { if (k) bad++; console.log(`${k ? 'FAIL' : 'ok  '} ${j} (${((Date.now() - t) / 1000).toFixed(0)} s)\n${out.trim().replace(/^/gm, '     ')}`); one().then(done) }) });
   await Promise.all([one(), one(), one()]); console.log(bad ? `${bad} failed` : 'All browser tests passed'); process.exit(bad ? 1 : 0);
@@ -23,7 +23,7 @@ if (job === 'flow' || job === 'zip') {
   // an old save: 900 marks, first upgrade once, the tug at 60%
   await p.goto(`file://${dir}/style.css`); await p.evaluate(() => { localStorage.clear(); localStorage.setItem('lw-qual', '0.25'); localStorage.setItem('lw-save', '900,1,0,0,0,0,0,60,0,0,0,0') }); await open('q=0');
   const s0 = await p.evaluate(() => ({ m: SW.S.money, u: SW.S.up, b: SW.S.best, open: [...document.querySelectorAll('#berths [data-i]')].map(b => !b.disabled), snd: !!SW.snd.ctx }));
-  check(s0.m === 900 && s0.u[0] === 1 && s0.b[0] === 60, 'old save loads'); check(s0.open.join() === 'true,true,false,false,false', 'ships unlock in order'); check(!s0.snd, 'no sound before a click');
+  check(s0.m === 900 && s0.u[0] === 1 && s0.b[0] === 60, 'old save loads'); check(s0.open.join() === 'true,true,false,false,false,false', 'ships unlock in order'); check(!s0.snd, 'no sound before a click');
   await p.click('#shopb'); await p.click('#ups [data-u="1"]'); const s1 = await p.evaluate(() => SW.S.money); check(s1 < 900, `bought an upgrade, ${s1} marks left`); await p.click('#shopx');
   await p.click('#berths [data-i="0"]'); await p.waitForFunction(() => SW.S.ship === 0 && !SW.hold); await p.click('#go'); await p.waitForFunction(() => SW.S.phase === 1 && !SW.hold); check(await seen('#hud'), 'shift starts'); check(await p.evaluate(() => SW.snd.ctx?.state === 'running'), 'sound runs after a click');
   await p.keyboard.down('KeyW'); await p.waitForFunction(() => SW.S.speed > .5); await p.keyboard.up('KeyW'); check(true, 'W flies');
