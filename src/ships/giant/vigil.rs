@@ -59,7 +59,7 @@ fn barrels() -> Vec<Barrel> {
         // homes: round, in uneven courses
         Barrel::new(4, &[(7.6, 10.2), (10.4, 7.8), (11.6, 4.0), (11.9, 0.2), (11.4, -4.6), (9.9, -7.7), (6.0, -11.0)], 3, 3, &[1, 3, 5]),
         // the nave: high shoulders, rounded over
-        Barrel::new(15, &[(2.6, 21.0), (7.4, 19.0), (11.2, 14.6), (13.2, 9.4), (13.5, 4.6), (13.5, -0.6), (13.5, -4.8), (8.2, -11.0)], 1, 3, &[1, 3, 5, 7]),
+        Barrel::new(15, &[(2.6, 21.4), (5.6, 20.0), (6.4, 15.6), (7.4, 12.6), (13.1, 8.6), (13.5, 4.6), (13.5, -0.6), (13.5, -4.8), (8.2, -11.0)], 1, 3, &[1, 3, 5, 8]),
         // the waist: bare and narrow
         Barrel::new(19, &[(2.5, 6.9), (4.2, 4.6), (4.2, 0.0), (4.2, -3.4), (2.5, -5.4)], 1, 1, &[1, 3]),
         // the boat hall: a big square shed
@@ -509,7 +509,7 @@ fn fittings(t: &mut Kit, k: &Ink) {
         let top = t.bar(31).cy + t.bar(31).hh;
         let x = if n % 2 == 0 { -2.2 } else { 2.2 };
         let p = t.plate(v(x, top, z));
-        let h = [2.6f32, 3.4, 3.4, 2.4][n];
+        let h = [2.3f32, 2.6, 2.6, 2.2][n];
         let q = t.b.rod("Vent stack", Style::Tube, Bay::Press, Mat::Dark, c(0x3a3532), v(x, top + 0.01, z), v(x, top + h * 2.0, z), 1.35, 1.1);
         for s in [-1.0f32, 1.0] { t.b.join(q, p, v(x + s * 2.0, top + 0.1, z)); }
     }

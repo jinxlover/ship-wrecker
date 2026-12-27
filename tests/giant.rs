@@ -75,7 +75,7 @@ fn every_space_can_be_reached() {
     for (which, story) in all() {
         let s = build_big(which, story);
         let near = Near::new(&s);
-        let (lo, hi) = (v(-17.0, -14.0, -128.0), v(17.0, 24.0, 118.0));
+        let (lo, hi) = (v(-20.0, -21.0, -136.0), v(20.0, 26.0, 118.0));
         let n = [((hi.x - lo.x) / C) as usize, ((hi.y - lo.y) / C) as usize, ((hi.z - lo.z) / C) as usize];
         let at = |x: usize, y: usize, z: usize| x + n[0] * (y + n[1] * z);
         let mut free = vec![false; n[0] * n[1] * n[2]];

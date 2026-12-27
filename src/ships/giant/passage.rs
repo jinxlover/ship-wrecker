@@ -10,7 +10,7 @@ pub const HOLE: (f32, f32, f32) = (0.74, 0.92, 1.24);
 const TALL: f32 = 2.38;
 
 /// Is the place free, but for the walls, floors and beams that it may touch?
-fn free(t: &Kit, at: V3, h: V3) -> bool {
+pub(super) fn free(t: &Kit, at: V3, h: V3) -> bool {
     t.b.parts.iter().all(|p| {
         if (p.pos - at).len() > 9.0 || matches!(p.style, Style::Bulkhead | Style::Deck | Style::Beam | Style::Frame | Style::Skin) && p.name != "Barrier" { return true; }
         let (a, b) = part_box(p);

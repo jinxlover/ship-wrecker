@@ -2,7 +2,7 @@
 //! side, houses and tanks on the roof, buttresses and a crown of flues on the nave, ribs and jibs on the boat hall, slag
 //! hoppers under the stokers.
 use super::kit::*;
-use super::vigil::{c2, t_z, Ink};
+use super::vigil::{c2, Ink};
 use super::super::*;
 
 type Look = (Style, Bay, Mat, V3);
@@ -42,7 +42,6 @@ fn stand(t: &mut Kit, name: &'static str, l: Look, x: f32, z: f32, h: V3, down: 
 pub(super) fn raise(t: &mut Kit, k: &Ink, story: u8) {
     water(t, k);
     nave(t, k, story);
-    hall(t, k);
     stokers(t, k);
 }
 
@@ -59,21 +58,14 @@ fn water(t: &mut Kit, k: &Ink) {
 }
 /// The nave: buttresses down both sides, a ridge of glass, and eight flues for the ember's heat that lean out like a crown.
 fn nave(t: &mut Kit, k: &Ink, story: u8) {
-    for z in [-21.0f32, -18.0, -12.0, -6.0, -3.0] { for s in [-1.0f32, 1.0] {
-        if z == -3.0 || z == -21.0 { continue; }
-        t.enter(seg(t, z));
-        let b = |x: f32, y: f32, hx: f32, hy: f32| Prim::new(Form::Box, v(hx, hy, 0.32)).at(v(s * x, y, 0.0), QI);
-        let q = t.b.part("Buttress", Style::Pylon, Bay::Press, Mat::Steel, k.patina, vec![b(0.0, -2.6, 1.3, 2.0), b(-0.35, 1.4, 0.95, 2.0), b(-0.7, 5.2, 0.6, 1.8)], v(s * (13.515 + 1.3), 0.2, z), QI);
-        for (y, d) in [(-3.2f32, -0.5f32), (2.0, 0.5), (4.2, -0.5)] { let p = t.plate(v(s * 13.5, y, z + d * 2.0)); t.b.join(q, p, v(s * 13.6, y, z + d * 1.4)); }
-    } }
     for z in [-21.0f32, -15.0, -9.0, -3.0] {
         stand(t, "Ridge light", (Style::Glass, Bay::Vault, Mat::Glass, c(0xffd9a0)), 0.0, z, v(1.3, 0.75, 2.5), false);
     }
     for s in [-1.0f32, 1.0] { for (n, z) in [-20.7f32, -15.0, -9.0, -3.3].into_iter().enumerate() {
         t.enter(seg(t, z));
-        let h = [8.0f32, 12.5, 12.5, 8.0][n];
-        let (x, w) = (s * 9.4, 0.95f32);
-        let on = t.plate(v(x, 16.9, z));
+        let h = [4.0f32, 7.5, 9.5, 5.0][n];
+        let (x, w) = (s * 3.9, 0.62f32);
+        let on = t.plate(v(x, 20.6, z));
         // the shoulders slope, so the foot is cut in steps
         let skin = |x: f32, z: f32| { let mut y = 24.0f32; while y > 8.0 && t.b.parts[on].sdf(v(x, y, z)).0 > 0.02 { y -= 0.02; } y };
         let n = 6;
@@ -85,45 +77,18 @@ fn nave(t: &mut Kit, k: &Ink, story: u8) {
         let mid = skin(x, z) + 0.3;
         let foot = t.b.part("Flue foot", Style::Pylon, Bay::Press, Mat::Paint, k.black, steps, at, QI);
         for e in [-1.0f32, 1.0] { t.b.join(foot, on, v(x, mid, z + e * (w + 0.5))); }
-        let d = v(s * 0.24, 1.0, 0.0).norm();
+        let d = v(s * 0.04, 1.0, 0.0).norm();
         // it leans, so it starts clear of the foot by its own slope
-        let a = v(x, top + 0.2, z);
-        let f = t.b.rod("Flue", Style::Pipe, Bay::Workshop, Mat::Copper, k.patina, a, a + d * h, 0.78, 0.62);
-        for e in [-1.0f32, 1.0] { t.b.join(f, foot, v(x, top + 0.2, z + e * 1.1)); }
+        let a = v(x, top + 0.035, z);
+        let f = t.b.rod("Flue", Style::Pipe, Bay::Workshop, Mat::Copper, k.patina, a, a + d * h, 0.55, 0.5);
+        for e in [-1.0f32, 1.0] { t.b.join(f, foot, v(x, top + 0.1, z + e * 0.7)); }
         // the brass caps, unless they went into the hearth
         if story != 2 {
             let ring = |r0: f32, r1: f32, a: f32, b: f32| Prim::new(Form::Cone(r0, r1), v(r0.max(r1), r0.max(r1), (b - a) * 0.5)).at(v(0.0, 0.0, (a + b) * 0.5), QI);
-            let c = t.b.part("Flue cap", Style::Bell, Bay::Vault, Mat::Copper, c2(0xd9a441), vec![ring(0.5, 0.5, 0.0, 0.5), ring(1.05, 0.85, 0.5, 0.75), ring(0.85, 0.12, 0.75, 1.5)], a + d * (h + 0.012), Q::frame(d, Z));
+            let c = t.b.part("Flue cap", Style::Bell, Bay::Vault, Mat::Copper, c2(0xd9a441), vec![ring(0.5, 0.5, 0.0, 0.5), ring(0.8, 0.7, 0.5, 0.75), ring(0.7, 0.12, 0.75, 1.3)], a + d * (h + 0.012), Q::frame(d, Z));
             t.b.join(c, f, a + d * h + Z * 0.9);
         }
     } }
-}
-
-/// The boat hall: ribs on its blind side, a hood over the mouth and two jibs to lift boats by.
-fn hall(t: &mut Kit, k: &Ink) {
-    for n in 0..8 {
-        let z = t_z(23) + n as f32 * 6.0;
-        let z = z.clamp(t_z(23) + 0.9, t_z(30) - 0.9);
-        let q = side(t, "Hall rib", (Style::Beam, Bay::Press, Mat::Paint, k.steel), -1.0, 0.0, z, v(0.45, 8.2, 0.22));
-        let _ = q;
-    }
-    for n in 0..5 {
-        let z = t_z(24) + 3.0 + n as f32 * 6.0;
-        t.enter(seg(t, z));
-        let b = |x: f32, y: f32, dz: f32, h: V3| Prim::new(Form::Box, h).at(v(x, y, dz), QI);
-        let q = t.b.part("Mouth hood", Style::Pylon, Bay::Press, Mat::Steel, k.steel, vec![b(0.0, 0.0, 0.0, v(1.5, 0.08, 2.94)), b(-0.75, 0.55, -1.8, v(0.75, 0.47, 0.1)), b(-0.75, 0.55, 1.8, v(0.75, 0.47, 0.1))], v(14.515 + 1.5, 5.0, z), QI);
-        for e in [-1.0f32, 1.0] { let p = t.plate(v(14.5, 5.4, z + e * 2.3)); t.b.join(q, p, v(14.6, 5.5, z + e * 2.3)); }
-    }
-    for z in [39.0f32, 53.0] {
-        t.enter(seg(t, z));
-        let y = top(t, z) + 1.0;
-        let Some(h) = (0..t.b.parts.len()).filter(|&i| t.b.parts[i].name == "Crane housing").min_by(|&a, &b| (t.b.parts[a].pos.z - z).abs().total_cmp(&(t.b.parts[b].pos.z - z).abs())) else { continue };
-        let (a, b) = (v(10.86, y + 0.1, z), v(22.5, y + 3.4, z));
-        let j = t.b.beam("Boat jib", Style::Truss, Bay::Press, Mat::Steel, k.ochre, a, b, 0.42, 0.5);
-        for e in [-1.0f32, 1.0] { t.b.join(j, h, v(10.9, y + 0.2, z + e * 0.8)); }
-        let hook = t.b.bx("Jib block", Style::Winch, Bay::Workshop, Mat::Steel, k.steel, v(21.6, y + 1.9, z), v(0.35, 0.5, 0.35));
-        t.b.join(hook, j, v(21.6, y + 2.6, z + 0.5));
-    }
 }
 
 /// A square funnel under the floor, wide at the top, in one piece with its neck.

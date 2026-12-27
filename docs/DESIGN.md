@@ -109,7 +109,7 @@ A submarine is the nearest real thing to a ship people live in for months with d
 
 Read for this: public articles on hull types, escape trunks and the dismantling of retired boats. The rest is general knowledge of such ships and has not been checked against one source each.
 
-Done so far on the Vigil: the bow watch, the berths and the long table have the round casing and the gap, and the long passages have rings, pipes and stores. The chapel, waist, boat hall and all aft of it still have their old shape.
+Done so far on the Vigil: the casing and the gap run from the bow to the engines, the chapel is the sail, and the long passages have rings, pipes and stores. Still to come: machines on rafts, jammed doors, a tight control room and escape trunks.
 
 ## Names
 Code, saves and tests use the yard's names in this file. Players see the names their operators gave them: the table is in [COMBINE.md](COMBINE.md) and the rules for naming in [WORLD.md](WORLD.md).
