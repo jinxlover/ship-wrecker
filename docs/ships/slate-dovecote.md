@@ -3,13 +3,13 @@
 Ship index 5. A prison transport, long empty. Built for the yard as one more ship after Winter Assembly.
 
 ## In one paragraph
-Four cells, two high and two long, and one tall store stand against one side of a tall gallery, facing the Press. Shut doors split the gallery into three landings, each its own sealed room. The door circuit runs through all three and is **fed from both ends**: opening the first breaker changes nothing. The second is past five live coils. The landings fire one after another. Each door has a steel screen in front of it, the one place in the landing that the coils cannot reach. The way in is: wait behind the screen, watch the next landing fire, open, go.
+Four cells, two high and two long, and one tall store stand against one side of a tall gallery, facing the Press. Shut doors split the gallery into three landings, each its own sealed room. The door circuit runs through all three and is **fed from both ends**: opening the first breaker changes nothing. The second is past five live coils. The landings fire one after another. Each door has a steel screen in front of it, the one place in the landing that the coils cannot reach. It says `STAND HERE` on that side and `COIL SIDE` on the other. The way in is: wait behind the screen, watch the next landing fire, open, go.
 
 ## Corporation: Ostrand Custody
 A contractor paid by the head. It shows only in how the ship is built:
 - Slate grey outside, off-white block letters, pale green paint inside.
-- Everything is numbered: `BERTH 1` to `BERTH 4`, `STORE`, `SUPPLY 1 OF 2`, `SUPPLY 2 OF 2`.
-- Nothing has a loose edge: bunks are welded steel, windows sit behind bars, doors slide.
+- Everything is numbered: `CELL 1` to `CELL 4`, `STORE`, `LANDING 1` to `LANDING 3`, `SUPPLY 1`, `SUPPLY 2`. Each landing has its number painted 1.2 m high on both end walls.
+- Nothing has a loose edge: bunks are bare welded steel, the cell light is in a cage, windows sit behind bars, doors slide.
 - No doorway lines up with the next one: low, low, high, low, high.
 - Cells are separate boxes. No two share a wall.
 - One valve on the outside, at the guard post. All others are inside.
@@ -54,7 +54,7 @@ Bow at -z, sizes in metres. Everything is off-centre on purpose: the head and ga
 ### The rooms
 | Room | Air | Walls | Fixed in it |
 |---|---|---|---|
-| Guard post | 101 kPa | Grey-green steel, warm light | Desk and seat, crew bunk, battery bank, breaker `SUPPLY 1 OF 2` |
+| Guard post | 101 kPa | Grey-green steel, warm light | Desk and seat, crew bunk, battery bank, breaker `SUPPLY 1` |
 | Neck | 0 kPa | Bare steel, cold light | Head-count recorder. The first landing's valve |
 | Landings 1 to 3 | 101 kPa each | Pale green steel, cold light | Grating and two coils (the last landing: no grating, one coil), cable, cell valves, steel screen and the valve for the next room |
 | Cell 1, fore low | 101 kPa | Pale steel | Steel bunk, property locker (Vault) |
@@ -62,7 +62,7 @@ Bow at -z, sizes in metres. Everything is off-centre on purpose: the head and ga
 | Cell 3, middle low | 101 kPa | White | Sick couch and scanner, Workshop. Medicine case, Vault |
 | Cell 4, middle high | **0 kPa**, no valve | Padded | Holding chair |
 | Store, aft, both tiers | 101 kPa | Pale steel | Three ration crates and a property locker, Vault |
-| Plant room | 101 kPa | Dark insulation, red light | Standby bank, breaker `SUPPLY 2 OF 2`, gyro, air scrubber, water tank |
+| Plant room | 101 kPa | Dark insulation, red light | Standby bank, breaker `SUPPLY 2`, gyro, air scrubber, water tank |
 
 ## Hazards, all existing ones
 **Power.** Battery and breaker at each end. One cable, five door coils, one over each cell door. A coil drives its door; the door still slides by hand with E. A live coil strikes within about 3.3 m for 1.4 s in every 5 s, after a 1.2 s warning. The three landings take turns, the far one first. Steel wall, skin or a shut door stops the strike. A grating does not. Drain is 14 s at upgrade level 0 and 5 s at level 4, after the **last** supply is off.
@@ -113,7 +113,8 @@ Chosen: ship **Slate Dovecote**, corporation **Ostrand Custody**.
 | `src/sim.rs` | Sixth place in saves and scores, fifth entry in `OPENS`, limits read from `SHIPS` |
 | `src/lib.rs` | The menu camera starts on the cell side. `lw-ext` gains three numbers at the end. `lw-save` keeps its 12 |
 | `src/systems.rs`, `src/render.rs` | A strike needs a clear line to the player. Coils may fire in turn (all others keep one beat). A room bursts once however many plates leave, each room counts, and the message names the full side of the wall. Breaker and "safe to cut" messages tell the truth |
-| `web/src` | Accent, lining, stencils, part lines, "supplies on" in the display |
+| `web/src` | Accent, lining, stencils, part lines, "supplies on" in the display. Models of the cells, bunk, screen and counter. Coil light stays in its own room. Coils that take turns have their own pitch and sound duller through steel. Menu rows a little closer together |
+| `tools/scenes.js` | `T.pos` read the turn of a part instead of its place |
 | `tests`, `tools`, `examples` | Loops run over every ship |
 
 ## Review log
@@ -181,3 +182,20 @@ Also found: the middle keel hung on four outside seams, so the scripted player c
 | Same box six times | Fixed. Two cells became one tall store on its own clamps, and the last landing is an open shaft |
 
 Not taken: "skipping the vents still finishes". A first cut leaks the room before the plate is free. That is the same on every ship.
+
+### Review 5, pictures and sound
+| Fault | What was done |
+|---|---|
+| The coil warning follows the wrong landing | Fixed in the rules, with a test. It follows the coils with a clear line to the player |
+| Coil light passes through steel, inside and out | Fixed. Light and flash stay in the coil's own room |
+| Sound does not say which landing fires | Fixed. Each landing has its own pitch, and steel in the way makes it quieter. **Nobody has listened to it: checked in code only** |
+| The menu title covers the sixth name at UI size Big | Fixed. Looked at in all four sizes, 1280 by 720, and Big at 1024 by 600 and 1920 by 1080 |
+| The screen does not read as cover | Fixed. White plate, hazard border, `STAND HERE` and `COIL SIDE`. It still casts no shadow from the coils: the renderer has no such light |
+| Nothing inside is numbered | Fixed. Doors and landing walls |
+| Straps and clamps cut the lettering | Fixed on the screens and number walls. `MIND THE SILL` is still partly under a clamp, as on the older ships |
+| Starboard side is a blank slab | Fixed. Name across all three panels, cover plates, pipe runs |
+| Cells are one room with different furniture | Fixed. Quilted holding cell, bare steel bunks, caged lights, wall rings |
+| Dark neck, blank recorder | Fixed. Brighter lamp, `HEAD COUNT` and four counter wheels |
+| "The cell 2" | Fixed |
+
+The reviewer also found the picture tool reading the wrong numbers for part positions. Fixed.

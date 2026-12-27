@@ -68,7 +68,7 @@ pub fn build(mut b: Builder) -> Ship {
 
     let guard = b.room("guard post", v(-2.46, -3.56, -11.92), v(2.46, 0.76, -7.07), 1.0);
     let neck = b.room("neck", v(-1.46, -2.96, -6.93), v(1.46, -0.04, -4.07), 0.0);
-    let bay: Vec<u8> = ["first landing", "second landing", "third landing"].iter().zip(BAYS).map(|(n, z)| b.room(n, v(-WALL, -2.96, z + 0.07), v(WALL, 2.96, z + BAY - 0.07), 1.0)).collect();
+    let bay: Vec<u8> = ["landing 1", "landing 2", "landing 3"].iter().zip(BAYS).map(|(n, z)| b.room(n, v(-WALL, -2.96, z + 0.07), v(WALL, 2.96, z + BAY - 0.07), 1.0)).collect();
     // two cells to a landing, the lower one first. The last landing has one store, both tiers high
     let tier = |k: usize| if k == 4 { (-3.0f32, 3.0f32, -1.5f32) } else if k % 2 == 0 { (-3.0f32, -0.2f32, -1.5f32) } else { (0.2, 3.0, 1.5) };
     let span = |k: usize| { let z = BAYS[k / 2]; (z + 0.3, z + 3.1) };
@@ -86,7 +86,7 @@ pub fn build(mut b: Builder) -> Ship {
     let stern = b.bulkhead("Stern plate", ps[1], &square, 0.0, 0.16, dark, None);
     b.parts[pw].rooms = [bay[2], plant];
     b.parts[stern].rooms = [plant, NOROOM];
-    b.loft(&ps, &square, &[pw, stern], &[plant], |_, i| match i { 0 => named("Wedge plate", slate, "SUPPLY 2 OF 2"), 1 => skin("Wedge plate", ink), _ => skin("Wedge plate", slate) });
+    b.loft(&ps, &square, &[pw, stern], &[plant], |_, i| match i { 0 => named("Wedge plate", slate, "SUPPLY 2"), 1 => skin("Wedge plate", ink), _ => skin("Wedge plate", slate) });
     shift(&mut b, pw, 0, X * 1.5);
 
     // ---- guard post, neck, gallery ----
@@ -101,7 +101,7 @@ pub fn build(mut b: Builder) -> Ship {
         (0, _) => skin("Bow panel", dark),
         (1, 1) | (1, 3) => named("Side plate", slate, "OSTRAND CUSTODY"),
         (1, 2) => skin("Belly plate", ink),
-        (1, 5) => named("Roof plate", pale, "SUPPLY 1 OF 2"),
+        (1, 5) => named("Roof plate", pale, "SUPPLY 1"),
         _ => skin("Shoulder plate", pale),
     });
     let fw = b.bulkhead("Block front", Station(-4.0, 2.0, TALL, 0.0), &square, 0.0, 0.14, slate, Some(low(-0.5)));
@@ -115,9 +115,7 @@ pub fn build(mut b: Builder) -> Ship {
     let gal = b.loft(&bs, &square, &[fw, w1, w2, pw], &bay, |s, i| match (s, i) {
         (_, 0) => None,
         (_, 1) => skin("Belly plate", ink),
-        (1, 2) => named("Block wall", slate, "SLATE"),
-        (0, 2) => named("Block wall", slate, "DOVECOTE"),
-        (_, 2) => skin("Block wall", slate),
+        (s, 2) => named("Block wall", slate, ["COTE", "DOVE", "SLATE"][s]),
         _ => skin("Roof plate", pale),
     });
 
@@ -147,6 +145,7 @@ pub fn build(mut b: Builder) -> Ship {
         // the door slides aft along the wall
         let d = b.part("Cell door", Style::Door, Bay::Workshop, Mat::Paint, slate, vec![Prim::new(Form::Box, v(DW + 0.08, DH + 0.06, 0.055))], v(WALL - 0.065, yc, z + 1.0), turn);
         b.parts[d].role = Role::Door;
+        b.parts[d].label = ["CELL 1", "CELL 2", "CELL 3", "CELL 4", "STORE"][k];
         b.parts[d].slide = Z * (DW * 2.0 + 0.1);
         b.parts[d].rooms = [bay[k / 2], cell[k]];
         b.seam(d, w, v(WALL - 0.05, yc + DH + 0.05, z + 1.35), Z, -X, Y, v(0.3, 0.1, 0.1), Kind::Bracket, Line::None, false);
@@ -154,11 +153,11 @@ pub fn build(mut b: Builder) -> Ship {
     // each door opens the other way up from the last: low, low, high, low, high
     let d0 = b.door("Loading door", bow, low(0.0), -1.0, 1.0, [guard, NOROOM], ochre);
     b.door("Guard door", gw, low(0.5), -1.0, -1.0, [guard, neck], ochre);
-    b.door("Landing door", fw, low(-0.5), -1.0, 1.0, [neck, bay[0]], ochre);
-    b.door("Landing door", w1, high(-0.5), -1.0, 1.0, [bay[0], bay[1]], ochre);
-    b.door("Landing door", w2, low(-0.5), -1.0, 1.0, [bay[1], bay[2]], ochre);
+    let d1 = b.door("Landing door", fw, low(-0.5), -1.0, 1.0, [neck, bay[0]], ochre);
+    let d2 = b.door("Landing door", w1, high(-0.5), -1.0, 1.0, [bay[0], bay[1]], ochre);
+    let d3 = b.door("Landing door", w2, low(-0.5), -1.0, 1.0, [bay[1], bay[2]], ochre);
     b.door("Plant door", pw, high(-0.5), -1.0, 1.0, [bay[2], plant], ochre);
-    b.label(d0, "KEEP CLEAR");
+    for (i, s) in [(d0, "KEEP CLEAR"), (d1, "LANDING 1"), (d2, "LANDING 2"), (d3, "LANDING 3"), (fw, "|1"), (w1, "1|2"), (w2, "2|3"), (pw, "3|")] { b.label(i, s); }
 
     // ---- keel, rail and braces ----
     let kb = |b: &mut Builder, z0: f32, z1: f32| b.bx("Keel beam", Style::Beam, Bay::Press, Mat::Paint, ink, v(0.0, -3.3, (z0 + z1) * 0.5), v(0.3, 0.19, (z1 - z0) * 0.5));
@@ -187,7 +186,7 @@ pub fn build(mut b: Builder) -> Ship {
     }
 
     // ---- cells: open-backed boxes ----
-    let berths = ["BERTH 1", "BERTH 2", "BERTH 3", "BERTH 4", "STORE"];
+    let berths = ["CELL 1", "CELL 2", "CELL 3", "CELL 4", "STORE"];
     let x0 = HULL + 0.02;
     let mut boxes = vec![];
     for k in 0..5 {
@@ -195,7 +194,7 @@ pub fn build(mut b: Builder) -> Ship {
         let up = yc > 0.0;
         let zm = (z0 + z1) * 0.5;
         let mut plate = |name, label, tint, p: [V3; 4], out| { let i = b.panel(named(name, tint, label).unwrap(), p, out, 0.14, 0.004); b.parts[i].label = label; b.parts[i].rooms = [cell[k], NOROOM]; b.parts[i].param = [k as f32, 9.0, 0.0, 0.0]; i };
-        let body = [slate, pale, chalk, pale, ochre][k];
+        let body = [slate, dark, chalk, dark, ochre][k];
         let roof = plate("Cell roof", "", if up || k == 4 { pale } else { dark }, [v(x0, y1, z0), v(END, y1, z0), v(END, y1, z1), v(x0, y1, z1)], Y);
         let floor = plate("Cell floor", "", ink, [v(x0, y0, z0), v(END, y0, z0), v(END, y0, z1), v(x0, y0, z1)], -Y);
         let (lo, hi) = (y0 + 0.14, y1 - 0.14);
@@ -303,7 +302,7 @@ pub fn build(mut b: Builder) -> Ship {
     // a steel screen in front of each way out of a landing: the one place the coils cannot reach
     for (n, z) in BAYS.into_iter().enumerate() {
         let (s, f) = if n == 1 { (-1.0f32, 1usize) } else { (1.0, 3) };
-        let i = b.bulkhead("Door screen", Station(0.0, 0.8, 1.92, 0.0), &square, 0.0, 0.1, ochre, None);
+        let i = b.bulkhead("Door screen", Station(0.0, 0.8, 1.92, 0.0), &square, 0.0, 0.1, chalk, None);
         b.parts[i].pos = v(0.24, s * 1.02, z + 2.42);
         b.parts[i].rot = turn;
         for zz in [z + 2.0, z + 2.8] { b.join(i, gal[n][f].unwrap(), v(-0.2, s * 2.7, zz)); }
@@ -370,8 +369,8 @@ pub fn build(mut b: Builder) -> Ship {
 
     // ---- outside ----
     for (x, f) in [(1.0f32, 1usize), (-1.0, 3)] {
-        let t = b.bx("Bow thruster", Style::Pod, Bay::Workshop, Mat::Dark, ink, v(x * 2.87, -2.3, -9.3), v(0.26, 0.3, 0.42));
-        b.join(t, gsk[1][f].unwrap(), v(x * 2.9, -1.4, -9.3));
+        let t = b.bx("Bow thruster", Style::Pod, Bay::Workshop, Mat::Dark, ink, v(x * 2.87, -3.1, -9.3), v(0.26, 0.3, 0.42));
+        b.join(t, gsk[1][f].unwrap(), v(x * 2.9, -2.6, -9.3));
         let l = b.rod("Search light", Style::Gauge, Bay::Workshop, Mat::Steel, steel, v(x * 1.4, 3.3, -3.7), v(x * 1.4, 3.3, -4.45), 0.12, 0.2);
         b.join(l, gal[0][3].unwrap(), v(x * 1.0, 3.5, -3.6));
     }
@@ -388,7 +387,7 @@ pub fn build(mut b: Builder) -> Ship {
     let (lo, hi) = l(&b, guard);
     b.lamp(gf, v(0.0, 0.55, -10.1), v(0.0, -1.0, 0.5), warm, lo, hi);
     let (lo, hi) = l(&b, neck);
-    b.lamp(gw, v(0.3, -0.15, -6.8), v(0.0, -0.8, 0.8), cold, lo, hi);
+    b.lamp(gw, v(-0.6, -0.4, -6.8), v(0.1, -0.5, 0.9), cold * 2.0, lo, hi);
     for (n, w) in [fw, w1, w2].into_iter().enumerate() {
         let (lo, hi) = l(&b, bay[n]);
         b.lamp(w, v(-0.9, 2.8, BAYS[n] + 0.12), v(0.2, -0.9, 0.7), cold, lo, hi);

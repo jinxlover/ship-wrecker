@@ -22,6 +22,10 @@ const SEAM_HOLE: f32 = 0.05;
 pub const DRAIN: f32 = 14.0;
 pub const KPA: f32 = 101.0;
 
+/// "the plant room", but "cell 2".
+fn the(room: &str) -> String { if numbered(room) { room.into() } else { format!("the {room}") } }
+fn numbered(room: &str) -> bool { room.ends_with(|c: char| c.is_ascii_digit()) }
+
 impl Game {
     /// Work out which parts have power and which have fuel behind them.
     pub fn nets(&mut self) {
@@ -117,7 +121,7 @@ impl Game {
                 let r = self.parts[i].rooms[0];
                 if r != NOROOM && Self::seals(&self.parts[i]) && self.rooms[r as usize].p > 0.04 {
                     if !self.leaks.iter().any(|l| l.room == r) {
-                        self.say(format!("Air is leaking from the {}. Let it empty before you free the panel.", self.rooms[r as usize].name), 1);
+                        self.say(format!("Air is leaking from {}. Let it empty before you free the panel.", the(self.rooms[r as usize].name)), 1);
                     }
                     self.leaks.push(Leak { room: r, to: NOROOM, pos: at, area: SEAM_HOLE });
                     self.emit("leak", at, self.rooms[r as usize].p);
@@ -185,8 +189,8 @@ impl Game {
             if p > 0.25 {
                 costly += 1;
                 self.slip("Burst a pressurised room", 20);
-                let (name, part) = (self.rooms[r as usize].name, self.parts[i].name);
-                self.say(format!("{part} blew out: the {name} was at {:.0} kPa. Vent it first.", p * KPA), 2);
+                let (name, part) = (the(self.rooms[r as usize].name), self.parts[i].name);
+                self.say(format!("{part} blew out: {name} was at {:.0} kPa. Vent it first.", p * KPA), 2);
                 if (self.eye - at).len() < 7.0 {
                     self.hit(40.0 * p, "A pressurised room burst on you and the suit failed. Vent rooms before you cut them.");
                     self.vel += (self.eye - at).norm() * (6.0 * p);
@@ -285,7 +289,7 @@ impl Game {
         let gone = !self.bodies[0].alive;
         let mut push: Vec<(V3, f32, u8, u8)> = vec![];
         let kit = self.kit();
-        for r in 0..n { if self.venting[r] { self.rooms[r].p = (self.rooms[r].p * (1.0 - 0.9 * DT * kit) - 0.02 * DT * kit).max(0.0); if self.rooms[r].p < 0.02 { self.rooms[r].p = 0.0; self.venting[r] = false; let m = self.rooms[r].name; let coil = |f: &dyn Fn(usize) -> bool| self.parts.iter().enumerate().any(|(i, p)| p.alive && p.role == Role::Coil && f(i)); let t = if coil(&|i| self.powered(i)) { "The power is still live." } else if coil(&|i| self.charge(i) > 0.0) { "The coils still hold charge." } else { "Safe to cut." }; self.say(format!("The {m} is empty. {t}"), 3); self.beep_at_eye("done"); } } }
+        for r in 0..n { if self.venting[r] { self.rooms[r].p = (self.rooms[r].p * (1.0 - 0.9 * DT * kit) - 0.02 * DT * kit).max(0.0); if self.rooms[r].p < 0.02 { self.rooms[r].p = 0.0; self.venting[r] = false; let m = self.rooms[r].name; let coil = |f: &dyn Fn(usize) -> bool| self.parts.iter().enumerate().any(|(i, p)| p.alive && p.role == Role::Coil && f(i)); let t = if coil(&|i| self.powered(i)) { "The power is still live." } else if coil(&|i| self.charge(i) > 0.0) { "The coils still hold charge." } else { "Safe to cut." }; self.say(format!("{} is empty. {t}", { let n = the(m); n[..1].to_uppercase() + &n[1..] }), 3); self.beep_at_eye("done"); } } }
         let mut holes: Vec<Leak> = self.leaks.clone();
         for i in 0..self.parts.len() {
             let p = &self.parts[i];
@@ -328,13 +332,22 @@ impl Game {
     // ---- power ----
     /// How far coil `i` is through its five seconds. Coils on one ship may fire in turn.
     pub fn beat(&self, i: usize) -> f32 { (self.time + self.parts[i].param[3]) % 5.0 }
-    /// The beat of the live coil nearest the player.
-    fn near_beat(&self) -> Option<f32> { (0..self.parts.len()).filter(|&i| self.parts[i].alive && self.parts[i].role == Role::Coil && self.powered(i)).min_by(|&a, &b| (self.ppos(a) - self.eye).len().total_cmp(&(self.ppos(b) - self.eye).len())).map(|i| self.beat(i)) }
-    pub fn arcing(&self) -> bool { self.near_beat().is_some_and(|t| t > 3.6) }
+    /// Beats of the live coils the player should watch: every one with a clear line and in reach, else the nearest with a clear line.
+    fn watched(&self) -> Vec<f32> {
+        let mut seen: Vec<(f32, f32)> = (0..self.parts.len()).filter(|&i| self.parts[i].alive && self.parts[i].role == Role::Coil && self.powered(i) && !self.walled(self.ppos(i)))
+            .map(|i| ((self.ppos(i) - self.eye).len() - self.reach(i), self.beat(i))).collect();
+        seen.sort_by(|a, b| a.0.total_cmp(&b.0));
+        let close = seen.iter().filter(|c| c.0 < 0.5).count();
+        seen.truncate(close.max(1));
+        seen.into_iter().map(|c| c.1).collect()
+    }
+    /// How far coil `i` can strike.
+    fn reach(&self, i: usize) -> f32 { 3.0 + self.parts[i].radius * 0.6 }
+    pub fn arcing(&self) -> bool { self.watched().iter().any(|&t| t > 3.6) }
     /// About to arc: the coils hum up for a second first.
-    pub fn charging(&self) -> bool { self.near_beat().is_some_and(|t| t > 2.4 && t <= 3.6) }
+    pub fn charging(&self) -> bool { self.watched().iter().any(|&t| t > 2.4 && t <= 3.6) }
     /// Steel between a coil and the player takes the strike: hull skin, a wall or a shut door.
-    fn walled(&self, from: V3) -> bool {
+    pub fn walled(&self, from: V3) -> bool {
         let d = self.eye - from;
         let (l, n) = (d.len(), d.norm());
         (0..self.parts.len()).any(|i| {
@@ -361,9 +374,9 @@ impl Game {
             }
             if !(self.parts[i].alive && self.parts[i].role == Role::Coil && self.powered(i)) { continue; }
             let (p, t) = (self.ppos(i), self.beat(i));
-            if t > 2.4 && t < 2.4 + DT * 1.5 { self.emit("charge", p, 1.0); }
-            if t > 3.6 && t < 3.6 + DT * 1.5 { self.emit("arc", p, 1.0); }
-            if t > 3.6 && (p - self.eye).len() < 3.0 + self.parts[i].radius * 0.6 && !self.walled(p) { near = true; }
+            if t > 2.4 && t < 2.4 + DT * 1.5 { let m = if self.walled(p) { 0.4 } else { 1.0 }; self.emit("charge", p, m); }
+            if t > 3.6 && t < 3.6 + DT * 1.5 { let m = if self.walled(p) { 0.4 } else { 1.0 }; self.emit("arc", p, m); }
+            if t > 3.6 && (p - self.eye).len() < self.reach(i) && !self.walled(p) { near = true; }
         }
         if was > 0.0 && now <= 0.0 { self.say(if self.rooms.iter().any(|r| r.p > 0.02) { "Coils drained. Some rooms still hold air." } else { "Coils drained. Safe to cut." }, 3); let p = self.eye; self.emit("done", p, 1.0); }
         self.arcs.retain(|a| self.parts[a.part].alive && self.live.get(a.part).copied().unwrap_or(false));
@@ -411,9 +424,9 @@ impl Game {
         let i = self.aim.part?;
         let p = &self.parts[i];
         if self.aim.t > 6.0 || !p.alive { return None; }
-        let name = |r: u8| if r == NOROOM { "Open the outer door".to_string() } else { let r = &self.rooms[r as usize]; format!("Open the door to the {}, {:.0} kPa", r.name, r.p * KPA) };
+        let name = |r: u8| if r == NOROOM { "Open the outer door".to_string() } else { let r = &self.rooms[r as usize]; format!("Open the door to {}, {:.0} kPa", the(r.name), r.p * KPA) };
         let t = match p.role {
-            Role::AirValve if p.rooms[0] != NOROOM && self.rooms[p.rooms[0] as usize].p > 0.0 && !self.venting[p.rooms[0] as usize] => format!("Vent the {}", self.rooms[p.rooms[0] as usize].name),
+            Role::AirValve if p.rooms[0] != NOROOM && self.rooms[p.rooms[0] as usize].p > 0.0 && !self.venting[p.rooms[0] as usize] => format!("Vent {}", the(self.rooms[p.rooms[0] as usize].name)),
             Role::Door if !self.loose(i) => if p.on { "Close the door".into() } else {
                 // name the side the player is not on
                 let near = self.room_at(self.eye).map_or(NOROOM, |r| r as u8);
@@ -436,7 +449,7 @@ impl Game {
         let at = self.ppos(i);
         let on = self.parts[i].on;
         match self.parts[i].role {
-            Role::AirValve => { let r = self.parts[i].rooms[0] as usize; self.venting[r] = true; self.parts[i].on = true; self.emit("vent", at, 1.0); let n = self.rooms[r].name; self.say(format!("Venting the {n}."), 0); }
+            Role::AirValve => { let r = self.parts[i].rooms[0] as usize; self.venting[r] = true; self.parts[i].on = true; self.emit("vent", at, 1.0); let n = the(self.rooms[r].name); self.say(format!("Venting {n}."), 0); }
             Role::Door => {
                 self.parts[i].on = !on;
                 self.emit("door", at, 1.0);

@@ -161,6 +161,10 @@ fn state(g: &mut Game, s: &mut String) {
     list(s, "sparks", g.arcs.iter().map(|a| g.world(a.part, a.at)));
     if play {
         list(s, "coils", g.parts.iter().enumerate().filter(|(i, p)| p.alive && p.role == ships::Role::Coil && g.powered(*i)).map(|(i, _)| g.ppos(i)));
+        // for each live coil: is steel in the way, where in the round it fires, and the room that holds its light
+        let live: Vec<usize> = (0..g.parts.len()).filter(|&i| g.parts[i].alive && g.parts[i].role == ships::Role::Coil && g.powered(i)).collect();
+        let _ = write!(s, ",\"walls\":{:?},\"tones\":{:?}", live.iter().map(|&i| g.walled(g.ppos(i)) as u8).collect::<Vec<_>>(), live.iter().map(|&i| g.parts[i].param[3]).collect::<Vec<_>>());
+        list(s, "boxes", live.iter().flat_map(|&i| g.room_at(g.ppos(i)).map_or([math::v(-99.0, -99.0, -99.0), math::v(99.0, 99.0, 99.0)], |r| [g.rooms[r].lo, g.rooms[r].hi])));
         let _ = write!(s, ",\"beats\":{:?}", (0..g.parts.len()).filter(|&i| g.parts[i].alive && g.parts[i].role == ships::Role::Coil && g.powered(i)).map(|i| { let t = g.beat(i); if t > 3.6 { 2 } else { (t > 2.4) as u8 } }).collect::<Vec<_>>());
         if let Some(i) = (0..g.parts.len()).find(|&i| g.parts[i].alive && g.parts[i].role == ships::Role::Ember) { vec3(s, "ember", g.ppos(i)); }
         s.push_str(",\"leaks\":[");

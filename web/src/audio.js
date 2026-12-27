@@ -35,8 +35,9 @@ export const EVENTS = {
   ignite: () => ['ignite', { size: 2.5, duck: .3, touch: .2 }],
   spark: () => ['spark', { size: 1.2 }],
   zap: (e) => ['zap', { touch: 1, gain: .5 + .5 * e.m, duck: .3 }],
-  charge: () => ['charge', { size: 2.5, touch: .25 }],
-  arc: () => ['arc', { size: 3, duck: .3, touch: .25 }],
+  // coils that fire in turn each have their own pitch, and steel in the way dulls them
+  charge: (e, S) => ['charge', { size: 2.5, touch: .25, gain: e.m, rate: S.pitch(e.pos) }],
+  arc: (e, S) => ['arc', { size: 3, duck: .3 * e.m, touch: .25, gain: e.m, rate: S.pitch(e.pos) }],
   surge: () => ['surge', { size: 3, touch: .7, duck: .45 }],
   valve: () => ['valve', { touch: .8 }],
   breaker: () => ['breaker', { touch: .8 }],
@@ -257,6 +258,8 @@ export class Sound {
     return clamp(((pos[0] - this.eye[0]) * r[0] + (pos[1] - this.eye[1]) * r[1] + (pos[2] - this.eye[2]) * r[2]) / d, -1, 1);
   }
   press(depth, hold) { this.duckers.push({ depth: clamp(depth), until: this.ctx.currentTime + hold }); }
+  /** 1 for coils that keep one beat, else a step up for each landing: 1, 1.15, 1.3. */
+  pitch(pos) { const q = vec(pos) && this.nearest(this.s.coils, 99).find(c => dist(c.p, pos) < .5); return 1 + num(q && this.s.tones?.[q.i]) * .09; }
   near(a, b, r) { return vec(a) && vec(b) && dist(a, b) < r; }
 
   // ---------------------------------------------------------------- game events and menus
@@ -369,7 +372,7 @@ export class Sound {
     });
     const core = clamp(num(s.core));
     if (vec(s.emberPos)) this.hold('ember', 'ember', .45 + .7 * core, { pos: s.emberPos, size: 3, touch: .25, rate: .86 + .5 * core, tau: .2 });
-    this.nearest(s.coils, 2).forEach(q => this.hold('coil' + q.i, 'coil', .6 + (s.charging ? .5 : 0) + (s.arcing ? .3 : 0), { pos: q.p, size: 2.5, touch: .15, rate: s.charging ? 1.12 : 1, tau: .3 }));
+    this.nearest(s.coils, 2).forEach(q => this.hold('coil' + q.i, 'coil', (.6 + [0, .5, .3][s.beats?.[q.i] || 0]) * (s.walls?.[q.i] ? .4 : 1), { pos: q.p, size: 2.5, touch: .15, rate: (s.beats?.[q.i] === 1 ? 1.12 : 1) * this.pitch(q.p), tau: .3 }));
     this.nearest(s.fires, 3).forEach((q, i) => this.hold('fire' + i, 'fire', 1, { pos: q.p, size: 2, touch: .12, tau: .15, rate: 1 - .06 * i }));
     this.nearest(s.leaks, 3).forEach((q, i) => this.hold('leak' + i, 'leak', clamp(num(q.p[3], .5) * 1.2, .1, 1), { pos: q.p, size: 1, touch: .15, tau: .1, rate: .85 + .3 * clamp(num(q.p[3], .5)) }));
     this.tidyLoops(t);

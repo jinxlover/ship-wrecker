@@ -393,3 +393,27 @@ fn latches(g: &Game) -> Vec<usize> { (0..g.joints.len()).filter(|&k| g.joints[k]
     assert_eq!(g.slips.iter().map(|s| s.count).sum::<u32>(), full);
     assert_eq!((g.bodies[0].vel - v0).len(), 0.0);
 }
+/// The warning on screen is about the coils that can reach the player, not one behind a wall.
+#[test] fn the_coil_warning_matches_the_strike() {
+    let mut struck = 0;
+    for n in 0..3 { for (x, y, z) in [(-0.4f32, -2.2f32, 3.0f32), (-0.4, 0.8, 3.0), (0.6, -1.5, 0.6), (0.6, 1.5, 1.2), (-0.4, 1.5, 0.6)] {
+        let mut g = fresh(5, 0);
+        let (eye, mut warned) = (v(x, y, -4.0 + 3.5 * n as f32 + z), 0.0f32);
+        // arrive as a landing goes quiet, as a player at its door would
+        let coil = *roles(&g, Role::Coil).iter().find(|&&i| g.room_at(g.ppos(i)) == g.room_at(eye)).unwrap();
+        while g.beat(coil) > 0.1 { g.eye = v(0.0, 0.0, -30.0); g.vel = ZERO; g.step(); }
+        for _ in 0..900 {
+            g.eye = eye; g.vel = ZERO;
+            let suit = g.suit;
+            g.step();
+            if g.charging() { warned += DT; }
+            if g.suit < suit { struck += 1; assert!(g.arcing(), "struck at {eye:?} with nothing on screen"); assert!(warned > 1.0, "struck at {eye:?} after {warned:.1} s of warning"); }
+        }
+    } }
+    assert!(struck > 100);
+    // behind a screen, and in the neck behind its shut door, nothing is said
+    for eye in [v(0.85, 1.6, -1.05), v(0.85, -1.6, 2.45), v(0.85, 1.6, 5.95), v(-0.3, -0.6, -6.7)] {
+        let mut g = fresh(5, 0);
+        for _ in 0..600 { g.eye = eye; g.vel = ZERO; g.step(); assert!(!g.arcing() && !g.charging(), "false alarm at {eye:?}"); }
+    }
+}
