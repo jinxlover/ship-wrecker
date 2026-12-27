@@ -136,9 +136,61 @@ fn run(g: &mut Game, secs: f32) { for _ in 0..(secs * 60.0) as usize { g.eye = v
         assert_eq!(g.slips.iter().any(|s| s.name == "Cut a charged coil"), bites);
     }
 }
+// ---- a circuit fed from both ends (Patient Lantern) ----
+fn named(g: &Game, n: &str) -> usize { g.parts.iter().position(|p| p.name == n).unwrap_or_else(|| panic!("no {n}")) }
+fn flash(g: &Game, e: V3) -> bool { roles(g, Role::Coil).iter().any(|&c| (g.ppos(c) - e).len() < 3.0 + g.parts[c].radius * 0.6) }
+#[test] fn one_breaker_of_two_changes_nothing_and_says_so() {
+    for (first, second) in [("Main breaker", "Bow breaker"), ("Bow breaker", "Main breaker")] {
+        let mut g = fresh(5, 0);
+        assert_eq!(g.breakers(), [2, 2]);
+        unbar(&mut g);
+        let (a, b) = (named(&g, first), named(&g, second));
+        g.msgs.clear();
+        use_part(&mut g, a);
+        assert!(g.msgs.iter().any(|m| m.0.contains("other end") && m.0.contains("still closed: 1")), "{first}: {:?}", g.msgs);
+        assert!(!g.msgs.iter().any(|m| m.0.contains("Supply off")));
+        run(&mut g, systems::DRAIN + 1.0);
+        for c in roles(&g, Role::Coil) { assert!(g.powered(c) && g.charge(c) > 0.99, "a coil went flat with one breaker closed"); }
+        // the cable at the open breaker is fed from the far end, so it still bites
+        let k = (0..g.joints.len()).find(|&k| g.joints[k].line == Line::Power && { let o = [g.joints[k].a, g.joints[k].b]; o.contains(&a) && o.iter().any(|&i| g.parts[i].role == Role::Wire) }).unwrap();
+        assert!(g.live_seam(k), "{first}: the back feed is not live");
+        g.suit = 100.0; g.eye = g.jpos(k) + v(0.0, 2.0, 0.0);
+        let c = g.cut_state(k); let at = g.jpos(k); g.seam_cut(k, at, c);
+        assert!(g.suit < 95.0, "{first}: no shock from the back feed");
+        // both open: the circuit is dead at once and flat after the wait
+        let mut g = fresh(5, 0);
+        unbar(&mut g);
+        use_part(&mut g, a); use_part(&mut g, b);
+        assert!(g.msgs.iter().any(|m| m.0.contains("still hold charge")), "{:?}", g.msgs);
+        assert!((0..g.joints.len()).all(|k| !g.live_seam(k)));
+        run(&mut g, systems::DRAIN + 1.0);
+        for c in roles(&g, Role::Coil) { assert!(g.charge(c) < 0.05); }
+    }
+}
+#[test] fn both_breakers_can_be_thrown_clear_of_the_flash() {
+    let mut g = fresh(5, 0);
+    let bow = named(&g, "Bow breaker");
+    // the bar comes first: nobody outside can see the bow breaker while the hatch is shut
+    let seen = |g: &Game, i: usize, inside: bool| { let t = g.ppos(i); let mut r = Rng(9); (0..30000).filter_map(|_| { let d = r.dir(); let e = t + d * r.r(1.0, 6.0); (g.cast(e, -d, 20.0, false).hit == Hit::Part(i) && sdf(g, e) > 0.55 && g.room_at(e).is_some() == inside).then_some(e) }).collect::<Vec<_>>() };
+    assert!(seen(&g, bow, false).is_empty(), "the bow breaker can be thrown with the hatch still barred");
+    unbar(&mut g);
+    for n in ["Main breaker", "Bow breaker"] {
+        let all = seen(&g, named(&g, n), true);
+        let safe = all.iter().filter(|&&e| !flash(&g, e)).count();
+        assert!(safe > 60, "{n}: only {safe} of {} places to stand are clear of the flash", all.len());
+    }
+}
+#[test] fn the_storm_bar_springs_away_from_the_ship_and_frees_the_hatch() {
+    let mut g = fresh(5, 0);
+    let (bar, hatch) = (named(&g, "Storm bar"), named(&g, "Bow hatch"));
+    unbar(&mut g);
+    assert!(g.bodies[g.parts[bar].body].vel.x > 0.5 && g.ppos(bar).x > 4.0, "the bar went nowhere: {:?}", g.ppos(bar));
+    assert!(!g.bodies[g.parts[hatch].body].fixed, "the hatch is still held");
+    assert!(g.slips.is_empty(), "{:?}", g.slips.iter().map(|s| s.name).collect::<Vec<_>>());
+}
 // ---- loaded steel ----
 #[test] fn a_loaded_beam_springs_out_and_hits_only_who_stands_in_front() {
-    for (s, name) in [(0, "Crane leg"), (1, "Wing spar"), (2, "Truss brace"), (3, "Ring section"), (4, "Side stringer")] {
+    for (s, name) in [(0, "Crane leg"), (1, "Wing spar"), (2, "Truss brace"), (3, "Ring section"), (4, "Side stringer"), (5, "Launch rail"), (5, "Crane stay"), (5, "Storm bar")] {
         for front in [true, false] {
             let mut g = fresh(s, 0);
             let i = g.parts.iter().position(|p| p.name == name).unwrap();
@@ -230,6 +282,27 @@ fn latches(g: &Game) -> Vec<usize> { (0..g.joints.len()).filter(|&k| g.joints[k]
     apply_ext(&mut g, "nonsense");
     assert_eq!(save_ext(&g), e);
 }
+#[test] fn the_sixth_ship_saves_without_touching_older_saves() {
+    // a full save from the five-ship game, loaded and written back: the same text, and Winter's score opens the new ship
+    let old = "1,40,90000,7,7,7,7,7,255,1000,900,800,700,699,30";
+    let mut g = Game::new();
+    apply_ext(&mut g, old);
+    assert_eq!(save_ext(&g), old);
+    assert!(!g.unlocked(5));
+    apply_ext(&mut g, "1,40,90000,7,7,7,7,7,255,1000,900,800,700,700,30");
+    assert!(g.unlocked(5), "a Winter score made before this ship existed should open it");
+    // a shift on the new ship comes back after a reload, and the twelve old numbers do not move
+    let mut g = fresh(5, 4);
+    let was = save_text(&g);
+    g.paid = g.total; g.save.ext.orders[5] = 5; g.finish("");
+    let (a, b) = (save_text(&g), save_ext(&g));
+    assert_eq!((a.split(',').count(), was.split(',').count()), (12, 12));
+    assert_eq!(a.split(',').skip(7).collect::<Vec<_>>(), was.split(',').skip(7).collect::<Vec<_>>());
+    let mut h = Game::new();
+    apply_save(&mut h, &a); apply_ext(&mut h, &b);
+    assert_eq!((h.save.best[5], h.save.ext.score[5], h.save.ext.orders[5] & 5), (100, g.save.ext.score[5], 5));
+    assert!(h.save.ext.score[5] > 500 && save_ext(&h) == b);
+}
 #[test] fn ships_unlock_upgrades_cost_and_failure_costs() {
     let mut g = Game::new();
     assert!(g.unlocked(0) && !g.unlocked(1));
@@ -266,7 +339,7 @@ fn latches(g: &Game) -> Vec<usize> { (0..g.joints.len()).filter(|&k| g.joints[k]
 /// One wide shot through several live seams is one shock, not one for each.
 #[test] fn one_shot_is_one_shock() {
     let mut worst = 0.0f32;
-    for s in [3usize, 4] {
+    for s in [3usize, 4, 5] {
         for k in 0..Game::new().joints.len().max(200) {
             let mut g = fresh(s, 4);
             if k >= g.joints.len() || g.joints[k].line != Line::Power { continue; }

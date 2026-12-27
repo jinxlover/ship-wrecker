@@ -12,7 +12,7 @@ something fragile, so she has one slow engine and four holding thrusters.
 ## The corporation: Orrow Lights Trust
 Old, careful, unhurried. It shows only in things you can see:
 - Thick lead-white and buff paint, oxblood deck gear, black below. Brass where hands go.
-- Every rack is numbered. Lens cases are wood. Drawers are labelled.
+- Every lamp has a brass number plate. Lens cases and chests are wood.
 - Everything has a second supply. The deck lamps are fed from **both ends** of the ship, so they never go dark. That habit is the hazard.
 - Hand gear stays: a stayed post crane, not a folding arm.
 - Port lamps have a flat (can) weight and red bands, starboard ones a pointed (cone) weight and green bands: shape as well as colour.
@@ -63,7 +63,7 @@ The lamps, coils, weights and rails get their own models. Quiet Thunder's coil, 
 ## Rooms
 | Room | Lining | In it |
 |---|---|---|
-| Bow house | bare steel in red lead | bow battery, bow breaker, line crates |
+| Bow house | bare steel in red lead | bow battery, bow breaker |
 | Lamp workshop | cream boards over dark green, windows to port | main battery, main breaker, lamp bench with a live coil on test, hoist with a half-stripped lamp, lens rack, polishing wheel |
 | Crew cabin | wood | bunks, table, stove, log chest |
 | Engine room | foil | drive pump, gyro, water tank |
@@ -108,7 +108,22 @@ backstay up and to port, the storm bar to starboard.
 5. Wheelhouse, workshop, cabin, engine room, engine. Keel last.
 
 ## Shared lines touched
-(filled in as they change)
+All changes to files the other ships use. Everything is generic or added at the end of a list.
+
+| File | What |
+|---|---|
+| `src/ships/mod.rs` | `mod lantern`, seven styles at the end of `Style`, a sixth entry in `PAR`, `SHIPS` and `JOBS`, three names at the end of `LOADED`, one arm in `build` |
+| `src/sim.rs` | lists sized by `SHIPS.len()`, a fifth entry in `OPENS` (Winter Assembly, 700) |
+| `src/lib.rs` | a tail on `lw-ext` for ships after the fifth, written only when it holds something. `lw-save` keeps its 12 numbers. `breakers` in the page state |
+| `src/systems.rs` | `live_seam`, `breakers`, the message for a circuit fed from the other end, breaker names in the prompt when there is more than one |
+| `src/render.rs` | a lens glows with the coil under it (only the new `Lens` style) |
+| `web/src/models.js`, `web/src/parts.js` | seven models, one lining case, lines for the new part names, a sixth set of stencils |
+| `web/src/ui.js`, `web/src/main.js` | breaker count when there is more than one, a sixth accent colour, the menu picks the furthest open ship |
+| `tests/`, `tools/`, `examples/` | loops over all ships, the scripted player frees a barred hatch and keeps out of live coils, a sixth camera view |
+
+## Measured
+Eight scripted shifts, all 100% salvaged: 527, 529, 592, 753, 765, 846, 860, 915 s. Par 1055 s. Scores 889 to 966.
+The scripted Winter Assembly shift scores 956, so its gate of 700 can be reached.
 
 ## Review log
 ### Review 1: idea, job, corporation, hazards (paper)

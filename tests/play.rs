@@ -51,13 +51,14 @@ impl Bot {
         let mut seen = HashMap::new();
         let (a, z) = (cell(self.g.eye), cell(to));
         let est = |c: Cell| (spot(c) - spot(z)).len();
+        let shy = self.all(Role::Coil).iter().any(|&i| self.g.powered(i));
         let mut heap = BinaryHeap::new();
         let mut cost: HashMap<Cell, (f32, Cell)> = HashMap::from([(a, (0.0, a))]);
         heap.push((std::cmp::Reverse((est(a) * 1000.0) as i64), a));
         let mut done = HashSet::new();
         while let Some((_, c)) = heap.pop() {
             if !done.insert(c) { continue; }
-            if done.len() > 60000 { return None; }
+            if done.len() > if shy { 300000 } else { 60000 } { return None; }
             if c == z {
                 let (mut way, mut c) = (vec![to], c);
                 while c != a { way.push(spot(c)); c = cost[&c].1; }
@@ -70,7 +71,7 @@ impl Bot {
                 if n == c || done.contains(&n) { continue; }
                 let room = self.clear(spot(n), &mut seen);
                 if room < 0.47 && n != z && (spot(n) - self.g.eye).len() > 0.9 { continue; }
-                let step = (spot(n) - spot(c)).len() * if room < 0.8 { 2.2 } else { 1.0 };
+                let step = (spot(n) - spot(c)).len() * if room < 0.8 { 2.2 } else { 1.0 } * if shy && self.flash(spot(n)) { 2.5 } else { 1.0 };
                 if cost.get(&n).is_none_or(|o| base + step < o.0 - 1e-4) { cost.insert(n, (base + step, c)); heap.push((std::cmp::Reverse(((base + step + est(n) * 1.3) * 1000.0) as i64), n)); }
             } } }
         }
@@ -79,7 +80,12 @@ impl Bot {
     fn sight(&self, a: V3, b: V3) -> bool {
         let d = b - a;
         let n = (d.len() / 0.25).ceil() as i32;
-        (1..n).all(|k| sdf_fixed(&self.g, a + d * (k as f32 / n as f32)) > 0.5)
+        (1..n).all(|k| { let p = a + d * (k as f32 / n as f32); sdf_fixed(&self.g, p) > 0.5 && (!self.flash(p) || self.flash(a)) })
+    }
+    /// Inside the flash of a live coil. Only minded on ships where the coils stay live while there is work to do among them.
+    fn flash(&self, p: V3) -> bool {
+        let g = &self.g;
+        SHIPS[g.which].kind == "Buoy tender" && (0..g.parts.len()).any(|i| g.parts[i].alive && g.parts[i].role == Role::Coil && g.powered(i) && (g.ppos(i) - p).len() < 3.2 + g.parts[i].radius * 0.6)
     }
     /// Fly there, opening doors on the way.
     fn go(&mut self, to: V3) -> bool {
@@ -128,11 +134,11 @@ impl Bot {
     fn stand(&mut self, t: V3, want: impl Fn(&Game, &Aim) -> bool, near: f32, far: f32) -> Option<V3> {
         let from = self.g.eye;
         let mut found: Vec<V3> = vec![];
-        for _ in 0..500 {
+        for _ in 0..if self.g.breakers()[1] > 1 { 3000 } else { 500 } {
             let d = self.rng.dir();
             let e = t + d * self.rng.r(near, far);
             let a = self.g.cast(e, -d, 20.0, false);
-            if want(&self.g, &a) && sdf_fixed(&self.g, e) > 0.6 && !self.g.bays.iter().any(|b| (e - b.pos).len() < 9.0) { found.push(e); if found.len() > 7 { break; } }
+            if want(&self.g, &a) && sdf_fixed(&self.g, e) > 0.6 && !self.flash(e) && !self.g.bays.iter().any(|b| (e - b.pos).len() < 9.0) { found.push(e); if found.len() > 7 { break; } }
         }
         found.sort_by(|a, b| (*a - from).len().total_cmp(&(*b - from).len()));
         found.into_iter().take(3).find(|e| self.path(*e).is_some())
@@ -148,9 +154,29 @@ impl Bot {
     }
     fn rest(&mut self, secs: f32) { let e = self.g.eye; for _ in 0..(secs * 60.0) as i32 { self.hold(e); self.step(); if self.over() { return; } } }
     fn all(&self, r: Role) -> Vec<usize> { (0..self.g.parts.len()).filter(|&i| self.g.parts[i].alive && self.g.parts[i].role == r).collect() }
+    /// Shoot the bar off a hatch, standing well back or to one side of where it will spring.
+    fn unbar(&mut self) {
+        for _ in 0..12 {
+            let Some(k) = (0..self.g.joints.len()).find(|&k| { let j = &self.g.joints[k]; j.alive && j.kind == Kind::Latch && [j.a, j.b].iter().any(|&i| self.g.parts[i].name == "Storm bar") }) else { return };
+            let t = self.g.jpos(k);
+            let Some(e) = self.stand(t, |_, a| a.hit == Hit::Joint(k), 5.0, 10.0) else { continue };
+            if !self.go(e) { continue; }
+            self.look_at(e, |_| t);
+            // the display marks every seam on the blade's line: turn the blade, or stand elsewhere, rather than clip a live lamp
+            if self.bites() { self.tap(14); self.rest(0.1); self.look_at(e, |_| t); if self.bites() { continue; } }
+            for _ in 0..90 { if !self.g.joints[k].alive || self.over() || self.bites() { break; } self.hold(e); if self.turn(t) { self.g.key(7, true); } self.step(); self.g.key(7, false); }
+        }
+        if self.g.parts.iter().any(|p| p.alive && p.name == "Storm bar") { self.rest(1.5); }
+    }
+    /// The blade's line crosses a seam that would shock.
+    fn bites(&self) -> bool { let g = &self.g; g.marked.iter().any(|&k| g.joints[k].alive && (g.joints[k].line == Line::Power && g.live_seam(k) || g.charge(g.joints[k].a).max(g.charge(g.joints[k].b)) > 0.05)) }
     fn make_safe(&mut self) {
         for (r, wait) in [(Role::FuelValve, 0.2), (Role::Purge, 4.0), (Role::Breaker, DRAIN + 1.0), (Role::Feed, 0.2), (Role::AirValve, 0.2), (Role::Coolant, 13.0)] {
-            for i in self.all(r) { let mut ok = false; for _ in 0..4 { if self.switch(i) { ok = true; break; } } if !ok { self.why.push(format!("could not reach {}", self.g.parts[i].name)); } self.rest(wait); if self.over() { return; } }
+            let last = self.all(r).last().copied();
+            if r == Role::Breaker { self.unbar(); }
+            for i in self.all(r) { let mut ok = false; for _ in 0..4 { if self.switch(i) { ok = true; break; } } if !ok { self.why.push(format!("could not reach {}", self.g.parts[i].name)); } // with a second breaker still to open there is nothing to wait for, and then only until the coils read empty
+                if self.g.breakers()[1] > 1 { while Some(i) == last && self.secs < 600.0 && self.all(Role::Coil).iter().any(|&c| self.g.charge(c) > 0.0) { self.rest(0.25); } } else { self.rest(wait); }
+                if self.over() { return; } }
         }
         for _ in 0..40 { if self.g.rooms.iter().all(|r| r.p < 0.03) { break; } self.rest(0.5); }
     }
@@ -237,7 +263,8 @@ fn finish(s: usize) {
     let mut b = Bot::new(s);
     b.play();
     let g = &b.g;
-    let left: Vec<_> = g.parts.iter().filter(|p| p.alive).map(|p| p.name).collect();
+    let mut left: Vec<_> = g.parts.iter().filter(|p| p.alive).map(|p| p.name).collect();
+    left.truncate(30);
     println!("{}: {}% in {:.0} s of play, {} shots, suit {:.0}, lost {:.0}, {:?}, left {left:?}\n  {:?} {}", SHIPS[s].name, g.pct(), b.secs, g.shot.n, g.suit, g.lost, g.phase, b.why, g.towed);
     let (sc, slips) = (g.score(), g.slips.iter().map(|x| (x.name, x.count)).collect::<Vec<_>>());
     println!("  score {sc:?} = {}, clock {:.0} s of a {:.0} s target, mishaps {slips:?}", sc.iter().sum::<u32>(), g.clock, SHIPS[s].par);
@@ -249,3 +276,4 @@ fn finish(s: usize) {
 #[test] fn plays_the_tin_orchard() { finish(2) }
 #[test] fn plays_the_quiet_thunder() { finish(3) }
 #[test] fn plays_the_winter_assembly() { finish(4) }
+#[test] fn plays_the_patient_lantern() { finish(5) }

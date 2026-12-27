@@ -4,7 +4,7 @@ A zero-g ship salvage game that runs in your browser. **[Play it](https://jinxlo
 
 Work a breaking yard. Cut derelict ships apart with a laser, tether each piece to the right bay, and deal with the air, fuel, power and heat still inside them. Every shift is scored on salvage, speed and safety.
 
-- Five ships. Each one brings in a new system to learn.
+- Six ships. The first five each bring in a new system to learn, the sixth crosses two of them.
 - One shot cuts along the whole line of the blade, at any angle
 - Drifting flight with full roll
 - Work orders, six upgrades and a best score for each ship

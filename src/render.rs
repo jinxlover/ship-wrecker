@@ -62,6 +62,9 @@ impl Frame {
                 Role::Ember => 0.25 + g.core * 1.6,
                 Role::Coolant => (g.coolant > 0.0) as i32 as f32,
                 Role::Purge => (g.purge > 0.0) as i32 as f32,
+                // a lamp burns with the coil under it
+                _ if p.style == Style::Lens => g.parts.iter().enumerate().find(|(_, c)| c.role == Role::Coil && c.alive && c.body == p.body && (c.pos.x - p.pos.x).abs() + (c.pos.z - p.pos.z).abs() < 0.3)
+                    .map_or(0.0, |(k, c)| if g.powered(k) { if arcing { 3.0 } else { 0.4 + 0.6 * ((g.time % 5.0 - 2.4) / 1.2).clamp(0.0, 1.0) } } else { 0.35 * c.content }),
                 _ => 0.0,
             };
             let e = match p.prims[0].form { Form::Plate(e) if p.prims.len() == 1 => e, _ => [-p.half.x, p.half.x, -p.half.x, p.half.x] };

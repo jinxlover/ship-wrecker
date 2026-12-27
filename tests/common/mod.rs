@@ -51,10 +51,22 @@ pub fn wait(g: &mut Game, secs: f32, done: impl Fn(&Game) -> bool) -> bool {
     for _ in 0..(secs * 60.0) as usize { if done(g) { return true; } g.eye = e; g.vel = ZERO; g.step(); }
     done(g)
 }
+/// Take off the bars that hold a hatch shut, from out of the way of their spring.
+pub fn unbar(g: &mut Game) {
+    if !g.parts.iter().any(|p| p.alive && p.name == "Storm bar") { return; }
+    for k in 0..g.joints.len() {
+        if !g.joints[k].alive || ![g.joints[k].a, g.joints[k].b].iter().any(|&i| g.parts[i].name == "Storm bar") || g.joints[k].kind != Kind::Latch { continue; }
+        g.eye = v(0.0, 60.0, 0.0);
+        g.cut_joint(k);
+    }
+    // let the hatch drift clear
+    wait(g, 6.0, |_| false);
+}
 /// Follow the safe procedure for everything the ship carries.
 pub fn make_safe(g: &mut Game) {
     for i in roles(g, Role::FuelValve) { use_part(g, i); }
     for i in roles(g, Role::Purge) { use_part(g, i); assert!(wait(g, 5.0, |g| g.purge <= 0.0), "purge never ended"); }
+    unbar(g);
     for i in roles(g, Role::Breaker) { use_part(g, i); }
     for i in roles(g, Role::AirValve) { use_part(g, i); }
     assert!(wait(g, 12.0, |g| g.rooms.iter().all(|r| r.p < 0.02)), "rooms still hold air: {:?}", g.rooms);
