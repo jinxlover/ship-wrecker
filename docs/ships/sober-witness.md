@@ -150,7 +150,7 @@ Done 2026-12-27 by web search. No name is claimed to be free.
 | `tools/`, `tests/`, `examples/` | Loops follow the ship list. The jam helper looks before it cuts on this ship |
 
 ## Lead's rule
-Taken from `claude/modest-mayer-a1j0zp`: 7425843 (rule), 4d9ec31 (meter, streaks, clicks), then 67c2151 (dose costs safety by the twentieth, what is cut free must be hauled off the tube, a closed flask does not leak, leaving the source out costs 60, slower winding). Used as it is. Its words say "flask" and "film", so this ship's parts do too.
+Taken from `claude/modest-mayer-a1j0zp`: 7425843 (rule), 4d9ec31 (meter, streaks, clicks), then 67c2151 (dose costs safety by the twentieth, what is cut free must be hauled off the tube, a closed flask does not leak, leaving the source out costs 60, slower winding), 6feea3e (light you can see, its own dose warning and quieter clicks at a trace). Used as it is. Its words say "flask" and "film", so this ship's parts do too.
 
 ## Par
 Double the fastest of eight scripted shifts: 213 s, so 425 s. The eight took 213 to 386 s, with 1 to 15% of the dose limit and no mishap but dose. The rule makes this a tight par: half of the eight took over 325 s. No person has been timed.

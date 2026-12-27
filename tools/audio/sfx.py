@@ -490,6 +490,14 @@ def notes(r, n, seq, f=None):
 def alarm_low(r, v): return notes(r, N(1.0), [(.003, .22, 622), (.3, .34, 466)])             # air running low
 def alarm_air(r, v): return notes(r, N(.8), [(.003, .09, 540), (.13, .09, 540), (.26, .2, 720)])
 def alarm_heat(r, v): return notes(r, N(.45), [(.003, .07, 587), (.11, .07, 587), (.22, .1, 587)])
+def alarm_dose(r, v):
+    """The dose meter's own warning: two falling notes, a burst of its ticks between them."""
+    n = N(.62)
+    y = notes(r, n, [(.003, .12, 784), (.34, .2, 523)])
+    for k in range(7):
+        t, g = geiger(r, v), N(.15 + k * .024)
+        y[g:g + len(t)] += .5 * t
+    return unit(y)
 def alarm_fire(r, v): return notes(r, N(.5), [(.003, .17, 494), (.19, .2, 659)])
 def alarm_ember(r, v):
     n = N(.8)
@@ -591,7 +599,7 @@ for a in [(bump_soft, 4, -23, 'suit'), (bump_hard, 4, -18, 'suit'), (hurt, 4, -1
           (valve, 4, -21, 'machine'), (breaker, 4, -17, 'machine'), (door, 4, -20, 'machine'), (wind, 4, -23, 'machine'), (geiger, 6, -36, 'suit'), (latch, 4, -22, 'machine'), (vent, 4, -20, 'hazard'), (leak_burst, 4, -21, 'hazard'),
           (burst, 4, -12, 'hazard'), (ignite, 4, -17, 'hazard'), (boom_near, 4, -9, 'hazard'), (boom_far, 4, -14, 'hazard'), (spark, 6, -23, 'hazard'), (zap, 4, -17, 'hazard'),
           (charge, 4, -21, 'hazard'), (arc, 4, -15, 'hazard'), (surge, 4, -15, 'hazard'), (coolant, 4, -20, 'machine'), (intake_press, 4, -15, 'machine'),
-          (intake_shop, 4, -18, 'machine'), (intake_vault, 4, -19, 'machine'), (alarm_low, 2, -21, 'alarm'), (alarm_air, 2, -20, 'alarm'), (alarm_heat, 2, -20, 'alarm'),
+          (intake_shop, 4, -18, 'machine'), (intake_vault, 4, -19, 'machine'), (alarm_low, 2, -21, 'alarm'), (alarm_air, 2, -20, 'alarm'), (alarm_heat, 2, -20, 'alarm'), (alarm_dose, 2, -20, 'alarm'),
           (alarm_fire, 2, -20, 'alarm'), (alarm_ember, 2, -19, 'alarm'), (refill, 4, -25, 'suit'), (breath_in, 5, -28, 'breath'), (breath_out, 5, -29.5, 'breath'),
           (gasp_in, 5, -24, 'breath'), (gasp_out, 5, -25, 'breath'), (heart, 4, -25, 'breath'), (click, 4, -27, 'ui'), (hover, 4, -36, 'ui'), (ui_open, 3, -27, 'ui'),
           (ui_close, 3, -27, 'ui'), (deny, 4, -22, 'ui'), (buy, 3, -21, 'ui'), (pay, 4, -21, 'ui'), (order, 3, -19, 'ui'), (done, 3, -24, 'ui')]: _b(*a)

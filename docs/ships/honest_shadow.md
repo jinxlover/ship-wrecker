@@ -246,3 +246,21 @@ Found while fixing: once a few seams were cut the whole keel could be towed off 
 Not done: the reviewer asked for the source to be out for 35% of the shift. It is out for less for the script, which cuts 40 seams in two minutes and knows where they are. Padding the tube with more jams would only make the same work longer. The point about upgrades running out of things to buy is for the whole game, not this ship.
 
 Checked: eight scripted shifts finish at 100% salvage in 936 to 1206 s, scoring 769 to 969; the 769 took 68% of its dose limit. Par is 1870 s.
+
+### Review 5, looks and sound
+
+A fresh reviewer compared pictures of all six ships and listened to the new sounds. Verdict: not good enough. All fifteen faults were real and none was rejected.
+
+| Fault | What changed |
+|---|---|
+| The keel in the jaws looked like stacked orange containers | Rebuilt: hull paint outside, red lead inside, sides that lean in under the floors, uneven torn edges of bare steel, stiffeners, lightening holes in the frames, cut pipe stubs, lips folded down over the tube. The lower grip pads swivel to lie flat on it |
+| Winding handles hung in the air over a sloping desk, behind their own clamps | Each stands on a flat stand with IN or OUT facing the seat. The clamps are small collars on the far side |
+| Streaks of light could hardly be seen, and not at all from the start | Longer, with a bright head, sized for distance; half of them are drawn round the source, so the fan shows from the first second |
+| Rings behind a shield hardly appeared | They are looked for along the line from the source through the shield. If other metal still shades the place, the label says so |
+| The dose meter was as loud at a trace as at a deadly dose | About 12 dB quieter at a trace |
+| Dose warnings used the heat alarm | The dose meter has its own warning. A lost film box, a source stopped part-way and a stopped crank now have a sound too |
+| The winding gear sounded close from anywhere, and the crank ran as fast as the motor | It fades with distance; the crank beats a third as often |
+| The meter rack was a blank slab, the galley a bare table | Open shelves of small dose meters; a rimmed counter with kettle, cups and tins |
+| Name crossed by the fuel line, stencils under ribs, repeated film numbers, film boxes blank on the room side | Moved, centred, numbered as one wall, labelled |
+
+Checked: eight scripted shifts finish at 100% salvage in 957 to 1247 s, scoring 817 to 955. Par is 1910 s. The sound rules check passes.
