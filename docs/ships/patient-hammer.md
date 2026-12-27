@@ -1,6 +1,6 @@
 # Patient Hammer
 
-Sixth ship (index 5). Opens at 700 on Winter Assembly. Hazard: **machines still running**. State: on paper.
+Sixth ship (index 5). Opens at 700 on Winter Assembly. Hazard: **machines still running**. State: playable from start to finish.
 
 ## The job
 
@@ -25,19 +25,19 @@ Everything is driven both ways by gas pressure. Nothing here falls; there is no 
 
 | Machine | Path | Seconds in the 12 second beat | Mark | What it asks of the player |
 |---|---|---|---|---|
-| Jaw rake | bar across the mouth, y 2.2 to -2.0 at z -12.9 | rests up 0-4, down 4-5.5, rests 5.5-7, up 7-12 | up | The plain case: handle and pin side by side |
-| Feed drawer | z -5.2 to -2.3, blade 2 m ahead of it | rests forward 5.5-2, aft 2-3.4, rests 3.4-4, back 4-5.5 | forward | Handle at one end, pin at the other: get there before it creeps off |
-| Hammer | stroke 2 m at x 0, z 0, face 2.4 m over the anvil when up | rests up 11-6, strikes 6-6.4, holds 6.4-8.5, rises 8.5-11 | up | Heavy: takes a full second to stop, creeps fastest |
-| Gate | doorway at z 4, 1.6 by 1.55 m, lifts 1.6 m | opens 1.6-2, open to 4.4, shut by 4.8 | open | Handle on the far side: go through on the beat first |
-| Stacker arm | pivot x 3.6, z 8.6, 3.6 m long, from straight ahead to straight out | at the shelf 9-1, out 1-4, rests 4-5.5, back 5.5-9 | halfway, 45 degrees | Passes its mark without resting: pull early |
+| Rake | bar across the mouth, y 2.0 to -2.0 at z -13.0 | rests up 0-4, down 4-5.5, rests 5.5-7, up 7-12 | up | The plain case: handle on the cheek, pin at the top of the same side |
+| Feed drawer | centre z -5.0 to -2.4, blade 2.4 m long ahead of it | rests forward 5.5-2, aft 2-3.4, rests 3.4-4, back 4-5.5 | forward | Handle at one end, pin at the other: get there before it creeps off |
+| Hammer | stroke 2 m at x 0, z 0, face 2.35 m over the anvil when up | rests up 11-6, strikes 6-6.4, holds 6.4-8.5, rises 8.5-11 | up | Heavy: takes a full second to stop, creeps fast |
+| Gate | doorway at z 4, 1.4 by 1.55 m, slides 1.55 m to port | opens 1.6-2, open to 4.4, shut by 4.8 | open | Handle on the far side: go through on the beat first |
+| Stacker arm | pivot x 4.1, z 8.6, 3.5 m long, from straight ahead to straight out | at the shelf 9-1, out 1-4, rests 4-5.5, back 5.5-9 | halfway, 45 degrees | Passes its mark without resting: pull early |
 
 The pusher blade works below the lowest point of the hammer, and the drawer stops short of it, so no machine can touch another
 at any two positions. A test walks every pair through every position.
 
 | Control | Rake | Drawer | Hammer | Gate | Arm |
 |---|---|---|---|---|---|
-| Handle | starboard cheek, by the mouth | port wall, z -2.4 | port wall, aft of the hammer | block room side of the bulkhead | hull roof edge, z 9.8 |
-| Pin and notch | top of the starboard rail | deck beside the drawer, z -5.2 | aft port column, y 1.9 | top of the gate track | on the mast |
+| Handle | starboard cheek, z -11 | port wall, z -0.2 | port wall, z 2.9 | block room side of the bulkhead | hull shoulder, z 10.5 |
+| Pin and mark | top of the starboard rail | deck beside the drawer, z -5 | aft port column, y 1.7 | top of the gate track | beside the mast |
 
 Bottles: bow bottle (rake), hammer bottle (drawer and hammer), rack bottle (gate and arm), all on the port wall of the block room.
 
@@ -78,7 +78,7 @@ Reach is framed in red and white with the words KEEP OUT. Yellow and black stays
 
 ## Shape
 
-About 29 m long and 11 m tall, lopsided from every side. No existing ship is lopsided.
+About 30 m long and 11 m tall, lopsided from every side. No existing ship is lopsided.
 
 - Bow: a square jaw flaring to 8 m wide, open to the front, with the rake crossing it.
 - Middle: a tower through the roof: four stretched columns, a crown, a tall cylinder, and the hammer on its bright rod in plain sight with sky showing through.
@@ -127,7 +127,19 @@ Nothing with the exact title "Patient Hammer" turned up; the results were reflex
 
 ## Shared lines touched
 
-(filled in while building)
+Every edit outside the ship's own files is added at the end of a list, or is one line that does nothing when a ship has no machines.
+
+| File | What was added |
+|---|---|
+| `src/machines.rs`, `src/ships/hammer.rs`, `tests/machines.rs` | new files |
+| `src/ships/mod.rs` | `mod hammer`; `Role` Stop, Pin, Bottle, Pump; fourteen `Style`s; `Line::Gas`; sixth `PAR`, `SHIPS`, `LOADED`, `JOBS`, `build`; `machines` on `Ship` and `Builder` |
+| `src/sim.rs` | `OPENS` fifth value; arrays of 6; `machines`, `fling`; calls to `load_machines`, `run_machines`, `machine_seam`, `machine_split`; two index limits |
+| `src/systems.rs` | `usable` and `press_use` pass the new roles on; `machine_controls` |
+| `src/render.rs` | when a pin, handle, bottle or pump lamp is lit |
+| `src/lib.rs` | extended save (old numbers unchanged, three added at the end), sixth ship in the lists, blade risks 4 and 5, `mach`, `moving`, `near` |
+| `web/src/models.js`, `parts.js`, `main.js`, `ui.js`, `audio.js` | models, lining, part lines, stencils, accent, hazard words, nine sound events |
+| `tools/audio/sfx.py`, `web/audio/` | nine sounds, 34 files |
+| `tests/`, `tools/shot.mjs` | loops over six ships, saves that open the sixth, the scripted player's machine steps |
 
 ## Reviews
 

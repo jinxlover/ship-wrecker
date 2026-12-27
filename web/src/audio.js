@@ -48,6 +48,11 @@ export const EVENTS = {
   hurt: () => ['hurt', { suit: 1, duck: .55 }],
   buy: () => ['buy', { ui: 1 }], pay: () => ['pay', { ui: 1, duck: .15 }], order: () => ['order', { ui: 1, duck: .45 }], done: () => ['done', { ui: 1 }],
   click: () => ['click', { ui: 1 }], deny: () => ['deny', { ui: 1 }],
+  // machines that still run; felt through the hull, so they carry even in rooms with no air
+  hiss: (e) => ['mach_hiss', { size: 2.2, touch: .55, gain: Math.min(1.1, .6 + .5 * e.m) }], ram: (e) => ['mach_ram', { size: 3, touch: .45, rate: Math.min(1.25, Math.max(.7, 2.4 / Math.max(1, e.m))), gain: .8 }],
+  slam: (e) => ['mach_slam', { size: 5, touch: .7, gain: Math.min(1.25, .45 + .4 * e.m), rate: e.m > 1.8 ? .9 : 1.2, duck: .25 }], seat: () => ['mach_seat', { size: 2.5, touch: .5 }],
+  knock: () => ['mach_knock', { size: 3, touch: .8, duck: .2 }], lever: () => ['mach_lever', { touch: 1 }], pin: () => ['mach_pin', { touch: 1, duck: .2 }],
+  struck: () => ['mach_struck', { touch: 1, duck: .5 }], tear: () => ['mach_tear', { size: 5, touch: .8, duck: .6 }],
   win: () => ['win', { ui: 1, duck: .9, hold: 6 }], fail: () => ['fail', { ui: 1, duck: .9, hold: 6 }],
 };
 const UI = { click: 'click', hover: 'hover', deny: 'deny', buy: 'buy', open: 'ui_open', close: 'ui_close', pay: 'pay', order: 'order' };
