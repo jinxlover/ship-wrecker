@@ -1,7 +1,9 @@
 # Evening Ropewalk
 
-Sixth ship (index 5). Lane: danger from things that spin. Branch `claude/exciting-newton-9bxlro`.
-Status: **built and playable; reviews in progress.**
+A rope layer. Very large. New hazard: **things that spin**.
+Status: ready to cut. All seven reviews done. Source: `src/ships/ropewalk.rs` and `src/spin.rs`. Its own tests: `tests/spin.rs`. Pictures in `docs/shots/ships/evening-ropewalk/`. PARLINE Nobody has listened to its sounds, played it as a real newcomer or measured it on a real graphics card.
+
+It was the sixth ship when it was built, so the log below compares it with five others. It is number 12 now.
 
 ## The job
 A rope layer. Stations, skyhooks and towed hulls hang on steel rope that is kilometres long. A finished rope that size makes a reel too big to dock and is too stiff to bend tight, so this ship carries the strands on bobbins, comes alongside, and lays the rope where it will be used. The rope goes straight out over the stern.

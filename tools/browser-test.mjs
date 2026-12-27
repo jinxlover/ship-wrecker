@@ -68,7 +68,7 @@ if (job === 'flow' || job === 'zip') {
   }
   // the cages: the warning on the blade, the strip that shows the speed, and the sound of one turning
   if (n === SHIP.ROPEWALK) {
-    const said = await p.evaluate(() => { let t = performance.now(); for (let k = 0; k < 6; k++) { SW.X.debug_view(-9, 8, -9, 0, 0, -3); SW.go(1 / 30, t += 33); const w = document.getElementById('hud').innerText.match(/this cage is turning[^\n]*/i); if (w) return w[0] } return '' }); check(said.length > 9, `the blade warns of a turning cage: "${said}"`);
+    const said = await p.evaluate(() => { const J = SW.ship.joints; console.error = () => { }; for (let k = 0; k < J.length; k++) { const z = T.seam(k)[2]; if (z < -8.3 || z > -3.7 || !T.find(T.seam(k), 5, s => s.blade?.risk === 9 && s.aim?.kind === 'seam', .4)) continue; for (let i = 0; i < 4; i++) SW.go(.02, performance.now()); const w = document.getElementById('aim').textContent; if (/turning/.test(w)) return w } return '' }); check(/This cage is turning\. Brake it, then pin it/.test(said), `the blade warns of a turning cage: "${said}"`);
     const c = await p.evaluate(() => { const on = [], s = SW.snd, h = s.hold, f = s.frame; let got; s.hold = (id, name, g) => { if (/^cage/.test(id) && g > 0) on.push(name) }; s.frame = x => { got = x; f.call(s, x, .02) }; SW.X.debug_view(5, 3, -9, 0, 0, -3); SW.go(.02, performance.now()); s.hold = h; s.frame = f; return [got.cages.length, on.length, document.getElementById('cages').innerText.replace(/\s+/g, ' ')] }); check(c[0] === 2 && c[1] === 2 && /cage a/i.test(c[2]), `two cages turn, are heard and show their speed: ${c}`);
   }
   if (n === SHIP.COURTESY) {

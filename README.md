@@ -49,6 +49,7 @@ You need a mouse, a keyboard and a current version of Chrome, Edge or Firefox.
 | Patient Harrow | Lane sweeper | Magnets that never switch off, and the loose steel they pull |
 | Grave Courtesy | Old patrol frigate, guns removed | Charges still fitted on loaded steel |
 | Slow Avalanche | Ore carrier | Five machines still running, driven by bottled pressure |
+| Evening Ropewalk | Rope layer | Two turning cages that must be braked and pinned |
 
 ## Scoring
 

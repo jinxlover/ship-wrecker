@@ -5,12 +5,12 @@ Read this first if you pick the work up. It is kept current at every checkpoint.
 ## State
 | Stage | State |
 |---|---|
-| Ships in the game | Mudlark, Paper Heron, Tin Orchard, Quiet Thunder, Winter Assembly, Quick Linnet, Slow Burdock, Borrowed Shade, Lean Almanac, Patient Harrow, Grave Courtesy, Slow Avalanche |
-| Being merged | Evening Ropewalk |
-| Then | Unrung Bell, Careful Noon |
+| Ships in the game | Mudlark, Paper Heron, Tin Orchard, Quiet Thunder, Winter Assembly, Quick Linnet, Slow Burdock, Borrowed Shade, Lean Almanac, Patient Harrow, Grave Courtesy, Slow Avalanche, Evening Ropewalk |
+| Being merged | Unrung Bell |
+| Then | Careful Noon |
 | Play notes: seamless welds, the cutter that closes on a seam, the cost of bad cuts | Done. See [PLAYTEST.md](PLAYTEST.md) |
 | Huge pulling bays | Done |
-| Pars | Measured again for all twelve ships, from eight scripted shifts each |
+| Pars | Measured again for all thirteen ships, from eight scripted shifts each |
 | Owners' names on the menu and hulls | Done. The habits of each faction in signs and paint are still to come |
 | Giant ships | Next. Winter Assembly first |
 
@@ -58,9 +58,12 @@ All can be undone.
 | Patient Harrow | The ship, magnets (`src/magnets.rs`), sounds, words, tests | Nothing |
 | Grave Courtesy | The ship, charges (`src/charges.rs`), sounds, words, tests | Its lead ship, Slate Cricket, with the firing box, bolts and horn |
 | Slow Avalanche | The ship, running machines (`src/machines.rs`), sounds, words, tests | Its lead ship, Patient Hammer, with its hammer, gate and stacker |
+| Evening Ropewalk | The ship, turning cages (`src/spin.rs`), sounds, words, tests | Nothing |
 
 Tests changed for the seamless welds and the cutter that closes on one seam keep what they checked. In the seam test, freed plates are lifted away as a player would, because loose plates drift in front of the last seams.
 
 The machine tests were written on Patient Hammer and now run on Slow Avalanche. Tests that only made sense on the hammer are gone. Two limits changed because the ship did: tearing machines out by force must cost at least 4% of the pay (its machines are a smaller part of its value), and pulling a stop without watching the pointer may work under 40% of the time on three of the four machines after the first, and under 60% on the other (measured 2, 29, 35 and 56%).
+
+Evening Ropewalk's first seven reviews were done with a blade that took several seams in one shot, so its test player had to turn the blade beside a lock pin. The cutter now closes on one seam, so that part of the tests is gone. The rule that the cutter waits until a warning has stood for a quarter of a second now covers its cages too.
 
 Untested on all of them: real frame rate, sound by ear, a person playing.

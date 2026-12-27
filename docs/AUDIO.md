@@ -34,6 +34,8 @@ Patient Harrow adds `mag_grip`, `mag_seat`, `mag_slam`, `mag_slide`, `mag_free` 
 Grave Courtesy adds `lead` (the plug coming off), `draw` (a charge sliding out), `tick` (a loose charge moving too fast) and `cook` (a warmed case). `frame()` takes `shell` (0..1), a faint hum through the hull in its airless rooms.
 
 Slow Avalanche adds `hiss` (a machine is about to move), `ram`, `mach_slam` and `mach_seat` (it travels, strikes, settles), `lever`, `pin`, `knock` (its bottle is empty), `struck` and `tear`. `frame()` takes `gears`: a place and a speed for each running machine, and the nearest two are heard.
+
+Evening Ropewalk adds the loops `cage` (its pitch is the speed of the cage), `retarder` (a brake that is on) and `shake`, and the shots `brake_on`, `brake_off`, `burnout`, `pin` (event `lock_pin`) and `throw`. `frame()` takes `cages`, in the order the core writes them.
 `event()` also knows `latch` and `coolant`, which the game does not send yet. A `vent` within 6 m of the ember plays as coolant, and `alarm` picks its voice from where it is and whether anything burns.
 
 ## Rebuild and check
