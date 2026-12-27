@@ -317,7 +317,7 @@ fn valve(g: &Game, r: Role, n: f32) -> usize { roles(g, r).into_iter().find(|&i|
 #[test] fn the_lamps_on_a_pipe_show_its_pressure() {
     let mut g = ship(0);
     let f = one(&g, "Front line");
-    let mut d = ship_wrecker::render::Frame { ents: vec![], cuts: vec![], lamps: vec![] };
+    let mut d = ship_wrecker::render::Frame::default();
     let mut row = |g: &Game| { d.draw(g); let w = d.ents.len() / (g.joints.len() * 2 + g.parts.len()); let at = (g.joints.len() * 2 + f) * w; (d.ents[at + 25], d.ents[at + 36]) };
     let (rest, full) = row(&g);
     g.parts[f].kpa = BURST * 0.75; g.parts[f].content = 0.4;
