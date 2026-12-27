@@ -192,3 +192,20 @@ fn hold(g: &Game, m: usize) -> usize { let p = &g.machines[m].plan; (0..g.joints
         assert!(g.shot.n > 0 && g.shot.on && (0.2..0.5).contains(&(g.time - at)), "fired after {:.2} s", g.time - at);
     }
 }
+/// The words that warn of a machine have to reach the page. A character the page cannot read would stop the picture instead.
+#[test] fn the_page_can_read_the_warning_in_every_reach() {
+    let mut g = fresh(S, 0);
+    let (mut r, mut waits) = (Rng(3), 0);
+    for m in 0..g.machines.len() {
+        let c = g.ppos(g.machines[m].plan.movers[0]);
+        let e = (0..9000).map(|_| c + r.dir() * r.r(0.5, 4.0)).find(|&e| g.reached(e, 0.5) == Some(m) && sdf(&g, e) > 0.5).expect("no room to float");
+        for _ in 0..300 {
+            g.eye = e; g.vel = ZERO; g.fling = None; g.suit = 100.0; g.step();
+            let mut s = String::new();
+            ship_wrecker::state(&mut g, &mut s);
+            waits += s.contains("It moves in") as u32;
+            assert!(!s.contains("\\u{"), "{}: the page cannot read this: {}", g.machines[m].plan.name, g.machine_near());
+        }
+    }
+    assert!(waits > 0, "nothing ever said how long is left");
+}

@@ -450,7 +450,7 @@ impl Game {
     pub fn machine_near(&self) -> String {
         let Some(m) = self.reached(self.eye, 0.5) else { return String::new() };
         let mc = &self.machines[m];
-        format!("You are in reach of the {}. {}", mc.plan.name, if mc.run != Run::Running { "It is not pinned".into() } else { match mc.due() { d if d > 0.0 => format!("It moves in {:.0}\u{a0}s", d.ceil()), _ => "It is moving".into() } })
+        format!("You are in reach of the {}. {}", mc.plan.name, if mc.run != Run::Running { "It is not pinned".into() } else { match mc.due() { d if d > 0.0 => format!("It moves in {:.0} s", d.ceil()), _ => "It is moving".into() } })
     }
     pub fn machine_press(&mut self, i: usize) {
         let at = self.ppos(i);
