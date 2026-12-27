@@ -150,12 +150,27 @@ impl Game {
         let y = x.cross(d).norm();
         [ZERO, x * BODY, x * -BODY, y * BODY, y * -BODY].iter().any(|&o| self.sees(i, e + o))
     }
+    /// Shots off this line that would go all the same, because a bolt on it fires beside them.
+    pub fn beside(&self, on: &[usize]) -> Vec<usize> {
+        let mut got: Vec<usize> = vec![];
+        let mut todo = on.to_vec();
+        while let Some(i) = todo.pop() {
+            for k in self.charge_ids() {
+                if !self.is_shot(k) || on.contains(&k) || got.contains(&k) || !self.reaches(i, k) { continue; }
+                got.push(k);
+                todo.push(k);
+            }
+        }
+        got
+    }
+    /// One charge going off sets off the other.
+    fn reaches(&self, i: usize, k: usize) -> bool { let to = self.ppos(k); (to - self.ppos(i)).len() < NEAR && self.clear(i, to, k) }
     /// Charges on a line, charges left, bolts about to fire that can see the player, and shots about to fire.
     pub fn charge_state(&self) -> (usize, usize, usize, usize) {
         let all = self.charge_ids();
         let on: Vec<usize> = all.iter().copied().filter(|&i| self.wired[i]).collect();
         let (mut sees, mut shots) = (0, 0);
-        if self.horn > 0.0 { for i in self.on_box(self.horn_at) { if self.is_shot(i) { shots += 1; } else if self.exposed(i, self.eye) { sees += 1; } } }
+        if self.horn > 0.0 { let mine = self.on_box(self.horn_at); shots = self.beside(&mine).len(); for i in mine { if self.is_shot(i) { shots += 1; } else if self.exposed(i, self.eye) { sees += 1; } } }
         (on.len(), all.len(), sees, shots)
     }
 
@@ -170,11 +185,19 @@ impl Game {
         let held: Vec<[usize; 2]> = on.iter().filter(|&&i| !self.is_shot(i)).map(|&i| [self.parts[i].param[1] as usize, self.parts[i].param[2] as usize]).collect();
         let gone: Vec<usize> = (0..self.joints.len()).filter(|&k| { let j = &self.joints[k]; on.contains(&j.a) || on.contains(&j.b) || j.kind == Kind::Plug && j.line != Line::Firing || held.iter().any(|h| h.contains(&j.a) && h.contains(&j.b)) }).collect();
         let lost = if held.is_empty() { 0 } else { self.orphans(&gone).saturating_sub(on.len()) };
+        let near = self.beside(&on).len();
+        if near > 0 { return Some(format!("Fire the line: {}. {} beside it. Draw {} first", n(on.len(), "charge"), n(near, "shot"), if near == 1 { "it" } else { "them" })); }
         if lost > 0 { return Some(format!("Fire the line: {}. {} would lose their box", n(on.len(), "charge"), n(lost, "other"))); }
         let off = self.hangs(vec![b], &[]).into_iter().filter(|&i| !self.parts[i].on).count();
         let t = match (on.len() - shots, shots) { (0, 0) => if self.charge_ids().is_empty() { None } else { Some("Nothing on this line".into()) }, (b, 0) => Some(format!("Fire the line: {}", n(b, "bolt"))), (0, s) => Some(format!("Fire the line: {}", n(s, "shot"))), (b, s) => Some(format!("Fire the line: {}, {}", n(b, "bolt"), n(s, "shot"))) };
         // say what would be left behind, before the button is pressed and not after
-        t.map(|t| if off > 0 && !on.is_empty() { format!("{t}. {off} with the lead off") } else { t })
+        t.map(|t| if off > 0 { format!("{t}. {off} with the lead off") } else if !on.is_empty() && self.lifts(&gone) { format!("{t}. Rooms still hold air") } else { t })
+    }
+    /// Whether this would pull a room apart that still holds air.
+    fn lifts(&self, gone: &[usize]) -> bool {
+        if self.rooms.iter().all(|r| r.p < 0.04) { return false; }
+        let (was, now) = (self.held(&[]), self.held(gone));
+        (0..self.parts.len()).any(|i| { let p = &self.parts[i]; was[i] && !now[i] && Self::seals(p) && p.rooms.iter().any(|&r| r != NOROOM && self.rooms[r as usize].p > 0.04) })
     }
     pub fn charge_use(&self, i: usize) -> Option<&'static str> {
         if self.parts[i].content <= 0.0 || !self.seated(i) { return None; }
@@ -259,9 +282,10 @@ impl Game {
         // a line goes in one blow, but the cracks reach the eye and ear one after another
         for p in &mut self.pops { p.1 -= DT; }
         while let Some(&(at, t)) = self.pops.first() { if t > 0.0 { break; } self.pops.remove(0); self.bang(at); }
-        for k in std::mem::take(&mut self.knocks) { if self.parts[k].alive { self.say("A loose charge was knocked and went off.", 2); self.set_off(k, false); } }
+        for k in std::mem::take(&mut self.knocks) { if self.parts[k].alive { if self.verdict.is_none() { self.say("A loose charge was knocked and went off.", 2); } self.set_off(k, false); } }
+        if self.verdict.is_some() && self.quiet < 1.4 && self.chain.is_empty() && self.pops.is_empty() { self.tell(); }
         let ids = self.charge_ids();
-        if ids.is_empty() { self.chain.clear(); return; }
+        if ids.is_empty() { self.chain.clear(); if self.verdict.is_some() && self.pops.is_empty() { self.tell(); } return; }
         for &i in &ids {
             let p = self.ppos(i);
             // a warmed collar goes on smoking
@@ -287,32 +311,38 @@ impl Game {
         for c in &mut self.chain { c.1 -= DT; }
         let due: Vec<usize> = self.chain.iter().filter(|c| c.1 <= 0.0).map(|c| c.0).collect();
         self.chain.retain(|c| c.1 > 0.0);
-        for i in due { if self.parts[i].alive { self.say("It set off the charge beside it.", 2); self.set_off(i, false); } }
+        for i in due { if self.parts[i].alive { if self.verdict.is_none() { self.say("It set off the charge beside it.", 2); } self.set_off(i, false); } }
     }
 
     // ---- going off ----
     fn fire_line(&mut self) {
         let on = self.on_box(self.horn_at);
         let seen: Vec<usize> = on.iter().copied().filter(|&i| !self.is_shot(i) && self.exposed(i, self.eye)).collect();
-        let left = self.charge_ids().len() - on.len();
+        self.quiet = 2.0;
         let held: Vec<(usize, usize)> = on.iter().filter(|&&i| !self.is_shot(i)).map(|&i| (self.parts[i].param[1] as usize, self.parts[i].param[2] as usize)).collect();
         let shots = on.len() - held.len();
-        if shots > 0 { self.quiet = 2.0; }
         for &i in &on { self.set_off(i, true); }
         self.tear_plugs(&held.iter().flat_map(|&(a, b)| [a, b]).collect::<Vec<_>>());
         self.kick(&held);
         if !seen.is_empty() && self.phase == Phase::Play {
             self.slip_each("Stood in sight of a bolt", 15, seen.len() as u32);
             self.hit((12.0 + 6.0 * seen.len() as f32).min(40.0), "Pieces of a release bolt tore the suit open. Get steel between you and the bolts before the horn stops.");
-            self.say(format!("{} could see you, and so the pieces hit you.", count(seen.len(), "bolt")), 2);
         }
-        if shots > 0 { self.say(format!("{} went off with the line. Pull their leads first.", count(shots, "survey shot")), 2); }
-        if left == 0 { self.say(format!("{} gone. No charges left.", on.len()), 3); }
-        else {
-            let s = self.charge_ids().into_iter().filter(|&i| self.is_shot(i)).count();
-            let b = left.saturating_sub(s);
-            self.say(match (b, s) { (0, s) => format!("{} gone. Still on board: {} to draw.", on.len(), count(s, "shot")), (b, 0) => format!("{} gone. Still on board: {}.", on.len(), count(b, "bolt")), (b, s) => format!("{} gone. Still on board: {}, and {} to draw.", on.len(), count(b, "bolt"), count(s, "shot")) }, 1);
-        }
+        self.verdict = Some((on.len(), seen.len(), shots, self.charge_ids().iter().filter(|&&i| self.is_shot(i)).count()));
+    }
+    /// What the firing did, said once the last of it has gone off. What the player did wrong comes last, so it stays on the screen.
+    fn tell(&mut self) {
+        let Some((gone, seen, shots, had)) = self.verdict.take() else { return };
+        let all = self.charge_ids();
+        let s = all.iter().filter(|&&i| self.is_shot(i)).count();
+        let (b, more) = (all.len() - s, had.saturating_sub(s));
+        let gone = gone + more;
+        let left = match (b, s) { (0, 0) => "No charges left".into(), (0, s) => format!("Still on board: {} to draw", count(s, "shot")), (b, 0) => format!("Still on board: {}", count(b, "bolt")), (b, s) => format!("Still on board: {}, and {} to draw", count(b, "bolt"), count(s, "shot")) };
+        self.say(format!("{gone} gone. {left}."), if all.is_empty() { 3 } else { 1 });
+        if seen > 0 { self.say(format!("{} could see you, and so the pieces hit you.", count(seen, "bolt")), 2); }
+        if shots > 0 { self.say(format!("{} went off with the line. Pull their leads first.", count(shots + more, "survey shot")), 2); }
+        else if more > 0 { self.say(format!("{} went off beside the bolts. Draw them first.", count(more, "survey shot")), 2); }
+        if self.slips.iter().any(|s| s.name == "Burst a pressurised room" && self.time - s.last < 2.0) { self.say("The hull came apart with air still in it. Vent every room first.", 2); }
     }
     /// `meant` is true when the box fired it.
     pub fn set_off(&mut self, i: usize, meant: bool) {
@@ -321,7 +351,7 @@ impl Game {
         self.parts[i].content = 0.0;
         if !meant { self.slip_each("Set off a charge", 20, 1); } else if shot { self.slip_each("Fired a survey shot in the yard", 20, 1); }
         // a line fired as it should be leaves a bolt with its lead off alone, as its message says
-        for k in self.charge_ids() { if (self.ppos(k) - at).len() < NEAR && self.clear(i, self.ppos(k), k) && !(meant && (self.wired[k] || !self.is_shot(k) && self.seated(k))) && !self.chain.iter().any(|c| c.0 == k) { self.chain.push((k, 0.18)); } }
+        for k in self.charge_ids() { if self.reaches(i, k) && !(meant && (self.wired[k] || !self.is_shot(k) && self.seated(k))) && !self.chain.iter().any(|c| c.0 == k) { self.chain.push((k, 0.18)); } }
         let near = !meant && !shot && self.exposed(i, self.eye);
         let (yoke, root) = (self.parts[i].param[1] as usize, self.parts[i].param[2] as usize);
         if shot { self.lost += self.parts[i].value; }
@@ -343,7 +373,7 @@ impl Game {
         self.rebuild(body, at);
         for k in hold { self.parts[k].load = true; }
         if !meant { self.kick(&[(yoke, root)]); }
-        if near { self.hit(24.0, "A release bolt went off in sight of you and the suit failed. Fire it from the box, from behind steel."); }
+        if near { self.hit(24.0, if self.verdict.is_some_and(|v| v.2 > 0) { "A survey shot was still on the line. It set off the charges beside it and the suit failed. Pull the leads off the shots first." } else { "A release bolt went off in sight of you and the suit failed. Fire it from the box, from behind steel." }); }
     }
     /// Like `slip`, but charges that go together each count.
     fn slip_each(&mut self, name: &'static str, cost: u32, n: u32) {

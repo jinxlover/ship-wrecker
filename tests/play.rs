@@ -241,7 +241,7 @@ impl Bot {
     }
     /// The last firing, from a hull that is mostly gone: the floors are up, so the keel bolts can be reached.
     fn keel(&mut self) {
-        println!("  keel at {:.0} s, {} seams left of {}", self.secs, self.g.joints.iter().filter(|j| j.alive).count(), self.g.joints.len());
+        println!("  keel at {:.0} s, {}% in, {} seams left of {}", self.secs, self.g.pct(), self.g.joints.iter().filter(|j| j.alive).count(), self.g.joints.len());
         self.hold = false;
         for _ in 0..3 {
             for i in self.g.charge_ids() { if !self.g.is_shot(i) && !self.g.parts[i].on { self.must(i); } }
@@ -254,6 +254,24 @@ impl Bot {
         // any shot that would not come before, now that the hull is out of the way
         for i in self.g.charge_ids() { if self.g.is_shot(i) && self.g.seated(i) { if self.g.parts[i].on { self.must(i); } self.draw(i, v(3.3, -0.8, 0.0), v(5.5, -2.0, 0.0)); } }
         println!("  keel done at {:.0} s, charges left {}", self.secs, self.g.charge_ids().len());
+    }
+    /// The four collars under the plant room floor, about halfway through. The belly plates below them come off first.
+    fn front(&mut self) -> bool {
+        let four: Vec<usize> = self.g.charge_ids().into_iter().filter(|&i| !self.g.is_shot(i) && self.g.seated(i) && self.g.ppos(i).z < -3.4).collect();
+        let Some(&b) = self.all(Role::Firing).last() else { return true };
+        if four.is_empty() { return true; }
+        if self.g.charge_ids().iter().any(|&i| self.g.is_shot(i) && self.g.seated(i)) { return false; }
+        if self.g.pct() < 35 { return false; }
+        for i in 0..self.g.parts.len() { if self.g.parts[i].alive && !self.g.loose(i) && self.g.parts[i].name == "Underside plate" && (-7.0..-3.4).contains(&self.g.parts[i].pos.z) { self.take(i); } }
+        for &i in four.iter().chain([&b]) { let t = self.g.ppos(i); if self.stand(t, |_, a| a.hit == Hit::Part(i), 1.5, 4.0).is_none() { return false; } }
+        println!("  front of the keel at {:.0} s, {}% in, {} seams left", self.secs, self.g.pct(), self.g.joints.iter().filter(|j| j.alive).count());
+        for &i in &four { if !self.g.parts[i].on && !self.switch(i) { return false; } }
+        // read the box: if this would take it off the ship, all eight go together at the end
+        if self.g.box_use(b).is_some_and(|t| t.contains("would lose")) { return true; }
+        let k = self.all(Role::Firing).len() - 1;
+        self.fire(k);
+        println!("  front fired at {:.0} s, charges left {}", self.secs, self.g.charge_ids().len());
+        true
     }
     /// Cut a named part free and send it in.
     fn take(&mut self, i: usize) {
@@ -374,9 +392,9 @@ impl Bot {
     fn play(&mut self) {
         self.make_safe();
         if !self.all(Role::Charge).is_empty() { self.charges(); self.hold = true; }
-        let mut idle = 0;
+        let (mut idle, mut front, mut next) = (0, !self.hold, 0.0);
         while !self.over() && self.secs < 3600.0 && idle < 60 {
-           
+            if !front && self.secs > next { next = self.secs + 45.0; front = self.front(); }
             // a line parted by accident gets joined again before anything else is cut away from it
             if self.hold { for i in 0..self.g.parts.len() { if self.g.parts[i].alive && self.g.parts[i].name == "Firing line" && self.g.splice(i).is_some_and(|k| self.g.mends(k)) { self.must(i); } } }
             if self.send() || self.cut() { idle = 0; continue; }

@@ -69,11 +69,14 @@ fn fire(g: &mut Game, from: V3) { near_box(g); g.eye = from; assert!(wait(g, HOR
 #[test] fn a_shot_left_on_the_line_wrecks_the_store() {
     let mut g = ship();
     for i in shots(&g).into_iter().skip(1) { use_part(&mut g, i); }
-    let e = hide(&mut g);
-    fire(&mut g, e);
+    // in the open this would end the shift, and the pay slip would give the reason instead
+    g.suit = 1e6;
+    fire(&mut g, v(0.0, -60.0, -60.0));
     assert_eq!(cost(&g, "Fired a survey shot in the yard"), 20);
-    assert!(g.msgs.iter().any(|m| m.0.contains("Pull their leads first")), "the reason was never given");
-    wait(&mut g, 1.0, |_| false);
+    wait(&mut g, 2.0, |_| false);
+    let at = |t: &str| g.msgs.iter().rposition(|m| m.0.contains(t)).unwrap_or_else(|| panic!("never said {t:?}: {:?}", g.msgs));
+    assert!(at("Pull their leads first") > at(&format!("Still on board: {} bolts", bolts(&g).len())));
+    assert!(!g.msgs[at("gone. ")..].iter().any(|m| m.0.contains("knocked") || m.0.contains("blew out")), "the reason was buried: {:?}", g.msgs);
     assert!(shots(&g).len() < 3, "the shots beside it should have gone too");
     assert!(g.lost > 0.0);
 }
@@ -259,7 +262,7 @@ fn fire(g: &mut Game, from: V3) { near_box(g); g.eye = from; assert!(wait(g, HOR
 #[test] fn the_tail_box_drops_the_tail() {
     let mut g = ship();
     let b = roles(&g, Role::Firing)[1];
-    assert_eq!(g.box_use(b).unwrap(), "Nothing on this line");
+    assert_eq!(g.box_use(b).unwrap(), "Nothing on this line. 4 with the lead off");
     for i in bolts(&g) { if seat(&g, i) == "Tail foot" { g.parts[i].on = true; for j in &mut g.joints { if j.line == Line::Firing && (j.a == i || j.b == i) { j.alive = true; } } } }
     g.nets();
     assert_eq!(g.box_use(b).unwrap(), "Fire the line: 4 bolts");
@@ -292,8 +295,10 @@ fn fire(g: &mut Game, from: V3) { near_box(g); g.eye = from; assert!(wait(g, HOR
     assert!(g.box_use(b).unwrap().starts_with("Nothing on this line"));
     for i in bolts(&g) { if seat(&g, i) == "Keel saddle" { g.press_charge(i); assert!(g.wired[i]); } }
     // too early: the other two boxes stand on the hull
-    assert_eq!(g.box_use(b).unwrap(), "Fire the line: 8 charges. 16 others would lose their box");
+    for i in shots(&g) { g.drop_part(i); }
+    assert_eq!(g.box_use(b).unwrap(), "Fire the line: 8 charges. 12 others would lose their box");
     for i in g.charge_ids() { if seat(&g, i) != "Keel saddle" { g.drop_part(i); } }
+    for r in &mut g.rooms { r.p = 0.0; }
     assert_eq!(g.box_use(b).unwrap(), "Fire the line: 8 bolts");
     g.press_box(b);
     g.eye = v(0.0, -60.0, -60.0);
@@ -495,4 +500,59 @@ fn hand_in(g: &mut Game, i: usize, bay: usize) {
     g.step();
     assert_eq!(g.horn, 0.0);
     assert!(g.msgs.iter().any(|m| m.0.contains("Nothing left on the line")) && g.charge_ids().len() == 24, "{:?}", g.msgs);
+}
+/// Bolts on the keel lie right beside the breeches. A lead pulled off a shot is not enough there.
+#[test] fn the_keel_box_warns_of_shots_and_air_before_it_is_pressed() {
+    let keel_on = |g: &mut Game| { for i in bolts(g) { if seat(g, i) == "Keel saddle" { g.press_charge(i); } } };
+    let mut g = ship();
+    shots_off(&mut g);
+    keel_on(&mut g);
+    for r in &mut g.rooms { r.p = 0.0; }
+    let b = roles(&g, Role::Firing)[2];
+    assert_eq!(g.box_use(b).unwrap(), "Fire the line: 8 charges. 3 shots beside it. Draw them first");
+    g.press_box(b);
+    g.eye = v(0.0, 90.0, 90.0);
+    g.step();
+    assert_eq!(g.charge_state().3, 3, "the horn does not count them");
+    wait(&mut g, HORN + 2.0, |_| false);
+    assert!(shots(&g).len() <= 1, "the count on the box was wrong");
+    assert!(g.msgs.iter().any(|m| m.0.contains("beside the bolts. Draw them first")), "{:?}", g.msgs);
+    // no charges in the way, but air in the rooms
+    for air in [true, false] {
+        let mut g = ship();
+        for i in g.charge_ids() { if seat(&g, i) != "Keel saddle" || g.is_shot(i) { g.drop_part(i); } }
+        if !air { for r in &mut g.rooms { r.p = 0.0; } }
+        keel_on(&mut g);
+        assert_eq!(g.box_use(b).unwrap(), if air { "Fire the line: 8 bolts. Rooms still hold air" } else { "Fire the line: 8 bolts" });
+        g.press_box(b);
+        g.eye = v(0.0, 90.0, 90.0);
+        wait(&mut g, HORN + 2.0, |_| false);
+        assert_eq!(cost(&g, "Burst a pressurised room") > 0, air);
+        assert_eq!(g.msgs.iter().any(|m| m.0.contains("Vent every room first")), air);
+        assert!(g.msgs.iter().filter(|m| m.0.contains("blew out")).count() == 0, "the reason is buried");
+    }
+}
+/// The lights on a box are the only list of what hangs on it.
+#[test] fn each_box_has_a_light_for_every_pin() {
+    let mut g = ship();
+    for i in g.charge_ids() { if !g.parts[i].on { g.press_charge(i); } }
+    for b in roles(&g, Role::Firing) { assert_eq!(g.on_box(b).len(), g.parts[b].param[0] as usize); }
+}
+/// The keel can be fired in two halves. The first must not carry off the box that fires the second.
+#[test] fn the_front_of_the_keel_can_go_first() {
+    for no_tie in [false, true] {
+        let mut g = ship();
+        for i in g.charge_ids() { if seat(&g, i) != "Keel saddle" || g.is_shot(i) { g.drop_part(i); } }
+        for r in &mut g.rooms { r.p = 0.0; }
+        if no_tie { let t = (0..g.parts.len()).find(|&i| g.parts[i].name == "Keel tie").unwrap(); for k in 0..g.joints.len() { if g.joints[k].alive && (g.joints[k].a == t || g.joints[k].b == t) && g.joints[k].line == Line::None { assert_eq!(g.orphans(&[k]), 0); g.cut_joint(k); } } }
+        for i in bolts(&g) { if g.ppos(i).z < -3.4 { g.press_charge(i); } }
+        let b = roles(&g, Role::Firing)[2];
+        assert_eq!(g.box_use(b).unwrap(), "Fire the line: 4 bolts. 4 with the lead off", "tie cut: {no_tie}");
+        g.press_box(b);
+        g.eye = v(0.0, 90.0, 90.0);
+        wait(&mut g, HORN + 2.0, |_| false);
+        assert!(!g.loose(b), "the box went with the front rails, tie cut: {no_tie}");
+        for i in bolts(&g) { g.press_charge(i); }
+        assert_eq!(g.on_box(b).len(), 4);
+    }
 }

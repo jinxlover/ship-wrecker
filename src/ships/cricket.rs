@@ -478,7 +478,7 @@ pub fn build(mut b: Builder) -> Ship {
     // the keel has a box of its own, standing on the keel tie in the shot store: nothing cut off the hull can take it away
     let kb = firing_box(&mut b, tie, v(0.0, -1.73, -0.7), X);
     let yk = -2.065f32;
-    let k1 = line(&mut b, &[v(0.72, yk, 2.93), v(-0.6, yk, 2.93), v(-0.6, yk, -3.26), v(0.72, yk, -2.93)], tie, v(-0.5, -1.9, -0.4));
+    let k1 = line(&mut b, &[v(0.72, yk, 2.93), v(-0.6, yk, 2.93), v(-0.6, yk, -3.26), v(0.72, yk, -2.93)], rails[0].1, v(-0.8, -1.99, -0.35));
     let kf = line(&mut b, &[v(0.0, -0.72, -1.07), v(0.0, -1.3, -1.2), v(-0.35, -1.7, -1.2), v(-0.35, yk, -1.2), v(-0.49, yk, -1.2)], k1, v(-0.6, -1.7, -1.7));
     b.join_as(kf, kb, v(0.0, -0.1, -1.4), Kind::Plug, Line::Firing);
     let q = b.joints.iter().rposition(|j| j.a == kf && j.b == k1).unwrap();
@@ -575,6 +575,8 @@ pub fn build(mut b: Builder) -> Ship {
     let (lo, hi) = l(&b, cabin); b.lamp(f4, v(0.0, 2.7, 0.0), v(0.0, -1.0, 0.1), warm, lo, hi);
     let (lo, hi) = l(&b, store); b.lamp(dk1, v(0.0, 0.5, 0.6), v(0.0, -1.0, 0.25), red_l, lo, hi); b.lamp(dk0, v(-0.8, 0.5, -1.9), v(0.0, -1.0, 0.0), red_l, lo, hi);
     // pay for what the ship was built to carry and hear with, not for its cable
-    for p in &mut b.parts { p.value *= match p.name { "Survey shot" => 3.0, "Range head" => 2.5, "Listening foot" => 1.5, "Ground ear" => 1.5, "Core rack" => 0.7, "Firing line" => 0.15, _ => 1.0 }; }
+    for p in &mut b.parts { p.value *= match p.name { "Survey shot" => 3.0, "Range head" => 2.5, "Listening foot" => 1.5, "Ground ear" => 1.5, "Core rack" => 0.7, "Firing line" => 0.15, "Keel rail" => 6.0, "Leg root" => 2.0, _ => 1.0 }; }
+    // each box shows a light for every pin on its own line
+    for (i, n) in (0..b.parts.len()).filter(|&i| b.parts[i].role == Role::Firing).collect::<Vec<_>>().into_iter().zip([12.0, 4.0, 8.0]) { b.parts[i].param[0] = n; }
     b.finish(5, v(13.0, 7.5, -20.0))
 }
