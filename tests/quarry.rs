@@ -466,3 +466,62 @@ fn leave(g: &mut Game, r: usize, m: u32) { for i in 0..g.rigs[r].ties.len() { if
         assert_eq!(g.unlocked(5), opens, "{:?}", g.score());
     }
 }
+
+// ---- review 4: the whole shift ----
+/// One starting tether brings each long block home, and nobody is told it is caught when it is only heavy.
+#[test] fn one_starting_tether_moves_the_heaviest_stone() {
+    let base = quarry(0);
+    let blocks: Vec<usize> = (0..base.parts.len()).filter(|&i| base.parts[i].name == "Long block").collect();
+    assert_eq!(blocks.len(), 4);
+    for i in blocks {
+        let mut g = base.clone();
+        for r in &mut g.rigs { r.state = Pack::Off; for t in &mut r.ties { t.on = false; } }
+        // the wire round the load has gone first, as it does in a shift
+        for p in &mut g.parts { if p.name == "Main stay" { p.alive = false; } }
+        for k in 0..g.joints.len() { let j = &g.joints[k]; if !g.parts[j.a].alive || !g.parts[j.b].alive { g.joints[k].alive = false; } }
+        for k in 0..g.joints.len() { if g.joints[k].alive && (g.joints[k].a == i || g.joints[k].b == i) { g.cut_joint(k); } }
+        g.tethers.push(Tether::new(End::Part(i, ZERO), End::Bay(2)));
+        let mut t = 0.0;
+        while g.parts[i].alive && t < 90.0 { (g.core, g.eye, g.vel) = (0.0, v(0.0, 70.0, 0.0), ZERO); g.step(); t += DT; }
+        println!("block {i}: {t:.0} s, {:.0} kg, {:?}", base.parts[i].mass, g.msgs.iter().filter(|m| m.0.contains("snag")).count());
+        assert!(!g.parts[i].alive, "block {i} never got there");
+        assert!(!g.msgs.iter().any(|m| m.0.contains("snag")), "called caught when it was only heavy");
+    }
+}
+/// Orders pay for whole stone only.
+#[test] fn cracked_stone_fills_no_order() {
+    for open in [false, true] {
+        let mut g = quarry(4);
+        make_safe(&mut g);
+        let r = rig(&g, "drums").0;
+        g.eye = v(0.0, 60.0, 0.0);
+        if open { let k = g.rigs[r].ties[0].seams[0]; g.joints[k].alive = false; let k = g.rigs[r].ties[1].seams[0]; g.joints[k].alive = false; g.step(); assert_eq!(g.rigs[r].state, Pack::Open); }
+        for k in 0..g.joints.len() { if g.joints[k].alive { g.cut_joint(k); } }
+        g.step();
+        for i in g.rigs[r].stones.clone() { let b = g.parts[i].body; g.bodies[b].pos = g.bays[2].pos; g.step(); }
+        assert_eq!(g.jobs[1], if open { 0 } else { 6 });
+    }
+}
+/// The middle socket is spare work: once a stay is slack its two aft lengths go home on one line.
+#[test] fn a_slack_stay_goes_home_in_one_piece() {
+    let mut g = quarry(0);
+    make_safe(&mut g);
+    let s = rig(&g, "spine").0;
+    for r in &mut g.rigs { r.state = Pack::Off; for t in &mut r.ties { t.on = false; } }
+    let t = g.rigs[s].ties[2].clone();
+    for k in [0, 1, 2, 4] { g.cut_joint(t.seams[k]); }
+    let (b, c) = (t.parts[1], t.parts[2]);
+    assert!(g.loose(b) && g.parts[b].body == g.parts[c].body);
+    g.tethers.push(Tether::new(End::Part(b, ZERO), End::Bay(1)));
+    for _ in 0..(60.0 / DT) as usize { (g.eye, g.vel) = (v(0.0, 70.0, 0.0), ZERO); g.step(); if !g.parts[b].alive { break; } }
+    assert!(!g.parts[b].alive && !g.parts[c].alive);
+}
+/// The place inside the wire from which every stay can be reached is not a safe one.
+#[test] fn inside_the_wire_is_no_place_to_stand() {
+    let g = quarry(0);
+    let r = rig(&g, "spine").1;
+    let e = v(-2.5, -2.2, 7.4);
+    let hit = r.ties.iter().filter(|t| g.path_hits(t, e)).map(|t| t.load).collect::<Vec<_>>();
+    assert!(!hit.is_empty(), "safe inside the wire");
+    println!("hit by {hit:?}");
+}

@@ -479,6 +479,8 @@ pub fn build(mut b: Builder) -> Ship {
     b.lamp(w2, v(0.0, 1.6, -12.9), v(0.0, -0.8, 0.6), v(1.0, 0.45, 0.25) * 4.0, lo, hi);
     let (lo, hi) = l(&b, house);
     b.lamp(hb, v(0.0, 1.25, 19.6), v(0.0, -0.8, -0.6), cold, lo, hi);
+    // stone sells for less than its size: the ship is worth more than the load
+    for p in b.parts.iter_mut().filter(|p| p.style == Style::Stone) { p.value *= 0.6; }
     b.rigs = vec![kerbs.rig, stays.rig, slabs.rig, drums.rig];
     b.finish(5, v(6.5, 5.0, 29.0))
 }

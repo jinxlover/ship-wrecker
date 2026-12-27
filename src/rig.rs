@@ -77,6 +77,8 @@ impl Game {
     pub fn guy_hold(&self) -> f32 { [5.0, 6.0, 7.0, 8.0, 9.0][self.save.up[2] as usize] }
     /// The pack a member belongs to while it is still under load.
     fn pack_of(&self, i: usize) -> Option<usize> { self.rigs.iter().position(|r| r.state == Pack::Tight && r.owns(i)) }
+    /// A stone from a pack that let go is cracked, and no order takes it.
+    pub fn cracked(&self, i: usize) -> bool { self.rigs.iter().any(|r| r.state == Pack::Open && r.stones.contains(&i)) }
     pub fn loaded(&self) -> bool { self.rigs.iter().any(|r| r.state == Pack::Tight) }
     /// What a line from this pack to that end would hold, whichever parts are still fast. It has to reach well clear of the pack.
     pub fn pull_to(&self, r: usize, a: End, b: End, fast: &dyn Fn(End) -> bool) -> Option<[f32; 2]> {
@@ -122,7 +124,7 @@ impl Game {
                 let far = (eye - from).dot(way);
                 far < 0.6 || self.cast(from + way * 0.45, way, far - 0.45, false).part.is_none()
             }
-            [a, b, c] => tri(eye, a, b, c) < 1.2,
+            [a, b, c] => tri(eye, a, b, c) < 2.0,
             _ => false,
         }
     }

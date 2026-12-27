@@ -3,7 +3,7 @@
 Sixth ship (index 5). A stone hauler. Lane: danger from load and order.
 
 ## The job
-Stations need heavy walls to shelter behind when a sun flares. Cut stone is the cheapest mass there is, so quarries on dead moons saw it into blocks, slabs and drums, and ships like this one haul it. The Slow Quarry carries three packs of it and almost nothing else.
+Stations need heavy walls to shelter behind when a sun flares. Cut stone is dense, does not wear out and needs no factory, only a saw, so quarries on dead moons cut it into blocks, slabs and drums, and ships like this one haul it. The Slow Quarry carries three packs of it and almost nothing else.
 
 ## What drives it, and why it looks like this
 - Four engines sit at the **front**, on the tug, turned 30 degrees outward so the exhaust clears the load. That costs an eighth of the thrust. The fuel tanks sit ahead of the engines, out of the exhaust, and blast plates guard the tow ring. The tug pulls. A pulled ship can be held by wire, which weighs far less than a hull stiff enough to be pushed (see Valkyrie, below).
@@ -25,9 +25,9 @@ Silhouette: a kite of taut banded wire about 18 m across, a tug at the point wit
 | 0 | Spar hub: four raked spars, heads 8.5 m out, up, down, port, starboard. Each has a cross-tree with two saddles 2 m apart, and a light. The yard holds the ship here |
 | 2.2 to 6.3 | Course B, **slabs**: 12 thick slabs, three layers of four in a pinwheel, 6 ties with unequal loads |
 | 8.5 to 13 | Course C, **drums**: 6 round drums, 5 ties between them; the sixth parted years ago |
-| 15.2 to 18.8 | Tail house: one small pressurised room where the riggers rode, window on the load, door aft. Trim tank beside it, in the clear angle between two stays |
-| 20 | Tail ring: eight stay sockets on a circle 2.3 m in radius |
-| 20.7 to 22.3 | **Kerb load**: a small bundle of kerb stones behind the tail ring under 4 lashings. The first thing in front of you when the shift starts |
+| 15.2 | Tail ring: eight stay sockets on a circle 2.3 m in radius |
+| 16.3 to 20.1 | Tail house: one small pressurised room where the riggers rode, window on the load, door aft. Trim tank beside it |
+| 18.2 | **Kerb load**: a small bundle of kerb stones on the tail house roof, under 4 lashings. The first thing in front of you when the shift starts, and the opening message sends you there |
 
 The gaps before, between and after the packs are about 2.2 m, enough to stand in. A fuel trim line and a power cable run along the spine through the packs. A loading rail hangs under the spine from the hub to the tail house; the yard's second clamp holds that, not the stone.
 
@@ -110,7 +110,7 @@ Where the game simplifies: the load of the ropes left does not change when one g
 2. Tug: close its valve, purge, open the breaker, vent.
 3. Main stays, from outside the wire, mostly at the tail ring from astern.
 4. Slabs and drums: ties by plan, guyed to a spar or a bay where it helps, then the stones.
-5. Course A off its clips, slack stays, spars, tail house, tug, engines. Spine and hub last: the packs, rail and houses all hang on the spine, and the yard holds the hub.
+5. Course A off its clips, slack stays, spars, tail house, tug, engines. The four tow legs and four house legs were bent like springs when the stays were pulled tight, so there is still a load to stand clear of after the last rope is off. Spine and hub last: the packs, rail and houses all hang on the spine, and the yard holds the hub.
 
 30-odd stones became 26, of four kinds, in bundles that come free together once their set is off.
 
@@ -127,8 +127,8 @@ Settled on: **Slow Quarry**. Searched 2026-12-27: "Slow Quarry" with game, studi
 | File | Lines |
 |---|---|
 | `src/lib.rs` | `pub mod rig`; `apply_ext` reads three more numbers at the end (sixth ship's orders, score, best) and opens a sixth ship; a save that already has the score on Winter Assembly opens it at once; `save_ext` writes the three only when they are not zero; `state()` lists six ships and adds `"rig"` when a pack is on the blade's line. The 12-number save is unchanged |
-| `src/ships/mod.rs` | `pub mod quarry`; styles 40 to 44; `Mat::Stone`; sixth entry in `PAR`, `SHIPS`, `JOBS`; `rigs` on `Ship` and `Builder`; `5 =>` in `build` |
-| `src/sim.rs` | Fifth entry in `OPENS`; arrays of six for best, orders and score; `rigs` and `let_go`; the ship number checks; `press_tether` may join two pieces of a loaded pack; `press_release` asks twice |
+| `src/ships/mod.rs` | `pub mod quarry`; two names at the end of `LOADED`; styles 40 to 44; `Mat::Stone`; sixth entry in `PAR`, `SHIPS`, `JOBS`; `rigs` on `Ship` and `Builder`; `5 =>` in `build` |
+| `src/sim.rs` | How long a slow piece waits before it counts as caught; the shot uses the line last shown while a pack is loaded; `Clone` on the game's own types, for tests; fifth entry in `OPENS`; arrays of six for best, orders and score; `rigs` and `let_go`; the ship number checks; `press_tether` may join two pieces of a loaded pack; `press_release` asks twice |
 | `src/systems.rs` | `ignite` made public; `self.packs()` at the end of the step |
 | `src/rig.rs`, `src/ships/quarry.rs`, `web/src/quarry.js`, `tests/quarry.rs` | New files |
 | `web/src/models.js` | Five style names at the end of `S`; `M.STONE` at the end of the materials; one line that adds `quarry.js`; one line in `lining` |
@@ -198,3 +198,21 @@ Settled on: **Slow Quarry**. Searched 2026-12-27: "Slow Quarry" with game, studi
 | 11c | From blade level 2 one shot can take all four kerb lashings | **Not changed.** Cutting all four at once is balanced, so the rule allows it. It takes a bought blade and a good angle, and the kerb is only the first lesson |
 
 Held up under attack: ignoring the rule (578 points against 975 to 1000, and no faster), all dead ends, one shot through a whole main pack, ending a shift, fire, the bay machinery.
+
+### Review 4 of 7: playing the whole shift
+| # | Fault found | What was done |
+|---|---|---|
+| 1 | At the first two tether levels one line never got a long block (4.5 t) home, and the game said it was caught when it was only heavy | The time before a piece counts as caught now grows with its weight over the pull. This is a shared rule: at level 0 it starts at 1160 kg, so on the older ships it gives a liner engine 0.05 s more and helps heavy pieces sent home still joined together. The haul tests of all six ships pass. A test hauls all four blocks with one starting tether |
+| 2 | At level 0 the second half of the shift was waiting: 1955 to 2269 s in all | Same cause. Three level 0 shifts now take 1241, 1398 and 1431 s |
+| 3 | After the last rope nothing was dangerous | The tow legs and house legs are loaded beams, as on Mudlark. The scripted player, which does not look out for them, is hit once or twice in five shifts of eight |
+| 4 | One spot could reach every stay from inside the wire without being hit | The sweep of a stay is 2 m wide, not 1.2 m. **Not changed** for rods: from the gap between two packs a player who has worked out the order may take several in a row. The order is the skill, not the walking |
+| 5 | Par is tight for a ship where a person has to stop and read | **Not changed.** The owner set the rule: double the fastest of eight. It is the owner's number to move |
+| 6 | Pay per minute far above the other ships | Worth cut from 26,000 to 21,000 |
+| 7 | Stone was "the cheapest mass there is" and yet nearly half the ship's worth | Stone counts for 40% less, and the text says what it is good for |
+| 8 | No work order touched the rope rule | Two of three orders now want whole stone: twelve slabs and six drums uncracked. Stone from a pack that opened does not count |
+| 9 | The machine room valve is not needed if you open the door | **Not changed.** Doors empty rooms on every ship. The valve is on the outside, for a player who wants the room safe before going in |
+| 10 | Nothing pointed at the kerb load first | The opening message does |
+| 11 | The layout table was out of date | Corrected |
+| 12 | Forty seams on the stays | **Not changed.** The middle socket need not be cut once a stay is slack: the two lengths go home as one |
+
+Held up: every seam can be reached, the breaker, seams for each part, skipping the safety work (590 to 677 points).

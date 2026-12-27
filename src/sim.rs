@@ -908,7 +908,8 @@ impl Game {
                         continue;
                     }
                     tw.snag = if close < 0.7 { tw.snag + DT } else { (tw.snag - DT * 2.0).max(0.0) };
-                    if tw.snag > 1.3 {
+                    // a heavy piece is slow to start, which is not the same as caught
+                    if tw.snag > (1.12 * bd.mass / tug).max(1.3) {
                         tw.snag = 0.0; tw.tries += 1; tw.detour = 2.5 + 0.45 * tw.tries.min(8) as f32;
                         if tw.tries == 5 { stuck = true; }
                     }
@@ -1029,7 +1030,7 @@ impl Game {
             for i in 0..self.parts.len() {
                 let p = &self.parts[i];
                 if !p.alive || p.body != b { continue; }
-                if p.bay as usize == k { good += p.value; got.push(p.name); if name.is_empty() { name = p.name; } } else { bad += p.value; }
+                if p.bay as usize == k { good += p.value; if !self.cracked(i) { got.push(p.name); } if name.is_empty() { name = p.name; } } else { bad += p.value; }
                 self.drop_part(i);
             }
             for n in got { self.credit(n); }
