@@ -6,7 +6,7 @@ Nobody has listened to any of it: everything below is a measurement, not a judge
 ## What exists
 - `tools/audio/dsp.py` synthesis kit: plate and shell modes, stick and slip, shaped noise, spectral tones, measuring.
 - `tools/audio/sfx.py` one-shots, `loops.py` loops, `music.py` score, `rooms.py` impulse responses, `build.py` renders and encodes.
-- `web/audio/` 369 Ogg Opus files (9.8 MB) and `manifest.json`: file, category, loop points, and the gain that brings each to its planned loudness.
+- `web/audio/` 373 Ogg Opus files (9.8 MB) and `manifest.json`: file, category, loop points, and the gain that brings each to its planned loudness.
 - `web/src/audio.js` the engine, class `Sound`. No dependencies.
 
 Struck metal is the bending modes of a real plate size and thickness, hit at a different point for each take; damping follows the material. Creaks and groans are stick-slip through those same modes. Loops and music are computed on a ring, so the end already leads into the start.
@@ -41,7 +41,7 @@ python3 tools/audio/sheet.py out.png cut_weld_1 groan_2   # spectrograms (also n
 
 ## Measured
 ```
-Files: 335, 9.49 MB (limit 14)
+Files: 373, 9.85 MB (limit 14)
 category    files  seconds  worst peak dBTP  worst DC
 alarm          10      5.9             -1.7   0.00148
 ambience        3     64.7             -1.5   0.00019
@@ -50,10 +50,10 @@ calm            3    120.7             -1.9   0.00018
 cutter         10      5.3             -1.7   0.00044
 danger          1     30.2             -1.9   0.00004
 fx             14    136.4             -1.2   0.00083
-hazard         46     99.7             -1.2   0.00141
+hazard         53    111.0             -1.2   0.00141
 impact         72     58.2             -1.2   0.00167
 ir              3      5.4             -2.4   0.00098
-machine        32     68.6             -1.2   0.00131
+machine        63    103.7             -1.2   0.00131
 menu            1     60.2             -2.1   0.00004
 ship           11     30.0             -1.2   0.00025
 sting           4     32.0             -1.8   0.00014
@@ -93,20 +93,22 @@ Mixed scene, 60 s through the real engine: -18.4 LUFS (target -18 +/- 2), true p
   ok    scene loudness
   ok    scene true peak
   ok    nothing is created or loaded before the first gesture
-  ok    one gesture opens one context, 335 files decoded
-  ok    all 32 event names in src make a sound, in vacuum and in air []
-  ok    no take twice running in 105 banks
-  ok    200 events in 1005 ms with every loop on: at most 40 sounding (limit 40), frame() 0.053 ms
+  ok    one gesture opens one context, 373 files decoded
+  ok    all 38 event names in src make a sound, in vacuum and in air []
+  ok    no take twice running in 115 banks
+  ok    200 events in 1007 ms with every loop on: at most 40 sounding (limit 40), frame() 0.025 ms
   ok    cutter held down: 21 of 21 shots heard, no take twice running, at most 3 overlapping
   ok    reload tick: 0 while held, 1 on release
-  ok    a blade through 7 seams and a plate is 5 voices, clamps starting at [0.012, 0.052, 0.071] s
-  ok    21 music changes, furthest from a bar line 0 ms
+  ok    a blade through 7 seams and a plate is 5 voices, clamps starting at [0.012, 0.054, 0.068] s
+  ok    18 music changes, furthest from a bar line 0 ms
   ok    scene layer changes on bar lines
   ok    pause closes effects and ambience and reopens them {'paused': [0, 0.009, 0.458], 'after': 1}
   ok    missing and broken fields are tolerated []
-  ok    plays on with files missing [{'missing': 114, 'voices': 38}, {'missing': 335, 'voices': 0}]
+  ok    plays on with files missing [{'missing': 127, 'voices': 39}, {'missing': 373, 'voices': 0}]
   ok    limiter: quiet tone 0 dB, +18 dB tone comes out at -2.89 dB
   ok    no page errors []
+
+PASS in 54 s
 ```
 The scene covers quiet flight, single and held cutter fire, a blade through seven seams, impacts, a pressurised room, leak, fire, alarm, explosion and three deliveries.
 Held at 0.28 s, the cutter is 32% quieter from the fifth shot on.

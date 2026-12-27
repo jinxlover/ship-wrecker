@@ -14,6 +14,7 @@ const FIRST = ['click', 'hover', 'deny', 'ui_open', 'ui_close', 'suit', 'shot', 
 /* Game event -> what to play. m is the event's size, k its material, seam kind or bay. Each entry returns [bank, options]
    or a list of them. touch: carried by something the player holds or stands on, so it stays close in vacuum. */
 const hitLevel = m => m > 55 ? 'h' : m > 16 ? 'm' : 'l';
+const VOICE = [.8, 1, .6, 1.5, 1.24]; // pitch of each running machine
 export const EVENTS = {
   clank: (e) => [`hit_${MATS[e.k] || 'steel'}_${hitLevel(e.m)}`, { rate: (MATRATE[e.k] || 1) * Math.min(1.15, Math.max(.8, 1.18 - .1 * Math.log10(1 + e.m))), gain: Math.min(1.3, .55 + e.m / 90), size: .5 + e.m / 60 }],
   bump: (e) => [[e.m > 3 ? 'bump_hard' : 'bump_soft', { touch: 1, gain: Math.min(1.3, .45 + e.m / 6) }],
@@ -49,8 +50,9 @@ export const EVENTS = {
   buy: () => ['buy', { ui: 1 }], pay: () => ['pay', { ui: 1, duck: .15 }], order: () => ['order', { ui: 1, duck: .45 }], done: () => ['done', { ui: 1 }],
   click: () => ['click', { ui: 1 }], deny: () => ['deny', { ui: 1 }],
   // machines that still run; felt through the hull, so they carry even in rooms with no air
-  hiss: (e) => ['mach_hiss', { size: 2.2, touch: .55, gain: Math.min(1.1, .6 + .5 * e.m) }], ram: (e) => ['mach_ram', { size: 3, touch: .45, rate: Math.min(1.25, Math.max(.7, 2.4 / Math.max(1, e.m))), gain: .8 }],
-  slam: (e) => ['mach_slam', { size: 5, touch: .7, gain: Math.min(1.25, .45 + .4 * e.m), rate: e.m > 1.8 ? .9 : 1.2, duck: .25 }], seat: () => ['mach_seat', { size: 2.5, touch: .5 }],
+  // k says which machine: rake, drawer, hammer, gate, arm. Each keeps its own pitch, and the hiss fades with distance even in vacuum
+  hiss: (e) => ['mach_hiss', { size: 1.4, touch: .16, tone: 2800, gain: Math.min(1.1, .6 + .5 * e.m), rate: VOICE[e.k] || 1 }], ram: (e) => ['mach_ram', { size: 2, touch: .2, tone: 1500, rate: (VOICE[e.k] || 1) ** .5, last: e.m, gain: .8 }],
+  slam: (e) => e.k === 3 ? ['mach_clang', { size: 3, touch: .35, tone: 2600 }] : ['mach_slam', { size: 5, touch: .5, gain: Math.min(1.25, .45 + .4 * e.m), rate: .92, duck: .25 }], seat: (e) => ['mach_seat', { size: 2, touch: .25, rate: (VOICE[e.k] || 1) ** .5 }],
   knock: () => ['mach_knock', { size: 3, touch: .8, duck: .2 }], lever: () => ['mach_lever', { touch: 1 }], pin: () => ['mach_pin', { touch: 1, duck: .2 }],
   struck: () => ['mach_struck', { touch: 1, duck: .5 }], tear: () => ['mach_tear', { size: 5, touch: .8, duck: .6 }],
   win: () => ['win', { ui: 1, duck: .9, hold: 6 }], fail: () => ['fail', { ui: 1, duck: .9, hold: 6 }],
@@ -242,8 +244,10 @@ export class Sound {
       }
       if (p.body > .01) { const b = this.gain(p.body * .9), sp = this.side(o.pos, .45); out.connect(b).connect(sp).connect(this.body); nodes.push(b, sp); }
     }
-    const dur = buf.duration / rate;
+    let dur = buf.duration / rate;
     src.start(t);
+    // a stroke that lasts longer or shorter than its take: run round the middle of it, then let go in time
+    if (o.last) { const n = buf.duration; src.loop = o.last > dur - .3; src.loopStart = n * .25; src.loopEnd = n * .6; dur = o.last + .12; out.gain.setValueAtTime(g, t + Math.max(0, o.last - .3)); out.gain.linearRampToValueAtTime(0, t + dur); src.stop(t + dur + .02); }
     const v = { src, out, nodes, cat: f.cat, name, g: (o.gain ?? 1) * loud(f.cat), near, t0: t, t1: t + dur + .05, dur, hrtf: !!nodes.hrtf };
     this.voices.push(v);
     this.peak = Math.max(this.peak, this.count());

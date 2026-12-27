@@ -17,7 +17,7 @@ dust left it is still hammering nothing.
 3. The drawer runs aft. Its long pusher blade shoves the last block off the anvil and through the gate, and lays the next charge.
 4. The hammer strikes. It stops 0.35 m above the anvil: that gap is one block.
 5. Blocks push each other along a roller table, out through a mouth in the starboard wall and onto a shelf.
-6. The arm takes one from the shelf, swings a quarter turn and pushes the row on the rack aft.
+6. The arm stands four feet in the corner sockets of a block on the chute, swings a quarter turn and sets it down at the head of the rack.
 
 ## The machines
 
@@ -221,7 +221,7 @@ that rule is the same on every ship. No pointer was added on the machines: the p
 | 70% of the money came off with every machine running | Value moved to the machines: they and their frames are 25% of the ship, from 13.5%. The rest can still be cut first. That is a choice, not a cheat: it is how the pit gets opened |
 | Tanks paid as much as the hammer, dust bins more than the rake | Hammer 1,377, tanks 313 each, bins cut to a third, blocks up by 1.8 |
 | The hammer order paid for a wrecked hammer | "Deliver the hammer undamaged", and a torn one does not count. Test added |
-| Par broke its own rule | Measured again after the changes: fastest 706 s, par 1410 |
+| Par broke its own rule | Measured again after the changes: fastest 706 s, par 1410 (measured again after Review 5: 749 s, par 1500) |
 | "Keel goes last" was not true | All three keel beams are clamped, so the hull no longer leaves in one lump when the middle one is cut. The page now says what really happens |
 | Two seams hidden, small parts | The two cab mount clamps moved to where they show. Small parts stay: the handles and pins are the job |
 | Blocks weighed 9 kg against a label of 410 | 160 kg, and no figure in the text. The hammer face reads 800 TONNE, its force, not its weight |
@@ -232,3 +232,29 @@ with no warning shown. Now only marked seams of a live machine are cut. Splittin
 
 Rejected: a pull back towards the hull for pieces that drift behind a bay, a safety floor for opening ships, and a ban on delivering big lumps. All three are rules shared by every ship
 and belong to the owner. Fuel and air do not touch the machines: no real block plant runs fuel past its press, and the breaker, the pump and the loaded columns already tie in.
+
+### Review 5: pictures and sound
+
+About 50 pictures beside the five older ships, and every machine sound measured.
+
+| Fault | Answer |
+|---|---|
+| Gauges and numbers on bottles 1 to 3 faced the hull wall | They face the room now. The model had ignored the part's own turn |
+| The breaker's handle and name were 2 cm from a battery | It stands proud between the batteries and faces the aisle. Its cables leave from the top |
+| The arm never touched a block, and its head was three slabs | A lifting frame with four feet that stand on the block's corner sockets, with hoses and a hub. The page no longer says it pushes the row |
+| The hiss never said which machine or how near | Each machine has its own pitch. The hiss fades with distance even in vacuum. A blow is announced 1.3 s ahead, a slow move 0.8 s, so the hammer is heard apart from the rake and drawer. The take itself is new: gas rising to a whistle, nothing like a vent |
+| Ram sound was up to 3 s too short or 0.7 s too long | It runs round the middle of its take and stops with the stroke |
+| The menu hid the mouth | This ship opens on its bow quarter: mouth, rake, tower and cab all show. The rack is still partly behind the title |
+| Colours were Mudlark's | Hull is dark umber, the jaw and tower keep red oxide |
+| The sieve fed nothing | A chute runs from the drum to the drawer. The drum stays still: its part line has always said the motor is burnt out |
+| The suit locker faced the wall and hovered | Doors face the lock, on a floor of its own |
+| The jaw was the darkest, emptiest place on the ship | A work lamp, two bars on the floor that crowd the dust in, and the pipe runs along the cheek on two brackets |
+| "PATIENT" printed four times, block and arm weights at odds, a tonnage that read as a weight | Printed twice; blocks carry only a lot number; "800 T FORCE" |
+| Lettering under clamps, a sill warning over a window | Moved or removed |
+| Being struck was a thump small speakers lose; gate and hammer shared a blow | New crack from 300 to 1,500 Hz; the gate has its own light clang |
+| Too many voices at second 4 | Fewer overlaps: the hiss is earlier for blows and the rams end on time |
+| Tubs, bare tower top, console line, badly wrapped warning, old numbers in AUDIO.md | Mesh lids and clamps; nuts, hatch, rails and ladders; line rewritten; the number stays with its unit; block replaced with a fresh run |
+
+Not changed: bottle 4's gauge faces down, so it is read from below and not through the pit cover. Under the anvil there is no other side to read it from; the prompt says what it holds.
+
+Found by the scripted player: marks were drawn again in the very step of a shot, so a seam could turn dangerous with no chance to see it. Near live machines a shot now does only what the marks on screen had shown. Test added.

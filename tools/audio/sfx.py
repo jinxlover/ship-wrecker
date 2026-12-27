@@ -571,12 +571,15 @@ def done(r, v):
 
 # ---------------------------------------------------------------- old machines on a cycle
 def mach_hiss(r, v):
-    """A valve opens and a cylinder takes up its load: click, rising gas, a tired squeak of the seal. Warns just before a machine moves."""
+    """A valve opens and a cylinder takes up its load: small click, gas rising to a whistle, a tired squeak of the seal. Warns just before a machine moves."""
     n = N(1.0)
-    e = env(n, (0, 0), (.03, 0), (.06, .5), (.55, 1), (.8, .7), (1.0, 0))
-    x = bp(noise(n, r), 500, 7000, 1) * e
-    y = pipe(r, x, r.uniform(240, 300), .02, .8) + .3 * unit(resonate(stick(n, r, r.uniform(95, 130), .1, e), r.uniform(500, 1700, 6), 1, .04))
-    return sat(unit(y) + .9 * clunk(r, n, .03, .14, .0006, 140, .12), 1.4)
+    e = env(n, (0, 0), (.03, 0), (.08, .25), (.72, 1), (.86, .8), (1.0, 0))
+    t = np.arange(n) / n
+    f = 420 * (1 + 1.3 * t ** 1.5) * (1 + .012 * wander(n, r, 9))
+    ph = 2 * np.pi * np.cumsum(f) / N(1.0)
+    whistle = (np.sin(ph) + .5 * np.sin(2 * ph) + .25 * np.sin(3 * ph)) * e * (.75 + .25 * unit(noise(n, r)))
+    y = unit(pipe(r, bp(noise(n, r), 500, 5000, 1) * e, r.uniform(240, 300), .02, .8)) + .55 * unit(whistle) + .3 * unit(resonate(stick(n, r, r.uniform(95, 130), .1, e), r.uniform(500, 1700, 6), 1, .04))
+    return sat(unit(y) + .3 * clunk(r, n, .03, .1, .0006, 140, .12), 1.4)
 def mach_ram(r, v):
     """A heavy slide travelling under gas: low rush, rail grind, chatter of loose guides."""
     n = N(2.6)
@@ -594,6 +597,13 @@ def mach_slam(r, v):
     y += .3 * unit(pipe(r, bp(noise(n, r), 400, 6000, 1) * env(n, (0, 0), (.12, 0), (.18, 1), (.9, .25), (1.8, 0)), 170, .02))
     for q in r.uniform(.05, .4, 6): y += .12 * clunk(r, n, q, .2, .0006, 130, .15)
     return sat(unit(y), 2.)
+def mach_clang(r, v):
+    """A light plate door slammed along its track: a bright clang, a rattle, no weight under it."""
+    n = N(1.5)
+    f, a = plate(r, .9, .8, .012, 150)
+    y = unit(resonate(pulse(n, .004, .0012), f, a, damp(f, .45, 1200))) + .7 * clunk(r, n, .004, .25, .0007, 150, .3)
+    for q in r.uniform(.05, .3, 5): y += .22 * clunk(r, n, q, .1, .0005, 210, .15)
+    return sat(unit(y), 1.7)
 def mach_seat(r, v):
     """A slide reaches the end of its travel and settles."""
     n = N(1.1)
@@ -618,7 +628,9 @@ def mach_struck(r, v):
     """A machine hits the suit: hard shell, body, breath of the frame."""
     n = N(1.2)
     y = 1.3 * unit(resonate(pulse(n, .011, .003), [58, 101, 170], [1, .7, .5], [.2, .14, .1])) + .6 * clunk(r, n, .004, .3, .0012, 120, .15)
-    return sat(unit(y + .3 * unit(bp(noise(n, r), 200, 3000) * decay(n, .14, .003))), 2.2)
+    y = unit(y) + .9 * unit(resonate(pulse(n, .006, .0006), r.uniform(320, 1500, 9), 1, .05)) + .5 * unit(bp(noise(n, r), 300, 3000) * decay(n, .16, .002))
+    y += .35 * clunk(r, n, .11 + r.uniform(0, .03), .2, .001, 180, .3)
+    return sat(unit(y), 2.)
 def mach_tear(r, v):
     """A live machine rips its fixings out: groaning steel, bolts going one after another, gas."""
     n = N(3.4)
@@ -646,5 +658,5 @@ for a in [(bump_soft, 4, -23, 'suit'), (bump_hard, 4, -18, 'suit'), (hurt, 4, -1
           (alarm_fire, 2, -20, 'alarm'), (alarm_ember, 2, -19, 'alarm'), (refill, 4, -25, 'suit'), (breath_in, 5, -28, 'breath'), (breath_out, 5, -29.5, 'breath'),
           (gasp_in, 5, -24, 'breath'), (gasp_out, 5, -25, 'breath'), (heart, 4, -25, 'breath'), (click, 4, -27, 'ui'), (hover, 4, -36, 'ui'), (ui_open, 3, -27, 'ui'),
           (ui_close, 3, -27, 'ui'), (deny, 4, -22, 'ui'), (buy, 3, -21, 'ui'), (pay, 4, -21, 'ui'), (order, 3, -19, 'ui'), (done, 3, -24, 'ui'),
-          (mach_hiss, 4, -21, 'machine'), (mach_ram, 4, -20, 'machine'), (mach_slam, 4, -12, 'machine'), (mach_seat, 4, -19, 'machine'), (mach_knock, 3, -17, 'machine'), (mach_lever, 4, -18, 'machine'),
+          (mach_hiss, 4, -21, 'machine'), (mach_ram, 4, -20, 'machine'), (mach_slam, 4, -12, 'machine'), (mach_clang, 4, -16, 'machine'), (mach_seat, 4, -19, 'machine'), (mach_knock, 3, -17, 'machine'), (mach_lever, 4, -18, 'machine'),
           (mach_pin, 4, -17, 'machine'), (mach_struck, 4, -13, 'hazard'), (mach_tear, 3, -12, 'hazard')]: _b(*a)
