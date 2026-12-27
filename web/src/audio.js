@@ -47,6 +47,9 @@ export const EVENTS = {
   air: () => ['refill', { suit: 1 }],                      // the sim sends "air" while a buoy is filling the suit
   hurt: () => ['hurt', { suit: 1, duck: .55 }],
   buy: () => ['buy', { ui: 1 }], pay: () => ['pay', { ui: 1, duck: .15 }], order: () => ['order', { ui: 1, duck: .45 }], done: () => ['done', { ui: 1 }],
+  brake_on: () => ['brake_on', { touch: .4, size: 1.5 }], brake_off: (e) => ['brake_off', { touch: .4, size: 1.5, gain: .5 + .5 * e.m }],
+  burnout: () => ['burnout', { size: 2, touch: .35, duck: .3 }], pin: () => ['pin', { size: 2.5, touch: .7, duck: .3 }],
+  throw: (e) => ['throw', { size: 4, touch: .45, gain: .5 + .6 * Math.min(1, e.m), duck: .5 * Math.min(1, e.m) }],
   click: () => ['click', { ui: 1 }], deny: () => ['deny', { ui: 1 }],
   win: () => ['win', { ui: 1, duck: .9, hold: 6 }], fail: () => ['fail', { ui: 1, duck: .9, hold: 6 }],
 };
@@ -370,6 +373,9 @@ export class Sound {
     const core = clamp(num(s.core));
     if (vec(s.emberPos)) this.hold('ember', 'ember', .45 + .7 * core, { pos: s.emberPos, size: 3, touch: .25, rate: .86 + .5 * core, tau: .2 });
     this.nearest(s.coils, 2).forEach(q => this.hold('coil' + q.i, 'coil', .6 + (s.charging ? .5 : 0) + (s.arcing ? .3 : 0), { pos: q.p, size: 2.5, touch: .15, rate: s.charging ? 1.12 : 1, tau: .3 }));
+    (Array.isArray(s.cages) ? s.cages : []).forEach((c, i) => { // the pitch is the speed: a player can hear a cage come down
+      const w = clamp(num(c[1])), at = [c[10], c[11], c[12]], up = clamp(w * 6); this.hold('cage' + i, 'cage', up * (.35 + .65 * w), { pos: at, size: 5, touch: .2, tau: .12, rate: (.42 + .7 * w) * (i ? .89 : 1) });
+      this.hold('whine' + i, 'retarder', c[7] ? .45 + .55 * clamp(num(c[5])) : 0, { pos: at, size: 2, touch: .25, tau: .08, rate: .55 + .75 * w }); this.hold('shake' + i, 'shake', clamp(num(c[6]) * 1.3), { pos: at, size: 4, touch: .45, tau: .1, rate: .9 + .3 * w }) });
     this.nearest(s.fires, 3).forEach((q, i) => this.hold('fire' + i, 'fire', 1, { pos: q.p, size: 2, touch: .12, tau: .15, rate: 1 - .06 * i }));
     this.nearest(s.leaks, 3).forEach((q, i) => this.hold('leak' + i, 'leak', clamp(num(q.p[3], .5) * 1.2, .1, 1), { pos: q.p, size: 1, touch: .15, tau: .1, rate: .85 + .3 * clamp(num(q.p[3], .5)) }));
     this.tidyLoops(t);

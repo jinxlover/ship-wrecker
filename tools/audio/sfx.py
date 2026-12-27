@@ -569,6 +569,49 @@ def done(r, v):
     n = N(1.0)
     return unit(clunk(r, n, .003, .12, .0006, 125, .1) + .45 * unit(bar(n, r, 392, .09, .9) + .5 * bar(n, r, 587.3, .09, .8)))
 
+def brake_on(r, v):
+    """A contactor slams, then the magnets take hold."""
+    n = N(1.1)
+    f, a = plate(r, .35, .22, .008, 60)
+    y = strike(r, n, f, a, damp(f, .14, 1800), .0008, 2, .02)
+    t = tt(n)
+    grip = sum(np.sin(2 * np.pi * q * np.cumsum(128 + 40 * np.exp(-t * 7)) / SR) / q for q in (1, 2, 3, 4)) * env(n, (0, 0), (.03, 0), (.09, 1), (.4, .5), (1.1, 0))
+    return sat(unit(y + .7 * unit(grip)), 1.7)
+def brake_off(r, v):
+    n = N(.7)
+    f, a = plate(r, .35, .22, .008, 60)
+    y = strike(r, n, f, a, damp(f, .11, 1600), .001, 1, .03)
+    return sat(unit(y + .35 * unit(bp(noise(n, r), 700, 4200, 1) * decay(n, .14))), 1.4)
+def burnout(r, v):
+    """The windings let go: a crack, a spitting short, then the hiss of varnish."""
+    n = N(2.4)
+    y = unit(resonate(pulse(n, .0012), r.uniform(180, 900, 5), 1, .09)) + .8 * unit(hp(noise(n, r), 900) * decay(n, .05))
+    s = crackle(n, r, 120, .03) * env(n, (0, 1), (.7, .6), (1.3, 0), (2.4, 0))
+    return sat(unit(y + .5 * unit(bp(s, 600, 8000, 1)) + .3 * unit(bp(noise(n, r), 1200, 6000, 1) * env(n, (0, 0), (.1, 1), (2.4, 0)))), 1.8)
+def pin(r, v):
+    """A steel bolt as thick as an arm finds its hole, and the cage rocks once against it."""
+    n = N(2.8)
+    f, a = plate(r, 1.7, .6, .016, 80)
+    y = strike(r, n, f, a, damp(f, 1.1, 1300), .0016, 0, .05)
+    z = np.zeros(n)
+    m = N(1.6)
+    add(z, unit(resonate(pulse(m, .004), [58, 97, 171, 268], [1, .8, .5, .3], [.4, .3, .2, .15])), .012, 1)
+    add(z, unit(resonate(pulse(m, .003), f, a, damp(f, .5, 900))), .2 + r.uniform(0, .05), .3)
+    return sat(unit(y + z), 1.7)
+def throw(r, v):
+    """A bobbin tears out of its cradle: brackets part, then the heave as the load is gone."""
+    n = N(3)
+    y = metal_hit(r, 2, .9, 900, .014, 2, 1.4, .3, 2)
+    y = np.r_[y, np.zeros(max(0, n - len(y)))][:n]
+    z = np.zeros(n)
+    for k in range(3):
+        m = N(1.2)
+        f, a = plate(r, r.uniform(.4, .9), .4, .01, 50)
+        add(z, unit(resonate(pulse(m, .0009), f, a, damp(f, .3, 1500))), .02 + .07 * k + r.uniform(0, .03), .8 - .2 * k)
+    t = tt(n)
+    whoosh = bp(noise(n, r), 120, 900, 1) * env(n, (0, 0), (.12, .2), (.4, 1), (1.3, 0), (3, 0))
+    return sat(unit(y + .7 * z + .45 * unit(whoosh)), 1.8)
+
 # name -> (function, variants, target loudness in LUFS (loudest 400 ms), category)
 BANK = {}
 for mat, fn in dict(paint=hit_paint, steel=hit_steel, tank=hit_tank, glass=hit_glass, rubber=hit_rubber, wood=hit_wood).items():
@@ -584,4 +627,5 @@ for a in [(bump_soft, 4, -23, 'suit'), (bump_hard, 4, -18, 'suit'), (hurt, 4, -1
           (intake_shop, 4, -18, 'machine'), (intake_vault, 4, -19, 'machine'), (alarm_low, 2, -21, 'alarm'), (alarm_air, 2, -20, 'alarm'), (alarm_heat, 2, -20, 'alarm'),
           (alarm_fire, 2, -20, 'alarm'), (alarm_ember, 2, -19, 'alarm'), (refill, 4, -25, 'suit'), (breath_in, 5, -28, 'breath'), (breath_out, 5, -29.5, 'breath'),
           (gasp_in, 5, -24, 'breath'), (gasp_out, 5, -25, 'breath'), (heart, 4, -25, 'breath'), (click, 4, -27, 'ui'), (hover, 4, -36, 'ui'), (ui_open, 3, -27, 'ui'),
+          (brake_on, 3, -19, 'fx'), (brake_off, 3, -22, 'fx'), (burnout, 3, -16, 'fx'), (pin, 3, -15, 'fx'), (throw, 3, -13, 'fx'),
           (ui_close, 3, -27, 'ui'), (deny, 4, -22, 'ui'), (buy, 3, -21, 'ui'), (pay, 4, -21, 'ui'), (order, 3, -19, 'ui'), (done, 3, -24, 'ui')]: _b(*a)

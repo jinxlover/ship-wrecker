@@ -26,7 +26,7 @@ const TOP: f32 = -4.1;
 const BED: f32 = TOP - 0.235;
 
 /// Tie bars: after which cross tie each is built, its side, and where it meets the rail and the keel.
-const BARS: [(usize, f32, f32, f32); 6] = [(2, 1.0, -9.9, -6.0), (4, -1.0, -6.0, -9.9), (6, 1.0, -1.6, 1.8), (8, -1.0, 1.8, -1.6), (10, 1.0, 6.3, 3.5), (12, -1.0, 3.5, 6.3)];
+const BARS: [(usize, f32, f32, f32); 6] = [(2, 1.0, -9.9, -6.0), (4, -1.0, -6.0, -9.9), (6, 1.0, -1.6, 1.8), (8, -1.0, 1.8, -1.6), (9, 1.0, 6.3, 3.5), (11, -1.0, 3.5, 6.3)];
 
 pub fn build(mut b: Builder) -> Ship {
     let (green, cream, slate, ink, orange, steel, yellow, blue, wood, zinc) = (c(0x5d7f6c), c(0xc6bfa8), c(0x56606a), c(0x25282c), c(0xb4502a), c(0x8d949a), c(0xc4902a), c(0x35546b), c(0x7a5533), c(0xa9adb0));
@@ -43,7 +43,7 @@ pub fn build(mut b: Builder) -> Ship {
     for x in [-1.9f32, 1.9] { for (z0, z1) in [(-19.0f32, -11.25f32), (-11.15, -4.05), (-3.95, 2.9), (3.0, 9.45), (9.55, 15.4)] { rails.push((long(&mut b, "Bed rail", x, z0, z1, 0.17), x, z0, z1)); } }
     let portals = [-10.6f32, -2.45, 6.75];
     let mut ties = vec![];
-    for z in [-17.6f32, -13.4, -10.6, -7.6, -5.0, -2.45, 0.2, 2.2, 4.4, 6.75, 8.8, 10.9, 14.2] {
+    for z in [-17.6f32, -13.4, -10.6, -7.0, -4.5, -2.45, 1.0, 4.0, 6.75, 8.8, 10.9, 14.2] {
         let wide = portals.contains(&z);
         let t = b.bx("Cross tie", Style::Beam, Bay::Press, Mat::Steel, slate, v(0.0, TOP - 0.55, z), v(if wide { 4.4 } else { 2.15 }, 0.07, 0.16));
         for &(k, z0, z1) in &keels { if z > z0 && z < z1 { b.join(t, k, v(0.0, TOP - 1.2, z)); } }
@@ -71,14 +71,14 @@ pub fn build(mut b: Builder) -> Ship {
         for &z in wheels {
             let mut p = tube(8, 0.52, 0.76, 0.2);
             for i in 0..6 { let d = dir(60.0 * i as f32); p.push(Prim::new(Form::Box, v(0.16, 1.2, 0.12)).at(d * 1.93, Q::axes(v(d.y, -d.x, 0.0), d, v(d.y, -d.x, 0.0).cross(d)))); }
-            let w = b.part("Wheel spider", Style::Truss, Bay::Press, Mat::Paint, orange, p, v(0.0, 0.0, z), QI);
+            let w = b.part("Wheel spider", Style::Drum, Bay::Press, Mat::Paint, orange, p, v(0.0, 0.0, z), QI);
             for a in [30.0f32, 210.0] { b.join_as(w, shaft, at(dir(a), 0.9, z - 0.5), Kind::Collar, Line::None); }
-            for i in 0..6 {
-                let a = 60.0 * i as f32;
-                let mid = dir(a + 30.0) * 2.9;
-                let p = [10.0f32, 30.0, 50.0].map(|g| { let d = dir(a + g); let x = v(d.y, -d.x, 0.0); Prim::new(Form::Box, v(3.49 * (PI / 18.0).tan() - 0.012, 0.17, 0.14)).at(d * 3.32 - mid, Q::axes(x, d, x.cross(d))) }).to_vec();
+            for i in 0..3 {
+                let a = 120.0 * i as f32;
+                let mid = dir(a + 60.0) * 2.9;
+                let p = [10.0f32, 30.0, 50.0, 70.0, 90.0, 110.0].map(|g| { let d = dir(a + g); let x = v(d.y, -d.x, 0.0); Prim::new(Form::Box, v(3.49 * (PI / 18.0).tan() - 0.012, 0.17, 0.14)).at(d * 3.32 - mid, Q::axes(x, d, x.cross(d))) }).to_vec();
                 let r = b.part("Wheel rim", Style::Frame, Bay::Press, Mat::Paint, orange, p, mid + Z * z, QI);
-                for g in [5.0f32, 55.0] { b.join(r, w, at(dir(a + g), 2.9, z - 0.5)); }
+                for g in [5.0f32, 115.0] { b.join(r, w, at(dir(a + g), 2.9, z - 0.5)); }
             }
             spiders.push(w);
         }
@@ -90,8 +90,8 @@ pub fn build(mut b: Builder) -> Ship {
                 // a cradle is two side bars with a yoke at each end, bolted to the spokes; the bobbin's axle runs across it
                 let y = [bar(v(-0.79, 0.0, 0.0), v(0.055, 0.2, 0.95)), bar(v(0.79, 0.0, 0.0), v(0.055, 0.2, 0.95)), bar(v(0.0, 0.0, -0.895), v(0.74, 0.11, 0.05)), bar(v(0.0, 0.0, 0.895), v(0.74, 0.11, 0.05))];
                 let cr = b.part("Bobbin cradle", Style::Truss, Bay::Workshop, Mat::Steel, slate, y.to_vec(), at(d, 2.3, z), Q::axes(t, d, t.cross(d)));
-                b.join(cr, spiders[q], at(d, 2.3, z - 1.3) + t * 0.55);
-                b.join(cr, spiders[q + 1], at(d, 2.3, z + 1.3) + t * 0.55);
+                b.join(cr, spiders[q], at(d, 2.3, z - 1.3) + t * 0.4);
+                b.join(cr, spiders[q + 1], at(d, 2.3, z + 1.3) - t * 0.4);
                 let disc = |x: f32, r: f32, h: f32| Prim::new(Form::Cone(r, r), v(r, r, h)).at(Z * x, QI);
                 let bo = b.part("Bobbin", Style::Bobbin, Bay::Vault, Mat::Steel, zinc, vec![disc(-0.6, 0.78, 0.06), disc(0.0, 0.64, 0.54), disc(0.6, 0.78, 0.06), disc(0.0, 0.1, 0.72)], at(d, 2.3, z), Q::axes(-Z, d, t));
                 b.join(bo, cr, at(d, 2.75, z) + t * 0.95);
@@ -147,7 +147,7 @@ pub fn build(mut b: Builder) -> Ship {
         let mo = b.part("Cage motor", Style::Engine, Bay::Workshop, Mat::Steel, blue, vec![Prim::new(Form::Cone(0.33, 0.33), v(0.33, 0.33, 0.33)), Prim::new(Form::Cone(0.17, 0.17), v(0.17, 0.17, 0.16)).at(v(0.0, 0.13, 0.5), QI)], v(0.0, -1.95, zs + 0.475), QI);
         b.join(mo, stands[0], v(0.0, -2.4, zs + 0.1));
         cages.push((shaft, stands, re, zs, mo));
-        b.rotors.push(if k == 0 { Rotor::new("Cage A", ZERO, 3.2 * sign, 1.9, 8.0, 0.34, 0.5) } else { Rotor::new("Cage B", ZERO, 2.7 * sign, 2.6, 12.0, 0.32, 0.54) });
+        b.rotors.push(if k == 0 { Rotor::new("Cage A", v(0.0, 0.0, (zf + za) * 0.5), 3.2 * sign, 1.9, 8.0, 0.34, 0.5) } else { Rotor::new("Cage B", v(0.0, 0.0, (zf + za) * 0.5), 2.7 * sign, 2.6, 12.0, 0.32, 0.54) });
     }
 
     // ---- core reel, dies and the rope through the middle ----

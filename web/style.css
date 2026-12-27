@@ -69,3 +69,5 @@ kbd{font:400 .95em/1.35 var(--head);background:var(--paper);color:var(--ink);pad
 /* everything grows with the window and with the UI size setting */
 #hangar h1,#berths,#detail,#corner,#tl,#bl,#aim,#stat,#keys,#top,#log,.card{zoom:var(--z)}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+.cage{display:flex;align-items:stretch;background:var(--ink);padding:6px;clip-path:var(--r2);text-shadow:none;margin-top:4px;width:max-content}.cage>span,.cage>b{background:var(--paper);color:var(--ink);font:400 24px/1.2 var(--head);padding:0 6px 0 10px}.cage>b{padding:0 12px 0 6px;min-width:112px}.cage.bad>span,.cage.bad>b{background:var(--red);color:var(--paper)}
+.cage .run{position:relative;width:210px;background:#4d443a;overflow:hidden}.cage .run>*{position:absolute;top:0;bottom:0}.cage .now{left:0;background:var(--paper);clip-path:polygon(0 0,100% 0,97% 30%,99% 60%,95% 100%,0 100%)}.cage .band{background:repeating-linear-gradient(115deg,var(--red) 0 7px,var(--ink) 7px 13px)}.cage .tick{width:4px;margin-left:-2px;background:var(--ochre);box-shadow:0 0 0 1.5px var(--ink)}

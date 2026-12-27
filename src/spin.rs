@@ -56,7 +56,7 @@ impl Game {
     }
     /// True while any part of cage `r` is still on the ship.
     pub fn caged(&self, r: usize) -> bool { (0..self.parts.len()).any(|i| self.rotor_of(i) == Some(r)) }
-    fn fitting(&self, r: usize, role: Role) -> Option<usize> { (0..self.parts.len()).find(|&i| { let p = &self.parts[i]; p.alive && p.body == 0 && p.role == role && p.param[3] as usize == r }) }
+    pub fn fitting(&self, r: usize, role: Role) -> Option<usize> { (0..self.parts.len()).find(|&i| { let p = &self.parts[i]; p.alive && p.body == 0 && p.role == role && p.param[3] as usize == r }) }
     /// Once dropped, the bolt stays in the disc, even if its housing is cut away.
     pub fn held(&self, r: usize) -> bool { self.rotors[r].pinned }
     pub fn braking(&self, i: usize) -> bool { self.parts[i].role == Role::Brake && self.rotors.get(self.parts[i].param[3] as usize).is_some_and(|r| r.on) }
@@ -86,6 +86,11 @@ impl Game {
             self.emit("throw", at, 0.3);
             self.say("The cage rolled as that came off. Set the lock pin before you cut.", 2);
         }
+    }
+    /// What the blade's warning says about a seam: 4 for a cage that turns, 5 for one with no pin in.
+    pub fn cage_risk(&self, k: usize) -> i32 {
+        let j = &self.joints[k];
+        [j.a, j.b].iter().filter_map(|&i| self.rotor_of(i)).map(|r| if self.rotors[r].w > CRAWL { 4 } else if !self.held(r) { 5 } else { 0 }).max().unwrap_or(0)
     }
     /// A cut into a turning cage, or into what it turns in.
     pub fn nick(&mut self, set: &[usize]) {
@@ -144,7 +149,7 @@ impl Game {
             let r = &mut self.rotors[k];
             r.w = w;
             r.heat = (r.heat - (COOL[0] + COOL[1] * w) * kit * DT).max(0.0);
-            if r.burnt && r.heat < COLD { r.burnt = false; self.emit("done", at, 1.0); self.say("That brake is cold again.", 0); }
+            if r.burnt && r.heat < COLD { r.burnt = false; self.emit("valve", at, 0.5); self.say("That brake is cold again.", 0); }
             let r = &mut self.rotors[k];
             if r.heat >= 1.0 && !r.burnt {
                 r.burnt = true; r.on = false;
