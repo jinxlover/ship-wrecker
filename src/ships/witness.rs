@@ -13,7 +13,9 @@ const PORT: [V3; 2] = [v(5.43, -2.4077, -3.2), v(5.85, -2.623, -3.2)];
 /// The way the source runs home: through the gate, down the right arm and into the pot. Turned with the boom.
 static PATH: [V3; 4] = [v(-0.17624, -0.7, -3.23406), v(1.38881, -0.7, -3.56672), v(4.64606, -2.4077, -4.25906), v(5.05689, -2.623, -4.34639)];
 /// The cable only pulls, so the crank winds the source one way: home.
-pub static ROUTE: crate::rays::Route = crate::rays::Route { path: &PATH, stops: &[0, 3], port: 2, inside: 0.0, jams: &[(99.0, "Stuck. The fallen stay is holding the tube gate shut.")] };
+pub static ROUTE: crate::rays::Route = crate::rays::Route { path: &PATH, stops: &[0, 3], port: 2, inside: 0.0, jams: &[(2.0, "Stuck. The fallen stay is clamped on the tube gate, in front of the window."), (99.0, "Stuck. A bent bracket is pinching the tube, out on the right arm.")],
+    lost: Some("The source cannot be wound home any more. Cut free the piece it sits in and send that to a bay. You lose the pay for the flask."),
+    safe: "The source is home. The flask still leaks a little close up, so do not wait beside it. Its red plug covers a hole: keep it on." };
 /// A point on the boom, turned with it.
 pub fn boom(p: V3) -> V3 { Q::axis(Y, YAW).rot(p) }
 
@@ -59,6 +61,7 @@ pub fn build(mut b: Builder) -> Ship {
     let hatch = b.door("Roof hatch", roof, hatchway, 1.0, 1.0, [cabin, NOROOM], ox);
     turn(&mut b, from, Q::axis(X, -FRAC_PI_2));
     b.label(hatch, "HATCH");
+    b.parts[hatch].param[3] = 1.0; // opens inwards: air holds it shut
     b.parts[floor].rooms = [cabin, NOROOM];
     b.parts[roof].rooms = [cabin, NOROOM];
     let low = |i: usize| sk[0][i].unwrap();
@@ -147,11 +150,10 @@ pub fn build(mut b: Builder) -> Ship {
             b.join(sp, span[k], v(s * 1.8, -0.8, z.signum() * 2.4));
             let lug = arm(s, 0.42, -0.02, z.signum() * 2.2);
             if s > 0.0 && z < 0.0 {
-                // it swung back on its inner pin and its fork fell over the horns of the gate
-                let m = v(1.3, -0.35, -3.1);
+                // it broke off its post, flew in at the open end of the guard, and its spring fork clipped over the horns of the gate
+                let m = v(1.03, -0.35, -3.1);
                 let stay = b.part("Fallen stay", Style::Beam, Bay::Workshop, Mat::Steel, brass, boxes(&[
-                    (v(1.3, -0.35, -3.1), v(0.66, 0.05, 0.06)), (v(0.8, -0.3, -3.1), v(0.24, 0.05, 0.16)), (v(0.62, -0.24, -3.1), v(0.04, 0.09, 0.05)), (v(0.98, -0.24, -3.1), v(0.04, 0.09, 0.05))], m), m, QI);
-                b.join(stay, sp, v(1.8, 0.1, -2.9));
+                    (m, v(0.44, 0.05, 0.06)), (v(0.8, -0.3, -3.1), v(0.24, 0.05, 0.16)), (v(0.62, -0.24, -3.1), v(0.04, 0.09, 0.05)), (v(0.98, -0.24, -3.1), v(0.04, 0.09, 0.05))], m), m, QI);
                 b.role(stay, Role::Jam);
                 b.parts[stay].param[0] = 0.3;
                 fallen(&mut b, stay, span[0]);
@@ -186,9 +188,18 @@ pub fn build(mut b: Builder) -> Ship {
         let n = q.rot(Y);
         let c0 = p - n * 0.15;
         let i = b.part("Tube bracket", Style::Beam, Bay::Workshop, Mat::Steel, slate, vec![Prim::new(Form::Box, v(0.05, 0.075, 0.05)).at(v(0.0, 0.015, 0.0), QI), Prim::new(Form::Box, v(0.05, 0.04, 0.29)).at(v(0.0, -0.05, 0.22), QI)], c0, q);
-        b.join(i, k, c0 + n * 0.5 + Z * 0.45);
+        if p.x > 4.0 {
+            // the loose tray struck this one: its foot broke off the arm and it pinches the tube
+            b.parts[i].name = "Bent bracket";
+            b.parts[i].prims[1] = Prim::new(Form::Box, v(0.05, 0.04, 0.12)).at(v(0.0, -0.05, 0.12), QI);
+            b.parts[i].rot = q.mul(Q::axis(Y, 0.35));
+            b.role(i, Role::Jam);
+            b.parts[i].param[0] = 3.9;
+        } else { b.join(i, k, c0 + n * 0.5 + Z * 0.45); }
         b.join(i, t, c0 + n * 0.1 - Z * 0.5 + q.rot(X) * 0.2);
     }
+    // small clamps, clear of the line from the window to the gate
+    for j in b.joints.iter_mut().filter(|j| [j.a, j.b].contains(&t1)) { j.half = v(j.half.x.min(0.16), j.half.y.min(0.1), j.half.z.min(0.1)); }
     // the flask is a shell: eight staves and two ends, with the source at rest in the middle
     let along = (PORT[1] - PORT[0]).norm();
     let (a, e) = (PORT[0] - along * 0.05, PORT[1] + along * 0.42);
@@ -320,10 +331,10 @@ pub fn build(mut b: Builder) -> Ship {
     let wheel = b.rod("Counter wheel", Style::Winch, Bay::Workshop, Mat::Steel, steel, v(0.0, 1.72, -0.72), v(0.0, 1.98, -0.72), 0.74, 0.74);
     b.join(wheel, roof, v(0.9, 1.75, -0.9));
     b.join(wheel, roof, v(-0.9, 1.75, -0.9));
-    let vent = b.bx("Air valve", Style::Valve, Bay::Workshop, Mat::Paint, c(0x3d7fb5), v(-1.35, 1.85, 0.42), v(0.2, 0.17, 0.2));
+    let vent = b.bx("Air valve", Style::Valve, Bay::Workshop, Mat::Paint, c(0x3d7fb5), v(-1.22, 1.85, 0.95), v(0.2, 0.17, 0.2));
     b.role(vent, Role::AirValve);
     b.parts[vent].rooms = [cabin, NOROOM];
-    b.join(vent, roof, v(-1.35, 1.9, 1.1));
+    b.join(vent, roof, v(-1.22, 1.9, 1.6));
     let mast = b.rod("Radio mast", Style::Mast, Bay::Workshop, Mat::Steel, steel, v(1.42, 1.69, -0.35), v(1.42, 3.0, -0.35), 0.05, 0.03);
     b.join(mast, roof, v(1.75, 1.9, -0.1));
 
@@ -361,16 +372,19 @@ fn fallen(b: &mut Builder, stay: usize, truss: usize) {
         (m, v(0.13, 0.14, 0.14)), (v(0.8, -0.48, -3.1), v(0.24, 0.05, 0.05)), (v(0.8, -0.9, -3.03), v(0.1, 0.05, 0.13))], m), m, QI);
     b.label(g, "GATE");
     b.join(g, truss, v(0.8, -0.55, -2.7));
-    for x in [0.62f32, 0.98] { b.join(stay, g, v(x, 0.4, -3.1)); }
+    for x in [0.62f32, 0.98] { b.join(stay, g, v(x, 0.4, -3.1)); b.joints.last_mut().unwrap().half = v(0.2, 0.14, 0.16); }
     // a steel guard round the gate, open only towards the cabin so the crew can reach it from the window
     let m = v(0.8, -0.35, -3.3);
     let mut hood = boxes(&[
         (v(0.9, -0.62, -3.66), v(0.66, 0.3, 0.025)), (v(0.9, 0.045, -2.97), v(0.66, 0.02, 0.44)),
-        (v(0.265, -0.29, -2.86), v(0.025, 0.32, 0.57)), (v(1.535, -0.13, -2.86), v(0.025, 0.16, 0.57)), (v(1.535, -0.51, -3.32), v(0.025, 0.12, 0.33)),
-        (v(1.535, -0.4, -2.65), v(0.025, 0.21, 0.34)), (v(0.265, -0.87, -3.42), v(0.025, 0.08, 0.24)), (v(0.8, -0.93, -3.35), v(0.56, 0.02, 0.3))], m);
+        (v(0.265, -0.305, -2.86), v(0.025, 0.335, 0.57)), (v(1.535, -0.3, -3.21), v(0.025, 0.33, 0.22)), (v(1.535, -0.33, -3.485), v(0.025, 0.31, 0.06)), (v(1.535, -0.41, -3.595), v(0.025, 0.23, 0.055)), (v(0.265, -0.33, -3.485), v(0.025, 0.31, 0.06)), (v(0.265, -0.41, -3.595), v(0.025, 0.23, 0.055)), (v(1.535, -0.79, -3.465), v(0.025, 0.16, 0.195)),
+        (v(0.265, -0.8, -3.465), v(0.025, 0.16, 0.195)), (v(0.9, -0.93, -3.35), v(0.66, 0.02, 0.3))], m);
     // the front corner is cut off on the slope
     let (a, e) = (v(0.0, 0.05, -3.4), v(0.0, -0.33, -3.67));
     hood.push(Prim::new(Form::Box, v(0.66, 0.02, (a - e).len() * 0.5)).at(v(0.9, (a.y + e.y) * 0.5, (a.z + e.z) * 0.5) - m, Q::frame((a - e).norm(), v(0.0, 0.58, -0.82))));
+    // the cabin end narrows to a slot facing the window
+    let (a, e) = (v(1.535, -0.32, -2.99), v(1.1, -0.32, -2.13));
+    hood.push(Prim::new(Form::Box, v(0.025, 0.57, (a - e).len() * 0.5)).at((a + e) * 0.5 - m, Q::frame((e - a).norm(), Y)));
     let k = b.part("Gate guard", Style::Holder, Bay::Press, Mat::Steel, c(0x5d656c), hood, m, QI);
     b.label(k, "KEEP CLEAR");
     b.join(k, truss, v(0.55, -0.9, -3.05));

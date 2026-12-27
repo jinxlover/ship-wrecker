@@ -387,6 +387,7 @@ impl Game {
         let name = |r: u8| if r == NOROOM { "Open the outer door".to_string() } else { let r = &self.rooms[r as usize]; format!("Open the door to the {}, {:.0} kPa", r.name, r.p * KPA) };
         let t = match p.role {
             Role::AirValve if p.rooms[0] != NOROOM && self.rooms[p.rooms[0] as usize].p > 0.0 && !self.venting[p.rooms[0] as usize] => format!("Vent the {}", self.rooms[p.rooms[0] as usize].name),
+            Role::Door if !self.loose(i) && self.held(i) > 0.0 => format!("Held shut by {:.0} kPa. Vent at the blue valve first", self.held(i) * KPA),
             Role::Door if !self.loose(i) => if p.on { "Close the door".into() } else {
                 // name the side the player is not on
                 let near = self.room_at(self.eye).map_or(NOROOM, |r| r as u8);
@@ -404,6 +405,13 @@ impl Game {
         };
         Some((i, t))
     }
+    /// Pressure holding a hatch that opens inwards shut. Only doors built that way.
+    pub fn held(&self, i: usize) -> f32 {
+        let (p, r) = (&self.parts[i], self.parts[i].rooms);
+        if p.param[3] < 1.0 || p.on || r[0] == NOROOM { return 0.0; }
+        let q = self.rooms[r[0] as usize].p;
+        if q > 0.05 { q } else { 0.0 }
+    }
     pub fn press_use(&mut self) {
         if self.phase != Phase::Play { return; }
         let Some((i, _)) = self.usable() else { return };
@@ -411,6 +419,7 @@ impl Game {
         let on = self.parts[i].on;
         match self.parts[i].role {
             Role::AirValve => { let r = self.parts[i].rooms[0] as usize; self.venting[r] = true; self.parts[i].on = true; self.emit("vent", at, 1.0); let n = self.rooms[r].name; self.say(format!("Venting the {n}."), 0); }
+            Role::Door if self.held(i) > 0.0 => { self.say("The air inside holds that hatch shut. Open the blue air valve first.", 2); self.emit("deny", at, 1.0); }
             Role::Door => {
                 self.parts[i].on = !on;
                 self.emit("door", at, 1.0);

@@ -53,14 +53,20 @@ pub fn wait(g: &mut Game, secs: f32, done: impl Fn(&Game) -> bool) -> bool {
 }
 /// The source at rest in its flask, for tests that are about something else.
 pub fn home() -> ship_wrecker::rays::Rad { ship_wrecker::rays::Rad { home: true, ..Default::default() } }
+/// Sober Witness's window over the desk.
+pub fn front_window(g: &Game) -> usize { (0..g.parts.len()).filter(|&i| g.parts[i].alive && g.parts[i].name == "Cabin window").min_by(|&a, &b| g.ppos(a).z.total_cmp(&g.ppos(b).z)).unwrap() }
 /// Clear whatever jams the guide tube and wind the source home, with the motor.
 pub fn home_source(g: &mut Game) {
     if g.rad.part.is_none() { return; }
     let jams: Vec<usize> = (0..g.joints.len()).filter(|&k| { let j = &g.joints[k]; [j.a, j.b].iter().any(|&i| g.parts[i].role == Role::Jam) }).collect();
-    for k in jams {
+    // on the small inspector the front window comes out first, and is shoved well clear
+    let win = if g.which == witness::WHICH { Some(front_window(g)) } else { None };
+    let first: Vec<usize> = (0..g.joints.len()).filter(|&k| win.is_some_and(|w| g.joints[k].a == w || g.joints[k].b == w)).collect();
+    for k in first.into_iter().chain(jams) {
+        if let Some(w) = win { if g.loose(w) { let b = g.parts[w].body; g.bodies[b].pos = v(0.0, 40.0, 0.0); g.bodies[b].vel = ZERO; } }
         if !g.joints[k].alive { continue; }
         // a place from which the blade does not run on through the tube
-        let spare = |g: &Game| !g.marked.iter().any(|&m| [g.joints[m].a, g.joints[m].b].iter().any(|&i| g.parts[i].role == Role::GuideTube));
+        let spare = |g: &Game| !g.marked.iter().any(|&m| m != k && [g.joints[m].a, g.joints[m].b].iter().any(|&i| g.parts[i].role == Role::GuideTube));
         let ok = if g.which != witness::WHICH { g.eye = vantage(g, g.jpos(k), Hit::Joint(k), 5).expect("cannot reach a jam"); g.vel = ZERO; true } else { (5..45).any(|seed| [false, true].into_iter().any(|t| {
             let Some(e) = vantage(g, g.jpos(k), Hit::Joint(k), seed) else { return false };
             (g.eye, g.vel, g.turned) = (e, ZERO, t);
@@ -79,11 +85,14 @@ pub fn home_source(g: &mut Game) {
 }
 /// Follow the safe procedure for everything the ship carries.
 pub fn make_safe(g: &mut Game) {
+    // on the small inspector the air has to go first: the way to the crank leads through the cabin
+    let early = g.which == witness::WHICH;
+    if early { for i in roles(g, Role::AirValve) { use_part(g, i); } assert!(wait(g, 12.0, |g| g.rooms.iter().all(|r| r.p < 0.02))); }
     home_source(g);
     for i in roles(g, Role::FuelValve) { use_part(g, i); }
     for i in roles(g, Role::Purge) { use_part(g, i); assert!(wait(g, 5.0, |g| g.purge <= 0.0), "purge never ended"); }
     for i in roles(g, Role::Breaker) { use_part(g, i); }
-    for i in roles(g, Role::AirValve) { use_part(g, i); }
+    if !early { for i in roles(g, Role::AirValve) { use_part(g, i); } }
     assert!(wait(g, 12.0, |g| g.rooms.iter().all(|r| r.p < 0.02)), "rooms still hold air: {:?}", g.rooms);
     for i in roles(g, Role::Feed) { use_part(g, i); }
     for i in roles(g, Role::Coolant) { use_part(g, i); assert!(wait(g, 14.0, |g| g.coolant <= 0.0)); }

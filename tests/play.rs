@@ -70,6 +70,8 @@ impl Bot {
                 if n == c || done.contains(&n) { continue; }
                 let room = self.clear(spot(n), &mut seen);
                 if room < 0.47 && n != z && (spot(n) - self.g.eye).len() > 0.9 { continue; }
+                // the small inspector's walls are thin enough to plan straight through from close by
+                if self.g.which == witness::WHICH && room < 0.47 && { let d = spot(n) - self.g.eye; d.len() > 0.01 && self.g.cast(self.g.eye, d.norm(), d.len() + 0.1, false).part.is_some_and(|i| self.g.bodies[self.g.parts[i].body].fixed) } { continue; }
                 let step = (spot(n) - spot(c)).len() * if room < 0.8 { 2.2 } else { 1.0 };
                 if cost.get(&n).is_none_or(|o| base + step < o.0 - 1e-4) { cost.insert(n, (base + step, c)); heap.push((std::cmp::Reverse(((base + step + est(n) * 1.3) * 1000.0) as i64), n)); }
             } } }
@@ -153,32 +155,35 @@ impl Bot {
     /// Honest Shadow: get the source home. Stand where the least light falls, put it in the whole cup before opening the wall.
     fn home_source(&mut self) {
         // on the small inspector the blade can run on through the tube. None: it does whichever way it is held. Some(true): turn it
-        let tube = |b: &Bot, e: V3, t: V3| {
+        // from the window the tube's far clamps may go, but not its hold on the gate, and never the crank
+        let risky = |g: &Game, k: usize, j: usize| { let r = |x: Role| g.parts[g.joints[j].a].role == x || g.parts[g.joints[j].b].role == x; let gate = [g.joints[j].a, g.joints[j].b].iter().any(|&i| g.parts[i].name == "Tube gate"); let near = g.parts[g.joints[k].a].param[0] < 1.0; r(Role::WindIn) || r(Role::Winder) || r(Role::Flask) || r(Role::GuideTube) && (gate || !near) };
+        let tube = |b: &Bot, k: usize, e: V3, t: V3| {
             if b.g.which != witness::WHICH { return Some(false); }
             let d = (t - e).norm();
             let r = d.cross(Y).norm();
-            let hits = |side: V3| (-40..=40).any(|n| matches!(b.g.cast(e, (d * (t - e).len() + side * (n as f32 * 0.03)).norm(), LASER_RANGE, false).hit, Hit::Joint(j) if [b.g.joints[j].a, b.g.joints[j].b].iter().any(|&i| matches!(b.g.parts[i].role, Role::GuideTube | Role::Flask))));
+            let hits = |side: V3| (-40..=40).any(|n| matches!(b.g.cast(e, (d * (t - e).len() + side * (n as f32 * 0.03)).norm(), LASER_RANGE, false).hit, Hit::Joint(j) if j != k && risky(&b.g, k, j)));
             let (flat, tall) = (!hits(r), !hits(r.cross(d)));
             let now = b.g.turned;
             if flat { Some(now) } else if tall { Some(!now) } else { None }
         };
-        let shield = |b: &mut Bot, part: usize| {
+        let shield = |b: &mut Bot, part: usize, inside: bool| {
             for _ in 0..12 {
                 let Some(k) = (0..b.g.joints.len()).find(|&k| b.g.joints[k].alive && [b.g.joints[k].a, b.g.joints[k].b].contains(&part)) else { break };
                 let t = b.g.jpos(k);
                 let mut best: Option<(f32, V3)> = None;
                 for _ in 0..1500 {
-                    let d = b.rng.dir();
-                    let e = t + d * b.rng.r(1.5, 9.0);
-                    if b.g.cast(e, -d, 20.0, false).hit != Hit::Joint(k) || sdf_fixed(&b.g, e) < 0.6 { continue; }
+                    let mut d = b.rng.dir();
+                    let mut e = t + d * b.rng.r(1.5, 9.0);
+                    if inside { e = v(b.rng.r(-1.0, 1.0), b.rng.r(0.2, 1.3), b.rng.r(-1.3, 0.8)); d = (e - t).norm(); }
+                    if b.g.cast(e, -d, 20.0, false).hit != Hit::Joint(k) || sdf_fixed(&b.g, e) < if inside { 0.48 } else { 0.6 } { continue; }
                     let cost = b.g.dose_at(e, usize::MAX) * 5.0 + (e - b.g.eye).len() * 0.002;
-                    if tube(b, e, t).is_none() { continue; }
+                    if tube(b, k, e, t).is_none() { continue; }
                     if best.is_none_or(|x| cost < x.0) { best = Some((cost, e)); }
                 }
                 let Some((_, e)) = best else { b.why.push("no place to cut a jam from".into()); return };
                 if !(if b.g.which == witness::WHICH { b.go(e) } else { b.travel(e) }) { continue; }
                 b.look_at(e, |g| g.jpos(k));
-                if tube(b, b.g.eye, t) == Some(true) { b.tap(14); }
+                if tube(b, k, b.g.eye, t) == Some(true) { b.tap(14); }
                 for _ in 0..90 { if !b.g.joints[k].alive || b.over() { break; } let t = b.g.jpos(k); b.hold(e); b.turn(t); b.g.key(7, true); b.step(); b.g.key(7, false); }
             }
         };
@@ -186,13 +191,16 @@ impl Bot {
             // small enough to do in one go: let the air out, free the stay from the cover of the cabin or a long way off, then crank
             for i in self.all(Role::AirValve) { for _ in 0..4 { if self.switch(i) { break; } } }
             for _ in 0..40 { if self.g.rooms.iter().all(|r| r.p < 0.03) { break; } self.rest(0.5); }
-            // the front window comes out from inside, behind the lead, and goes to its bay; then the stay's clamps show over the sill
-            let win = (0..self.g.parts.len()).filter(|&i| self.g.parts[i].name == "Cabin window").min_by(|&a, &b| self.g.ppos(a).z.total_cmp(&self.g.ppos(b).z)).unwrap();
-            shield(self, win);
+            // the front window comes out from inside, behind the lead, and is pushed away; then the stay's clamps show over the sill
+            let win = common::front_window(&self.g);
+            shield(self, win, true);
+            let e = v(0.0, 0.75, 0.2);
+            self.go(e);
+            for _ in 0..6 { if (self.g.ppos(win) - self.g.eye).len() > 7.0 || self.over() { break; } self.look_at(e, |g| g.ppos(win)); self.tap(12); for _ in 0..40 { self.hold(e); self.step(); } }
             self.why.push(format!("{:.0}s window out, dose {:.0}%", self.secs, self.g.rad.dose * 100.0));
-            for _ in 0..3 { if self.send() { for _ in 0..24 { if !self.g.parts[win].alive || self.over() { break; } self.rest(0.25); } } if !self.g.parts[win].alive || self.over() { break; } }
-            self.why.push(format!("{:.0}s window gone {}, dose {:.0}%", self.secs, !self.g.parts[win].alive, self.g.rad.dose * 100.0));
-            for i in self.all(Role::Jam) { shield(self, i); }
+            let mut jams = self.all(Role::Jam);
+            jams.sort_by(|&a, &b| self.g.parts[a].param[0].total_cmp(&self.g.parts[b].param[0]));
+            for i in jams { shield(self, i, self.g.parts[i].param[0] < 1.0); self.why.push(format!("{:.0}s {} free {}, dose {:.0}%", self.secs, self.g.parts[i].name, self.g.loose(i), self.g.rad.dose * 100.0)); }
             self.why.push(format!("{:.0}s stay clear: {}, dose {:.0}%", self.secs, self.all(Role::Jam).iter().all(|&i| self.g.loose(i)), self.g.rad.dose * 100.0));
             for _ in 0..6 {
                 let Some(i) = self.all(Role::WindIn).first().copied() else { break };
@@ -210,7 +218,7 @@ impl Bot {
         let mut jams = self.all(Role::Jam);
         jams.sort_by(|&a, &b| self.g.parts[a].param[0].total_cmp(&self.g.parts[b].param[0]));
         for (n, jam) in jams.into_iter().enumerate() {
-            shield(self, jam);
+            shield(self, jam, false);
             if self.over() { return; }
             for i in self.all(Role::WindIn) {
                 if !(0..4).any(|n| { if n > 0 { self.travel(v(0.2, 0.3, 5.4)); } self.switch(i) }) { self.why.push(format!("could not reach the handle from {:?}", self.g.eye)); }

@@ -21,7 +21,7 @@ Rust, cracks and missing weld metal hide inside a hull skin. You can only reach 
 | Keep pictures from fogging | A dark plate store behind the cabin |
 | Hold still over a hull, with no flame near it | Everything runs on cold nitrogen: four small jets, one drive nozzle, two big bottles, all empty now. It works round one port and is carried between ports |
 
-**What is wrong with it.** Each tray has a stay to hold it steady. The front right stay lost its outer pin, swung back on its inner one, and its forked end dropped over the source tube while the source was on its way home. The source is trapped 0.7 m out of the shoe. The tube is held shut, not crushed: take the stay away and it runs again. The boom cannot turn past the fallen stay either. A steel **gate guard** covers the gate from outside. It is open only towards the cabin, so the crew could reach the gate from the window. All of it can be seen: a loose tray, a stay lying the wrong way, an open, empty flask.
+**What is wrong with it.** Each tray has a stay to hold it steady. The front right stay broke off its post and flew in at the open end of the **gate guard**, a steel hood over the tube gate. Its spring fork clipped over the gate while the source was on its way home. The source is trapped 0.7 m out of the shoe. The loose tray also knocked a tube bracket off the right arm, and that **bent bracket** pinches the tube further out. The tube is held shut in two places, not crushed: clear both and it runs again. The guard is open only through a slot facing the cabin window, so the crew could reach the gate. All of it can be seen: a loose tray, a stay lying the wrong way, a yellow bracket askew on the tube, an open, empty flask.
 
 ## Shape
 From in front, a pillbox under which two arms droop to either side: a limpet or an open umbrella. From above, a wide open frame with a drum through the middle and a short square tail. Every other ship is a hull along its length. This one is wider than it is long and its cabin stands upright. The arms droop well below the hull, so it does not read as wings. The boom stopped 12 degrees round, so it is not square to anything.
@@ -67,23 +67,26 @@ Bow is -z, up is +y, metres. Mudlark is 11.7 long, 8.6 wide. This is about 11 lo
 Ways in: a hatch in the cabin roof; an inner door from the cabin to the store.
 
 ## The two hazards
-**Radiation: the lead agent's rule, used as it is** (paper on branch `claude/modest-mayer-a1j0zp`). Dose per second is strength over distance squared, times what gets through what is in between. Lead lets through 2%, machinery 30%, plate 70%. At the limit the shift is lost. Dose is its own budget, not suit damage. Seconds to the limit: 1.2 x distance squared in the open, so 5 at 2 m, 30 at 5 m, 235 at 14 m; behind lead, 50 times longer.
+**Radiation: the lead agent's rule, used as it is** (paper on branch `claude/modest-mayer-a1j0zp`). Dose per second is strength over distance squared, times what gets through what is in between. Lead lets through 1%, machinery 30%, plate 70%. At the limit the shift is lost. Dose is its own budget, not suit damage. Seconds to the limit: 1.2 x distance squared in the open, so 5 at 2 m, 30 at 5 m, 235 at 14 m; behind lead, 100 times longer.
 
-**Air (original).** The cabin is full. Its blue valve is on the roof at the back, in the shadow.
+**Air (original).** The cabin is full. Its blue valve is on the left rear of the roof. Reached from behind it is dark; reached from in front or from the side it costs about 1% of the limit a second.
 
 ### How they work on each other
-1. **The best cover is a full room.** The guard hides the stay's clamps from outside. The place that sees them is the front window, over the sill, and there the slabs hide the source. But the window has to come out first, and it is a pressure window.
-2. **Get it wrong and the air pulls you at the source.** Free that window while the cabin is full and it bursts, and the leak drags anyone in the cabin towards the hole.
-3. **The crank is in that room too**, behind the lead. It has no motor: you stay and turn it for 12 seconds.
+1. **The best cover is a full room.** The guard hides the stay's clamps. The place that sees them well is the front window, over the sill, and there the slabs hide the source. But the window has to come out first, and it is a pressure window.
+2. **Air shuts the way in.** The roof hatch opens inwards, so a full cabin holds it shut. The crank is inside. The cabin has to be vented before the source can go home.
+3. **Get it wrong:** free that window while the cabin is full and it bursts. It costs suit and safety. It does not pull anyone at the source; review 3 measured that and the claim was dropped.
+4. **The crank is behind the lead.** It has no motor: you stay and turn it for about 14 seconds.
 
 ### What the player decides
 | Way | Costs |
 |---|---|
-| From cover: vent, in by the roof hatch, window out and pushed away, one level shot over the sill, wind it home | Little dose |
-| From outside: a few gaps in the guard show a clamp, close by or at a poor angle; or cut the guard off first | More dose and more shots |
-| Strip the stern first | Safe, but the film in the store can fog if its cover goes |
+| Stay, from cover: vent, in by the roof hatch, window out and pushed away, a level shot over the sill | Next to no dose |
+| Stay, from far outside: a small gap in the guard shows a clamp from about 14 m | About 2% of the limit for a five second shot, and a hard shot. It saves the window, nothing else |
+| Stay, from close outside: cut the guard off first | A lot of dose |
+| Bent bracket: it is out on the arm with no cover, so back off, or put the drum between | Distance is the answer here |
+| Strip the slabs first | The cabin and the store are lit. The film fogs in about 36 s, against about an hour with the slabs on |
 
-One level shot frees both clamps. A blade held upright, or a shot from the wrong side, runs on through the source tube. The marks on the seams show that before the shot.
+One level shot frees both clamps. A blade held upright, or a shot from the wrong side, runs on through the source tube or the crank. The marks on the seams show that before the shot. If the source can no longer be wound home, the game says so at that moment, and what to do instead.
 
 **The lead is worth money, and it is your cover.** Take a slab before the source is home and the cabin behind it is lit, crank and all.
 
@@ -95,7 +98,7 @@ One level shot frees both clamps. A blade held upright, or a shot from the wrong
 
 ## Order of work
 1. Vent from the roof valve. In by the roof hatch.
-2. Free the front window. Shoot the stay off the tube over the sill: two clamps on the fork, then the pin at its other end.
+2. Free the front window. Shoot the stay off the gate over the sill: two clamps. Then the bent bracket on the right arm, from far off.
 3. Crank the source home. The flask closes round it.
 4. Now it is cold. Flask to the Vault, trays, tube, boom from the ends in.
 5. Glass, slabs, slew ring, cabin fittings, film boxes.
@@ -107,7 +110,7 @@ One level shot frees both clamps. A blade held upright, or a shot from the wrong
 | Cuts the tube, flask or boom away with the source out | The source is stranded in the piece that holds it. The lead's rule: it can go to the Vault for no pay and a safety cost |
 | Takes the crank | The same |
 | Takes the slabs | The cabin is no longer cover. Distance and time still work |
-| Bursts the cabin | Nothing is blocked. It costs suit, safety and dose |
+| Bursts the cabin | Nothing is blocked. It costs suit and safety |
 | Opens the store door before venting | The air spreads into the store and leaves by the same valve with the door open |
 
 ## Pay
@@ -137,7 +140,8 @@ Done 2026-12-27 by web search. No name is claimed to be free.
 | `src/ships/mod.rs` | Module, par, list entry, work orders, build line: one each, at the end |
 | `src/sim.rs` | Sizes follow the ship list. One more opening score: 700 on Honest Shadow |
 | `src/lib.rs` | Four save numbers for each later ship, written only once such a ship is open or scored |
-| `src/rays.rs` | The tube path, stops and jam words are a table entry per ship. No number of the rule changed |
+| `src/rays.rs` | The tube path, stops and words are a table entry per ship. A line when the source is stranded, only for ships that ask for it. No number of the rule changed |
+| `src/systems.rs` | A hatch marked as opening inwards is held shut by air. Only this ship marks one |
 | `web/src/main.js`, `models.js`, `parts.js` | Accent colour, one import and two hooks, part lines, small stencils |
 | `tools/`, `tests/`, `examples/` | Loops follow the ship list. The jam helper looks before it cuts on this ship |
 
@@ -145,7 +149,7 @@ Done 2026-12-27 by web search. No name is claimed to be free.
 Taken from `claude/modest-mayer-a1j0zp`: 7425843 (rule), then 4d9ec31 (meter, streaks, clicks). Used as it is. Its words say "flask" and "film", so this ship's parts do too.
 
 ## Par
-Double the fastest of eight scripted shifts: 253 s, so 505 s. The eight took 253 to 366 s and 21 to 58% of the dose limit.
+Double the fastest of eight scripted shifts: 236 s, so 470 s. The eight took 236 to 367 s.
 
 ## Review log
 ### Review 1: the idea
@@ -183,3 +187,17 @@ Reviewed as "Honest Shadow", a C-shaped arm with film on the far side. The fixes
 | Thrust missed the centre of mass | Boom weight on the left arm, drive tilted. A test measures it |
 | No propellant, no power | Fixed. Cold nitrogen for everything, a flat power cell in the store |
 | Reads as a stubby aeroplane | Changed: drooping arms, shorter tail, open frame. To be judged on pictures |
+
+### Review 3: first playable
+| Fault | What was done |
+|---|---|
+| Cheated: 48 dark places outside see the clamps, home at 21 s | Fixed. The guard narrows to a slot facing the window. A test looks from 183,489 places outside and finds no dark one. 267 lit ones remain, 0.29% of the limit a second or more: a long shot that skips the window only |
+| Air and radiation hardly met: the hatch dumped the air for free | Fixed. Air holds the hatch shut, so the valve comes first. The claim that a burst drags you to the source was false and is gone |
+| Both clamps cut, still "Stuck", because of a pin nobody could see | Fixed. The pin is gone. Each jam has its own message saying where it is |
+| Nothing said when the source can no longer go home | Fixed. Said once, at that moment, with what to do. A test cuts four different parts |
+| Source home after 13 to 19% of the shift; the target was 40% | Partly. A second jam was added, but the scripted player still has it home at about 33 s of 236 to 367 s, so 9 to 14%. 40% was a guess on paper and is dropped. Review 4 judges the rest of the shift |
+| Film never in danger | Fixed by the slab route: 36 s with the slabs off, 3,578 s with them on. A test holds both. Keep the lead on and the job is easy, which is the point of the lead |
+| "Safe to be near" while the closed flask gives 0.9% a second at 1 m | Texts changed. The leak itself is the lead's rule |
+| Hatch prompt from inside shows no pressure | Fixed on this ship by the held hatch |
+| Air valve half exposed | Moved back 0.5 m; 23% of the places it can be used from are dark, the rest about 1% a second. Kept: coming at it from behind is the skill |
+| Par timed on the wrong route | Measured again. The scripted player had also been planning routes through the cabin wall and losing 40 s against it; fixed for this ship only |

@@ -27,10 +27,15 @@ pub struct Route {
     pub inside: f32,
     /// What a part lying on the tube is, by how far along it lies.
     pub jams: &'static [(f32, &'static str)],
+    /// Said once, when the source can no longer be wound home. None: the ship says nothing.
+    pub lost: Option<&'static str>,
+    /// Said when the source reaches home.
+    pub safe: &'static str,
 }
 /// The route for a ship, by its place in the list. Ships with no source never ask.
 pub fn route(which: usize) -> &'static Route { if which == witness::WHICH { &witness::ROUTE } else { &SHADOW } }
-static SHADOW: Route = Route { path: &shadow::PATH, stops: &shadow::STOPS, port: 5, inside: 0.9, jams: &[(10.0, "Stuck. A broken lead block is clamped across the tube at the middle cup."), (99.0, "Stuck. A slab of the wall has slipped onto the tube.")] };
+static SHADOW: Route = Route { path: &shadow::PATH, stops: &shadow::STOPS, port: 5, inside: 0.9, jams: &[(10.0, "Stuck. A broken lead block is clamped across the tube at the middle cup."), (99.0, "Stuck. A slab of the wall has slipped onto the tube.")], lost: None,
+    safe: "The source is home and the ship is dark. The flask's back is open under its red plug, so keep the plug on." };
 
 /// A point in lit air for the suit's camera to show: where, which way the ray goes, how strong, and whether it is only what a cut would light.
 #[derive(Clone, Copy, Debug)]
@@ -43,7 +48,7 @@ pub struct Rad {
     pub s: f32, pub goal: Option<f32>, pub home: bool,
     /// Share of the limit taken so far, and how much more each second here.
     pub dose: f32, pub rate: f32, pub motes: Vec<Mote>,
-    pub marks: usize, pub n: u32,
+    pub told: bool, pub marks: usize, pub n: u32,
 }
 /// Length of Honest Shadow's path from the tip to one of its points.
 pub fn mile(k: usize) -> f32 { span(&shadow::PATH, k) }
@@ -129,6 +134,12 @@ impl Game {
         if (0..=n).any(|k| { let m = s + (goal - s) * k as f32 / n as f32; m < self.mile(self.way().port) + self.way().inside && self.tube_at(m).is_none() }) { return Some("The tube is cut. The source cannot pass."); }
         None
     }
+    /// Is there no way left to wind the source home, whatever is cleared off the tube?
+    pub fn stranded(&self) -> bool {
+        let (s, n) = (self.rad.s, 24);
+        self.rad.part.is_some_and(|i| self.loose(i)) || self.piece(Role::Winder).is_none() || self.piece(Role::WindIn).is_none() || self.piece(Role::Flask).is_none()
+            || (0..=n).any(|k| { let m = s + (self.home_at() - s) * k as f32 / n as f32; m < self.mile(self.way().port) + self.way().inside && self.tube_at(m).is_none() })
+    }
     pub fn wind_prompt(&self, inward: bool) -> Option<String> {
         if self.rad.part.is_none() || self.rad.home { return None; }
         if self.rad.goal.is_some() { return Some("Stop the winding gear".into()); }
@@ -162,6 +173,7 @@ impl Game {
             let p = self.eye; self.emit("alarm", p, 1.0);
         }
         if self.rad.dose >= 1.0 { self.rad.dose = 1.0; self.suit = 0.0; self.why = "You reached your dose limit and the yard pulled you out. Keep metal between you and the source, or stay further off."; }
+        if self.rad.n % 15 == 7 && !self.rad.home && !self.rad.told && self.way().lost.is_some() && self.stranded() { self.rad.told = true; let p = self.eye; if let Some(why) = self.way().lost { self.say(why, 2); } self.emit("alarm", p, 0.6); }
         if self.rad.n % 15 == 0 {
             for i in 0..self.parts.len() {
                 if !self.parts[i].alive || self.parts[i].role != Role::Film || self.parts[i].content <= 0.0 { continue; }
@@ -198,7 +210,7 @@ impl Game {
         if s >= self.home_at() - 1e-3 {
             self.rad.home = true; self.rad.goal = None;
             if let Some(i) = self.piece(Role::Flask) { self.rad.part = Some(i); self.rad.at = self.local(i, self.way().path[self.way().path.len() - 1]); }
-            self.say("The source is home and the ship is dark. The flask's back is open under its red plug, so keep the plug on.", 3);
+            self.say(self.way().safe, 3);
             self.emit("done", at, 1.0);
             return;
         }
