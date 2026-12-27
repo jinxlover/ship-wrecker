@@ -976,6 +976,8 @@ impl Game {
                 if bd.fixed || l < 0.8 { continue; }
                 let close = bd.vel_at(p).dot(n * s);
                 if let End::Bay(_) = b {
+                    // a whole boat gathers way slowly, which is not the same as being caught
+                    let slack = if self.big { 0.7f32.min(0.5 * tug / bd.mass) } else { 0.7 };
                     // caught on something: try going over, out the back, under, then out the front
                     let tw = &mut self.tethers[t];
                     if tw.detour > 0.0 {
@@ -989,7 +991,7 @@ impl Game {
                         bd.w *= 1.0 - 0.9 * DT;
                         continue;
                     }
-                    tw.snag = if self.mag.pull.get(self.parts[i].body).is_some_and(|&a| a > 1.5) { 0.0 } else if close < 0.7 { tw.snag + DT } else { (tw.snag - DT * 2.0).max(0.0) };
+                    tw.snag = if self.mag.pull.get(self.parts[i].body).is_some_and(|&a| a > 1.5) { 0.0 } else if close < slack { tw.snag + DT } else { (tw.snag - DT * 2.0).max(0.0) };
                     if tw.snag > 1.3 {
                         tw.snag = 0.0; tw.tries += 1; tw.detour = 2.5 + 0.45 * tw.tries.min(8) as f32;
                         if tw.tries == 5 { stuck = true; }

@@ -138,3 +138,33 @@ fn each_story_has_its_own_words() {
         for name in ["Door board", "Cradle board"] { assert_eq!(s.parts.iter().filter(|p| p.name == name).count(), 2, "story {story}: {name}"); }
     }
 }
+
+/// A boat in the hall is a whole small ship held by two clamps. Free them and it can be towed out of the mouth in one piece.
+#[test]
+fn a_boat_can_be_towed_out_whole() {
+    use ship_wrecker::sim::*;
+    let mut g = Game::new();
+    g.giant = true;
+    g.save.up = [2; 6];
+    g.save.ext.open = !0;
+    g.start(4);
+    g.set_front(5);
+    let clamps: Vec<usize> = (0..g.parts.len()).filter(|&i| g.parts[i].name == "Docking clamp" && (g.parts[i].pos.z - 45.2).abs() < 5.0).collect();
+    let held: Vec<usize> = (0..g.joints.len()).filter(|&k| { let j = &g.joints[k]; j.alive && j.kind == Kind::Clamp && clamps.iter().any(|&c| j.a == c || j.b == c) }).collect();
+    assert_eq!((clamps.len(), held.len()), (2, 2));
+    let boat = { let j = &g.joints[held[0]]; if clamps.contains(&j.a) { j.b } else { j.a } };
+    assert!(g.bodies[g.parts[boat].body].fixed);
+    for k in held { g.cut_joint(k); }
+    for _ in 0..30 { g.step(); }
+    let b = g.parts[boat].body;
+    let n = g.parts.iter().filter(|p| p.alive && p.body == b).count();
+    assert!(!g.bodies[b].fixed && n == build(0).parts.len(), "{n} parts came free, not {}", build(0).parts.len());
+    let to = (0..3).max_by(|&a, &b| g.bays[a].pos.x.total_cmp(&g.bays[b].pos.x)).unwrap();
+    g.tethers.push(Tether::new(End::Part(boat, ZERO), End::Bay(to)));
+    let mut out = None;
+    for s in 0..90 * 60 { g.eye = g.bodies[b].pos + v(0.0, 14.0, 0.0); g.suit = 100.0; g.step(); if g.bodies[b].pos.x > 24.0 { out = Some(s / 60); break; } }
+    let left = g.parts.iter().filter(|p| p.alive && p.body == b).count();
+    assert!(out.is_some_and(|s| s > 4), "out after {out:?} s, now at {:?}, {} kg", g.bodies[b].pos, g.bodies[b].mass);
+    assert_eq!(left, n, "the boat lost parts on the way");
+    eprintln!("a boat of {n} parts, {:.0} kg, out of the hall in {} s", g.bodies[b].mass, out.unwrap());
+}
