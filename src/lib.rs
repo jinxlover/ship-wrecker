@@ -85,6 +85,8 @@ pub fn apply_save(g: &mut Game, s: &str) {
     with(|a| if a.g.phase == Phase::Play { a.g.look(dx, dy); })
 }
 #[no_mangle] pub extern "C" fn wheel(d: f32) { with(|a| if let Some(g) = &mut a.g.grab { g.2 = (g.2 + d).clamp(2.5, 18.0); }) }
+/// Build a giant ship piece by piece before `start` or `menu` asks for it. 1 while there is more to do.
+#[no_mangle] pub extern "C" fn prepare(i: usize) -> u32 { with(|a| a.g.prepare(i) as u32) }
 #[no_mangle] pub extern "C" fn start(i: usize) { with(|a| a.g.start(i)) }
 #[no_mangle] pub extern "C" fn menu(i: usize) { with(|a| a.g.menu(i)) }
 #[no_mangle] pub extern "C" fn finish() { with(|a| a.g.finish("")) }

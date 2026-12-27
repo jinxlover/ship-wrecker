@@ -55,18 +55,25 @@ impl Joint {
 }
 
 /// Lay every joint of a finished ship along the line where its two parts meet, and choose what holds it.
-pub fn fit(ship: &mut Ship) {
+pub fn fit(ship: &mut Ship) { let mut f = Fit::new(ship); while f.step(ship, usize::MAX) {} }
+/// The same work in pieces, so that a page can lay a giant's seams without standing still.
+pub struct Fit { near: (Cells, Vec<(V3, V3)>), held: Vec<(usize, usize)>, at: usize }
+impl Fit {
+pub fn new(ship: &Ship) -> Fit { Fit { near: near_parts(&ship.parts), held: vec![], at: 0 } }
+/// Lay this many more. False once the ship is finished.
+pub fn step(&mut self, ship: &mut Ship, some: usize) -> bool {
+    let Fit { near, held, at } = self;
+    if *at > ship.joints.len() { return false; }
     let parts = &ship.parts;
     // engine blocks on their mounts, masts on their feet and the long halves of a spine: one clamp for each pair, and few of them
     let bone = |p: &Part| matches!(p.style, Style::Pylon | Style::Wing | Style::Frame | Style::Beam | Style::Truss);
     let big = |a: &Part, b: &Part| a.style == Style::Engine && a.radius > 1.3 && bone(b) && b.radius > 1.0 || a.style == Style::Spire && b.style == Style::Pylon || a.name == b.name && bone(a) && a.radius.min(b.radius) > 5.0;
-    let mut held: Vec<(usize, usize)> = vec![];
-    let near = near_parts(parts);
-    for j in &mut ship.joints {
+    let to = at.saturating_add(some).min(ship.joints.len());
+    for j in &mut ship.joints[*at..to] {
         let free = j.line == Line::None && !j.seal;
         match j.kind {
             Kind::Weld | Kind::Bracket => {
-                if j.hand { j.half = v(j.half.x, 0.06, 0.05); } else { lay(parts, &near, j); }
+                if j.hand { j.half = v(j.half.x, 0.06, 0.05); } else { lay(parts, near, j); }
                 let (a, b, pair) = (&parts[j.a], &parts[j.b], (j.a.min(j.b), j.a.max(j.b)));
                 j.kind = Kind::Weld;
                 if free && j.half.x > 0.15 && held.len() < 8 && !held.contains(&pair) && (big(a, b) || big(b, a)) {
@@ -89,6 +96,8 @@ pub fn fit(ship: &mut Ship) {
         j.n = if matches!(j.kind, Kind::Weld | Kind::Clamp) { ((j.half.x * 2.0 / 0.1).round() as usize).clamp(1, 48) as u8 } else { 1 };
         j.left = Joint::whole(j.n);
     }
+    *at = to;
+    if to < ship.joints.len() { return true; }
     // two joints between the same two parts may have grown into one line: then it is one seam
     let mut pairs: std::collections::HashMap<(usize, usize), Vec<usize>> = Default::default();
     for k in 0..ship.joints.len() { let l = pairs.entry((ship.joints[k].a.min(ship.joints[k].b), ship.joints[k].a.max(ship.joints[k].b))).or_default(); let before = l.clone(); l.push(k); for m in before {
@@ -108,6 +117,9 @@ pub fn fit(ship: &mut Ship) {
         ship.joints[k] = Joint::spare();
     } }
     ship.joints.extend((0..SPARE.max(ship.parts.len() / 12)).map(|_| Joint::spare()));
+    *at = usize::MAX;
+    false
+}
 }
 fn near_parts(parts: &[Part]) -> (Cells, Vec<(V3, V3)>) {
     let b: Vec<(V3, V3)> = parts.iter().map(part_box).collect();

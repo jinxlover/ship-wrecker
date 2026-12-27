@@ -178,6 +178,8 @@ impl Game {
     pub fn emit_k(&mut self, name: &'static str, p: V3, m: f32, k: u8) { if self.ev.len() < 40 { self.ev.push(Ev { name, p, m, k }); } }
     fn beep(&mut self, name: &'static str) { let p = self.eye; self.emit(name, p, 1.0); }
 
+    /// Do a little of the work of building a giant ahead of time. True while there is more.
+    pub fn prepare(&mut self, i: usize) -> bool { if !self.giant || !GIANTS.contains(&i) || self.phase == Phase::Play { return false; } self.which = i; self.pick(); prepare_big(i, self.story()) }
     pub fn load_ship(&mut self, i: usize) {
         self.big = self.giant && GIANTS.contains(&i);
         let s = if self.big { self.which = i; self.pick(); build_big(i, self.story()) } else { build(i) };

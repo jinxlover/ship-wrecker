@@ -488,6 +488,19 @@ pub const STORIES: u8 = 3;
 /// Seconds of work, over all shifts, that a giant is meant to take.
 pub const BIG_PAR: f32 = 14400.0;
 thread_local! { static SLIP: std::cell::RefCell<Option<(usize, u8, Ship)>> = const { std::cell::RefCell::new(None) }; }
+thread_local! { static DOCK: std::cell::RefCell<Option<(usize, u8, Ship, crate::weld::Fit)>> = const { std::cell::RefCell::new(None) }; }
+/// One short piece of the work on a giant, before anyone asks for it. False when there is nothing left to do.
+pub fn prepare_big(which: usize, story: u8) -> bool {
+    if SLIP.with_borrow(|y| y.as_ref().is_some_and(|y| (y.0, y.1) == (which, story))) { return false; }
+    DOCK.with_borrow_mut(|d| {
+        if d.as_ref().is_none_or(|d| (d.0, d.1) != (which, story)) { let s = giant::pilgrimage(Builder::new(which), story); let f = crate::weld::Fit::new(&s); *d = Some((which, story, s, f)); return true; }
+        let w = d.as_mut().unwrap();
+        if w.3.step(&mut w.2, 300) { return true; }
+        let w = d.take().unwrap();
+        SLIP.set(Some((w.0, w.1, w.2)));
+        false
+    })
+}
 /// The giant version of a ship, as one of its stories left it.
 pub fn build_big(which: usize, story: u8) -> Ship {
     SLIP.with_borrow_mut(|y| {

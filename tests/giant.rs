@@ -209,3 +209,15 @@ fn a_mixed_piece_pays_what_was_said() {
     }
     assert!(tried >= 4, "only {tried} mixed pieces tried");
 }
+
+/// The page builds a giant in short steps. What comes out is the same ship.
+#[test]
+fn a_giant_built_in_steps_is_the_same_ship() {
+    let whole = std::thread::spawn(|| build_big(4, 1)).join().unwrap();
+    let mut n = 0;
+    while prepare_big(4, 1) { n += 1; }
+    let s = build_big(4, 1);
+    assert!(n > 20, "{n} steps");
+    assert_eq!((s.parts.len(), s.joints.len()), (whole.parts.len(), whole.joints.len()));
+    for (a, b) in s.joints.iter().zip(&whole.joints) { assert!((a.a, a.b, a.kind, a.alive, a.n) == (b.a, b.b, b.kind, b.alive, b.n) && (a.pos - b.pos).len() < 1e-6 && (a.half - b.half).len() < 1e-6); }
+}
