@@ -49,7 +49,7 @@ function lining(p, ctx, r) {
   if (ctx.which === 1) return [M.CLOTH, r() < .25 ? srgb(0x8f5a34) : srgb(0xb7ab90), .5, 0, .85];
   if (ctx.which === 3) return z > 3 ? foil : [M.PAINT, r() < .2 ? srgb(0x8b97a3) : srgb(0xc4c6c2), .28, F.RIVET | F.LINES, .85];
   if (ctx.which === 4) return z < -7 ? [M.WOOD, r() < .5 ? srgb(0x4a2f1e) : srgb(0x57361f), .2, 0, .85] : z < -1.5 ? [M.CLOTH, r() < .5 ? srgb(0x6b2f2a) : srgb(0x5d3a34), .4, 0, .85] : z < 4 ? [M.PAINT, srgb(0x8d8672), .55, F.LINES, .85] : [M.FOIL, r() < .7 ? srgb(0xb0763f) : srgb(0x6d6660), .5, 0, .8];
-  if (ctx.which === 5) return /^(Hood|Eave)/.test(p.name) ? [M.STEEL, r() < .3 ? srgb(0x6f6a5c) : srgb(0x8d8f8a), .75, 0, .7] : z < -7.5 ? [M.PAINT, srgb(0xc9cabd), .35, F.RIVET | F.LINES, .9] : z < -4.3 ? [M.PAINT, srgb(0x4d6f58), .5, F.LINES, .85] : [M.RUBBER, srgb(0x26282a), .6, F.LINES, .85];
+  if (ctx.which === 6) return /^(Hood|Eave)/.test(p.name) ? [M.STEEL, r() < .3 ? srgb(0x6f6a5c) : srgb(0x8d8f8a), .75, 0, .7] : z < -7.5 ? [M.PAINT, srgb(0xc9cabd), .35, F.RIVET | F.LINES, .9] : z < -4.3 ? [M.PAINT, srgb(0x4d6f58), .5, F.LINES, .85] : [M.RUBBER, srgb(0x26282a), .6, F.LINES, .85];
   return foil }
 /** A hull panel: outer skin, edge rails, stringers and lining. Cut sides are left open so the inside shows. */
 function skin(g, p, ctx) {

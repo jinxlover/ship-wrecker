@@ -1,0 +1,472 @@
+//! Iron Laundry, the pickling ship: two tapering arms with spray arches over the throat, a hull lying crosswise behind them, and two long drums.
+use super::*;
+
+/// Half height of the arms: deep at the root, shallow at the tip.
+fn deep(z: f32) -> f32 { if z > -1.0 { 1.9 } else { 1.9 + (z + 1.0) * 0.0792 } }
+/// The builder makes hulls along z on the centre line. This turns and moves everything made since `from`.
+fn place(b: &mut Builder, from: (usize, usize), q: Q, off: V3) {
+    for p in &mut b.parts[from.0..] { p.pos = q.rot(p.pos) + off; p.rot = q.mul(p.rot); p.slide = q.rot(p.slide); }
+    for j in &mut b.joints[from.1..] { j.pos = q.rot(j.pos) + off; j.rot = q.mul(j.rot); }
+}
+/// A length of acid pipe. `run` is 0 for the top one and 1 for the bottom one; the order is the way the acid flows.
+pub(super) fn acid(b: &mut Builder, run: usize, order: &mut [f32; 2], pts: &[V3], tint: V3) -> usize {
+    let i = b.run("Acid pipe", Role::Acid, pts, 0.12, tint);
+    b.parts[i].param = [run as f32, order[run], 0.0, 0.0];
+    b.parts[i].content = 1.0;
+    order[run] += 1.0;
+    i
+}
+/// Join two ends of pipe. The splash guard's slot faces `slot`.
+pub(super) fn flange(b: &mut Builder, x: usize, y: usize, at: V3, along: V3, slot: V3) {
+    b.seam(x, y, at, along.cross(slot), slot, along, v(0.24, 0.2, 0.14), Kind::Collar, Line::Acid, false);
+}
+/// A blind stub on a pipe at `p`. Its slot faces the point `at`; `hang` is the way the stub hangs off the pipe.
+pub(super) fn dead_leg(b: &mut Builder, pipe: usize, p: V3, at: V3, hang: V3, tint: V3) -> usize {
+    let (mut j, mut ax) = (p + hang * 0.19, hang);
+    for _ in 0..4 { ax = hang.off((at - j).norm()).norm(); j = p + ax * 0.19; }
+    let slot = (at - j).norm();
+    let i = b.rod("Dead leg", Style::Trap, Bay::Workshop, Mat::Steel, tint, j + ax * 0.07, j + ax * 0.66, 0.15, 0.15);
+    b.parts[i].role = Role::Trap;
+    b.parts[i].content = 1.0;
+    flange(b, i, pipe, j, ax, slot);
+    i
+}
+
+pub fn build(mut b: Builder) -> Ship {
+    let (hull, pale, dark, grey, steel, sour, slop, blue, soda) = (c(0x5d6f66), c(0xb9b7a2), c(0x2a2f31), c(0x666b6d), c(0x9a9fa2), c(0xb59a2a), c(0x6d6a34), c(0x2f6fb0), c(0xd9d6c8));
+    let pump_room = b.room("pump room", v(-6.9, -2.25, 3.95), v(-2.48, 2.25, 8.05), 1.0);
+    let cab = b.room("cab", v(-2.32, -2.25, 3.95), v(2.32, 2.25, 8.05), 1.0);
+    let store = b.room("store", v(2.48, -2.25, 3.95), v(6.9, 2.25, 8.05), 0.0);
+    let gal = [-1.0f32, 1.0].map(|x| b.room(if x < 0.0 { "port gallery" } else { "starboard gallery" }, v(x * 4.7 - 1.36, -1.76, -12.9), v(x * 4.7 + 1.36, 1.76, 3.1), 0.0));
+
+    // ---- yoke: a hull lying across the ship ----
+    let o = chamfered(0.75, 0.8);
+    let xs = [-7.0f32, -4.7, -2.4, 2.4, 4.7, 7.0];
+    let st = xs.map(|x| Station(x, 2.2, 2.4, 0.0));
+    let from = (b.parts.len(), b.joints.len());
+    let dr = (0.0f32, 0.62f32, -1.7f32, 0.45f32);
+    let end = b.bulkhead("End plate", st[0], &o, 0.0, 0.16, hull, None);
+    let m1 = b.ring(st[1], &o, 0.15, dark);
+    let w2 = b.bulkhead("Bulkhead", st[2], &o, 0.15, 0.14, pale, Some(dr));
+    let w3 = b.bulkhead("Bulkhead", st[3], &o, 0.15, 0.14, pale, Some(dr));
+    let m4 = b.ring(st[4], &o, 0.15, dark);
+    let out = b.bulkhead("End plate", st[5], &o, 0.0, 0.16, hull, Some(dr));
+    for m in [m1, m4] { b.parts[m].name = "Main frame"; }
+    b.parts[end].rooms = [pump_room, NOROOM];
+    b.parts[w2].rooms = [pump_room, cab];
+    b.parts[w3].rooms = [cab, store];
+    b.parts[out].rooms = [store, NOROOM];
+    let yk = b.loft(&st, &o, &[end, m1, w2, w3, m4, out], &[pump_room, pump_room, cab, store, store], |s, i| {
+        let p = |name, tint, label| Some(Skin { label, ..skin(name, tint).unwrap() });
+        match (s, i) {
+            (2, 1) => glazed("Splash window"),
+            (2, 5) => p("Back plate", hull, "IRON LAUNDRY"),
+            (_, 1) => skin("Front plate", pale),
+            (_, 5) => skin("Back plate", hull),
+            (_, 3) => skin("Belly plate", dark),
+            (_, 2) | (_, 4) => skin("Bilge plate", dark),
+            (_, 7) => skin("Roof plate", hull),
+            _ => skin("Shoulder plate", hull),
+        }
+    });
+    b.door("Pump room door", w2, dr, 1.0, 1.0, [pump_room, cab], sour);
+    b.door("Cab door", w3, dr, 1.0, 1.0, [cab, store], sour);
+    b.door("Store door", out, dr, 1.0, 1.0, [store, NOROOM], sour);
+    // local z runs along the ship's x, and local x points to the bow
+    place(&mut b, from, Q::axes(-Z, Y, X), v(0.0, 0.0, 6.0));
+    let yoke = |s: usize, f: usize| yk[s][f].unwrap();
+
+    // ---- keel, sills and posts ----
+    let keel = b.bx("Keel beam", Style::Beam, Bay::Press, Mat::Paint, dark, v(0.0, -6.64, 5.0), v(0.32, 0.18, 6.0));
+    b.parts[keel].anchor = true;
+    for z in [5.0f32, 7.0] {
+        let sill = b.bx("Cross sill", Style::Beam, Bay::Press, Mat::Paint, dark, v(0.0, -6.3, z), v(6.6, 0.14, 0.18));
+        for x in [-1.0f32, 1.0] {
+            b.join(sill, keel, v(x * 0.7, -6.4, z));
+            let post = b.bx("Keel post", Style::Beam, Bay::Press, Mat::Paint, dark, v(x * 6.32, -4.29, z), v(0.15, 1.86, 0.15));
+            b.join(post, sill, v(x * 6.8, -5.9, z));
+            b.join(post, yoke(if x < 0.0 { 0 } else { 4 }, 3), v(x * 6.9, -2.7, z));
+        }
+    }
+
+    // ---- arms ----
+    let ao = chamfered(0.55, 0.5);
+    let ast = [-13.0f32, -9.9, -4.9, -1.0, 3.2].map(|z| Station(z, 1.5, deep(z), 0.0));
+    let (mut arm, mut frames) = (vec![], vec![]);
+    for (n, x) in [-1.0f32, 1.0].into_iter().enumerate() {
+        let from = (b.parts.len(), b.joints.len());
+        let tip = b.bulkhead("Arm tip", ast[0], &ao, 0.0, 0.16, sour, Some((0.0, 0.62, -0.56, 0.56)));
+        let f: Vec<usize> = std::iter::once(tip).chain((1..5).map(|k| b.ring(ast[k], &ao, 0.15, dark))).collect();
+        let inner = |i: usize| if x < 0.0 { i < 3 } else { (4..7).contains(&i) };
+        let sk = b.loft(&ast, &ao, &f, &[gal[n]; 4], |s, i| {
+            let p = |name, tint, label| Some(Skin { label, ..skin(name, tint).unwrap() });
+            match (s, i) {
+                // each arm has a gap where the spray pipe dips in to its pump
+                (2, 2) if x < 0.0 => None,
+                (2, 6) if x > 0.0 => None,
+                (1, 1) | (1, 5) if !inner(i) => p("Arm side", hull, "PICKLING"),
+                (3, 1) | (3, 5) if !inner(i) => p("Arm side", hull, "IL-06"),
+                (_, 1) | (_, 5) => if inner(i) { skin("Throat wall", pale) } else { skin("Arm side", hull) },
+                (_, 3) => skin("Arm belly", dark),
+                (_, 7) => skin("Arm roof", hull),
+                (_, 2) | (_, 4) => if inner(i) { skin("Throat wall", pale) } else { skin("Arm belly", dark) },
+                _ => if inner(i) { skin("Throat wall", pale) } else { skin("Arm shoulder", hull) },
+            }
+        });
+        place(&mut b, from, QI, v(x * 4.7, 0.0, 0.0));
+        arm.push(sk);
+        frames.push(f);
+    }
+    let seg = |z: f32| if z < -9.9 { 0 } else if z < -4.9 { 1 } else if z < -1.0 { 2 } else { 3 };
+    let side = |x: f32| (x > 0.0) as usize;
+    let top = |x: f32, z: f32| arm[side(x)][seg(z)][7].unwrap();
+    let low = |x: f32, z: f32| arm[side(x)][seg(z)][3].unwrap();
+    let outer = |x: f32, z: f32| arm[side(x)][seg(z)][if x < 0.0 { 5 } else { 1 }].unwrap();
+    let wall = |x: f32, z: f32| arm[side(x)][seg(z)][if x < 0.0 { 1 } else { 5 }].unwrap();
+    for x in [-1.0f32, 1.0] {
+        let (s, ys) = (side(x), if x < 0.0 { 1usize } else { 3 });
+        let root = b.bx("Arm root", Style::Pylon, Bay::Press, Mat::Steel, dark, v(x * 4.7, 0.0, 3.58), v(1.42, 1.82, 0.2));
+        for y in [-1.0f32, 1.0] {
+            b.join(root, frames[s][4], v(x * 6.6, y * 0.7, 3.35));
+            b.join(root, yoke(if x < 0.0 { 0 } else { 4 }, 1), v(x * 6.6, y * 1.2, 3.8));
+            b.join(root, yoke(ys, 1), v(x * 2.9, y * 1.45, 3.8));
+            for d in [-0.52f32, 0.52] {
+                let g = b.beam("Root gusset", Style::Beam, Bay::Press, Mat::Steel, grey, v(x * (4.7 + d), y * 2.03, 1.3), v(x * (4.7 + d), y * 2.33, 4.1), 0.12, 0.1);
+                b.join(g, if y > 0.0 { top(x, 1.0) } else { low(x, 1.0) }, v(x * (4.7 + d * 2.2), y * 2.3, 1.7));
+                let ysg = if d > 0.0 { if x < 0.0 { 0 } else { 4 } } else { ys };
+                b.join(g, yoke(ysg, if y > 0.0 { 0 } else { 2 }), v(x * (4.7 + d * 2.2), y * 2.7, 4.0));
+            }
+        }
+    }
+
+    // ---- throat: arches, ties, plates and jaws ----
+    let zc = [0.4f32, -2.6, -5.6, -8.6, -11.6];
+    let mut arch = [[0usize; 5]; 2];
+    for (t, y) in [1.0f32, -1.0].into_iter().enumerate() {
+        for (k, &z) in zc.iter().enumerate() {
+            let foot = deep(z) + 0.02;
+            let bar = |a: V3, c: V3, w: f32| Prim::new(Form::Box, v(w, 0.15, (c - a).len() * 0.5)).at((a + c) * 0.5, Q::frame(c - a, Z));
+            let mut prims = vec![bar(v(-2.7, 0.0, 0.0), v(2.7, 0.0, 0.0), 0.15)];
+            for x in [-1.0f32, 1.0] {
+                prims.push(bar(v(x * 2.66, 0.0, 0.0), v(x * 4.2, y * -0.62, 0.0), 0.15));
+                let (h0, h1) = (3.3 - 0.55, foot);
+                prims.push(Prim::new(Form::Box, v(0.15, (h0 - h1) * 0.5, 0.15)).at(v(x * 4.2, y * ((h0 + h1) * 0.5 - 3.3), 0.0), QI));
+                prims.push(Prim::new(Form::Box, v(0.09, 0.14, 0.06)).at(v(x * 1.9, y * -0.28, 0.0), QI));
+            }
+            // a drop bracket for the pipe that brings the acid back
+            if k == 2 { prims.push(Prim::new(Form::Box, v(0.06, 0.44, 0.06)).at(v(2.45, y * -0.42, 0.21), QI)); }
+            let a = b.part("Spray arch", Style::Truss, Bay::Press, Mat::Paint, if k % 2 == 0 { sour } else { grey }, prims, v(0.0, y * 3.3, z), QI);
+            for x in [-1.0f32, 1.0] { b.join(a, if y > 0.0 { top(x, z) } else { low(x, z) }, v(x * 4.6, y * (foot + 0.5), z + 0.5)); }
+            arch[t][k] = a;
+        }
+        for z in [-4.1f32, -12.5] {
+            let yy = y * (deep(z) + 0.11);
+            let tie = b.beam("Throat tie", Style::Beam, Bay::Press, Mat::Steel, steel, v(-4.25, yy, z), v(4.25, yy, z), 0.1, 0.09);
+            for x in [-1.0f32, 1.0] { b.join(tie, if y > 0.0 { top(x, z) } else { low(x, z) }, v(x * 4.0, yy + y * 0.5, z + 0.5)); }
+        }
+    }
+    for (z, jaws, tint) in [(-10.4f32, [-11.6f32, -8.9], c(0x6b3a22)), (-6.4, [-7.6, -5.7], c(0x71503e)), (-2.4, [-3.6, -1.7], c(0x9b9d9c))] {
+        let plate = b.bx("Work plate", Style::Sheet, Bay::Press, Mat::Rust, tint, v(0.0, 0.0, z), v(2.6, 0.08, 1.95));
+        for x in [-1.0f32, 1.0] { for jz in jaws {
+            let jaw = b.part("Plate jaw", Style::Jaw, Bay::Workshop, Mat::Steel, sour, vec![Prim::new(Form::Box, v(0.17, 0.22, 0.2)), Prim::new(Form::Box, v(0.24, 0.05, 0.16)).at(v(-x * 0.3, 0.15, 0.0), QI), Prim::new(Form::Box, v(0.24, 0.05, 0.16)).at(v(-x * 0.3, -0.15, 0.0), QI)], v(x * 3.02, 0.0, jz), QI);
+            b.join(jaw, wall(x, jz), v(x * 3.05, 0.6, jz));
+            b.join(jaw, plate, v(x * 2.4, 0.6, jz));
+        } }
+    }
+    // finish gauges sit on the arches, looking at the plate
+    for (t, k, x, dz) in [(0usize, 2usize, -1.2f32, 1.0f32), (1, 3, 1.2, 1.0), (0, 4, 1.2, 1.0)] {
+        let y = [1.0f32, -1.0][t];
+        let g = b.bx("Plate gauge", Style::Gauge, Bay::Vault, Mat::Paint, pale, v(x, y * 3.3, zc[k] + dz * 0.4), v(0.26, 0.24, 0.22));
+        b.parts[g].value *= 4.0;
+        b.join(g, arch[t][k], v(x, y * 3.9, zc[k] + dz * 0.2));
+    }
+
+    // ---- drums ----
+    let drum = |b: &mut Builder, name: &'static str, y: f32, tint: V3| {
+        let hz = 5.35f32;
+        let cap = |s: f32| Prim::new(Form::Cone(if s < 0.0 { 0.8 } else { 1.25 }, if s < 0.0 { 1.25 } else { 0.8 }), v(1.25, 1.25, 0.2)).at(v(0.0, 0.0, s * (hz + 0.2)), QI);
+        let i = b.part(name, Style::Tank, Bay::Workshop, Mat::Steel, tint, vec![Prim::new(Form::Cone(1.25, 1.25), v(1.25, 1.25, hz)), cap(-1.0), cap(1.0)], v(0.0, y, 6.0), Q::axes(-Z, Y, X));
+        b.parts[i].role = Role::Vat;
+        b.parts[i].content = 1.0;
+        i
+    };
+    let full = drum(&mut b, "Acid drum", 4.5, sour);
+    b.label(full, "ACID");
+    let used = drum(&mut b, "Slop drum", -4.5, slop);
+    b.label(used, "USED ACID");
+    for (d, y) in [(full, 1.0f32), (used, -1.0)] { for x in [-1.0f32, 1.0] {
+        let horn = |s: f32| { let n = v(0.0, -y, s).norm(); Prim::new(Form::Box, v(0.28, 0.08, 0.38)).at(v(0.0, y * 1.68, 0.0) + n * 1.36, Q::axes(X, n, X.cross(n))) };
+        let sd = b.part("Drum saddle", Style::Pylon, Bay::Press, Mat::Steel, dark, vec![Prim::new(Form::Box, v(0.28, 0.4, 0.85)), horn(-1.0), horn(1.0)], v(x * 4.7, y * 2.82, 6.0), QI);
+        b.join(sd, yoke(if x < 0.0 { 1 } else { 3 }, if y > 0.0 { 7 } else { 3 }), v(x * 4.0, y * 2.6, 5.5));
+        b.join(sd, yoke(if x < 0.0 { 0 } else { 4 }, if y > 0.0 { 7 } else { 3 }), v(x * 5.4, y * 2.6, 6.5));
+        for z in [-1.0f32, 1.0] { b.join(sd, d, v(x * 5.4, y * 3.5, 6.0 + z * 1.1)); }
+    } }
+
+    // ---- blow levers, air main, spare flask ----
+    let (ly, lz) = (2.74f32, 4.62f32);
+    let lever = |b: &mut Builder, run: f32, x: f32, label| {
+        let i = b.bx("Blow lever", Style::Valve, Bay::Workshop, Mat::Paint, sour, v(x, ly, lz), v(0.28, 0.31, 0.23));
+        b.role(i, Role::Lever);
+        b.parts[i].on = true;
+        b.parts[i].param = [run, -1.0, 0.0, 0.0];
+        b.label(i, label);
+        b.join(i, yoke(1, 7), v(x, 2.5, 5.1));
+        let p = b.run("Drum outlet", Role::Plain, &[v(x, 3.53, 5.03), v(x, 3.22, 4.7)], 0.12, sour);
+        b.join_as(p, full, v(x + 0.4, 3.4, 4.9), Kind::Collar, Line::None);
+        b.join_as(p, i, v(x + 0.4, 3.1, 4.5), Kind::Collar, Line::None);
+        i
+    };
+    let l0 = lever(&mut b, 0.0, -2.9, "TOP");
+    let l1 = lever(&mut b, 1.0, -3.7, "LOW");
+    b.join_as(l0, l1, v(-3.3, 3.3, 4.7), Kind::Collar, Line::None);
+    let cock = b.bx("Air main cock", Style::Pump, Bay::Workshop, Mat::Paint, blue, v(-6.1, 2.66, 4.75), v(0.26, 0.24, 0.26));
+    b.join(cock, yoke(0, 7), v(-6.1, 2.5, 5.3));
+    let main = b.run("Air main", Role::Plain, &[v(-5.74, 2.6, 4.75), v(-4.07, 2.6, 4.75)], 0.1, blue);
+    b.join_as(main, cock, v(-5.8, 3.1, 4.75), Kind::Collar, Line::None);
+    b.join_as(main, l1, v(-4.0, 3.1, 4.75), Kind::Collar, Line::None);
+    let flask = b.rod("Spare air flask", Style::Tank, Bay::Workshop, Mat::Paint, blue, v(-2.48, 2.74, 4.7), v(-0.7, 2.74, 4.7), 0.27, 0.27);
+    b.role(flask, Role::Flask);
+    b.parts[flask].content = 1.0;
+    b.label(flask, "AIR");
+    b.join_as(flask, l0, v(-2.57, 3.3, 4.7), Kind::Collar, Line::None);
+    b.join(flask, yoke(2, 7), v(-1.2, 2.6, 5.2));
+    for (x, z, s, room) in [(-6.35f32, 6.4f32, 0usize, pump_room), (0.9, 4.75, 2, cab)] {
+        let i = b.rod("Air valve", Style::Valve, Bay::Workshop, Mat::Paint, blue, v(x, 2.4, z), v(x, 2.76, z), 0.22, 0.22);
+        b.role(i, Role::AirValve);
+        b.parts[i].rooms = [room, NOROOM];
+        b.join(i, yoke(s, 7), v(x + 0.7, 2.7, z));
+    }
+
+    // ---- gallery decks and pumps ----
+    let mut deck = [[0usize; 2]; 2];
+    for x in [-1.0f32, 1.0] {
+        let s = side(x);
+        for (k, (z0, z1, fa, fb)) in [(-4.72f32, -1.18f32, 2usize, 3usize), (-0.82, 3.02, 3, 4)].into_iter().enumerate() {
+            let d = b.bx("Deck plate", Style::Deck, Bay::Press, Mat::Steel, grey, v(x * 4.7, -1.19, (z0 + z1) * 0.5), v(0.95, 0.05, (z1 - z0) * 0.5));
+            b.join(d, frames[s][fa], v(x * 4.7 + 0.6, -0.7, z0 + 0.5));
+            b.join(d, frames[s][fb], v(x * 4.7 - 0.6, -0.7, z1 - 0.5));
+            deck[s][k] = d;
+        }
+    }
+    let on_deck = |b: &mut Builder, i: usize, x: f32, z: f32, dx: f32| b.join(i, deck[side(x)][(z > -1.0) as usize], v(x + dx, -0.8, z));
+    let pump = |b: &mut Builder, x: f32| { let i = b.bx("Spray pump", Style::Pump, Bay::Workshop, Mat::Paint, sour, v(x * 4.85, -0.66, -3.0), v(0.42, 0.46, 0.85)); on_deck(b, i, x * 4.85, -3.0, -x * 1.0); i };
+    let pumps = [pump(&mut b, -1.0), pump(&mut b, 1.0)];
+
+    // ---- top run ----
+    let mut n = [0.0f32; 2];
+    let up = Y;
+    let hang = |b: &mut Builder, p: usize, t: usize, k: usize| { let y = [1.0f32, -1.0][t]; for x in [-1.0f32, 1.0] { b.join(p, arch[t][k], v(x * 2.3, y * 2.95, zc[k] + 0.5)); } };
+    let mut legs = vec![];
+    {
+        let y = 2.75f32;
+        let q = |x: f32, z: f32| v(x, y, z);
+        let mut a = |b: &mut Builder, p: &[V3]| acid(b, 0, &mut n, p, pale);
+        let s0 = a(&mut b, &[v(-2.9, 2.75, 4.2), q(-2.9, 1.1)]);
+        let c1 = a(&mut b, &[q(-2.9, 0.92), q(-2.9, 0.4), q(2.9, 0.4), q(2.9, -0.12)]);
+        let i1 = a(&mut b, &[q(2.9, -0.3), q(2.9, -1.7), v(4.6, 0.05, -2.45)]);
+        b.parts[pumps[1]].role = Role::Acid; b.parts[pumps[1]].content = 1.0; b.parts[pumps[1]].param = [0.0, 3.0, 0.0, 0.0];
+        let o1 = a(&mut b, &[v(4.6, 0.05, -3.5), q(2.9, -4.05), q(2.9, -3.28)]);
+        let c2 = a(&mut b, &[q(2.9, -3.1), q(2.9, -2.6), q(-2.9, -2.6), q(-2.9, -3.1)]);
+        let k2 = a(&mut b, &[q(-2.9, -3.28), q(-2.9, -4.92)]);
+        let c3 = a(&mut b, &[q(-2.9, -5.1), q(-2.9, -5.6), q(2.9, -5.6), q(2.9, -6.1)]);
+        let k3 = a(&mut b, &[q(2.9, -6.28), q(2.9, -7.92)]);
+        let c4 = a(&mut b, &[q(2.9, -8.1), q(2.9, -8.6), q(-2.9, -8.6), q(-2.9, -9.1)]);
+        let k4 = a(&mut b, &[q(-2.9, -9.28), q(-2.9, -10.92)]);
+        let c5 = a(&mut b, &[q(-2.9, -11.1), q(-2.9, -11.6), q(2.9, -11.6), q(2.9, -12.1)]);
+        let r1 = a(&mut b, &[q(2.9, -12.28), q(2.9, -12.75), v(2.45, 2.3, -12.75), v(2.45, 2.3, -7.1)]);
+        let r2 = a(&mut b, &[v(2.45, 2.3, -6.92), v(2.45, 2.3, -1.2)]);
+        let r3 = a(&mut b, &[v(2.45, 2.3, -1.02), v(2.45, 2.3, 2.6), v(2.9, 2.0, 3.28), v(2.9, 0.1, 3.28)]);
+        let r4 = a(&mut b, &[v(2.9, -0.08, 3.28), v(2.9, -2.8, 3.28), v(2.9, -3.53, 5.0)]);
+        for (p, k) in [(c1, 0usize), (c2, 1), (c3, 2), (c4, 3), (c5, 4)] { hang(&mut b, p, 0, k); }
+        flange(&mut b, s0, l0, v(-2.9, 2.75, 4.31), Z, up);
+        flange(&mut b, c1, s0, q(-2.9, 1.01), Z, up);
+        flange(&mut b, i1, c1, q(2.9, -0.21), Z, up);
+        flange(&mut b, i1, pumps[1], v(4.63, -0.12, -2.46), Y, X);
+        flange(&mut b, o1, pumps[1], v(4.63, -0.12, -3.5), Y, X);
+        flange(&mut b, c2, o1, q(2.9, -3.19), Z, up);
+        flange(&mut b, k2, c2, q(-2.9, -3.19), Z, up);
+        flange(&mut b, c3, k2, q(-2.9, -5.01), Z, up);
+        flange(&mut b, k3, c3, q(2.9, -6.19), Z, up);
+        flange(&mut b, c4, k3, q(2.9, -8.01), Z, up);
+        flange(&mut b, k4, c4, q(-2.9, -9.19), Z, up);
+        flange(&mut b, c5, k4, q(-2.9, -11.01), Z, up);
+        flange(&mut b, r1, c5, q(2.9, -12.19), Z, up);
+        flange(&mut b, r2, r1, v(2.45, 2.3, -7.01), Z, -X);
+        flange(&mut b, r3, r2, v(2.45, 2.3, -1.11), Z, -X);
+        flange(&mut b, r4, r3, v(2.9, 0.01, 3.28), Y, -Z);
+        flange(&mut b, r4, used, v(2.9, -3.58, 5.08), v(0.0, -0.4, 0.92), -Y);
+        b.join(r2, arch[0][2], v(2.45, 2.5, -4.9));
+        let d = -Y;
+        legs.push(dead_leg(&mut b, c1, q(1.0, 0.4), v(1.0, 0.7, 3.7), d, pale));
+        legs.push(dead_leg(&mut b, c1, q(-1.2, 0.4), v(-1.2, 4.3, 4.8), d, pale));
+        legs.push(dead_leg(&mut b, c2, q(-1.2, -2.6), v(-1.2, 3.3, -5.0), d, pale));
+        legs.push(dead_leg(&mut b, c3, q(-1.6, -5.6), v(-4.0, deep(-4.1) + 0.12, -4.1), d, pale));
+        legs.push(dead_leg(&mut b, c4, q(-1.6, -8.6), v(-5.0, deep(-7.4) + 0.5, -7.4), d, pale));
+        legs.push(dead_leg(&mut b, r3, v(2.45, 2.3, 1.4), v(-3.2, 1.0, 3.55), d, pale));
+        legs.push(dead_leg(&mut b, r4, v(2.9, -2.1, 3.28), v(4.5, -2.75, 5.1), -Z, pale));
+        legs.push(dead_leg(&mut b, i1, v(4.1, 0.85, -2.2), v(5.3, -0.05, -4.35), v(0.6, 0.8, 0.0), pale));
+    }
+    // ---- bottom run ----
+    {
+        let y = -2.75f32;
+        let q = |x: f32, z: f32| v(x, y, z);
+        let mut a = |b: &mut Builder, p: &[V3]| acid(b, 1, &mut n, p, pale);
+        let s0 = a(&mut b, &[v(-3.7, 2.75, 4.2), v(-3.7, 2.66, 3.6), v(-2.9, 2.0, 3.28), v(-2.9, 0.1, 3.28)]);
+        let s1 = a(&mut b, &[v(-2.9, -0.08, 3.28), q(-2.9, 3.28), q(-2.9, 1.1)]);
+        let c1 = a(&mut b, &[q(-2.9, 0.92), q(-2.9, 0.4), q(2.9, 0.4), q(2.9, -0.12)]);
+        let k1 = a(&mut b, &[q(2.9, -0.3), q(2.9, -1.92)]);
+        let c2 = a(&mut b, &[q(2.9, -2.1), q(2.9, -2.6), q(-2.9, -2.6), q(-2.9, -2.1)]);
+        let i1 = a(&mut b, &[q(-2.9, -1.92), q(-2.9, -1.5), v(-4.05, -1.15, -1.7), v(-4.35, 0.1, -2.1), v(-4.63, 0.1, -2.46)]);
+        b.parts[pumps[0]].role = Role::Acid; b.parts[pumps[0]].content = 1.0; b.parts[pumps[0]].param = [1.0, 6.0, 0.0, 0.0];
+        let o1 = a(&mut b, &[v(-4.63, 0.1, -3.5), v(-4.3, 0.1, -4.0), v(-4.0, -1.1, -4.2), q(-2.9, -4.2), q(-2.9, -4.92)]);
+        let c3 = a(&mut b, &[q(-2.9, -5.1), q(-2.9, -5.6), q(2.9, -5.6), q(2.9, -6.1)]);
+        let k3 = a(&mut b, &[q(2.9, -6.28), q(2.9, -7.92)]);
+        let c4 = a(&mut b, &[q(2.9, -8.1), q(2.9, -8.6), q(-2.9, -8.6), q(-2.9, -9.1)]);
+        let k4 = a(&mut b, &[q(-2.9, -9.28), q(-2.9, -10.92)]);
+        let c5 = a(&mut b, &[q(-2.9, -11.1), q(-2.9, -11.6), q(2.9, -11.6), q(2.9, -12.1)]);
+        let r1 = a(&mut b, &[q(2.9, -12.28), q(2.9, -12.75), v(2.45, -2.3, -12.75), v(2.45, -2.3, -7.1)]);
+        let r2 = a(&mut b, &[v(2.45, -2.3, -6.92), v(2.45, -2.3, -1.2)]);
+        let r3 = a(&mut b, &[v(2.45, -2.3, -1.02), v(2.45, -2.3, 2.6), v(1.9, -3.5, 4.98)]);
+        for (p, k) in [(c1, 0usize), (c2, 1), (c3, 2), (c4, 3), (c5, 4)] { hang(&mut b, p, 1, k); }
+        let dn = -Y;
+        flange(&mut b, s0, l1, v(-3.7, 2.75, 4.31), Z, up);
+        flange(&mut b, s1, s0, v(-2.9, 0.01, 3.28), Y, -Z);
+        flange(&mut b, c1, s1, q(-2.9, 1.01), Z, dn);
+        flange(&mut b, k1, c1, q(2.9, -0.21), Z, dn);
+        flange(&mut b, c2, k1, q(2.9, -2.01), Z, dn);
+        flange(&mut b, i1, c2, q(-2.9, -2.01), Z, dn);
+        flange(&mut b, i1, pumps[0], v(-4.63, -0.1, -2.5), Y, -X);
+        flange(&mut b, o1, pumps[0], v(-4.63, -0.1, -3.46), Y, -X);
+        flange(&mut b, c3, o1, q(-2.9, -5.01), Z, dn);
+        flange(&mut b, k3, c3, q(2.9, -6.19), Z, dn);
+        flange(&mut b, c4, k3, q(2.9, -8.01), Z, dn);
+        flange(&mut b, k4, c4, q(-2.9, -9.19), Z, dn);
+        flange(&mut b, c5, k4, q(-2.9, -11.01), Z, dn);
+        flange(&mut b, r1, c5, q(2.9, -12.19), Z, dn);
+        flange(&mut b, r2, r1, v(2.45, -2.3, -7.01), Z, -X);
+        flange(&mut b, r3, r2, v(2.45, -2.3, -1.11), Z, -X);
+        flange(&mut b, r3, used, v(1.87, -3.57, 5.08), v(0.0, -0.4, 0.92), -Y);
+        b.join(r2, arch[1][2], v(2.45, -2.5, -4.9));
+        legs.push(dead_leg(&mut b, c1, q(-1.0, 0.4), v(-0.8, -0.8, 3.7), up, pale));
+        legs.push(dead_leg(&mut b, c1, q(1.0, 0.4), v(3.3, -0.8, 3.55), up, pale));
+        legs.push(dead_leg(&mut b, c2, q(-0.4, -2.6), v(-0.4, -2.15, 4.0), up, pale));
+        legs.push(dead_leg(&mut b, c3, q(1.2, -5.6), v(1.2, -3.3, -7.9), up, pale));
+        legs.push(dead_leg(&mut b, s1, v(-2.9, -2.1, 3.28), v(-4.5, -2.75, 5.1), -Z, pale));
+        legs.push(dead_leg(&mut b, o1, v(-4.3, 0.1, -4.0), v(-5.3, -0.1, -1.75), Y, pale));
+    }
+    // the slop drum has to breathe while a run is blown into it
+    let vent = b.run("Vent pipe", Role::Plain, &[v(-1.5, -3.55, 7.0), v(-1.5, -2.9, 8.5), v(-1.5, -0.6, 8.5)], 0.1, grey);
+    b.join_as(vent, used, v(-1.5, -3.2, 7.2), Kind::Collar, Line::None);
+    b.join(vent, yoke(2, 5), v(-1.1, -1.2, 8.6));
+
+    // ---- soda drums on the arms ----
+    for (x, y, z) in [(-1.0f32, 1.0f32, -7.4f32), (1.0, 1.0, -10.4), (-1.0, -1.0, -10.4), (1.0, -1.0, -7.4)] {
+        let h = deep(z);
+        let r = b.bx("Soda rack", Style::Pylon, Bay::Press, Mat::Steel, grey, v(x * 5.0, y * (h + 0.11), z), v(0.34, 0.09, 0.42));
+        b.join(r, if y > 0.0 { top(x, z) } else { low(x, z) }, v(x * 5.0, y * (h + 0.4), z - 0.8));
+        let s = b.rod("Soda drum", Style::Soda, Bay::Vault, Mat::Paint, soda, v(x * 5.0, y * (h + 0.22), z), v(x * 5.0, y * (h + 1.02), z), 0.32, 0.32);
+        b.role(s, Role::Soda);
+        b.label(s, "SODA");
+        b.join(s, r, v(x * 5.0, y * (h + 0.25), z + 0.7));
+    }
+
+    // ---- drive ----
+    for x in [-1.0f32, 1.0] {
+        let t = b.bx("Thrust block", Style::Pylon, Bay::Press, Mat::Steel, dark, v(x * 4.7, 0.0, 8.52), v(0.95, 0.95, 0.3));
+        for y in [-1.0f32, 1.0] {
+            b.join(t, yoke(if x < 0.0 { 0 } else { 4 }, 5), v(x * 6.0, y * 0.6, 8.3));
+            b.join(t, yoke(if x < 0.0 { 1 } else { 3 }, 5), v(x * 3.4, y * 0.6, 8.3));
+        }
+        let g = b.rod("Gimbal ring", Style::Winch, Bay::Workshop, Mat::Steel, steel, v(x * 4.7, 0.0, 8.84), v(x * 4.7, 0.0, 9.24), 0.72, 0.72);
+        for d in [-1.0f32, 1.0] { b.join(g, t, v(x * 4.7 + d * 1.1, 0.0, 8.9)); }
+        let e = b.rod("Pickler engine", Style::Engine, Bay::Workshop, Mat::Steel, steel, v(x * 4.7, 0.0, 9.27), v(x * 4.7, 0.0, 12.3), 0.98, 0.98);
+        for d in [-1.0f32, 1.0] { b.join(e, g, v(x * 4.7, d * 1.4, 9.2)); }
+        let bell = b.bell("Engine bell", v(x * 4.7, 0.0, 12.33), v(x * 4.7, 0.0, 14.6), 0.5, 1.2);
+        b.join(bell, e, v(x * 4.7 + x * 1.2, 0.5, 12.5));
+        let th = b.rod("Bow thruster", Style::Pod, Bay::Workshop, Mat::Paint, pale, v(x * 6.5, -0.5, -12.0), v(x * 6.5, 0.5, -12.0), 0.27, 0.27);
+        b.join(th, outer(x, -12.0), v(x * 6.4, 0.2, -11.4));
+        for z in [1.1f32, -3.0] {
+            let r = b.bx("Radiator", Style::Radiator, Bay::Workshop, Mat::Dark, pale, v(x * 6.52, 0.0, z), v(0.05, 0.82, 1.45));
+            for d in [-1.0f32, 1.0] {
+                let so = b.bx("Radiator stay", Style::Pylon, Bay::Press, Mat::Steel, dark, v(x * 6.335, d * 0.4, z), v(0.12, 0.09, 0.3));
+                b.join(so, outer(x, z), v(x * 6.35, d * 0.8, z));
+                b.join(r, so, v(x * 6.45, d * 0.8, z + 0.1));
+            }
+        }
+    }
+
+    // ---- pump room ----
+    let dy = -1.8f32;
+    let mut floor = vec![];
+    for (x0, x1, fa, fb, room) in [(-6.86f32, -2.52f32, end, w2, pump_room), (-2.28, 2.28, w2, w3, cab), (2.52, 6.86, w3, out, store)] {
+        let _ = room;
+        let d = b.bx("Deck plate", Style::Deck, Bay::Press, Mat::Steel, grey, v((x0 + x1) * 0.5, dy - 0.05, 6.0), v((x1 - x0) * 0.5, 0.05, 1.45));
+        for z in [-0.95f32, 0.95] { b.join(d, fa, v(x0 + 0.5, dy + 0.6, 6.0 + z)); b.join(d, fb, v(x1 - 0.5, dy + 0.6, 6.0 + z)); }
+        floor.push(d);
+    }
+    let put = |b: &mut Builder, i: usize, f: usize, hint: V3| { b.join(i, floor[f], hint); };
+    for x in [-6.05f32, -4.1] {
+        let i = b.bx("Air blower", Style::Pump, Bay::Workshop, Mat::Paint, blue, v(x, dy + 0.47, 5.0), v(0.55, 0.45, 0.42));
+        put(&mut b, i, 0, v(x, dy + 0.3, 5.9));
+    }
+    for k in 0..4 {
+        let x = -6.4 + k as f32 * 0.62;
+        let i = b.rod("Air flask", Style::Tank, Bay::Workshop, Mat::Paint, blue, v(x, dy + 0.02, 7.1), v(x, dy + 2.0, 7.1), 0.25, 0.25);
+        put(&mut b, i, 0, v(x, dy + 0.3, 6.4));
+    }
+    let i = b.bx("Switch locker", Style::Locker, Bay::Vault, Mat::Paint, hull, v(-3.2, dy + 0.85, 7.15), v(0.4, 0.83, 0.28));
+    put(&mut b, i, 0, v(-3.2, dy + 0.3, 6.5));
+    // ---- cab ----
+    let i = b.bx("Spray console", Style::Console, Bay::Vault, Mat::Dark, dark, v(0.0, dy + 0.5, 4.85), v(1.35, 0.48, 0.32));
+    b.parts[i].value *= 1.6;
+    put(&mut b, i, 1, v(0.0, dy + 0.2, 5.5));
+    for x in [-0.75f32, 0.75] {
+        let i = b.bx("Seat", Style::Seat, Bay::Workshop, Mat::Dark, sour, v(x, dy + 0.46, 5.85), v(0.32, 0.45, 0.32));
+        put(&mut b, i, 1, v(x * 0.2, dy + 0.3, 5.9));
+    }
+    let i = b.bx("Crew bunk", Style::Bunk, Bay::Workshop, Mat::Dark, hull, v(-1.25, dy + 0.4, 7.05), v(0.95, 0.38, 0.36));
+    put(&mut b, i, 1, v(-1.1, dy + 0.2, 6.4));
+    let i = b.bx("Sample case", Style::Locker, Bay::Vault, Mat::Paint, pale, v(1.4, dy + 0.75, 7.1), v(0.6, 0.73, 0.3));
+    put(&mut b, i, 1, v(1.2, dy + 0.2, 6.5));
+    // ---- store ----
+    for x in [3.1f32, 4.05] {
+        let i = b.bx("Rubber coats", Style::Locker, Bay::Workshop, Mat::Paint, sour, v(x, dy + 0.9, 7.1), v(0.42, 0.88, 0.32));
+        put(&mut b, i, 2, v(x, dy + 0.3, 6.4));
+    }
+    for (x, z, name, tint) in [(3.4f32, 5.0f32, "Nozzle crate", steel), (5.9, 5.0, "Nozzle crate", steel), (5.8, 7.05, "Soda bin", soda), (4.7, 4.95, "Acid test kit", sour)] {
+        let i = b.crate_(name, tint, v(x, dy + 0.42, z), v(0.48, 0.4, 0.36));
+        put(&mut b, i, 2, v(x, dy + 0.2, 6.0));
+    }
+    // ---- galleries ----
+    for x in [-1.0f32, 1.0] {
+        let z = if x < 0.0 { -1.65f32 } else { -4.35 };
+        let i = b.bx("Dosing meter", Style::Gauge, Bay::Vault, Mat::Paint, pale, v(x * 5.3, -0.52, z), v(0.24, 0.6, 0.22));
+        b.parts[i].value *= 3.0;
+        on_deck(&mut b, i, x * 5.3, z, -x * 0.7);
+        for z in [0.1f32, 1.9] {
+            let i = if x < 0.0 { b.bx("Scale hopper", Style::Crate, Bay::Workshop, Mat::Rust, c(0x6b3a22), v(x * 5.1, -0.5, z), v(0.5, 0.62, 0.62)) } else { b.rod("Rinse tank", Style::Tank, Bay::Workshop, Mat::Paint, blue, v(x * 5.1, -1.12, z), v(x * 5.1, 0.5, z), 0.5, 0.5) };
+            on_deck(&mut b, i, x * 5.1, z, -x * 0.9);
+        }
+        for z in [-6.3f32, -8.4] {
+            let i = if x < 0.0 { b.bx("Filter case", Style::Locker, Bay::Workshop, Mat::Paint, sour, v(x * 5.74, 0.0, z), v(0.27, 0.42, 0.5)) } else { b.rod("Hose reel", Style::Winch, Bay::Workshop, Mat::Rubber, dark, v(x * 5.45, 0.0, z), v(x * 6.02, 0.0, z), 0.42, 0.42) };
+            b.join(i, outer(x, z), v(x * 5.5, 0.9, z));
+        }
+    }
+
+    // ---- lights ----
+    let (white, sodium, green) = (v(0.85, 0.95, 1.0) * 5.0, v(1.0, 0.62, 0.25) * 5.5, v(0.75, 1.0, 0.6) * 4.5);
+    let rooms: Vec<(V3, V3)> = b.rooms.iter().map(|r| (r.lo, r.hi)).collect();
+    let mut l = |p: usize, at: V3, d: V3, col: V3, r: (V3, V3)| b.lamp(p, at, d, col, r.0, r.1);
+    l(m1, v(-4.7, 1.9, 6.0), v(0.0, -1.0, 0.1), white, rooms[0]);
+    l(w3, v(2.25, 1.8, 6.2), v(-0.8, -0.6, 0.0), sodium, rooms[1]);
+    l(m4, v(4.7, 1.9, 6.0), v(0.0, -1.0, 0.1), white, rooms[2]);
+    for (s, x) in [(0usize, -4.7f32), (1, 4.7)] {
+        l(frames[s][3], v(x, 1.4, -0.9), v(0.0, -0.8, 0.6), green, rooms[3 + s]);
+        l(frames[s][2], v(x, 1.1, -5.0), v(0.0, -0.7, 0.7), green, rooms[3 + s]);
+        l(frames[s][1], v(x, 0.75, -9.8), v(0.0, -0.6, 0.8), green, rooms[3 + s]);
+    }
+    let throat = (v(-3.15, -3.1, -14.0), v(3.15, 3.1, 3.75));
+    l(arch[0][1], v(0.0, 3.05, -2.6), v(0.0, -1.0, 0.0), sodium, throat);
+    l(arch[0][3], v(0.0, 3.05, -8.6), v(0.0, -1.0, 0.0), sodium, throat);
+    b.finish(5, v(12.5, 9.0, -25.0))
+}

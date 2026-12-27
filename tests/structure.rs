@@ -65,6 +65,7 @@ fn every_seam_can_be_cut(s: usize) {
             g.input.laser = true;
             for _ in 0..600 { if !g.joints[k].alive { break; } let t = g.jpos(k); aim_at(&mut g, t); g.step(); secs += DT; }
             g.input.laser = false;
+            settle(&mut g);
             calm(&mut g);
         }
         // this player stands anywhere with a view, so a loaded beam may catch them; on a safe ship nothing else may
@@ -78,4 +79,5 @@ fn every_seam_can_be_cut(s: usize) {
 #[test] fn seams_of_the_tin_orchard() { every_seam_can_be_cut(2) }
 #[test] fn seams_of_the_quiet_thunder() { every_seam_can_be_cut(3) }
 #[test] fn seams_of_the_winter_assembly() { every_seam_can_be_cut(4) }
-#[test] fn seams_of_the_carbolic_sunday() { every_seam_can_be_cut(5) }
+#[test] fn seams_of_the_iron_laundry() { every_seam_can_be_cut(5) }
+#[test] fn seams_of_the_carbolic_sunday() { every_seam_can_be_cut(6) }

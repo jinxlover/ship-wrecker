@@ -226,9 +226,13 @@ fn latches(g: &Game) -> Vec<usize> { (0..g.joints.len()).filter(|&k| g.joints[k]
     assert_eq!(save_text(&g), "9999999,4,4,4,4,4,4,100,100,0,0,0");
     let e = "1,7,12000,1,3,7,0,2,5,900,0,1000,0,12,3";
     apply_ext(&mut g, e);
-    assert_eq!(save_ext(&g), e);
+    let now = format!("{e},0,0,0");
+    assert_eq!(save_ext(&g), now, "the old numbers come first, unchanged; the sixth ship's go at the end");
     apply_ext(&mut g, "nonsense");
-    assert_eq!(save_ext(&g), e);
+    assert_eq!(save_ext(&g), now);
+    let six = "1,7,12000,1,3,7,0,2,5,900,0,1000,0,720,127,5,810,97";
+    apply_ext(&mut g, six);
+    assert_eq!(save_ext(&g), six);
 }
 /// Ships after the fifth keep their marks at the end of the newer save; the older one never grows.
 #[test] fn later_ships_are_saved_without_touching_the_old_numbers() {
