@@ -1,4 +1,5 @@
 // Starts the game, carries input to the core and its results to the picture, the sound and the menus.
+import { acid, acidEvent } from './acid-standin.js';
 import { Engine, PRESETS } from './engine.js';
 import { Geo, Stencils, qrot, qlook, cross, unit, vadd, vmul } from './geo.js';
 import { slant, model, seam } from './models.js';
@@ -30,13 +31,13 @@ async function loadShip(slow = true) {
 // ---- one frame ----
 function step(dt) {
   const t = performance.now(); X.tick(dt, paused ? 1 : 0); stepMs += (performance.now() - t - stepMs) * .05; S = json(); if (S.save !== lastSave) { lastSave = S.save; store.set('lw-save', S.save) } if (S.saveExt !== lastExt) { lastExt = S.saveExt; store.set('lw-ext', S.saveExt) }
-  for (const e of S.ev) { fx.event(e, S, cam); snd.event(e[0], e.slice(1, 4), e[4], e[5]) } for (const [t, k] of S.msgs) log(t, k);
+  for (let e of S.ev) { if (S.acid) e = acidEvent(e, fx); fx.event(e, S, cam); snd.event(e[0], e.slice(1, 4), e[4], e[5]) } for (const [t, k] of S.msgs) log(t, k);
   if (S.dirty.length && ship) { const nj = ship.joints.length * 2, a = [], c = []; for (const i of new Set(S.dirty)) { X.part_json(i); const p = json(); if (!p) continue; const [x, y] = part(nj + i, p); a.push(x); c.push(y); if (!y[1].count) E.glass.ranges[(nj + i) * 4 + 3] = 0 } E.ship.add(a); E.glass.add(c.filter(x => x[1].count)); if (st.changed) { E.setInk(st.c); st.changed = false } } return S }
 function draw(dt, now) {
   const c = mem(X.cam_ptr(), 16); hurtNow = c[6]; const menu = S.phase === 0, k = cfg.shake; let eye = [c[0], c[1], c[2]], f = [c[3] + c[12] * k, c[4] + c[13] * k, c[5] + c[14] * k]; if (fixed) { eye = fixed.eye; f = fixed.fwd } f = unit(f); if (menu && !fixed) { const r = unit(cross(f, [0, 1, 0])); f = unit(vadd(f, vmul(r, -.17))) } let up = [c[8], c[9], c[10]]; const right = unit(cross(f, up)); up = cross(right, f); const T = S.time;
   cam = { eye, fwd: f, up, right, dx: look[0], dy: look[1] }; look = [0, 0]; const ne = X.ents_len(); E.ship.upload(mem(X.ents_ptr(), ne), ne); E.setCuts(mem(X.cuts_ptr(), 4 * 24 * 2)); const v = X.vol_version(); if (v !== volN) { volN = v; const n = ship.vol.dim.reduce((a, b) => a * b) * 4; E.volume(new Uint8Array(X.memory.buffer, X.vol_ptr(0), n), new Uint8Array(X.memory.buffer, X.vol_ptr(1), n)) }
   S.menu = menu; yard.update(S, cam, dt, T); const L = [...yardL], lm = mem(X.lamps_ptr(), X.lamps_len()); for (let i = 0; i < lm.length; i += 20) if (lm[i + 3] > .5) { const p = [lm[i], lm[i + 1], lm[i + 2]]; L.push({ p, r: 9, c: [lm[i + 8] * 5, lm[i + 9] * 5, lm[i + 10] * 5], lo: [...lm.subarray(i + 12, i + 15), 0], hi: [...lm.subarray(i + 16, i + 19), 0], pri: 5 }); E.card(3, p, .28, p, .28, [lm[i + 8] * 1.6, lm[i + 9] * 1.6, lm[i + 10] * 1.6]) }
-  L.push(...fx.draw(S, cam, yard, dt, T, S.phase === 1)); scanT += ((S.scan ? 1 : 0) - scanT) * Math.min(1, dt * 12); const lp = vadd(vadd(eye, vmul(up, .16)), vmul(right, .10));
+  acid(S, fx, cam, dt, T); L.push(...fx.draw(S, cam, yard, dt, T, S.phase === 1)); scanT += ((S.scan ? 1 : 0) - scanT) * Math.min(1, dt * 12); const lp = vadd(vadd(eye, vmul(up, .16)), vmul(right, .10));
   E.scale = cfg.qual; const air = S.phase === 1 ? S.air : 99, bays = yard.bays;
   E.frame({ eye, fwd: f, up, fov: (menu ? 46 : cfg.fov) * Math.PI / 180, radius: ship.radius, reach: yard.reach, moving: S.lines?.length || S.intake.length || S.grab || frames < 5, yardSolid: yard.solid, many: yard.many, baseJ: ship.joints.length * 2, bayP: bays.flatMap((b, i) => [...b.p, [2.5, 2.5, 2.75][i]]), bayD: bays.flatMap(b => [...b.d, 0]), scanT, lights: L, lampP: lp, lampD: f, lampOn: !menu, time: T, dt, snap: snap-- > 0, menu, handOn: S.phase === 1, motes: S.phase === 1 ? 1 : 0, haze: .03 + .06 * (S.atmos || 0) + (S.fires.length ? .05 : 0), post: { frost: Math.max(0, Math.min(1, (42 - air) / 42)) * .95 + (S.phase === 1 ? .0 : 0), hurt: c[6] * (cfg.calm ? .5 : 1), shock: fx.shock * (cfg.calm ? .3 : 1), wear: S.phase === 1 ? Math.max(0, Math.min(1, (72 - S.suit) / 72)) : 0, grain: .045, flash: fx.flash * (cfg.calm ? .12 : .9) } }) }
 let slow = 0, ms = 16, hurtNow = 0, busyNow = 0;
