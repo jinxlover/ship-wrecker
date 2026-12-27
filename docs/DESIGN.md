@@ -24,6 +24,7 @@ Goal: the same game, rebuilt to look, sound and work like a real breaking yard. 
 | Tin Orchard | Fuel: tanks, valves, purge, line fires |
 | Quiet Thunder | Power: breaker, live runs, coils |
 | Winter Assembly | Ember: feed, coolant, latches, extraction |
+| Quick Linnet | Nothing new: fuel and loaded steel, locked together |
 
 - Air leaves through real holes: a cut seam leaks slowly, a missing panel empties a room at once. Doors equalise. The prompt on a door or valve gives the pressure on the other side.
 - Fuel burns along the line at 1.6 m/s towards the tank. A closed valve or a cut ahead of the fire stops it. Full lines stay dangerous until purged.
@@ -41,10 +42,11 @@ People live around many stars. Nothing carries a message faster than a ship, and
 | Tin Orchard | Feeds dry stations with live trees | Slow engines on a fuel that holds its own oxygen | Isolate, purge, then hot work | Gas fitters, shipbreakers |
 | Quiet Thunder | Reads storms on gas giants for fuel skimmers | Superconducting coils bend charged dust away | Lock out the supply, then wait for stored charge to drain | Electricians |
 | Winter Assembly | Carried passengers between stars for forty years | One reactor core, the ember, cooled by the spires | Shut the feed, run the coolant, move the core cold | Nuclear decommissioning |
+| Quick Linnet | Races round marker buoys | One engine behind a ball of fuel, steered by small jets on long arms | A valve you cannot see may still be open. Look at everything the blade crosses, not only what you aim at | Isolation work, race engineering |
 
 ### Real practice behind each hazard
 - **Stored charge.** Lockout rules treat residual energy as live until it is released and checked. Opening the breaker stops the supply; the coils take 14 seconds to drain, and the display counts it down.
-- **Loaded steel.** Crane legs, wing spars, truss braces, ring sections and hull stringers were fitted under tension. They carry a yellow and black band and spring outward when the last seam goes.
+- **Loaded steel.** Crane legs, wing spars, truss braces, ring sections hull stringers, pump covers and stays were fitted under tension. They carry a yellow and black band and spring outward when the last seam goes.
 - **Fuel.** Real hot-work rules isolate, drain, purge with nitrogen, then cut. The fuel here is ready mixed with oxygen, which is why it can burn in a vacuum.
 - **Pressure.** Vent through a valve. Cutting a full room throws the plate, the air and you.
 - **Decay heat.** A real reactor still makes about 6% of its power at the moment it shuts down, so it needs cooling after it is off. The ember behaves the same way, faster.
@@ -62,9 +64,10 @@ Salvage 500, speed 250, safety 250. The clock only counts toward the score. It n
 | Paper Heron | 5:03 | 10:05 | 550 |
 | Tin Orchard | 6:08 | 12:15 | 600 |
 | Quiet Thunder | 7:06 | 14:10 | 650 |
-| Winter Assembly | 19:34 | 39:10 | |
+| Winter Assembly | 19:34 | 39:10 | 700 |
+| Quick Linnet | 1:40 | 3:20 | |
 
-- **Par** is double the fastest of eight scripted shifts, rounded to 5 seconds. The scripted player carries one more upgrade level on each later ship. All five pars are in one line, `PAR` in `src/ships/mod.rs`, ready for the owner's own times.
+- **Par** is double the fastest of eight scripted shifts, rounded to 5 seconds. The scripted player carries one more upgrade level on each later ship. All six pars are in one line, `PAR` in `src/ships/mod.rs`, ready for the owner's own times.
 - **Speed** is full at half of par, two thirds at par and gone at twice par.
 - **Unlocking** is by score (`OPENS` in `src/sim.rs`). A whole ship with no speed and no safety is 500, so each later ship asks for cleaner, quicker work. The ships are the tutorial: each one proves the skill the next one needs. Ships already open in an old save stay open.
 - **Suit** damage lasts for the whole shift. At zero the shift is lost: it scores nothing and costs 15% of what was earned. There is no air meter.
@@ -89,7 +92,7 @@ Set for 60 fps at 1080p on an RTX 3060 at High, and integrated graphics at Low. 
 
 | | Measured | Budget | Checked by |
 |---|---|---|---|
-| Draw calls | 39 at most | 150 | `browser-test.mjs ship0` to `ship4` |
+| Draw calls | 39 at most | 150 | `browser-test.mjs ship0` to `ship5` |
 | Triangles a frame, High, heaviest ship | 2.5 M | 3 M | the same |
 | Triangles a frame on that ship: Low, Medium, High, Ultra | 1.1, 1.4, 2.1, 2.1 M on average | 1.2, 1.8, 2.5, 3 M | `browser-test.mjs presets` |
 | Texture memory: Low, Medium, High, Ultra | 56, 146, 188, 248 MB at 720p. High at 1080p: 269 MB | none set | the same |

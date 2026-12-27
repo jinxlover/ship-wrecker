@@ -155,13 +155,16 @@ impl Bot {
             let from = self.g.eye;
             let mut found: Vec<V3> = (0..500).map(|_| { let d = self.rng.dir(); (d, t + d * self.rng.r(1.4, 4.0)) })
                 .filter(|(d, e)| ok(*e) && self.g.cast(*e, -*d, 20.0, false).hit == Hit::Joint(k) && sdf_fixed(&self.g, *e) > 0.6).map(|x| x.1).collect();
-            found.sort_by(|a, b| (*a - from).len().total_cmp(&(*b - from).len()));
+            // square to the seam, not from the bow or stern where everything beside the ship lines up
+            let far = |e: V3| (e - from).len() + (e - t).norm().z.abs() * 6.0;
+            found.sort_by(|a, b| far(*a).total_cmp(&far(*b)));
             let Some(to) = found.into_iter().take(3).find(|e| self.path(*e).is_some()) else { continue };
             if !self.go(to) { continue; }
             for _ in 0..2 {
                 self.look_at(to, |g| g.jpos(k));
                 for _ in 0..8 { let t = self.g.jpos(k); self.hold(to); self.turn(t); self.step(); }
-                if self.g.marked.contains(&k) && !self.g.marked.iter().any(|&m| self.g.joints[m].line == Line::Fuel) {
+                // heed the words under the crosshair: move if they say the part would hit
+                if self.g.springing() < 2 && self.g.marked.contains(&k) && !self.g.marked.iter().any(|&m| self.g.joints[m].line == Line::Fuel) {
                     for _ in 0..90 { if !self.g.joints[k].alive || self.over() { break; } let t = self.g.jpos(k); self.hold(to); self.turn(t); self.g.key(7, true); self.step(); self.g.key(7, false); }
                     if !self.g.joints[k].alive { return true; }
                 }
@@ -245,6 +248,7 @@ impl Bot {
             let Some(to) = to else { *self.skip.entry(k).or_default() += 1; continue };
             if !here && !self.go(to) { *self.skip.entry(k).or_default() += 1; continue; }
             self.look_at(to, |g| g.jpos(k));
+            if self.g.which == 5 && self.g.springing() == 2 { *self.skip.entry(k).or_default() += 1; if self.cut_clean(k, |_| true) { return true; } continue; }
             for _ in 0..90 { if !self.g.joints[k].alive || self.over() { break; } let t = self.g.jpos(k); self.hold(to); self.turn(t); self.g.key(7, true); self.step(); self.g.key(7, false); }
             if !self.g.joints[k].alive { return true; }
             *self.skip.entry(k).or_default() += 1;

@@ -11,7 +11,7 @@ fn stand(g: &mut Game, e: V3, t: V3) { g.eye = e; g.vel = ZERO; aim_at(g, t); fo
 fn shoot(g: &mut Game) { let e = g.eye; for _ in 0..60 { if g.reload <= 0.0 { break; } g.step(); g.eye = e; } g.key(7, true); g.step(); g.key(7, false); }
 fn on_fuel(g: &Game) -> bool { g.marked.iter().any(|&m| g.joints[m].line == Line::Fuel) }
 
-/// The blade starts level. Level, a wide one has the latch and the fuel collar beside it; upright, the latch alone.
+/// The blade starts level. Level, it has the latch and the fuel collar beside it; upright, the latch alone.
 #[test] fn the_blade_must_be_turned_at_the_side_latches() {
     for side in 0..2 { for lv in 0..5 {
         let mut g = fresh(5, lv);
@@ -20,9 +20,8 @@ fn on_fuel(g: &Game) -> bool { g.marked.iter().any(|&m| g.joints[m].line == Line
         let x = t.x.signum();
         stand(&mut g, t + v(x * 2.4, 0.5, 0.0), t);
         assert!(g.marked.contains(&k), "side {side}, level {lv}: latch not under the blade");
-        // the second blade only just reaches it, so either answer is right there
-        if lv != 1 { assert_eq!(on_fuel(&g), lv >= 2, "side {side}, level {lv}, blade level: {:?}", g.marked); }
-        if lv >= 2 { let mut h = fresh(5, lv); stand(&mut h, t + v(x * 2.4, 0.5, 0.0), t); shoot(&mut h); assert!(!h.fires.is_empty() && h.slips.iter().any(|s| s.name == "Cut a full fuel line")); }
+        assert!(on_fuel(&g), "side {side}, level {lv}, blade level: {:?}", g.marked);
+        { let mut h = fresh(5, lv); stand(&mut h, t + v(x * 2.4, 0.5, 0.0), t); shoot(&mut h); assert!(!h.fires.is_empty() && h.slips.iter().any(|s| s.name == "Cut a full fuel line")); }
         g.key(14, true); g.key(14, false);
         for _ in 0..5 { g.step(); }
         assert!(g.marked.contains(&k) && !on_fuel(&g), "side {side}, level {lv}, blade upright: {:?}", g.marked);
@@ -69,6 +68,63 @@ fn on_fuel(g: &Game) -> bool { g.marked.iter().any(|&m| g.joints[m].line == Line
         assert!(g.loose(i) && !g.parts[i].load && vel.len() > 0.85 && vel.x * x > 0.4 && vel.y > 0.2, "{vel:?}");
         assert_eq!(g.slips.iter().any(|s| s.name == "Stood in front of a loaded beam"), hurt, "standing at {e:?}, cover side {x}");
     } } }
+}
+/// Both side latches first, top still shut: the top latch tears and both covers spring, so no order skips the spring.
+#[test] fn two_side_latches_first_still_springs_both_covers() {
+    for (e, hurt) in [(v(2.6, 2.0, 2.0), true), (v(-2.6, 2.0, 2.0), true), (v(2.6, -2.2, 2.0), false)] {
+        let mut g = fresh(5, 4);
+        for i in 0..g.parts.len() { if g.parts[i].role == Role::FuelValve { g.parts[i].on = false; } }
+        let (l, t, both) = (latches(&g), top(&g), [cover(&g, 1.0), cover(&g, -1.0)]);
+        g.eye = e; g.vel = ZERO;
+        g.cut_joint(l[0]);
+        // the screen says so before the shot, and says whether the player is in the way
+        g.marked = vec![l[1]];
+        assert_eq!(g.springing(), if hurt { 2 } else { 1 });
+        g.cut_joint(l[1]);
+        for _ in 0..3 { g.step(); }
+        assert!(!g.joints[t].alive);
+        for (x, i) in [(1.0f32, both[0]), (-1.0, both[1])] { let vel = g.bodies[g.parts[i].body].vel; assert!(g.loose(i) && !g.parts[i].load && vel.x * x > 0.4 && vel.y > 0.2, "{x} {vel:?}"); }
+        assert_eq!(g.slips.iter().any(|s| s.name == "Stood in front of a loaded beam"), hurt, "standing at {e:?}");
+    }
+}
+/// A slip that cuts the drain off the port must not strand full lines: they empty by themselves, and the purge does not lie about them.
+#[test] fn lines_cut_off_from_the_port_empty_by_themselves() {
+    let mut g = fresh(5, 4);
+    for i in 0..g.parts.len() { if g.parts[i].role == Role::FuelValve { g.parts[i].on = false; } }
+    g.nets();
+    g.eye = v(0.0, 40.0, 0.0);
+    g.cut_joint(seam_of(&g, "Drain line", "Purge port")[0]);
+    let full = |g: &Game| g.parts.iter().filter(|p| p.alive && p.role == Role::FuelLine && p.content > 0.05).count();
+    let run = |g: &mut Game, s: f32| for _ in 0..(s * 60.0) as usize { g.eye = v(0.0, 40.0, 0.0); g.step(); };
+    run(&mut g, 4.0);
+    assert!(full(&g) >= 3, "emptied at once");
+    let i = named(&g, "Purge port");
+    use_part(&mut g, i);
+    let mut told = vec![];
+    for _ in 0..200 { g.step(); told.extend(g.msgs.iter().map(|m| format!("{m:?}"))); }
+    assert!(!told.iter().any(|m| m.contains("Safe to cut")), "{told:?}");
+    run(&mut g, 9.0);
+    assert_eq!(full(&g), 0);
+    // while a tank still feeds them they stay full
+    let mut g = fresh(5, 4);
+    g.eye = v(0.0, 40.0, 0.0);
+    let d = seam_of(&g, "Drain line", "Engine mount")[0];
+    let i = named(&g, "Tank valve");
+    g.parts[i].on = false;
+    g.nets();
+    g.cut_joint(d);
+    run(&mut g, 14.0);
+    assert!(full(&g) >= 1, "a fed line emptied");
+}
+/// A blast that frees a cover is not also the player's loaded beam.
+#[test] fn a_blast_is_not_charged_as_a_loaded_beam() {
+    let mut g = fresh(5, 4);
+    g.eye = v(3.4, 1.8, 2.2);
+    let k = seam_of(&g, "Feed line", "Feed line")[0];
+    g.cut_joint(k);
+    for _ in 0..600 { g.step(); }
+    assert!(g.slips.iter().any(|s| s.name == "Blew up a fuel tank"));
+    assert!(!g.slips.iter().any(|s| s.name == "Stood in front of a loaded beam"));
 }
 /// A body of more than four parts comes off without a spring. No four cuts anywhere may free a cover that way.
 #[test] fn no_short_cut_frees_a_cover_without_its_spring() {

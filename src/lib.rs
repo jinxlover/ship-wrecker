@@ -159,6 +159,7 @@ fn state(g: &mut Game, s: &mut String) {
     s.push(']');
     list(s, "bays", g.bays.iter().map(|b| b.pos + math::v(0.0, 7.4, 0.0)));
     list(s, "fires", g.fires.iter().map(|f| g.fire_pos(f)));
+    let _ = write!(s, ",\"cook\":{}", g.fires.iter().any(|f| g.parts[f.part].role == ships::Role::Tank));
     list(s, "sparks", g.arcs.iter().map(|a| g.world(a.part, a.at)));
     if play {
         list(s, "coils", g.parts.iter().enumerate().filter(|(i, p)| p.alive && p.role == ships::Role::Coil && g.powered(*i)).map(|(i, _)| g.ppos(i)));
@@ -197,7 +198,7 @@ fn state(g: &mut Game, s: &mut String) {
         // anything on the blade's line that would bite back
         let risk = g.marked.iter().filter(|&&k| g.joints[k].alive).map(|&k| { let j = &g.joints[k]; let coil = g.charge(j.a).max(g.charge(j.b)) > 0.05; match j.line { ships::Line::Power if g.powered(j.a) && g.powered(j.b) => 2, _ if coil => 3, ships::Line::Fuel if g.volatile(j.a) || g.volatile(j.b) => 1, _ => 0 } }).max().unwrap_or(0);
         let kpa = g.marked.iter().filter(|&&k| g.joints[k].alive && g.joints[k].seal).flat_map(|&k| [g.joints[k].a, g.joints[k].b]).filter_map(|i| g.rooms.get(g.parts[i].rooms[0] as usize)).map(|r| r.p * systems::KPA).fold(0.0f32, f32::max);
-        let _ = write!(s, ",\"blade\":{{\"half\":{:.2},\"turned\":{},\"seams\":{},\"risk\":{risk},\"kpa\":{kpa:.0},\"load\":{:.2}}}", g.blade(), g.turned, g.marked.len(), 1.0 - g.reload / sim::RELOAD[sv.up[0] as usize]);
+        let _ = write!(s, ",\"blade\":{{\"half\":{:.2},\"turned\":{},\"seams\":{},\"risk\":{risk},\"kpa\":{kpa:.0},\"load\":{:.2},\"spring\":{},\"turn\":{}}}", g.blade(), g.turned, g.marked.len(), 1.0 - g.reload / sim::RELOAD[sv.up[0] as usize], g.springing(), risk == 1 && !match g.aim.hit { Hit::Joint(k) => { let j = &g.joints[k]; j.line == ships::Line::Fuel && (g.volatile(j.a) || g.volatile(j.b)) } Hit::Part(i) => g.volatile(i), _ => false });
         let _ = write!(s, ",\"shot\":{}", g.shot.n);
         if g.shot.age < 0.1 { list(s, "line", g.shot.line.iter().copied()); }
         if let Some((i, l, d)) = g.grab { vec3(s, "grab", g.end_pos(End::Part(i, l))); let _ = write!(s, ",\"reach\":{d:.2}"); }

@@ -54,8 +54,8 @@ Only rules already in `src/systems.rs`. What each line of this section rests on 
 
 How they lock together:
 1. The fuel cannot be made safe until the bottle's valve is reached, and it is behind a sprung cover. So the first cuts on this ship are made beside full lines.
-2. Each cover has two fixings: a **latch** low on its side, to the rail, and the **top latch** it shares with the other cover. In line with each side latch, 1.1 m further forward, is a fuel **collar**: the joint in the feed line on the right, the purge port's collar on the left. The blade starts level, along the ship. Level, the third cutter upgrade and up (`Cutter` level 2 to 4) takes latch and collar together and lights the line; the first blade is too narrow and the second only just reaches. Turned upright it takes the latch alone. The collar is in plain sight and lights up under the blade before the shot. [`fan`, `marked`]
-3. A cover leaves up and to its own side. Anyone within 4 m and within about 53 degrees of that way is hit. So the top latch is cut from straight above or from the far side, not from the side of the cover being freed.
+2. Each cover has two fixings: a **latch** low on its side, to the rail, and the **top latch** it shares with the other cover. In line with each side latch, about 0.5 m further forward, is a fuel **collar**: the joint in the feed line on the right, the purge port's collar on the left. The blade starts level, along the ship. Level, every blade from the first to the last takes latch and collar together and lights the line. Turned upright it takes the latch alone. The collar is in plain sight and lights up under the blade before the shot, and the words under the crosshair say that R turns the blade. [`fan`, `marked`]
+3. A cover leaves up and to its own side. Anyone within 4 m and within about 53 degrees of that way is hit. So the top latch is cut from straight above or from the far side, not from the side of the cover being freed. Before the shot the words under the crosshair say whether the player is in the way. If both side latches go first, the top latch tears and both covers spring at once: a quicker way in, with two parts to stand clear of.
 4. The stays put the same question six more times, and three of them end on the engine.
 5. The cutter at full upgrade is 3.4 m wide. It cannot be made narrower, only turned, so the better the cutter the more this matters.
 
@@ -68,6 +68,7 @@ No way round it:
 What a mistake costs:
 - Cutting the feed or drain with the tank valve shut: the line burns, 20 safety, and hurts anyone within 1.7 m. It stops at the mount, because a flame only passes to a full line or a valve. So shutting the tank valve first really does make the first cuts survivable.
 - The same on the feed with the tank valve open: at least 1.4 s along the line, 3 s cooking, then the ball tank goes and takes the bottle with it.
+- Cutting the drain off its port: the lines can no longer be purged from there. Once both valves are shut they empty by themselves through the cut end in 10 seconds.
 
 ## Order of work
 1. Shut the tank valve.
@@ -109,6 +110,8 @@ For whoever merges. Everything is added at the end of its list unless it says ot
 |---|---|
 | `src/ships/mod.rs` | `mod linnet`, five `Style`s (Cover, Stay, Liner, Tube, Jet), one entry each in `PAR`, `SHIPS`, `JOBS`, two in `LOADED`, one arm in `build()`, array lengths |
 | `src/sim.rs` | `OPENS` gains 700; `best`, `orders`, `score` hold six; `start`, `menu` and `finish` use `SHIPS.len()` in place of 4 |
+| `src/systems.rs` | All ships: a shut-off line that is cut off from every purge port empties itself; the purge says so if it missed a line; a truer fire message; no loaded-beam mishap when a blast freed the part; `springing()` for the words under the crosshair. This ship only, because no other has two loaded parts latched together: that latch tears when nothing else holds them |
+| `web/src/ui.js` | words under the crosshair: blade also crosses fuel, under load and whether the player is in the way; risk stays up beside the E prompt; a tank cooking has its own banner |
 | `src/lib.rs` | `lw-ext` may end in three more numbers (work orders, best score, best salvage of ship six), written only once there is something to keep. The `open` number may hold bit 32. `lw-save` is still 12 numbers. A saved Winter Assembly score of 700 opens the ship |
 | `web/src/main.js` | sixth `ACCENTS` entry, menu picks up to the last ship, less wear on this ship's seams |
 | `web/src/geo.js` | `keep`: a share of wear, 1 for every other ship |
@@ -155,3 +158,22 @@ Fourteen faults. The layout was drawn again.
 | Few pieces for the far-side tether test | Arm middles are at x 2.0 and jets at 2.7, both sides |
 | Weak outline: ball narrower than what is beside it | Fixed: the ball is now the widest part of the hull |
 | Pay claim wrong | Fixed: 2700 |
+
+### Review 3 of 7: first playable
+Eleven faults.
+
+| Fault found | Answer |
+|---|---|
+| "Lines purged. Safe to cut." was false once the drain was cut off its port, and the player could never fix it | Fixed for every ship: the message tells the truth, and stranded lines empty through the cut end in 10 seconds. Tested |
+| Both side latches first: the covers jammed together and no spring ever fired | Fixed: the top latch tears and both spring. Tested |
+| The fire advice told the player to cut ahead of the fire, which lights the tank sooner. The banner still said to shut a valve once the tank was cooking | Fixed: the advice is one thing that works, and a cooking tank has its own banner |
+| At the latch the only advice was to purge, which cannot be done yet | Fixed: "The blade also crosses fuel. R turns it" |
+| One level shot can cost both tanks and nearly half the ship | Kept. The words before the shot now name the danger and the key. Fire speed and blast reach are the same on every ship |
+| A blast that frees a cover was charged as standing in front of a beam | Fixed and tested |
+| "Under load" vanished when aiming at the latch itself | Fixed: it shows on any seam that would free a loaded part |
+| "Stand to one side" could put the player in the way | Fixed: the words say "You are in its path" or "You are clear of it", worked out from the same rule that hits. The scripted player that heeds it was hit in 1 shift of 8, against 5 before |
+| The purge port was a blank dark box | Fixed: yellow like the Tin Orchard's, with PURGE on three sides |
+| The port offered a purge it would refuse, and hid the red warning | Fixed: "Purge, once every red valve is shut", with the warning beside it |
+| At the first two cutter levels the blade never reached the collar, so there was no puzzle | Fixed: collar and port moved aft, now 0.5 m from the latch. Tested at all five levels |
+
+Par went from 170 to 200 seconds, double the new fastest scripted shift.

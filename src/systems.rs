@@ -96,7 +96,7 @@ impl Game {
         }
         if !was.fuel.is_empty() {
             self.slip("Cut a full fuel line", 20);
-            self.say("Fuel alight! It is burning towards the tank. Shut a valve in its path or cut the line ahead of it.", 2);
+            self.say("Fuel alight! Shut a valve in its path before it reaches a tank.", 2);
             self.emit("ignite", at, 1.0);
             for i in was.fuel { self.ignite(i, at); }
         }
@@ -143,7 +143,44 @@ impl Game {
     }
     fn beep_at_eye(&mut self, n: &'static str) { let p = self.eye; self.emit(n, p, 1.0); }
     /// Parts that have just left the ship as body `b`.
+    /// True if a loaded part would hit the player on its way out.
+    fn in_path(&self, i: usize) -> bool {
+        let at = self.ppos(i);
+        let d = self.eye - at;
+        d.len() < 4.0 && d.norm().dot(v(at.x, at.y, 0.0).norm()) > 0.6
+    }
+    /// What the seams under the blade would let go of: 0 nothing loaded, 1 a loaded part, 2 one that would hit the player.
+    pub fn springing(&self) -> u8 {
+        let near: Vec<usize> = self.marked.iter().filter(|&&k| self.joints[k].alive).flat_map(|&k| [self.joints[k].a, self.joints[k].b]).filter(|&i| self.parts[i].load && !self.loose(i)).collect();
+        let mut worst = 0;
+        for &i in &near {
+            let (mut q, mut set) = (vec![i], vec![i]);
+            while let Some(x) = q.pop() {
+                for (k, j) in self.joints.iter().enumerate() {
+                    if !j.alive || self.marked.contains(&k) { continue; }
+                    let o = if j.a == x { j.b } else if j.b == x { j.a } else { continue };
+                    if !set.contains(&o) { set.push(o); q.push(o); }
+                }
+                if set.len() > 4 { break; }
+            }
+            if set.len() > 4 || set.iter().any(|&x| self.parts[x].anchor) { continue; }
+            for x in set { if self.parts[x].load { worst = worst.max(if self.in_path(x) { 2 } else { 1 }); } }
+        }
+        worst
+    }
     pub fn detached(&mut self, set: &[usize], b: usize) {
+        // two sprung parts that hold only each other tear the latch between them, and each goes its own way
+        let torn: Vec<usize> = (0..self.joints.len()).filter(|&k| { let j = &self.joints[k]; j.alive && j.kind == Kind::Latch && set.contains(&j.a) && self.parts[j.a].load && self.parts[j.b].load }).collect();
+        if !torn.is_empty() && set.len() <= 4 {
+            let at = self.jpos(torn[0]);
+            for k in torn { self.joints[k].alive = false; self.joints[k].hot = 1.0; self.emit_k("cut", at, 1.0, Kind::Latch as u8); }
+            self.rebuild(b, at);
+            let mut bodies: Vec<usize> = set.iter().map(|&i| self.parts[i].body).collect();
+            bodies.sort_unstable();
+            bodies.dedup();
+            for n in bodies { let part: Vec<usize> = set.iter().copied().filter(|&i| self.parts[i].body == n).collect(); self.detached(&part, n); }
+            return;
+        }
         // a member built in under tension lets go of it all at once
         for &i in set {
             if !std::mem::take(&mut self.parts[i].load) || set.len() > 4 { continue; }
@@ -152,8 +189,8 @@ impl Game {
             let kick = (700.0 / self.bodies[b].mass).clamp(0.9, 3.0);
             self.bodies[b].vel += out * kick;
             self.emit("clank", at, 60.0);
-            let d = self.eye - at;
-            if d.len() < 4.0 && d.norm().dot(out) > 0.6 {
+            // a blast that frees it is its own mishap
+            if self.in_path(i) && !self.blown {
                 self.slip("Stood in front of a loaded beam", 10);
                 self.hit(10.0, "A loaded beam sprang into you and the suit failed. Stand to one side when you free one.");
                 self.vel += out * 3.0;
@@ -216,6 +253,20 @@ impl Game {
             self.ignite(i, p);
         }
     }
+    /// A line that is shut off from the tanks and cut off from every purge port empties itself through its open end.
+    fn drain_cut_lines(&mut self) {
+        let mut q: Vec<usize> = (0..self.parts.len()).filter(|&i| self.parts[i].alive && self.parts[i].role == Role::Purge).collect();
+        if q.is_empty() && !self.has[1] { return; }
+        let mut seen = vec![false; self.parts.len()];
+        for &i in &q { seen[i] = true; }
+        while let Some(i) = q.pop() {
+            for (_, k) in self.links(i, Line::Fuel) { if !seen[k] { seen[k] = true; if self.parts[k].role != Role::Tank { q.push(k); } } }
+        }
+        for i in 0..self.parts.len() {
+            let p = &mut self.parts[i];
+            if p.alive && p.role == Role::FuelLine && !seen[i] && !self.fed[i] { p.content = (p.content - 0.1 * DT).max(0.0); }
+        }
+    }
     pub fn fire_pos(&self, f: &Fire) -> V3 { self.world(f.part, f.a.lerp(f.b, (f.t / f.dur).min(1.0))) }
     fn fuel(&mut self) {
         if self.purge > 0.0 {
@@ -228,7 +279,11 @@ impl Game {
                     if !self.fed[i] || self.parts[i].role == Role::FuelLine { self.parts[i].content = (self.parts[i].content - 0.42 * DT * kit).max(0.0); }
                     for (_, k) in self.links(i, Line::Fuel) { if !seen.contains(&k) { seen.push(k); q.push(k); } }
                 }
-                if self.purge <= 0.0 { let p = self.ppos(port); self.emit("done", p, 1.0); self.say("Lines purged. Safe to cut.", 3); }
+                if self.purge <= 0.0 {
+                    let p = self.ppos(port);
+                    self.emit("done", p, 1.0);
+                    if self.parts.iter().any(|p| p.alive && p.role == Role::FuelLine && p.content > 0.05) { self.say("This port no longer reaches every line. Wait for the cut lines to empty.", 1); } else { self.say("Lines purged. Safe to cut.", 3); }
+                }
             }
         } else {
             for i in 0..self.parts.len() {
@@ -236,6 +291,7 @@ impl Game {
                 if p.alive && p.role == Role::FuelLine && self.fed[i] && p.open < 0.5 { p.content = (p.content + 0.5 * DT).min(1.0); }
             }
         }
+        self.drain_cut_lines();
         for k in (0..self.fires.len()).rev() {
             let Some(f) = self.fires.get(k).copied() else { continue };
             let at = self.fire_pos(&f);
@@ -394,7 +450,7 @@ impl Game {
                 if p.rooms == [NOROOM; 2] { "Open the door".into() } else { name(far) }
             },
             Role::FuelValve => if p.on { "Close the fuel valve".into() } else { "Open the fuel valve".into() },
-            Role::Purge if self.purge <= 0.0 && self.parts.iter().any(|q| q.alive && q.role == Role::FuelLine && q.content > 0.05) => "Purge the fuel lines".into(),
+            Role::Purge if self.purge <= 0.0 && self.parts.iter().any(|q| q.alive && q.role == Role::FuelLine && q.content > 0.05) => if self.fed[i] { "Purge, once every red valve is shut".into() } else { "Purge the fuel lines".into() },
             Role::Breaker => if p.on { "Open the breaker".into() } else { "Close the breaker".into() },
             Role::Feed => if p.on { "Shut the ember feed".into() } else { "Open the ember feed".into() },
             Role::Coolant if self.coolant <= 0.0 && !self.core_loose => "Run the coolant pump".into(),

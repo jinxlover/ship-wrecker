@@ -142,21 +142,22 @@ pub fn build(mut b: Builder) -> Ship {
     let tv = b.part("Tank valve", Style::Valve, Bay::Workshop, Mat::Paint, red, vec![Prim::new(Form::Box, v(0.15, 0.15, 0.15)), bar(ZERO, v(-0.38, 0.02, -0.02), 0.06, 0.06, ZERO)], p, QI);
     b.role(tv, Role::FuelValve);
     b.join_as(tv, tank, v(1.38, 0.4, -0.32), Kind::Collar, Line::Fuel);
-    let feed = b.run("Feed line", Role::FuelLine, &[p + v(-0.02, 0.0, 0.16), v(1.5, -0.2, 0.25), v(1.2, -0.52, 0.7), v(1.14, -0.6, 1.2)], 0.06, metal);
+    let feed = b.run("Feed line", Role::FuelLine, &[p + v(-0.02, 0.0, 0.16), v(1.5, -0.2, 0.25), v(1.2, -0.52, 0.7), v(1.14, -0.6, 1.2), v(1.13, -0.61, 1.76)], 0.06, metal);
     b.join_as(feed, tv, v(1.6, 0.5, -0.13), Kind::Collar, Line::Fuel);
-    let tail = [v(1.13, -0.62, 1.32), v(0.98, -0.74, 1.6), v(0.94, -0.78, 2.6), v(0.72, -0.84, 2.82)];
+    let tail = [v(1.13, -0.62, 1.88), v(0.98, -0.74, 2.12), v(0.94, -0.78, 2.6), v(0.72, -0.84, 2.82)];
     let feed2 = b.run("Feed line", Role::FuelLine, &tail, 0.06, metal);
-    b.join_as(feed2, feed, v(1.8, -0.55, 1.26), Kind::Collar, Line::Fuel);
+    b.join_as(feed2, feed, v(1.8, -0.55, 1.82), Kind::Collar, Line::Fuel);
     b.join_as(feed2, mount, v(1.1, -1.2, 2.7), Kind::Collar, Line::Fuel);
     let mut back_way = tail.map(|q| v(-q.x, q.y, q.z)).to_vec();
-    back_way[0] = v(-1.2, -0.56, 1.24);
+    back_way[0] = v(-1.2, -0.56, 1.84);
     let drain = b.run("Drain line", Role::FuelLine, &back_way, 0.06, metal);
     b.join_as(drain, mount, v(-1.1, -1.2, 2.7), Kind::Collar, Line::Fuel);
-    let p = v(-1.32, -0.5, 0.98);
-    let port = b.part("Purge port", Style::Gauge, Bay::Workshop, Mat::Paint, violet, vec![Prim::new(Form::Box, v(0.17, 0.17, 0.2)), Prim::new(Form::Box, v(0.07, 0.1, 0.07)).at(v(0.1, -0.24, 0.02), QI)], p, QI);
+    let p = v(-1.34, -0.52, 1.58);
+    let port = b.part("Purge port", Style::Gauge, Bay::Workshop, Mat::Paint, c(0xc9a227), vec![Prim::new(Form::Box, v(0.17, 0.17, 0.2)), Prim::new(Form::Box, v(0.07, 0.1, 0.07)).at(v(0.1, -0.24, 0.02), QI)], p, QI);
     b.role(port, Role::Purge);
-    b.join_as(drain, port, v(-1.6, -0.9, 1.2), Kind::Collar, Line::Fuel);
-    b.join(port, rails[1], v(-0.8, -0.9, 0.7));
+    b.label(port, "PURGE");
+    b.join_as(drain, port, v(-1.6, -0.9, 1.8), Kind::Collar, Line::Fuel);
+    b.join(port, rails[1], v(-0.8, -0.9, 1.4));
 
     // ---- engine ----
     let ez = 5.2;
