@@ -14,17 +14,15 @@ The ship was laid up with a plate still in its jaws and acid still in its pipes.
 
 A two-armed fork. The shape comes from the work: a plate has to pass between two walls with spray above and below it.
 
-- **Yoke.** A hull lying *across* the ship (13 m wide), with the pump room, the control cab and the store side by side inside. The cab window looks straight down the throat.
-- **Arms.** Two long eight-sided hulls run forward 15 m from the ends of the yoke. The gap between them, the throat, is 6 m wide. Each has a gallery inside.
-- **Spray pipes.** Two pipe runs snake back and forth across the throat, one above the plate and one below, so the throat reads as a ribbed tunnel.
-- **Drums.** The fresh acid drum lies crosswise on top of the yoke and the slop drum (used acid) hangs crosswise under it. Two long rollers, seen from anywhere.
-- **Throat ties.** The arms are cantilevers. Ties across the mouth, top and bottom, stop them spreading. They are built in under tension.
-- **Drive.** Two engines, one straight behind each arm, so the push runs up the arm as plain compression and nothing hot points at the drums or the crew.
-- **Keel.** A dock keel under the slop drum, hung from the yoke on posts either side of the drum. The yard clamps hold this.
+- **Yoke.** A hull lying *across* the ship, 14 m wide, with the pump room, the cab and the store side by side. The cab window looks straight down the throat.
+- **Arms.** Two long eight-sided hulls run forward 16 m from the ends of the yoke. They are deep at the root and shallow at the tip, as any cantilever is. The throat between them is 6.4 m wide.
+- **Spray arches.** Five heavy hoops over the throat and five under it, standing on the arms and carrying the spray pipes. They stay level while the arms taper away, so from the side the ship is a wedge with ribs standing on it, and from the front a ribbed tunnel.
+- **Drums.** Fresh acid drum crosswise on top of the yoke, slop drum (used acid) crosswise under it. Two long rollers.
+- **Throat ties.** Four ties hold the arms from spreading. Built in under tension.
+- **Drive.** Two engines on gimbals, one straight behind each arm, so the push runs up the arm as plain compression. The mass shifts from the top drum to the bottom one as the ship works, so the gimbals take out yaw and pitch, helped by thrusters in the arm tips.
+- **Keel.** Two sills under the slop drum on posts that stand clear of its ends, with the dock keel below. The yard clamps hold this.
 
 Not like the others: a tug, an aeroplane, a long truss, a ring, a cathedral. This is the only one with an open mouth.
-
-Size target: at least Winter Assembly's 231 parts and 369 seams.
 
 ## The hazard
 
@@ -36,17 +34,18 @@ Five rules, and no more:
 2. **A ball of acid (a bead) drifts straight until it lands, then eats until it is spent.** Steel loses value and shows it: paint strips, then pits, then holes. A seam under it lets go by itself. A room's skin leaks. A suit burns.
 3. **Air pushes acid.** One lever at the head of each spray run shuts the drum off and lets the pump room's air blow the run down into the slop drum.
 4. **Air does not reach a trap.** Short dead ends hang off the runs. They keep their acid whatever is blown past them. They have to be opened by hand, slot and all.
-5. **Soda kills acid.** Shoot a soda drum and everything acid within five metres turns to dry salt, on the suit too.
+5. **Soda kills acid.** Shoot a soda drum and all loose acid within 2.5 metres turns to dry salt, on the suit too. It cannot reach acid still inside a pipe.
 
-### The main event: fourteen traps
+### The main event: fourteen dead legs
 
-Blowing the runs takes two key presses and is over in the first minute. The shift is about the traps. Each holds three beads and each has a slot that points at something: a tie bracket, the cab window, a radiator, a drum, a soda rack, or clear space. A wet joint **weeps**: a bead swells at its slot, so the way it will go can be seen from any side, without words or colour.
+Blowing the runs takes two key presses and is over in the first minute. The shift is about the traps, called **dead legs** aboard. Each holds three beads and each has a slot that points at something. A wet joint **weeps**: a bead swells at its slot, so the way it will go can be seen from any side, without words or colour.
 
-For each trap the player picks:
+For each one the player picks:
 
-- **Order.** Take away what the slot points at first. Then the acid goes out into space and costs nothing.
-- **Shield.** Hold a scrap plate in the way with the grapple. The plate gets eaten instead. A belly plate is worth a few marks.
-- **Soda.** Cut a soda drum loose, carry it over, burst it. Eight aboard. Each is worth money whole.
+- **Order.** Take away what the slot points at first. Then the acid goes out into space and costs nothing. Works for half of them.
+- **Shield.** The other half point at things that cannot go first: an arm root, the yoke, a drum, a saddle. Hold a scrap plate in the way with the grapple. The plate gets eaten instead.
+- **Outside.** Unbolt the pipe with its dead leg still on, haul it clear of the ship, and open it there. Safe and slow.
+- **Soda.** Cut a soda drum loose, carry it over, burst it. Four aboard. Each is worth money whole.
 - **Side.** Whatever is chosen, do not be in front of the slot.
 
 If a player can score well while ignoring where the slots point, the ship has failed. That is a test, not a hope: a scripted "blow it, then cut the nearest thing" shift and a "cut it all wet" shift are both played and must score clearly worse than the careful one.
@@ -80,7 +79,7 @@ Tin Orchard's job *is* the valves: do them right and the fuel is gone. Here the 
 ### Works with
 
 - **Air:** the pump room's air does the pushing; acid on its skin lets it out.
-- **Loaded beams:** the throat ties. Two slots point at tie brackets, so a careless trap lets a tie go with nobody touching it.
+- **Loaded beams:** the throat ties. One slot points at a tie bracket, so a careless cut lets a tie go with nobody touching it.
 
 ### Mishaps
 
@@ -126,56 +125,63 @@ Metres. x is across, y up, z along the ship with the bow at -z.
 
 | Piece | Where | Held by |
 |---|---|---|
-| Dock keel (the anchor) | y -6.2, z -1 to 11, on the centre line | the yard clamps |
-| Keel posts, 4 | up past both sides of the slop drum | keel, and the lower corners of the yoke |
-| Yoke | eight-sided tube lying across the ship, x -6.6 to 6.6, 4.6 high, 4.4 deep, z 3.8 to 8.2. Five stations: end plate, bulkhead, ring, bulkhead, end plate | keel posts |
-| Arm roots, 2 | a thick plate on the front of the yoke behind each arm | yoke skin |
-| Knee braces, 4 | from the yoke's end plates to the outside of each arm | end plate, arm frame |
-| Arms, 2 | eight-sided, 3.1 wide, 4 high, centre x 4.7, z -13.4 to 3.5. Five stations each | root, knees |
-| Throat ties, 4 | mouth and half way, top and bottom, under tension | arm frames |
-| Thrust blocks, 2 | on the back of the yoke behind each arm | yoke skin |
-| Engines, 2, with bells | z 8.6 to 14 | thrust blocks |
-| Drum saddles, 4 | roof and belly of the yoke | yoke skin |
-| Acid drum, slop drum | crosswise, 9.2 long, 2.8 thick, y 4.2 and -4.2 | saddles |
+| Dock keel (the anchor) | y -6.6, z -1 to 11, centre line | the yard clamps |
+| Cross sills, 2 | y -6.2, z 4.8 and 7.2, x -6.5 to 6.5 | keel |
+| Keel posts, 4 | x +-6.3, clear of the drum ends | sills, and the yoke's end bays |
+| Yoke | eight-sided tube lying crosswise, x -7 to 7, 4.8 high, 4.4 deep, centre z 6. Front face flat for y +-1.9 | keel posts |
+| Main frames, 2 | inside the yoke at x +-4.7. Arm root, thrust block, drum saddles all bolt on over them | yoke |
+| Bulkheads, 2 | x +-2.4, so nothing crosses the cab window | yoke |
+| Arm roots, 2 | cast blocks, z 3.4 to 3.8 | yoke, over the main frames |
+| Root gussets, 8 | from the arm's top and belly back to the yoke's sloping shoulders | both |
+| Arms, 2 | centre x 4.7, 3 wide, z -13 to 3.2, 3.8 high at the root and 1.9 at the tip | roots, gussets |
+| Spray arches, 10 | z 0.4, -2.6, -5.6, -8.6, -11.6, standing to y +-3.3 | arm shoulders |
+| Throat ties, 4 | top and bottom, two places | arm shoulders |
+| Thrust blocks, gimbals, engines, bells | z 8.2 to 14, x +-4.7 | yoke, over the main frames |
+| Acid drum, slop drum | crosswise at y +-4.3, 11.6 long, 2.5 thick | saddles over the main frames |
+
+With the posts outside its ends, the slop drum leaves forward, under the empty throat, once its saddles are cut.
 
 **Rooms**
 
-| Room | Air | Lining and contents | Way in |
+| Room | Air | Contents | Way in |
 |---|---|---|---|
-| Pump room, port end of the yoke | 101 kPa | bare painted steel, blowers, air flasks | door from the cab |
-| Cab, middle of the yoke | 101 kPa | padded, console at the splash window, seats, bunk | door from the store |
-| Store, starboard end | none | racks: rubber coats, nozzles, soda bins | outer door in the end plate |
-| Port gallery, in the arm | none | acid-brick tint, scale hoppers, spray pumps, filters | doorway in the nose |
-| Starboard gallery | none | rinse tanks, hose reels, spare spray heads | doorway in the nose |
+| Pump room, port end of the yoke | 101 kPa | blowers, air flasks | door from the cab |
+| Cab, middle of the yoke | 101 kPa, own vent valve | console at the splash window, seats, bunk | door from the store |
+| Store, starboard end | none | rubber coats, spare nozzles, soda bins | outer door in the end plate |
+| Port gallery, in the arm | none | spray pump for the bottom run, scale hoppers | open tip, and a service gap low on the throat side |
+| Starboard gallery | none | spray pump for the top run, rinse tanks, hose reels | open tip, and a service gap high on the throat side |
 
 **Acid plumbing**
 
-The acid drum has two levers on its front lip. Each feeds one run.
+- *Drum outlets.* Two short pipes from the drum to the two **blow levers** on the yoke's front shoulder, above the corners of the window. The joints at the drum are dry-break couplings, so the drum can go whole.
+- *Air main.* From the pump room along the yoke's shoulder to both levers, with the spare flask teed in.
+- *Top run.* Lever, then side to side under the five upper arches at y 2.75, dipping through the starboard spray pump on the way. Back along the port side, down past the window, into the slop drum.
+- *Bottom run.* Down past the starboard side of the window, side to side over the five lower arches, dipping through the port spray pump, and back into the slop drum. The slop drum breathes through a vent pipe.
+- A splash guard at every joint, hangers off the arches.
 
-- *Top run*, y 2.55: from the lever it snakes from side to side across the throat (five crossings, 3.2 m apart), comes back down the starboard side and drops past the window into the slop drum.
-- *Bottom run*, y -2.55: down past the port side of the window, the same snake under the plate, and back into the slop drum.
-- Nine or so lengths of pipe a run, a splash guard at every joint, hangers off the arm shoulders.
-- Seven traps a run, each a capped stub 0.7 long, each with a slot that points at something named in the table below.
+| Dead leg slot points at | Count | Can the target go first? |
+|---|---|---|
+| splash window (cab air behind it) | 2 | after venting |
+| throat tie bracket | 1 | yes |
+| plate gauge (Vault, dear) | 2 | yes |
+| soda drum rack | 1 | yes |
+| dosing meter in a gallery | 2 | yes |
+| arm root | 2 | no |
+| yoke front | 1 | no |
+| acid drum | 1 | no, its pipes must be cut first |
+| drum saddle | 2 | no |
 
-| Trap slot points at | Count |
-|---|---|
-| the splash window (cab air behind it) | 2 |
-| a throat tie's bracket | 2 |
-| a plate gauge (Vault, dear) | 3 |
-| a soda drum rack | 2 |
-| the drum above | 1 |
-| an arm's inner skin (cheap) | 2 |
-| open space | 2 |
+The measured table, slot by slot, is printed by `cargo run --release --example acid` and checked by a test.
 
-**In the throat:** three work plates, end to end, one rusty, one half done, one bright; six jaws holding their edges to the arms; three plate gauges that measured the finish.
+**In the throat:** three work plates 5.2 m wide, one rusty, one half done, one bright; four jaws each; plate gauges on the arches.
 
 **Size:** about 260 parts and 420 seams.
 
 ## Order of work
 
 1. From the start point, off the mouth: beads hang in the throat, wet joints weep.
-2. In under the cab window to the two levers. Blow the top run, blow the bottom run. Vent what is left.
-3. The ties, standing beside them. Two traps point at their brackets, so ties first.
+2. Up to the two levers above the cab window. Blow the top run, blow the bottom run. Vent what is left.
+3. Whatever the slots point at that can be moved: gauges, meters, a soda drum.
 4. The throat: read each trap, clear or shield what it points at, open it.
 5. Pipes, then the plate in the jaws.
 6. The arms and their galleries.
@@ -212,3 +218,25 @@ Verdict: failed as first written. What changed:
 | Two false claims about the silhouette | Removed |
 
 Rejected: nothing outright. The reviewer noted that a full-speed wet shift keeps its speed score; that stays, because it is how every ship scores, but the salvage loss has to outweigh it and is tested.
+
+### Review 2, on paper: would a shipbreaker laugh?
+
+Verdict: failed. "Pumps joined to nothing, a drum that cannot come out, and a 17 m arm welded to thin plate."
+
+| Fault found | Done |
+|---|---|
+| No air pipe to the levers, pumps fed by nothing | Air main drawn, both pumps are now part of a run, slop drum has a vent |
+| Removing the target first solved every dead leg | Half now point at things that cannot go first |
+| Three soda drums would clean the whole throat | 2.5 m instead of 5, loose acid only, four drums instead of eight |
+| Slop drum caged by the posts | Posts moved outside its ends |
+| Arms and engines held by thin skin | Main frames at x 4.7 with root, thrust, saddles over them |
+| Arm root did not fit the yoke, knees were not knees | Yoke front flat to y 1.9; root gussets from arm to yoke shoulder |
+| The builder cannot make a crosswise hull | Build it along z, then turn it: a small helper in the ship's own file |
+| Thrust off balance | Gimbals, tip thrusters |
+| Window split by a frame, no cab vent | Frames moved, vent added |
+| Dull after the throat | Four dead legs moved to the galleries and the slop return |
+| From the side not a fork | Arms taper, arches stand proud of them |
+| Lengths did not add up | Corrected |
+| Ties made it a load-and-order ship | One slot on a tie, not two |
+
+Partly rejected: drums longer than the yoke. The posts have to stand outside them, so they stay just inside the ends. Trap in the pump room: no acid pipe has a reason to go there.
