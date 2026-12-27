@@ -680,6 +680,7 @@ impl Game {
         self.player();
         self.tools();
         self.physics();
+        self.rails();
         self.systems();
         self.deliver();
         if self.suit <= 0.0 { self.suit = 0.0; let w = self.why; self.finish(w); }

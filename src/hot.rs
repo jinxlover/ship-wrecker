@@ -9,6 +9,9 @@ use crate::sim::*;
 /// What a source costs when it arrives with other metal still on it.
 pub const FOUL: u32 = 40;
 
+/// How fast the housing's spring sends the heat source off, in metres a second.
+pub const SPRING: f32 = 0.7;
+
 impl Game {
     /// The bare sources aboard or adrift: which part, and how strong.
     pub fn hot(&self) -> impl Iterator<Item = (usize, f32)> + '_ { self.parts.iter().enumerate().filter(|(_, p)| p.alive && p.param[3] > 0.0).map(|(i, p)| (i, p.param[3])) }
@@ -30,6 +33,25 @@ impl Game {
     pub fn hot_load(&self, body: usize) -> bool {
         let mine = || self.parts.iter().filter(move |p| p.alive && p.body == body);
         mine().any(|p| p.param[3] > 0.0) && mine().any(|p| p.param[3] <= 0.0 && p.style != Style::Cask)
+    }
+    /// A source lies on rails in its housing or cask (`param[2]` names it). Once nothing holds it, it can only slide
+    /// straight out along its own length, whatever pulls at it, and it is free as soon as it is clear. The heat source has a
+    /// spring behind it as well, so it goes by itself.
+    pub fn rails(&mut self) {
+        for i in 0..self.parts.len() {
+            let p = &self.parts[i];
+            if !p.alive || p.param[3] <= 0.0 || p.param[2] <= 0.0 || self.joints.iter().any(|j| j.alive && (j.a == i || j.b == i)) { continue; }
+            let (h, b) = (p.param[2] as usize, p.body);
+            let hb = self.parts[h].body;
+            if !self.parts[h].alive || hb == b { continue; }
+            let ((hp, _), (ip, iq)) = (self.pose(h), self.pose(i));
+            let at = iq.inv(ip - hp);
+            if at.z > self.parts[i].half.z * 2.0 + 0.05 || at.z < -0.4 || v(at.x, at.y, 0.0).len() > 0.2 { continue; }
+            let (axis, base, w) = (iq.rot(Z), self.bodies[hb].vel_at(ip), self.bodies[hb].w);
+            let along = (self.bodies[b].vel - base).dot(axis).max(if self.parts[i].param[3] > 1.0 { SPRING } else { 0.0 });
+            self.bodies[b].vel = base + axis * along;
+            self.bodies[b].w = w;
+        }
     }
     pub fn foul_load(&mut self, lost: f32) {
         self.slip("Sent a source in with metal on it", FOUL);

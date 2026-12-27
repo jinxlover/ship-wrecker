@@ -56,6 +56,8 @@ fn every_seam_can_be_cut(s: usize) {
         loop {
             g.core = 0.0;
             g.rad.dose = 0.0;
+            // sources that are parts cannot be switched off first, and this test is about seams
+            if g.lit() { g.slips.retain(|x| !x.name.starts_with("Took a dose")); }
             let left: Vec<usize> = (0..n).filter(|&k| g.joints[k].alive).collect();
             if left.is_empty() { break; }
             let Some((k, e)) = left.iter().find_map(|&k| vantage(&g, g.jpos(k), Hit::Joint(k), 77 + k as u32).map(|e| (k, e))) else {

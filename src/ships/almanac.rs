@@ -70,7 +70,7 @@ pub fn build(mut b: Builder) -> Ship {
     let st = [Station(2.02, 2.2, 2.2, 0.3), Station(4.4, 2.2, 2.2, 0.3), Station(6.68, 2.2, 2.2, 0.3)];
     let sf: Vec<usize> = st.iter().map(|s| b.ring(*s, &six, 0.15, steel)).collect();
     let ss = b.loft(&st, &six, &sf, &[store; 2], |s, i| match (s, i) {
-        (1, 0) | (0, 4) => p("Store plate", mustard, "HOT CORES"),
+        (0, 0) | (0, 4) => p("Store plate", mustard, "HOT CORES"),
         (_, 2) => skin("Store floor", ink),
         _ => skin("Store plate", mustard),
     });
@@ -111,7 +111,7 @@ pub fn build(mut b: Builder) -> Ship {
     // two layers of lead with their joints well apart, so no joint makes a line of light
     let slab = |b: &mut Builder, pos: V3, half: V3| b.bx("Lead slab", Style::Lead, press, Mat::Dark, lead, pos, half);
     let mut slabs = vec![];
-    for x in [-1.0f32, 1.0] { let s = slab(&mut b, v(x * 0.68, AXIS, 11.96), v(0.67, 1.35, 0.075)); b.join(s, end, v(x * 1.9, AXIS + 0.5, 11.88)); b.join(s, end, v(x * 0.7, AXIS + 1.9, 11.88)); b.join(s, end, v(x * 0.7, AXIS - 1.9, 11.88)); slabs.push(s); }
+    for x in [-1.0f32, 1.0] { let s = slab(&mut b, v(x * 0.68, AXIS, 11.96), v(0.67, 1.35, 0.075)); b.join(s, end, v(x * 1.9, AXIS + 0.5, 11.88)); b.join(s, end, v(x * 0.7, AXIS + 1.9, 11.88)); b.join(s, end, v(x * 0.7, AXIS - 1.9, 11.88)); b.label(s, "HOT SOURCE BEHIND"); slabs.push(s); }
     for (n, x, w) in [(0, -0.455, 0.895f32), (1, 0.905f32, 0.445)] { let s = slab(&mut b, v(x, AXIS, 12.13), v(w, 1.35, 0.075)); b.join(s, slabs[n], v([-1.9, 1.9][n], AXIS, 12.05)); b.label(s, "HOT SOURCE BEHIND"); }
     let hold = frame(&mut b, "Housing frame", 12.62, true);
     for x in [-1.0f32, 1.0] { for y in [-1.0f32, 1.0] {
@@ -144,6 +144,7 @@ pub fn build(mut b: Builder) -> Ship {
     let src = b.rod("Heat source", Style::Isotope, vault, Mat::Glow, c(0xb7bcc4), v(0.0, AXIS, 13.05), v(0.0, AXIS, 14.75), 0.36, 0.36);
     b.role(src, Role::Source);
     b.parts[src].param[3] = HEAT;
+    b.parts[src].param[2] = house as f32;
     // the metal inside is rare, and worth more than the steel round it
     b.parts[src].value *= 5.0;
     for i in [0, 2] { let d = turn(60.0 * i as f32); b.join_as(src, house, off(d, 0.6, 14.1), Kind::Latch, Line::None); }
@@ -265,13 +266,16 @@ pub fn build(mut b: Builder) -> Ship {
         let d = v(a.sin(), 0.0, a.cos());
         q.push(Prim::new(Form::Box, v(0.165, 0.38, 0.06)).at(d * 0.345, Q::axes(v(d.z, 0.0, -d.x), Y, d)));
     }
-    q.push(Prim::new(Form::Box, v(0.2, 0.06, 0.38)).at(v(0.2, 0.44, 0.0), QI));
+    q.push(Prim::new(Form::Box, v(0.15, 0.06, 0.36)).at(v(0.25, 0.44, 0.0), QI));
     let cask = b.part("Broken cask", Style::Cask, vault, Mat::Dark, lead, q, cat, tip);
     b.label(cask, "OPEN TOP");
     b.join(cask, block, v(0.4, y0 + 0.2, cz));
-    let core2 = b.rod("Hot core", Style::Core, vault, Mat::Glow, c(0x8f8a80), cat + tip.rot(v(0.0, -0.36, 0.0)), cat + tip.rot(v(0.0, 0.24, 0.0)), 0.1, 0.1);
+    let core2 = b.rod("Hot core", Style::Core, vault, Mat::Glow, c(0x8f8a80), cat + tip.rot(v(-0.13, -0.36, 0.0)), cat + tip.rot(v(-0.13, 0.24, 0.0)), 0.1, 0.1);
     b.parts[core2].param[3] = CORE;
-    b.join_as(core2, cask, cat + tip.rot(v(-0.18, 0.3, 0.0)), Kind::Latch, Line::None);
+    b.parts[core2].param[2] = cask as f32;
+    // a small latch at one side of the mouth, so the core stays in sight
+    let k = b.join_as(core2, cask, cat + tip.rot(v(-0.13, 0.34, 0.3)), Kind::Latch, Line::None);
+    b.joints[k].half = v(0.13, 0.1, 0.1);
     let oven = b.bx("Neutron oven", Style::Oven, vault, Mat::Paint, chalk, v(0.55, y0 + 0.72, 6.05), v(0.6, 0.7, 0.42));
     b.label(oven, "OI 0375");
     b.join(oven, ds, v(0.3, y0 + 0.2, 5.4));
@@ -298,10 +302,17 @@ pub fn build(mut b: Builder) -> Ship {
         let m = if (z - a).len() > 11.0 { (a + z) * 0.5 } else { z - d * 0.3 };
         let q = b.rod("Stay coupling", Style::Rig, shop, Mat::Steel, steel, m - d * 0.2, m + d * 0.2, 0.09, 0.09);
         for (s, e, k) in [(a, m - d * 0.21, from), (z, m + d * 0.21, to)] {
-            if (e - s).len() < 1.0 { b.join_as(q, k, e + v(0.0, 0.6, 0.0), Kind::Collar, Line::None); continue; }
+            if (e - s).len() < 1.0 { b.join(q, k, e + v(0.0, 0.6, 0.0)); continue; }
             let w = b.rod("Stay cable", Style::Rig, press, Mat::Steel, steel, s, e, 0.035, 0.035);
+            // solid sockets at both ends, and a banded sleeve every two metres: it is under load
+            let l = (e - s).len() * 0.5;
+            let n = (l * 0.8).round().max(1.0) as i32;
+            let mut add = |z: f32, r: f32, h: f32| b.parts[w].prims.push(Prim::new(Form::Cone(r, r), v(r, r, h)).at(v(0.0, 0.0, z), QI));
+            for z in [-1.0f32, 1.0] { add(z * (l - 0.14), 0.06, 0.14); }
+            for i in 0..n { add(l * 2.0 * ((i as f32 + 0.5) / n as f32 - 0.5), 0.075, 0.25); }
             b.join(w, k, s + v(0.0, 0.6, 0.0));
-            b.join_as(w, q, e + v(0.0, 0.6, 0.0), Kind::Collar, Line::None);
+            let c = b.join_as(w, q, e + v(0.0, 0.6, 0.0), Kind::Collar, Line::None);
+            b.joints[c].half = v(0.15, 0.13, 0.1);
         }
     };
     stay(&mut b, top + v(0.0, 0.0, 0.24), v(0.0, AXIS + 1.62, 11.72), cap, end);
@@ -376,7 +387,7 @@ pub fn build(mut b: Builder) -> Ship {
         let m = |a: f32, y: f32, z: f32| v(x * a, y, z);
         let (hi, lo) = if x > 0.0 { (0, 1) } else { (4, 3) };
         let e = b.rod("Ion engine", Style::Engine, shop, Mat::Steel, steel, m(4.7, 0.3, 3.2), m(4.7, 0.3, 6.6), 0.62, 0.62);
-        for (f, y0, y1, z) in [(hi, 1.36f32, 0.62f32, 3.6f32), (lo, -0.76, -0.02, 3.6), (hi, 1.36, 0.62, 5.6), (lo, -0.76, -0.02, 5.6)] {
+        for (f, y0, y1, z) in [(hi, 1.36f32, 0.62f32, 4.1f32), (lo, -0.76, -0.02, 4.1), (hi, 1.36, 0.62, 5.6), (lo, -0.76, -0.02, 5.6)] {
             let s = b.beam("Engine strut", Style::Beam, press, Mat::Paint, grey, m(2.02, y0, z), m(4.13, y1, z), 0.11, 0.13);
             b.join(s, ss[if z < 4.4 { 0 } else { 1 }][f].unwrap(), m(2.0, y0 + (y0 - 0.3).signum() * 0.8, z));
             b.join(s, e, m(3.9, y1 + (y1 - 0.3).signum() * 0.8, z));
@@ -385,7 +396,7 @@ pub fn build(mut b: Builder) -> Ship {
         b.role(k, Role::Coil);
         b.join(k, e, m(4.7, 1.3, 6.4));
         b.join(k, e, m(4.7, -0.7, 6.4));
-        let n = b.bell("Engine bell", m(4.7, 0.3, 7.74), m(4.7, 0.3, 8.7), 0.6, 0.85);
+        let n = b.rod("Ion grid", Style::Rig, shop, Mat::Steel, steel, m(4.7, 0.3, 7.74), m(4.7, 0.3, 8.1), 0.8, 0.8);
         b.join(n, k, m(4.7, 1.4, 7.8));
         let w = b.run("Power run", Role::Wire, &[m(0.12, 2.98, 6.7), m(1.9, 2.98, 6.75), m(4.3, 1.5, 6.7), m(4.55, 1.16, 7.0)], 0.07, wt);
         b.join_as(w, w1, m(0.2, 3.4, 6.7), Kind::Plug, Line::Power);

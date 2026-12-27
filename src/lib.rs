@@ -84,7 +84,8 @@ pub fn apply_save(g: &mut Game, s: &str) {
         a.f.draw(&a.g);
         let g = &mut a.g;
         a.cam = if g.phase == Phase::Menu {
-            let t = g.time * 0.05 + 0.85;
+            // the Lean Almanac opens on its tail, where the hot source glows
+            let t = g.time * 0.05 + if g.which == ships::almanac::WHICH { 5.6 } else { 0.85 };
             let d = 7.0 + (g.bays[2].pos.z - 23.0) * 1.5;
             let e = math::v(t.sin() * d, d * (0.2 + 0.06 * (g.time * 0.07).sin()), t.cos() * d);
             let f = (math::v(0.0, 0.8, 0.0) - e).norm();
@@ -174,6 +175,7 @@ fn state(g: &mut Game, s: &mut String) {
     list(s, "sparks", g.arcs.iter().map(|a| g.world(a.part, a.at)));
     if play {
         list(s, "coils", g.parts.iter().enumerate().filter(|(i, p)| p.alive && p.role == ships::Role::Coil && g.powered(*i)).map(|(i, _)| g.ppos(i)));
+        list(s, "drains", g.parts.iter().enumerate().filter(|(i, p)| p.alive && p.role == ships::Role::Coil && !g.powered(*i) && p.content > 0.02).map(|(i, _)| g.ppos(i)));
         if let Some(i) = (0..g.parts.len()).find(|&i| g.parts[i].alive && g.parts[i].role == ships::Role::Ember) { vec3(s, "ember", g.ppos(i)); }
         s.push_str(",\"leaks\":[");
         let mut n = 0;

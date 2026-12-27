@@ -65,7 +65,7 @@ The heat source is the ship's power supply, so the two hazards are one machine: 
 6. **The stays.** The arms and the stem hang on steel cable pulled tight, banded yellow and black. Freed, a cable whips outward: stand to one side. The drill pipe is still pressed into its drill and does the same. These come late, when the rest is clean-up.
 
 ### Dose, by distance
-Target: the whole limit is spent after this long in the open. Fitted to the lead agent's rule: the heat source is 1.2 times and a bare core 0.135 times the source of Honest Shadow (`HEAT` and `CORE` in `almanac.rs`).
+Target: the whole limit is spent after this long in the open. Fitted to the lead agent's rule: the heat source is 1.2 times and a bare core 0.09 times the source of Honest Shadow (`HEAT` and `CORE` in `almanac.rs`).
 
 | Distance | Heat source | Bare core |
 |---|---|---|
@@ -107,6 +107,9 @@ Searched the web 27 December 2026: "Lean Almanac" with ship, spaceship, game, St
 - `src/lib.rs`: four save numbers for every ship after the fifth, laid out as the lead agent did for its own; 1024 characters read instead of 256, since twenty ships would not have fitted.
 - `src/rays.rs`: `dose_at` adds the light of sources that are parts (`src/hot.rs`); casks count as lead, the oven as heavy machinery. Nothing changes on ships without them.
 - `web/src`: models, part lines, stencils, one accent colour. The menu list has no fixed length now.
+- `src/sim.rs` again: one call after `physics` (`rails` in `src/hot.rs`). `src/rays.rs`: a hot source left on the ship costs what the lead's costs. `src/systems.rs`: a loaded part rings by its own material.
+- `src/lib.rs` again: where this ship's menu camera starts, and a list of coils still draining for the sound.
+- `web/src/geo.js`: stencil gaps, on every ship. `web/src/models.js`: a door shows its label under its name; engines, pods, coils and pumps have an extra look on this ship only. `web/src/audio.js`: draining coils.
 - Tests and tools: loops run over `SHIPS.len()`. `plate()` in `tests/cutting.rs` skips views along a plate, where the blade rightly takes the seams at its ends first.
 
 ## Lead's rule
@@ -163,8 +166,28 @@ Not taken: pylons to two store frames were tried as struts to the store plates b
 8. Every scripted shift took the quarter-dose mishap. The heat source is a third weaker now. The scripted player still never uses the shield. (Since the lead's d84b805 there is no quarter mark: every twentieth costs 5 points.)
 9. The paper's 14 s wait is 5 s with the best kit. Corrected.
 10. The post leg stood between the two doors. It leans to starboard now. The lamps also stopped short of the side walls, so those were black; they are lit now.
-11. Par is tight. It is what the rule gives: 493 s doubled, 985 s. A time from a person is still missing.
+11. Par is tight. It is what the rule gives: 493 s doubled, 985 s (860 s after review 5). A time from a person is still missing.
 12. `docs/DESIGN.md` has this ship's rows now. Honest Shadow's are its own agent's to write.
 
+**Review 5, pictures and sound.** Thirteen faults and one in the picture tool. All taken.
+1. Two of the three safety texts could not be seen: one sat on the hidden layer of lead, one was on a door that ignored it. Both show now.
+2. The tipped cask did not look open. It is a round pot with half a lid, a banded rim, `OPEN TOP` on the lid and the core in sight. The latch is small and at one side.
+3. A hot core looked like stone. It has yellow shoes with signs on four sides and an end that glows.
+4. The heat source had no mark on its sides. It has four signs and a dull glow between its ribs.
+5. The stays' load bands were specks. Each cable has banded sleeves every two metres, solid to the cutter as well.
+6. The clamps on the stays hung in the air. They fit now, over solid sockets.
+7. The ion engines looked like rockets. The bell is a flat grid with a small tube beside it, and the front is capped.
+8. The menu hid the tail. This ship's camera opens on it.
+9. The thruster pods and the housing were plain boxes. They have nozzles, ribs and signs.
+10. Hidden and reversed labels moved or turned, and three stock numbers that were never drawn are drawn.
+11. The stencil gaps cut through the letter I on every ship. They go through the middle of wide letters only.
+12. The ray counter was rusty and its number unreadable. Clean, with a chalk number.
+13. Sound: a loaded steel part rings like steel when it goes, and coils that are still draining hum lower and lower until they are empty. The sources stay silent themselves: the meter's ticking is their sound.
+14. `T.pos` in `tools/scenes.js` read a rotation instead of a place. Fixed.
+
+Checking this found two traps nobody had reported. A tether from the side could wedge the freed heat source in its housing, shining, for a minute or more, and a loose core could catch under the cask's half lid. Both now lie on rails and can only slide straight out; the heat source has a spring behind it. 36 tethers and 16 pulls by hand are tested.
+
+Known and left: in one of twenty scripted shifts a tether caught the whole core store in one piece and swung it round the yard for half an hour. The tether's rules are shared by every ship; a player lets go with one key.
+
 ## Status
-Playable from start to finish; the scripted player finishes it on all eight seeds. Review 4 done. Next: review 5.
+Playable from start to finish; the scripted player finishes it on all eight seeds. Review 5 done. Next: review 6.

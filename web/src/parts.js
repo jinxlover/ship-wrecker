@@ -143,6 +143,7 @@ const T = {
   'Notebook case': 'Paper readings. Buyers want the originals',
   'King post|Post foot|Post leg|Post cap': 'One mast holds up both arms and the stem through its stays',
   'Stay cable|Stay coupling': 'Steel cable, pulled tight at the coupling. It whips when it is freed',
+  'Ion grid': 'Charged mesh that pulls the ions out. A soft push for months, not a flame',
   'Cask block': 'Holds the tipped cask still',
   'Arm foot|Inner arm|Arm hinge|Outer arm': 'Keeps an instrument clear of the noise the ship makes',
   'Field probe': 'Three coils at right angles. Measures the pull of a moon that is nearly gone',

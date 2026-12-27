@@ -151,7 +151,7 @@ impl Game {
             let out = v(at.x, at.y, 0.0).norm();
             let kick = (700.0 / self.bodies[b].mass).clamp(0.9, 3.0);
             self.bodies[b].vel += out * kick;
-            self.emit("clank", at, 60.0);
+            self.emit_k("clank", at, 60.0, self.parts[i].mat as u8);
             let d = self.eye - at;
             if d.len() < 4.0 && d.norm().dot(out) > 0.6 {
                 self.slip("Stood in front of a loaded beam", 10);

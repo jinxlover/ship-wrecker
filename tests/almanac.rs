@@ -125,7 +125,7 @@ fn send(g: &mut Game, i: usize, bay: usize) {
         let src = heat(&g);
         if cheat {
             // everything aft of the stern plate stays in one piece
-            let aft = |g: &Game, i: usize| g.parts[i].pos.z > 7.02 && g.parts[i].pos.x.abs() < 2.2 && !["Power run", "Stay cable", "Stay coupling", "Stern door", "Engine bell"].contains(&g.parts[i].name);
+            let aft = |g: &Game, i: usize| g.parts[i].pos.z > 7.02 && g.parts[i].pos.x.abs() < 2.2 && !["Power run", "Stay cable", "Stay coupling", "Stern door", "Ion grid"].contains(&g.parts[i].name);
             for k in 0..g.joints.len() { if g.joints[k].alive && aft(&g, g.joints[k].a) != aft(&g, g.joints[k].b) { g.cut_joint(k); } }
             g.step(); calm(&mut g);
             send(&mut g, src, 2);
@@ -249,4 +249,40 @@ if u.len() < LASER_RANGE && g.cast(e, u.norm(), LASER_RANGE + 1.0, false).hit ==
         g.safety()
     };
     assert_eq!((end(0), end(1), end(3)), (100, 100 - ship_wrecker::rays::BARE, 100 - ship_wrecker::rays::BARE));
+}
+/// Tether it to any bay by any spot on its side, before it is even free: it must not stay in the housing, shining.
+#[test] fn the_freed_heat_source_always_leaves_its_housing() {
+    let mut r = Rng(11);
+    for n in 0..36 {
+        let mut g = fresh(S, (n % 5) as u8);
+        for b in roles(&g, Role::Breaker) { use_part(&mut g, b); }
+        let (i, bay) = (heat(&g), n % 3);
+        let from = g.ppos(i);
+        g.eye = v(0.0, 40.0, 0.0);
+        let a = r.r(0.0, 6.28);
+        g.tethers.push(Tether::new(End::Part(i, v(a.cos() * 0.36, a.sin() * 0.36, r.r(-0.8, 0.8))), End::Bay(bay)));
+        free(&mut g, i);
+        let mut far = 0.0f32;
+        for _ in 0..900 { g.vel = ZERO; g.step(); g.rad.dose = 0.0; if !g.parts[i].alive { far = 99.0; break; } far = far.max((g.ppos(i) - from).len()); }
+        assert!(far > 2.5, "tether {n} to bay {bay}: still {far:.1} m from where it sat");
+    }
+}
+/// A core cut out of the broken cask while the cask is still bolted down can be pulled out of the open half by hand.
+#[test] fn a_loose_core_comes_out_of_the_broken_cask() {
+    let mut r = Rng(5);
+    for n in 0..16 {
+        let mut g = fresh(S, 0);
+        let i = named(&g, "Hot core")[1];
+        let from = g.ppos(i);
+        g.eye = v(0.0, 40.0, 0.0);
+        let out = g.parts[i].rot.rot(Z);
+        let out = if out.y > 0.0 { out } else { -out };
+        free(&mut g, i);
+        let b = g.parts[i].body;
+        let mut far = 0.0f32;
+        // out along the core by the end that shows, give or take a third, with a fresh pull every two seconds as a hand would
+        let mut pull = out;
+        for t in 0..600 { if t % 120 == 0 { pull = (out + r.dir() * 0.33).norm(); } let m = g.bodies[b].mass; let p = g.ppos(i) + out * 0.25; g.bodies[b].push(pull * (m * 1.5 * DT), p); g.step(); g.rad.dose = 0.0; far = far.max((g.ppos(i) - from).len()); }
+        assert!(far > 0.65, "core {n}: still {far:.1} m from where it sat");
+    }
 }
