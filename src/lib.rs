@@ -75,7 +75,8 @@ pub fn apply_save(g: &mut Game, s: &str) {
         a.f.draw(&a.g);
         let g = &mut a.g;
         a.cam = if g.phase == Phase::Menu {
-            let t = g.time * 0.05 + 0.85;
+            // the Dovecote is seen first from the side its cells are on
+            let t = g.time * 0.05 + if g.which == 5 { -0.85 } else { 0.85 };
             let d = 7.0 + (g.bays[2].pos.z - 23.0) * 1.5;
             let e = math::v(t.sin() * d, d * (0.2 + 0.06 * (g.time * 0.07).sin()), t.cos() * d);
             let f = (math::v(0.0, 0.8, 0.0) - e).norm();

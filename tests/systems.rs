@@ -306,22 +306,22 @@ fn latches(g: &Game) -> Vec<usize> { (0..g.joints.len()).filter(|&k| g.joints[k]
         for _ in 0..170 { g.eye = eye; g.vel = ZERO; g.step(); }
         g.suit < 100.0
     };
-    let coil = { let g = fresh(5, 0); g.ppos(*roles(&g, Role::Coil).iter().min_by(|&&a, &&b| (g.ppos(a) - v(1.3, -0.3, -3.0)).len().total_cmp(&(g.ppos(b) - v(1.3, -0.3, -3.0)).len())).unwrap()) };
+    let coil = { let g = fresh(5, 0); g.ppos(*roles(&g, Role::Coil).iter().min_by(|&&a, &&b| (g.ppos(a) - v(-1.3, -0.3, -3.0)).len().total_cmp(&(g.ppos(b) - v(-1.3, -0.3, -3.0)).len())).unwrap()) };
     // below the coil on the landing, and above it through the grating
-    assert!(hit(v(-0.3, -1.5, coil.z), false), "a coil in plain sight does not strike");
-    assert!(hit(v(0.7, 1.0, coil.z), false), "the grating stopped a strike");
+    assert!(hit(v(0.3, -1.5, coil.z), false), "a coil in plain sight does not strike");
+    assert!(hit(v(-0.7, 1.0, coil.z), false), "the grating stopped a strike");
     // outside the block wall and in the neck, both within reach
-    assert!((v(-0.5, -1.5, -5.0) - coil).len() < 3.3 && (v(-1.9, -0.3, coil.z) - coil).len() < 3.4);
-    assert!(!hit(v(-0.5, -1.5, -5.0), false), "struck through a wall");
-    assert!(!hit(v(-0.9, -1.5, -4.5), false), "struck through a shut door");
-    assert!(hit(v(-0.9, -1.5, -4.5), true), "the open doorway stopped the strike");
+    assert!((v(0.5, -1.5, -5.0) - coil).len() < 3.3 && (v(1.9, -0.3, coil.z) - coil).len() < 3.4);
+    assert!(!hit(v(0.5, -1.5, -5.0), false), "struck through a wall");
+    assert!(!hit(v(0.9, -1.5, -4.5), false), "struck through a shut door");
+    assert!(hit(v(0.9, -1.5, -4.5), true), "the open doorway stopped the strike");
 }
 /// Two breakers feed one line. The first one opened must not claim the line is dead.
 #[test] fn one_breaker_of_two_leaves_the_line_live() {
     let mut g = fresh(5, 0);
     let b = roles(&g, Role::Breaker);
     let coils = roles(&g, Role::Coil);
-    assert_eq!((b.len(), coils.len(), g.supplies()), (2, 6, 2));
+    assert_eq!((b.len(), coils.len(), g.supplies()), (2, 5, 2));
     for (n, &i) in b.iter().enumerate() {
         g.msgs.clear();
         use_part(&mut g, i);
@@ -340,8 +340,8 @@ fn latches(g: &Game) -> Vec<usize> { (0..g.joints.len()).filter(|&k| g.joints[k]
     let lost = |eye: V3| { let mut g = fresh(5, 0); for _ in 0..700 { g.eye = eye; g.vel = ZERO; g.step(); } 100.0 - g.suit };
     for (n, y) in [(0, 1.6f32), (1, -1.6), (2, 1.6)] {
         let z = -4.0 + 3.5 * n as f32;
-        assert_eq!(lost(v(-0.85, y, z + 2.95)), 0.0, "struck behind screen {n}");
-        assert!(lost(v(-0.5, y, z + 1.0)) > 15.0, "the open landing {n} is safe");
+        assert_eq!(lost(v(0.85, y, z + 2.95)), 0.0, "struck behind screen {n}");
+        assert!(lost(v(0.5, y, z + 1.0)) > 15.0, "the open landing {n} is safe");
     }
 }
 /// The landings fire one after another, so there is never a moment when all three are quiet for long.
@@ -381,4 +381,15 @@ fn latches(g: &Game) -> Vec<usize> { (0..g.joints.len()).filter(|&k| g.joints[k]
         assert!(g.msgs.iter().any(|m| m.0.contains("is empty")), "{:?}", g.msgs);
         assert_eq!(g.msgs.iter().any(|m| m.0.contains("still live")), !off, "{:?}", g.msgs);
     }
+}
+/// Dropping the whole ship off its keel with every room still full is a mistake for each room, and no free ride.
+#[test] fn dropping_a_full_ship_costs_every_room() {
+    let mut g = fresh(5, 0);
+    let full = g.rooms.iter().filter(|r| r.p > 0.25).count() as u32;
+    assert_eq!(full, 9);
+    let set: Vec<usize> = (0..g.parts.len()).filter(|&i| !g.parts[i].anchor).collect();
+    let v0 = g.bodies[0].vel;
+    g.detached(&set, 0);
+    assert_eq!(g.slips.iter().map(|s| s.count).sum::<u32>(), full);
+    assert_eq!((g.bodies[0].vel - v0).len(), 0.0);
 }

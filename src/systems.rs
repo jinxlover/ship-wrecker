@@ -161,7 +161,7 @@ impl Game {
             }
         }
         // a room bursts once, however many of its plates leave in one piece
-        let mut burst = vec![];
+        let (mut burst, mut costly) = (vec![], 0);
         for &i in set {
             if self.parts[i].role == Role::Ember && !self.latched(i) { self.free_ember(); }
             if !Self::seals(&self.parts[i]) { continue; }
@@ -172,14 +172,18 @@ impl Game {
             let at = self.ppos(i);
             self.leaks.push(Leak { room: r, to, pos: at, area: area.min(6.0) });
             if p < 0.06 { continue; }
+            // the fuller side of a wall is the one that bursts
+            let r = if self.rooms[r as usize].p < p { to } else { r };
             // the panel leaves in a hurry
             let out = (at - self.rooms[r as usize].mid()).norm();
             let m = self.bodies[b].mass;
-            self.bodies[b].vel += out * (p * area * 900.0 / m).min(9.0);
+            // a room that leaves whole pushes on all its own walls at once, so it goes nowhere
+            if self.parts.iter().enumerate().any(|(k, q)| q.alive && Self::seals(q) && q.rooms.contains(&r) && !set.contains(&k)) { self.bodies[b].vel += out * (p * area * 900.0 / m).min(9.0); }
             if burst.contains(&r) { continue; }
             burst.push(r);
             self.emit("burst", at, p);
             if p > 0.25 {
+                costly += 1;
                 self.slip("Burst a pressurised room", 20);
                 let (name, part) = (self.rooms[r as usize].name, self.parts[i].name);
                 self.say(format!("{part} blew out: the {name} was at {:.0} kPa. Vent it first.", p * KPA), 2);
@@ -190,6 +194,8 @@ impl Game {
                 self.shake = self.shake.max(p);
             }
         }
+        // several rooms at once is several mistakes
+        if costly > 1 { if let Some(s) = self.slips.iter_mut().find(|s| s.name == "Burst a pressurised room") { s.count += costly - 1; } }
     }
 
     // ---- fuel ----

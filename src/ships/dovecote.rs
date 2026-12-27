@@ -1,4 +1,5 @@
-//! Slate Dovecote, a prison transport: six cells racked two high on one side of a gallery, three shut landings, one door circuit fed from both ends.
+//! Slate Dovecote, a prison transport: four cells and a tall store on one side of a gallery, three shut landings, one door circuit fed from both ends.
+//! Laid out here with the cells at +x, then mirrored, so they face the Press.
 use super::*;
 
 /// The three landings start at these heights along z. Each is 3.5 m long.
@@ -22,6 +23,21 @@ fn shift(b: &mut Builder, p0: usize, j0: usize, d: V3) {
         let (pos, rot) = (b.joints[k].pos, b.joints[k].rot);
         b.joints[k].on = [b.joints[k].a, b.joints[k].b].map(|i| { let p = &b.parts[i]; (i, p.rot.inv(pos - p.pos), p.rot.conj().mul(rot)) });
     }
+}
+/// Swap port and starboard. Every shape is its own mirror image, so only places, turns and slanted plates change.
+fn mirror(b: &mut Builder) {
+    let p = |a: V3| v(-a.x, a.y, a.z);
+    let q = |a: Q| Q { x: a.x, y: -a.y, z: -a.z, w: a.w };
+    for i in &mut b.parts {
+        i.pos = p(i.pos); i.rot = q(i.rot); i.slide = p(i.slide);
+        for s in &mut i.prims {
+            s.pos = p(s.pos); s.rot = q(s.rot);
+            if let Form::Plate(e) = s.form { s.form = Form::Plate([-e[1], -e[0], -e[3], -e[2]]); }
+        }
+    }
+    for j in &mut b.joints { j.pos = p(j.pos); j.rot = q(j.rot); for o in &mut j.on { o.1 = p(o.1); o.2 = q(o.2); } }
+    for r in &mut b.rooms { (r.lo.x, r.hi.x) = (-r.hi.x, -r.lo.x); }
+    for l in &mut b.lamps { l.pos = p(l.pos); l.dir = p(l.dir); l.at = p(l.at); (l.lo.x, l.hi.x) = (-l.hi.x, -l.lo.x); }
 }
 /// A length of door cable with branches, all one part.
 fn cable(b: &mut Builder, paths: &[&[V3]]) -> usize {
@@ -53,10 +69,10 @@ pub fn build(mut b: Builder) -> Ship {
     let guard = b.room("guard post", v(-2.46, -3.56, -11.92), v(2.46, 0.76, -7.07), 1.0);
     let neck = b.room("neck", v(-1.46, -2.96, -6.93), v(1.46, -0.04, -4.07), 0.0);
     let bay: Vec<u8> = ["first landing", "second landing", "third landing"].iter().zip(BAYS).map(|(n, z)| b.room(n, v(-WALL, -2.96, z + 0.07), v(WALL, 2.96, z + BAY - 0.07), 1.0)).collect();
-    // two cells to a landing, the lower one first
-    let tier = |k: usize| if k % 2 == 0 { (-3.0f32, -0.2f32, -1.5f32) } else { (0.2, 3.0, 1.5) };
+    // two cells to a landing, the lower one first. The last landing has one store, both tiers high
+    let tier = |k: usize| if k == 4 { (-3.0f32, 3.0f32, -1.5f32) } else if k % 2 == 0 { (-3.0f32, -0.2f32, -1.5f32) } else { (0.2, 3.0, 1.5) };
     let span = |k: usize| { let z = BAYS[k / 2]; (z + 0.3, z + 3.1) };
-    let cell: Vec<u8> = ["cell 1", "cell 2", "cell 3", "cell 4", "cell 5", "cell 6"].iter().enumerate().map(|(k, n)| {
+    let cell: Vec<u8> = ["cell 1", "cell 2", "cell 3", "cell 4", "store"].iter().enumerate().map(|(k, n)| {
         let ((y0, y1, _), (z0, z1)) = (tier(k), span(k));
         b.room(n, v(WALL + 0.07, y0 + 0.14, z0 + 0.14), v(END - 0.14, y1 - 0.14, z1 - 0.14), if k == 3 { 0.0 } else { 1.0 })
     }).collect();
@@ -99,8 +115,8 @@ pub fn build(mut b: Builder) -> Ship {
     let gal = b.loft(&bs, &square, &[fw, w1, w2, pw], &bay, |s, i| match (s, i) {
         (_, 0) => None,
         (_, 1) => skin("Belly plate", ink),
-        (0, 2) => named("Block wall", slate, "SLATE"),
-        (1, 2) => named("Block wall", slate, "DOVECOTE"),
+        (1, 2) => named("Block wall", slate, "SLATE"),
+        (0, 2) => named("Block wall", slate, "DOVECOTE"),
         (_, 2) => skin("Block wall", slate),
         _ => skin("Roof plate", pale),
     });
@@ -108,24 +124,25 @@ pub fn build(mut b: Builder) -> Ship {
     // ---- the wall the cells bolt to, one panel for each cell, with its door ----
     let turn = Q::axes(Z, Y, -X);
     let mut berth = vec![];
-    for k in 0..6 {
+    for k in 0..5 {
         let (z, (_, _, yc)) = (BAYS[k / 2], tier(k));
         let (a, e) = (z + if k < 2 { 0.08 } else { 0.01 }, z + BAY - if k > 3 { 0.08 } else { 0.01 });
         let m = (a + e) * 0.5;
-        let w = b.bulkhead("Cell front", Station(0.0, (e - a) * 0.5, 1.47, yc.signum() * 1.48), &square, 0.0, 0.14, mint, Some((z + 1.0 - m, DW, yc - DH, yc + DH)));
-        b.parts[w].pos = v(1.53, yc.signum() * 1.48, m);
+        let w = b.bulkhead("Cell front", if k == 4 { Station(0.0, (e - a) * 0.5, 2.95, 0.0) } else { Station(0.0, (e - a) * 0.5, 1.47, yc.signum() * 1.48) }, &square, 0.0, 0.14, mint, Some((z + 1.0 - m, DW, yc - DH, yc + DH)));
+        b.parts[w].pos = v(1.53, if k == 4 { 0.0 } else { yc.signum() * 1.48 }, m);
         b.parts[w].rot = turn;
         b.parts[w].rooms = [bay[k / 2], cell[k]];
-        let y = yc.signum();
+        for &y in if k == 4 { &[-1.0f32, 1.0][..] } else if yc > 0.0 { &[1.0][..] } else { &[-1.0][..] } {
         for (f, zz, s) in [(if k < 2 { fw } else if k < 4 { w1 } else { w2 }, z, 1.0f32), (if k < 2 { w1 } else if k < 4 { w2 } else { pw }, z + BAY, -1.0)] {
             // the seam sits in the corner, seen from the landing
             let j = b.join_as(w, f, v(1.0, y * 2.0, zz + s * 0.5), Kind::Weld, Line::None);
             sealed(&mut b, j);
         }
-        if k % 2 == 1 { let j = b.join_as(w, berth[k - 1], v(1.0, 0.15, z + 3.32), Kind::Weld, Line::None); sealed(&mut b, j); }
         let (rf, yy) = if y > 0.0 { (gal[k / 2][3], 2.7) } else { (gal[k / 2][1], -2.7) };
         let j = b.join_as(w, rf.unwrap(), v(1.0, yy, z + 2.1), Kind::Weld, Line::None);
         sealed(&mut b, j);
+        }
+        if k % 2 == 1 { let j = b.join_as(w, berth[k - 1], v(1.0, 0.15, z + 3.32), Kind::Weld, Line::None); sealed(&mut b, j); }
         berth.push(w);
         // the door slides aft along the wall
         let d = b.part("Cell door", Style::Door, Bay::Workshop, Mat::Paint, slate, vec![Prim::new(Form::Box, v(DW + 0.08, DH + 0.06, 0.055))], v(WALL - 0.065, yc, z + 1.0), turn);
@@ -156,13 +173,12 @@ pub fn build(mut b: Builder) -> Ship {
         b.join(t, gw, p + o + Z * 0.3);
         b.join(t, fw, q + o - Z * 0.3);
     }
-    let rail = b.bx("Cell rail", Style::Beam, Bay::Press, Mat::Paint, ink, v(4.05, 0.0, 1.22), v(0.15, 0.185, 5.2));
+    let rail = b.bx("Cell rail", Style::Beam, Bay::Press, Mat::Paint, ink, v(4.05, 0.0, -0.425), v(0.15, 0.185, 3.555));
     for (z, w) in [(-3.86, berth[1]), (-0.5, berth[1]), (3.0, berth[3])] {
         let r = b.bx("Rail bearer", Style::Beam, Bay::Press, Mat::Paint, ink, v(2.755, 0.0, z), v(1.14, 0.15, 0.13));
         b.join(r, w, v(1.9, 0.5, z));
         b.join(r, rail, v(3.7, 0.6, z));
     }
-    b.join(rail, pw, v(4.5, 0.2, 6.2));
     for z in [-0.5, 3.0] {
         let r = b.bx("Wall rib", Style::Beam, Bay::Press, Mat::Paint, dark, v(-1.72, 0.0, z), v(0.11, 2.95, 0.13));
         let s = if z < 0.0 { 0 } else { 1 };
@@ -171,16 +187,16 @@ pub fn build(mut b: Builder) -> Ship {
     }
 
     // ---- cells: open-backed boxes ----
-    let berths = ["BERTH 1", "BERTH 2", "BERTH 3", "BERTH 4", "BERTH 5", "BERTH 6"];
+    let berths = ["BERTH 1", "BERTH 2", "BERTH 3", "BERTH 4", "STORE"];
     let x0 = HULL + 0.02;
     let mut boxes = vec![];
-    for k in 0..6 {
+    for k in 0..5 {
         let ((y0, y1, yc), (z0, z1)) = (tier(k), span(k));
         let up = yc > 0.0;
         let zm = (z0 + z1) * 0.5;
         let mut plate = |name, label, tint, p: [V3; 4], out| { let i = b.panel(named(name, tint, label).unwrap(), p, out, 0.14, 0.004); b.parts[i].label = label; b.parts[i].rooms = [cell[k], NOROOM]; b.parts[i].param = [k as f32, 9.0, 0.0, 0.0]; i };
-        let body = [slate, pale, chalk, pale, slate, ochre][k];
-        let roof = plate("Cell roof", "", if up { pale } else { dark }, [v(x0, y1, z0), v(END, y1, z0), v(END, y1, z1), v(x0, y1, z1)], Y);
+        let body = [slate, pale, chalk, pale, ochre][k];
+        let roof = plate("Cell roof", "", if up || k == 4 { pale } else { dark }, [v(x0, y1, z0), v(END, y1, z0), v(END, y1, z1), v(x0, y1, z1)], Y);
         let floor = plate("Cell floor", "", ink, [v(x0, y0, z0), v(END, y0, z0), v(END, y0, z1), v(x0, y0, z1)], -Y);
         let (lo, hi) = (y0 + 0.14, y1 - 0.14);
         let end = plate("Cell end", berths[k], body, [v(END, lo, z0), v(END, hi, z0), v(END, hi, z1), v(END, lo, z1)], X);
@@ -188,8 +204,14 @@ pub fn build(mut b: Builder) -> Ship {
         let aft = plate("Cell side", "", slate, [v(x0, lo, z1), v(x0, hi, z1), v(END - 0.14, hi, z1), v(END - 0.14, lo, z1)], Z);
         for (p, y, s) in [(roof, y1, 1.0f32), (floor, y0, -1.0)] {
             // the faces between the two tiers are reached from the side
-            let o = if (s > 0.0) == up { 0.4 } else { 0.05 } * s;
+            let o = if (s > 0.0) == up || k == 4 { 0.4 } else { 0.05 } * s;
             for (q, h) in [(end, v(END + 0.4, y + o, zm)), (fore, v(3.4, y + o, z0 - 0.4)), (aft, v(3.4, y + o, z1 + 0.4))] { let j = b.join_as(p, q, h, Kind::Weld, Line::None); sealed(&mut b, j); }
+        }
+        // the store hangs on four clamps of its own
+        if k == 4 {
+            for (p, y) in [(roof, y1 + 0.5), (floor, y0 - 0.5)] { for z in [z0 + 0.7, z1 - 0.7] { let j = b.join(p, berth[k], v(1.75, y, z)); sealed(&mut b, j); } }
+            boxes.push([roof, floor, end, fore, aft]);
+            continue;
         }
         // two clamps on the gallery wall, one on the rail
         let (p, y) = if up { (roof, y1 + 0.5) } else { (floor, y0 - 0.5) };
@@ -199,17 +221,17 @@ pub fn build(mut b: Builder) -> Ship {
         boxes.push([roof, floor, end, fore, aft]);
     }
     // what is in them
-    for k in [0usize, 4] {
-        let ((y0, y1, _), (z0, z1)) = (tier(k), span(k));
-        for (y, s) in [(y0 + 0.44, 0.0f32), (y1 - 1.0, 1.0)] {
-            let i = b.bx("Cell bunk", Style::Bunk, Bay::Press, Mat::Dark, dark, v(4.03, y, (z0 + z1) * 0.5), v(0.42, 0.26, 1.15));
-            b.join(i, boxes[k][2], v(4.1, y + 0.6 - 0.2 * s, (z0 + z1) * 0.5));
-        }
+    for k in [0usize, 1] {
+        let ((y0, _, _), (z0, _)) = (tier(k), span(k));
+        let y = y0 + 0.44 + k as f32 * 0.9;
+        let i = b.bx("Cell bunk", Style::Bunk, Bay::Press, Mat::Dark, dark, v(4.03, y, z0 + 1.0), v(0.42, 0.26, 0.82));
+        b.join(i, boxes[k][2], v(4.1, y + 0.6 - 0.2 * k as f32, z0 + 1.0));
     }
-    let (y2, z2) = (tier(1).0 + 0.14, span(1).0);
-    for (i, z) in [0.62f32, 1.4, 2.18].into_iter().enumerate() {
-        let l = b.bx("Property locker", Style::Locker, Bay::Vault, Mat::Paint, [ochre, blue, ochre][i], v(4.05, y2 + 0.85, z2 + z), v(0.38, 0.85, 0.36));
-        b.join(l, boxes[1][1], v(3.4, y2 + 0.3, z2 + z));
+    // one locker of belongings in three different rooms
+    for (k, y, t) in [(0usize, tier(0).0 + 0.99, ochre), (1, tier(1).0 + 0.99, blue), (4, 1.2, ochre)] {
+        let z = span(k).0 + 2.24;
+        let l = b.bx("Property locker", Style::Locker, Bay::Vault, Mat::Paint, t, v(4.05, y, z), v(0.38, 0.85, 0.36));
+        if k == 4 { b.join(l, boxes[4][4], v(3.4, y + 0.4, z + 0.4)); } else { b.join(l, boxes[k][1], v(3.4, y - 0.55, z)); }
     }
     let (y3, z3) = (tier(2).0 + 0.14, span(2).0);
     let couch = b.bx("Sick couch", Style::Bunk, Bay::Workshop, Mat::Steel, chalk, v(4.0, y3 + 0.4, z3 + 1.35), v(0.42, 0.4, 0.95));
@@ -221,11 +243,11 @@ pub fn build(mut b: Builder) -> Ship {
     let (y4, z4) = (tier(3).0 + 0.14, span(3).0);
     let chair = b.bx("Holding chair", Style::Seat, Bay::Workshop, Mat::Dark, ink, v(3.5, y4 + 0.55, z4 + 1.4), v(0.38, 0.55, 0.38));
     b.join(chair, boxes[3][1], v(2.7, y4 + 0.3, z4 + 1.4));
-    let (y6, z6) = (tier(5).0 + 0.14, span(5).0);
+    let (y6, z6) = (tier(4).0 + 0.14, span(4).0);
     let mut below = None;
-    for (y, z, t) in [(0.36f32, 0.65f32, ochre), (1.08, 0.65, pale), (0.36, 2.0, pale)] {
+    for (y, z, t) in [(0.36f32, 0.65f32, ochre), (1.08, 0.65, pale), (0.36, 2.0, ochre)] {
         let i = b.crate_("Ration crate", t, v(3.9, y6 + y, z6 + z), v(0.5, 0.355, 0.48));
-        match below { Some(l) if y > 1.0 => b.join(i, l, v(3.0, y6 + 0.72, z6 + z)), _ => b.join(i, boxes[5][1], v(3.0, y6 + 0.3, z6 + z)) };
+        match below { Some(l) if y > 1.0 => b.join(i, l, v(3.0, y6 + 0.72, z6 + z)), _ => b.join(i, boxes[4][1], v(3.0, y6 + 0.3, z6 + z)) };
         below = Some(i);
     }
 
@@ -257,6 +279,7 @@ pub fn build(mut b: Builder) -> Ship {
         if n == 0 { b.join_as(w, last, v(-0.9, -0.5, -4.0), Kind::Plug, Line::Power); } else { b.join_as(w, last, v(0.85, 2.4, z), Kind::Plug, Line::Power); }
         b.join(w, gal[n][3].unwrap(), v(0.4, 2.6, z + 2.3));
         for (k, y) in [(n * 2, -0.32f32), (n * 2 + 1, 2.7)] {
+            if k > 4 { continue; }
             let i = b.rod("Door coil", Style::Coil, Bay::Workshop, Mat::Copper, c(0x9a5f3a), v(1.31, y, z + 0.42), v(1.31, y, z + 1.6), 0.14, 0.14);
             b.role(i, Role::Coil);
             // the landings fire in turn, the far one first
@@ -288,16 +311,14 @@ pub fn build(mut b: Builder) -> Ship {
 
     // ---- landings and valves ----
     for (n, z) in BAYS.into_iter().enumerate() {
+        for (k, y) in [(n * 2, -0.27f32), (n * 2 + 1, 2.7)] { if k != 3 && k < 5 { valve(&mut b, berth[k], v(WALL, y, z + 2.45), -X, cell[k], v(-0.1, 0.0, 0.8)); } }
+        // the store has no upper door, so the last landing needs no grating
+        if n == 2 { continue; }
         // two rails and a row of slats, open enough to see through
         let mut bars: Vec<Prim> = [-0.53f32, 0.53].map(|x| Prim::new(Form::Box, v(0.04, 0.045, 1.4)).at(X * x, QI)).to_vec();
         bars.extend((0..12).map(|i| Prim::new(Form::Box, v(0.49, 0.03, 0.028)).at(Z * (i as f32 * 0.24 - 1.32), QI)));
         let l = b.part("Landing", Style::Frame, Bay::Press, Mat::Steel, steel, bars, v(0.87, 0.0, z + 1.8), QI);
         for zz in [z + 0.8, z + 2.8] { b.join(l, berth[n * 2 + 1], v(0.8, 0.6, zz)); }
-        if n > 0 {
-            for (k, y) in [(n * 2, -0.27f32), (n * 2 + 1, 2.7)] { if k != 3 { valve(&mut b, berth[k], v(WALL, y, z + 2.45), -X, cell[k], v(-0.1, 0.0, 0.8)); } }
-        } else {
-            for (k, y) in [(0, -0.27f32), (1, 2.7)] { valve(&mut b, berth[k], v(WALL, y, z + 2.45), -X, cell[k], v(-0.1, 0.0, 0.8)); }
-        }
     }
     valve(&mut b, fw, v(-0.75, -0.24, -4.07), -Z, bay[0], v(0.8, 0.0, 0.1));
     valve(&mut b, w1, v(-0.75, 0.1, -0.57), -Z, bay[1], v(-0.8, 0.0, 0.1));
@@ -313,8 +334,6 @@ pub fn build(mut b: Builder) -> Ship {
     b.join(seat, deck, v(0.0, y0 + 0.3, -9.4));
     let bunk = b.bx("Crew bunk", Style::Bunk, Bay::Workshop, Mat::Dark, blue, v(1.98, -0.55, -8.35), v(0.4, 0.28, 0.9));
     b.join(bunk, gsk[1][1].unwrap(), v(1.9, -1.1, -8.35));
-    let lock = b.bx("Locker", Style::Locker, Bay::Vault, Mat::Paint, ochre, v(1.75, y0 + 0.75, -7.6), v(0.38, 0.75, 0.38));
-    b.join(lock, deck, v(0.9, y0 + 0.3, -7.6));
     // one cage of bars over the three bow windows
     let mut bars = vec![];
     let mid = v(0.0, -0.2, -11.1);
@@ -334,8 +353,6 @@ pub fn build(mut b: Builder) -> Ship {
     // ---- neck ----
     let rec = b.bx("Head-count recorder", Style::Gauge, Bay::Workshop, Mat::Dark, steel, v(1.2, -1.9, -5.3), v(0.24, 0.5, 0.4));
     b.join(rec, nsk[0][0].unwrap(), v(0.9, -1.0, -5.3));
-    let bench = b.bx("Wait bench", Style::Cradle, Bay::Press, Mat::Steel, steel, v(-1.18, -2.3, -5.5), v(0.27, 0.12, 0.95));
-    b.join(bench, nsk[0][2].unwrap(), v(-0.8, -1.9, -5.5));
     // ---- plant room ----
     let gy = b.rod("Gyro", Style::Pump, Bay::Workshop, Mat::Paint, c(0x9a5f3a), v(0.6, -1.5, 8.2), v(0.6, -0.6, 8.2), 0.5, 0.5);
     b.join(gy, deck2, v(1.3, -1.2, 8.3));
@@ -358,7 +375,7 @@ pub fn build(mut b: Builder) -> Ship {
         let l = b.rod("Search light", Style::Gauge, Bay::Workshop, Mat::Steel, steel, v(x * 1.4, 3.3, -3.7), v(x * 1.4, 3.3, -4.45), 0.12, 0.2);
         b.join(l, gal[0][3].unwrap(), v(x * 1.0, 3.5, -3.6));
     }
-    for (n, z) in [(1usize, 1.25f32), (2, 4.75)] {
+    for (n, z) in [(2usize, 4.75f32)] {
         let r = b.bx("Radiator", Style::Radiator, Bay::Press, Mat::Dark, ink, v(-0.7, 3.72, z), v(0.06, 0.6, 1.35));
         for zz in [z - 0.8, z + 0.8] { b.join(r, gal[n][3].unwrap(), v(-1.1, 3.4, zz)); }
     }
@@ -376,11 +393,16 @@ pub fn build(mut b: Builder) -> Ship {
         let (lo, hi) = l(&b, bay[n]);
         b.lamp(w, v(-0.9, 2.8, BAYS[n] + 0.12), v(0.2, -0.9, 0.7), cold, lo, hi);
     }
-    for k in 0..6 {
+    for k in 0..5 {
         let (lo, hi) = l(&b, cell[k]);
         b.lamp(boxes[k][0], v(2.6, tier(k).1 - 0.2, span(k).0 + 0.4), v(0.3, -0.9, 0.5), if k == 2 { v(0.85, 0.95, 1.0) * 5.0 } else { warm * 0.7 }, lo, hi);
     }
     let (lo, hi) = l(&b, plant);
     b.lamp(pw, v(0.3, 2.2, 6.7), v(0.4, -0.9, 0.5), red, lo, hi);
+    // goods and coils are what the job is for; plain walls are only plate
+    for p in &mut b.parts {
+        p.value *= match p.name { "Property locker" => 2.2, "Medicine case" => 4.0, "Ration crate" => 1.6, "Door coil" => 3.5, "Body scanner" | "Head-count recorder" => 1.5, "Plant wall" | "Landing wall" | "Cell front" | "Block front" | "Guard window" => 0.6, _ => 1.0 };
+    }
+    mirror(&mut b);
     b.finish(5, v(-12.0, 4.5, -19.0))
 }

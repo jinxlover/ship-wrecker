@@ -49,7 +49,7 @@ function lining(p, ctx, r) {
   if (ctx.which === 1) return [M.CLOTH, r() < .25 ? srgb(0x8f5a34) : srgb(0xb7ab90), .5, 0, .85];
   if (ctx.which === 3) return z > 3 ? foil : [M.PAINT, r() < .2 ? srgb(0x8b97a3) : srgb(0xc4c6c2), .28, F.RIVET | F.LINES, .85];
   if (ctx.which === 4) return z < -7 ? [M.WOOD, r() < .5 ? srgb(0x4a2f1e) : srgb(0x57361f), .2, 0, .85] : z < -1.5 ? [M.CLOTH, r() < .5 ? srgb(0x6b2f2a) : srgb(0x5d3a34), .4, 0, .85] : z < 4 ? [M.PAINT, srgb(0x8d8672), .55, F.LINES, .85] : [M.FOIL, r() < .7 ? srgb(0xb0763f) : srgb(0x6d6660), .5, 0, .8];
-  if (ctx.which === 5) { const [x, y] = ctx.home(p); // cells, plant room, guard post, neck, landings
+  if (ctx.which === 5) { const [w, y] = ctx.home(p), x = -w; // cells, plant room, guard post, neck, landings
     if (x > 1.61 && z > -3.8 && z < 6.2) return y > 0 && z > -.4 && z < 2.9 ? [M.CLOTH, r() < .5 ? srgb(0x9a937f) : srgb(0x8d8675), .5, 0, .85] : [M.PAINT, y < 0 && z > -.4 && z < 2.9 ? srgb(0xcfd6d2) : srgb(0x9fae9f), .55, F.RIVET, .85];
     if (z > 6.5) return [M.FOIL, r() < .6 ? srgb(0x55585a) : srgb(0x6d6660), .5, 0, .8];
     return [M.PAINT, z < -7 ? srgb(0x76837a) : z < -4 ? srgb(0x7c8286) : srgb(0x9db3a4), .5, F.RIVET | F.LINES, .85] }
