@@ -422,7 +422,7 @@ impl Game {
             Role::Door if self.held(i) > 0.0 => { self.say("The air inside holds that hatch shut. Open the blue air valve first.", 2); self.emit("deny", at, 1.0); }
             Role::Door => {
                 self.parts[i].on = !on;
-                self.emit("door", at, 1.0);
+                self.emit(if self.which == crate::ships::witness::WHICH { "hatch" } else { "door" }, at, 1.0); // no power there, so by hand
                 let r = self.parts[i].rooms;
                 let p = |r: u8| if r == NOROOM { 0.0 } else { self.rooms[r as usize].p };
                 if !on && (p(r[0]) - p(r[1])).abs() > 0.3 { self.emit("leak", at, (p(r[0]) - p(r[1])).abs()); self.say("Air rushes through the door.", 1); }

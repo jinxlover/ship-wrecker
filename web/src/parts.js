@@ -148,7 +148,7 @@ const T = {
   'Store door': 'Leads from the cabin to the plate store',
   'Door collar': 'Short tunnel between the cabin and the store',
   'Plate rack': 'Holds the plate boxes apart so they do not press on each other',
-  'Drying cabinet': 'Dries film plates after they are developed',
+  'Date press': 'Stamps the day on every film. No date, no payment',
   'Dose locker': 'Badges that record how much radiation each crew member took',
   'Power cell': 'Ran the lamps and the crank. It is flat',
   'Bottle cradle': 'Carries both gas bottles on the spine',

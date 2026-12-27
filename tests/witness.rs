@@ -141,3 +141,20 @@ fn clamps(g: &Game) -> Vec<usize> { (0..g.joints.len()).filter(|&k| { let j = &g
     println!("film lasts {kept:.0} s, or {bare:.0} s without the slabs");
     assert!(kept > SHIPS[WHICH].par * 2.0 && bare < SHIPS[WHICH].par * 0.5);
 }
+/// The crank on screen turns while the source winds, and nothing else on the desk does.
+#[test] fn the_crank_turns_as_it_winds() {
+    use ship_wrecker::render::{Frame, TEXELS};
+    let mut g = fresh(WHICH, 0);
+    let turn = |g: &Game, n: &str| {
+        let i = g.parts.iter().position(|p| p.name == n).unwrap();
+        let mut f = Frame { ents: vec![], cuts: vec![], lamps: vec![] };
+        f.draw(g);
+        let k = (g.joints.len() * 2 + i) * TEXELS * 4;
+        [f.ents[k], f.ents[k + 1], f.ents[k + 2], f.ents[k + 3]]
+    };
+    let far = |a: [f32; 4], b: [f32; 4]| 1.0 - (0..4).map(|i| a[i] * b[i]).sum::<f32>().abs();
+    let (c, d) = (turn(&g, "Source crank"), turn(&g, "Crank desk"));
+    g.rad.s += 0.2;
+    assert!(far(c, turn(&g, "Source crank")) > 0.1, "the crank stands still");
+    assert!(far(d, turn(&g, "Crank desk")) < 1e-5, "the desk turns");
+}

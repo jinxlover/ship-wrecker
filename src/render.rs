@@ -52,7 +52,9 @@ impl Frame {
             let f = feeding(p.body);
             // a part that blew up is gone; one being fed to a bay is still on show
             let seen = p.alive || f.is_some();
-            let (w, q) = g.pose(i);
+            let (w, mut q) = g.pose(i);
+            // a hand crank turns with the source it winds
+            if p.name == "Source crank" { q = q.mul(Q::axis(v(0.0, 0.0, 1.0), -g.rad.s * 9.0)); }
             let burnt = p.burnt.iter().enumerate().fold(0, |a, (k, &b)| a | ((b as u32) << k)) as f32;
             let lit = match p.role {
                 Role::AirValve => (p.rooms[0] != NOROOM && g.rooms[p.rooms[0] as usize].p > 0.0) as i32 as f32,

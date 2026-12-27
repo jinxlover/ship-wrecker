@@ -58,6 +58,16 @@ def room(r):
         k = ring_hits(n, r, r.uniform(0, 18, 7), f, a, damp(f, .35, 1100), .0012, r.uniform(.2, 1, 7))
         return .9 * unit(d) + .3 * unit(h) + .22 * unit(bp(tilt(n, r, 3), 300, 4500, 1, True)) + .1 * unit(k)
     return _st(ch)
+def room_still(r):
+    """A cabin with nothing running: air barely moving, thin plate ticking as it cools, one loose thing on a hook."""
+    n = N(18)
+    def ch(c):
+        d = resonate(tilt(n, r, 5), [83, 131, 214, 347, 520], [1, .8, .6, .4, .25], .1, True, True) * wander(n, r, .3, .8, 1.2)
+        f, a = plate(r, .3, .25, .003, 60)
+        k = ring_hits(n, r, r.uniform(0, 18, 14), f, a, damp(f, .12, 1500), .0005, r.uniform(.15, 1, 14))
+        h = ring_hits(n, r, [4.1, 4.75, 11.6], np.array([612., 1490, 2710]), [1, .4, .2], .5, .0008, [1, .5, .8])
+        return .55 * unit(d) + .16 * unit(bp(tilt(n, r, 3), 250, 2400, 1, True)) + .22 * unit(k) + .10 * unit(h)
+    return _st(ch)
 def yard(r):
     """The breaking yard far off: engines, a hammer somewhere, plate dropped a kilometre away, all carried by the frame."""
     n = N(30)
@@ -163,5 +173,5 @@ def leak(r):
 # name -> (function, target loudness in LUFS, bus)
 LOOPS = {f.__name__: (f, l, b) for f, l, b in [
     (thruster, -26, 'fx'), (reel, -28, 'fx'),
-    (strain, -23, 'fx'), (suit, -39, 'ambience'), (room, -31, 'ambience'), (yard, -33, 'ambience'), (press_idle, -25, 'fx'), (press_run, -17, 'fx'), (shop_idle, -27, 'fx'),
+    (strain, -23, 'fx'), (suit, -39, 'ambience'), (room, -31, 'ambience'), (room_still, -35, 'ambience'), (yard, -33, 'ambience'), (press_idle, -25, 'fx'), (press_run, -17, 'fx'), (shop_idle, -27, 'fx'),
     (shop_run, -20, 'fx'), (vault_idle, -29, 'fx'), (vault_run, -22, 'fx'), (ember, -21, 'fx'), (coil, -24, 'fx'), (engine, -24, 'fx'), (fire, -20, 'fx'), (leak, -22, 'fx')]}

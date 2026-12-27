@@ -111,7 +111,7 @@ void main(){
   // rust bleeding out of the chips, and dirt that ran before the yard stripped the ship of air
   float near=smoothstep(-.16,0.,c)*(1.-chip);al=mix(al,rc,near*.45*rust);
   float run=g.b*g.b;al=mix(al,al*vec3(.36,.32,.28),run*(.35+.5*wear));ro=mix(ro,.85,run*.6);float dirt=smoothstep(.35,.95,g.r+.35*(1.-bao))*(.22+.35*wear);al=mix(al,vec3(.055,.048,.04),dirt*.75);ro=mix(ro,.9,dirt*.6);
-  float spot=smoothstep(.5,.9,g.g);al*=1.-.55*spot;
+  float spot=smoothstep(.5,.9,g.g)*smoothstep(.08,.25,wear);al*=1.-.55*spot;
  }else if(m==${M.STEEL}||m==${M.DARK}||m==${M.RUST}||m==${M.COPPER}){
   vec4 s=S(1.,u,.7,.5),r=texture(texA,vec3(vU*.55+seed,2.)),g=texture(texA,vec3(vU*.5+seed,3.));me=1.;ro=mix(.24,.62,s.g);al=vT*mix(.6,1.3,s.r);
   if(m==${M.DARK}){me=.75;ro=mix(.42,.78,s.g);al=vT*mix(.55,1.35,s.r);float k=smoothstep(.03,0.,e)*wear;al=mix(al,vec3(.42),k*smoothstep(.35,.6,s.b)*.8);me=mix(me,1.,k);}
@@ -173,7 +173,9 @@ void main(){
 #ifdef CLEAR
  // glass: grime, scratches, a bright rim and the sky in it
  vec4 g=texture(texA,vec3(vU*.35+seed,3.));float dirt=sat(g.r*.35+g.b*.4+smoothstep(.16,.0,e)*.35)*.55;dirt=.05+.5*smoothstep(.24,.5,dirt);float fr=.04+.96*pow(1.-nv,5.);vec3 c=textureLod(env,R,1.).rgb*1.4*fr*max(vis,.25)+brdf(N,V,SUN,vec3(0),vec3(.05),.12)*SUNCOL*sunlit(vW,G);c+=vec3(.20,.19,.17)*dirt*(amb*vis*2.+bou+SUNCOL*sat(abs(dot(N,SUN)))*sunlit(vW,G)*.3);if(lampC.w>0.){float kk=cone(vW,l)*lampsh(vW,G);c+=(vec3(.2)*dirt*.3+brdf(N,V,l,vec3(0),vec3(.05),.15))*lampC.rgb*lampC.w*kk;}
- if(st.w>-.5){c+=vec3(.08,.6,.78)*.15;}o=vec4(c,sat(dirt*.8+fr*.6+.10));
+ float am=smoothstep(.95,1.7,vT.r/max(vT.b,.001)); // glass browned by gamma rays: it lets less through and glows amber where light falls on it
+ c+=vec3(.30,.115,.02)*am*(amb*vis*1.6+bou+SUNCOL*sat(abs(dot(N,SUN)))*sunlit(vW,G)*.22);
+ if(st.w>-.5){c+=vec3(.08,.6,.78)*.15;}o=vec4(c,sat(dirt*.8+fr*.6+.10+.5*am));
 #endif
 }`;
 

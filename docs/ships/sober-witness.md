@@ -153,7 +153,7 @@ Done 2026-12-27 by web search. No name is claimed to be free.
 Taken from `claude/modest-mayer-a1j0zp`: 7425843 (rule), 4d9ec31 (meter, streaks, clicks), then 67c2151 (dose costs safety by the twentieth, what is cut free must be hauled off the tube, a closed flask does not leak, leaving the source out costs 60, slower winding), 6feea3e (light you can see, its own dose warning and quieter clicks at a trace). Used as it is. Its words say "flask" and "film", so this ship's parts do too.
 
 ## Par
-Double the fastest of eight scripted shifts: 213 s, so 425 s. The eight took 213 to 386 s, with 1 to 15% of the dose limit and no mishap but dose. The rule makes this a tight par: half of the eight took over 325 s. No person has been timed.
+Double the fastest of eight scripted shifts: 216 s, so 430 s. The eight took 216 to 326 s, scored 915 to 994, and all pass the same bar as the other ships. No person has been timed.
 
 ## Review log
 ### Review 1: the idea
@@ -222,3 +222,23 @@ The first run of this review was stopped after three minutes, because the lead h
 | Work orders ask for nothing extra | Left. They match the five older ships |
 | The bent bracket was hard to hook | Bigger. Half a degree of wobble misses 8% of the time, was 16% |
 | Par is tight | Left. It follows the owner's rule |
+
+### Review 5: pictures and sound
+About 40 pictures of this ship beside 14 of older ones. Verdict: did not match the best ship. Eleven of the twelve faults were real in full.
+
+| Fault | What was done |
+|---|---|
+| The fallen stay could not be understood by looking | The window clamp moved off the sight line, stays are white with red bands, a broken end sticks out of the guard, and a lamp under the lid lights the gate |
+| The crank was hidden and did not turn | A flat winding cabinet with the whole dial in view, the clamp below it, an arrow for the way home, and a crank that turns with the source |
+| Lead slabs flickered at the straps | The lead is set back from the strap faces |
+| Browned glass did not show | The glass shader now uses it: amber at the windows that faced the tube. Browned paint is stronger |
+| Lettering upside down, cut or covered | The name, owner and number are read level, above the ring. Jets moved off the name. Door, sill, felt walls and film boxes have their own lettering, clear of ribs and windows |
+| The menu picture hid the ship | It starts from the front |
+| Neither clean nor dirty on purpose | Paint and clamps are half as worn forward of the drive. The grey blotches fade out on clean paint. Some rust stays: it is a wreck |
+| The film store was the weaker room | Quilted felt on both ends, smaller latches, and a hand press that dates every film in place of the drying cabinet |
+| The seat looked dropped on the floor | Pedestal, two rails, belt |
+| The bent bracket did not look bent | A squeezed clamp and a folded, torn foot in white and red |
+| Dark red arms sank into black | The boom is white, the tray frames red |
+| Borrowed sounds | New: hand crank, cable snag, hand hatch, and a cabin with nothing running. Synthesised by `tools/audio`, nobody has listened to them yet |
+
+Shared lines touched here: one event each in `src/rays.rs` and `src/systems.rs`, the crank's turn in `src/render.rs`, the menu's first angle in `src/lib.rs`, two in `web/src/shaders.js`, two each in `web/src/main.js` and `web/src/audio.js`, four sounds in `tools/audio`. Honest Shadow is touched too: winding by hand there now plays the latch, crank and snag instead of the breaker, motor and refusal sounds. Its motor sounds as before. Triangles in view at 1280 by 720: 0.8 to 1.7 million, 39 draws.

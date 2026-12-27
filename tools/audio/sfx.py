@@ -284,6 +284,32 @@ def wind(r, v):
     y = .5 * unit(spectral(n, r, 74, [(k, 1 / k ** .7) for k in range(1, 24)], 5) * env(n, (0, 0), (.05, 1), (.5, .9), (.61, 0)))
     for k in range(4): y += .42 * clunk(r, n, .02 + k * .135, .05, .0005, r.uniform(210, 250), .06)
     return sat(unit(y + .12 * unit(bp(noise(n, r), 900, 4200) * env(n, (0, 0), (.05, 1), (.5, .9), (.61, 0)))), 1.4)
+def crank(r, v):
+    """Half a turn of a hand crank with no motor: dry pawl clicks at an uneven hand's pace, the cable dragging behind."""
+    n = N(1.45)
+    y = np.zeros(n)
+    at = .02
+    k = 0
+    while at < 1.3:
+        y += r.uniform(.3, .5) * clunk(r, n, at, .035, .0004, r.uniform(330, 400), .035)
+        at += .115 + .035 * np.sin(k * .55 + v) + r.uniform(-.008, .008); k += 1
+    amp = env(n, (0, 0), (.08, .8), (.5, .5), (.8, 1), (1.3, .6), (1.44, 0))
+    y += .22 * unit(resonate(stick(n, r, 34, .25) * amp, r.uniform(500, 2600, 7), r.uniform(.3, 1, 7), .03))
+    return sat(unit(y + .10 * unit(bp(noise(n, r), 700, 3200) * amp)), 1.3)
+def snag(r, v):
+    """The cable brings up hard on something: a slack rattle, one dead thud, the tube humming after it."""
+    n = N(1.1)
+    y = sum(.25 * clunk(r, n, q, .05, .0006, 260, .05) for q in (.004, .05, .085))
+    y += clunk(r, n, .13, .22, .003, 62, .12)
+    f = r.uniform(140, 165) * np.array([1, 2.7, 5.2, 8.1])
+    return sat(unit(y + .4 * unit(resonate(pulse(n, .002, .135), f, [1, .5, .25, .12], [.5, .3, .18, .1]))), 1.6)
+def hatch(r, v):
+    """A hatch moved by hand: two dogs knocked back, a dry hinge, the lid against its stop."""
+    n = N(1.6)
+    y = .6 * clunk(r, n, .004, .1, .0008, 150, .1) + .5 * clunk(r, n, .2, .1, .0008, 165, .1)
+    amp = env(n, (0, 0), (.34, 0), (.45, 1), (.7, .6), (.95, .9), (1.05, 0))
+    y += .4 * unit(resonate(stick(n, r, 48 + 20 * amp, .3) * amp, r.uniform(350, 1900, 7), r.uniform(.3, 1, 7), .05))
+    return sat(unit(y + clunk(r, n, 1.08, .3, .0018, 82, .3)), 1.5)
 def geiger(r, v):
     """One count on a dose meter: a dry tick from a paper cone the size of a coin."""
     n = N(.05)
@@ -596,7 +622,7 @@ def _b(fn, k, lufs, cat, name=None): BANK[name or fn.__name__.rstrip('_')] = (fn
 for a in [(bump_soft, 4, -23, 'suit'), (bump_hard, 4, -18, 'suit'), (hurt, 4, -16, 'suit'), (shot, 6, -19, 'cutter'), (reload, 4, -34, 'cutter'), (tink, 6, -34, 'tool'), (cut_weld, 6, -16, 'tool'), (cut_plug, 4, -17, 'tool'),
           (slice_l, 4, -17, 'tool'), (slice_h, 4, -14, 'tool'), (creak, 6, -24, 'ship'), (groan, 5, -19, 'ship'), (grab, 4, -21, 'tool'), (grab_off, 4, -25, 'tool'),
           (tether, 4, -20, 'tool'), (tether_off, 4, -24, 'tool'), (shove, 4, -20, 'suit'), (puff_on, 4, -28, 'suit'), (puff_off, 4, -31, 'suit'),
-          (valve, 4, -21, 'machine'), (breaker, 4, -17, 'machine'), (door, 4, -20, 'machine'), (wind, 4, -23, 'machine'), (geiger, 6, -36, 'suit'), (latch, 4, -22, 'machine'), (vent, 4, -20, 'hazard'), (leak_burst, 4, -21, 'hazard'),
+          (valve, 4, -21, 'machine'), (breaker, 4, -17, 'machine'), (door, 4, -20, 'machine'), (wind, 4, -23, 'machine'), (geiger, 6, -36, 'suit'), (crank, 4, -25, 'machine'), (snag, 3, -19, 'machine'), (hatch, 3, -21, 'machine'), (latch, 4, -22, 'machine'), (vent, 4, -20, 'hazard'), (leak_burst, 4, -21, 'hazard'),
           (burst, 4, -12, 'hazard'), (ignite, 4, -17, 'hazard'), (boom_near, 4, -9, 'hazard'), (boom_far, 4, -14, 'hazard'), (spark, 6, -23, 'hazard'), (zap, 4, -17, 'hazard'),
           (charge, 4, -21, 'hazard'), (arc, 4, -15, 'hazard'), (surge, 4, -15, 'hazard'), (coolant, 4, -20, 'machine'), (intake_press, 4, -15, 'machine'),
           (intake_shop, 4, -18, 'machine'), (intake_vault, 4, -19, 'machine'), (alarm_low, 2, -21, 'alarm'), (alarm_air, 2, -20, 'alarm'), (alarm_heat, 2, -20, 'alarm'), (alarm_dose, 2, -20, 'alarm'),

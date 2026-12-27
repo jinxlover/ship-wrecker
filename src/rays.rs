@@ -170,10 +170,10 @@ impl Game {
     pub fn wind(&mut self, inward: bool, at: V3) {
         if self.rad.goal.take().is_some() { self.say("Winding stopped.", 1); self.emit("click", at, 1.0); return; }
         let Some(to) = self.stop(inward) else { return };
-        if let Some(why) = self.stuck(to) { self.say(why, 2); self.emit("deny", at, 1.0); return; }
-        self.rad.goal = Some(to);
-        self.emit("breaker", at, 1.0);
         let motor = self.piece(Role::Winder).is_some_and(|i| self.powered(i));
+        if let Some(why) = self.stuck(to) { self.say(why, 2); self.emit(if motor { "deny" } else { "snag" }, at, 1.0); return; }
+        self.rad.goal = Some(to);
+        self.emit(if motor { "breaker" } else { "latch" }, at, 1.0);
         self.say(if motor { "Winding. The source is bare until it stops." } else { "No power. You are turning the crank by hand. Stay by the gear. It is slow, and every second lights the film." }, 1);
     }
     pub fn rays(&mut self) {
@@ -221,7 +221,7 @@ impl Game {
     }
     fn wind_on(&mut self) {
         let Some(goal) = self.rad.goal else { return };
-        if let Some(why) = self.stuck(goal) { self.rad.goal = None; self.say(why, 2); let e = self.eye; self.emit("deny", e, 1.0); return; }
+        if let Some(why) = self.stuck(goal) { self.rad.goal = None; self.say(why, 2); let e = self.eye; self.emit("snag", e, 1.0); return; }
         let Some(w) = self.piece(Role::Winder) else { return };
         let at = self.ppos(w);
         let motor = self.powered(w);
@@ -229,7 +229,7 @@ impl Game {
         let step = if motor { WIND } else { WIND / 3.0 } * DT;
         let d = goal - self.rad.s;
         self.rad.s += d.clamp(-step, step);
-        if self.time % if motor { 0.5 } else { 1.5 } < DT { self.emit("wind", at, 1.0); }
+        if self.time % if motor { 0.5 } else { 1.5 } < DT { self.emit(if motor { "wind" } else { "crank" }, at, 1.0); }
         let s = self.rad.s;
         if s >= self.home_at() - 1e-3 {
             self.rad.home = true; self.rad.goal = None;

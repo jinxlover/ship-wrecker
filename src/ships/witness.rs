@@ -2,7 +2,7 @@
 //! drooping. A plate store and a cold gas drive hang behind it on a spine beam. The source that lights the hull plates is
 //! stuck in its tube in front of the cabin.
 use super::*;
-use std::f32::consts::FRAC_PI_2;
+use std::f32::consts::{FRAC_1_SQRT_2, FRAC_PI_2};
 
 /// How far round the boom stopped, in radians.
 pub const YAW: f32 = 0.2094;
@@ -33,6 +33,7 @@ fn heavy(b: &mut Builder, i: usize) { b.parts[i].style = Style::Lead; b.parts[i]
 fn boxes(l: &[(V3, V3)], m: V3) -> Vec<Prim> { l.iter().map(|(p, h)| Prim::new(Form::Box, *h).at(*p - m, QI)).collect() }
 
 pub fn build(mut b: Builder) -> Ship {
+    let bone = c(0xc9c6ba);
     let (chalk, ox, line, lead, green, steel, slate) = (c(0xc9c6ba), c(0x6e2323), c(0x24262a), c(0x6c7178), c(0x8fa793), c(0x8b9197), c(0x4a525b));
     let (gas, brass) = (c(0x9fb0b4), c(0x9a7b3c));
     let cabin = b.room("cabin", v(-1.35, -1.42, -1.35), v(1.35, 1.5, 1.35), 1.0);
@@ -51,16 +52,21 @@ pub fn build(mut b: Builder) -> Ship {
     // facets run clockwise from the front right: 1 is the right side, 3 the back, 5 the left side, 7 the front
     let sk = b.loft(&st, &o, &[floor, sill, roof], &[cabin, cabin], |s, i| match (s, i) {
         (_, 3) => None, // stern post below, way into the store above
-        (0, 1) => named("AS-114", "Lower plate", chalk),
-        (0, 5) => named("ATTESBY SURETY", "Lower plate", chalk),
+        (0, 1) => skin("Lower plate", chalk),
         (0, _) => skin("Lower plate", chalk),
         (_, 7) | (_, 0) | (_, 6) => glazed("Cabin window"),
-        (_, 1) | (_, 5) => named("SOBER WITNESS", "Upper plate", chalk),
+        (_, 1) | (_, 5) => skin("Upper plate", chalk),
         _ => skin("Upper plate", ox),
     });
     let hatch = b.door("Roof hatch", roof, hatchway, 1.0, 1.0, [cabin, NOROOM], ox);
     turn(&mut b, from, Q::axis(X, -FRAC_PI_2));
     b.label(hatch, "HATCH");
+    // the front window's lower clamp sits to the left, so the jammed gate can be seen past it
+    let front = sk[1][7].unwrap();
+    for j in b.joints.iter_mut().filter(|j| (j.a == front || j.b == front) && j.pos.y < 0.8) {
+        j.pos.x -= 0.42;
+        for o in &mut j.on { let p = &b.parts[o.0]; o.1 = p.rot.inv(j.pos - p.pos); }
+    }
     b.parts[hatch].param[3] = 1.0; // opens inwards: air holds it shut
     b.parts[floor].rooms = [cabin, NOROOM];
     b.parts[roof].rooms = [cabin, NOROOM];
@@ -115,7 +121,7 @@ pub fn build(mut b: Builder) -> Ship {
     for z in [2.225f32, -2.225] { b.join_as(slew[0], slew[1], v(0.0, -1.9, z * 1.1), Kind::Bracket, Line::None); }
 
     // ---- boom: two straight trusses, four arms, spars across them ----
-    let truss = |b: &mut Builder, name, p: V3, q: V3| b.beam(name, Style::Truss, Bay::Press, Mat::Paint, ox, p, q, 0.16, 0.25);
+    let truss = |b: &mut Builder, name, p: V3, q: V3| b.beam(name, Style::Truss, Bay::Press, Mat::Paint, bone, p, q, 0.16, 0.25);
     let mut span = vec![];
     let mut arms = vec![]; // right front, right back, left front, left back
     for z in [-2.75f32, 2.75] { span.push(truss(&mut b, "Boom truss", v(-1.93, -1.2, z), v(1.93, -1.2, z))); }
@@ -156,7 +162,7 @@ pub fn build(mut b: Builder) -> Ship {
                 // it broke off its post, flew in at the open end of the guard, and its spring fork clipped over the horns of the gate
                 let m = v(0.8, -0.35, -3.1);
                 let stay = b.part("Fallen stay", Style::Beam, Bay::Press, Mat::Steel, brass, boxes(&[
-                    (m, v(0.24, 0.05, 0.06)), (v(0.8, -0.3, -3.1), v(0.22, 0.05, 0.12)), (v(0.62, -0.24, -3.1), v(0.04, 0.09, 0.05)), (v(0.98, -0.24, -3.1), v(0.04, 0.09, 0.05))], m), m, QI);
+                    (m, v(0.24, 0.05, 0.06)), (v(0.8, -0.3, -3.1), v(0.22, 0.05, 0.12)), (v(0.62, -0.24, -3.1), v(0.04, 0.09, 0.05)), (v(0.98, -0.24, -3.1), v(0.04, 0.09, 0.05)), (v(0.95, -0.28, -2.86), v(0.045, 0.045, 0.13))], m), m, QI);
                 b.role(stay, Role::Jam);
                 b.parts[stay].param[0] = 0.3;
                 fallen(&mut b, stay, span[0]);
@@ -289,10 +295,11 @@ pub fn build(mut b: Builder) -> Ship {
             let i = b.crate_("Film box", ox, v(x * 1.14, y, zz), v(0.25, 0.29, 0.38));
             b.label(i, "FILM");
             b.role(i, Role::Film);
-            b.join_as(i, r, v(x * 0.5, y - 0.2, zz), Kind::Latch, Line::None);
+            let j = b.join_as(i, r, v(x * 0.5, y - 0.2, zz), Kind::Latch, Line::None);
+            b.joints[j].half = v(0.18, 0.11, 0.13);
         }
     }
-    let dry = b.bx("Drying cabinet", Style::Locker, Bay::Workshop, Mat::Paint, chalk, v(1.12, 0.72, 4.47), v(0.3, 0.6, 0.24));
+    let dry = b.bx("Date press", Style::Locker, Bay::Workshop, Mat::Paint, chalk, v(1.12, 0.72, 4.47), v(0.3, 0.6, 0.24));
     b.join(dry, back, v(0.6, 0.5, 4.4));
     let dose = b.bx("Dose locker", Style::Locker, Bay::Vault, Mat::Paint, green, v(-1.2, 0.5, 2.62), v(0.22, 0.38, 0.26));
     b.label(dose, "SEALED");
@@ -323,11 +330,12 @@ pub fn build(mut b: Builder) -> Ship {
     b.join_as(i, block, v(0.1, 0.4, 7.1), Kind::Collar, Line::None);
     // four small jets: two on the cabin, two on the store
     for x in [1.0f32, -1.0] {
-        let sd = sk[1][if x > 0.0 { 1 } else { 5 }].unwrap();
-        for (p, k) in [(v(x * 2.03, 1.25, -0.1), sd), (v(x * 1.73, 1.45, 4.35), side[if x > 0.0 { 0 } else { 1 }])] {
-            let l = vec![Prim::new(Form::Box, v(0.12, 0.13, 0.17)), Prim::new(Form::Cone(0.05, 0.1), v(0.1, 0.1, 0.09)).at(v(0.0, 0.2, 0.0), Q::frame(Y, X)), Prim::new(Form::Cone(0.05, 0.1), v(0.1, 0.1, 0.09)).at(v(0.0, -0.2, 0.0), Q::frame(-Y, X)), Prim::new(Form::Cone(0.05, 0.1), v(0.1, 0.1, 0.09)).at(v(x * 0.2, 0.0, 0.0), Q::frame(X * x, Y))];
-            let i = b.part("Cold jet", Style::Gauge, Bay::Workshop, Mat::Steel, steel, l, p, QI);
-            b.join(i, k, p + v(x * 0.1, 0.1, 0.6));
+        // the cabin pair sit on the red panels behind the name, square to them
+        let n = v(x * FRAC_1_SQRT_2, 0.0, FRAC_1_SQRT_2);
+        for (p, k, out, t) in [(n * 2.03 + Y * 1.05, sk[1][if x > 0.0 { 2 } else { 4 }].unwrap(), n, v(-n.z * x, 0.0, n.x * x) * -0.45), (v(x * 1.73, 1.45, 4.35), side[if x > 0.0 { 0 } else { 1 }], X * x, Z * 0.6)] {
+            let l = vec![Prim::new(Form::Box, v(0.17, 0.13, 0.12)), Prim::new(Form::Cone(0.05, 0.1), v(0.1, 0.1, 0.09)).at(v(0.0, 0.2, 0.0), Q::frame(Y, X)), Prim::new(Form::Cone(0.05, 0.1), v(0.1, 0.1, 0.09)).at(v(0.0, -0.2, 0.0), Q::frame(-Y, X)), Prim::new(Form::Cone(0.05, 0.1), v(0.1, 0.1, 0.09)).at(v(0.0, 0.0, 0.2), QI)];
+            let i = b.part("Cold jet", Style::Gauge, Bay::Workshop, Mat::Steel, steel, l, p, Q::frame(out, Y));
+            b.join(i, k, p + out * 0.1 + Y * 0.1 + t);
         }
     }
 
@@ -348,7 +356,8 @@ pub fn build(mut b: Builder) -> Ship {
     b.join(desk, low(7), v(0.75, -0.6, -1.4));
     b.role(desk, Role::Winder);
     let crank = b.rod("Source crank", Style::Valve, Bay::Workshop, Mat::Paint, brass, v(0.3, -0.48, -0.97), v(0.3, -0.48, -0.78), 0.24, 0.24);
-    b.join_as(crank, desk, v(0.3, 0.0, -0.8), Kind::Plug, Line::None);
+    let j = b.join_as(crank, desk, v(0.3, -0.95, -0.85), Kind::Plug, Line::None);
+    b.joints[j].half = v(0.1, 0.07, 0.08);
     b.role(crank, Role::WindIn);
     let seat = b.bx("Seat", Style::Seat, Bay::Workshop, Mat::Rubber, line, v(-0.2, -0.98, 0.0), v(0.3, 0.42, 0.3));
     b.join(seat, floor, v(0.3, -1.2, 0.1));
@@ -396,6 +405,8 @@ fn fallen(b: &mut Builder, stay: usize, truss: usize) {
     hood.push(Prim::new(Form::Box, v(0.02, 0.09, 0.07)).at(v(1.53, -0.7, -3.055) - m, QI));
     let k = b.part("Gate guard", Style::Holder, Bay::Press, Mat::Steel, c(0x5d656c), hood, m, QI);
     b.label(k, "KEEP CLEAR");
+    // a lamp under the lid shines on the gate
+    b.lamp(k, v(0.85, -0.02, -2.75), v(-0.1, -0.7, -0.7), v(1.0, 0.8, 0.5) * 3.0, v(0.1, -0.95, -3.7), v(1.55, 0.03, -2.2));
     b.join(k, truss, v(0.55, -0.9, -3.05));
     b.join(k, truss, v(1.05, -0.9, -3.05));
 }

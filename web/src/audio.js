@@ -42,6 +42,7 @@ export const EVENTS = {
   breaker: () => ['breaker', { touch: .8 }],
   wind: () => ['wind', { size: 1.5, touch: .15 }],
   dose: () => ['alarm_dose', { suit: 1, duck: .3 }],
+  crank: () => ['crank', { size: 1, touch: .7 }], snag: () => ['snag', { size: 2, touch: .8, duck: .2 }], hatch: () => ['hatch', { touch: .7, size: 1.5 }],
   door: () => ['door', { touch: .6, size: 1.5 }],
   latch: () => ['latch', { touch: .8 }],
   alarm: (e, S) => [S.near(e.pos, S.s.emberPos, 6) ? 'alarm_ember' : S.s.fires && S.s.fires.length ? 'alarm_fire' : 'alarm_heat', { suit: 1, gain: .4 + .6 * Math.min(1, e.m), duck: .35 }],
@@ -340,7 +341,7 @@ export class Sound {
 
     // places
     this.hold('suit', 'suit', 1, { bus: this.amb, tau: .5 });
-    this.hold('room', 'room', wet * .9 + .0, { bus: this.amb, tau: .5, rate: 1 + .12 * (1 - big), tone: 700 + 12000 * wet });
+    this.hold('room', s.still ? 'room_still' : 'room', wet * .9 + .0, { bus: this.amb, tau: .5, rate: 1 + .12 * (1 - big), tone: 700 + 12000 * wet });
     this.hold('yard', 'yard', 1 - .8 * wet, { bus: this.amb, tau: .8 });
     this.hold('engine', 'engine', num(s.engine, room > 250 ? .6 * wet : 0), { bus: this.amb, tau: .5 });
 
