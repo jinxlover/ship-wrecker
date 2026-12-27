@@ -37,7 +37,8 @@ pub fn build(mut b: Builder) -> Ship {
     let full = |z: f32| Station(z, 2.0, 1.75, 0.0);
     let st = [Station(-12.6, 1.45, 1.2, 0.0), full(-10.6), full(-7.5), full(-4.3), full(0.0), full(4.3)];
     // the pump room comes first: its air is what the levers blow with
-    let pump = b.room("pump room", v(-1.86, -1.6, -4.23), v(1.86, 1.6, 4.22), 1.0);
+    // the pump room has leaked down: it holds air for one blow, and there are two lines
+    let pump = b.room("pump room", v(-1.86, -1.6, -4.23), v(1.86, 1.6, 4.22), 0.6);
     let cab = b.room("control cab", v(-1.86, -1.6, -12.5), v(1.86, 1.6, -7.57), 1.0);
     let lock = b.room("wash lock", v(-1.86, -1.6, -7.43), v(1.86, 1.6, -4.37), 1.0);
 
@@ -194,16 +195,10 @@ pub fn build(mut b: Builder) -> Ship {
         // corner cheek, then the side strip below it
         let zt = |u: f32| z * (5.9 - (u - 7.0) * 0.6 / 2.2 * 1.0);
         let c = sheet(&mut b, skin("Hood cheek", if y > 0.0 { coral } else { primer }).unwrap(), [v(-7.0, y * 3.9, z * 4.4), v(-7.0, y * 2.4, z * 5.9), v(-ue, y * 2.4, z * 5.3), v(-ue, y * 3.3, z * 4.4)], v(0.0, y, z), 0.12, [hoop[2][n], tip], NOROOM);
-        let e = b.panel(skin("Hood cheek", white).unwrap(), [v(-7.0, y * 0.9, zt(7.0)), v(-7.95, y * 0.9, zt(7.95)), v(-8.8, y * 2.38, zt(8.8)), v(-7.0, y * 2.38, zt(7.0))], Z * z, 0.12, 0.018);
+        let e = b.panel(skin("Hood cheek", white).unwrap(), [v(-7.0, y * 0.01, zt(7.0)), v(-7.72, y * 0.01, zt(7.72)), v(-8.8, y * 2.38, zt(8.8)), v(-7.0, y * 2.38, zt(7.0))], Z * z, 0.12, 0.018);
         b.join_as(e, hoop[2][n], v(-7.1, y * 1.7, z * 6.6), Kind::Weld, Line::None);
         b.join_as(e, c, v(-8.0, y * 2.6, z * 6.4), Kind::Weld, Line::None);
         tips.push(e);
-    }
-    for z in [1.0f32, -1.0] {
-        let zt = |u: f32| z * (5.9 - (u - 7.0) * 0.6 / 2.2);
-        let e = b.panel(skin("Hood cheek", white).unwrap(), [v(-7.0, -0.88, zt(7.0)), v(-7.9, -0.88, zt(7.9)), v(-7.9, 0.88, zt(7.9)), v(-7.0, 0.88, zt(7.0))], Z * z, 0.12, 0.018);
-        let n = if z > 0.0 { [0usize, 1] } else { [3, 2] };
-        for (n, y) in [(n[0], 0.4f32), (n[1], -0.4)] { b.join_as(e, hoop[2][n], v(-7.1, y, z * 6.6), Kind::Weld, Line::None); }
     }
     // stays carry the weight of the lip back over two frames that stand on the hull
     for (n, y, z) in [(0usize, 1.0f32, 1.0f32), (1, -1.0, 1.0), (2, -1.0, -1.0), (3, 1.0, -1.0)] {
@@ -231,7 +226,7 @@ pub fn build(mut b: Builder) -> Ship {
     }
     let path = |y: f32, du: f32| { let a = y.abs(); -(du + if a <= 1.5 { 6.6 } else { 6.6 + (a - 1.5) * 1.4 / 1.95 }) };
     let mut gantry = vec![];
-    for (z, name) in [(-3.6f32, "Acid gantry"), (3.6, "Rinse gantry")] {
+    for (z, name) in [(-3.6f32, "Acid gantry"), (1.4, "Rinse gantry")] {
         let mm = v(-7.0, 0.0, z);
         let pts = [v(path(3.42, 0.0), 3.42, z), v(-6.6, 1.5, z), v(-6.6, -1.5, z), v(path(3.42, 0.0), -3.42, z)];
         let g = b.part(name, Style::Truss, Bay::Press, Mat::Paint, if z < 0.0 { sour } else { rinse }, pts.windows(2).map(|p| Prim::new(Form::Box, v(0.13, 0.13, (p[1] - p[0]).len() * 0.5)).at((p[0] + p[1]) * 0.5 - mm, Q::frame(p[1] - p[0], Z))).collect(), mm, QI);
@@ -314,13 +309,13 @@ pub fn build(mut b: Builder) -> Ship {
     // blank stubs, where the last overhaul moved a pipe and left the end of the old one
     for (pipe, p, at, hang) in [
         (over, v(-1.1, 1.1, 0.9), v(-1.86, 0.1, 1.05), -Y),
-        (over, v(-1.1, 1.1, 0.0), v(1.0, -0.1, -1.0), -Y),
-        (over, v(-1.1, 1.1, -0.9), v(1.0, -0.8, -2.4), -Y),
+        (over, v(-1.1, 1.1, 0.0), v(1.0, -0.7, -1.6), -Y),
+        (over, v(-1.1, 1.1, -0.9), v(1.0, -0.8, -2.5), -Y),
         (riser, v(0.1, 1.1, 2.12), v(1.05, -0.2, 1.25), -Y),
         (feed, v(2.4, 0.0, zc), v(3.2, 0.3, 4.3), Y),
         (s1, v(-3.35, 0.5, -1.45), v(-5.3, 0.9, -5.3), Y),
         (s2, v(-5.5, 0.23, -2.35), v(-5.7, 0.2, -5.4), Y),
-        (r1, v(-5.5, -2.58, -1.92), v(-2.5, 0.0, 2.9), Y)] { dead_leg(&mut b, pipe, p, at, hang, sour); }
+        (r1, v(-5.5, -2.58, -1.92), v(-2.5, 0.0, -2.6), Y)] { dead_leg(&mut b, pipe, p, at, hang, sour); }
     // rinse: a flat duct with square clips, so it cannot be taken for acid
     let tank = b.rod("Rinse tank", Style::Tank, Bay::Workshop, Mat::Paint, rinse, v(2.95, -0.2, -11.2), v(2.95, -0.2, -8.35), 0.72, 0.72);
     b.label(tank, "RINSE");
@@ -330,10 +325,10 @@ pub fn build(mut b: Builder) -> Ship {
     b.join(tank, s, v(2.4, 0.9, -9.4));
     b.join(tank, s, v(2.4, -1.3, -9.4));
     for y in [1.0f32, -1.0] {
-        let d = b.bx("Rinse duct", Style::Locker, Bay::Workshop, Mat::Paint, rinse, v(-6.6, y * 0.78, 3.28), v(0.1, 0.7, 0.18));
-        b.join(d, gantry[1], v(-6.2, y * 0.8, 3.5));
-        let n = b.bx("Rinse bar", Style::Gauge, Bay::Workshop, Mat::Steel, steel, v(-6.85, y * 0.78, 3.28), v(0.14, 0.5, 0.1));
-        b.join_as(n, d, v(-6.9, y * 0.78, 2.7), Kind::Latch, Line::None);
+        let d = b.bx("Rinse duct", Style::Locker, Bay::Workshop, Mat::Paint, rinse, v(-6.6, y * 0.78, 1.08), v(0.1, 0.7, 0.18));
+        b.join(d, gantry[1], v(-6.2, y * 0.8, 1.3));
+        let n = b.bx("Rinse bar", Style::Gauge, Bay::Workshop, Mat::Steel, steel, v(-6.85, y * 0.78, 1.08), v(0.14, 0.5, 0.1));
+        b.join_as(n, d, v(-6.9, y * 0.78, 0.5), Kind::Latch, Line::None);
     }
 
     // ---- spent acid: sump in the grille, tank tucked under the throat ----
@@ -394,7 +389,7 @@ pub fn build(mut b: Builder) -> Ship {
         let i = b.panel(s, q, name, 0.05, 0.0);
         let c = (q[0] + q[2]) * 0.5;
         let t = (q[1] - q[0]).norm();
-        for (e, f) in [(1.0f32, 0.6f32), (-1.0, -0.6)] {
+        for (e, f) in [(0.0f32, 0.0f32)] {
             let clip = b.part("Panel clip", Style::Crate, Bay::Workshop, Mat::Steel, steel, vec![Prim::new(Form::Box, v(0.2, 0.05, 0.1))], c + t * f + Z * (e * 1.0) - name * 0.09, Q::axes(t, name, t.cross(name)));
             b.join(clip, on, c + t * f + Z * (e * 1.5));
             b.join_as(i, clip, c + t * (f * 1.1) + Z * (e * 1.0) + name * 0.6, Kind::Latch, Line::None);
@@ -443,18 +438,16 @@ pub fn build(mut b: Builder) -> Ship {
     // ---- pump room: machines to starboard, a clear way to port ----
     let k = b.rod("Strainer", Style::Pump, Bay::Workshop, Mat::Paint, green, v(1.05, fl, 1.25), v(1.05, fl + 1.25, 1.25), 0.36, 0.36);
     put(&mut b, k, 3, -0.7);
-    for (z, y) in [(-0.6f32, 0.0f32), (-1.5, 0.0), (-2.4, 0.0), (-1.05, 0.8)] {
-        let k = b.crate_("Paste crate", if y > 0.0 { coral } else { white }, v(1.0, fl + 0.37 + y * 0.95, z), v(0.34, 0.36, 0.38));
-        if y == 0.0 { put(&mut b, k, 2, -0.7); } else { for j in [k - 3, k - 2] { let zz = b.parts[j].pos.z; b.join(k, j, v(0.4, fl + 0.75, zz * 0.5 + z * 0.5)); } }
+    for (z, tint) in [(-1.6f32, white), (-2.5, coral)] {
+        let k = b.crate_("Paste crate", tint, v(1.0, fl + 0.37, z), v(0.34, 0.36, 0.38));
+        put(&mut b, k, 2, -0.7);
     }
-    // ---- soda, and spare air for the levers ----
-    let rack = b.bx("Soda rack", Style::Pylon, Bay::Press, Mat::Steel, slate, v(0.1, 1.83, -1.7), v(0.36, 0.08, 0.4));
-    b.join(rack, sk[3][7].unwrap(), v(0.9, 1.9, -1.7));
-    for (p, on) in [(v(-1.0, fl + 0.02, 3.6), deck[3]), (v(0.1, 1.93, -1.7), rack)] {
+    // ---- soda, one drum in the pump room and one on the gantry where the slots face the window; and spare air for the levers ----
+    for (p, on) in [(v(0.85, fl + 0.02, 3.72), deck[3]), (v(-6.6, -0.4, -4.1), gantry[0])] {
         let i = b.rod("Soda drum", Style::Soda, Bay::Vault, Mat::Paint, c(0xd9d6c8), p, p + Y * 0.8, 0.32, 0.32);
         b.role(i, Role::Soda);
         b.label(i, "SODA");
-        b.join(i, on, p + v(0.7, 0.1, 0.0));
+        b.join(i, on, p + if on == gantry[0] { v(-0.3, 0.4, 0.3) } else { v(-0.7, 0.1, 0.0) });
     }
     let dn = v(0.765, -0.644, 0.0);
     let p = v(1.72, -1.417, 2.7) + dn * 0.26;
@@ -478,7 +471,7 @@ pub fn build(mut b: Builder) -> Ship {
     // the nozzles are tantalum, the dearest metal aboard, and the stubs are solid lead: worth emptying, not binning full
     let rest: f32 = b.parts.iter().filter(|p| p.role != Role::Trap).map(|p| p.value).sum();
     for p in b.parts.iter_mut().filter(|p| p.role == Role::Trap) { p.value = rest * if p.name == "Spray head" { 0.018 } else { 0.005 }; }
-    b.finish(6, v(-20.0, 6.0, -15.0))
+    b.finish(6, v(-16.5, 0.6, -1.5))
 }
 
 impl Builder {

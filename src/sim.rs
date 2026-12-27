@@ -1009,7 +1009,7 @@ impl Game {
                 let p = &self.parts[i];
                 if !p.alive || p.body != b { continue; }
                 if self.wet(i) { self.lost += p.value; self.drop_part(i); self.slip("Sent acid to a bay", 10); self.say("The bay will not pay for a pipe with acid in it.", 2); continue; }
-                if p.bay as usize == k { good += p.value; got.push(p.name); if name.is_empty() { name = p.name; } } else { bad += p.value; }
+                if p.bay as usize == k { good += p.value; if p.eaten < 0.02 || !JOBS[self.which].iter().any(|j| j.part == p.name && j.text.ends_with("clean")) { got.push(p.name); } if name.is_empty() { name = p.name; } } else { bad += p.value; }
                 self.drop_part(i);
             }
             for n in got { self.credit(n); }

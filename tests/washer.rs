@@ -5,28 +5,55 @@ use ship_wrecker::{acid::*, math::*, ships::*, sim::*};
 
 const S: usize = 6;
 fn washer() -> Game { fresh(S, 2) }
-fn blow(g: &mut Game) { for i in roles(g, Role::Lever) { use_part(g, i); assert!(wait(g, 14.0, |g| g.acid.blow == [None; 2]), "the blow never ended"); } }
+fn blow(g: &mut Game) { for i in roles(g, Role::Lever) { if g.rooms[0].p < BLOW { let f = roles(g, Role::Flask)[0]; use_part(g, f); } use_part(g, i); assert!(wait(g, 14.0, |g| g.acid.blow == [None; 2]), "the blow never ended"); } }
 fn traps(g: &Game) -> Vec<usize> { (0..g.joints.len()).filter(|&k| { let j = &g.joints[k]; j.alive && j.line == Line::Acid && [j.a, j.b].iter().any(|&i| g.parts[i].role == Role::Trap) }).collect() }
 
 #[test] fn it_is_the_ship_these_tests_think_it_is() { assert_eq!(SHIPS[S].name, "Carbolic Sunday"); assert_eq!(washer().rooms[0].name, "pump room", "the levers use the first room's air"); }
-/// Both levers clear their own run and no other, and there is air for exactly two blows.
-#[test] fn two_levers_two_runs_one_room_of_air() {
-    let mut g = washer();
-    let l = roles(&g, Role::Lever);
-    assert_eq!(l.len(), 2);
-    let full = [g.wet_pipes(0), g.wet_pipes(1)];
-    assert!(full[0] >= 10 && full[1] >= 3, "{full:?}");
-    use_part(&mut g, l[0]);
-    assert!(wait(&mut g, 14.0, |g| g.acid.blow == [None; 2]));
-    assert_eq!([g.wet_pipes(0), g.wet_pipes(1)], [0, full[1]], "the tank side lever clears the feed alone");
-    use_part(&mut g, l[1]);
-    assert!(wait(&mut g, 14.0, |g| g.acid.blow == [None; 2]));
-    assert_eq!([g.wet_pipes(0), g.wet_pipes(1)], [0, 0]);
-    assert!(g.rooms[0].p < BLOW && g.rooms[0].p > 0.2, "{}", g.rooms[0].p);
-    assert_eq!(g.dead_legs(), 13, "four spray heads and nine dead legs keep theirs");
-    assert!(g.slips.is_empty(), "{:?}", g.slips.iter().map(|s| s.name).collect::<Vec<_>>());
+/// Each lever clears its own run and no other. There is air for one, and two ways to get more.
+#[test] fn one_room_of_air_two_runs() {
+    for by_door in [false, true] {
+        let mut g = washer();
+        let l = roles(&g, Role::Lever);
+        let full = [g.wet_pipes(0), g.wet_pipes(1)];
+        assert!(l.len() == 2 && full[0] >= 10 && full[1] >= 3, "{full:?}");
+        use_part(&mut g, l[0]);
+        assert!(wait(&mut g, 14.0, |g| g.acid.blow == [None; 2]));
+        assert_eq!([g.wet_pipes(0), g.wet_pipes(1)], [0, full[1]], "the tank side lever clears the feed alone");
+        use_part(&mut g, l[1]);
+        assert_eq!((g.acid.blow, g.wet_pipes(1)), ([None; 2], full[1]), "one room of air blew two lines");
+        if by_door {
+            let d = (0..g.parts.len()).find(|&i| g.parts[i].name == "Pump room door").unwrap();
+            use_part(&mut g, d);
+            assert!(wait(&mut g, 20.0, |g| g.rooms[0].p >= BLOW), "the lock's air never came through: {}", g.rooms[0].p);
+        } else { let f = roles(&g, Role::Flask)[0]; use_part(&mut g, f); }
+        use_part(&mut g, l[1]);
+        assert!(wait(&mut g, 14.0, |g| g.acid.blow == [None; 2]));
+        assert_eq!([g.wet_pipes(0), g.wet_pipes(1)], [0, 0]);
+        assert_eq!(g.dead_legs(), 13, "four spray heads and nine dead legs keep theirs");
+        assert!(g.slips.is_empty(), "{:?}", g.slips.iter().map(|s| s.name).collect::<Vec<_>>());
+    }
 }
-/// Venting first is a mistake a player can put right.
+/// The window order pays for a window without a mark on it, and only for that.
+#[test] fn the_window_order_wants_it_clean() {
+    for spoiled in [false, true] {
+        let mut g = washer();
+        let w = (0..g.parts.len()).find(|&i| g.parts[i].name == "Hood window").unwrap();
+        g.eye = v(0.0, 90.0, 0.0);
+        for r in &mut g.rooms { r.p = 0.0; }
+        for k in 0..g.joints.len() { if g.joints[k].alive && (g.joints[k].a == w || g.joints[k].b == w) { g.cut_joint(k); } }
+        calm(&mut g);
+        if spoiled { g.parts[w].eaten = 0.4; }
+        let (b, bay) = (g.parts[w].body, g.parts[w].bay as usize);
+        g.eye = g.bays[bay].pos + g.bays[bay].dir * 6.0;
+        g.bodies[b].pos = g.bays[bay].pos;
+        g.input.grab = true;
+        g.grab = Some((w, ZERO, 6.0));
+        g.step();
+        assert!(!g.parts[w].alive);
+        assert_eq!(g.jobs[0], !spoiled as u32);
+    }
+}
+/// The flask fills the room once, so it covers one mistake or one blow. Venting first and then using it leaves air for both.
 #[test] fn the_flask_gives_the_air_back() {
     let mut g = washer();
     let v = roles(&g, Role::AirValve).into_iter().find(|&i| g.parts[i].rooms[0] == 0).unwrap();
