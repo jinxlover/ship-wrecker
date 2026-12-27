@@ -157,15 +157,13 @@ impl Game {
         }
     }
     /// Is there anything about this piece that would do harm on its way or in a bay? Such a piece stays the player's to deal with:
-    /// liquid in a pipe, charges, metal that has not set, a machine that is not pinned and bled (a full bottle bursts as it comes loose), an open
-    /// magnet, a hot source outside its cask, and glass that is bending. A cage that still turns is fixed to the yard, so nothing is reeled in at all.
+    /// liquid in a pipe, charges, metal that has not set, an open magnet, a hot source outside its cask, and glass that is bending. A cage that still turns is fixed to the yard, so nothing is reeled in
+    /// at all, and a full bottle or a running machine is wrecked the moment it comes loose, so neither can be among the last pieces.
     pub fn risky(&self, b: usize) -> bool {
         use crate::ships::Role;
         (0..self.parts.len()).any(|i| {
             let p = &self.parts[i];
-            p.alive && p.body == b && (self.wet(i) || p.role == Role::Charge || self.liquid(i) > 0.0 
-                || self.machine_of(i).is_some_and(|m| !self.dead(m))
-                || self.pulls(i) || self.strain.iter().any(|s| s.0 == i))
+            p.alive && p.body == b && (self.wet(i) || p.role == Role::Charge || self.liquid(i) > 0.0 || self.pulls(i) || self.strain.iter().any(|s| s.0 == i))
         }) || self.hot_load(b) || self.parts.iter().any(|p| p.alive && p.body == b && crate::hot::heat(p) > 0.0) && !self.parts.iter().any(|p| p.alive && p.body == b && p.style == crate::ships::Style::Cask)
     }
     /// The end of a ship: once nothing is fixed to the yard any more and only a few pieces are left adrift, the bays reel them in by themselves.

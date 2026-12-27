@@ -247,7 +247,6 @@ fn grown(size: f32, lv: u8) -> Game { let mut g = fresh(0, lv); dead(&mut g); le
 
 /// Of the last pieces, one that could still do harm waits for the player: nothing sends it in. Made safe, it comes by itself.
 #[test] fn the_bays_leave_the_last_dangerous_pieces_alone() {
-    use ship_wrecker::machines::Run;
     // one part of this ship, floating alone
     let alone = |s: usize, pick: &dyn Fn(&Game, usize) -> bool| {
         let mut g = fresh(s, 0);
@@ -262,14 +261,20 @@ fn grown(size: f32, lv: u8) -> Game { let mut g = fresh(0, lv); dead(&mut g); le
     };
     let sent = |g: &mut Game| { let mut any = false; for _ in 0..30 { g.eye = v(0.0, 60.0, 0.0); g.vel = ZERO; g.step(); any |= !g.tethers.is_empty(); } any };
     type Fix = fn(&mut Game, usize);
-    let cases: [(&str, usize, fn(&Game, usize) -> bool, Fix, Fix); 6] = [
+    let cases: [(&str, usize, fn(&Game, usize) -> bool, Fix, Fix); 5] = [
         ("wet pipe", SHADE, |g, i| g.parts[i].role == Role::ColdLine, |g, i| g.parts[i].content = 1.0, |g, i| g.parts[i].content = 0.0),
         ("charge", COURTESY, |g, i| g.parts[i].role == Role::Charge, |_, _| {}, |g, i| { g.parts[i].role = Role::Plain; }),
         ("full crucible", UNRUNG, |g, i| g.melt_in(i).is_some(), |_, _| {}, |g, i| { let k = g.melt_in(i).unwrap(); g.melts[k].set = 1.0; }),
-        ("unpinned machine", AVALANCHE, |g, i| g.machines[0].plan.movers.contains(&i), |_, _| {}, |g, _| g.machines[0].run = Run::Pinned),
         ("open magnet", HARROW, |g, i| g.parts[i].role == Role::Magnet && g.parts[i].content > 0.0, |_, _| {}, |g, i| g.parts[i].content = 0.0),
         ("bare hot source", ALMANAC, |g, i| ship_wrecker::hot::heat(&g.parts[i]) > 0.0, |_, _| {}, |g, i| g.parts[i].param[3] = 0.0),
     ];
+    // a full bottle and a running machine never get that far: they are wrecked as they come loose
+    for pick in [|g: &Game, i: usize| g.parts[i].role == Role::Bottle, |g: &Game, i: usize| g.machines[0].plan.movers.contains(&i)] {
+        let (mut g, _) = alone(AVALANCHE, &pick);
+        assert_eq!(g.lost, 0.0);
+        g.step();
+        assert!(g.lost > 0.0 && g.pressure(0) == 0.0);
+    }
     for (what, s, pick, arm, calm) in cases {
         let (mut g, i) = alone(s, &pick);
         arm(&mut g, i);
