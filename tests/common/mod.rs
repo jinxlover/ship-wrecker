@@ -73,5 +73,5 @@ pub fn make_safe(g: &mut Game) {
     for i in roles(g, Role::Feed) { use_part(g, i); }
     for i in roles(g, Role::Coolant) { use_part(g, i); assert!(wait(g, 14.0, |g| g.coolant <= 0.0)); }
     assert!(!g.parts.iter().any(|p| p.role == Role::FuelLine && p.content > 0.05), "fuel left in a line");
-    assert!(!roles(g, Role::Coil).iter().any(|&i| g.powered(i)), "a coil still has power");
+    assert!(!roles(g, Role::Coil).iter().any(|&i| g.powered(i) && !g.sealed[i]), "a coil still has power");
 }

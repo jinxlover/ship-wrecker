@@ -55,13 +55,21 @@ fn every_seam_can_be_cut(s: usize) {
         let (n, mut secs) = (g.joints.len(), 0.0);
         loop {
             g.core = 0.0;
-            let left: Vec<usize> = (0..n).filter(|&k| g.joints[k].alive).collect();
-            if left.is_empty() { break; }
-            let Some((k, e)) = left.iter().find_map(|&k| vantage(&g, g.jpos(k), Hit::Joint(k), 77 + k as u32).map(|e| (k, e))) else {
+            // a sealed circuit goes to the bay whole, so its plug only has to be in view
+            let plug = |g: &Game, k: usize| g.sealed[g.joints[k].a] && g.sealed[g.joints[k].b];
+            let left: Vec<usize> = (0..n).filter(|&k| g.joints[k].alive && !plug(&g, k)).collect();
+            // and nobody has to work inside its flash
+            let clear = |g: &Game, e: V3| !(0..g.parts.len()).any(|i| g.parts[i].alive && g.parts[i].role == Role::Coil && g.sealed[i] && (g.ppos(i) - e).len() < 3.0 + g.parts[i].radius * 0.6);
+            if left.is_empty() { for k in 0..n { if g.joints[k].alive { assert!(vantage(&g, g.jpos(k), Hit::Joint(k), 7).is_some(), "a sealed plug cannot be seen"); } } break; }
+            let Some((k, e)) = left.iter().find_map(|&k| (0..12).find_map(|n| vantage(&g, g.jpos(k), Hit::Joint(k), 77 + k as u32 + n * 1000).filter(|&e| clear(&g, e))).map(|e| (k, e))) else {
                 panic!("{}: buried seams: {:?}", SHIPS[s].name, left.iter().map(|&k| (g.parts[g.joints[k].a].name, g.parts[g.joints[k].b].name)).collect::<Vec<_>>())
             };
             g.eye = e;
             g.vel = ZERO;
+            // like a player reading the warning: turn the blade if its line would cross a live plug
+            let t = g.jpos(k); aim_at(&mut g, t); g.step();
+            if g.marked.iter().any(|&m| g.joints[m].alive && plug(&g, m)) { g.key(14, true); g.key(14, false); }
+            assert!(!g.marked.iter().any(|&m| g.joints[m].alive && plug(&g, m)), "no way to turn the blade clear of the live plug");
             g.input.laser = true;
             for _ in 0..600 { if !g.joints[k].alive { break; } let t = g.jpos(k); aim_at(&mut g, t); g.step(); secs += DT; }
             g.input.laser = false;

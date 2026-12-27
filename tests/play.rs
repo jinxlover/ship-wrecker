@@ -195,7 +195,7 @@ impl Bot {
             if self.g.breakers()[1] > 1 { list.sort_by(|&a, &b| (self.g.ppos(a) - self.g.eye).len().total_cmp(&(self.g.ppos(b) - self.g.eye).len())); }
             let last = list.last().copied();
             for i in list { let mut ok = false; for _ in 0..4 { if self.switch(i) { ok = true; break; } } if !ok { self.why.push(format!("could not reach {}", self.g.parts[i].name)); } // with a second breaker still to open there is nothing to wait for, and then only until the coils read empty
-                if self.g.breakers()[1] > 1 { while Some(i) == last && self.secs < 600.0 && self.all(Role::Coil).iter().any(|&c| self.g.charge(c) > 0.0) { self.rest(0.25); } } else { self.rest(wait); }
+                if self.g.breakers()[1] > 1 { while Some(i) == last && self.secs < 600.0 && self.all(Role::Coil).iter().any(|&c| self.g.charge(c) > 0.0 && !self.g.sealed[c]) { self.rest(0.25); } } else { self.rest(wait); }
                 if self.over() { return; } }
         }
         for _ in 0..40 { if self.g.rooms.iter().all(|r| r.p < 0.03) { break; } self.rest(0.5); }
@@ -248,7 +248,7 @@ impl Bot {
         let ember = |g: &Game, k: usize| [g.joints[k].a, g.joints[k].b].iter().any(|&i| g.parts[i].role == Role::Ember);
         let holds = |g: &Game, k: usize| { let cradle = |i: usize| g.joints.iter().any(|j| j.alive && (j.a == i && g.parts[j.b].role == Role::Ember || j.b == i && g.parts[j.a].role == Role::Ember)); cradle(g.joints[k].a) || cradle(g.joints[k].b) };
         let pump = |g: &Game, k: usize| [g.joints[k].a, g.joints[k].b].iter().any(|&i| g.parts[i].role == Role::Coolant) && g.parts.iter().any(|p| p.alive && p.role == Role::Ember);
-        let mut list: Vec<(f32, usize)> = (0..self.g.joints.len()).filter(|&k| self.g.joints[k].alive).map(|k| ((self.g.jpos(k) - e).len() + 40.0 * *self.skip.get(&k).unwrap_or(&0) as f32 + if ember(&self.g, k) { 500.0 } else if pump(&self.g, k) || holds(&self.g, k) { 900.0 } else { 0.0 }, k)).collect();
+        let mut list: Vec<(f32, usize)> = (0..self.g.joints.len()).filter(|&k| self.g.joints[k].alive && !(self.g.sealed[self.g.joints[k].a] && self.g.sealed[self.g.joints[k].b])).map(|k| ((self.g.jpos(k) - e).len() + 40.0 * *self.skip.get(&k).unwrap_or(&0) as f32 + if ember(&self.g, k) { 500.0 } else if pump(&self.g, k) || holds(&self.g, k) { 900.0 } else { 0.0 }, k)).collect();
         list.sort_by(|a, b| a.0.total_cmp(&b.0));
         for (_, k) in list.into_iter().take(6) {
             // cool it again right before letting it go
@@ -261,7 +261,10 @@ impl Bot {
             let Some(to) = to else { *self.skip.entry(k).or_default() += 1; continue };
             if !here && !self.go(to) { *self.skip.entry(k).or_default() += 1; continue; }
             self.look_at(to, |g| g.jpos(k));
-            for _ in 0..90 { if !self.g.joints[k].alive || self.over() { break; } let t = self.g.jpos(k); self.hold(to); self.turn(t); self.g.key(7, true); self.step(); self.g.key(7, false); }
+            // the display warns when the blade's line crosses the stern light's plug: turn the blade, or stand elsewhere
+            let plug = |b: &Bot| b.g.marked.iter().any(|&m| b.g.sealed[b.g.joints[m].a] && b.g.sealed[b.g.joints[m].b]);
+            if plug(self) { self.tap(14); self.rest(0.1); if plug(self) { *self.skip.entry(k).or_default() += 1; continue; } }
+            for _ in 0..90 { if !self.g.joints[k].alive || self.over() || plug(self) { break; } let t = self.g.jpos(k); self.hold(to); self.turn(t); self.g.key(7, true); self.step(); self.g.key(7, false); }
             if !self.g.joints[k].alive { return true; }
             *self.skip.entry(k).or_default() += 1;
         }

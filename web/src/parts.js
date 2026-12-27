@@ -100,6 +100,8 @@ const T = {
   'Bow house bulkhead|Workshop bulkhead': 'End wall. Thick enough to take the pull of the launch track',
   'Bow house floor|Wheelhouse floor': 'Ribbed steel deck. Magnetic boots need steel',
   'Stem post': 'Carries the bow house up from the keel',
+  'Stern battery': 'Feeds the stern light and nothing else. No breaker, so nobody can put it out by mistake',
+  'Switchboard': 'Oak board the bow breaker stands against. Keeps damp plates away from the contacts',
   'Main battery|Bow battery': 'One end of the lamp circuit. Either battery can keep every lamp lit by itself',
   'Main breaker|Bow breaker': 'Cuts the supply from one end only. Both must be open before the coils drain',
   'Workshop window': 'Daylight for the bench. Fused silica in three layers',

@@ -162,9 +162,9 @@ fn flash(g: &Game, e: V3) -> bool { roles(g, Role::Coil).iter().any(|&c| (g.ppos
         unbar(&mut g);
         use_part(&mut g, a); use_part(&mut g, b);
         assert!(g.msgs.iter().any(|m| m.0.contains("still hold charge")), "{:?}", g.msgs);
-        assert!((0..g.joints.len()).all(|k| !g.live_seam(k)));
+        assert!((0..g.joints.len()).all(|k| !g.live_seam(k) || g.sealed[g.joints[k].a]));
         run(&mut g, systems::DRAIN + 1.0);
-        for c in roles(&g, Role::Coil) { assert!(g.charge(c) < 0.05); }
+        for c in roles(&g, Role::Coil) { assert!(g.charge(c) < 0.05 || g.sealed[c]); }
     }
 }
 #[test] fn both_breakers_can_be_thrown_clear_of_the_flash() {
@@ -409,4 +409,56 @@ fn latches(g: &Game) -> Vec<usize> { (0..g.joints.len()).filter(|&k| g.joints[k]
         }
     }
     assert!(warned > 20 && quiet > 40, "{warned} {quiet}");
+}
+
+// ---- the stern light: a live coil with no breaker ----
+#[test] fn the_stern_light_cannot_be_switched_off_but_moves_whole() {
+    let mut g = fresh(5, 0);
+    let bat = named(&g, "Stern battery");
+    let k = (0..g.joints.len()).find(|&k| g.joints[k].line == Line::Power && (g.joints[k].a == bat || g.joints[k].b == bat)).unwrap();
+    let coil = if g.joints[k].a == bat { g.joints[k].b } else { g.joints[k].a };
+    make_safe(&mut g);
+    run(&mut g, systems::DRAIN + 2.0);
+    assert!(g.powered(coil) && g.charge(coil) > 0.99, "the stern light went out");
+    assert!(g.msgs.iter().any(|m| m.0.contains("Coils drained. Safe to cut")), "the deck lamps never read as safe");
+    g.slips.clear(); g.suit = 100.0;
+    // its mounts are harmless, and it stays live once free
+    let mounts: Vec<usize> = (0..g.joints.len()).filter(|&n| n != k && g.joints[n].alive && [g.joints[n].a, g.joints[n].b].iter().any(|&i| i == bat || i == coil)).collect();
+    for n in mounts { g.cut_joint(n); }
+    run(&mut g, 1.0);
+    assert!(g.slips.is_empty() && g.loose(bat) && g.parts[bat].body == g.parts[coil].body && g.powered(coil));
+    assert_eq!((g.parts[bat].bay, g.parts[coil].bay), (Bay::Workshop, Bay::Workshop), "it could not be delivered whole");
+    // taking it apart is what hurts, and the message says why
+    g.suit = 100.0; g.msgs.clear(); g.eye = g.jpos(k) + v(0.0, 3.0, 0.0);
+    g.cut_joint(k);
+    assert!(g.suit < 95.0 && g.slips.iter().any(|s| s.name == "Cut live power"));
+    assert!(g.msgs.iter().any(|m| m.0.contains("no breaker") && m.0.contains("whole")) && !g.msgs.iter().any(|m| m.0.contains("every breaker")), "{:?}", g.msgs);
+}
+#[test] fn taking_one_plate_off_the_bow_house_does_not_reach_the_breaker() {
+    let base = fresh(5, 0);
+    let bow = named(&base, "Bow breaker");
+    let ring: Vec<usize> = (0..base.parts.len()).filter(|&i| { let p = &base.parts[i]; let n = base.rooms.iter().position(|r| r.name == "bow house").unwrap() as u8; p.rooms.contains(&n) && p.name != "Bow hatch" }).collect();
+    assert!(ring.len() > 7);
+    let mut bad = vec![];
+    for i in ring {
+        let mut g = fresh(5, 0);
+        let n = (0..g.joints.len()).filter(|&k| g.joints[k].a == i || g.joints[k].b == i).count();
+        g.parts[i].alive = false;
+        g.step();
+        let t = g.ppos(bow); let mut r = Rng(9);
+        let seen = (0..60000).filter(|_| { let d = r.dir(); let e = t + d * r.r(1.0, 6.0); g.cast(e, -d, 20.0, false).hit == Hit::Part(bow) && sdf(&g, e) > 0.45 && g.room_at(e).is_none() && !flash(&g, e) }).count();
+        println!("{} ({:.1} {:.1}): {n} seams, {seen} safe places outside", g.parts[i].name, g.parts[i].pos.x, g.parts[i].pos.y);
+        // a sliver just over the porch roof is left: 5 of 60000 tries
+        if seen >= 12 && n < 8 { bad.push((g.parts[i].name, n, seen)); }
+    }
+    assert!(bad.is_empty(), "a quick way in from outside: {bad:?}");
+}
+#[test] fn a_section_with_the_hatch_on_it_is_not_thrown() {
+    let mut g = fresh(5, 0);
+    g.eye = v(0.0, 90.0, 0.0);
+    let keel = (0..g.parts.len()).find(|&i| g.parts[i].anchor).unwrap();
+    for k in 0..g.joints.len() { if g.joints[k].alive && (g.joints[k].a == keel || g.joints[k].b == keel) { g.cut_joint(k); } }
+    let b = g.parts[named(&g, "Bow hatch")].body;
+    assert!(!g.bodies[b].fixed && g.bodies[b].vel.len() < 0.4, "the whole ship left at {:.2} m/s", g.bodies[b].vel.len());
+    assert!(g.msgs.iter().any(|m| m.0.contains("gone slack")), "nothing said about the loaded steel");
 }

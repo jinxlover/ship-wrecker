@@ -31,9 +31,9 @@ Searched 2026-12-27 with a general web search. This shows only what those search
 
 ## What the player reads
 - Kind: **Buoy tender**. Blurb: "Sets marker lamps in open space and brings dead ones home for repair."
-- Warning: "Two breakers feed the lamps: one in the workshop, one in the bow house. Open both, then let the coils drain. Rails, stays and the bar on the bow hatch are under load."
-- Work orders: deliver the lamp lenses (6), deliver the flash coils (6), lose nothing with 75% salvaged.
-- Stencils: BOTH ENDS LIVE, STAYS UNDER LOAD, KEEP LAMPS LIT, and BOW BREAKER on the porch, readable from the start.
+- Warning: "Two breakers feed the deck lamps, one in the workshop and one in the bow house. Open both and let the coils drain. The stern light has no breaker: move its battery and coil in one piece. Rails, stays and the bar on the bow hatch are under load."
+- Work orders: deliver every lamp lens (9), deliver every flash coil (8, one of them live), lose nothing with 75% salvaged.
+- Stencils: BOTH ENDS LIVE, STAYS UNDER LOAD, KEEP LAMPS LIT, STERN LIGHT LIVE, NO BREAKER, and BOW BREAKER on the porch, readable from the start.
 - The word "lighthouse" is not used anywhere a player can see. Lamps are cargo. They have nothing to do with score or unlocking.
 - Worth about 14,000 (a medium ship, but opened after Winter Assembly). Target for the scripted player: 8 to 11 minutes.
 
@@ -68,7 +68,7 @@ The lamps, coils, weights and rails get their own models. Quiet Thunder's coil, 
 | Bow house | bare steel in red lead | bow battery, bow breaker |
 | Lamp workshop | cream boards over dark green, windows to port | main battery, main breaker, lamp bench with a live coil on test, hoist with a half-stripped lamp, lens rack, polishing wheel |
 | Crew cabin | wood | bunks, table, stove, log chest |
-| Engine room | foil | drive pump, gyro, water tank |
+| Engine room | foil | stern light coil on its own battery, drive pump, gyro, water tank |
 | Wheelhouse | wood below glass | helm, chart table, seat |
 
 ## The electrics
@@ -84,7 +84,9 @@ Why it is built like this:
 - Two supplies, one at each end, because a dark lamp is the one thing the trust will not allow.
 
 A coil follows the game's normal five-second cycle: dark, a hum, then a flash that burns anyone within about 3.5 m, walls or not.
-Each battery plugs straight into its breaker, so with both open nothing on the ship is live.
+- The stern light is the ship's own. It has its own battery and **no breaker**, so nobody can put it out by mistake.
+
+Each deck battery plugs straight into its breaker, so with both open the deck is dead. The stern light is not.
 
 ## How the two hazards affect each other
 1. **Power hides behind power.** Open the main breaker and nothing stops. The bow battery still feeds every lamp through the rails.
@@ -93,11 +95,14 @@ Each battery plugs straight into its breaker, so with both open nothing on the s
    only be seen from inside the porch, and the way into the porch lies through the flash of the foremost starboard lamp. So: go in
    while the coils are dark, wait in the dark pocket at the fore end, and shoot the last latch from one side, because the bar then
    springs out across the porch. Then get to the bow breaker inside the battery room. A small part of that room is still in reach of the flash.
-3. **Another way in.** The battery room's plates and the porch can be cut off instead. The port side plate has six welds against the
-   bar's three latches, and that side has its own live lamp. It is a fair second way. It has not been timed against the first.
+3. **Another way in.** Plates can be cut off the battery room instead, but the breaker stands against a switchboard that hides it from
+   outside. The player still has to go in. Only taking off the whole roof, the end wall or the inner bulkhead (8 to 17 seams) gives a view of it from a safe place.
 4. **Power guards the steel.** The rails are loaded *and* live. Dead first, then aside. A rail can also be left hanging by its cable:
    then cutting the plug is what makes it spring.
-5. **The money sits on the charge.** Each lens is bolted to the frame on top of the coil.
+5. **One coil stays live to the end.** The stern light flashes through the walls of the cabin and engine room. The hull round it has to be opened
+   from outside its reach, the backstay freed (it lands on the plate above), and then battery and coil go to the Workshop bay joined and still live.
+   The cutter's line must not cross the plug between them. The display warns when it does.
+6. **The money sits by the charge.** Each lens is bolted to the frame on top of a coil.
 
 A freed member springs away from the ship's centre line. Rails sit above it, so they jump mostly up. The forestay jumps up, the
 backstay up and to port, the storm bar to starboard.
@@ -108,7 +113,8 @@ backstay up and to port, the storm bar to starboard.
 3. Forward rails first, or they trap the bow house roof. Then lenses, starboard coils and port weights, which have a clear way out,
    then the port coils and starboard weights through the gap they leave.
 4. Trestles, crane stays, boom and post.
-5. Wheelhouse, workshop, cabin, engine room, engine. Keel last.
+5. Wheelhouse, workshop, then the stern: open the hull round the stern light, free its battery from the deck, send it whole.
+6. The rest, keel last.
 
 ## Shared lines touched
 All changes to files the other ships use. Everything is generic or added at the end of a list.
@@ -118,15 +124,15 @@ All changes to files the other ships use. Everything is generic or added at the 
 | `src/ships/mod.rs` | `mod lantern`, seven styles at the end of `Style`, a sixth entry in `PAR`, `SHIPS` and `JOBS`, three names at the end of `LOADED`, one arm in `build` |
 | `src/sim.rs` | lists sized by `SHIPS.len()`, a fifth entry in `OPENS` (Winter Assembly, 700) |
 | `src/lib.rs` | a tail on `lw-ext` for ships after the fifth, written only when it holds something. `lw-save` keeps its 12 numbers. `breakers` in the page state |
-| `src/systems.rs` | `live_seam`, `breakers`, the message for a circuit fed from the other end, breaker names in the prompt when there is more than one, `springs` (which loaded part the next shot would free), a push for a part named `HATCH` |
+| `src/systems.rs` | `live_seam`, `breakers`, the message for a circuit fed from the other end, breaker names in the prompt when there is more than one, `springs` (which loaded part the next shot would free), a push for a part named `HATCH`, `sealed` (a circuit with no breaker on it, with its own messages), a message when a whole section comes away and its loaded steel goes slack |
 | `src/render.rs` | a lens glows with the coil under it (only the new `Lens` style) |
 | `web/src/models.js`, `web/src/parts.js` | seven models, one lining case, lines for the new part names, a sixth set of stencils. Bulkheads, doors and trusses now paint the label they were given, so KEEP CLEAR on Mudlark and Quiet Thunder and the ember signs on Winter Assembly show if they were set. Hazard bands on stays and rails |
 | `web/src/ui.js`, `web/src/main.js` | breaker count when there is more than one, a sixth accent colour, the menu picks the furthest open ship. **All ships:** a warning under the crosshair when the next shot takes the last seam of a loaded part |
 | `tests/`, `tools/`, `examples/` | loops over all ships, the scripted player frees a barred hatch and keeps out of live coils, a sixth camera view |
 
 ## Measured
-Eight scripted shifts after Review 3, all 100% salvaged: 582, 622, 634, 646, 659, 756, 774, 839 s. Par 1165 s. Scores 959 to 979.
-None flew into an arc and two had no mishap at all, so both hazards can be beaten cleanly.
+Eight scripted shifts after Review 4, all 100% salvaged: 536, 590, 598, 641, 720, 740, 755, 997 s. Par 1070 s. Scores 878 to 999, two shifts with no mishap.
+The deck lamps are dead after about half a minute. The stern light leaves between 238 and 538 s, with 41 to 98% salvaged (before Review 4 all power was gone at 33 s).
 The other five ships score the same as before: 1000, 993, 1000, 965, 956.
 The scripted Winter Assembly shift scores 956, so its gate of 700 can be reached.
 
@@ -180,3 +186,19 @@ The scripted Winter Assembly shift scores 956, so its gate of 700 can be reached
 | A power plug on the roof can be cut from outside for 50 points | **Rejected:** that is what the mishap price is for. It costs more than doing it properly |
 
 Found while fixing: the scripted player flew straight down the row of live lamps, and could not find its way back from far outside the yard. Both were faults in the player, not the ship.
+
+### Review 4: the whole shift
+| Fault | Answer |
+|---|---|
+| Power was over after 5% of the shift, and the hazards never met again | Fixed: the stern light, a live coil with no breaker, under the foot of the backstay. It uses the rules that were already there |
+| One shot at a port plate opened a safe way to the bow breaker | Fixed: a switchboard hides it. A test takes off every plate in turn |
+| Two shots at the keel switch off all loaded steel, silently | **Half fixed.** The game now says so. The rule itself is as old as Mudlark and all six ships share it: changing it would retune five finished ships. Left for the owner |
+| Any section with the bow hatch on it was thrown as if it were the hatch | Fixed and tested |
+| The back part of the shift is plain cutting | Fixed in part by the stern light. Plates are still plates |
+| Loaded steel asks for no decision after the bar | Fixed in part: the backstay now lands inside the stern light's flash. Rails can still be freed from well away, as on every ship |
+| The best money is in the safest places | Fixed in part: the log chest pays less, the lens rack has a second seam |
+| Work orders are not choices | Changed: every lens and every coil, so the live one counts too |
+| Many near-identical cuts (rack beams, wheelhouse panes) | **Rejected:** they are short, sit in rows, and one shot often takes several. Fewer, longer beams would run through the cross frames |
+| Par is tight and comes from one lucky seed | **Rejected:** double the fastest of eight is the owner's rule for all ships. A person's time is still unknown |
+
+Also fixed: the name on the starboard side read LANTERN PATIENT.

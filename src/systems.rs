@@ -13,7 +13,7 @@ pub struct Fire { pub part: usize, pub a: V3, pub b: V3, pub t: f32, pub dur: f3
 #[derive(Clone, Copy, Debug)]
 pub struct Arc { pub part: usize, pub at: V3 }
 /// What was live just before a seam was cut.
-pub struct Before { powered: bool, coil: f32, fuel: Vec<usize> }
+pub struct Before { pub sealed: bool, powered: bool, coil: f32, fuel: Vec<usize> }
 
 /// How fast air leaves through a hole of one square metre, in cubic metres a second.
 const FLOW: f32 = 57.0;
@@ -28,6 +28,14 @@ impl Game {
         let n = self.parts.len();
         self.live = vec![false; n];
         self.fed = vec![false; n];
+        self.sealed = vec![false; n];
+        for i in 0..n {
+            if !self.parts[i].alive || self.parts[i].role != Role::Source || self.sealed[i] { continue; }
+            let mut set = vec![i];
+            let mut at = 0;
+            while at < set.len() { for (_, k) in self.links(set[at], Line::Power) { if !set.contains(&k) { set.push(k); } } at += 1; }
+            if set.len() > 1 && set.iter().all(|&k| self.parts[k].role != Role::Breaker) { for k in set { self.sealed[k] = true; } }
+        }
         for (line, src, gate) in [(Line::Power, Role::Source, Role::Breaker), (Line::Fuel, Role::Tank, Role::FuelValve)] {
             let mut q: Vec<usize> = (0..n).filter(|&i| self.parts[i].alive && self.parts[i].role == src && (line == Line::Power || self.parts[i].content > 0.0)).collect();
             let mut seen = vec![false; n];
@@ -94,24 +102,28 @@ impl Game {
     }
     /// What the messages tell the player to open: one breaker, or all of them where a circuit has more than one supply.
     fn supply(&self) -> &'static str { if self.breakers()[1] > 1 { "every breaker" } else { "the breaker" } }
-    fn live_wire(&self) -> bool { (0..self.parts.len()).any(|i| self.parts[i].alive && matches!(self.parts[i].role, Role::Wire | Role::Coil) && self.powered(i)) }
+    fn live_wire(&self) -> bool { (0..self.parts.len()).any(|i| self.parts[i].alive && matches!(self.parts[i].role, Role::Wire | Role::Coil) && self.powered(i) && !self.sealed[i]) }
     pub fn cut_state(&self, k: usize) -> Before {
         let j = &self.joints[k];
         let coil = [j.a, j.b].iter().map(|&i| self.charge(i)).fold(0.0, f32::max);
         let line = j.line == Line::Power && self.live_seam(k);
         Before {
+            // nothing to open on this circuit
+            sealed: self.sealed[j.a] || self.sealed[j.b],
             powered: line, coil: if coil > 0.05 { coil } else { 0.0 },
             fuel: if j.line == Line::Fuel { [j.a, j.b].into_iter().filter(|&i| self.volatile(i) || (self.parts[i].role == Role::FuelValve && self.parts[i].on && self.fed[i])).collect() } else { vec![] },
         }
     }
     pub fn seam_cut(&mut self, k: usize, at: V3, was: Before) {
         let (a, b, line, kind) = (self.joints[k].a, self.joints[k].b, self.joints[k].line, self.joints[k].kind);
+        let sealed = was.sealed;
         if was.coil > 0.0 && !was.powered {
             // the breaker may be open, but the coil has not emptied yet
             self.slip("Cut a charged coil", 20);
             self.emit("zap", at, was.coil);
             if (self.eye - at).len() < 7.0 && self.shocked <= 0.0 { self.shocked = 0.4; self.hit(8.0 + 18.0 * was.coil, "A charged coil shocked you and the suit failed. Open the breaker and wait for the coils to drain."); }
-            self.say(format!("That coil still held charge. Open {}, then wait for it to drain.", self.supply()), 2);
+            if sealed { self.say("That coil is live and has no breaker. Leave it joined to its battery and move them whole.", 2); }
+            else { self.say(format!("That coil still held charge. Open {}, then wait for it to drain.", self.supply()), 2); }
         }
         if was.powered {
             self.slip("Cut live power", 20);
@@ -119,7 +131,8 @@ impl Game {
             if (self.eye - at).len() < 7.0 {
                 // one shot can part several live seams, but it is one shock
                 if self.shocked <= 0.0 { self.shocked = 0.4; self.hit(26.0, "A live cable shocked you and the suit failed. Open the breaker before you cut power."); }
-                self.say(format!("Shock! That run was still live. Open {} first.", self.supply()), 2);
+                if sealed { self.say("Shock! This light has no breaker. Leave its battery and coil joined and move them whole.", 2); }
+                else { self.say(format!("Shock! That run was still live. Open {} first.", self.supply()), 2); }
             } else { self.say("That run was live. The cut end is arcing.", 2); }
             if line == Line::Power { for i in [a, b] { if self.parts[i].alive && self.powered(i) { let l = self.local(i, at); self.arcs.push(Arc { part: i, at: l }); } } }
         }
@@ -174,6 +187,7 @@ impl Game {
     /// Parts that have just left the ship as body `b`.
     pub fn detached(&mut self, set: &[usize], b: usize) {
         // a member built in under tension lets go of it all at once
+        if set.len() > 4 && set.iter().any(|&i| self.parts[i].load) { self.say("That section came away. The loaded steel on it has gone slack.", 0); }
         for &i in set {
             if !std::mem::take(&mut self.parts[i].load) || set.len() > 4 { continue; }
             let at = self.ppos(i);
@@ -192,7 +206,7 @@ impl Game {
         for &i in set {
             if self.parts[i].role == Role::Ember && !self.latched(i) { self.free_ember(); }
             // a hatch sits on a thick rubber seal, which pushes it out of its frame once the bar is off
-            if self.parts[i].name == HATCH { let out = v(self.ppos(i).x, 0.0, 0.0).norm(); self.bodies[b].vel += out * 1.5; }
+            if self.parts[i].name == HATCH && set.len() < 5 { let out = v(self.ppos(i).x, 0.0, 0.0).norm(); self.bodies[b].vel += out * 1.5; }
             if !Self::seals(&self.parts[i]) { continue; }
             let (r, to) = (self.parts[i].rooms[0], self.parts[i].rooms[1]);
             let p = self.rooms[r as usize].p.max(if to == NOROOM { 0.0 } else { self.rooms[to as usize].p });
@@ -354,14 +368,14 @@ impl Game {
         self.shocked = (self.shocked - DT).max(0.0);
         let t = self.time % 5.0;
         let mut near = false;
-        let (was, mut now) = (self.parts.iter().map(|p| if p.alive && p.role == Role::Coil { p.content } else { 0.0 }).fold(0.0, f32::max), 0.0f32);
+        let (was, mut now) = (self.parts.iter().enumerate().map(|(i, p)| if p.alive && p.role == Role::Coil && !self.sealed[i] { p.content } else { 0.0 }).fold(0.0, f32::max), 0.0f32);
         for i in 0..self.parts.len() {
             if self.parts[i].alive && self.parts[i].role == Role::Coil {
                 let on = self.powered(i);
                 let rate = DT / DRAIN * self.kit();
                 let p = &mut self.parts[i];
                 p.content = if on { 1.0 } else { (p.content - rate).max(0.0) };
-                now = now.max(p.content);
+                if !self.sealed[i] { now = now.max(p.content); }
             }
             if !(self.parts[i].alive && self.parts[i].role == Role::Coil && self.powered(i)) { continue; }
             let p = self.ppos(i);
@@ -467,7 +481,7 @@ impl Game {
                     self.say(format!("Breaker open, but the circuit is still fed from the other end. Breakers still closed: {}.", self.breakers()[0]), 1);
                     return;
                 }
-                self.say(if on { if self.parts.iter().any(|p| p.alive && p.role == Role::Coil && p.content > 0.0) { "Supply off. The coils still hold charge. Wait for them to drain." } else { "Breaker open. That circuit is dead." } } else if self.live_wire() { "Breaker closed. That circuit is live." } else { "Breaker closed. Nothing feeds it." }, if on { 3 } else { 1 });
+                self.say(if on { if self.parts.iter().enumerate().any(|(i, p)| p.alive && p.role == Role::Coil && p.content > 0.0 && !self.sealed[i]) { "Supply off. The coils still hold charge. Wait for them to drain." } else { "Breaker open. That circuit is dead." } } else if self.live_wire() { "Breaker closed. That circuit is live." } else { "Breaker closed. Nothing feeds it." }, if on { 3 } else { 1 });
             }
             Role::Feed => {
                 self.parts[i].on = !on;

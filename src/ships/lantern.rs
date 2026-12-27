@@ -22,6 +22,7 @@ pub fn build(mut b: Builder) -> Ship {
     let w3 = b.bulkhead("Bulkhead", st[3], &o, 0.15, 0.14, wall, Some(d_in));
     let w4 = b.bulkhead("Stern plate", st[4], &o, 0.0, 0.16, buff, None);
     b.label(w0, "KEEP LAMPS LIT");
+    b.label(w4, "STERN LIGHT LIVE");
     b.parts[w0].rooms = [shop, NOROOM];
     b.parts[w2].rooms = [shop, cabin];
     b.parts[w3].rooms = [cabin, eng];
@@ -30,8 +31,8 @@ pub fn build(mut b: Builder) -> Ship {
     let sk = b.loft(&st, &o, &[w0, f1, w2, w3, w4], &[shop, shop, cabin, eng], |s, i| match (s, i) {
         (1, 7) => None,
         (0, 6) | (1, 6) | (0, 0) => glazed("Workshop window"),
-        (0, 5) | (0, 1) => Some(Skin { label: "PATIENT", ..skin("Side plate", lead).unwrap() }),
-        (1, 5) | (1, 1) => Some(Skin { label: "LANTERN", ..skin("Side plate", lead).unwrap() }),
+        (0, 5) | (1, 1) => Some(Skin { label: "PATIENT", ..skin("Side plate", lead).unwrap() }),
+        (1, 5) | (0, 1) => Some(Skin { label: "LANTERN", ..skin("Side plate", lead).unwrap() }),
         (2, 5) | (2, 1) => Some(Skin { label: "ORROW LIGHTS TRUST", ..skin("Side plate", lead).unwrap() }),
         (3, 1) | (3, 5) => skin("Tail side", buff),
         (_, 3) => skin("Belly plate", ink),
@@ -136,6 +137,7 @@ pub fn build(mut b: Builder) -> Ship {
     let hr = b.bulkhead("Inner bulkhead", sh[1], &oh, 0.12, 0.14, c(0x7a3524), None);
     let hw = b.bulkhead("Bow house bulkhead", sh[2], &oh, 0.0, 0.14, lead, None);
     b.label(hw, "BOTH ENDS LIVE");
+    b.label(hr, "FORE PEAK");
     b.parts[nose].rooms = [peak, NOROOM];
     b.parts[hr].rooms = [bow, peak];
     b.parts[hw].rooms = [bow, NOROOM];
@@ -272,6 +274,10 @@ pub fn build(mut b: Builder) -> Ship {
     let yh = -0.66f32;
     let bb = bank(&mut b, "Bow battery", v(-1.35, yh + 0.5, -14.42), v(0.4, 0.5, 0.42));
     let bk = brk(&mut b, "Bow breaker", v(-1.4, yh + 0.6, -13.62), v(0.2, 0.58, 0.34));
+    // the breaker stands against a board that covers it from every side but the room's
+    let bd = b.part("Switchboard", Style::Frame, Bay::Press, Mat::Wood, brass, vec![Prim::new(Form::Box, v(0.03, 0.86, 0.8)).at(v(0.0, 0.0, 0.0), QI), Prim::new(Form::Box, v(0.56, 0.03, 0.76)).at(v(0.59, 0.83, 0.0), QI)], v(-1.83, yh + 0.88, -14.03), QI);
+    b.join(bd, hf, v(-1.75, yh + 0.2, -14.9));
+    b.join(bd, hw, v(-1.6, 0.6, -13.3));
     b.join(bb, hf, v(-0.4, yh + 0.3, -14.4));
     b.join(bk, hf, v(-0.8, yh + 0.3, -13.6));
     b.join_as(bb, bk, v(-1.0, 0.6, -14.0), Kind::Plug, Line::Power);
@@ -306,7 +312,7 @@ pub fn build(mut b: Builder) -> Ship {
     let hl = lens(&mut b, v(-0.2, -0.34, 5.9));
     b.join(hl, hung, v(0.5, 0.2, 5.7));
     let rack = b.bx("Lens rack", Style::Locker, Bay::Vault, Mat::Wood, brass, v(1.95, yd + 0.85, 7.85), v(0.4, 0.85, 0.95));
-    b.join(rack, deck[1], v(1.2, yd + 0.3, 7.6));
+    for z in [7.2f32, 8.5] { b.join(rack, deck[1], v(1.2, yd + 0.3, z)); }
     let pol = b.rod("Polishing wheel", Style::Pump, Bay::Workshop, Mat::Paint, green, v(-1.8, yd, 8.45), v(-1.8, yd + 0.95, 8.45), 0.42, 0.42);
     b.join(pol, deck[1], v(-1.0, yd + 0.3, 8.4));
     let dw = b.bx("Tool drawers", Style::Locker, Bay::Vault, Mat::Wood, brass, v(-1.75, yd + 0.55, 4.1), v(0.5, 0.55, 0.38));
@@ -327,16 +333,28 @@ pub fn build(mut b: Builder) -> Ship {
     b.join(tb, deck[2], v(0.8, yd + 0.3, 10.1));
     let sv = b.bx("Stove", Style::Pump, Bay::Workshop, Mat::Dark, ink, v(1.6, yd + 0.5, 11.3), v(0.42, 0.5, 0.38));
     b.join(sv, deck[2], v(0.9, yd + 0.3, 11.2));
-    let lg = b.bx("Log chest", Style::Crate, Bay::Vault, Mat::Wood, brass, v(0.0, 1.92, 10.55), v(0.85, 0.36, 0.7));
+    let lg = b.bx("Log chest", Style::Crate, Bay::Workshop, Mat::Wood, brass, v(0.0, 1.92, 10.55), v(0.85, 0.36, 0.7));
     b.join(lg, sk[2][7].unwrap(), v(0.6, 1.9, 9.7));
 
     // ---- engine room and engine ----
-    let pm = b.bx("Drive pump", Style::Pump, Bay::Workshop, Mat::Paint, brass, v(-1.0, yd + 0.63, 13.1), v(0.48, 0.6, 0.6));
+    let pm = b.bx("Drive pump", Style::Pump, Bay::Workshop, Mat::Paint, brass, v(-1.12, yd + 0.63, 13.0), v(0.42, 0.6, 0.6));
     b.join(pm, d3, v(-0.3, yd + 0.3, 13.0));
-    let gy = b.rod("Gyro", Style::Pump, Bay::Workshop, Mat::Paint, green, v(0.95, yd + 0.04, 13.2), v(0.95, yd + 0.9, 13.2), 0.5, 0.5);
+    let gy = b.rod("Gyro", Style::Pump, Bay::Workshop, Mat::Paint, green, v(1.08, yd + 0.04, 13.0), v(1.08, yd + 0.9, 13.0), 0.46, 0.46);
     b.join(gy, d3, v(0.2, yd + 0.3, 13.2));
-    let wtk = b.rod("Water tank", Style::Tank, Bay::Workshop, Mat::Steel, steel, v(0.0, 1.5, 12.35), v(0.0, 1.5, 14.1), 0.4, 0.4);
-    b.join(wtk, sk[3][7].unwrap(), v(0.7, 1.9, 13.0));
+    let wtk = b.rod("Water tank", Style::Tank, Bay::Workshop, Mat::Steel, steel, v(-1.85, 0.55, 12.35), v(-1.85, 0.55, 14.0), 0.36, 0.36);
+    b.join(wtk, sk[3][5].unwrap(), v(-2.4, 1.1, 13.0));
+    // the stern light: the ship's own, on a battery of its own with no breaker, so nobody can put it out by mistake
+    let sb = bank(&mut b, "Stern battery", v(0.0, yd + 0.42, 13.45), v(0.42, 0.38, 0.42));
+    b.label(sb, "NO BREAKER");
+    for s in [1.0f32, -1.0] { b.join_as(sb, d3, v(s * 0.3, yd + 0.1, 12.85), Kind::Latch, Line::None); }
+    let sc = b.rod("Flash coil", Style::FlashCoil, Bay::Workshop, Mat::Copper, brass, v(0.0, yd + 0.82, 13.45), v(0.0, yd + 2.02, 13.45), 0.4, 0.4);
+    b.role(sc, Role::Coil);
+    b.join_as(sc, sb, v(0.0, yd + 0.8, 12.9), Kind::Plug, Line::Power);
+    let ry3 = mix(2.45, 2.05, (13.45 - 11.9) / 2.7);
+    let sf = frame(&mut b, v(0.0, ry3 + 0.6, 13.45), up);
+    b.join(sf, sk[3][7].unwrap(), v(0.8, ry3 + 0.1, 13.45));
+    let sl = lens(&mut b, v(0.0, ry3 + 1.66, 13.45));
+    b.join(sl, sf, v(0.8, ry3 + 1.2, 13.45));
     let e = b.rod("Tender engine", Style::Engine, Bay::Workshop, Mat::Steel, steel, v(0.0, 0.15, 14.69), v(0.0, 0.15, 17.5), 0.95, 0.95);
     for a in 0..3 { let t = (a as f32 + 0.5) * TAU / 3.0; b.join(e, w4, v(t.sin() * 1.4, 0.15 + t.cos() * 1.4, 14.8)); }
     let n = b.bell("Engine bell", v(0.0, 0.15, 17.52), v(0.0, 0.15, 19.4), 0.5, 1.1);
@@ -404,9 +422,9 @@ pub fn build(mut b: Builder) -> Ship {
     let fs = stay(&mut b, v(-2.94, 9.9, 0.49), tip + v(-0.06, 0.24, 0.35));
     b.join_as(fs, post, v(-2.5, 10.1, 0.5), Kind::Latch, Line::None);
     b.join_as(fs, boom, tip + v(0.4, 0.5, 0.5), Kind::Latch, Line::None);
-    let bs = stay(&mut b, v(-2.94, 9.9, 0.92), v(-1.72, 2.36, 11.0));
+    let bs = stay(&mut b, v(-2.94, 9.9, 0.92), v(-1.3, 2.22, 12.6));
     b.join_as(bs, post, v(-2.5, 10.1, 1.0), Kind::Latch, Line::None);
-    b.join_as(bs, sk[2][6].unwrap(), v(-1.3, 2.8, 10.9), Kind::Latch, Line::None);
+    b.join_as(bs, sk[3][6].unwrap(), v(-1.0, 2.7, 12.5), Kind::Latch, Line::None);
     let win = b.rod("Winch", Style::Winch, Bay::Workshop, Mat::Paint, brass, v(-xr - 0.45, 1.2, 1.34), v(-xr + 0.45, 1.2, 1.34), 0.32, 0.32);
     b.join(win, post, v(-xr + 0.5, 1.7, 0.9));
     let hw2 = b.rod("Hoist wire", Style::Mast, Bay::Workshop, Mat::Steel, steel, tip + v(0.0, -0.18, 0.25), v(0.0, 5.4, -10.15), 0.04, 0.04);
