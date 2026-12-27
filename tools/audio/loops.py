@@ -160,8 +160,21 @@ def leak(r):
     w = resonate(noise(n, r), [1830, 2790, 4300], [1, .6, .5], [.03, .02, .015], True, True) * wander(n, r, 3, .2, 1)
     return unit(unit(x) + .35 * unit(w) + .3 * unit(bp(tilt(n, r, 3), 200, 900, 1, True)))
 
+def fizz(r):
+    """Acid working on metal, heard close: fine gas bubbles over a slow wet simmer."""
+    n = N(7)
+    c = crackle(n, r, 900, .05, 1, .0004, True)
+    y = .7 * unit(bp(c, 700, 7000, 1, True) * wander(n, r, 6, .4, 1.1)) + .5 * unit(bp(tilt(n, r, 3), 180, 700, 1, True) * wander(n, r, 9, .2, 1.1))
+    return unit(y + .4 * unit(resonate(crackle(n, r, 22, .05, 1, .003, True), [260, 420, 610], [1, .8, .5], .03, True)))
+def drip(r):
+    """A seal running: heavy drops hitting steel one on another."""
+    n = N(6)
+    k = 26
+    y = ring_hits(n, r, np.arange(k) * 6 / k + r.normal(0, .03, k), [190, 310, 520, 840], [1, .8, .5, .25], [.05, .04, .03, .02], .004, r.uniform(.35, 1, k))
+    return unit(unit(y) + .25 * unit(bp(tilt(n, r, 3), 300, 1500, 1, True) * wander(n, r, 8, .3, 1)))
+
 # name -> (function, target loudness in LUFS, bus)
 LOOPS = {f.__name__: (f, l, b) for f, l, b in [
     (thruster, -26, 'fx'), (reel, -28, 'fx'),
     (strain, -23, 'fx'), (suit, -39, 'ambience'), (room, -31, 'ambience'), (yard, -33, 'ambience'), (press_idle, -25, 'fx'), (press_run, -17, 'fx'), (shop_idle, -27, 'fx'),
-    (shop_run, -20, 'fx'), (vault_idle, -29, 'fx'), (vault_run, -22, 'fx'), (ember, -21, 'fx'), (coil, -24, 'fx'), (engine, -24, 'fx'), (fire, -20, 'fx'), (leak, -22, 'fx')]}
+    (shop_run, -20, 'fx'), (vault_idle, -29, 'fx'), (vault_run, -22, 'fx'), (ember, -21, 'fx'), (coil, -24, 'fx'), (engine, -24, 'fx'), (fire, -20, 'fx'), (leak, -22, 'fx'), (fizz, -23, 'fx'), (drip, -21, 'fx')]}

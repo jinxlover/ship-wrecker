@@ -285,3 +285,13 @@ Not changed: `dist/` is not committed on this branch, by instruction, so it has 
 Timing: a step of the rules takes 0.13 ms, with every part loose 4.7 ms. Winter Assembly takes 7.1 and Iron Laundry 11.0. The 4 ms budget is for a normal step. Triangles, average over a shift view: 1.02 M on Low, 1.58 M on Medium, 1.83 M on High and Ultra, 2.45 M at most at 1080p on High. No detail was cut to stay under a limit.
 
 Means of four at this point: by the book 888, never opened 672, legs last 662, no looking 657, sent off wet 607, cut wet 605.
+
+### After Review 6: the lead's review 5, and the hull that floated off
+
+Merged `bda37ed`: acid sounds that last as long as the acid does, a warning spit from a seal, duller lamps on full pipes. That answers most of what Review 5 said about sound.
+
+One scripted shift in eight kept taking twice as long as the rest, up to 1425 s. The yard held only the aft length of keel, so when the hull was cut in the middle the other half floated off, and the player spent the shift chasing it, up to 55 m away. The yard now grips all three lengths. Eight shifts after that: 95 to 100%, 608 to 771 s, 767 to 971 points, so par is 1215.
+
+The seam test opens dead legs last, among loose parts it never delivers. With the keel held, that litter hid two of them. The test now requires a clear view of each leg in the whole ship, then moves its litter.
+
+Means of four: by the book 894, no looking 710, legs last 704, never opened 691, sent off wet 674, cut wet 648.

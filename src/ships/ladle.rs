@@ -103,7 +103,8 @@ pub fn build(mut b: Builder) -> Ship {
     // ---- keel and decks ----
     let kb = |b: &mut Builder, z0: f32, z1: f32| b.bx("Keel beam", Style::Beam, Bay::Press, Mat::Paint, dark, v(0.0, -1.8, (z0 + z1) * 0.5), v(0.28, 0.17, (z1 - z0) * 0.5));
     let (k0, k1, keel) = (kb(&mut b, -6.5, -2.29), kb(&mut b, -2.11, 2.31), kb(&mut b, 2.49, 6.9));
-    b.parts[keel].anchor = true;
+    // the yard grips every length of keel, so what is left stays put when the hull comes apart in the middle
+    for k in [k0, k1, keel] { b.parts[k].anchor = true; }
     for (k, f, z, s) in [(k0, w2, -5.9, 1.0f32), (k0, w3, -2.9, -1.0), (k1, w3, -1.5, 1.0), (k1, w4, 1.7, -1.0), (keel, w4, 3.1, 1.0), (keel, stern, 6.3, -1.0)] { b.join(k, f, v(0.95 * s, -1.8, z)); }
     let fl = -0.65f32;
     let cd = 0.4f32;

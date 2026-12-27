@@ -53,6 +53,8 @@ fn every_seam_can_be_cut(s: usize) {
         let mut g = fresh(s, s.min(4) as u8);
         make_safe(&mut g);
         let (n, mut secs, mut later) = (g.joints.len(), 0.0, vec![]);
+        // dead legs are opened last here, in a litter of loose parts that a player would have sent off, so they are looked for in the whole ship first
+        let plain: Vec<usize> = (0..n).filter(|&k| [g.joints[k].a, g.joints[k].b].iter().any(|&i| g.parts[i].role == Role::Trap) && vantage(&g, g.jpos(k), Hit::Joint(k), 5 + k as u32).is_some()).collect();
         loop {
             g.core = 0.0;
             // a careful player leaves the dead legs till after the rest, and picks a view whose cut does not catch one by accident
@@ -62,13 +64,21 @@ fn every_seam_can_be_cut(s: usize) {
             let faced = |g: &Game, k: usize| g.lands_all(k).into_iter().any(|i| g.spoils(i) && g.joints.iter().any(|j| j.alive && (j.a == i || j.b == i)));
             left.sort_by_key(|&k| if later.contains(&k) { 3 } else if !leg(&g, k) { 0 } else { 1 + faced(&g, k) as u8 });
             if left.is_empty() { break; }
-            let Some((k, mut e)) = left.iter().find_map(|&k| vantage(&g, g.jpos(k), Hit::Joint(k), 77 + k as u32).map(|e| (k, e))) else {
+            let loose = |g: &Game| -> Vec<usize> { (0..g.parts.len()).filter(|&i| g.parts[i].alive && !g.joints.iter().any(|j| j.alive && (j.a == i || j.b == i))).collect() };
+            let mut found = left.iter().find_map(|&k| vantage(&g, g.jpos(k), Hit::Joint(k), 77 + k as u32).map(|e| (k, e)));
+            if found.is_none() {
+                let litter = loose(&g);
+                for &i in &litter { g.parts[i].alive = false; }
+                found = left.iter().filter(|k| plain.contains(k)).find_map(|&k| vantage(&g, g.jpos(k), Hit::Joint(k), 77 + k as u32).map(|e| (k, e)));
+                for &i in &litter { g.parts[i].alive = true; }
+            }
+            let Some((k, mut e)) = found else {
                 panic!("{}: buried seams: {:?}", SHIPS[s].name, left.iter().map(|&k| (g.parts[g.joints[k].a].name, g.parts[g.joints[k].b].name)).collect::<Vec<_>>())
             };
             let (at, mut aside) = (g.jpos(k), vec![]);
             if leg(&g, k) {
                 // nothing is delivered in this test, so the parts already cut free are put aside while the acid flies, now that the seam was seen with them there
-                aside = (0..g.parts.len()).filter(|&i| g.parts[i].alive && !g.joints.iter().any(|j| j.alive && (j.a == i || j.b == i))).collect();
+                aside = loose(&g);
                 for &i in &aside { g.parts[i].alive = false; }
             } else if left.iter().any(|&q| leg(&g, q)) {
                 // the marks show what a shot will take: turn the blade, then move, until no dead leg is among them. No such view: leave it till the legs are open
