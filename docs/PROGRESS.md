@@ -6,7 +6,7 @@
 - [x] Native tests, scripted player on all five ships, browser tests
 - [x] README, CREDITS, design notes, pictures, `dist/` and the itch zip
 - [ ] A person plays it on a real PC: frame rate, flight feel, sound, Firefox, Edge
-- [ ] Slow Quarry, a sixth ship: reviews and pictures ([ships/slow-quarry.md](ships/slow-quarry.md))
+- [x] Slow Quarry, a sixth ship: seven reviews and pictures ([ships/slow-quarry.md](ships/slow-quarry.md))
 - [ ] The owner sets their own pars (`PAR` in `src/ships/mod.rs`)
 
 ## Tests
