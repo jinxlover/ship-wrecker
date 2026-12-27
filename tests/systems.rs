@@ -136,28 +136,40 @@ fn run(g: &mut Game, secs: f32) { for _ in 0..(secs * 60.0) as usize { g.eye = v
         assert_eq!(g.slips.iter().any(|s| s.name == "Cut a charged coil"), bites);
     }
 }
-/// Linen Hour: one run, two supplies. The first breaker changes nothing and the game must say so.
-#[test] fn one_open_breaker_leaves_the_second_supply_live() {
-    let mut g = fresh(5, 0);
-    let b = roles(&g, Role::Breaker);
-    assert_eq!(b.len(), 2);
-    for (first, second) in [(b[0], b[1]), (b[1], b[0])] {
+/// Linen Hour: two supplies on the coils and a third on the beds. Each breaker says truly what is still live.
+#[test] fn each_breaker_of_the_ambulance_says_what_is_still_live() {
+    let b = roles(&fresh(5, 0), Role::Breaker);
+    assert_eq!(b.len(), 3);
+    let bed = |g: &Game| (0..g.parts.len()).any(|i| g.parts[i].name == "Bed meter" && g.powered(i));
+    let said = |g: &Game, t: &str| g.msgs.iter().any(|m| m.0.contains(t));
+    for (first, second, room) in [(b[0], b[1], "ward"), (b[1], b[0], "stretcher lock")] {
         let mut g = fresh(5, 0);
         use_part(&mut g, first);
-        assert!(g.msgs.iter().any(|m| m.0.contains(if first == b[0] { "breaker is in the ward" } else { "breaker is in the stretcher lock" })) && !g.msgs.iter().any(|m| m.0.contains("Supply off")), "{:?}", g.msgs);
+        assert!(said(&g, "still feeds the coils") && said(&g, &format!("is in the {room}.")), "{:?}", g.msgs);
         run(&mut g, 1.0);
         assert!(roles(&g, Role::Coil).iter().all(|&i| g.powered(i) && g.charge(i) == 1.0));
         g.msgs.clear();
         use_part(&mut g, second);
-        assert!(g.msgs.iter().any(|m| m.0.contains("still hold charge")), "{:?}", g.msgs);
+        assert!(said(&g, "draining") && said(&g, "reserve under floor, is in the ward"), "{:?}", g.msgs);
         run(&mut g, systems::DRAIN + 1.0);
         assert!(!roles(&g, Role::Coil).iter().any(|&i| g.powered(i) || g.charge(i) > 0.0));
+        assert!(bed(&g) && said(&g, "still live"), "the beds must stay live: {:?}", g.msgs);
+        // the floor hides the reserve until the belly plate is off
+        assert!(common::vantage(&g, g.ppos(b[2]), Hit::Part(b[2]), 3).is_none());
     }
-    // closing one again brings the whole run back
-    for &i in &b { g.parts[i].on = false; }
-    g.nets();
-    use_part(&mut g, b[1]);
-    assert!(roles(&g, Role::Coil).iter().all(|&i| g.powered(i)));
+    // a mains breaker cut off from its run must not claim the coils are off
+    let mut g = fresh(5, 0);
+    g.parts[b[0]].on = false; g.nets();
+    let k = (0..g.joints.len()).find(|&k| g.joints[k].line == Line::Power && [g.joints[k].a, g.joints[k].b].contains(&b[0]) && [g.joints[k].a, g.joints[k].b].iter().any(|&i| g.parts[i].role == Role::Wire)).unwrap();
+    g.cut_joint(k);
+    g.parts[b[0]].on = true; g.nets(); g.msgs.clear();
+    use_part(&mut g, b[0]);
+    assert!(said(&g, "still feeds the coils"), "{:?}", g.msgs);
+    // the whole procedure ends with nothing live
+    let mut g = fresh(5, 4);
+    make_safe(&mut g);
+    assert!(!(0..g.parts.len()).any(|i| g.powered(i) && g.parts[i].role != Role::Source));
+    assert_eq!(g.suit, 100.0);
 }
 /// Linen Hour: scan coils fill their room and stop at its walls; ward coils stop short of the ward; the vent between them is safe.
 #[test] fn ambulance_coils_reach_no_one_through_a_wall() {

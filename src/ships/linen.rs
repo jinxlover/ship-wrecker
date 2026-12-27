@@ -1,5 +1,6 @@
 //! Linen Hour, an ambulance: a slab-sided van with rounded corners, a low glass cab, two engines held out ahead of it
 //! and a docking collar on a flat stern. Two supplies feed one power run, and the second breaker lies beyond two full rooms.
+//! The beds have a third of their own, under the floor.
 use super::*;
 
 /// Half widths of the unit outline where the rounded corners begin.
@@ -46,7 +47,7 @@ pub fn build(mut b: Builder) -> Ship {
     let way = (-0.35f32, 0.72f32, -1.6f32, 0.6f32);
     let w_cab = b.bulkhead("Cab bulkhead", full(z_cab), &o, 0.0, 0.16, white, Some(way));
     let f_mid = b.ring(full(z_mid), &o, 0.15, slate);
-    let w_ward = b.bulkhead("Bulkhead", full(z_ward), &o, 0.15, 0.14, mint, Some(way));
+    let w_ward = b.bulkhead("Main bulkhead", full(z_ward), &o, 0.15, 0.14, mint, Some(way));
     let w_lock = b.bulkhead("Bulkhead", full(z_lock), &o, 0.15, 0.14, mint, Some(way));
     let stern = b.bulkhead("Stern plate", full(z_stern), &o, 0.0, 0.16, white, Some(way));
     b.parts[w_cab].rooms = [ward, cab];
@@ -65,11 +66,12 @@ pub fn build(mut b: Builder) -> Ship {
         (_, 2 | 8) => skin("Side plate", white),
         (3, 11) => named("CLEAR OF COLLAR", "Roof plate", mint),
         (_, 11) => skin("Roof plate", white),
+        (1, 5) => named("RESERVE", "Belly plate", slate),
         (_, 5) => skin("Belly plate", slate),
         _ => None,
     });
-    for s in 0..4 {
-        for k in [0usize, 3, 6, 9] { corner(&mut b, [st[s], st[s + 1]], &o, k, [fr[s], fr[s + 1]], rooms[s], if k == 3 || k == 6 { plum } else { mint }); }
+    for (s, e) in [(0usize, 2usize), (2, 3), (3, 4)] {
+        for k in [0usize, 3, 6, 9] { corner(&mut b, [st[s], st[e]], &o, k, [fr[s], fr[e]], rooms[s], if k == 3 || k == 6 { plum } else { mint }); }
     }
     // ---- cab: lower and narrower, glass in front ----
     let ct = [Station(z_cab, 1.75, 1.85, -0.35), Station(-7.5, 1.75, 1.85, -0.35), Station(-9.6, 1.2, 1.1, -0.75)];
@@ -100,7 +102,7 @@ pub fn build(mut b: Builder) -> Ship {
     let k_ward = kb(&mut b, z_cab + 0.1, z_ward - 0.09);
     let k_treat = kb(&mut b, z_ward + 0.09, z_lock - 0.09);
     let k_lock = kb(&mut b, z_lock + 0.09, z_stern - 0.1);
-    b.parts[k_ward].anchor = true;
+    b.parts[w_ward].anchor = true;
     for (k, f, z, s) in [(k_ward, w_cab, z_cab + 0.6, 1.0f32), (k_ward, w_ward, z_ward - 0.6, -1.0), (k_treat, w_ward, z_ward + 0.6, 1.0), (k_treat, w_lock, z_lock - 0.6, -1.0), (k_lock, w_lock, z_lock + 0.6, 1.0), (k_lock, stern, z_stern - 0.6, -1.0)] { b.join(k, f, v(0.9 * s, -1.95, z)); }
     let mut deck = vec![];
     for (z0, z1, fa, fb, w) in [(z_cab + 0.1, z_ward - 0.09, w_cab, w_ward, 1.75f32), (z_ward + 0.09, z_lock - 0.09, w_ward, w_lock, 1.75), (z_lock + 0.09, z_stern - 0.1, w_lock, stern, 1.75), (-9.0f32, z_cab - 0.1, f_cab, w_cab, 1.0)] {
@@ -198,8 +200,8 @@ pub fn build(mut b: Builder) -> Ship {
         b.join_as(k, i, v(1.4, fl + 1.6, (z + zb) * 0.5), Kind::Plug, Line::Power);
         k
     };
-    let main = supply(&mut b, 9.75, 8.78, d_lock, "MAINS 1 OF 2");
-    let standby = supply(&mut b, -3.35, -4.32, d_ward, "STANDBY 2 OF 2");
+    let main = supply(&mut b, 9.75, 8.78, d_lock, "MAINS");
+    let standby = supply(&mut b, -3.35, -4.32, d_ward, "STANDBY");
     let (xo, xi, yw) = (2.29f32, 1.99f32, 1.3f32);
     let w_main = b.run("Power run", Role::Wire, &[v(1.5, -0.22, 8.78), v(1.5, 0.5, 8.78), v(xi, yw, 8.78)], 0.08, wt);
     b.join_as(w_main, main, v(1.0, 0.1, 8.78), Kind::Plug, Line::Power);
@@ -277,7 +279,7 @@ pub fn build(mut b: Builder) -> Ship {
     }
 
     // ---- treatment room ----
-    let meter = |b: &mut Builder, name, p: V3, h: V3| b.bx(name, Style::Meter, Bay::Vault, Mat::Paint, white, p, h);
+    let meter = |b: &mut Builder, name, p: V3, h: V3| b.bx(name, Style::Meter, Bay::Workshop, Mat::Paint, white, p, h);
     let sink = b.bx("Scrub sink", Style::Locker, Bay::Workshop, Mat::Steel, steel, v(-1.45, fl + 0.45, 6.0), v(0.35, 0.45, 0.6));
     b.join(sink, d_treat, v(-0.7, fl + 0.3, 6.0));
     let drug = b.bx("Drug cabinet", Style::Locker, Bay::Vault, Mat::Paint, mint, v(-1.45, fl + 0.95, 4.3), v(0.35, 0.95, 0.5));
@@ -294,19 +296,27 @@ pub fn build(mut b: Builder) -> Ship {
     let bed = |b: &mut Builder, x: f32, z: f32| {
         let k = b.bx("Ward bed", Style::Bunk, Bay::Workshop, Mat::Dark, white, v(x * 1.42, fl + 0.45, z), v(0.45, 0.45, 0.98));
         b.join(k, d_ward, v(x * 0.4, fl + 0.3, z));
-        let k2 = b.bx("Bed meter", Style::Meter, Bay::Vault, Mat::Paint, white, v(x * 1.72, fl + 1.12, z - 0.72), v(0.1, 0.24, 0.2));
+        let k2 = b.bx("Bed meter", Style::Meter, Bay::Workshop, Mat::Paint, white, v(x * 1.72, fl + 1.12, z - 0.72), v(0.1, 0.24, 0.2));
         b.join(k2, k, v(x * 1.3, fl + 1.2, z - 0.72));
         k2
     };
     let m1 = bed(&mut b, -1.0, -0.95);
     let m2 = bed(&mut b, -1.0, -3.2);
     bed(&mut b, 1.0, -0.95);
-    // the beds hang on the same run as the coils
-    let feed = b.run("Power run", Role::Wire, &[v(1.62, 0.62, -4.0), v(1.62, 1.93, -4.0), v(-1.62, 1.93, -4.0), v(-1.86, 0.4, -4.0), v(-1.86, -0.15, -3.92)], 0.06, wt);
-    b.join_as(feed, w_stand, v(1.1, 0.7, -4.2), Kind::Plug, Line::Power);
-    b.join(feed, sk[0][11].unwrap(), v(0.0, 1.7, -4.4));
-    b.join_as(feed, m2, v(-1.4, -0.1, -3.9), Kind::Plug, Line::Power);
+    // the beds have a reserve of their own under the floor, wired straight to them
+    let (xr, yr) = (-0.95f32, -2.0f32);
+    let bank = b.bx("Battery bank", Style::Battery, Bay::Workshop, Mat::Dark, green, v(xr, yr, -0.85), v(0.4, 0.15, 0.55));
+    b.role(bank, Role::Source);
+    b.join(bank, d_ward, v(-0.42, -2.0, -0.85));
+    let spare = b.bx("Breaker", Style::Breaker, Bay::Workshop, Mat::Paint, c(0xc08a2c), v(xr, yr, -1.75), v(0.28, 0.14, 0.28));
+    b.role(spare, Role::Breaker);
+    b.label(spare, "RESERVE UNDER FLOOR");
+    b.join(spare, d_ward, v(-0.45, -2.0, -1.75));
+    b.join_as(spare, bank, v(xr, -2.5, -1.43), Kind::Plug, Line::Power);
+    let riser = b.run("Power run", Role::Wire, &[v(-1.3, yr, -1.75), v(-1.68, yr, -1.75), v(-1.92, -1.78, -1.85), v(-1.92, -0.42, -2.05)], 0.06, wt);
+    b.join_as(riser, spare, v(-1.27, -2.5, -1.75), Kind::Plug, Line::Power);
     let rail = b.run("Power run", Role::Wire, &[v(-1.8, -0.28, -3.7), v(-1.8, -0.28, -1.72)], 0.05, wt);
+    b.join_as(rail, riser, v(-1.5, -0.2, -2.1), Kind::Plug, Line::Power);
     b.join_as(rail, m2, v(-1.4, 0.0, -3.8), Kind::Plug, Line::Power);
     b.join_as(rail, m1, v(-1.4, 0.0, -1.8), Kind::Plug, Line::Power);
     let linen = b.bx("Linen locker", Style::Locker, Bay::Vault, Mat::Paint, mint, v(1.45, fl + 0.95, -2.42), v(0.38, 0.95, 0.32));

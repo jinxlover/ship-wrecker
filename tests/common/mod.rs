@@ -55,8 +55,33 @@ pub fn wait(g: &mut Game, secs: f32, done: impl Fn(&Game) -> bool) -> bool {
 pub fn make_safe(g: &mut Game) {
     for i in roles(g, Role::FuelValve) { use_part(g, i); }
     for i in roles(g, Role::Purge) { use_part(g, i); assert!(wait(g, 5.0, |g| g.purge <= 0.0), "purge never ended"); }
-    for i in roles(g, Role::Breaker) { use_part(g, i); }
-    for i in roles(g, Role::AirValve) { use_part(g, i); }
+    for i in roles(g, Role::Breaker) {
+        // a reserve built in under a floor: burn the plate below it off first, once the coils are empty
+        if g.parts[i].label.starts_with("RESERVE") {
+            assert!(wait(g, 16.0, |g| !roles(g, Role::Coil).iter().any(|&i| g.charge(i) > 0.0)), "a coil never drained");
+            for r in roles(g, Role::AirValve) { use_part(g, r); }
+            assert!(wait(g, 12.0, |g| g.rooms.iter().all(|r| r.p < 0.02)));
+            let plate = g.cast(g.ppos(i) - v(0.0, 0.2, 0.0), v(0.0, -1.0, 0.0), 2.0, false).part.expect("a plate under the reserve");
+            for k in 0..g.joints.len() {
+                if !g.joints[k].alive || (g.joints[k].a != plate && g.joints[k].b != plate) { continue; }
+                // a careful player heeds the live power warning and finds a line that crosses no live seam
+                let clear = (5..60).any(|seed| {
+                    let Some(e) = vantage(g, g.jpos(k), Hit::Joint(k), seed) else { return false };
+                    g.eye = e; g.vel = ZERO;
+                    for _ in 0..5 { let t = g.jpos(k); aim_at(g, t); g.step(); g.vel = ZERO; }
+                    !g.marked.iter().any(|&m| g.joints[m].line == Line::Power && g.powered(g.joints[m].a) && g.powered(g.joints[m].b))
+                });
+                assert!(clear, "no safe line to a seam of the reserve's plate");
+                for _ in 0..90 { if !g.joints[k].alive { break; } let t = g.jpos(k); aim_at(g, t); g.input.laser = true; g.step(); g.input.laser = false; g.vel = ZERO; }
+                assert!(!g.joints[k].alive);
+            }
+            let b = g.parts[plate].body;
+            g.bodies[b].pos -= v(0.0, 30.0, 0.0);
+            calm(g);
+        }
+        use_part(g, i);
+    }
+    for i in roles(g, Role::AirValve) { if g.rooms[g.parts[i].rooms[0] as usize].p > 0.0 { use_part(g, i); } }
     assert!(wait(g, 12.0, |g| g.rooms.iter().all(|r| r.p < 0.02)), "rooms still hold air: {:?}", g.rooms);
     assert!(wait(g, 16.0, |g| !roles(g, Role::Coil).iter().any(|&i| g.charge(i) > 0.0)), "a coil never drained");
     for i in roles(g, Role::Feed) { use_part(g, i); }

@@ -320,7 +320,7 @@ impl Game {
     /// About to arc: the coils hum up for a second first.
     pub fn charging(&self) -> bool { let t = self.time % 5.0; t > 2.4 && t <= 3.6 && self.parts.iter().enumerate().any(|(i, p)| p.alive && p.role == Role::Coil && self.powered(i)) }
     /// How to name the breakers of this ship in a warning.
-    fn breakers(&self) -> &'static str { if self.parts.iter().filter(|p| p.role == Role::Breaker).count() > 1 { "both breakers" } else { "the breaker" } }
+    fn breakers(&self) -> &'static str { if self.parts.iter().filter(|p| p.role == Role::Breaker).count() > 1 { "every breaker" } else { "the breaker" } }
     /// A live coil is close enough to matter soon.
     pub fn coil_near(&self) -> bool { (0..self.parts.len()).any(|i| self.parts[i].alive && self.parts[i].role == Role::Coil && self.powered(i) && (self.ppos(i) - self.eye).len() < 7.0 + self.parts[i].radius * 0.6) }
     /// A standing wall, door or hull panel lies between two points.
@@ -360,7 +360,7 @@ impl Game {
             self.slip("Flew into an arc", 10);
             self.suit -= 20.0 * DT * self.armour();
             self.hurt = self.hurt.max(0.7);
-            self.why = if self.breakers() == "the breaker" { "Arcing power destroyed your suit. Open the breaker first." } else { "Arcing power destroyed your suit. Open both breakers first." };
+            self.why = if self.breakers() == "the breaker" { "Arcing power destroyed your suit. Open the breaker first." } else { "Arcing power destroyed your suit. Open every breaker first." };
             if self.time % 0.3 < DT { let p = self.eye; self.emit("zap", p, 0.6); }
         }
     }
@@ -447,9 +447,13 @@ impl Game {
                 self.nets();
                 self.emit("breaker", at, 1.0);
                 // another supply on the same run keeps it live
-                if on && (0..self.parts.len()).any(|k| self.powered(k) && self.parts[k].alive && matches!(self.parts[k].role, Role::Coil | Role::Wire)) {
-                    let other = (0..self.parts.len()).find(|&k| self.parts[k].alive && self.parts[k].role == Role::Breaker && self.powered(k)).and_then(|k| self.room_at(self.ppos(k)));
-                    self.say(match other { Some(r) => format!("Breaker open, but the other supply still feeds this run. Its breaker is in the {}.", self.rooms[r].name), None => "Breaker open, but another supply still feeds this run. Find its breaker.".to_string() }, 1);
+                let fed = |g: &Game, r: Role| (0..g.parts.len()).any(|k| g.powered(k) && g.parts[k].alive && g.parts[k].role == r);
+                if on && (fed(self, Role::Coil) || fed(self, Role::Wire)) {
+                    // the next breaker to find, on the coils if they are still fed
+                    let next = (0..self.parts.len()).find(|&k| self.parts[k].alive && self.parts[k].role == Role::Breaker && self.powered(k));
+                    let at = next.map_or("Find its breaker.".to_string(), |k| { let r = self.room_at(self.ppos(k)).map_or("ship", |r| self.rooms[r].name); if self.parts[k].label.is_empty() { format!("Its breaker is in the {r}.") } else { format!("Its breaker, {}, is in the {r}.", self.parts[k].label.to_lowercase()) } });
+                    let held = self.parts.iter().any(|p| p.alive && p.role == Role::Coil && p.content > 0.0);
+                    self.say(if fed(self, Role::Coil) { format!("Breaker open, but another supply still feeds the coils. {at}") } else if held { format!("Coils are off and draining. One more supply is live. {at}") } else { format!("Breaker open. One more supply is live. {at}") }, 1);
                     return;
                 }
                 self.say(if on { if self.parts.iter().any(|p| p.alive && p.role == Role::Coil && p.content > 0.0) { "Supply off. The coils still hold charge. Wait for them to drain." } else { "Breaker open. That circuit is dead." } } else { "Breaker closed. That circuit is live." }, if on { 3 } else { 1 });

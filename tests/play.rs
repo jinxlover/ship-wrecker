@@ -155,7 +155,7 @@ impl Bot {
         let door = |g: &Game, n: &str| g.parts.iter().position(|p| p.name == n).unwrap();
         let mut press = |s: &mut Bot, i: usize| { if !(0..4).any(|_| s.switch(i)) { let n = s.g.parts[i].name; s.why.push(format!("could not reach {n}")); } };
         for r in [3, 0] { let i = vent(&self.g, r); press(self, i); }
-        let i = named(&self.g, "MAINS 1 OF 2"); press(self, i);
+        let i = named(&self.g, "MAINS"); press(self, i);
         let i = vent(&self.g, 1); press(self, i);
         for _ in 0..40 { if self.g.rooms.iter().all(|r| r.p < 0.03) { break; } self.rest(0.25); }
         let (x, y) = (-0.35, -0.4);
@@ -170,7 +170,7 @@ impl Bot {
             if n == "Ward door" { while self.g.time % 5.0 > 0.3 { self.hold(e); self.step(); } }
             self.go(v(x, y, z - if n == "Ward door" { 0.8 } else { 0.0 }));
         }
-        let i = named(&self.g, "STANDBY 2 OF 2"); press(self, i);
+        let i = named(&self.g, "STANDBY"); press(self, i);
         while self.all(Role::Coil).iter().any(|&i| self.g.charge(i) > 0.0) && !self.over() && self.secs < 200.0 { self.rest(0.25); }
     }
     fn make_safe(&mut self) {
@@ -221,12 +221,17 @@ impl Bot {
     }
     /// Pick a seam in reach, fly to it and shoot until it parts.
     fn cut(&mut self) -> bool {
+        // Linen Hour: get at the reserve through the belly first, and leave its live line alone until then
+        let spare = self.all(Role::Breaker).into_iter().find(|&i| self.g.which == 5 && self.g.parts[i].on);
+        if let Some(i) = spare { if self.switch(i) { return true; } }
+        let floor = |g: &Game, k: usize| spare.is_some() && [g.joints[k].a, g.joints[k].b].iter().any(|&i| g.parts[i].label == "RESERVE");
+        let live = |g: &Game, k: usize| g.which == 5 && g.joints[k].line == Line::Power && g.powered(g.joints[k].a) && g.powered(g.joints[k].b);
         let e = self.g.eye;
         // the ember's own seams wait until the rest of its hall is open
         let ember = |g: &Game, k: usize| [g.joints[k].a, g.joints[k].b].iter().any(|&i| g.parts[i].role == Role::Ember);
         let holds = |g: &Game, k: usize| { let cradle = |i: usize| g.joints.iter().any(|j| j.alive && (j.a == i && g.parts[j.b].role == Role::Ember || j.b == i && g.parts[j.a].role == Role::Ember)); cradle(g.joints[k].a) || cradle(g.joints[k].b) };
         let pump = |g: &Game, k: usize| [g.joints[k].a, g.joints[k].b].iter().any(|&i| g.parts[i].role == Role::Coolant) && g.parts.iter().any(|p| p.alive && p.role == Role::Ember);
-        let mut list: Vec<(f32, usize)> = (0..self.g.joints.len()).filter(|&k| self.g.joints[k].alive).map(|k| ((self.g.jpos(k) - e).len() + 40.0 * *self.skip.get(&k).unwrap_or(&0) as f32 + if ember(&self.g, k) { 500.0 } else if pump(&self.g, k) || holds(&self.g, k) { 900.0 } else { 0.0 }, k)).collect();
+        let mut list: Vec<(f32, usize)> = (0..self.g.joints.len()).filter(|&k| self.g.joints[k].alive && !live(&self.g, k)).map(|k| (if floor(&self.g, k) { -500.0 } else { 0.0 } + (self.g.jpos(k) - e).len() + 40.0 * *self.skip.get(&k).unwrap_or(&0) as f32 + if ember(&self.g, k) { 500.0 } else if pump(&self.g, k) || holds(&self.g, k) { 900.0 } else { 0.0 }, k)).collect();
         list.sort_by(|a, b| a.0.total_cmp(&b.0));
         for (_, k) in list.into_iter().take(6) {
             // cool it again right before letting it go
@@ -237,7 +242,11 @@ impl Bot {
             let Some(to) = to else { *self.skip.entry(k).or_default() += 1; continue };
             if !here && !self.go(to) { *self.skip.entry(k).or_default() += 1; continue; }
             self.look_at(to, |g| g.jpos(k));
-            for _ in 0..90 { if !self.g.joints[k].alive || self.over() { break; } let t = self.g.jpos(k); self.hold(to); self.turn(t); self.g.key(7, true); self.step(); self.g.key(7, false); }
+            // the game warns when the blade also crosses a live line: turn it, or shoot from somewhere else
+            let crosses = |g: &Game| g.marked.iter().any(|&m| g.joints[m].alive && live(g, m));
+            if crosses(&self.g) { self.tap(14); }
+            if crosses(&self.g) { *self.skip.entry(k).or_default() += 1; continue; }
+            for _ in 0..90 { if !self.g.joints[k].alive || self.over() || crosses(&self.g) { break; } let t = self.g.jpos(k); self.hold(to); self.turn(t); self.g.key(7, true); self.step(); self.g.key(7, false); }
             if !self.g.joints[k].alive { return true; }
             *self.skip.entry(k).or_default() += 1;
         }

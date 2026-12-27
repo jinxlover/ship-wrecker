@@ -6,7 +6,7 @@ Ship index 5. File `src/ships/linen.rs`. Opened by a score of 700 on Winter Asse
 **Job.** An ambulance. It goes to ships and stations that cannot dock anywhere, backs up to them, and takes the sick in through its stern. It treats them on the way home.
 
 **Corporation.** Ostrey Vale, a private hospital group. It bills by the minute. That shows in what it builds, never in a story:
-- A time meter at the treatment room, a meter on every bed and a supply meter on each breaker. The supply meters are lettered MAINS 1 OF 2 and STANDBY 2 OF 2, so the count is in front of the player at the first switch.
+- A time meter at the treatment room, a meter on every bed and a supply meter on each breaker. The breakers are lettered MAINS, STANDBY and RESERVE UNDER FLOOR.
 - White and pale green panels, a plum stripe and doors, corners rounded with two narrow plates instead of one.
 - Lettering: OSTREY VALE, LINEN HOUR, BED 1, METERED. No cross, no crescent, no other medical sign.
 - Two of every supply, because a bed that goes dark stops earning.
@@ -15,7 +15,7 @@ Ship index 5. File `src/ships/linen.rs`. Opened by a score of 700 on Winter Asse
 
 **Silhouette.** A slab-sided van with rounded corners and a lower, narrower glass cab, two engines held out in front like a pair of lamps, two coils slung low like skids, tanks on the roof and a fat docking collar on a flat stern. The player starts off the bow, where the shape shows.
 
-**What it teaches.** A switch you opened is not a dead line. One line can have two supplies, and each hazard sits in the way of the other's switch. The trade it comes from is lockout: find and open every supply before you touch the work.
+**What it teaches.** A switch you opened is not a dead line. One line can have two supplies, a third can hide under a floor, and each hazard sits in the way of the other's switch. The trade it comes from is lockout: find and open every supply before you touch the work.
 
 ## Layout, in metres
 z runs along the hull, bow negative. The hull is 4.4 wide and 4.7 high. Four flat sides; each rounded corner is one part made of two narrow plates.
@@ -36,7 +36,7 @@ Outside:
 - The power run: lock breaker, out through the right side, along the right side at y 1.45, in again to the scan coils and the standby breaker, down to the right ward coil, under the belly to the left one. Every pass through the skin is two pieces with a plug.
 
 ## The two hazards
-**Power.** One run, two supplies, four coils. The mains bank feeds it from the lock, the standby bank from the ward. The standby is always on the line, so a bed never blinks. Opening one breaker changes nothing, and the game says so and names the room the other is in. The run is dead only when both are open; then the coils drain.
+**Power.** One run with two supplies feeds the four coils. The beds have a third supply of their own, the reserve, under the ward floor. The mains bank feeds it from the lock, the standby bank from the ward. The standby is always on the line, so a bed never blinks. Opening one breaker changes nothing, and the game says so and names the room the other is in. The run is dead only when both are open; then the coils drain.
 
 The coils are magnets that lost their coolant in lay-up. They cannot hold the current steady, so they build and dump.
 
@@ -78,11 +78,11 @@ Done 2026-12-27 by web search. No name here is claimed to be free.
 | `src/ships/mod.rs` | Module, `PAR`, `SHIPS`, `JOBS`, `build`, and style `Meter` at the end of `Style` |
 | `src/sim.rs` | `OPENS` gets a fifth number (700 on Winter Assembly), save arrays hold six, limits 4 to 5 |
 | `src/lib.rs` | `lw-save` unchanged at 12 numbers. `lw-ext` keeps its 15 and gains 3 at the end: orders, score, best |
-| `src/systems.rs` | Breaker message when another supply still feeds the run; a coil inside a room stops at standing walls; warnings say "both breakers" where there are two; the door message names a room that fills |
+| `src/systems.rs` | Breaker message when another supply still feeds the run; a coil inside a room stops at standing walls; warnings say "every breaker" where there are several; the door message names a room that fills |
 | `web/src/models.js` | `Meter`, rounded corners, linings for this ship, breaker lettering from its label |
 | `web/src/ui.js` | Breaker count, drain of a cut-off coil, coil warning only near a coil |
 | `web/src/parts.js`, `fx.js`, `main.js` | New part lines and stencils, no bolts between far coils on this ship, accent colour |
-| `tests/*`, `tools/*`, `examples/*` | Six ships instead of five; new tests for two supplies, coil reach and saves; an own order for the scripted player |
+| `tests/*`, `tools/*`, `examples/*` | Six ships instead of five; new tests for the three supplies, coil reach and saves; an own order for the scripted player |
 
 ## Review log
 ### 1. Idea, job, corporation, hazards
@@ -132,6 +132,23 @@ Measured by a reviewer who drove the game in code.
 | Coil warning shown 52% of the time, 23 m away | Real. Shown only near a coil, on every ship |
 | Long way costs little | Accepted. Claim corrected |
 | Several quick live cuts count once | Rejected here. Shared scoring rule on every ship. Noted for the owner |
-| Par out of date | Set after review 4 |
+| Par out of date | Set after review 4: 895 s |
 | "Empty. Safe to cut" goes stale when a door refills the room | Real. The game now says which room is filling |
 | Coil harmless once its roof is off | Real. Only standing walls stop it, with a test |
+
+### 4. Whole shift: flow, dull or unreachable parts, value, par
+Measured over 8 to 16 scripted shifts on this ship and two others.
+
+| Fault found | What was done |
+|---|---|
+| Every hazard was off by 36 s of a 280 to 750 s shift | Real. The beds now have a third supply under the ward floor, wired straight to them. Its breaker can only be reached once the belly plate marked RESERVE is off, so live line stays in the ward while that work goes on. The coils still need only two breakers |
+| Cutting the ward keel early set the hull adrift: 3 of 8 shifts, up to 754 s | Real. The yard now holds the ship by the main bulkhead. Eight shifts take 448 to 687 s |
+| Par would rest on one lucky run | Solved by the two changes above. Fastest 448 s, par 895 s, middle shift at 0.6 of par like the other ships |
+| Two-piece corner plates cannot be sliced and are a chore | Partly taken. Ward corners now run its full length, so 4 fewer parts and 8 fewer seams. Still not sliceable: flat corners would lose the rounded hull |
+| A ward bed sent with its meter lost marks and an order | Real. Bed meters now go to the Workshop with the bed |
+| Work orders thin for this ship | Real. 1200, 900 and 1400 |
+| Nothing rewards the order after the first step | Eased by the reserve |
+| Cab door and bed meters sometimes need several tether tries | Accepted. Little worse than Quiet Thunder, and every shift ends at 100% |
+| `tough` is never read | True on every ship. Not this ship's to change |
+
+The scripted player and the careful test player now heed the live power warning: they do not fire while the blade also crosses a live line. Two scripted shifts in eight still take one shock.
