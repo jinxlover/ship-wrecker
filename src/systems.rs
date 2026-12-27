@@ -311,6 +311,25 @@ impl Game {
         }
         self.beep_at_eye("done");
     }
+    /// Air on the move through open doors and running valves: where, how strongly, and which way.
+    pub fn drafts(&self) -> Vec<(V3, f32, V3)> {
+        let at = |r: u8| if r == NOROOM { 0.0 } else { self.rooms[r as usize].p };
+        (0..self.parts.len()).filter(|&i| self.parts[i].alive && self.parts[i].rooms[0] != NOROOM).filter_map(|i| {
+            let p = &self.parts[i];
+            let (a, b) = (p.rooms[0], p.rooms[1]);
+            let (f, pos, d) = match p.role {
+                Role::Door if p.open > 0.05 && !self.loose(i) => {
+                    let pos = self.ppos(i) - p.slide * p.open;
+                    let (from, d) = if at(a) >= at(b) { (a, at(a) - at(b)) } else { (b, at(b) - at(a)) };
+                    let mid = if from == NOROOM { pos } else { self.rooms[from as usize].mid() };
+                    (d * 1.8 * p.open, pos, (pos - mid).norm())
+                }
+                Role::AirValve if self.venting[a as usize] => { let pos = self.ppos(i); (at(a) * 0.9, pos, (pos - self.rooms[a as usize].mid()).norm()) }
+                _ => return None,
+            };
+            if f > 0.02 { Some((pos, f, d)) } else { None }
+        }).collect()
+    }
     fn air_flow(&mut self) {
         let n = self.rooms.len();
         if n == 0 { return; }

@@ -19,7 +19,7 @@ Moves breeding stock between farm stations. She has been empty for years: no ani
 
 ## The Oxgarth Combine
 A farming giant that treats a ship as a shed. It shows only in how she is built:
-- One white wash-down coat inside and out, one tin of salmon primer for the air plant, everything else bare galvanised.
+- One white wash-down coat outside, one flat colour inside each pen (white, straw, green) with its number a metre high, one tin of salmon primer for the air plant, everything else bare galvanised.
 - Lot and pen numbers stencilled on every pen, gate, drum and tank. The gate number matches the pen it opens to, so the lettering is how you find your way.
 - Parts repeat: three tubs with the same seams in the same places, one gate type.
 - Cheap habits: one door for crew and stock, one dump valve for the whole ship, and engine fuel piped to the heaters because it was already aboard.
@@ -87,7 +87,8 @@ The number of ships was written as 5 in many places. It is now `COUNT` in `src/s
 |---|---|
 | `src/ships/mod.rs` | Two names added to `LOADED`. `COUNT`, and one line each in `PAR`, `SHIPS`, `JOBS`, `mod` and `build` |
 | `src/sim.rs` | Array sizes and limits use `COUNT`. `OPENS` has a fifth score, 650 |
-| `src/systems.rs` | From review 3, for all ships: a room bursts once however many plates leave together, and only if one side is fuller; `frees_kpa` warns on the last weld holding a full room; the valve names a full room behind a shut door; a purge speaks only for its own line; shut valves with no tank are not counted. No new hazard |
+| `src/systems.rs` | From review 3, for all ships: a room bursts once however many plates leave together, and only if one side is fuller; `frees_kpa` warns on the last weld holding a full room; the valve names a full room behind a shut door; a purge speaks only for its own line; shut valves with no tank are not counted. From review 5: `drafts` lists moving air. No new hazard |
+| `web/src/audio.js` | Echo now tells a 17 m³ cab from a 100 m³ pen. Before, every room under about 200 m³ sounded alike |
 | `web/src/ui.js` | The danger line stays under an E prompt. The pause card repeats the ship's warning |
 | `src/lib.rs` | The second save key gains three numbers per later ship at its end. The first key keeps its 12 numbers. A save that already has 650 on Winter Assembly opens this ship |
 | `web/src/stock.js` | New file: this ship's own part models, by part name |
@@ -168,3 +169,20 @@ The reviewer traced eight shifts on each of four ships. Verdict: not ready.
 | Par tighter against the median than on other ships | Kept. It follows the owner's rule. Timed again after these changes: fastest 9:46, so par stays 19:30 |
 | `docs/DESIGN.md` wrong about the script's upgrades | Fixed |
 | Console and burner seams hard to see on a whole ship | Rejected. Both come into view once a plate is off, and every shift freed them |
+
+### Review 5 of 7: pictures and sound
+The reviewer took about 125 pictures of all six ships and traced the sound triggers. Verdict: not ready.
+
+| Fault | What was done |
+|---|---|
+| A 19 s dump made one 3 s sound and no gas; wind through doors was silent | Fixed for all ships. Air moving through an open door or a running valve now drives the existing leak sound and gas. Test added, and the loop was seen running in the built page |
+| Two of the race's walls drawn in the wrong material | Fixed. Plates turned the right way round |
+| Gate signs half covered | Fixed. Lower board, clear of the panel and handle |
+| WASH WATER, WASTE and NO STEP never drawn | Fixed |
+| Ship name and lot numbers hidden by the duct | Fixed. Lot numbers on the port corner below the duct, the name and OXGARTH on the starboard roof corner |
+| FAN A and FAN B stood off the drums and lost a letter | Fixed. Laid along the drum |
+| Hopper ring flickered | Fixed |
+| DUMP hidden by its own wheel | Fixed. A DUMP VALVE board on the plate beside it |
+| Three pens look like one room | Fixed. A colour and a big number each |
+| All rooms sound the same | Fixed as listed above. Nobody has listened to it |
+| Calving box had its floor mat as a lid | Fixed. Barred top, mat on the floor |

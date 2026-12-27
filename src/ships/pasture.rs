@@ -97,7 +97,10 @@ pub fn build(mut b: Builder) -> Ship {
         let sk = b.loft(&st, &po, &[deck[n], deck[n + 1]], &[pens[n]], |_, i| match i {
             1 if n == 2 => None,
             1 => Some(Skin { label: ["PEN 1", "PEN 2", ""][n], ..skin("Pen side", white).unwrap() }),
-            5 => Some(Skin { label: if n == 1 { "SLOW PASTURE" } else { lot }, ..skin("Pen side", white).unwrap() }),
+            5 => skin("Pen side", white),
+            // the duct hides the port side, so the lettering there is on the corner under it
+            0 => Some(Skin { label: if n == 1 { "SLOW PASTURE" } else { "OXGARTH" }, ..skin("Pen corner", chalk).unwrap() }),
+            4 => Some(Skin { label: lot, ..skin("Pen corner", chalk).unwrap() }),
             7 => skin("Pen roof", white),
             3 => skin("Pen belly", chalk),
             _ => skin("Pen corner", chalk),
@@ -213,10 +216,10 @@ pub fn build(mut b: Builder) -> Ship {
     let idr = side_door(&mut b, "Race door", pw, door, len - 0.02, 0.14, 1.0, [pens[2], race], straw);
     b.label(idr, "PEN 3");
     let xw = |z: f32| nw + (ww - nw) * (z - z0) / run_z + 0.02;
-    let shell = |b: &mut Builder, name, pos, half: V3| { let i = b.bx(name, Style::Wing, Bay::Press, Mat::Paint, white, pos, half); b.parts[i].rooms = [race, NOROOM]; i };
-    let fore = shell(&mut b, "Race side", v((xw(1.85) + 5.48) * 0.5, 0.0, 1.8), v((5.48 - xw(1.85)) * 0.5, 1.03, 0.05));
-    let foot = b.bx("Race floor", Style::Deck, Bay::Press, Mat::Steel, zinc, v(4.655, 0.0, 3.3), v(0.825, 1.03, 0.07));
-    b.parts[foot].rooms = [race, NOROOM];
+    // flat plates with the painted face outward: up is the plate's own thickness
+    let shell = |b: &mut Builder, name, tint, pos, w: f32, t: f32, r: Q| { let i = b.part(name, Style::Wing, Bay::Press, Mat::Paint, tint, vec![Prim::new(Form::Box, v(w, t, 1.03))], pos, r); b.parts[i].rooms = [race, NOROOM]; i };
+    let fore = shell(&mut b, "Race side", white, v((xw(1.85) + 5.48) * 0.5, 0.0, 1.8), (5.48 - xw(1.85)) * 0.5, 0.05, Q::axes(X, -Z, Y));
+    let foot = shell(&mut b, "Race floor", zinc, v(4.655, 0.0, 3.3), 0.825, 0.07, Q::axes(X, Z, -Y));
     let mut lid = vec![];
     for s in [1.0f32, -1.0] {
         let (za, zb) = (1.86f32, 3.21f32);

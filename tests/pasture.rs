@@ -129,6 +129,18 @@ fn between_walls(g: &Game, e: V3) -> bool { [X, -X, Y, -Y].iter().all(|&d| g.cas
     let burst: u32 = g.slips.iter().filter(|s| s.name == "Burst a pressurised room").map(|s| s.count).sum();
     assert!(burst == 1 && g.suit > 50.0 && g.suit < 90.0, "{burst} bursts, suit {}", g.suit);
 }
+/// The long dump is heard and seen the whole way, and so is wind through the race. Still air makes no draft.
+#[test] fn moving_air_always_shows() {
+    let mut g = fresh(SHIP, 0);
+    assert!(g.drafts().is_empty());
+    open_gates(&mut g);
+    assert!(g.drafts().is_empty(), "equal rooms: {:?}", g.drafts());
+    let v = roles(&g, Role::AirValve)[0];
+    use_part(&mut g, v);
+    let (mut quiet, mut n) = (0, 0);
+    while g.venting.contains(&true) && n < 2400 { g.step(); n += 1; if g.drafts().is_empty() { quiet += 1; } }
+    assert!(n > 600 && quiet < 60, "{quiet} silent steps of {n}");
+}
 /// Equal pressure on both sides pushes nothing. A full room against an empty one does.
 #[test] fn a_gate_between_equal_rooms_does_not_burst() {
     for (other, bursts) in [(1.0, false), (0.0, true)] {

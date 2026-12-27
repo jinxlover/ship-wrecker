@@ -50,8 +50,8 @@ function lining(p, ctx, r) {
   if (ctx.which === 1) return [M.CLOTH, r() < .25 ? srgb(0x8f5a34) : srgb(0xb7ab90), .5, 0, .85];
   if (ctx.which === 3) return z > 3 ? foil : [M.PAINT, r() < .2 ? srgb(0x8b97a3) : srgb(0xc4c6c2), .28, F.RIVET | F.LINES, .85];
   if (ctx.which === 4) return z < -7 ? [M.WOOD, r() < .5 ? srgb(0x4a2f1e) : srgb(0x57361f), .2, 0, .85] : z < -1.5 ? [M.CLOTH, r() < .5 ? srgb(0x6b2f2a) : srgb(0x5d3a34), .4, 0, .85] : z < 4 ? [M.PAINT, srgb(0x8d8672), .55, F.LINES, .85] : [M.FOIL, r() < .7 ? srgb(0xb0763f) : srgb(0x6d6660), .5, 0, .8];
-  // the livestock carrier is one white wash-down sheet; the air plant shows its primer
-  if (ctx.which === 5) return z < -10.4 ? [M.PAINT, srgb(0x9c9a86), .5, F.LINES, .85] : z < -6.6 ? [M.PAINT, srgb(0x9a6150), .55, F.RIVET | F.LINES, .8] : [M.PAINT, r() < .2 ? srgb(0xaeb0a4) : srgb(0xc6c7bb), .5, F.RIVET | F.LINES, .88];
+  // the livestock carrier: white, straw and green wash-down paint for pens 1, 2 and 3; the air plant shows its primer
+  if (ctx.which === 5) return z < -10.4 ? [M.PAINT, srgb(0x9c9a86), .5, F.LINES, .85] : z < -6.6 ? [M.PAINT, srgb(0x9a6150), .55, F.RIVET | F.LINES, .8] : [M.PAINT, z < -3.3 ? srgb(0xc6c7bb) : z < 0 ? srgb(0xc9b478) : srgb(0x8fb0ad), .5, F.RIVET | F.LINES, .88];
   return foil }
 /** A hull panel: outer skin, edge rails, stringers and lining. Cut sides are left open so the inside shows. */
 function skin(g, p, ctx) {
