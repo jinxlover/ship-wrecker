@@ -1,0 +1,160 @@
+//! Borrowed Iron: two gas sides, two valves behind loaded steel, and clamps with full gas lines beside them.
+mod common;
+use common::*;
+use ship_wrecker::{math::*, ships::*, sim::*};
+
+/// How many of many places round a part give a clear line to it, within reach of a hand. The whole face is tried, not only the middle.
+fn sights(g: &Game, i: usize) -> u32 {
+    let (mut r, c, h) = (Rng(4242), g.ppos(i), g.parts[i].half);
+    (0..60000).filter(|_| {
+        let d = r.dir();
+        let t = c + v(r.r(-1.0, 1.0) * h.x, r.r(-1.0, 1.0) * h.y, r.r(-1.0, 1.0) * h.z);
+        let e = t + d * r.r(1.5, 6.0); // from outside the box it sits in
+        g.cast(e, -d, 8.0, false).part == Some(i) && sdf(g, e) > 0.3
+    }).count() as u32
+}
+fn touches(g: &Game, k: usize, i: usize) -> bool { g.joints[k].a == i || g.joints[k].b == i }
+
+/// Question: can either hidden valve be reached without freeing the loaded piece over it?
+#[test] fn hidden_valves_open_only_when_the_loaded_piece_goes() {
+    for (tank, cover, nth) in [("GAS 2", "Jaw arm", 0), ("GAS 3", "Stack brace", 0)] {
+        let mut g = fresh(5, 0);
+        let (valve, cover) = (valve_of(&g, tank), named(&g, cover)[nth]);
+        assert_eq!(sights(&g, valve), 0, "{tank}: its valve shows on the untouched ship");
+        // take the ship apart round it: every clamp a player can see, except on a loaded piece, its mount or a gas line
+        let keep = |g: &Game, i: usize| g.parts[i].load || g.parts[i].role == Role::FuelLine || ["Mouth post", "Hatch beam", "Boom foot"].contains(&g.parts[i].name);
+        let mut cuts = 0;
+        loop {
+            let ks: Vec<usize> = (0..g.joints.len()).filter(|&k| g.joints[k].alive && g.joints[k].line == Line::None && !keep(&g, g.joints[k].a) && !keep(&g, g.joints[k].b) && vantage(&g, g.jpos(k), Hit::Joint(k), 5 + k as u32).is_some()).collect();
+            if ks.is_empty() { break; }
+            for k in ks { if g.joints[k].alive { g.cut_joint(k); cuts += 1; } }
+            for i in 0..g.parts.len() { if g.parts[i].body != g.parts[valve].body { g.parts[i].alive = false; } }
+        }
+        println!("{tank}: {cuts} cuts made round it, {} parts left", g.parts.iter().filter(|p| p.alive).count());
+        assert!(cuts > 100 && g.parts[cover].alive, "{tank}: {cuts} cuts, cover {}", g.parts[cover].alive);
+        assert_eq!(sights(&g, valve), 0, "{tank}: its valve can be reached without freeing the {}", g.parts[cover].name);
+        // and it does open up once the piece is out
+        let mut g = fresh(5, 0);
+        for k in 0..g.joints.len() { if touches(&g, k, cover) && g.joints[k].alive { g.cut_joint(k); } }
+        g.parts[cover].alive = false;
+        assert!(sights(&g, valve) > 40, "{tank}: still hidden, {}", sights(&g, valve));
+    }
+}
+/// Question: at each clamp with gas beside it, does one way of laying the blade hit the gas and the other miss it, at every upgrade?
+#[test] fn the_blade_decides_at_every_live_clamp() {
+    let mut upright = vec![];
+    for (piece, side) in [("Jaw arm", -1.0f32), ("Stack brace", -1.0), ("Stack brace", 1.0)] {
+        for lv in [0u8, 4] {
+            let mut g = fresh(5, lv);
+            let i = named(&g, piece)[0];
+            let k = (0..g.joints.len()).find(|&k| touches(&g, k, i) && g.joints[k].line == Line::None && g.jpos(k).x * side > 0.0 && ["Mouth post", "Hatch beam"].iter().any(|n| g.parts[g.joints[k].a].name == *n || g.parts[g.joints[k].b].name == *n)).unwrap();
+            // straight on to the clamp, head up, from clear spots with a level view
+            let t = g.jpos(k);
+            let (mut r, mut n, mut hit, mut clean) = (Rng(5), 0, [0, 0], 0);
+            for _ in 0..6000 {
+                let d = r.dir();
+                let e = t + d * r.r(1.2, 4.0);
+                // the brace is worked from inside the hold, below the hatch
+                if d.y.abs() > 0.45 || piece == "Stack brace" && (e.y > 1.9 || e.x.abs() > 2.6) { continue; }
+                if g.cast(e, -d, 9.0, false).hit != Hit::Joint(k) || sdf(&g, e) < 0.45 { continue; }
+                // only from where the piece will not spring into the player
+                let at = g.ppos(i);
+                if (e - at).len() < 4.0 && (e - at).norm().dot(v(at.x, at.y, 0.0).norm()) > 0.6 { continue; }
+                n += 1;
+                g.view = QI; g.eye = e;
+                aim_at(&mut g, t);
+                g.aim = g.cast(g.eye, g.fwd(), 80.0, true);
+                let mut bad = [false; 2];
+                for _ in 0..2 { g.key(14, true); bad[g.turned as usize] = live_on_line(&g); }
+                for b in 0..2 { hit[b] += bad[b] as u32; }
+                clean += (!bad[0] || !bad[1]) as u32;
+            }
+            println!("{piece} {side} level {lv}: {n} spots, flat blade hits gas from {}, upright from {}, a clean way from {clean}", hit[0], hit[1]);
+            assert!(n > 60, "{piece}: only {n} spots");
+            assert!(clean * 10 >= n * 8, "{piece}, level {lv}: no clean blade from {} of {n} spots", n - clean);
+            assert!(hit[0].max(hit[1]) * 10 >= n * 3, "{piece}, level {lv}: the gas is hardly ever on the line, {hit:?} of {n}");
+            if lv == 4 { upright.push(hit[0] > hit[1]); }
+        }
+    }
+    assert_eq!(upright, [true, false, true], "the three clamps should not all want the same blade");
+}
+/// Question: does each side purge on its own, and is the hold side refused while a tank feeds it?
+#[test] fn each_side_purges_on_its_own() {
+    let mut g = fresh(5, 0);
+    let ports = roles(&g, Role::Purge);
+    let (v1, cross) = (valve_of(&g, "GAS 1"), named(&g, "Cross valve")[0]);
+    let full = |g: &Game, side: usize| (0..g.parts.len()).filter(|&i| g.parts[i].role == Role::FuelLine && (g.parts[i].tint == g.parts[named(g, "Gas line")[0]].tint) == (side == 0) && g.parts[i].content > 0.05).count();
+    let start = [full(&g, 0), full(&g, 1)];
+    use_part(&mut g, v1);
+    use_part(&mut g, ports[0]);
+    assert!(g.purge <= 0.0, "the front purged while the hold side still fed it");
+    use_part(&mut g, cross);
+    purge_at(&mut g, ports[0]);
+    assert_eq!([full(&g, 0), full(&g, 1)], [0, start[1]]);
+    assert!(g.msgs.iter().any(|m| m.0.contains("Other lines still hold fuel")) && !g.msgs.iter().any(|m| m.0.contains("Safe to cut")), "{:?}", g.msgs);
+    use_part(&mut g, ports[1]);
+    assert!(g.purge <= 0.0, "the hold side purged with two tanks open");
+    // opening the cross valve again fills the front: the work has to be done twice
+    use_part(&mut g, cross);
+    wait(&mut g, 4.0, |_| false);
+    assert_eq!([full(&g, 0), full(&g, 1)], start);
+}
+/// Question: does the cross valve change what a careless cut on the left arm costs?
+#[test] fn a_shut_cross_valve_saves_the_hold_tanks() {
+    let mut lost = vec![];
+    for shut in [false, true] {
+        let mut g = fresh(5, 0);
+        let (v1, cross, arm) = (valve_of(&g, "GAS 1"), named(&g, "Cross valve")[0], named(&g, "Jaw arm")[0]);
+        g.parts[v1].on = false;
+        g.parts[cross].on = !shut;
+        g.nets();
+        g.eye = v(0.0, 70.0, 0.0);
+        let k = (0..g.joints.len()).find(|&k| touches(&g, k, arm) && g.joints[k].line == Line::Fuel).unwrap();
+        g.cut_joint(k);
+        for _ in 0..3600 { g.eye = v(0.0, 70.0, 0.0); g.vel = ZERO; g.step(); }
+        lost.push(3 - roles(&g, Role::Tank).len());
+    }
+    assert!(lost[0] >= 1 && lost[1] == 0, "tanks lost with the cross valve open and shut: {lost:?}");
+}
+/// Question: does every loaded piece spring, the way it looks as if it should, in the order that carries the most with it?
+#[test] fn every_loaded_piece_springs_outward_in_any_order() {
+    let g = fresh(5, 0);
+    let all: Vec<usize> = (0..g.parts.len()).filter(|&i| g.parts[i].load).collect();
+    assert_eq!(all.len(), 7, "{:?}", all.iter().map(|&i| g.parts[i].name).collect::<Vec<_>>());
+    for &i in &all {
+        let far = (0..g.joints.len()).filter(|&k| touches(&g, k, i)).map(|k| (g.jpos(k) - g.ppos(i)).len()).fold(0.0, f32::max);
+        assert!(far < 3.9, "{}: a clamp is {far:.1} m from its middle, out of its own reach", g.parts[i].name);
+        for own_last in [true, false] {
+            let mut g = fresh(5, 0);
+            for p in &mut g.parts { if p.role != Role::Tank { p.content = 0.0; } p.on = false; }
+            g.nets();
+            // what hangs on the piece goes with it, or stays behind
+            let hung: Vec<usize> = (0..g.joints.len()).filter(|&k| touches(&g, k, i)).map(|k| if g.joints[k].a == i { g.joints[k].b } else { g.joints[k].a }).filter(|&n| !g.parts[n].load && ["Jaw claw", "Boom claw", "Jaw ram", "Boom ram"].contains(&g.parts[n].name)).collect();
+            let mut ks: Vec<usize> = (0..g.joints.len()).filter(|&k| { let (a, b) = (g.joints[k].a, g.joints[k].b); touches(&g, k, i) && !hung.contains(&a) && !hung.contains(&b) || hung.contains(&a) && b != i || hung.contains(&b) && a != i }).collect();
+            if own_last { ks.reverse(); }
+            for k in ks { if g.joints[k].alive { g.cut_joint(k); } }
+            assert!(g.loose(i), "{} is still held", g.parts[i].name);
+            let (at, b) = (g.ppos(i), g.parts[i].body);
+            let out = v(at.x, at.y, 0.0).norm();
+            assert!(g.bodies[b].vel.dot(out) >= 0.85, "{} did not spring: {:?}", g.parts[i].name, g.bodies[b].vel);
+        }
+    }
+    // the brace leaves by the hatch and nothing on the ship is in its way
+    let mut g = fresh(5, 0);
+    let i = named(&g, "Stack brace")[0];
+    for k in 0..g.joints.len() { if touches(&g, k, i) { g.cut_joint(k); } }
+    for _ in 0..360 { g.eye = v(0.0, 70.0, 0.0); g.vel = ZERO; g.step(); }
+    assert!(g.ppos(i).y > 3.0 && g.ppos(i).x.abs() < 1.0, "the brace is stuck at {:?}", g.ppos(i));
+}
+/// Question: with one port gone, can the ship still be made safe?
+#[test] fn either_port_can_clear_both_sides() {
+    for keep in [0usize, 1] {
+        let mut g = fresh(5, 0);
+        let ports = roles(&g, Role::Purge);
+        g.parts[ports[1 - keep]].alive = false;
+        for i in roles(&g, Role::FuelValve) { g.parts[i].on = g.parts[i].name == "Cross valve"; }
+        g.nets();
+        purge_at(&mut g, ports[keep]);
+        assert!(!g.parts.iter().any(|p| p.role == Role::FuelLine && p.content > 0.05), "port {keep} left gas behind");
+    }
+}

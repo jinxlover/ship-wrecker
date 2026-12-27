@@ -2,7 +2,7 @@
 // this adds plating, frames, bolts, pipes and markings inside that outline.
 import { stencils } from './parts.js';
 import { cross, M, F, rng, mix, vadd, vsub, vmul, unit, len, qrot, qlook, qaxis } from './geo.js';
-const S = ['Skin', 'Frame', 'Deck', 'Bulkhead', 'Beam', 'Truss', 'Engine', 'Bell', 'Tank', 'Pipe', 'Wire', 'Valve', 'Breaker', 'Crate', 'Locker', 'Console', 'Seat', 'Glass', 'Dome', 'Dish', 'Mast', 'Coil', 'Battery', 'Radiator', 'Wing', 'Tree', 'Tray', 'Door', 'Cradle', 'Ember', 'Pump', 'Bunk', 'Fender', 'Winch', 'Gauge', 'Spire', 'Pylon', 'Pod', 'Organ', 'Table'];
+const S = ['Skin', 'Frame', 'Deck', 'Bulkhead', 'Beam', 'Truss', 'Engine', 'Bell', 'Tank', 'Pipe', 'Wire', 'Valve', 'Breaker', 'Crate', 'Locker', 'Console', 'Seat', 'Glass', 'Dome', 'Dish', 'Mast', 'Coil', 'Battery', 'Radiator', 'Wing', 'Tree', 'Tray', 'Door', 'Cradle', 'Ember', 'Pump', 'Bunk', 'Fender', 'Winch', 'Gauge', 'Spire', 'Pylon', 'Pod', 'Organ', 'Table', 'Cable', 'Jaw', 'Ram'];
 const srgb = h => [16, 8, 0].map(s => ((h >> s & 255) / 255) ** 2.2);
 export const C = { steel: srgb(0x9aa0a6), dark: srgb(0x3a3d42), black: srgb(0x1c1d20), bone: srgb(0xc9c1ad), yellow: srgb(0xc98f1e), red: srgb(0x9c2f20), blue: srgb(0x2b5d96), green: srgb(0x3f6b4a), copper: srgb(0xa8623c), foil: srgb(0xc9a052), silver: srgb(0xb9bdc2), orange: srgb(0xc2571e), lamp: [1, .82, .55], cold: [.75, .9, 1], mint: [.35, 1, .72], rubber: srgb(0x26272a), wood: srgb(0x7a5533), white: srgb(0xd8d6cf) };
 const shade = (c, k) => c.map(x => Math.min(1, x * k));
@@ -49,6 +49,7 @@ function lining(p, ctx, r) {
   if (ctx.which === 1) return [M.CLOTH, r() < .25 ? srgb(0x8f5a34) : srgb(0xb7ab90), .5, 0, .85];
   if (ctx.which === 3) return z > 3 ? foil : [M.PAINT, r() < .2 ? srgb(0x8b97a3) : srgb(0xc4c6c2), .28, F.RIVET | F.LINES, .85];
   if (ctx.which === 4) return z < -7 ? [M.WOOD, r() < .5 ? srgb(0x4a2f1e) : srgb(0x57361f), .2, 0, .85] : z < -1.5 ? [M.CLOTH, r() < .5 ? srgb(0x6b2f2a) : srgb(0x5d3a34), .4, 0, .85] : z < 4 ? [M.PAINT, srgb(0x8d8672), .55, F.LINES, .85] : [M.FOIL, r() < .7 ? srgb(0xb0763f) : srgb(0x6d6660), .5, 0, .8];
+  if (ctx.which === 5) { const h = ctx.home(p), k = r(); if (h[2] > 4.4) return foil; if (h[1] > 2.5) return [M.CLOTH, k < .25 ? srgb(0x8f5a34) : srgb(0xb7ab90), .6, 0, .85]; return k < .16 ? [M.CLOTH, srgb(0x6b2f2a), .6, 0, .85] : k < .3 ? [M.WOOD, srgb(0x57361f), .5, 0, .85] : k < .45 ? [M.PAINT, srgb(0xc4c6c2), .7, F.RIVET | F.LINES, .85] : [M.PAINT, k < .75 ? srgb(0x6d3d2a) : srgb(0x59605a), .9, F.RIVET | F.LINES, .85] }
   return foil }
 /** A hull panel: outer skin, edge rails, stringers and lining. Cut sides are left open so the inside shows. */
 function skin(g, p, ctx) {
@@ -145,6 +146,20 @@ const make = {
   Organ(g, p, ctx) { const h = p.half; make.Console(g, { ...p, half: [h[0], h[1] * .5, h[2]], src: p.src, pos: p.pos }, ctx); g.set(M.WOOD, C.wood, .5).span([-h[0], -h[1], -h[2]], [h[0], -h[1] * .45, h[2] * .9], .02); g.set(M.COPPER, srgb(0xb98b4a), .4); const n = Math.round(h[0] * 2 / .13); for (let i = 0; i < n; i++) { const x = -h[0] + .07 + i * (h[0] * 2 - .14) / Math.max(1, n - 1), t = Math.abs(x) / h[0]; g.with([x, h[1] * .4, -h[2] * .75], qlook(Y), () => g.cyl(.045, 0, h[1] * (.6 - .3 * t), 10, .008)) } },
   Table(g, p) { const h = p.half; g.set(M.WOOD, C.wood, .6).span([-h[0], h[1] - .05, -h[2]], [h[0], h[1], h[2]], .015); g.set(M.STEEL, C.dark, .6).span([-.05, -h[1], -.05], [.05, h[1] - .05, .05], .01); g.span([-h[0] * .5, -h[1], -h[2] * .5], [h[0] * .5, -h[1] + .03, h[2] * .5], .01); g.set(M.COPPER, srgb(0xb98b4a), .5); for (const s of [-1, 1]) g.bar([-h[0], h[1] - .025, s * h[2]], [h[0], h[1] - .025, s * h[2]], .008, .026, .002) },
   Pod(g, p) { generic(g, p) },
+  /** Wire rope: six strands twisted round a core, with a swaged socket at each end. */
+  Cable(g, p) { each(g, p, q => { if (q.form !== 2) return g.set(M.STEEL, C.steel, .8).box(q.h); const r = q.e[0], L = q.h[2], turns = L / (r * 7), n = Math.max(8, Math.round(L / .11)); g.set(M.DARK, C.dark, .8).cyl(r * .55, -L, L, 8, .004); g.set(M.STEEL, C.steel, .85); for (let i = 0; i < 6; i++) { const pts = []; for (let k = 0; k <= n; k++) { const t = k / n, a = i / 6 * 6.283 + t * turns * 6.283; pts.push([Math.cos(a) * r * .6, Math.sin(a) * r * .6, mix(-L, L, t)]) } g.lod = 0; g.tube(pts, r * .37, 5, .001) } for (const s of [-1, 1]) { g.set(M.STEEL, C.dark, .8).with([0, 0, s * (L - .16)], null, () => g.cyl(r * 1.05, -.15, .15, 12, .01)); } }) },
+  /** Salvage jaw: heavy box girders with doubler plates, a pinned boss at each joint and hard teeth. */
+  Jaw(g, p, ctx) { each(g, p, (q, i) => { const h = q.h; if (q.form === 2) { const [a, b] = q.e; if (Math.min(a, b) < Math.max(a, b) * .7) { g.set(M.STEEL, C.steel, 1).cyl(a, -h[2], h[2], 10, .02, b); return }
+      g.set(M.DARK, C.dark, .8).cyl(a, -h[2] * .82, h[2] * .82, 28, .03); g.set(M.STEEL, C.steel, .9); g.cyl(a * .52, -h[2], h[2], 18, .02); g.detail(() => { for (const s of [-1, 1]) for (let k = 0; k < 6; k++) { const t = k / 6 * 6.283; g.bolt([Math.cos(t) * a * .76, Math.sin(t) * a * .76, s * h[2] * .82], [0, 0, s], .026) } }); return }
+    if (q.form === 1) { g.set(M.STEEL, C.steel, 1).plate(q.e, h, .02); return }
+    long(g, h, h => { const L = h[2], t = .035, r = rng(p.src * 11 + i * 3 + 1); g.set(M.PAINT, p.tint, .85, F.RIVET | F.LINES).box([h[0] - .02, h[1] - .02, L], .035); g.set(M.PAINT, shade(p.tint, .82), .9, F.RIVET);
+      for (const s of [-1, 1]) { g.with([s * (h[0] - t / 2), 0, 0], null, () => g.box([t / 2, h[1] * .74, L * .8], .008)); g.with([0, s * (h[1] - t / 2), 0], null, () => g.box([h[0] * .74, t / 2, L * .8], .008)) }
+      const n = Math.max(2, Math.round(L * 2 / .7)); g.set(M.DARK, C.dark, .8); for (let k = 0; k <= n; k++) { const z = mix(-L + .04, L - .04, k / n); g.with([0, 0, z], null, () => g.box([h[0], h[1], .028], .008)) }
+      g.detail(() => { for (const s of [-1, 1]) boltRow(g, [s * h[0], h[1] * .55, -L * .75], [s * h[0], h[1] * .55, L * .75], [s, 0, 0], Math.min(16, Math.ceil(L / .14)), .017);
+        const x = r.r(-.3, .3) * h[0], z = r.r(-.4, .4) * L; g.set(M.STEEL, C.silver, .95, F.RIVET).with([x, h[1], z], qaxis(Y, r.r(-.2, .2)), () => g.box([h[0] * .45, .008, .16], .004)) }) }) }) },
+  /** Hydraulic ram: painted barrel, bright rod, a hose along the side. */
+  Ram(g, p) { each(g, p, (q, i) => { if (q.form !== 2) return g.set(M.DARK, C.dark, .7).box(q.h, .02); const r = q.e[0], L = q.h[2]; if (i) { g.set(M.STEEL, C.silver, .15).cyl(r, -L, L, 18, .01); return }
+    g.set(M.PAINT, p.tint, .7, F.LINES).cyl(r * .9, -L, L, 24, .02); g.set(M.STEEL, C.dark, .8); for (const z of [-L + .05, L - .09]) g.with([0, 0, z], null, () => g.cyl(r, -.05, .05, 24, .012)); g.set(M.RUBBER, C.black, .5).tube([[0, r * .8, -L + .15], [0, r * 1.12, -L + .22], [0, r * 1.12, L - .3], [0, r * .8, L - .22]], .024, 7, .05); g.detail(() => { g.set(M.STEEL, C.steel, .7); for (let k = 0; k < 8; k++) { const a = k / 8 * 6.283; g.bolt([Math.cos(a) * r * .8, Math.sin(a) * r * .8, L], Z, .016) } }) }) },
 };
 
 /** Build one part into `g` (solid) and ctx.glass. */

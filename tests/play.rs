@@ -1,7 +1,7 @@
 //! A scripted player that finishes every ship the way a person would: flying, looking, clicking and pressing keys.
 //! It only ever calls `key`, `look` and `step`. It reads the ship to decide what to do, but never moves anything itself.
 mod common;
-use common::sdf;
+use common::{live_on_line, named, sdf, valve_of};
 use ship_wrecker::{systems::DRAIN, math::*, ships::*, sim::*};
 use std::collections::{BinaryHeap, HashMap, HashSet};
 
@@ -12,7 +12,7 @@ fn spot(c: Cell) -> V3 { v(c.0 as f32 * CELL, c.1 as f32 * CELL, c.2 as f32 * CE
 
 struct Bot { g: Game, secs: f32, skip: HashMap<usize, u32>, rng: Rng, why: Vec<String> }
 impl Bot {
-    fn new(s: usize) -> Bot { let mut g = Game::new(); g.save.ext.open = 30; g.save.up = [s.min(4) as u8; 6]; g.start(s); Bot { g, secs: 0.0, skip: HashMap::new(), rng: Rng(std::env::var("SEED").ok().and_then(|s| s.parse().ok()).unwrap_or(99)), why: vec![] } }
+    fn new(s: usize) -> Bot { let mut g = Game::new(); g.save.ext.open = 62; g.save.up = [s.min(4) as u8; 6]; g.start(s); Bot { g, secs: 0.0, skip: HashMap::new(), rng: Rng(std::env::var("SEED").ok().and_then(|s| s.parse().ok()).unwrap_or(99)), why: vec![] } }
     fn over(&self) -> bool { self.g.phase != Phase::Play }
     fn step(&mut self) { self.g.step(); self.secs += DT; self.g.ev.clear(); for (m, k) in std::mem::take(&mut self.g.msgs) { if k == 2 { self.why.push(format!("{:.0}s {m}", self.secs)); } } }
     fn tap(&mut self, k: u32) { self.g.key(k, true); self.step(); self.g.key(k, false); }
@@ -125,14 +125,15 @@ impl Bot {
         !self.over()
     }
     /// Somewhere to float with a clear view of a point.
-    fn stand(&mut self, t: V3, want: impl Fn(&Game, &Aim) -> bool, near: f32, far: f32) -> Option<V3> {
+    fn stand(&mut self, t: V3, want: impl Fn(&Game, &Aim) -> bool, near: f32, far: f32) -> Option<V3> { self.stand_at(t, |g, a, _| want(g, a), near, far) }
+    fn stand_at(&mut self, t: V3, want: impl Fn(&Game, &Aim, V3) -> bool, near: f32, far: f32) -> Option<V3> {
         let from = self.g.eye;
         let mut found: Vec<V3> = vec![];
         for _ in 0..500 {
             let d = self.rng.dir();
             let e = t + d * self.rng.r(near, far);
             let a = self.g.cast(e, -d, 20.0, false);
-            if want(&self.g, &a) && sdf_fixed(&self.g, e) > 0.6 && !self.g.bays.iter().any(|b| (e - b.pos).len() < 9.0) { found.push(e); if found.len() > 7 { break; } }
+            if want(&self.g, &a, e) && sdf_fixed(&self.g, e) > 0.6 && !self.g.bays.iter().any(|b| (e - b.pos).len() < 9.0) { found.push(e); if found.len() > 7 { break; } }
         }
         found.sort_by(|a, b| (*a - from).len().total_cmp(&(*b - from).len()));
         found.into_iter().take(3).find(|e| self.path(*e).is_some())
@@ -149,10 +150,45 @@ impl Bot {
     fn rest(&mut self, secs: f32) { let e = self.g.eye; for _ in 0..(secs * 60.0) as i32 { self.hold(e); self.step(); if self.over() { return; } } }
     fn all(&self, r: Role) -> Vec<usize> { (0..self.g.parts.len()).filter(|&i| self.g.parts[i].alive && self.g.parts[i].role == r).collect() }
     fn make_safe(&mut self) {
+        if !named(&self.g, "Cross valve").is_empty() { self.two_sides(); return; }
         for (r, wait) in [(Role::FuelValve, 0.2), (Role::Purge, 4.0), (Role::Breaker, DRAIN + 1.0), (Role::Feed, 0.2), (Role::AirValve, 0.2), (Role::Coolant, 13.0)] {
             for i in self.all(r) { let mut ok = false; for _ in 0..4 { if self.switch(i) { ok = true; break; } } if !ok { self.why.push(format!("could not reach {}", self.g.parts[i].name)); } self.rest(wait); if self.over() { return; } }
         }
         for _ in 0..40 { if self.g.rooms.iter().all(|r| r.p < 0.03) { break; } self.rest(0.5); }
+    }
+    /// Cut one clamp with a full gas line near it: stand out of the way of loaded steel, turn the blade off the line, then shoot.
+    fn cut_clean(&mut self, k: usize) -> bool {
+        for _ in 0..14 {
+            if !self.g.joints[k].alive { return true; }
+            if self.over() { return false; }
+            let t = self.g.jpos(k);
+            let shy = |g: &Game, e: V3| [g.joints[k].a, g.joints[k].b].iter().all(|&i| !g.parts[i].load || { let at = g.ppos(i); (e - at).norm().dot(v(at.x, at.y, 0.0).norm()) < 0.5 || (e - at).len() > 4.3 });
+            let Some(to) = self.stand_at(t, |g, a, e| a.hit == Hit::Joint(k) && shy(g, e), 1.5, 6.0) else { continue };
+            if !self.go(to) { continue; }
+            self.look_at(to, |g| g.jpos(k));
+            for _ in 0..2 {
+                self.rest_on(to, k, 6);
+                if self.g.marked.contains(&k) && !live_on_line(&self.g) { self.g.key(7, true); self.step(); self.g.key(7, false); self.rest_on(to, k, 40); break; }
+                self.tap(14);
+            }
+        }
+        !self.g.joints[k].alive
+    }
+    fn rest_on(&mut self, stay: V3, k: usize, n: usize) { for _ in 0..n { let t = self.g.jpos(k); self.hold(stay); self.turn(t); self.step(); } }
+    fn free(&mut self, i: usize) {
+        for k in 0..self.g.joints.len() { if self.g.joints[k].alive && (self.g.joints[k].a == i || self.g.joints[k].b == i) && !self.cut_clean(k) { self.why.push(format!("{:.0}s no clean cut on {}", self.secs, self.g.parts[i].name)); } }
+        self.rest(1.5);
+    }
+    fn must(&mut self, i: usize) { for _ in 0..6 { if self.over() || self.switch(i) { return; } self.rest(0.5); } self.why.push(format!("{:.0}s could not reach {}", self.secs, self.g.parts[i].name)); }
+    /// Borrowed Iron: the front side first, then the two valves behind loaded steel while the hold side is still full.
+    fn two_sides(&mut self) {
+        let g = &self.g;
+        let (v1, v2, v3) = (valve_of(g, "GAS 1"), valve_of(g, "GAS 2"), valve_of(g, "GAS 3"));
+        let (cross, ports, arm, brace) = (named(g, "Cross valve")[0], self.all(Role::Purge), named(g, "Jaw arm")[0], named(g, "Stack brace")[0]);
+        self.must(v1); self.must(cross); self.must(ports[0]); self.rest(4.0);
+        self.free(arm); self.must(v2);
+        self.free(brace); self.must(v3);
+        self.must(ports[1]); self.rest(4.0);
     }
     /// Tether every loose piece in reach, nearest first.
     fn send(&mut self) -> bool {
@@ -249,3 +285,4 @@ fn finish(s: usize) {
 #[test] fn plays_the_tin_orchard() { finish(2) }
 #[test] fn plays_the_quiet_thunder() { finish(3) }
 #[test] fn plays_the_winter_assembly() { finish(4) }
+#[test] fn plays_the_borrowed_iron() { finish(5) }

@@ -221,14 +221,17 @@ impl Game {
         if self.purge > 0.0 {
             let kit = self.kit();
             self.purge -= DT * kit;
-            if let Some(port) = (0..self.parts.len()).find(|&i| self.parts[i].alive && self.parts[i].role == Role::Purge) {
+            if let Some(port) = Some(self.purge_at).filter(|&i| self.parts[i].alive && self.parts[i].role == Role::Purge) {
                 let (mut q, mut seen) = (vec![port], vec![port]);
                 while let Some(i) = q.pop() {
                     if self.parts[i].role == Role::FuelValve && !self.parts[i].on || self.parts[i].role == Role::Tank { continue; }
                     if !self.fed[i] || self.parts[i].role == Role::FuelLine { self.parts[i].content = (self.parts[i].content - 0.42 * DT * kit).max(0.0); }
                     for (_, k) in self.links(i, Line::Fuel) { if !seen.contains(&k) { seen.push(k); q.push(k); } }
                 }
-                if self.purge <= 0.0 { let p = self.ppos(port); self.emit("done", p, 1.0); self.say("Lines purged. Safe to cut.", 3); }
+                if self.purge <= 0.0 { let p = self.ppos(port); self.emit("done", p, 1.0);
+                    let left = self.parts.iter().any(|p| p.alive && p.role == Role::FuelLine && p.content > 0.05);
+                    if left { self.say("This side is purged. Other lines still hold fuel.", 1); } else { self.say("Lines purged. Safe to cut.", 3); }
+                }
             }
         } else {
             for i in 0..self.parts.len() {
@@ -426,7 +429,7 @@ impl Game {
             }
             Role::Purge => {
                 if self.fed[i] { self.say("A tank still feeds this line. Close every red valve first.", 2); self.emit("deny", at, 1.0); }
-                else { self.purge = 2.8; self.emit("vent", at, 1.0); self.say("Purging the lines.", 0); }
+                else { self.purge = 2.8; self.purge_at = i; self.emit("vent", at, 1.0); self.say("Purging the lines.", 0); }
             }
             Role::Breaker => {
                 self.parts[i].on = !on;

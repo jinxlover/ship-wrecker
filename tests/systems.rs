@@ -138,7 +138,7 @@ fn run(g: &mut Game, secs: f32) { for _ in 0..(secs * 60.0) as usize { g.eye = v
 }
 // ---- loaded steel ----
 #[test] fn a_loaded_beam_springs_out_and_hits_only_who_stands_in_front() {
-    for (s, name) in [(0, "Crane leg"), (1, "Wing spar"), (2, "Truss brace"), (3, "Ring section"), (4, "Side stringer")] {
+    for (s, name) in [(0, "Crane leg"), (1, "Wing spar"), (2, "Truss brace"), (3, "Ring section"), (4, "Side stringer"), (5, "Stack brace")] {
         for front in [true, false] {
             let mut g = fresh(s, 0);
             let i = g.parts.iter().position(|p| p.name == name).unwrap();
@@ -230,11 +230,35 @@ fn latches(g: &Game) -> Vec<usize> { (0..g.joints.len()).filter(|&k| g.joints[k]
     apply_ext(&mut g, "nonsense");
     assert_eq!(save_ext(&g), e);
 }
+/// Ships added after the first five keep their own numbers at the end, so an older save loads and an older build can still read a new one.
+#[test] fn a_sixth_ship_saves_beside_the_old_five() {
+    let mut g = Game::new();
+    // finished Winter Assembly well in an older build: the ship after it is open, and nothing else changed
+    apply_save(&mut g, "50,4,4,4,4,4,4,100,100,100,100,100");
+    apply_ext(&mut g, "1,30,90000,7,7,7,7,7,255,900,900,900,900,900,30");
+    assert!(g.unlocked(5) && g.save.ext.score == [900, 900, 900, 900, 900, 0] && g.save.ext.orders == [7, 7, 7, 7, 7, 0]);
+    // not well enough: still shut
+    apply_ext(&mut g, "1,30,90000,7,7,7,7,7,255,900,900,900,900,699,30");
+    assert!(!g.unlocked(5));
+    g.save.ext.open = 62;
+    g.start(5); g.paid = g.total; g.clock = 1.0; g.jobs = [0; 3]; g.finish("");
+    assert_eq!((g.save.ext.score[5], g.save.best[5]), (1000, 100));
+    let (a, b) = (save_text(&g), save_ext(&g));
+    assert_eq!(a.split(',').count(), 12);
+    let first: Vec<&str> = b.split(',').take(15).collect();
+    assert_eq!(first[9..14], ["900", "900", "900", "900", "699"]);
+    let mut h = Game::new();
+    apply_save(&mut h, &a); apply_ext(&mut h, &b);
+    assert_eq!((h.save.ext, h.save.best), (g.save.ext, g.save.best));
+    // erasing progress clears the new numbers too
+    apply_save(&mut h, "0,0,0,0,0,0,0,0,0,0,0,0"); apply_ext(&mut h, "1,0,0,0,0,0,0,0,0");
+    assert_eq!((h.save.ext.score[5], h.save.best[5], h.unlocked(5)), (0, 0, false));
+}
 #[test] fn ships_unlock_upgrades_cost_and_failure_costs() {
     let mut g = Game::new();
     assert!(g.unlocked(0) && !g.unlocked(1));
     // a ship opens on the score of the one before it, and stays open
-    for s in 0..4 {
+    for s in 0..5 {
         for (over, opens) in [(-0.02, false), (0.02, true)] {
             let mut g = fresh(s, 0);
             g.save.ext.open = 1 << s; g.clock = 9e4;
@@ -243,7 +267,7 @@ fn latches(g: &Game) -> Vec<usize> { (0..g.joints.len()).filter(|&k| g.joints[k]
             g.paid = g.total * need / 0.75;
             g.finish("");
             assert_eq!(g.unlocked(s + 1), opens, "ship {s}, {:?}", g.score());
-            assert!(!(s + 2..5).any(|i| g.unlocked(i)));
+            assert!(!(s + 2..6).any(|i| g.unlocked(i)));
             g.start(s); g.finish("");
             assert_eq!(g.unlocked(s + 1), opens, "a bad shift closed a ship");
         }

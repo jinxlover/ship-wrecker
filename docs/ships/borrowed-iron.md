@@ -39,7 +39,7 @@ Only two, both already in the game.
 | What hides the valves | Nothing | Tank 2: the skirt plate on the left jaw arm, which keeps scrap off the valve while the jaw is shut. Tank 3: the pad of the stack brace lies over its locker |
 | Purge port | On the head beam over the mouth | In the machine room |
 
-The cross valve is in the cockpit, beside the seat.
+The cross valve is on the roof, at the open back of the cockpit.
 
 ### How the two hazards affect each other
 1. **The left jaw arm is fed by the front side and hides a valve of the hold side.** Its gas swivel is a real gas joint and has to be cut to free the arm. So the front side must be purged first, and that cannot be done while the hold side feeds it, and the hold side cannot be shut off until the arm is gone. The cross valve is the only clean way through. Without it: a cut gas joint, 20 safety, and a fire that runs through the open cross valve to tanks 2 and 3.
@@ -72,7 +72,7 @@ The boxes cannot be split and their own clamps are inside, so they do not come a
 
 ## Order of work
 1. Right side: shut tank 1.
-2. Cockpit: shut the cross valve.
+2. Roof, behind the cockpit: shut the cross valve.
 3. Head beam: purge the front side.
 4. Left jaw arm: ram, gas swivel, then the hinge with the blade upright, from above or behind. Shut tank 2 in the box behind its skirt.
 5. Hold: under the hatch, beside the stack. Free the brace, one end with the blade flat, the other upright. Shut tank 3 in the locker below it.
@@ -88,14 +88,14 @@ z runs from the wreck's nose (-14.6) to the engine bells (+14). About 29 m, agai
 
 | Piece | Where (x, y, z in metres) |
 |---|---|
-| Keel beam, two lengths, under the belly | x 0, y -2.4, z -10.4 to 8.2 |
+| Keel beam, two lengths, inside the belly under the floor | x 0, y -1.65, z -6.5 to 8.2 |
 | Hull corners, as shares of 3.0 wide and 2.2 tall | (.45, 1) (1, .5) (1, -.7) (.75, -1) (-1, -1) (-1, 1) |
 | Hold, 3 sections. Machine room, 1 section | z -6.4, -2.6, 1.0, 4.4, and 8.2 |
 | Hatch, open | z -2.6 to 1.0, between two hatch beams at x ±1.8 |
 | Mouth frame: sill, two posts, head beam | z -6.85 |
 | Ramp and rollers | z -7.2 to -11.6, on the keel |
-| Side jaws | hinges x ±3.95 z -7.2, elbows x ±5.2 z -10.2, teeth on the wreck at z -12.6 |
-| Boom | foot on the roof z -1.9, knee y 6 z -7.6, claw down to the wreck |
+| Side jaws | hinges x ±3.95 z -7.2, elbows x ±5.9 z -9.9, teeth on the wreck at z -12.6 |
+| Boom | foot on the roof z -3.2, knee y 6.2 z -7.7, claw down to the wreck |
 | Wreck, six-sided, 3.5 m wide, tilted | z -14.6 to -9.9 |
 | Cockpit, open at the back | left side of the roof, z -6.3 to -3.6 |
 | Tanks 1 and 2 | outside right and left, behind the mouth posts |
@@ -106,7 +106,7 @@ The walls across the hull have their own left and right widths, because the hull
 ## Rooms
 | Room | What is in it | Why go in | Lining |
 |---|---|---|---|
-| Cockpit | Console, seat, cross valve. Open at the back, off the roof | The cross valve | Courier's quilted cloth, still in place |
+| Cockpit | Console, seat. Open at the back, where the cross valve is | The cross valve, and Workshop goods | Courier's quilted cloth, still in place |
 | Hold | Taken engine, taken wing, plate stacks, crates, drum of copper, gas locker under its brace, torch rack | Tank 3 | Bare primed plate and odd squares of other linings |
 | Machine room | Generator, nitrogen bottles, purge port, winch pump, water tank. Doorway from the hold | The hold side's purge port | Foil |
 
@@ -123,7 +123,12 @@ Searched on 2026-12-27. A search shows what was found, not that a name is unused
 
 ## Shared lines touched
 - `src/systems.rs`: purging starts from the port that was pressed, and the message no longer says every line is safe while gas is left behind a shut valve. Ships with one port and one side behave as before.
-- The rest is filled in as it changes.
+- `src/ships/mod.rs`: module line, build arm, last entry of `SHIPS`, `PAR` and `JOBS`, five loaded names, three part styles.
+- `src/sim.rs`: ship count, the score on Winter Assembly that opens this ship (700).
+- `src/lib.rs`, `web/src/main.js`: sixth place in the menu, scores and saves. Three numbers are added at the end of the second save string, so old saves load as they are.
+- `web/src/models.js`: three part models (cable, jaw, ram), this ship's lining and colours. `web/src/parts.js`: part lines and stencils.
+- Tests and tools: loops run over six ships; the scripted player has the two-sided order for this ship only.
+- `examples/bench.rs`: it did not open the ships it measured, so it timed Mudlark five times. Fixed, because the size of this ship had to be measured.
 
 ## Review log
 ### Review 1, idea on paper

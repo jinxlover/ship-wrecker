@@ -78,10 +78,38 @@ const T = {
   'Coolant pump|Coolant line': 'Carries heat from the ember to the spires. Run it before you cut a latch',
   'Davit|Lifeboat': 'Lifeboat gear. Must work with no power at all',
   'Chart organ|Music box|Silver case|Painting crate|Clock crate|Wine chest': 'Goods from the hold. Handle with care: the Vault pays for whole ones',
+  'Hold wall|Stern wall': 'Closes the hold. Cut from a bigger ship, then trimmed to fit',
+  'Hull plate|Top plate|Bottom plate': 'Skin cut from other hulls and welded on. No two are the same steel',
+  'Join strap|Patch plate': 'Plate over a gap where two hulls did not meet. Welded all round',
+  'Mouth sill|Mouth post|Mouth head': 'Frame of the mouth. Takes the pull of both jaws and the winch',
+  'Ramp rail|Ramp plate|Ramp roller': 'The wreck is dragged up here into the hold',
+  'Ramp dog': 'Hook that stops the wreck sliding back out',
+  'Wreck nose|Wreck frame|Wreck plate|Wreck deck|Wreck pump': 'Half a dead ship, caught in the jaws and partly cut up',
+  'Jaw arm': 'Closed on the wreck and still pushing, so it is under load. Its cutting gas line runs through the hinge',
+  'Jaw claw|Boom claw': 'Hardened teeth. They bite through a hull and hold it',
+  'Jaw ram|Boom ram': 'Oil-filled ram that closes the arm',
+  'Boom foot|Boom arm': 'Reaches over the wreck and pulls it back. The arm is under load',
+  'Tow winch|Winch pump': 'Pulls the tow cable. The pump gives it oil pressure',
+  'Tow cable': 'Steel cable, still tight. Under load: it whips when it is cut',
+  'Cockpit nose|Cockpit window|Cockpit plate': 'Cut whole from a small courier and welded on top',
+  'Gas tank': 'Cutting gas for the torches. Safe behind a shut valve, a bomb behind an open one',
+  'Gas valve': 'Shuts one tank off from its lines. Close it before any hot work near them',
+  'Cross valve': 'Joins the front lines to the hold lines. Shut, neither gas nor fire can pass',
+  'Gas line': 'Cutting gas, ready mixed. A flame runs along the inside, even in a vacuum',
+  'Valve box|Gas locker': 'Steel box round a gas valve. The open side is behind loaded steel',
+  'Torch rack': 'Hand torches on a gas feed, for cutting wrecks up in the hold',
+  'Hatch beam|Stack brace': 'Pins the plate stacks down. The brace is bent into place, so it is under load',
+  'Plate stack|Sorted scrap|Copper drum': 'Cut from other ships and sorted by metal',
+  'Taken engine|Taken wing': 'Cut off whole from another ship, to sell as it is',
+  'Generator': 'Power for the winches. Isolated and drained by the last crew',
+  'Nitrogen bottles': 'Nitrogen for blowing out the gas lines',
+  'Long engine|Short engine': 'Engines from different ships on one plate. They never pushed quite straight',
+  'Engine stay': 'Rod that stops the engines twisting the stern. Pulled tight, so it is under load',
+  'Steering pod': 'Turns the ship on the spot. Cold gas, no flame',
 };
 const MAP = new Map(); for (const [k, v] of Object.entries(T)) for (const n of k.split('|')) MAP.set(n, v);
 export const about = n => MAP.get(n) || '';
 /** Small stencils on the skins: first the ones every yard hand knows, then the ones for this ship. */
 const ALL = ['NO STEP', 'LIFT HERE', 'INSPECT', 'JACK POINT', 'EARTH POINT', 'KEEP DRY', 'TEST FOR GAS', 'AL-LI 8 MM', 'FRAME 14'];
-const SHIP = [['CRANE SWINGS', 'MAX PUSH 90 KN', 'STAYS UNDER LOAD'], ['CABIN PRESSURE', 'CONFINED SPACE', 'VENT BEFORE CUTTING'], ['NO HOT WORK', 'PURGE WITH NITROGEN', 'MIXED FUEL'], ['LOCK OUT FIRST', 'COILS HOLD CHARGE', 'RING UNDER LOAD'], ['CONFINED SPACE', 'CORE STAYS HOT', 'STRINGER UNDER LOAD', 'NO HOT WORK']];
+const SHIP = [['CRANE SWINGS', 'MAX PUSH 90 KN', 'STAYS UNDER LOAD'], ['CABIN PRESSURE', 'CONFINED SPACE', 'VENT BEFORE CUTTING'], ['NO HOT WORK', 'PURGE WITH NITROGEN', 'MIXED FUEL'], ['LOCK OUT FIRST', 'COILS HOLD CHARGE', 'RING UNDER LOAD'], ['CONFINED SPACE', 'CORE STAYS HOT', 'STRINGER UNDER LOAD', 'NO HOT WORK'], ['HS-9', 'CUTTING GAS', 'JAWS UNDER LOAD', 'STAND CLEAR']];
 export const stencils = which => [...ALL, ...(SHIP[which] || []), ...(SHIP[which] || [])];
