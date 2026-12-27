@@ -7,60 +7,64 @@ Status: paper. See the review log at the end.
 ## The job
 Moves breeding stock between farm stations. She has been empty for years: no animals and no remains aboard, only stalls, troughs, chutes, hoses and a very large air plant.
 
-- **Why it has this shape.** Stock cannot wear magnetic boots, so they need a floor that pulls. One engine burns low and steady for the whole trip, and the push is the gravity. So every floor is a wall across the ship, stern side down, and the pens are stacked along the thrust like storeys in a barn.
-- **Sloping sides.** Each pen is a tub: narrow at the ceiling, wide at the floor. Wash water runs down the slope to a gutter at the rim of the floor plate. Four tubs in a stack give a saw-tooth outline that no other ship has.
-- **Hammer head.** Animals use far more air than crew. The air plant is a full-width wedge across the bow with a fan drum at each end, and two fat ducts run from it down the shoulders of the stack.
-- **Feed.** A hopper on the head drops feed along a chute on the roof, "down" towards the engine, with a spout into each pen.
+- **Why it has this shape.** Stock cannot wear magnetic boots, so they need a floor that pulls. One engine burns low and steady for the whole trip, and the push is the gravity. So every floor is a wall across the ship, stern side down, and three pens are stacked along the thrust like storeys in a barn.
+- **Stacked tubs.** Each pen is a tub, wide at the floor where the stock stand and narrow at the ceiling, where there is less to heat. All three come out of one mould and nest like buckets for delivery. The step at each floor is 1.3 m deep, so the outline is a coarse saw-tooth.
+- **Hammer head.** Animals use far more air than crew. The air plant is a wide flat box across the bow with a fan drum at each end. It is lower than the pens, so from the front the pens still show above and below it.
+- **Air duct.** One fat duct runs from the plant down the port side with a boot into each pen. Every boot has a damper, wound shut and stencilled SHUT.
+- **Feed.** A hopper on the plant roof drops feed down a chute on the roof ridge, with a capped spout to each pen.
 - **Loading.** A stock race (a short lock with two doors) sticks out of the starboard side of the lowest pen, with the loading ramp still down. It is the only way in or out. Crew walk through the pens to reach the cab, because a second hatch cost money.
-- **Heat.** The pens are warmed by burning engine fuel in a tube heater under each ceiling. The heater main runs outside, along the roof edge, where nobody has to wash round it.
+- **Moving stock up.** Each floor has one hatch. A cleated ramp hooks on the hatch sill for loading, and stows against the pen wall for the trip.
+- **Heat.** Each pen has a tube heater under its ceiling, burning engine fuel. The heater main runs outside along the roof, where nobody has to wash round it.
 - **Stern.** Three ball tanks round a tripod, one long-burn engine, one big bell.
 
 ## The Oxgarth Combine
 A farming giant that treats a ship as a shed. It shows only in how she is built:
 - One white wash-down coat inside and out, one tin of salmon primer for the air plant, everything else bare galvanised.
 - Lot and pen numbers stencilled on every pen, gate, drum and tank. The gate number matches the pen it opens to, so the lettering is how you find your way.
-- Parts repeat: four identical tubs with the same seams in the same places, one gate type, one duct section. Learn one pen and you know four.
-- Cheap habits: one door for crew and stock, two dump valves for seven spaces, and engine fuel piped to the heaters because it was already aboard.
+- Parts repeat: three tubs with the same seams in the same places, one gate type.
+- Cheap habits: one door for crew and stock, one dump valve for the whole ship, and engine fuel piped to the heaters because it was already aboard.
 
 ## Hazards: AIR and FUEL, and how each one gets in the way of the other
 Nothing new in `src/systems.rs`.
 
-- **Air.** Seven spaces in a row: race (empty), pens 4, 3, 2, 1, air plant, cab. The rest are full and every gate is shut. Two dump valves: one in pen 3, one in the air plant. Each empties whatever is linked to it, so a pen with its gates shut keeps its air. No outside door on the cab or the plant.
-- **Fuel.** One heater main, fed from **both ends**: three valves outside at the stern, one inside the air plant at the day tank, which feeds the plant's start-up burner. The purge port is in the plant too, and refuses while any valve is open.
-- **Together.** The main lies along the roof, clamped to every deck rim, so a blade on the roof plates or rims meets a full line. The valve that makes the line safe is behind all the air. Light the main with valves open and the fire runs to a tank; the stern tanks sit within blast range of pen 4 and the day tank sits inside the full plant, so a fuel mistake becomes an air burst.
+- **Air.** Six spaces in a row: race (empty), pens 3, 2, 1, air plant, cab. The rest are full and every gate is shut. One dump valve, in pen 2, the middle of the stack. It empties whatever is linked to it, so a space with its gate shut keeps its air. No outside door on the cab or the plant.
+- **Fuel.** One line, fed from **both ends**: three valves outside at the stern, one inside the air plant at the day tank, which feeds the plant's start-up burner. The purge port is in the plant too, and refuses while any valve is open.
+- **Together.** The main lies along the roof, clamped to every floor rim, so a blade on the roof plates or rims meets a full line. The valve that makes the line safe is behind all the air. Light the main with valves open and the fire runs to a tank; the stern tanks sit within blast range of pen 3 and the day tank sits inside the full plant, so a fuel mistake becomes an air burst.
 
 ### Order of work
 1. Stern: shut the three red valves.
-2. Race: in, shut the outer door behind you, open the inner one. The race takes a little air from pen 4.
-3. Walk the stack: gates 4 to 3, 3 to 2, 2 to 1, then the plant, then the cab door. Equal pressure, so each opens calmly. Gates alternate side to side.
-4. Plant: shut the day tank valve, dump, purge.
-5. Back down through the pens, dumping pen 3 on the way, and out through the race.
-6. Strip outside gear, then tubs, then fittings, then keel.
+2. Race: in, shut the outer door behind you, open the inner one. The race takes a little air from pen 3.
+3. Up the stack: gates to pen 2, pen 1, the plant, then the cab door. Equal pressure, so each opens calmly. Gates alternate side to side.
+4. Plant: shut the day tank valve, purge.
+5. Back to pen 2: dump. Out through pen 3 and the race while it drains, and start on the outside gear.
+6. Tubs, then fittings, then the tank bay, then the post.
 
-Other orders work, and each has a result you can see. Dump pen 3 on the way in and the next gate blows at you. Leave a gate shut and the pen behind it stays full. Open both race doors and the whole stack empties through them, with you in the wind. Slicing a hull plate lets a pen down slowly without a mishap, as on every ship, but it does not save the walk: the last fuel valve and the purge port are still in the plant.
+Other orders work, and each has a result you can see. Dump pen 2 on the way up and the next gate pulls you through it. Leave a gate shut and the space behind it stays full. Open both race doors and the stack empties through them with you in the wind, in about the time the valve takes. Slicing a hull plate lets a pen down slowly without a mishap, as on every ship, but it does not save the climb: the last fuel valve and the purge port are still in the plant. Once the air is gone, cutting out through a plant plate is a fair short way home.
 
 ### Air numbers
-Worked with the game's own flow rule at every service kit level, all gates open, pens 72 m3, plant 142, cab 28. When either valve says its room is empty, no linked space is above 18 kPa. A burst needs 25. One valve alone left pen 4 at 45 to 58 kPa with a full kit, which is why there are two. A test holds this.
+Worked with the game's own flow rule at all five service kit levels, all gates open. With the one valve in the middle, no linked space is above 17 kPa when it says its room is empty. A burst needs 25. A valve at either end leaves 31 to 58 kPa at the far end with a full kit. A test holds this in the built ship.
 
 ## Shape and structure
-x is starboard, y up, z towards the stern; the push is towards the bow, so inside, "up" is the bow.
+x is starboard, y up, z towards the stern; the push is towards the bow, so inside, "up" is the bow. Sizes in metres.
 
 | Section | z | Size and make |
 |---|---|---|
-| Cab | -15.6 to -12.5 | Small faceted nose, 2.7 to 3.4 m wide, windows, no outside door |
-| Air plant | -12.4 to -8.6 | Wedge 9.2 to 10 m wide, 4.4 to 6.2 m high, salmon plates on two frames |
-| Fan drums | plant ends | 3.2 m across, axis sideways, one each end, clamped to the end plates |
-| Pens 1 to 4 | -8.6 to 3.8 | Four tubs 3.1 m long: 5.8 x 5.0 m at the ceiling, 7.2 x 6.2 at the floor. Deck plates stand proud as a rim |
-| Keel | -8.5 to 8 | Box beam under the rims, welded to each deck, tied to the engine mount |
-| Race | z 1.2 to 3.7, starboard | Box lock off pen 4's sloped side, held by the wall and a strut, ramp hinged below its outer door |
-| Tank bay | 3.8 to 7 | Three 2.5 m balls on saddles off the last deck, two thrust legs and the keel passing between them |
-| Engine | 7.8 to 14.4 | One long engine on a cross mount, one bell |
+| Cab | -13.3 to -10.4 | Faceted nose with windows, no outside door. Seat lies on its back against the push |
+| Air plant | -10.4 to -6.6 | Flat box 9.6 wide, 3.0 high at the bow and 4.4 at the stern, salmon |
+| Fan drums | -8.5 | 3.0 across, axis sideways, x 4.8 to 6.2 each side |
+| Pens 1, 2, 3 | -6.6 to 3.3 | 3.3 each. 4.7 x 4.0 at the ceiling, 7.4 x 6.6 at the floor. Floor plates stand 0.1 proud as a gutter |
+| Centre post | -10.4 to 7.0 | Steel post on the engine line through every floor. The load path, and the part the yard holds |
+| Race | 1.4 to 3.4, x 2.9 to 5.5 | Box lock on pen 3's sloped side; that side is built as jambs and a header round the doorway |
+| Tank bay | 3.3 to 7 | Three 2.4 balls at 1.75 off the post, on saddles; three thrust legs between them from the floor rim to the mount; waste tank at the rim, below the gutters |
+| Engine | 7 to 13.7 | Cross mount, one engine 2.3 across, one bell, its own fuel feed off the same line |
 
-Outside: two trunk ducts down the shoulders from the plant with a branch into each pen, feed hopper on the plant roof and a chute along the roof ridge with a spout to each pen, wash tank low to port, waste tank low to starboard with a drain pipe, heater main along the starboard roof edge with a branch to each pen.
+- Heater main x 1.2, y 3.5, chute x 0, y 3.75, duct x -4.2, y 0.9. They do not cross. The starboard side and belly stay clear so the teeth show.
+- Openings: gates 1.24 x 1.8, race doors 1.24 x 1.5. The player is 0.84 across.
+- Gates slide outward on the floor side, clear of the post.
 
-Inside each pen, all fixed to a deck or wall that is "down" or "beside": two stall rails with a corridor between, a trough under the feed spout, a tube heater under the ceiling. Pen 3 has the dump valve and stacked hurdles, pen 4 a hose reel. The plant holds the blower, two scrubber banks, the day tank and its valve, the purge port and the second dump valve. The cab has a console, a seat facing the bow with its back to the push, and a locker.
+Inside, everything stands on or hangs from a floor plate. Each pen has a rail stall, a trough, a tube heater, and one landmark of its own: pen 1 the calving box, pen 2 the shearing stand and the dump valve, pen 3 the hose reel. The plant holds the blower, two scrubber banks, the day tank and its valve, the burner and the purge port. The cab has a console, a seat and a locker.
 
-About 130 parts and 230 seams.
+About 135 parts. Tin Orchard has 125, Quiet Thunder 131, Winter Assembly 231.
 
 ## Names
 Searched the web on 2026-12-27, with games, Steam, tabletop games and brands in the queries. A search can miss things, so none of these is claimed to be unused.
@@ -95,3 +99,21 @@ The reviewer ported the air rule and ran the numbers. Verdict: not ready to buil
 | The scripted player cannot open gates | Accepted. The script gets the gate walk |
 | Fuel in the pens had nothing to burn it | Fixed. A tube heater in each pen, and the day tank feeds a start-up burner |
 | The corporation was only a colour scheme | Fixed. One door, matching gate numbers, identical tubs, two valves for seven spaces |
+
+### Review 2 of 7: paper, engineering and layout
+Verdict: not ready to build.
+
+| Fault | What was done |
+|---|---|
+| Written order leaves pen 4 at up to 48 kPa when the plant says "safe" | Fixed. Back to one valve, now in the middle pen. Nothing linked is above 17 kPa at any kit level |
+| Holding both race doors open empties the stack | Rejected. It needs every gate opened first, takes as long as the valve and puts the player in the wind. An interlock would be a new system |
+| Stock cannot get between pens | Fixed. Hook-on ramps, stowed in the pens |
+| Reason for the sloping sides was backwards | Fixed. Wide floor for stock, small ceiling to heat, one mould that nests. Waste tank moved aft of the last gutter |
+| Ducts and chute would leak between sealed pens | Fixed. Shut dampers and capped spouts, stencilled |
+| Saw-tooth too shallow and filled in by pipes | Fixed. Teeth 1.3 m, two ducts became one, keel beam gone from the belly, plant lower than the pens |
+| Weak load path, head hung on one joint | Fixed. A centre post on the engine line runs from the mount to the cab wall |
+| Duct and heater main in the same place | Fixed. Coordinates above |
+| Engine had no fuel feed | Fixed |
+| Race doors do not fit the usual tools; no openings given | Fixed. Own wall and door builder; openings given |
+| Four near-identical pens crossed twice is dull | Fixed. Three bigger pens, one landmark each, and a way out through the plant once empty |
+| Paper and code disagreed on the warning; helper cannot reach 2 kPa; cab volume wrong | Fixed. Warning rewritten, helper opens gates and presses the valve again, volumes come from the built rooms |
