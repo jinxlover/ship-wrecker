@@ -31,7 +31,7 @@ async function loadShip(slow = true) {
 
 // ---- one frame ----
 function step(dt) {
-  const t = performance.now(); X.tick(dt, paused ? 1 : 0); stepMs += (performance.now() - t - stepMs) * .05; S = json(); if (S.save !== lastSave) { lastSave = S.save; store.set('lw-save', S.save) } if (S.saveExt !== lastExt) { lastExt = S.saveExt; store.set('lw-ext', S.saveExt) }
+  const t = performance.now(); X.tick(dt, paused ? 1 : 0); stepMs += (performance.now() - t - stepMs) * .05; try { S = json() } catch (e) { console.error('state not read', e); S = { ...S, dirty: [], ev: [], msgs: [] } } if (S.save !== lastSave) { lastSave = S.save; store.set('lw-save', S.save) } if (S.saveExt !== lastExt) { lastExt = S.saveExt; store.set('lw-ext', S.saveExt) }
   for (const e of S.ev) { fx.event(e, S, cam); if (yard.bays && (e[0] === 'intake' || e[0] === 'swallow')) E.portals.hit(e[5], yard.bays[e[5]], e.slice(1, 4), e[0] === 'swallow' ? 1.3 : Math.min(1.5, .3 + e[4] / 420)); snd.event(e[0], e.slice(1, 4), e[4], e[5]) } for (const [t, k] of S.msgs) log(t, k);
   if (S.dirty.length && ship) { const nj = ship.joints.length * 2, a = [], c = []; for (const i of new Set(S.dirty)) { X.part_json(i); const p = json(); if (!p) continue; const [x, y] = part(nj + i, p); a.push(x); c.push(y); if (!y[1].count) E.glass.ranges[(nj + i) * 4 + 3] = 0 } E.ship.add(a); E.glass.add(c.filter(x => x[1].count)); if (st.changed) { E.setInk(st.c); st.changed = false } } return S }
 function draw(dt, now) {

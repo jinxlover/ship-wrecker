@@ -13,11 +13,11 @@ Read this first if you pick the work up. It is kept current at every checkpoint.
 | Owners' names on the menu and hulls | Done. The habits of each faction in signs and paint are still to come |
 | Capital ships | New ships of their own, never big versions of the fifteen (the owner's correction, 27 Dec). One for each of the seven operators. The Keepers' ship, Vigil of the Hundredth Winter, is being built first; pictures taken under the old plan are in `docs/shots/giant` |
 
-## Checkpoint, 27 December, 16:50 UTC
-- **Done:** fifteen ships in one game, ready to cut. All 369 rules tests pass. The browser checks are clean for all fifteen ships, the menu, the four quality levels and the Itch zip, `dist/ship-wrecker-itch.zip`. After the last small changes to paint, radiators and one par, the browser checks were run again on Quiet Thunder, Winter Assembly, Grave Courtesy, Careful Noon, the menu, the quality levels and the zip.
-- **Next:** hazards, feel, then look, sound and speed, each with its own reviewer. Vigil of the Hundredth Winter, then the other six capital ships.
+## Checkpoint, 27 December, 18:05 UTC
+- **Done:** fifteen ships in one game, ready to cut. All 375 rules tests pass. The browser checks are clean on this build for all fifteen ships, the menu, the four quality levels and the Itch zip, `dist/ship-wrecker-itch.zip`. The hazards reviewer is done: one freeze on Slow Avalanche and five unfair hazards fixed, see [PLAYTEST.md](PLAYTEST.md).
+- **Next:** feel, then look, sound and speed, each with its own reviewer. Vigil of the Hundredth Winter, then the other six capital ships.
 - **Weak:** real frame rate is untested and nobody has listened to the sounds. Winter Assembly's par is the roughest: its scripted shifts take from 12:41 to 36:46. Factions do not yet have their own habits in signs and paint.
-- **Not published.** The Itch page waits for the owner's yes.
+- **Itch:** the owner has said yes to this version. It is uploaded from the owner's own computer.
 
 ## Names
 Saves, file names, code and tests use the yard's names. Players see the owner's. The table is `web/src/factions.js`; the rules are in [WORLD.md](WORLD.md).
