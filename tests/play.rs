@@ -10,11 +10,13 @@ type Cell = (i32, i32, i32);
 fn cell(p: V3) -> Cell { ((p.x / CELL).round() as i32, (p.y / CELL).round() as i32, (p.z / CELL).round() as i32) }
 fn spot(c: Cell) -> V3 { v(c.0 as f32 * CELL, c.1 as f32 * CELL, c.2 as f32 * CELL) }
 
-struct Bot { g: Game, secs: f32, skip: HashMap<usize, u32>, rng: Rng, why: Vec<String>, lazy: bool }
+struct Bot { g: Game, secs: f32, skip: HashMap<usize, u32>, rng: Rng, why: Vec<String>, lazy: bool, taps: Vec<f32>, missed: u32, again: f32, pause: f32 }
 impl Bot {
-    fn new(s: usize) -> Bot { let mut g = Game::new(); g.save.ext.open = 62; g.save.up = [s.min(4) as u8; 6]; g.start(s); Bot { g, secs: 0.0, skip: HashMap::new(), rng: Rng(std::env::var("SEED").ok().and_then(|s| s.parse().ok()).unwrap_or(99)), why: vec![], lazy: false } }
+    fn new(s: usize) -> Bot { let mut g = Game::new(); g.save.ext.open = 62; g.save.up = [s.min(4) as u8; 6]; g.start(s); Bot { g, secs: 0.0, skip: HashMap::new(), rng: Rng(std::env::var("SEED").ok().and_then(|s| s.parse().ok()).unwrap_or(99)), why: vec![], lazy: false, taps: vec![], missed: 0, again: 0.0, pause: std::env::var("SLOW").ok().and_then(|s| s.parse().ok()).unwrap_or(0.0) } }
     fn over(&self) -> bool { self.g.phase != Phase::Play }
-    fn step(&mut self) { self.g.step(); self.secs += DT; self.g.ev.clear(); for (m, k) in std::mem::take(&mut self.g.msgs) { if k == 2 { self.why.push(format!("{:.0}s {m}", self.secs)); } } }
+    fn step(&mut self) {
+        self.g.step();
+        self.secs += DT; self.g.ev.clear(); for (m, k) in std::mem::take(&mut self.g.msgs) { if k == 2 { self.why.push(format!("{:.0}s {m}", self.secs)); } } }
     fn tap(&mut self, k: u32) { self.g.key(k, true); self.step(); self.g.key(k, false); }
     fn stop(&mut self) { for k in 0..9 { self.g.key(k, false); } }
     /// Turn no faster than a brisk hand on a mouse. True once on target.
@@ -139,57 +141,77 @@ impl Bot {
     }
     fn look_at(&mut self, stay: V3, t: impl Fn(&Game) -> V3) { for _ in 0..80 { let p = t(&self.g); self.hold(stay); let on = self.turn(p); self.step(); if on || self.over() { break; } } }
     fn switch(&mut self, i: usize) -> bool {
+        self.think();
         let t = self.g.world(i, self.g.parts[i].prims[0].pos);
         let Some(e) = self.stand(t, |_, a| a.hit == Hit::Part(i), 1.2, 4.5) else { return false };
-        if !self.go(e) { return false; }
+        if !self.go(e) { if std::env::var("TRACE").is_ok() { println!("SWITCH no way {} {:?} from {:?}", self.g.parts[i].name, e, self.g.eye); } return false; }
         self.look_at(e, |g| g.world(i, g.parts[i].prims[0].pos));
         if self.g.usable().is_some_and(|u| u.0 == i) { self.tap(13); return true; }
         false
     }
+    /// SLOW seconds of thought before each act, for a player who is new to it.
+    fn think(&mut self) { if self.pause > 0.0 { self.rest(self.pause); } }
     fn rest(&mut self, secs: f32) { let e = self.g.eye; for _ in 0..(secs * 60.0) as i32 { self.hold(e); self.step(); if self.over() { return; } } }
     fn all(&self, r: Role) -> Vec<usize> { (0..self.g.parts.len()).filter(|&i| self.g.parts[i].alive && self.g.parts[i].role == r).collect() }
     /// Drain every full vessel into the moulds, clearing the way where something stands in the line.
+    fn fire(&mut self, i: usize, p: V3) -> bool {
+        self.think();
+        let good = |g: &Game, a: &Aim| a.hit == Hit::Part(i) && matches!(g.lands(i, a.p, a.n).0, Lands::Mould(_));
+        let (n, e) = (self.g.streams.len(), self.g.eye);
+        let here = good(&self.g, &self.g.cast(e, (p - e).norm(), 12.0, false)) && (p - e).len() < 9.0;
+        let Some(to) = (if here { Some(e) } else { self.stand(p, |g, a| good(g, a), 1.4, 9.0) }) else { return false };
+        if !here && !self.go(to) { return false; }
+        self.look_at(to, |_| p);
+        for _ in 0..90 { if self.g.streams.len() > n || self.over() { break; } self.hold(to); let on = self.turn(p); let ok = on && good(&self.g, &self.g.aim); self.g.key(7, ok); self.step(); self.g.key(7, false); }
+        let done = self.g.streams.len() > n;
+        if done { self.taps.push(self.secs); }
+        done
+    }
+    fn full(&self, name: &str) -> bool { self.g.melts.iter().any(|m| m.kind == Hold::Vessel && m.liquid() > 0.5 && self.g.parts[m.part].alive && self.g.parts[m.part].name == name) }
+    /// Drain the furnace and the pot into the moulds, clearing the way where something stands in the line.
     fn pour(&mut self) {
         let mut bad: HashMap<usize, u32> = HashMap::new();
         for _ in 0..80 {
-            if self.over() || self.g.melts.iter().all(|m| m.kind != Hold::Vessel || m.liquid() < 0.5) { return; }
-            let list = pours(&self.g);
-            let good = |g: &Game, i: usize, a: &Aim| a.hit == Hit::Part(i) && matches!(g.lands(i, a.p, a.n).0, Lands::Mould(_));
+            if self.over() || !self.full("Furnace") && !self.full("Holding pot") { return; }
+            let list: Vec<_> = pours(&self.g).into_iter().filter(|x| self.g.parts[x.0].name != "Hot top").collect();
             // clear shots first, then whatever is in the way that carries no power, then the rest
-            let next = list.iter().filter(|x| matches!(x.3, Lands::Mould(_))).min_by(|a, b| { let k = |x: &(usize, V3, V3, Lands)| (x.1 - self.g.eye).len() + if let Lands::Mould(m) = x.3 { 30.0 * *bad.get(&m).unwrap_or(&0) as f32 } else { 0.0 }; k(a).total_cmp(&k(b)) }).copied();
-            if std::env::var("TRACE").is_ok() { println!("{:.0}s {:?} next {:?} bad {bad:?}", self.secs, list.iter().map(|x| (self.g.parts[x.0].name, x.3)).collect::<Vec<_>>(), next.map(|x| x.3)); }
-            if let Some((i, p, _, Lands::Mould(m))) = next {
-                let n = self.g.streams.len();
-                let e = self.g.eye;
-                let here = good(&self.g, i, &self.g.cast(e, (p - e).norm(), 12.0, false)) && (p - e).len() < 9.0;
-                let to = if here { Some(e) } else { self.stand(p, |g, a| good(g, i, a), 1.4, 7.0) };
-                if let Some(to) = to { if here || self.go(to) {
-                    self.look_at(to, |_| p);
-                    for _ in 0..90 { if self.g.streams.len() > n || self.over() { break; } self.hold(to); let on = self.turn(p); let ok = on && good(&self.g, i, &self.g.aim); self.g.key(7, ok); self.step(); self.g.key(7, false); }
-                } }
-                if self.g.streams.len() <= n { *bad.entry(m).or_default() += 1; }
-                continue;
-            }
+            let next = list.iter().filter_map(|x| if let Lands::Mould(m) = x.3 { Some((x.0, x.1, m)) } else { None }).min_by(|a, b| { let k = |x: &(usize, V3, usize)| (x.1 - self.g.eye).len() + 30.0 * *bad.get(&x.2).unwrap_or(&0) as f32; k(a).total_cmp(&k(b)) });
+            if let Some((i, p, m)) = next { if !self.fire(i, p) { *bad.entry(m).or_default() += 1; } continue; }
             let mut way: Vec<usize> = list.iter().filter_map(|x| if let Lands::Part(i) = x.3 { Some(i) } else { None }).collect();
             way.sort_by_key(|&i| (self.g.powered(i), *bad.get(&i).unwrap_or(&0)));
+            if std::env::var("TRACE").is_ok() { println!("{:.0}s way {:?} bad {bad:?}", self.secs, way.iter().map(|&i| (self.g.parts[i].name, self.g.powered(i), self.g.loose(i))).collect::<Vec<_>>()); }
             let Some(&i) = way.first() else { self.rest(0.5); continue };
-            if self.g.powered(i) { for b in self.all(Role::Breaker) { if self.g.parts[b].on { self.switch(b); } } }
+            if self.g.powered(i) { self.open("Furnace breaker"); }
             if self.g.loose(i) { if !self.send() { self.rest(0.5); } *bad.entry(i).or_default() += 1; continue; }
             let seams: Vec<usize> = (0..self.g.joints.len()).filter(|&k| self.g.joints[k].alive && (self.g.joints[k].a == i || self.g.joints[k].b == i)).collect();
             if !self.cut_of(|k| seams.contains(&k)) { *bad.entry(i).or_default() += 1; self.rest(0.2); }
         }
         self.why.push("metal left in a vessel".into());
     }
+    fn open(&mut self, name: &str) { for b in self.all(Role::Breaker) { if self.g.parts[b].on && self.g.parts[b].name == name { for _ in 0..4 { if self.switch(b) { break; } } } } }
+    /// The hot top: straight up as soon as the way is clear, then dead, bare and out of both sides.
+    fn hot(&mut self) -> bool {
+        if self.lazy || !self.full("Hot top") || !self.g.streams.is_empty() { return false; }
+        let list: Vec<_> = pours(&self.g).into_iter().filter(|x| self.g.parts[x.0].name == "Hot top").collect();
+        if let Some((i, p)) = list.iter().find_map(|x| match x.3 { Lands::Mould(m) if !common::drift(&self.g, x.1, x.2, m) => Some((x.0, x.1)), _ => None }) { if self.missed < 6 || self.g.time > self.again { if self.fire(i, p) { self.missed = 0; while !self.g.streams.is_empty() && !self.over() { self.rest(0.5); } return true; } self.missed += 1; self.again = self.g.time + 8.0; } }
+        if list.iter().any(|x| x.2.y > 0.5) { return false; }
+        if self.all(Role::Breaker).iter().any(|&b| self.g.parts[b].on && self.g.parts[b].name == "Hot top breaker") { self.open("Hot top breaker"); return true; }
+        let w: Vec<usize> = (0..self.g.parts.len()).filter(|&i| self.g.parts[i].alive && self.g.parts[i].name == "Hot top winding").collect();
+        let seams: Vec<usize> = (0..self.g.joints.len()).filter(|&k| self.g.joints[k].alive && (w.contains(&self.g.joints[k].a) || w.contains(&self.g.joints[k].b))).collect();
+        self.cut_of(|k| seams.contains(&k))
+    }
+    fn needed(&self, cut: &[usize]) -> bool { !self.lazy && common::needed(&self.g, cut) }
     fn make_safe(&mut self) {
         if !self.lazy { self.pour(); }
         for (r, wait) in [(Role::FuelValve, 0.2), (Role::Purge, 4.0), (Role::Breaker, DRAIN + 1.0), (Role::Feed, 0.2), (Role::AirValve, 0.2), (Role::Coolant, 13.0)] {
-            for i in self.all(r) { if r == Role::Breaker && !self.g.parts[i].on { continue; } let mut ok = false; for _ in 0..4 { if self.switch(i) { ok = true; break; } } if !ok { self.why.push(format!("could not reach {}", self.g.parts[i].name)); } self.rest(wait); if self.over() { return; } }
+            for i in self.all(r) { if r == Role::AirValve && self.g.rooms[self.g.parts[i].rooms[0] as usize].p <= 0.0 { continue; } if r == Role::Breaker && (!self.g.parts[i].on || !self.lazy && self.full("Hot top") && self.g.parts[i].name == "Hot top breaker") { continue; } let mut ok = false; for _ in 0..4 { if self.switch(i) { ok = true; break; } } if !ok { self.why.push(format!("could not reach {}", self.g.parts[i].name)); } self.rest(wait); if self.over() { return; } }
         }
         for _ in 0..40 { if self.g.rooms.iter().all(|r| r.p < 0.03) { break; } self.rest(0.5); }
     }
     /// Tether every loose piece in reach, nearest first.
     fn send(&mut self) -> bool {
         if self.g.tethers.len() >= self.g.tether_max() { return false; }
+        self.think();
         let used = |g: &Game, b: usize| g.tethers.iter().any(|t| matches!(t.a, End::Part(k, _) if g.parts[k].body == b)) || g.intake.iter().any(|n| n.body == b);
         let mut list: Vec<(f32, usize)> = (0..self.g.parts.len()).filter(|&i| { let g = &self.g; g.parts[i].alive && g.loose(i) && !used(g, g.parts[i].body) && !g.parts.iter().any(|q| q.alive && q.body == g.parts[i].body && q.bay != g.parts[i].bay) })
             .map(|i| (if self.g.parts[i].role == Role::Ember { 0.0 } else { (self.g.ppos(i) - self.g.eye).len() }, i)).collect();
@@ -229,14 +251,16 @@ impl Bot {
     /// Pick a seam in reach, fly to it and shoot until it parts.
     fn cut(&mut self) -> bool { self.cut_of(|_| true) }
     fn cut_of(&mut self, want: impl Fn(usize) -> bool) -> bool {
+        self.think();
         let e = self.g.eye;
         // the ember's own seams wait until the rest of its hall is open
         let ember = |g: &Game, k: usize| [g.joints[k].a, g.joints[k].b].iter().any(|&i| g.parts[i].role == Role::Ember);
         let holds = |g: &Game, k: usize| { let cradle = |i: usize| g.joints.iter().any(|j| j.alive && (j.a == i && g.parts[j.b].role == Role::Ember || j.b == i && g.parts[j.a].role == Role::Ember)); cradle(g.joints[k].a) || cradle(g.joints[k].b) };
         let pump = |g: &Game, k: usize| [g.joints[k].a, g.joints[k].b].iter().any(|&i| g.parts[i].role == Role::Coolant) && g.parts.iter().any(|p| p.alive && p.role == Role::Ember);
-        let mut list: Vec<(f32, usize)> = (0..self.g.joints.len()).filter(|&k| self.g.joints[k].alive && want(k) && !self.g.wet_seam(k)).map(|k| ((self.g.jpos(k) - e).len() + 40.0 * *self.skip.get(&k).unwrap_or(&0) as f32 + if ember(&self.g, k) { 500.0 } else if pump(&self.g, k) || holds(&self.g, k) { 900.0 } else { 0.0 }, k)).collect();
+        let mut list: Vec<(f32, usize)> = (0..self.g.joints.len()).filter(|&k| self.g.joints[k].alive && want(k) && !self.g.wet_seam(k) && !(self.g.powered(self.g.joints[k].a) && self.g.powered(self.g.joints[k].b) && self.g.joints[k].line == Line::Power && self.full("Hot top") && !self.lazy)).map(|k| ((self.g.jpos(k) - e).len() + 40.0 * *self.skip.get(&k).unwrap_or(&0) as f32 + if ember(&self.g, k) { 500.0 } else if pump(&self.g, k) || holds(&self.g, k) { 900.0 } else { 0.0 }, k)).collect();
         list.sort_by(|a, b| a.0.total_cmp(&b.0));
-        for (_, k) in list.into_iter().take(6) {
+        for (_, k) in list.into_iter().take(12) {
+            if self.needed(&[k]) { continue; }
             // cool it again right before letting it go
             if ember(&self.g, k) && self.g.soak < 15.0 { for i in self.all(Role::Coolant) { if self.switch(i) { self.rest(12.0); } } }
             let t = self.g.jpos(k);
@@ -246,13 +270,26 @@ impl Bot {
             if !here && !self.go(to) { *self.skip.entry(k).or_default() += 1; continue; }
             self.look_at(to, |g| g.jpos(k));
             // something still liquid on the blade's line: turn the blade, or come back later
+            let wet = |g: &Game| g.fan().1.iter().any(|&m| g.joints[m].alive && (g.wet_seam(m) || g.powered(g.joints[m].a) && g.powered(g.joints[m].b) || !want(m) && [g.joints[m].a, g.joints[m].b].iter().any(|&i| g.parts[i].role == Role::Mould || g.parts[i].name == "Mould hanger") && g.melts.iter().any(|q| q.kind == Hold::Vessel && q.liquid() > 0.5)));
             if !self.g.melts.is_empty() {
-                let wet = |g: &Game| g.marked.iter().any(|&m| g.joints[m].alive && (g.wet_seam(m) || g.powered(g.joints[m].a) && g.powered(g.joints[m].b) || !want(m) && [g.joints[m].a, g.joints[m].b].iter().any(|&i| g.parts[i].role == Role::Mould || g.parts[i].name == "Mould hanger") && g.melts.iter().any(|q| q.kind == Hold::Vessel && q.liquid() > 0.5)));
                 self.rest(0.1);
-                if wet(&self.g) { self.tap(14); self.rest(0.1); }
-                if wet(&self.g) { *self.skip.entry(k).or_default() += 1; continue; }
+                if wet(&self.g) || self.needed(&self.g.fan().1) { self.tap(14); self.rest(0.1); }
+                if wet(&self.g) || self.needed(&self.g.fan().1) { *self.skip.entry(k).or_default() += 1; continue; }
             }
-            for _ in 0..90 { if !self.g.joints[k].alive || self.over() { break; } let t = self.g.jpos(k); self.hold(to); self.turn(t); self.g.key(7, true); self.step(); self.g.key(7, false); }
+            // near a full vessel, wait until everything the blade has touched for a moment is safe to lose
+            let mut seen: Vec<Vec<usize>> = vec![];
+            for _ in 0..150 {
+                if !self.g.joints[k].alive || self.over() { break; }
+                let t = self.g.jpos(k);
+                self.hold(to); self.turn(t);
+                let ok = self.g.melts.is_empty() || {
+                    seen.push(self.g.fan().1);
+                    if seen.len() > 8 { seen.remove(0); }
+                    let all: Vec<usize> = seen.concat();
+                    seen.len() > 5 && !wet(&self.g) && !self.needed(&all)
+                };
+                self.g.key(7, ok); self.step(); self.g.key(7, false);
+            }
             if !self.g.joints[k].alive { return true; }
             *self.skip.entry(k).or_default() += 1;
         }
@@ -262,8 +299,7 @@ impl Bot {
         self.make_safe();
         let mut idle = 0;
         while !self.over() && self.secs < 3600.0 && idle < 60 {
-           
-            if self.send() || self.cut() { idle = 0; continue; }
+            if self.hot() || self.send() || self.cut() { idle = 0; continue; }
             idle += 1;
             // tethers in flight: wait a little, then free any that never arrive
             self.rest(1.5);
@@ -281,6 +317,7 @@ fn finish(s: usize) {
     let left: Vec<_> = g.parts.iter().filter(|p| p.alive).map(|p| p.name).collect();
     println!("{}: {}% in {:.0} s of play, {} shots, suit {:.0}, lost {:.0}, {:?}, left {left:?}\n  {:?} {}", SHIPS[s].name, g.pct(), b.secs, g.shot.n, g.suit, g.lost, g.phase, b.why, g.towed);
     let (sc, slips) = (g.score(), g.slips.iter().map(|x| (x.name, x.count)).collect::<Vec<_>>());
+    if !b.taps.is_empty() { println!("  taps at {:?} s", b.taps.iter().map(|t| t.round()).collect::<Vec<_>>()); }
     println!("  score {sc:?} = {}, clock {:.0} s of a {:.0} s target, mishaps {slips:?}", sc.iter().sum::<u32>(), g.clock, SHIPS[s].par);
     assert!(g.pct() >= 95, "{} reached {}%", SHIPS[s].name, g.pct());
     assert!(sc[0] >= 475 && sc[1] >= 200 && g.save.ext.score[s] as u32 >= OPENS.get(s).copied().unwrap_or(0), "a good, quick shift scores well: {sc:?}");

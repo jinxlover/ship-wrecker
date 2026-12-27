@@ -13,8 +13,8 @@ const FLOW: [f32; 2] = [4.2, 16.0];
 /// How fast the front of a stream travels, and how far it is worth following.
 const SPEED: f32 = 7.0;
 pub const REACH: f32 = 14.0;
-/// Seconds for metal one metre thick by volume over surface, squared. Set so that a full furnace takes a little under three minutes.
-const CHVORINOV: f32 = 7000.0;
+/// Seconds for metal one metre thick by volume over surface, squared. Set so that a full furnace takes four and a half minutes.
+const CHVORINOV: f32 = 12000.0;
 /// Seconds of heat that melt a nearly frozen vessel all the way back.
 const REMELT: f32 = 25.0;
 /// Share of the metal's worth lost when it freezes to the lining.
@@ -24,7 +24,7 @@ const FROZEN: f32 = 0.8;
 pub fn set_time(volume: f32, surface: f32) -> f32 { CHVORINOV * (volume / surface).powi(2) }
 
 #[derive(Clone, Copy, PartialEq, Debug)]
-pub enum Hold { Vessel, Mould, Cast }
+pub enum Hold { Vessel, Mould }
 /// Metal somewhere on the ship. For a mould, `part` is the mould and `pig` the casting that forms in it.
 #[derive(Clone, Debug)]
 pub struct Melt {
@@ -44,7 +44,6 @@ pub struct Melt {
 impl Melt {
     pub fn vessel(part: usize, amount: f32, volume: f32, surface: f32, heat: Vec<usize>) -> Melt { Melt { kind: Hold::Vessel, part, pig: usize::MAX, amount, cap: amount, set: 0.0, time: set_time(volume, surface), heat, face: ZERO, deep: 0.0, worth: 0.0, spent: false } }
     pub fn mould(part: usize, pig: usize, size: V3) -> Melt { let (v, s) = (size.x * size.y * size.z, 2.0 * (size.x * size.y + size.y * size.z + size.z * size.x)); Melt { kind: Hold::Mould, pig, amount: 0.0, cap: TAP, face: Z, deep: size.z, ..Melt::vessel(part, 0.0, v, s, vec![]) } }
-    pub fn cast(part: usize, amount: f32, size: V3) -> Melt { Melt { kind: Hold::Cast, pig: part, amount, cap: amount, ..Melt::mould(usize::MAX, part, size) } }
     /// The part the metal is in.
     pub fn body(&self) -> usize { if self.kind == Hold::Vessel { self.part } else { self.pig } }
     /// A mould still takes metal while the first pour is fresh.
@@ -141,7 +140,7 @@ impl Game {
                 self.emit("sizzle", at, 1.0);
             }
             if self.melts[m].kind == Hold::Vessel {
-                self.slip(if self.parts[i].name == "Furnace" { "Cut a full furnace loose" } else { "Cut a full pot loose" }, 20);
+                self.slip(match self.parts[i].name { "Furnace" => "Cut a full furnace loose", "Hot top" => "Cut a full hot top loose", _ => "Cut a full pot loose" }, 20);
                 self.say(format!("The {} was still full. Shoot its side to drain it before you cut a seam.", self.parts[i].name.to_lowercase()), 2);
             } else {
                 self.slip("Cut a casting before it set", 15);

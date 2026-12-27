@@ -17,7 +17,8 @@ fn band(r: f32, th: f32, hy: f32, s: f32) -> Vec<Prim> {
 /// A trough open towards `face`, with the casting that will form in it. `size` is the casting: across, high, deep.
 fn mould(b: &mut Builder, name: &'static str, mouth: V3, face: V3, size: V3, tint: V3) -> usize {
     let (h, t) = (size * 0.5, 0.05);
-    let q = Q::frame(face, Y);
+    let up = if face.y.abs() > 0.5 { Z } else { Y };
+    let q = Q::frame(face, up);
     let mid = mouth - face * h.z;
     let mut p = vec![Prim::new(Form::Box, v(h.x + 2.0 * t, h.y + 2.0 * t, t)).at(v(0.0, 0.0, -h.z - t), QI)];
     for s in [-1.0f32, 1.0] {
@@ -28,9 +29,9 @@ fn mould(b: &mut Builder, name: &'static str, mouth: V3, face: V3, size: V3, tin
     b.role(m, Role::Mould);
     let pig = b.part("Copper pig", Style::Casting, Bay::Vault, Mat::Copper, c(0xa8623c), vec![Prim::new(Form::Box, h)], mid, q);
     b.role(pig, Role::Casting);
-    b.parts[pig].value *= 9.0;
+    b.parts[pig].value *= 7.0;
     let along = q.rot(X);
-    for s in [-1.0f32, 1.0] { b.seam(pig, m, mouth + Y * (s * h.y), along, face, Y, v(0.2, 0.09, 0.1), Kind::Bracket, Line::None, false); }
+    for s in [-1.0f32, 1.0] { b.seam(pig, m, mouth + up * (s * h.y), along, face, up, v(0.2, 0.09, 0.1), Kind::Bracket, Line::None, false); }
     b.melts.push(Melt::mould(m, pig, size));
     m
 }
@@ -84,10 +85,15 @@ pub fn build(mut b: Builder) -> Ship {
     let y0 = -8.33;
     let bank = |b: &mut Builder, z: f32| { let i = b.bx("Battery bank", Style::Battery, Bay::Workshop, Mat::Dark, c(0x3f5a4c), v(1.45, y0 + 0.7, z), v(0.45, 0.68, 0.62)); b.role(i, Role::Source); b.join(i, floor, v(0.4, y0 + 0.3, z)); i };
     let banks = [bank(&mut b, -1.5), bank(&mut b, 0.7)];
-    let brk = b.bx("Breaker", Style::Breaker, Bay::Workshop, Mat::Paint, ochre, v(1.45, y0 + 0.75, -0.4), v(0.4, 0.75, 0.22));
+    let brk = b.bx("Furnace breaker", Style::Breaker, Bay::Workshop, Mat::Paint, ochre, v(1.45, y0 + 0.75, -0.4), v(0.4, 0.75, 0.22));
     b.role(brk, Role::Breaker);
     b.join(brk, floor, v(0.4, y0 + 0.3, -0.4));
-    for i in banks { b.join_as(i, brk, v(1.2, y0 + 2.2, -0.4), Kind::Plug, Line::Power); }
+    // two circuits: one for the furnace and pot, one for the hot top, so that either can be cut dead alone
+    let brk2 = b.bx("Hot top breaker", Style::Breaker, Bay::Workshop, Mat::Paint, ochre, v(1.45, y0 + 0.75, 1.65), v(0.4, 0.75, 0.22));
+    b.role(brk2, Role::Breaker);
+    b.join(brk2, floor, v(0.4, y0 + 0.3, 1.65));
+    b.join_as(banks[0], brk, v(1.2, y0 + 2.2, -0.65), Kind::Plug, Line::Power);
+    b.join_as(banks[1], brk2, v(1.2, y0 + 2.2, 1.4), Kind::Plug, Line::Power);
     let gen = b.bx("Generator", Style::Pump, Bay::Workshop, Mat::Paint, oxide, v(-1.25, y0 + 0.7, -1.2), v(0.62, 0.7, 0.85));
     b.join(gen, floor, v(0.2, y0 + 0.3, -1.2));
     let pump = b.bx("Argon pump", Style::Pump, Bay::Workshop, Mat::Paint, slate, v(-1.35, y0 + 0.5, 0.75), v(0.5, 0.5, 0.6));
@@ -98,6 +104,7 @@ pub fn build(mut b: Builder) -> Ship {
     // argon tanks in front, radiators to the sides
     for x in [-1.0f32, 1.0] {
         let t = b.rod("Argon tank", Style::Tank, Bay::Workshop, Mat::Paint, bone, v(x * 1.15, -8.5, -3.5), v(x * 1.15, -5.3, -3.5), 0.78, 0.78);
+        b.parts[t].value *= 0.4;
         for y in [-7.9f32, -5.9] {
             let s = b.bx("Tank saddle", Style::Cradle, Bay::Press, Mat::Paint, iron, v(x * 1.15, y, -2.6), v(0.4, 0.12, 0.12));
             b.join(s, p0, v(x * 0.4, y + 0.5, -2.5));
@@ -171,12 +178,13 @@ pub fn build(mut b: Builder) -> Ship {
     } }
 
     // ---- moulds round the furnace, one a side ----
-    let (slab, pig, blk) = (v(0.76, 1.2, 0.16), v(0.76, 0.6, 0.32), v(0.52, 0.52, 0.54));
-    let stand = |b: &mut Builder, m: usize, at: V3, top: f32, l: usize| {
-        let s = b.beam("Mould stand", Style::Beam, Bay::Press, Mat::Paint, iron, v(at.x, 0.75, at.z), v(at.x, top - 0.01, at.z), 0.13, 0.1);
+    let (pig, blk) = (v(0.76, 0.6, 0.32), v(0.52, 0.52, 0.54));
+    let stand = |b: &mut Builder, m: usize, at: V3, top: f32, l: usize| -> usize {
+        let s = b.beam("Mould stand", Style::Beam, Bay::Press, Mat::Paint, iron, v(at.x, at.y + 0.75, at.z), v(at.x, top - 0.01, at.z), 0.13, 0.1);
         let side = v(-at.z, 0.0, at.x).norm();
-        b.join(s, l, v(at.x, 0.8, at.z) + side * 0.6);
+        b.join(s, l, v(at.x, at.y + 0.8, at.z) + side * 0.6);
         b.join(s, m, v(at.x, top, at.z) + side * 0.7);
+        s
     };
     let far = 1.92f32;
     let front = mould(&mut b, "Pig mould", v(0.0, 2.0, -far), Z, pig, sand);
@@ -230,7 +238,6 @@ pub fn build(mut b: Builder) -> Ship {
         b.join(s, l, v(0.6, 0.4, z));
         b.join(s, m, v(0.6, 0.0, z));
     };
-    let _ = slab;
     let jet = py + 0.2;
     let pb = mould(&mut b, "Pig mould", v(0.0, jet, far), -Z, v(0.76, 0.6, 0.32), sand);
     hang(&mut b, pb, far + 0.2);
@@ -268,8 +275,9 @@ pub fn build(mut b: Builder) -> Ship {
     b.join_as(br, ph[0], v(-0.4, py - 0.9, -1.2), Kind::Plug, Line::Power);
     b.join_as(br, ph[1], v(-0.4, py - 0.9, 1.2), Kind::Plug, Line::Power);
 
-    // ---- the bell mould under the pot, a new bell in it, and the thick feeder head on top ----
+    // ---- the bell mould under the pot, a new bell in it, and the hot top over it ----
     let bell = b.bell("New bell", v(0.0, -3.12, 0.0), v(0.0, -5.0, 0.0), 0.34, 0.82);
+    b.parts[bell].value *= 4.0;
     let mut flask = vec![];
     for s in [-1.0f32, 1.0] {
         let t = 0.06;
@@ -287,13 +295,36 @@ pub fn build(mut b: Builder) -> Ship {
     }
     for z in [-1.0f32, 1.0] { b.join(flask[0], flask[1], v(0.0, -3.6, z * 1.6)); }
     b.join(bell, pk[0][7].unwrap(), v(0.0, -5.0, -0.88));
-    let size = v(1.1, 1.1, 1.1);
-    let fh = b.part("Feeder head", Style::Casting, Bay::Vault, Mat::Copper, copper, vec![Prim::new(Form::Box, size * 0.5)], v(0.0, -2.52, 0.0), QI);
-    b.role(fh, Role::Casting);
-    b.parts[fh].param[0] = 1.0;
-    b.parts[fh].value *= 1.5;
+    // a heated reservoir that feeds the bell while it shrinks. Its winding covers the sides, front half and back half;
+    // only the top is bare
+    let ty = -2.47f32;
+    let fh = b.part("Hot top", Style::Furnace, Bay::Workshop, Mat::Dark, iron, drum(0.68, 0.6), v(0.0, ty, 0.0), QI);
+    b.role(fh, Role::Vessel);
     for z in [-1.0f32, 1.0] { b.join(fh, flask[0], v(-0.35, -3.0, z * 1.1)); b.join(fh, flask[1], v(0.35, -3.0, z * 1.1)); }
-    b.melts.push(Melt::cast(fh, 40.0, size));
+    let hw: Vec<usize> = [-1.0f32, 1.0].iter().map(|&s| {
+        let mut p = band(0.73, 0.11, 0.53, s);
+        // a strip over each joint: no gap to pour through
+        if s < 0.0 { for z in [-1.0f32, 1.0] { p.push(Prim::new(Form::Box, v(0.05, 0.53, 0.012)).at(v(0.0, 0.0, z * 0.854), QI)); } }
+        let i = b.part("Hot top winding", Style::Winding, Bay::Workshop, Mat::Copper, copper, p, v(0.0, ty + 0.06, 0.0), Q::axis(Y, -std::f32::consts::FRAC_PI_2)); b.role(i, Role::Wire); i }).collect();
+    for x in [-1.0f32, 1.0] { b.join_as(hw[0], hw[1], v(x * 1.6, ty + 0.1, 0.0), Kind::Plug, Line::Power); }
+    let r0 = b.run("Power run", Role::Wire, &[v(1.45, y0 + 1.58, 1.65), v(1.45, -5.8, 1.7), v(1.45, -5.42, 1.8)], 0.07, wt);
+    b.join_as(r0, brk2, v(0.8, y0 + 1.9, 1.65), Kind::Plug, Line::Power);
+    let r1 = b.run("Power run", Role::Wire, &[v(1.45, -5.12, 1.8), v(cx, -4.75, 1.8), v(cx, -2.75, 1.8)], 0.07, wt);
+    b.join_as(r1, r0, v(1.45, -5.27, 2.4), Kind::Plug, Line::Power);
+    b.join(r1, post(0, 1.0, 1.0), v(1.5, -4.0, 2.4));
+    let r2 = b.run("Power run", Role::Wire, &[v(cx, -2.55, 1.8), v(1.4, -2.35, 1.35), v(0.72, -2.3, 0.72)], 0.07, wt);
+    b.join_as(r2, r1, v(1.4, -2.65, 2.3), Kind::Plug, Line::Power);
+    b.join_as(r2, hw[1], v(0.9, -1.9, 0.6), Kind::Plug, Line::Power);
+    // one mould each side of it, and two hung mouth down from the heat shield, eight metres straight up
+    for x in [-1.0f32, 1.0] {
+        let m = mould(&mut b, "Pig mould", v(x * far, ty + 0.12, 0.0), X * -x, pig, sand);
+        let s = stand(&mut b, m, v(x * (far + 0.2), -5.64, 0.0), ty - 0.28, level[0][if x > 0.0 { 3 } else { 2 }]);
+        // the winding hangs on its own strap under the mould, so it comes off without touching the vessel's clamps
+        let t = b.beam("Winding strap", Style::Beam, Bay::Press, Mat::Paint, iron, v(x * 0.88, ty - 0.39, 0.0), v(x * (far + 0.04), ty - 0.39, 0.0), 0.09, 0.05);
+        b.join(t, hw[(x > 0.0) as usize], v(x * 1.05, ty - 0.2, x * 0.5));
+        b.join(t, s, v(x * 1.8, ty - 0.6, 0.5));
+    }
+    let sky: Vec<usize> = [-1.0f32, 1.0].iter().map(|&x| mould(&mut b, "Ceiling mould", v(x * 0.48, 6.25, 0.0), -Y, pig, sand)).collect();
     b.join(bell, fh, v(0.0, -3.1, 0.0));
 
     // the metal itself: a bath inside the lining
@@ -302,6 +333,8 @@ pub fn build(mut b: Builder) -> Ship {
     b.melts.push(Melt::vessel(fur, 100.0, fv, fs, coil.concat()));
     let (pv, pa) = bath(0.5, 0.37);
     b.melts.push(Melt::vessel(pot, 50.0, pv, pa, ph.clone()));
+    let (hv, ha) = bath(0.48, 0.9);
+    b.melts.push(Melt::vessel(fh, 100.0, hv, ha, hw.clone()));
 
     // ---- skip track up the left side ----
     let (ta, tb) = (v(-6.3, -8.6, 0.0), v(-3.56, 6.75, 0.0));
@@ -356,6 +389,7 @@ pub fn build(mut b: Builder) -> Ship {
     b.join(jib, trol, v(rx + 0.8, -1.2, 0.3));
     b.join(hook, jib, v(rx + 1.4, -1.8, 0.0));
     let fin = b.bell("New bell", v(rx + 0.98, -2.52, 0.0), v(rx + 0.98, -4.3, 0.0), 0.34, 0.86);
+    b.parts[fin].value *= 4.0;
     b.join(fin, hook, v(rx + 1.4, -2.5, 0.0));
 
     // ---- heat shield and crew house ----
@@ -363,6 +397,7 @@ pub fn build(mut b: Builder) -> Ship {
     for x in [-1.0f32, 1.0] {
         let s = b.bx("Heat shield", Style::Deck, Bay::Press, Mat::Steel, steel, v(x * 1.2, 6.76, 0.0), v(1.18, 0.06, 2.45));
         for z in [-1.0f32, 1.0] { b.join(s, level[2][(z > 0.0) as usize], v(x * 1.2, 6.6, z * 2.8)); }
+        for z in [-0.75f32, 0.75] { b.join(sky[(x > 0.0) as usize], s, v(x * 0.6, 6.5, z)); }
         shield.push(s);
     }
     let hs = [Station(-2.6, 2.5, 1.55, 8.5), Station(0.0, 2.5, 1.55, 8.5), Station(2.6, 2.5, 1.55, 8.5)];

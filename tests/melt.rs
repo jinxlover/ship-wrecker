@@ -84,7 +84,7 @@ fn open_breaker(g: &mut Game) { for b in roles(g, Role::Breaker) { use_part(g, b
         away(&mut g);
         g.tap(i, p, n);
         wait(&mut g, 9.0, |g| g.streams.is_empty());
-        wait(&mut g, wait_for, |_| false);
+        wait(&mut g, wait_for * 1.7, |_| false);
         let pig = g.melts.iter().find(|x| x.part == m).unwrap().pig;
         let k = (0..g.joints.len()).find(|&k| g.joints[k].alive && (g.joints[k].a == pig || g.joints[k].b == pig)).unwrap();
         let v0 = g.parts[pig].value;
@@ -98,7 +98,7 @@ fn open_breaker(g: &mut Game) { for b in roles(g, Role::Breaker) { use_part(g, b
     let g = bell();
     let t = |n: &str| g.melts.iter().find(|m| g.parts[if m.kind == Hold::Vessel { m.part } else { m.pig }].name == n).unwrap().time;
     let mould = |n: &str| g.melts.iter().find(|m| m.kind == Hold::Mould && g.parts[m.part].name == n).unwrap().time;
-    assert!(mould("Pig mould") < mould("Block mould") && mould("Block mould") < t("Holding pot") && t("Holding pot") < t("Furnace") && t("Furnace") < t("Feeder head"));
+    assert!(mould("Pig mould") < mould("Block mould") && mould("Block mould") < t("Holding pot") && t("Holding pot") < t("Furnace") && t("Furnace") < t("Hot top"));
     // twice the size in every direction takes four times as long
     let k = |s: f32| set_time(s * s * s, 6.0 * s * s);
     assert!((k(2.0) / k(1.0) - 4.0).abs() < 0.01);
@@ -110,8 +110,8 @@ fn open_breaker(g: &mut Game) { for b in roles(g, Role::Breaker) { use_part(g, b
     wait(&mut g, 120.0, |_| false);
     assert!(g.liquid(f) > 99.0 && g.liquid(pot) > 49.0, "live windings keep both liquid for as long as you like");
     open_breaker(&mut g);
-    assert!(wait(&mut g, 100.0, |g| g.liquid(pot) <= 0.0) && g.liquid(f) > 0.0, "the small pot freezes first");
-    assert!(wait(&mut g, 120.0, |g| g.liquid(f) <= 0.0));
+    assert!(wait(&mut g, 160.0, |g| g.liquid(pot) <= 0.0) && g.liquid(f) > 0.0, "the small pot freezes first");
+    assert!(wait(&mut g, 200.0, |g| g.liquid(f) <= 0.0));
     assert!(slips(&g, "Let metal freeze in a furnace") == 6 && g.lost > 1000.0);
     assert!(!g.wet_seam((0..g.joints.len()).find(|&k| g.joints[k].a == f || g.joints[k].b == f).unwrap()), "frozen is safe to cut");
 }
@@ -202,6 +202,8 @@ fn clean_spots(g: &Game, vessel: &str, n: V3, r: f32, hy: f32) -> usize {
     away(&mut g);
     let f = named(&g, "Furnace");
     let full = g.parts[f].value;
+    let metal = g.melts.iter().find(|m| m.kind == Hold::Vessel && m.part == f).map(|m| m.worth * m.amount).unwrap();
+    assert!(metal > 1000.0);
     // free the furnace with its cradle and lid still on, so that nothing opens it
     let keep: Vec<usize> = (0..g.parts.len()).filter(|&i| ["Furnace", "Furnace cradle", "Furnace lid"].contains(&g.parts[i].name)).collect();
     for k in 0..g.joints.len() { let j = &g.joints[k]; if j.alive && keep.contains(&j.a) != keep.contains(&j.b) { g.cut_joint(k); } }
@@ -212,13 +214,13 @@ fn clean_spots(g: &Game, vessel: &str, n: V3, r: f32, hy: f32) -> usize {
     g.tethers.push(Tether::new(End::Part(f, ZERO), End::Bay(1)));
     g.bodies[b].pos = g.bays[1].pos;
     g.step();
-    assert!(!g.parts[f].alive && slips(&g, "Sent liquid metal to a bay") == 4 && g.paid < full - 3000.0, "paid {}", g.paid);
+    assert!(!g.parts[f].alive && slips(&g, "Sent liquid metal to a bay") == 4 && g.paid < full - metal * 0.95, "paid {}", g.paid);
 }
 #[test] fn wasting_it_all_costs_more_than_a_third_of_the_score() {
     // leave the power off and walk away: the laziest way round the rule
     let mut g = bell();
     open_breaker(&mut g);
-    wait(&mut g, 250.0, |_| false);
+    wait(&mut g, 420.0, |_| false);
     let safety: u32 = g.slips.iter().map(|s| s.cost * s.count).sum();
     assert!(safety >= 60 && g.lost > g.total * 0.13, "{safety} safety, {} of {}", g.lost, g.total);
 }
@@ -230,5 +232,38 @@ fn clean_spots(g: &Game, vessel: &str, n: V3, r: f32, hy: f32) -> usize {
         g.eye = g.jpos(k) + v(1.0, 0.0, 1.0).norm() * far;
         g.cut_joint(k);
         assert_eq!(g.suit == 100.0, safe, "at {far} m: {}", g.suit);
+    }
+}
+/// The hot top's sides are under its winding and the furnace stands over its top.
+#[test] fn the_hot_top_pours_up_once_the_furnace_is_gone_or_sideways_once_it_is_bare() {
+    let mut g = bell();
+    away(&mut g);
+    let top = |g: &Game| { let i = named(g, "Hot top"); let c = g.ppos(i); (-13..=13).flat_map(|x| (-13..=13).map(move |z| (x, z))).filter(|&(x, z)| { let q = v(x as f32 * 0.05, 0.6, z as f32 * 0.05); g.parts[i].prims.iter().any(|p| { let l = p.rot.inv(q - p.pos); l.x.abs() <= p.half.x && l.z.abs() <= p.half.z }) && matches!(g.lands(i, c + q, Y).0, Lands::Mould(_)) }).count() };
+    let gone = |g: &mut Game, names: &[&str]| for i in 0..g.parts.len() { if names.contains(&g.parts[i].name) { g.parts[i].alive = false; } };
+    assert_eq!(top(&g), 0);
+    gone(&mut g, &["Holding pot", "Pot winding", "Slide gate", "Runner", "Bus bar"]);
+    assert_eq!(top(&g), 0, "the furnace is still in the way");
+    gone(&mut g, &["Furnace", "Furnace cradle", "Furnace lid", "Furnace winding"]);
+    assert!(top(&g) > 60, "{}", top(&g));
+    // sideways: nothing until the winding is off, on either side
+    for s in [-1.0f32, 1.0] { assert_eq!(clean_spots(&g, "Hot top", v(s, 0.0, 0.0), 0.68, 0.58), 0); }
+    gone(&mut g, &["Hot top winding"]);
+    for s in [-1.0f32, 1.0] { assert!(clean_spots(&g, "Hot top", v(s, 0.0, 0.0), 0.68, 0.58) > 50); }
+    // eight metres up, and all of it arrives
+    let i = named(&g, "Hot top");
+    let p = g.ppos(i) + v(0.48, 0.6, 0.0);
+    let was = g.lost;
+    assert!(g.tap(i, p, Y));
+    wait(&mut g, 12.0, |g| g.streams.is_empty());
+    assert!(g.lost - was < 0.1 && g.melts.iter().any(|m| m.kind == Hold::Mould && g.parts[m.part].name == "Ceiling mould" && (m.amount - TAP).abs() < 0.5));
+}
+#[test] fn each_breaker_cools_only_its_own_vessels() {
+    for (name, cold) in [("Furnace breaker", ["Furnace", "Holding pot"].as_slice()), ("Hot top breaker", &["Hot top"])] {
+        let mut g = bell();
+        let b = named(&g, name);
+        use_part(&mut g, b);
+        away(&mut g);
+        wait(&mut g, 5.0, |_| false);
+        for m in g.melts.iter().filter(|m| m.kind == Hold::Vessel) { assert_eq!(m.set > 0.0, cold.contains(&g.parts[m.part].name), "{name}: {}", g.parts[m.part].name); }
     }
 }

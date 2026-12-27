@@ -33,8 +33,8 @@ World heights in metres, y up. The frame is 4.6 m square and the ship about 26 m
 | 7 to 9.6, front | Pour cab, 101 kPa | Glazed nose, sides and floor, over the front of the furnace. Desk, seat, door to the crew house |
 | 6.8 | Heat shield | Flush with the frame at the front, so the cab can see past it |
 | 0.6 to 6.6 | Furnace level, open | Furnace, eight flat sides, 0.9 m from middle to side, 3.2 m tall. Three live winding bands with a bare gap 0.6 m high between each. Four tie rods at the corners. One mould on each side, 0.8 m wide, mouth 1.9 m from the middle |
-| -5 to 0.6 | Casting level, open | Holding pot under the furnace, its shut gate and cold runner, two moulds, and below it the bell mould with a new bell in it and a thick feeder head on top |
-| -8.7 to -5.2 | Plant room, no air | Batteries, breaker, generator, argon pump, stores. Door at the back |
+| -5 to 0.6 | Casting level, open | Holding pot under the furnace, its shut gate and cold runner, two moulds, and below it the bell mould with a new bell in it and the hot top over it, a mould each side of that. Two more moulds hang mouth down under the heat shield, eight metres up |
+| -8.7 to -5.2 | Plant room, no air | Two batteries, each with its own breaker: one for the furnace and pot, one for the hot top; generator, argon pump, stores. Door at the back |
 | -9.2 | Thrust frame | Two thrust beams and the thrust block (the yard clamp holds this) |
 | -13.1 to -9.2 | Foot | Four engines and bells on straight arms |
 | Left side, -8.4 to 6.9 | Skip track | Slanting truss, skip car part way up, skip head, charge chute to the lid |
@@ -64,9 +64,10 @@ Everything else follows from those two.
 | Furnace, right | one tap | Lower gap. Clear, with the hoist rail close behind |
 | Furnace, back | one tap | Upper gap. Wrong gap and it goes under the mould |
 | Furnace, left | one tap | Upper gap. The slag pan hangs in the line. Cut it out and take it away first |
-| Holding pot, back | one tap | Clear, low, above the feeder head |
+| Holding pot, back | one tap | Clear, low |
 | Holding pot, front | one tap | A splash screen and the pot's own power feeder cross the line. The screen can go at any time. The feeder cannot be cut safely while it is live, and once it is cut **the pot has no heat again, ever** |
-| Feeder head | the last bell's | Already poured, over a metre thick, and setting since the ship came in. Leave it alone until its cracks are dark |
+| Hot top, straight up | two taps | Its winding covers the sides, so the bare top is the only way in. The pot and the whole furnace stand over it: drain them and take them out, and the metal runs eight metres up into the ceiling moulds. Cut the heat shield down first and there is nothing up there to catch it |
+| Hot top, left and right | one tap each | Behind the winding. Open its breaker, take the winding off, and tap both sides before it sets. Nothing but the player's own straps and stands holds those moulds up |
 
 A mould takes one pour. After that its lining is burnt out, so a clear mould cannot be used again to get round a blocked one.
 
@@ -77,18 +78,17 @@ Set time follows Chvorinov's rule on each piece's real shape: a constant times (
 
 | | Metal, m | Volume / surface | Sets in, off the heat |
 |---|---|---|---|
-| Furnace, full | 0.84 across, 1.05 deep | 0.150 | about 160 s |
-| Holding pot, full | 1.0 across, 0.37 deep | 0.106 | about 80 s |
-| Slab mould | 0.76 x 1.2 x 0.16 | 0.060 | about 25 s |
-| Pig mould | 0.76 x 0.6 x 0.32 | 0.082 | about 47 s |
-| Block mould | 0.52 x 0.52 x 0.54 | 0.088 | about 54 s |
-| Feeder head | 1.1 cube | 0.183 | about 235 s from arrival |
+| Furnace, full | 0.84 across, 1.05 deep | 0.150 | about 270 s |
+| Hot top, full | 0.96 across, 0.9 deep | 0.157 | about 290 s |
+| Holding pot, full | 1.0 across, 0.37 deep | 0.106 | about 135 s |
+| Pig mould | 0.76 x 0.6 x 0.32 | 0.082 | about 81 s |
+| Block mould | 0.52 x 0.52 x 0.54 | 0.088 | about 93 s |
 
-One tap is 25 of the 150 units on board and takes about 6 s. The new bell itself is thin and set long before the ship came in; the feeder head on top is the slow part, which is what a feeder is for.
+One tap is 25 of the 250 units on board and takes about 6 s. The new bell itself is thin and set long before the ship came in. The reservoir over it is kept hot on purpose, which is what a hot top is for.
 
 ### It cannot be skipped, and it cannot trap you
 - Cutting a full vessel loose empties it out of that seam: a slip and the metal is gone.
-- Letting it freeze is allowed. The metal is then one lump grown to its lining, a "salamander". The vessel can be sent off safely, but 70% of the metal's worth is lost. Closing the breaker again before it is solid melts the furnace back, and the pot too unless its feeder has been cut.
+- Letting it freeze is allowed. The metal is then one lump grown to its lining, a "salamander". The vessel can be sent off safely, but 80% of the metal's worth is lost. Closing the breaker again before it is solid melts the furnace back, and the pot too unless its feeder has been cut.
 - Tapping all four sides quickly, one after another, is the best play, not a cheat: each needs its own spot and its own place to stand.
 - Metal in a vessel is never invisible: it is the brightest thing on the ship.
 
@@ -103,14 +103,16 @@ No fuel, no charged coils, no ember. The ember is one object to cool and then ru
 1. Tap the furnace into the front, right and back moulds. Cut the slag pan out, send it off, tap the left.
 2. Tap the pot into its back mould. Cut the splash screen out, send it off.
 3. Open the breaker. Cut the pot's feeder and get it out of the line. Tap the pot's front before it sets.
-4. Vent the crew house and pour cab. Strip the skip track, hoist, crew house and engines while metal sets.
-5. Cut the pigs out as their cracks go dark. The feeder head last.
-6. Windings, tie rods from the side, furnace, frame, plant room, thrust block.
+4. Vent the crew house and pour cab. The hot top stays live meanwhile, on its own breaker.
+5. Take the pot and furnace out: windings, tie rods from the side, lid, cradle. Leave the heat shield up.
+6. Pour the hot top up into the ceiling moulds. Keep the line clear: a loose piece that drifts into it is hit.
+7. Open the hot top's breaker, take its winding off, tap both sides.
+8. Pigs as their cracks go dark; crew house, skip track, hoist, frame, plant room, engines, thrust block.
 
-Doing 3 first is allowed, and it puts six taps on two clocks.
+Any order works. Opening both breakers at the start makes every wire safe to cut and puts all ten taps on three clocks. Stripping other parts of the ship first costs nothing, as long as the moulds stay up.
 
 ## Size of the job
-About 190 parts. The scripted player needs 7 minutes for Quiet Thunder (131 parts) and 20 for Winter Assembly (231 parts), so about 13 to 16 minutes, and a par near half an hour. Checked in review 4.
+219 parts and 373 seams (Quiet Thunder 131 and 207, Winter Assembly 231 and 369). The scripted player takes 695 to 881 s, against about 500 for Quiet Thunder and 1175 to 1668 for Winter Assembly. Par is double its fastest shift: 1390 s.
 
 ## Real practice behind it
 - **Drain it before you wreck it.** Before a blast furnace is taken down, the metal left below the tap hole (the *salamander*) is let out through a hole made for it while it is still liquid, with some gas pressure kept on to push it. If it freezes in place it has to be broken out in huge lumps. [Salamander tapping, IspatGuru](https://www.ispatguru.com/salamander-tapping-for-capital-repairs-of-blast-furnace/), [Danieli Corus](https://www.danieli-corus.com/services/salamander-tapping-services), [US2810634A, piercing the hearth with a lance](https://patents.google.com/patent/US2810634A/en).
@@ -118,6 +120,7 @@ About 190 parts. The scripted player needs 7 minutes for Quiet Thunder (131 part
 - **Leave a casting in its mould until it is safe.** The time depends on the metal, the mould and the size and shape of the casting. [US Navy Foundry Manual, part 3](https://maritime.org/doc/foundry/part3.php).
 - **Thick sets last.** Chvorinov's rule: setting time grows with the square of volume over surface. [Chvorinov's rule](https://en.wikipedia.org/wiki/Chvorinov%27s_rule).
 - **The furnace coil is held in tension on purpose.** Tie rods squeeze the winding so that it cannot shake or creep; one patent describes the coil as "preferably prestressed". [US5987054A](https://patents.google.com/patent/US5987054A/en).
+- **Hot top.** A reservoir over a casting that has to set last, so that it can feed the casting as it shrinks. Insulating it or heating only it are both real aids. [Riser (casting)](https://en.wikipedia.org/wiki/Riser_%28casting%29), read as a search extract. That the heater is an electric winding is our choice; no source was found for one.
 - **Pigs.** Plain ingots are named after the row of small moulds along the runner. Pouring can be helped by gas pressure. [Penn State](https://engr.psu.edu/MTAH/essays/pigiron.htm), [foundry overview](https://en.wikipedia.org/wiki/Foundry).
 - **Cold linings crack.** Metal gets into the cracks and runs out. [Foundry Management & Technology, lining life](https://www.foundrymag.com/meltpour/maximizing-lining-life-and-coil-life). That a furnace is held hot between jobs to avoid this is a reasonable step from the source, not a quote.
 - **Leaking metal kills.** [OSHA news release on a mould pit leak, 2024](https://www.osha.gov/news/newsreleases/chicago/20240627), [HSE, molten metals](https://www.hse.gov.uk/moltenmetals/).
@@ -201,5 +204,20 @@ Rejected: "`dist/` is stale". The built page is left out of commits on purpose; 
 
 Held up: the value adds up to the mark in every odd case tried, nothing got stuck, the aim line was right at every spot fired at, and seams warn before they burst.
 
+### Review 4, a whole shift: flow, pacing, value, par
+| Fault found | What was done |
+|---|---|
+| The metal was over by 87 s, about a tenth of the shift; the second half was plain clamps | Fixed by building more of the job. The feeder head, which only had to be waited for, is now the hot top: a third full vessel with four taps, two of them straight up through where the furnace was |
+| Asked for: a tap after 60% of the clock in 6 of 8 seeds | Partly met. The last tap comes at 40 to 74% of the clock, after 60% in 3 of 8. Metal is still liquid until 50 to 86%. The order is free, so a player who goes for it first is done sooner |
+| Too short after Winter Assembly (median 687 s) | Partly met. Median now 793 s, from new work only. It sits between Quiet Thunder and Winter Assembly. Padding it with clamps would be worse |
+| The clocks made nobody choose, and the pot froze on every slow player | Fixed. Setting takes 1.7 times longer. A script that stops 4 s to think before every act (about 3.5 times slower) saved every drop in the three shifts that finished; a fourth ran past the test's own time limit and is not counted. The two breakers give a real choice: dead wires early, or time |
+| Par tight for real players, resting on one lucky run | Better. The two fastest shifts are now 695 and 702 s, not 527 and 592. The rule, double the fastest, is the owner's and stays |
+| "Deliver both engine bells" counted only new bells | Fixed. "Deliver both new bells" |
+| One frozen pot failed two orders | Fixed. Eight pigs of ten |
+| A finished bell paid less than a suit locker | Fixed. Bells pay four times as much, argon tanks 40% |
+| Money has no use this late | Not this ship's to fix. Left for the owner |
+
+Found while fixing: the hot top's winding had a 2 cm slot facing both side moulds, so the aim line could promise a pour nobody could shoot. Covered, and a test now looks for it.
+
 ## Status
-Built, after review 3. Next: review 4, a whole shift.
+Built, after review 4. Next: review 5, pictures and sound.
