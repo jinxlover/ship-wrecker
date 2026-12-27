@@ -1,7 +1,7 @@
 # Plain Walnut
 
 Sixth ship on this branch. A deposit ship. Lane: danger from machines still running, with live power.
-Branch `claude/nice-bardeen-7zap5r`, from `claude/beautiful-rubin-hh42kg`. Status: **design on paper.**
+Branch `claude/nice-bardeen-7zap5r`, from `claude/beautiful-rubin-hh42kg`. Status: **hull, rooms, look, power and machine parts built; machines at rest until the lead's rule is merged.**
 
 ## The job
 Some things cannot be sent as a message, because only the original counts: deeds, seals, wills, keys, samples, stones. Banks keep them in deposit boxes. The Plain Walnut is a bank strongroom that flies. It calls at stations too small for a bank. A customer comes aboard, sits at the counter, and an arm fetches their box.
@@ -112,7 +112,15 @@ Web search with game, ship, tabletop and Steam as extra words, 27 December 2026.
 | Corrowfold | Nothing found |
 
 ## Shared lines touched
-None yet.
+| File | Change |
+|---|---|
+| `src/ships/mod.rs` | module, one line each in `SHIPS`, `PAR`, `JOBS`, `LOADED`, `build`; new styles and `Mat::Marble` at the end of their lists |
+| `src/sim.rs` | list sizes follow `SHIPS.len()`; one more entry in `OPENS` |
+| `src/lib.rs` | second save key: ships after the fifth keep three numbers each at the end, written only once one of them has a result. The 12-number save is unchanged |
+| `web/src/geo.js`, `shaders.js` | materials MARBLE and POLISH, added last |
+| `web/src/models.js` | nine new models at the end; marble decks and desks; copper bar; one lining line; no sill sign over openings under 1 m |
+| `web/src/parts.js`, `main.js` | part lines, stencils, accent; ship picker no longer stops at five |
+| `tests/`, `examples/`, `tools/` | loops follow the ship list; `shot.mjs` opens every ship; browser test has `ship5` |
 
 ## Lead's rule
 `claude/serene-lovelace-ojwjct`, `docs/ships/patient-hammer.md`. On paper only so far (read at 0598f08, 27 December 2026); not merged yet.
