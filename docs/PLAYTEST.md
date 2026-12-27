@@ -98,3 +98,9 @@ A fresh save, the normal page, real keys and mouse, acting only on what the scre
 - **Against it.** Three bays with three colours can be learned. But the red rope locker belongs in the Vault, and nothing on screen says so once it is hooked.
 - **Changed.** With a piece held or hooked, only its own bay is marked. The corner line names it ("Aim at the Workshop, press F") and the wrong mouth says "Wrong bay for this piece". Tethering there still works. Marks keep clear of the clock and the tip. V still shows all three.
 - **After.** The winch was hooked and the Press was in view: one mark, pointing at the Workshop, and the Press said no. Less on screen than before. [Picture](shots/play/first-bay.jpg).
+
+### Round 4. The cutter would not close on a green line that was in plain view. **Kept.**
+- **Seen.** Mudlark's winch says "1 seam left", and the seam glows in the gap under the drum. With the crosshair exactly on that line the cutter stayed open and white. Four tries, no cut. Two shots there burned 4 marks off the winch and left the seam whole.
+- **Against it.** The first tries were 20 pixels off, which is the script's hand. The last was on the line. The cause is in the game: the winch is a solid cylinder to the aim, but it is drawn as a drum on feet with a gap under it.
+- **Changed.** Aimed through that gap, the cutter closes on the winch's own seam. From above, with the drum in the way, it still does not. New test in `tests/cutting.rs`; it fails without the change.
+- **After.** Same spot, same two clicks: the winch is free and nothing is burned. [Before and after](shots/play/first-winch.jpg).
