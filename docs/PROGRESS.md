@@ -13,6 +13,11 @@
 - [x] Seven reviews
 - [ ] A person plays it: is the last keeper easy to find, is the carrying fun, how does it sound
 
+## Grave Courtesy
+- [x] Ship, charges, sounds, native and browser tests. Design, sources and review log: [ships/grave-courtesy.md](ships/grave-courtesy.md)
+- [x] Seven reviews
+- [ ] A person plays it: are the under-deck charges findable, how does it sound
+
 ## Tests
 - `npm test`, or `cargo test --release` and `node tools/browser-test.mjs`
 - `cargo run --release --example look -- 0 out.ppm` draws a ship's shapes without a browser. `--example names` lists every part.

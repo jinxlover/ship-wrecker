@@ -41,6 +41,7 @@ A reviewer must fail a ship if small parts are held by clamps, if clamps repeat 
 | Borrowed Shade | Cold liquid shut in pipes: valves, vents, sunlight |
 | Lean Almanac | Radiation from several bare sources at once, beside power |
 | Patient Harrow | Magnets: pull, grip, slams, keepers |
+| Grave Courtesy | Charges: lead off, draw, carry slowly. Some sit on sprung steel |
 
 - Air leaves through real holes: a cut seam leaks slowly, a missing panel empties a room at once. Doors equalise. The prompt on a door or valve gives the pressure on the other side.
 - Fuel burns along the line at 1.6 m/s towards the tank. A closed valve ahead of the fire stops it. So does a cut that parts the line there, but cutting a full line lights it too, so the game only advises the valve. If the fire is under two seconds from a tank there is no time for that, and the game says to get clear instead. Full lines stay dangerous until purged. A line cut off from both the tanks and the purge port empties itself in about 10 seconds, with a hiss and gas at the line, and the game says when it is done.
@@ -64,6 +65,7 @@ People live around many stars. Nothing carries a message faster than a ship, and
 | Borrowed Shade | Carries liquid nitrogen to stations that need it for air | Four electric engines that blow out the gas that boils off | Give the liquid a way out before the sun reaches it | Cryogenic pipework, gas carriers |
 | Lean Almanac | Drills cores out of dead moons and reads their age | Two ion engines, a gentle push for months, set wide of the stem | A source cannot be switched off. Time, distance, lead, and thinking about the way out before it moves | Isotope handling, health physics |
 | Patient Harrow | Sweeps loose steel out of shipping lanes | One argon engine and wide radiators. A long beam out front with magnets that never switch off | Loose steel flies to an open magnet. Close it with its keeper before you free steel nearby | Magnet handlers, lifting magnets |
+| Grave Courtesy | Patrolled shipping lanes behind thick plate; sold with its guns gone | One engine behind each of two stacked hulls. Lose one and four bow jets hold it level | Draw the charge first, then free the steel it sits on | Ordnance clearance, demolition |
 
 ### Real practice behind each hazard
 - **Stored charge.** Lockout rules treat residual energy as live until it is released and checked. Opening the breaker stops the supply; the coils take 14 seconds to drain, and the display counts it down.
@@ -95,12 +97,13 @@ Salvage 500, speed 250, safety 250. The clock only counts toward the score. It n
 | Winter Assembly | 24:18 | 48:35 |  |
 | Lean Almanac | 7:45 | 15:30 | 700 |
 | Patient Harrow | 10:55 | 21:50 | |
+| Grave Courtesy | 15:30 | 20:50, from before the new welds | |
 
 - **Par** is double the fastest of eight scripted shifts, rounded to 5 seconds, all measured with the seamless welds and the pulling bays in place. The scripted player carries one more upgrade level on each later ship, up to four. All the pars are in one line, `PAR` in `src/ships/mod.rs`, ready for the owner's own times. Scores already earned are kept as they are.
 - **Speed** is full at half of par, two thirds at par and gone at twice par.
 - **Unlocking** is by score (`OPENS` in `src/sim.rs`). A whole ship with no speed and no safety is 500, so each later ship asks for cleaner, quicker work. The ships are the tutorial: each one proves the skill the next one needs. Ships already open in an old save stay open.
 - **Suit** damage lasts for the whole shift. At zero the shift is lost: it scores nothing and costs 15% of what was earned. There is no air meter.
-- **Mishaps** cost safety and are named on the pay slip, so a bad shift says what to do better. Costs: burst a room, cut live power, a charged coil or a full fuel line 20; blow up a tank 30; burst a cold pipe 20; cut a cold pipe wet or send one to a bay wet 15; let the ember burn out 40; send a hot source in with metal on it 40; leave one on the ship 60; every twentieth of the dose limit 5; cut a latch with the feed open 15; wrong bay, burning fuel, an arc or standing in front of a loaded beam 10; hit something at speed 5.
+- **Mishaps** cost safety and are named on the pay slip, so a bad shift says what to do better. Costs: burst a room, cut live power, a charged coil or a full fuel line 20; blow up a tank 30; set off a charge 20, or send a live one into a bay 30; burst a cold pipe 20; cut a cold pipe wet or send one to a bay wet 15; let the ember burn out 40; send a hot source in with metal on it 40; leave one on the ship 60; every twentieth of the dose limit 5; cut a latch with the feed open 15; wrong bay, burning fuel, an arc or standing in front of a loaded beam 10; hit something at speed 5.
 - Both bonuses are multiplied by the salvage share, so leaving early earns nothing.
 - The old air tank upgrade is now a **service kit**: rooms vent, lines purge and coils drain faster. Levels already bought carry over.
 

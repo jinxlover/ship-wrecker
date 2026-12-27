@@ -50,3 +50,14 @@ All can be undone.
 - **Quick Linnet has a new puzzle.** The cutter now closes on one seam by itself, which ended "turn the blade". Instead its stays pull in pairs: free one and the other holds for 10 seconds, then tears loose and bends the arm.
 - **Two welds on one line became one weld**, so a few ships have fewer seams than their notes say.
 - **Triangle limits** bind on Low and Medium only. High and Ultra are reported.
+
+## Merged ship by ship
+| Ship | Brought in | Left out |
+|---|---|---|
+| Lean Almanac | The ship, sources and dose (`src/hot.rs`, `src/rays.rs`), sounds, words, tests | Its lead ship, Honest Shadow |
+| Patient Harrow | The ship, magnets (`src/magnets.rs`), sounds, words, tests | Nothing |
+| Grave Courtesy | The ship, charges (`src/charges.rs`), sounds, words, tests | Its lead ship, Slate Cricket, with the firing box, bolts and horn |
+
+Tests changed for the seamless welds and the cutter that closes on one seam keep what they checked. In the seam test, freed plates are lifted away as a player would, because loose plates drift in front of the last seams.
+
+Untested on all of them: real frame rate, sound by ear, a person playing.

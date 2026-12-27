@@ -47,6 +47,7 @@ You need a mouse, a keyboard and a current version of Chrome, Edge or Firefox.
 | Borrowed Shade | Nitrogen carrier | Cold liquid in shut pipes, which bursts them when the sun gets in |
 | Lean Almanac | Science cruiser | Three hot sources that cannot be switched off, live coils, and stays under load |
 | Patient Harrow | Lane sweeper | Magnets that never switch off, and the loose steel they pull |
+| Grave Courtesy | Old patrol frigate, guns removed | Charges still fitted on loaded steel |
 
 ## Scoring
 

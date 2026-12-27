@@ -35,6 +35,11 @@ export const EVENTS = {
   intake: (e) => e.m > 350 ? ['intake_big', { gain: Math.min(1.3, .7 + e.m / 2400), size: 7, duck: .3 }] : [['intake_press', 'intake_shop', 'intake_vault'][e.k] || 'intake_shop', { gain: Math.min(1.25, .75 + e.m / 6000), size: 3 }],
   boom: (e, S) => e.d > 45 ? ['boom_far', { gain: Math.min(1.3, .6 + e.m * .5), size: 12, duck: .5 }]
     : [['boom_near', { gain: Math.min(1.25, .6 + e.m * .5), size: 9, duck: .85, touch: e.d < 12 ? .8 : 0 }], ['boom_far', { gain: .5, size: 12, touch: .5 }]],
+  groan: () => ['groan', { touch: .9, size: 2.4, rate: .8 }],
+  lead: () => ['lead', { touch: .9 }],
+  draw: () => ['draw', { touch: .9 }],
+  tick: (e) => ['tick', { suit: 1, gain: .5 + Math.min(.6, e.m / 10) }],
+  cook: (e) => e.m > .5 ? ['cook', { touch: .6, size: 1.2 }] : [],
   burst: () => ['burst', { size: 6, duck: .7, touch: .5 }],
   flash: (e) => [e.m > .95 ? 'pipe_burst' : 'flash', { gain: .55 + .65 * Math.min(1, e.m), size: 4, touch: .5, duck: .3 + .4 * Math.min(1, e.m) }],
   creak: (e) => ['pipe_tick', { gain: .5 + .6 * Math.min(1, e.m), size: 1.5, touch: .35, rate: .92 + .25 * Math.min(1, e.m) }],
@@ -352,7 +357,7 @@ export class Sound {
 
     // places
     this.hold('suit', 'suit', 1, { bus: this.amb, tau: .5 });
-    this.hold('room', 'room', wet * .9 + .0, { bus: this.amb, tau: .5, rate: 1 + .12 * (1 - big), tone: 700 + 12000 * wet });
+    this.hold('room', 'room', Math.max(wet * .9, num(s.shell)), { bus: this.amb, tau: .5, rate: 1 + .12 * (1 - big), tone: 700 + 12000 * wet });
     this.hold('yard', 'yard', 1 - .8 * wet, { bus: this.amb, tau: .8 });
     this.hold('engine', 'engine', num(s.engine, room > 250 ? .6 * wet : 0), { bus: this.amb, tau: .5 });
 

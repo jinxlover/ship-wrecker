@@ -241,10 +241,39 @@ const T = {
   'Power plant': 'Sealed unit. Run down and cold',
   'Finds crate': 'Small things worth keeping, sorted by the crew',
   'Tool chest': 'Bronze tools for work near the poles. The chest is steel',
+  // Grave Courtesy
+  'Armour slab|Bow slab': 'Armour, 24 cm thick. The laser does not go through it. Cut the studs at its ends',
+  'Roof slab': 'Armour bent down over the escape panel, so it is under load. Free it from the ends',
+  'Slab post': 'Holds the roof slab clear of the panel below',
+  'Stem plate': 'The thin end, kept towards trouble',
+  'Drum frame': 'Doubled ring frame. A gun drum stands on it',
+  'Gun ring': 'The bearing a gun turned on. Hand scraped, and worth more than the armour',
+  'Gun cradle': 'Held the gun. The gun was taken out before the sale',
+  'Drum wall': 'Turned with the gun. Open on both sides',
+  'Drum tie': 'Pulls the two hulls together on the drum, so it is under load. Bars the way out for the drum',
+  'Release charge': 'Lets go of what it is fitted to. Nobody took it out. Pull its lead off, then pull it out',
+  'Charge board': 'Where the six charges are. The lamps are dead',
+  'Charge cable': 'White bands mean a charge at the end of it. The firing box has gone',
+  'Escape panel': 'Way out through the roof if a frame bends. A charge frees it',
+  'Blow-off panel': 'Lets a fire in the shell store out, not up. A charge frees it',
+  'Slot hatch|Slot frame': 'The way across between the hulls. The frame is cut from one piece',
+  'Hull rail': 'One of two in each hull. Either can carry the load',
+  'Gun desk': 'Aimed and fired both guns. The switches went with them',
+  'Chart table|Chart rack|Chart locker': 'Sixty years of patrol charts',
+  'Shell rack': 'Wood and felt, because neither strikes a spark. Empty',
+  'Frigate engine': 'One for each hull. Either can bring the ship home',
+  'Sight bar|Sight post': 'Two eyes five metres apart measure how far off a ship is',
+  'Sight glass': 'Ground by hand, in matched pairs',
+  'Sight window': 'Shuttered. Looks ahead over the bow',
+  'Bow jet': 'Holds the nose level if one engine stops. Cold gas',
+  'Clamp lug': 'The yard holds the upper hull here',
+  'Gangway': 'The way across to a stopped ship',
+  'Search lamp': 'Lit the other ship while it was searched',
+  'Engine room door|Control room door|Chart room door': 'Pressure door. Slides, so air on one side cannot slam it',
 };
 const MAP = new Map(); for (const [k, v] of Object.entries(T)) for (const n of k.split('|')) MAP.set(n, v);
 export const about = n => MAP.get(n) || '';
 /** Small stencils on the skins: first the ones every yard hand knows, then the ones for this ship. */
 const ALL = ['NO STEP', 'LIFT HERE', 'INSPECT', 'JACK POINT', 'EARTH POINT', 'KEEP DRY', 'TEST FOR GAS', 'AL-LI 8 MM', 'FRAME 14'];
-const SHIP = [['CRANE SWINGS', 'MAX PUSH 90 KN', 'STAYS UNDER LOAD'], ['CABIN PRESSURE', 'CONFINED SPACE', 'VENT BEFORE CUTTING'], ['NO HOT WORK', 'PURGE WITH NITROGEN', 'MIXED FUEL'], ['LOCK OUT FIRST', 'COILS HOLD CHARGE', 'RING UNDER LOAD'], ['CONFINED SPACE', 'CORE STAYS HOT', 'STRINGER UNDER LOAD', 'NO HOT WORK'], ['STAYS UNDER LOAD', 'CHECK TORQUE', 'NO STEP'], ['HIRE UNIT 31', 'LEGS UNDER LOAD', 'KEEP OUT OF CLAW', 'RETURN CORE BOXES'], ['VENT BEFORE CUTTING', 'KEEP OUT OF SUN', 'LIQUID NITROGEN', 'RAIL UNDER LOAD'], ['TEST BY 09', 'STAY IN SHADOW', 'LEAD LINED', 'OUT OF USE'], ['BARE METAL IS STEEL', 'POLES NEVER OFF', 'KEEPER ON BEFORE WORK']];
+const SHIP = [['CRANE SWINGS', 'MAX PUSH 90 KN', 'STAYS UNDER LOAD'], ['CABIN PRESSURE', 'CONFINED SPACE', 'VENT BEFORE CUTTING'], ['NO HOT WORK', 'PURGE WITH NITROGEN', 'MIXED FUEL'], ['LOCK OUT FIRST', 'COILS HOLD CHARGE', 'RING UNDER LOAD'], ['CONFINED SPACE', 'CORE STAYS HOT', 'STRINGER UNDER LOAD', 'NO HOT WORK'], ['STAYS UNDER LOAD', 'CHECK TORQUE', 'NO STEP'], ['HIRE UNIT 31', 'LEGS UNDER LOAD', 'KEEP OUT OF CLAW', 'RETURN CORE BOXES'], ['VENT BEFORE CUTTING', 'KEEP OUT OF SUN', 'LIQUID NITROGEN', 'RAIL UNDER LOAD'], ['TEST BY 09', 'STAY IN SHADOW', 'LEAD LINED', 'OUT OF USE'], ['BARE METAL IS STEEL', 'POLES NEVER OFF', 'KEEPER ON BEFORE WORK'], ['PROVED', 'TORQUE 900', 'STUDS FIRST', 'CHARGE CABLE']];
 export const stencils = which => [...ALL, ...(SHIP[which] || []), ...(SHIP[which] || [])];
