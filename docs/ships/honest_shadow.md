@@ -4,67 +4,81 @@ Sixth ship (index 5). Opened by a score on Winter Assembly. File: `src/ships/sha
 
 ## Job
 
-A crack finder. A radiograph is a shadow: put a strong source on one side of a steel part and film on the other, and a crack shows as a dark line. Honest Shadow does this to whole ships. It closes its two jaws around a customer's keel or engine mount, runs a sealed source out to the end of one jaw, and exposes a wall of film on the other.
+A crack finder. A radiograph is a shadow: put a strong source on one side of a steel part and film on the other, and a crack shows as a dark line. Honest Shadow does this to ships' keels and engine mounts. Yards carry small sources to thin plate by hand. A keel is half a metre of steel, which needs a source far too strong to carry, a fixed wall of film as long as the part, and two arms that hold both dead still for hours. That is why it is a ship.
 
-The trade is industrial gamma radiography. A sealed source lives in a shielded flask. A cable pushes it out through a guide tube to a head, where a lead cup (a collimator) lets it shine one way only. The crew stand behind a shield and wind it home when the film is done.
+The trade is industrial gamma radiography. A sealed source lives in a shielded flask. A cable pushes it out through a guide tube to a stop, where a lead cup (a collimator) lets it shine one way. The crew stand behind a shield and wind it home when the film is done.
 
 ## Drive and shape
 
 The job decides the shape. Seen from above it is a giant pair of calipers:
 
-- **Two jaws** reach forward 18 m from a heavy yoke, 12 m apart, so a customer's keel fits between them. The port jaw carries the source head at its tip. The starboard jaw carries the **film wall**, 11 m long and 9 m high, backed with lead.
-- **The shadow wall** stands across the root of the jaws: a wall of lead slabs, 13 m wide and 8 m high. The hull behind it is narrow because it has to fit inside the wall's shadow. This is how crewed ships with a hot end save weight: shield one direction, and put distance in between.
+- **Two jaws** reach forward 18 m from a heavy yoke, 12 m apart, so a customer's keel fits between them. A ram at the root of each jaw opens and closes it. The port jaw carries the guide tube and two lead cups: one at the tip, one half way. The starboard jaw carries the **film wall**, 11 m long and 9 m high, backed with lead. Its holders are empty: film goes in just before a shot and comes out straight after.
+- **The shadow wall** stands across the root of the jaws: lead slabs, 13 m wide and 8 m high. The hull behind is narrow because it has to fit inside the wall's shadow. Crewed ships with a hot end save weight the same way: shield one direction, and put distance in between.
 - **The hull** is short, behind the wall, with four rooms.
-- **The drive** is one plain engine at the stern and small thruster pods at the jaw tips and the stern corners. It never goes far or fast, but it has to hold dead still beside a customer, so the thrusters stand as far apart as possible. A fuel line runs down each jaw to its tip pod.
+- **The drive** is one plain engine at the stern and small thruster pods at the jaw tips and the stern corners. It never goes far or fast, but it has to hold still beside a customer, so the thrusters stand as far apart as possible. A fuel line runs down each jaw to its tip pod.
 
 Bow is -z, stern is +z.
 
 | z (m) | What is there |
 |---|---|
 | -20 to -9 | Film wall on the starboard jaw, x = +7 |
-| -15 | Source head and lead cup on the port jaw, x = -6.5 |
-| -15 to 0 | Guide tube along the inside of the port jaw |
-| -1 to 0 | Shadow wall: six lead slabs. The flask sits in it with its mouth forward |
-| 0 to 2 | Yoke, with a round knuckle at each end where the jaws hinge |
-| 2 to 6 | Winding room: winding gear, control desk, breaker |
+| -15 | Tip cup on the port jaw, x = -6.5. The source is here on arrival |
+| -8 | Middle cup |
+| -15 to 0 | Guide tube along the inside of the port jaw, then across to the flask |
+| -1 to 0 | Shadow wall. The flask sits behind it with its port looking forward |
+| 0 to 2 | Yoke, with a round knuckle and a ram at each end where the jaws hinge |
+| 2 to 6 | Winding room: winding gear and desk |
 | 6 to 11 | Reading room: light tables, drying racks, film boxes |
 | 11 to 15 | Bunk room |
-| 15 to 19 | Engine room, tanks outside, engine |
+| 15 to 19 | Engine room, breaker, tanks outside, engine |
 
 ## Hazard: exposure
 
-**State on arrival.** The source is out, in the head. A knock has crushed the rear block of the lead cup onto the guide tube, so the source cannot come back.
+**State on arrival.** Something struck the port jaw while the source was out. The rear block of the tip cup broke off, slid down the tube and is now clamped across it at the middle cup, crushing it. A slab of the shadow wall slipped too, and pinches the tube where it goes through. So the source sits at the tip, cannot come home, and shines two ways: across to the film wall, and aft down the jaw onto the shadow wall.
 
 **The rule.** One rule, everywhere, all the time:
 
     dose per second = strength / distance² x what gets through everything on the straight line between you and the source
 
-- Lead stops nearly all of it. Machinery (tanks, engine, winding gear) stops most. A hull plate stops some. Trusses, pipes, glass and cloth stop nothing worth counting.
-- The line is tested against the same convex pieces the laser and collision use, where they are now. A slab cut out of the wall leaves a lit hole in the shadow. A loose slab casts its shadow wherever it drifts, so a player can hide behind one. A flask cut loose with its lid open sweeps its beam as it turns.
-- Dose only goes up. It never heals. At the limit the yard pulls you out and the shift is lost. A quarter, half and three quarters of the limit are each a mishap on the safety score.
-- There is no luck in it. Same place, same time, same shields: same dose.
+- Lead lets through 2%. Heavy machinery (tanks, engine, winding gear) 30%. A hull plate, deck or frame 70%. Pipes, glass, cloth and trusses stop nothing worth counting.
+- The line is tested against the same convex pieces the laser and collision use, where they are now. A slab cut out of the wall leaves a lit hole in the shadow. A loose slab casts its shadow wherever it drifts, so you can push one ahead of you and work behind it.
+- Dose only goes up. At the limit the yard pulls you out and the shift is lost. A quarter, half and three quarters of the limit cost 10, 15 and 25 safety.
+- No luck in it. Same place, same time, same shields: same dose.
+- Left out on purpose: scatter off nearby metal. Real shadows have soft, dim edges. These are hard, so they can be read.
 
-**What the player sees and hears.**
-- One line on the display: dose used, and the **stay time**: seconds you could stay here before the limit. In full shadow it says SHADOW.
-- Motes: the suit's camera picks up short white streaks in the lit air around you, pointing away from the source. The edge of a shadow is where they stop. Real cameras speckle in gamma fields.
+Seconds until the limit, by distance (1.2 s x distance²):
+
+| Distance | In the open | Behind a hull plate | Behind lead |
+|---|---|---|---|
+| 2 m | 5 | 7 | 240 |
+| 5 m | 30 | 43 | 1500 |
+| 10 m | 120 | 171 | no matter |
+| 14 m, laser range | 235 | 336 | no matter |
+| 20 m | 480 | 686 | no matter |
+
+Crossing 10 m of light at 5 m from the source, at the slowest suit's top speed of 7 m/s, costs about 5%.
+
+**Moving the light.** The winding desk has two handles, in and out. The source stops at the tip, at the middle, or home. Each stop lights a different part of the ship, so the player can choose what is dark. On the way between stops it is bare, and every shadow swings.
+
+**Getting it home** is the spine of the shift, and every step takes a shield away:
+1. **Clear the middle.** The broken block is clamped across the tube with its clamps facing forward, towards the source. There are three ways to do it: go in fast and take the dose; push something heavy ahead of you as a shield; or find the line from behind the tip cup, where its outboard block shades you and you can still see the clamps. The jaw's fuel line runs right behind the block, so a wide careless cut with fuel in it burns.
+2. **Clear the wall.** The slipped slab is held by its neighbours. Taking them off opens the winding room, and the desk in it, to the light. The reading room behind is next in line, and **film fogs**: a fogged box is worth a quarter. So either the film goes out first or the bulkhead stays.
+3. **Wind it home** with the wall open. The source comes down the tube straight at the desk. The motor runs by itself, so you can start it and get behind something. If you opened the breaker first, as every other ship teaches, there is no motor: the crank turns only while you stay at it, and takes three times as long.
+4. **Home.** The flask's channel is bent, as real ones are, so a source at home shines nowhere. The rest is ordinary salvage with air, fuel and power, and the flask goes to the Vault.
+
+**Skipping it always loses.** The flask is one of the dearest parts of the ship and is worth a tenth without the source in it. Cutting the tube while the source is out strands it in whatever piece holds it. That piece can still be got rid of in the Vault, for no pay and 40 safety: about 100 points gone for the mishap and about 40 more for the flask and the work order, against a few minutes saved. A test checks this.
+
+**What the player sees and hears.** Nothing is added to the screen while you are in the dark.
+- In the light, one line: dose used and seconds left at this spot.
+- Motes: the suit's camera picks up short white streaks in lit air, pointing away from the source. They show ahead of you, not just around you, so the edge of a shadow can be read from inside it. Real cameras speckle in gamma fields.
+- Aim at something that shields and the air that would become lit shows as hollow rings before you cut.
 - Clicks, faster with the dose rate. Silence is shadow.
-- The laser's risk line says when a seam holds a shield.
 
-**The procedure.**
-1. **Free the tube.** Only the rear block of the cup is crushed onto it. Its clamps can be reached from outboard, in the shade of the other blocks. When it goes, the shade behind it goes too, and light falls down the jaw towards the yoke. Cutting any other block first opens a side you may be standing on.
-2. **Wind it home** from the winding room, behind the wall. The source travels down the jaw in about 14 s and every shadow swings as it goes. The motor needs power; if the power is already dead, the same gear can be cranked by hand at a third of the speed.
-3. **Pull the tube.** Home is not safe. The flask is lead on five sides and the tube mouth is open, so it shines a narrow cone forward. Cut the tube's collar from the side and clear the tube away.
-4. **Shut the lid.** It cannot close with the tube in it. When it shuts, the ship is dark and the forward half is ordinary salvage.
+**Why dose is not suit damage.** Armour does not stop it and nothing about it looks like a bump. It is a budget the player spends, and the stay time is the price.
 
-**Mistakes and what they cost.** Nothing is a dead end.
-- Cut the tube with the source out: it can no longer be wound home and stays in whatever piece holds it. That piece can go in the Vault as it is, for no pay and a mishap.
-- Cut the head loose with the source in it: the lit side turns with it.
-- Cut a slab from the wall early: the winding room gets a lit hole.
-- **Film fogs.** The film boxes in the reading room take dose too. Fogged film is worth a quarter. So a shield protects cargo as well as you.
+**How it differs from Winter Assembly.** The ember is one hot object: a temperature, and a countdown that starts when you release it. Here nothing counts down by itself. The danger is a place with edges, the player moves the edges by cutting and by winding, and the question is always where to stand and for how long.
 
-**Combined with systems already in the game.** Air in the rooms behind the wall. Fuel in the jaw lines, which run past the source. Power: opening the breaker first is the habit the other ships teach, and here it costs you the motor.
-
-**How it differs from Winter Assembly.** The ember is one object with a temperature and a countdown that starts when you release it. Here nothing counts down by itself. The danger is a place, it has edges, you move the edges by cutting, and you can work beside it as long as you like if you stand in the right spot.
+**Aim for the shift.** About 300 parts and a par near 25 minutes. The source should be out for roughly 40% of a good shift.
 
 ## Real practice behind it
 
@@ -88,4 +102,22 @@ None yet.
 
 ## Review log
 
-None yet.
+### Review 1, on paper: the idea
+
+A fresh reviewer said: not good enough, do not build as written.
+
+| Fault | What changed |
+|---|---|
+| Played well, the player takes no dose and makes no choice | Both blockages are now in the light. Each can be done fast for a dose or slowly for none |
+| "Cutting a shield changes where it is safe" was claimed, not played | The source cannot come home until shields are taken off with it out |
+| The ember's four steps again, then safe | The player now moves the source between stops. The "pull the tube, shut the lid" steps are gone |
+| Tow the head away and skip it all | Priced: 40 safety, no pay, and the flask loses nine tenths. To be tested |
+| No numbers | Dose table added |
+| One wide shot could cut several cup blocks, so "which first" was not a real choice | That puzzle is gone. Two blockages, metres apart |
+| Dull after the lid | The source is out for longer, and film, fuel and breaker all matter while it is |
+| Danger unreadable until you are in it | Motes are drawn ahead of you, and a cut shows what it would light |
+| Too much on screen | One line, only in the light. No SHADOW label |
+| Film would be ruined already; nothing moved the jaws; why a ship at all | Holders are empty, rams added, job explained |
+| Real flasks do not stream from the port | Right. That step is removed |
+
+Kept against the reviewer: distance still makes long shots cheap. That is the lesson. The fix is where the clamps face, not a weaker law. Scatter is left out, now said openly.
