@@ -39,6 +39,8 @@ Nothing new in `src/systems.rs`.
 5. Back to pen 2: dump. Out through pen 3 and the race while it drains, and start on the outside gear.
 6. Tubs, then fittings, then the tank bay, then the post.
 
+After that the danger is steel. Six tub ties and three thrust legs are still under load, spread along the whole ship, so there is something to stand clear of until the last pen. The middle length of the post is painted yellow and stencilled YARD HOLDS HERE: cut it early and everything drifts.
+
 Other orders work, and each has a result you can see. Dump pen 2 on the way up and the next gate pulls you through it. Leave a gate shut and the space behind it stays full. Open both race doors and the stack empties through them with you in the wind, in about 20 s, the same as the valve with no service kit upgrades. Slicing a hull plate lets a pen down slowly without a mishap, as on every ship: 31 s a pen, 38 s for the plant. A player who slices every space and flies in through a plant plate can skip the climb. That is allowed. It takes about as long as the gates, scored 932 and 936 in a script against 942 to 974 for the gates, and the last fuel valve and the port are still inside. Once the air is gone, cutting out through a plant plate is a fair short way home.
 
 ### Air numbers
@@ -54,6 +56,7 @@ x is starboard, y up, z towards the stern; the push is towards the bow, so insid
 | Fan drums | -8.5 | 3.0 across, axis sideways, x 4.8 to 6.2 each side |
 | Pens 1, 2, 3 | -6.6 to 3.3 | 3.3 each. 4.7 x 4.0 at the ceiling, 7.4 x 6.6 at the floor. Floor plates stand 0.1 proud as a gutter |
 | Centre post | -10.4 to 7.0 | Steel box post on the engine line through every floor. The load path, and the part the yard holds |
+| Tub ties | -6.6 to 3.3 | Two tension rods a tub, port roof corner and starboard belly corner, rim to rim. Under load, like the three thrust legs |
 | Race | 1.4 to 3.4, x 2.9 to 5.5 | Box lock on pen 3's sloped side; that side is built as jambs and a header round the doorway |
 | Tank bay | 3.3 to 7 | Three 2.4 balls at 1.75 off the post, on saddles; three thrust legs between them from the floor rim to the mount; waste tank at the rim, below the gutters |
 | Engine | 7 to 13.7 | Cross mount, one engine 2.3 across, one bell, its own fuel feed off the same line |
@@ -62,9 +65,9 @@ x is starboard, y up, z towards the stern; the push is towards the bow, so insid
 - Openings: gates 1.24 x 1.8, race doors 1.24 x 1.5. The player is 0.84 across.
 - Gates slide outward on the floor side, clear of the post.
 
-Inside, everything stands on or hangs from a floor plate. Each pen has a rail stall, a trough, a tube heater, and one landmark of its own: pen 1 the calving box, pen 2 the shearing stand and the dump valve, pen 3 the hose reel. The plant holds the blower, two scrubber banks, the day tank and its valve, the burner and the purge port. The cab has a console, a seat and a locker.
+Inside, everything stands on or hangs from a floor plate. Each pen has a stall of three straight rails that fit out through a gate, a trough, a tube heater, and one landmark of its own: pen 1 the calving box, pen 2 the shearing stand and the dump valve, pen 3 the hose reel. The plant holds the blower, two scrubber banks, the day tank and its valve, the burner and the purge port. The cab has a console, a seat and a locker.
 
-140 parts and 230 seams. Tin Orchard has 125, Quiet Thunder 131, Winter Assembly 231.
+151 parts and 245 seams. Tin Orchard has 125, Quiet Thunder 131, Winter Assembly 231.
 
 ## Names
 Searched the web on 2026-12-27, with games, Steam, tabletop games and brands in the queries. A search can miss things, so none of these is claimed to be unused.
@@ -82,7 +85,7 @@ The number of ships was written as 5 in many places. It is now `COUNT` in `src/s
 
 | File | Change |
 |---|---|
-| `src/ships/mod.rs` | `COUNT`, and one line each in `PAR`, `SHIPS`, `JOBS`, `mod` and `build` |
+| `src/ships/mod.rs` | Two names added to `LOADED`. `COUNT`, and one line each in `PAR`, `SHIPS`, `JOBS`, `mod` and `build` |
 | `src/sim.rs` | Array sizes and limits use `COUNT`. `OPENS` has a fifth score, 650 |
 | `src/systems.rs` | From review 3, for all ships: a room bursts once however many plates leave together, and only if one side is fuller; `frees_kpa` warns on the last weld holding a full room; the valve names a full room behind a shut door; a purge speaks only for its own line; shut valves with no tank are not counted. No new hazard |
 | `web/src/ui.js` | The danger line stays under an E prompt. The pause card repeats the ship's warning |
@@ -148,3 +151,20 @@ Verdict: not ready.
 | At valves and the port, red was the only danger sign | Fixed. The danger line shows under the E prompt |
 | The fuel system can be delivered live | Rejected. The same is true of Tin Orchard, it costs a mishap and value, and the reviewer's own estimate is that it loses more than it saves |
 | Stencil said KEEP GATES SHUT; valve count wrong after a blast; plant gate sank 4 cm into the blower | Fixed |
+
+### Review 4 of 7: the whole shift
+The reviewer traced eight shifts on each of four ships. Verdict: not ready.
+
+| Fault | What was done |
+|---|---|
+| A smaller, poorer ship opens after the hardest one | Rejected here: the brief sets the place and the unlock. The owner may want to open it from Quiet Thunder instead; that is one condition in `finish` in `src/sim.rs` |
+| Nothing dangerous after the first 72 s | Fixed. Six tub ties and the three thrust legs are under load, an existing rule. They hold the nested tubs together. Loaded parts now caught the scripted player in all 8 shifts, spread from 91 s to 457 s |
+| Lowest pay a minute of the four | Fixed in part. Worth raised from 7,600 to 9,200, just under Quiet Thunder's 9,800 |
+| One unmarked weld sets the ship adrift | Fixed. The held length of post has its own name, yellow paint and stencil |
+| Work order is one rule: post last | Accepted in part. Marking the post and loading the ties gives the middle of the shift its own choices. A tub can already go as one piece; the script found that slower |
+| Stall rails jam inside shut pens | Fixed. Three straight lengths in place of one U |
+| Tank order copied from Tin Orchard; no order sends you inside | Fixed. The order is now the six stall rails |
+| Vault bay hardly matters | Fixed in part. Scrubbers are worth 2.5 times as much |
+| Par tighter against the median than on other ships | Kept. It follows the owner's rule. Timed again after these changes: fastest 9:46, so par stays 19:30 |
+| `docs/DESIGN.md` wrong about the script's upgrades | Fixed |
+| Console and burner seams hard to see on a whole ship | Rejected. Both come into view once a plate is off, and every shift freed them |

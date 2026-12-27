@@ -29,6 +29,7 @@ const long = (g, h, f) => h[0] >= h[1] ? g.with([0, 0, 0], qaxis(Y, Math.PI / 2)
 export const stock = {
   'Pen gate': gate, 'Race door': gate, 'Cab door'(g, p, ctx, make) { return p.label ? gate(g, p, ctx, make) : make.Door(g, p, ctx) },
   /** A kick plate with rails over it. "Up" is towards the bow. */
+  'Stall end'(g, p) { stock['Stall rail'](g, p) },
   'Stall rail'(g, p) {
     each(g, p, q => { const a = q.h[0] >= q.h[1] ? 0 : 1, L = q.h[a], H = q.h[2], at = (l, z) => a ? [0, l, z] : [l, 0, z], r = .026, n = Math.max(2, Math.round(L * 2 / 1.1));
       g.set(M.PAINT, zinc, .35, F.RIVET).with([0, 0, H * .45], null, () => g.box(a ? [.012, L - .02, H * .5] : [L - .02, .012, H * .5], .006)); g.set(M.STEEL, C.silver, .35);
@@ -57,6 +58,8 @@ export const stock = {
   'Calving box'(g, p, ctx) { const [w, d, H] = p.half; g.set(M.STEEL, C.dark, .7); for (const x of [-1, 1]) for (const y of [-1, 1]) g.with([x * (w - .04), y * (d - .04), 0], null, () => g.box([.04, .04, H], .008)); g.set(M.HOLE, C.black, .5, 0, .3).box([w - .07, d - .07, H - .04], .01); const n = 5, s = H * 2 / n; for (let i = 0; i < n; i++) { const z = -H + (i + .5) * s; g.set(M.PAINT, dim(p.tint, .85 + (i % 3) * .08), .75); for (const y of [-1, 1]) g.with([0, y * (d - .02), z], null, () => g.box([w - .06, .016, s * .4], .006)); for (const x of [-1, 1]) g.with([x * (w - .02), 0, z], null, () => g.box([.016, d - .06, s * .4], .006)) } g.set(M.RUBBER, C.rubber, .8).with([0, 0, -H + .03], null, () => g.box([w - .05, d - .05, .025], .01)); for (const y of [-1, 1]) word(g, ctx, p.label, [0, y * (d - .004), -H + s * .5], y > 0 ? NX : X, [0, y, 0], .16, 1, p.tint) },
   /** Burner tube: the fuel pipe of every ship, under a bent reflector. */
   'Tube heater'(g, p, ctx, make) { make.Pipe(g, p, ctx); const q = P(p.prims[0]), r = q.e[0]; g.with(q.pos, q.rot, () => { const L = q.h[2]; g.set(M.STEEL, C.silver, .5); for (let i = 0; i < 4; i++) { const z = -L + (i + .5) * L / 2; g.with([-r * 1.25, 0, z], null, () => g.box([.008, r * 1.5, L / 4 - .02], .003)) } }) },
+  /** The piece the yard's clamps are on: a yellow band and the words on two sides. */
+  'Held post'(g, p, ctx, make) { make.Beam(g, p, ctx); each(g, p, q => { const r = q.e[0] || Math.min(q.h[0], q.h[1]), k = r + .012; for (const z of [-.62, .62]) g.set(M.HAZARD, C.yellow, .5).with([0, 0, z], null, () => g.box([k, k, .07], .008)); g.set(M.PAINT, C.yellow, .6).with([0, 0, 0], null, () => g.box([k, k, .55], .008)); for (const [a, n] of [[[0, 0, -1], X], [Z, NX], [Z, Y], [Z, [0, -1, 0]]]) word(g, ctx, p.label, n.map(x => x * (k + .002)), a, n, .16, 1.02, C.yellow) }) },
   'Dump valve'(g, p, ctx, make) { make.Valve(g, p, ctx); const h = p.half; word(g, ctx, 'DUMP', [0, -h[1] * .82, h[2] * .2], X, Z, .1, .4, C.dark) },
   'Blower'(g, p, ctx, make) { make.Pump(g, p, ctx); const h = p.half; g.with([h[0] * .2, 0, -h[2]], null, () => { g.set(M.DARK, C.dark, .6).lathe([[h[0] * .3, 0], [h[0] * .62, 0], [h[0] * .62, .03], [h[0] * .3, .03]], 24); g.set(M.HOLE, C.black, .5, 0, .2).with([0, 0, .001], qlook([0, 0, -1]), () => g.lathe([[0, 0], [h[0] * .55, 0]], 20)) }) },
 };

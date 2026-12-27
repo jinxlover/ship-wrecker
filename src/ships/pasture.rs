@@ -75,10 +75,10 @@ pub fn build(mut b: Builder) -> Ship {
     let ends = [(-10.4f32, wall), (fl[0], d0), (fl[1], d1), (fl[2], d2), (fl[3], d3), (7.11, mount)];
     for k in 0..5 {
         let ((z0, i), (z1, j)) = (ends[k], ends[k + 1]);
-        let p = b.beam("Centre post", Style::Beam, Bay::Press, Mat::Steel, slate, v(0.0, 0.0, z0 + 0.085), v(0.0, 0.0, z1 - 0.085), 0.19, 0.19);
+        let p = b.beam(if k == 2 { "Held post" } else { "Centre post" }, Style::Beam, Bay::Press, Mat::Steel, slate, v(0.0, 0.0, z0 + 0.085), v(0.0, 0.0, z1 - 0.085), 0.19, 0.19);
         b.join_as(p, i, v(0.0, 0.7, z0 + 0.4), Kind::Weld, Line::None);
         b.join_as(p, j, v(0.0, -0.7, z1 - 0.4), Kind::Weld, Line::None);
-        if k == 2 { b.parts[p].anchor = true; }
+        if k == 2 { b.parts[p].anchor = true; b.label(p, "YARD HOLDS HERE"); }
     }
     let gates = [
         b.door("Pen gate", d0, gate(-1.0), -1.0, -1.0, [plant, pens[0]], straw),
@@ -105,6 +105,16 @@ pub fn build(mut b: Builder) -> Ship {
         tub.push(sk.into_iter().next().unwrap());
     }
 
+    // two ties a tub, wound up tight at the shipyard, hold the stack together: port roof corner and starboard belly corner
+    for n in 0..3 {
+        for s in [1.0f32, -1.0] {
+            let (x, y) = (s * 3.01, -s * 2.6);
+            let i = b.beam("Tub tie", Style::Beam, Bay::Press, Mat::Steel, zinc, v(x, if n == 0 { -s * 2.08 } else { y }, fl[n] + 0.08), v(x, y, fl[n + 1] - 0.08), 0.05, 0.05);
+            b.join(i, deck[n], v(x + s * 0.2, y - s * 0.2, fl[n] + 0.2));
+            b.join(i, deck[n + 1], v(x + s * 0.3, y - s * 0.3, fl[n + 1] - 0.2));
+        }
+    }
+
     // ---- air plant ----
     let st = [Station(-10.32, 4.8, 1.5, 0.0), Station(fl[0] - 0.08, 4.8, 2.2, 0.0)];
     let ps = b.loft(&st, &bo, &[wall, d0], &[plant], |_, i| match i {
@@ -126,6 +136,7 @@ pub fn build(mut b: Builder) -> Ship {
     for (x, y, h) in [(0.4f32, -1.5f32, 0.34f32), (3.0, -1.36, 0.44)] {
         let i = b.crate_("Air scrubber", chalk, v(x, y, -7.14), v(0.9, h, 0.45));
         on_floor(&mut b, i, v(x - 1.3, y, -7.0));
+        b.parts[i].value *= 2.5;   // the beds inside are the dearest thing aboard
     }
 
     // ---- cab ----
@@ -156,10 +167,13 @@ pub fn build(mut b: Builder) -> Ship {
         // the closed end of the stall is away from the gate in this floor
         let s = [-1.0f32, 1.0, -1.0][n];
         let m = v(0.0, 0.0, bot - 0.53);
-        let q = |x: f32, y: f32, h: V3| Prim::new(Form::Box, h).at(v(x, y, 0.0), QI);
-        let rail = b.part("Stall rail", Style::Truss, Bay::Press, Mat::Steel, zinc, vec![q(0.0, 1.3, v(2.45, 0.05, 0.5)), q(0.0, -1.35, v(2.45, 0.05, 0.5)), q(s * 2.5, -0.025, v(0.05, 1.37, 0.5))], m, QI);
-        b.join(rail, f, v(s * 1.6, 1.75, bot - 0.2));
-        b.join(rail, f, v(s * 1.6, -1.8, bot - 0.2));
+        // three straight lengths, so each goes out through a gate end first
+        for y in [1.3f32, -1.35] {
+            let rail = b.bx("Stall rail", Style::Truss, Bay::Press, Mat::Steel, zinc, m + v(0.0, y, 0.0), v(2.42, 0.05, 0.5));
+            b.join(rail, f, v(s * 1.6, y + y.signum() * 0.45, bot - 0.2));
+        }
+        let end = b.bx("Stall end", Style::Truss, Bay::Press, Mat::Steel, zinc, m + v(s * 2.5, -0.025, 0.0), v(0.05, 1.32, 0.5));
+        b.join(end, f, v(s * 2.9, 0.6, bot - 0.2));
         let tr = b.bx("Feed trough", Style::Tray, Bay::Press, Mat::Steel, zinc, v(0.0, 2.3, bot - 0.23), v(1.4, 0.25, 0.21));
         b.join(tr, f, v(-1.7, 2.3, bot - 0.2));
         if n > 0 {

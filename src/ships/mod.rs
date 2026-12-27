@@ -110,21 +110,21 @@ pub const SHIPS: [ShipInfo; COUNT] = [
     ShipInfo { name: "Tin Orchard", kind: "Greenhouse hauler", blurb: "Feeds dry stations. The trees ride along so the fruit arrives fresh.", warn: "The fuel carries its own oxygen, so it burns in a vacuum. Close the red valves, purge, then cut.", worth: 5600.0, tough: 2.1, par: PAR[2] },
     ShipInfo { name: "Quiet Thunder", kind: "Storm surveyor", blurb: "Reads the storms on gas giants, so fuel skimmers know where to fly.", warn: "Open the breaker, then wait. The coils hold their charge after the power is off.", worth: 9800.0, tough: 2.9, par: PAR[3] },
     ShipInfo { name: "Winter Assembly", kind: "Ember liner", blurb: "Carried passengers between stars for forty years on a single ember.", warn: "Air, fuel and power, plus an ember. Shut the feed, cool it, release it, then move fast.", worth: 19000.0, tough: 3.8, par: PAR[4] },
-    ShipInfo { name: "Slow Pasture", kind: "Livestock carrier", blurb: "Moved breeding stock between farm stations. The engine never stopped, so the animals had a floor to stand on.", warn: "The stock race is the only way in. Open every inner door before you dump the air from pen 2.", worth: 7600.0, tough: 2.5, par: PAR[5] },
+    ShipInfo { name: "Slow Pasture", kind: "Livestock carrier", blurb: "Moved breeding stock between farm stations. The engine never stopped, so the animals had a floor to stand on.", warn: "The stock race is the only way in. Open every inner door before you dump the air from pen 2.", worth: 9200.0, tough: 2.5, par: PAR[5] },
 ];
 
 /// A bonus job: deliver `need` parts called `part` to the right bay. An empty name means lose nothing.
 pub struct Job { pub text: &'static str, pub part: &'static str, pub need: u32, pub pay: u32 }
 const fn job(text: &'static str, part: &'static str, need: u32, pay: u32) -> Job { Job { text, part, need, pay } }
-/// Members the builders left under tension: crane stays, wing spars, truss braces, the storm ring, hull stringers.
-const LOADED: [&str; 5] = ["Crane leg", "Wing spar", "Truss brace", "Ring section", "Side stringer"];
+/// Members the builders left under tension: crane stays, wing spars, truss braces, the storm ring, hull stringers, tub ties, thrust legs.
+const LOADED: [&str; 7] = ["Crane leg", "Wing spar", "Truss brace", "Ring section", "Side stringer", "Tub tie", "Thrust leg"];
 pub const JOBS: [[Job; 3]; COUNT] = [
     [job("Deliver both tug engines", "Tug engine", 2, 120), job("Deliver the tool crate", "Tool crate", 1, 60), job("Lose nothing, salvage 75%", "", 1, 150)],
     [job("Deliver both courier engines", "Courier engine", 2, 250), job("Deliver the letter crates", "Letter crate", 3, 200), job("Lose nothing, salvage 75%", "", 1, 300)],
     [job("Deliver the lemon trees", "Lemon tree", 2, 350), job("Deliver the fuel tanks", "Fuel tank", 3, 500), job("Lose nothing, salvage 75%", "", 1, 550)],
     [job("Deliver the storm coils", "Storm coil", 6, 900), job("Deliver the storm glass", "Storm glass", 3, 500), job("Lose nothing, salvage 75%", "", 1, 900)],
     [job("Deliver the ember", "Ember", 1, 2000), job("Deliver the liner engines", "Liner engine", 4, 1200), job("Lose nothing, salvage 75%", "", 1, 1800)],
-    [job("Deliver both fan drums", "Fan drum", 2, 450), job("Deliver the fuel tanks", "Fuel tank", 3, 600), job("Lose nothing, salvage 75%", "", 1, 750)],
+    [job("Deliver both fan drums", "Fan drum", 2, 450), job("Deliver the stall rails", "Stall rail", 6, 650), job("Lose nothing, salvage 75%", "", 1, 850)],
 ];
 
 pub struct Ship {
