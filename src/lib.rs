@@ -1,6 +1,7 @@
 //! Ship Wrecker: everything the browser page calls.
 pub mod bays;
 pub mod cold;
+pub mod pairs;
 pub mod weld;
 pub mod light;
 pub mod math;
@@ -195,6 +196,7 @@ pub fn state(g: &mut Game, s: &mut String) {
     list(s, "fires", g.fires.iter().map(|f| g.fire_pos(f)));
     let _ = write!(s, ",\"near\":{}", g.fire_near());
     let _ = write!(s, ",\"cook\":{}", g.fires.iter().any(|f| g.parts[f.part].role == ships::Role::Tank));
+    if let Some(t) = g.strain.iter().min_by(|a, b| a.1.total_cmp(&b.1)) { let _ = write!(s, ",\"strain\":[{:?},{}]", g.parts[t.0].label, t.1.ceil()); }
     list(s, "sparks", g.arcs.iter().map(|a| g.world(a.part, a.at)));
     if play {
         list(s, "coils", g.parts.iter().enumerate().filter(|(i, p)| p.alive && p.role == ships::Role::Coil && g.powered(*i)).map(|(i, _)| g.ppos(i)));
