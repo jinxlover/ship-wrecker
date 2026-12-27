@@ -169,8 +169,9 @@ fn state(g: &mut Game, s: &mut String) {
     s.push(']');
     let (on, left, sees, shots) = g.charge_state();
     let loose = g.charge_ids().into_iter().filter(|&i| !g.seated(i)).count();
+    let warm = g.charge_ids().into_iter().filter(|&i| g.parts[i].open > 0.5).count();
     let boxed = g.parts.iter().any(|p| p.role == ships::Role::Firing) as i32;
-    if left > 0 || g.horn > 0.0 { let _ = write!(s, ",\"charges\":[{on},{left},{loose},{boxed}],\"horn\":{:.1},\"open_to\":{sees},\"shots_on\":{shots}", g.horn); }
+    if left > 0 || g.horn > 0.0 { let _ = write!(s, ",\"charges\":[{on},{left},{loose},{boxed},{warm}],\"horn\":{:.1},\"open_to\":{sees},\"shots_on\":{shots}", g.horn); }
     if let Some(p) = g.procedure() { let _ = write!(s, ",\"steps\":{p:?}"); }
     s.push_str(",\"jobs\":[");
     for (i, j) in ships::JOBS[g.which].iter().enumerate() { let _ = write!(s, "{}[{:?},{},{},{}]", if i > 0 { "," } else { "" }, j.text, g.jobs[i], j.need, j.pay); }

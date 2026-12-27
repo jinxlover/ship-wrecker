@@ -30,10 +30,11 @@ export const EVENTS = {
     : [['boom_near', { gain: Math.min(1.25, .6 + e.m * .5), size: 9, duck: .85, touch: e.d < 12 ? .8 : 0 }], ['boom_far', { gain: .5, size: 12, touch: .5 }]],
   bolt: (e) => [['bolt', { size: 4, duck: .5, touch: .6, gain: Math.min(1.2, 1.25 - e.d / 80) }], ['hit_steel_h', { size: 3, touch: .5, gain: .7, at: .03 }]],
   horn: (e) => ['horn', { size: 3, touch: .5, gain: .7 + .5 * e.m, duck: .15, suit: e.d > 12 ? 1 : 0 }],
+  groan: (e) => ['groan', { touch: .9, size: 2.4, rate: .8 }],
   lead: (e) => ['lead', { touch: .9, rate: e.m > 0 ? 1.06 : .92 }],
   draw: () => ['draw', { touch: .9 }],
   tick: (e) => ['tick', { suit: 1, gain: .5 + Math.min(.6, e.m / 10) }],
-  cook: (e) => e.m > .5 ? ['cook', { touch: .6, size: 1.2 }] : [],
+  cook: (e) => e.m > .5 ? ['cook', { touch: .6, size: 1.2 }] : ['cook', { touch: .8, size: .6, gain: .22 }],
   burst: () => ['burst', { size: 6, duck: .7, touch: .5 }],
   leak: (e) => ['leak_burst', { gain: Math.min(1.2, .45 + e.m * .7), size: 1.5, touch: .3 }],
   vent: (e, S) => [S.near(e.pos, S.s.emberPos, 6) ? 'coolant' : 'vent', { size: 1.8, touch: .3 }],
@@ -344,7 +345,7 @@ export class Sound {
 
     // places
     this.hold('suit', 'suit', 1, { bus: this.amb, tau: .5 });
-    this.hold('room', 'room', wet * .9 + .0, { bus: this.amb, tau: .5, rate: 1 + .12 * (1 - big), tone: 700 + 12000 * wet });
+    this.hold('room', 'room', Math.max(wet * .9, num(s.shell)), { bus: this.amb, tau: .5, rate: 1 + .12 * (1 - big), tone: 700 + 12000 * wet });
     this.hold('yard', 'yard', 1 - .8 * wet, { bus: this.amb, tau: .8 });
     this.hold('engine', 'engine', num(s.engine, room > 250 ? .6 * wet : 0), { bus: this.amb, tau: .5 });
 

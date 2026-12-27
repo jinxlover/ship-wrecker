@@ -318,7 +318,7 @@ pub fn build(mut b: Builder) -> Ship {
     // two on the keel rails, in the low space under a deck: each let one end of a hull go if its keel was bent
     let mut low = vec![];
     for (h, z, deck) in [(1usize, -5.95f32, decks[1][0]), (0, 6.05, *decks[0].last().unwrap())] {
-        let p = v(0.61, [CY, -CY][h] - 1.12, z);
+        let p = v(0.61, [CY, -CY][h] - 1.2, z);
         let k = (0..b.parts.len()).find(|&i| b.parts[i].name == "Hull rail" && b.parts[i].pos.x > 0.0 && (b.parts[i].pos - v(0.95, p.y, z)).len() < 2.6).unwrap();
         at.push((k, p, -X));
         low.push(k);
@@ -327,12 +327,12 @@ pub fn build(mut b: Builder) -> Ship {
     let posts1 = posts[1];
     for (k, p, n) in at {
         let tie = b.parts[k].name == "Drum tie";
-        let q = if tie || low.contains(&k) { Q::frame(Y, X) } else { QI };
+        let q = if low.contains(&k) { Q::frame(-Y, X) } else if tie { Q::frame(Y, X) } else { QI };
         let ch = b.part("Release charge", Style::Pod, Bay::Vault, Mat::Paint, edge, vec![Prim::new(Form::Cone(0.13, 0.13), v(0.13, 0.13, 0.2))], p, q);
         b.role(ch, Role::Charge);
         b.parts[ch].on = true;
         b.parts[ch].param = [1.0, 0.0, 0.0, 0.0];
-        let side = if tie { Z } else if low.contains(&k) { v(0.0, -0.3, -1.0) } else { X.off(n).norm() };
+        let side = if tie { Z } else if low.contains(&k) { v(0.0, -0.5, -1.0) } else { X.off(n).norm() };
         b.join_as(ch, k, p + side * 0.8 + n * if low.contains(&k) { -0.2 } else { 0.3 }, Kind::Plug, Line::None);
         // its cable, cut off where the firing box was, and the lead that joins the two
         let (pts, clip, hint) = if tie {

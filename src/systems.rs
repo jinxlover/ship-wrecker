@@ -155,7 +155,9 @@ impl Game {
                 k += 1;
             }
             if set.len() > 4 || set.iter().any(|&p| self.parts[p].anchor) { continue; }
-            for j in self.joints.iter_mut().filter(|j| j.alive && j.line == Line::Firing) { if set.contains(&j.a) != set.contains(&j.b) { j.alive = false; } }
+            let mut torn = false;
+            for j in self.joints.iter_mut().filter(|j| j.alive && j.line == Line::Firing) { if set.contains(&j.a) != set.contains(&j.b) { j.alive = false; torn = true; } }
+            if torn { let at = self.ppos(i); self.emit("lead", at, 0.0); }
         }
     }
     /// Parts that have just left the ship as body `b`.
@@ -169,8 +171,8 @@ impl Game {
             // the ties of the Grave Courtesy were pulled up to hold two hulls on a gun drum
             let kick = if self.parts[i].name == "Drum tie" { 5.0 } else { kick };
             self.bodies[b].vel += out * kick;
-            for &c in set { if self.parts[c].role == Role::Charge && self.is_shot(c) && self.parts[c].content > 0.0 { self.chain.push((c, 0.5)); self.say("It sprang with its charge still on.", 2); } }
-            self.emit("clank", at, 60.0);
+            for &c in set { if self.parts[c].role == Role::Charge && self.is_shot(c) && self.parts[c].content > 0.0 { self.chain.push((c, 0.5)); let p = self.ppos(c); self.emit("cook", p, 1.0); self.say("It sprang with its charge still on.", 2); } }
+            if self.parts[i].name == "Drum tie" { self.emit_k("clank", at, 60.0, self.parts[i].mat as u8); self.emit("groan", at, 1.0); } else { self.emit("clank", at, 60.0); }
             let d = self.eye - at;
             if d.len() < 4.0 && d.norm().dot(out) > 0.6 {
                 self.slip("Stood in front of a loaded beam", 10);
