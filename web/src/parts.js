@@ -89,7 +89,7 @@ const T = {
   'Trim engine': 'Small engine from another maker. Sits high to balance the big one below',
   'Air bottle': 'Spare air for the hall. Emptied and tagged',
   'Grab rails|Grab post': 'Something to hold when a full hall has no weight',
-  'Folding seat': 'For the crew. Everyone else holds on',
+  'Folding bench': 'Two places with lap belts. Everyone else holds on to the rails',
   'Ration locker|Ration crate|Flare crate|Medical crate|Vest locker|Stretcher': 'Lifeboat stores. Sealed and in date, so the buyers want them whole',
   'Radio set': 'Short-range radio. Calls the port and the boats',
   'Chart organ|Music box|Silver case|Painting crate|Clock crate|Wine chest': 'Goods from the hold. Handle with care: the Vault pays for whole ones',

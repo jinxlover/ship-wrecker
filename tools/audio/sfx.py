@@ -240,6 +240,23 @@ def tether_off(r, v):
     y += .5 * unit(resonate(pulse(n, .0008, .004), r.uniform(150, 190) * k * np.sqrt(1 + .002 * k * k), 1 / k, .3 / (1 + k * .15)))
     y += .35 * unit(bp(noise(n, r), 900, 5000) * env(n, (0, 0), (.03, 0), (.08, 1), (.4, 0)) * (1 + .7 * np.sign(np.sin(2 * np.pi * np.cumsum(np.linspace(40, 130, n)) / SR))))
     return sat(unit(y), 1.4)
+def launch(r, v):
+    """A cocked coil spring lets go: the hook slams back, the coil unwinds in quick turns that ring lower as it opens, the load runs off its rail."""
+    n = N(2.6)
+    y = clunk(r, n, .004, .5, .0012, 58, .5)
+    y += .8 * unit(resonate(pulse(n, .011, .006), [r.uniform(40, 47), 78, 121], [1, .6, .35], [.5, .3, .2]))
+    x = np.zeros(n)
+    at, gap = .03, r.uniform(.016, .02)
+    for k in range(15):   # turns part one after another, slower and softer
+        x += pulse(n, .0005 + .00006 * k, at, 1 / (1 + .14 * k)); at += gap; gap *= 1.11
+    k = np.arange(1, 26)
+    w = r.uniform(88, 104)
+    y += .75 * unit(resonate(x, w * k * np.sqrt(1 + .004 * k * k), 1 / k ** .55, 1.5 / (1 + k * .09)))
+    f, a = plate(r, 1.3, .3, .012, 60)
+    rub = stick(n, r, 130, .3) * env(n, (0, 0), (.05, 0), (.1, 1), (.42, .55), (.62, 0))
+    y += .32 * unit(resonate(rub, f, a, damp(f, .3, 1500)))
+    y += .4 * clunk(r, n, .6 + r.uniform(0, .05), .3, .0009, 90, .3)
+    return sat(unit(y), 1.7)
 def shove(r, v):
     n = N(.7)
     y = unit(resonate(pulse(n, .014, .004), [r.uniform(44, 52), 83, 140], [1, .6, .3], [.24, .15, .1]))
@@ -577,7 +594,7 @@ for mat, fn in dict(paint=hit_paint, steel=hit_steel, tank=hit_tank, glass=hit_g
 def _b(fn, k, lufs, cat, name=None): BANK[name or fn.__name__.rstrip('_')] = (fn, k, lufs, cat)
 for a in [(bump_soft, 4, -23, 'suit'), (bump_hard, 4, -18, 'suit'), (hurt, 4, -16, 'suit'), (shot, 6, -19, 'cutter'), (reload, 4, -34, 'cutter'), (tink, 6, -34, 'tool'), (cut_weld, 6, -16, 'tool'), (cut_plug, 4, -17, 'tool'),
           (slice_l, 4, -17, 'tool'), (slice_h, 4, -14, 'tool'), (creak, 6, -24, 'ship'), (groan, 5, -19, 'ship'), (grab, 4, -21, 'tool'), (grab_off, 4, -25, 'tool'),
-          (tether, 4, -20, 'tool'), (tether_off, 4, -24, 'tool'), (shove, 4, -20, 'suit'), (puff_on, 4, -28, 'suit'), (puff_off, 4, -31, 'suit'),
+          (tether, 4, -20, 'tool'), (tether_off, 4, -24, 'tool'), (launch, 3, -14, 'impact'), (shove, 4, -20, 'suit'), (puff_on, 4, -28, 'suit'), (puff_off, 4, -31, 'suit'),
           (valve, 4, -21, 'machine'), (breaker, 4, -17, 'machine'), (door, 4, -20, 'machine'), (latch, 4, -22, 'machine'), (vent, 4, -20, 'hazard'), (leak_burst, 4, -21, 'hazard'),
           (burst, 4, -12, 'hazard'), (ignite, 4, -17, 'hazard'), (boom_near, 4, -9, 'hazard'), (boom_far, 4, -14, 'hazard'), (spark, 6, -23, 'hazard'), (zap, 4, -17, 'hazard'),
           (charge, 4, -21, 'hazard'), (arc, 4, -15, 'hazard'), (surge, 4, -15, 'hazard'), (coolant, 4, -20, 'machine'), (intake_press, 4, -15, 'machine'),

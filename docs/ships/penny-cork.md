@@ -62,7 +62,7 @@ So the danger of a spring is the order of the cuts. Someone cutting a foot stand
 Nothing can lock: every sealed room can be bled through a weld, and every seam shows from somewhere a person can be.
 
 ## Pay
-Worth 3,400. By the scripted shifts it pays about as much for each minute as Winter Assembly, a little more for a quick player. By the time it opens, a player may own every upgrade already; where it opens is the owner's decision. Par is 276 seconds: double the fastest of eight scripted shifts (138).
+Worth 3,400. By the scripted shifts it pays about as much for each minute as Winter Assembly, a little more for a quick player. By the time it opens, a player may own every upgrade already; where it opens is the owner's decision. Par is 300 seconds: double the fastest of eight scripted shifts (151), rounded to 5.
 
 Jobs: launch three boats and hit nobody (400), burst no rooms (250), lose nothing (350). A launch counts when the boat leaves alone, with its rooms empty and nobody in front of it.
 
@@ -76,14 +76,34 @@ Searched the web on 2026-12-27 (general search, plus Steam, itch.io, BoardGameGe
 | Not used | Spare Mercy, Varnum Safety, Tarn & Oddy, Ostrel | Varnum, Tarn, Oddy and Optrel are close to real firms |
 
 ## Shared lines touched
-- `src/ships/mod.rs`: `mod cork`, styles `Spring` and `Boat`, "Launch spring" in the loaded list, sixth row in `PAR`, `SHIPS`, `JOBS`, two work orders that are not about a part (`LAUNCH`, `CALM`), one arm in `build`, `Part::sdf_through`.
+- `src/ships/mod.rs`: `mod cork`, styles `Spring`, `Boat`, `Bench` and `Radio`, "Launch spring" in the loaded list, sixth row in `PAR`, `SHIPS`, `JOBS`, two work orders that are not about a part (`LAUNCH`, `CALM`), one arm in `build`, `Part::sdf_through`.
 - `src/sim.rs`: `OPENS` has a fifth score (700 on Winter Assembly), save arrays hold six, `fan_of`, one call to `let_go`, one line that pays the `CALM` order.
 - `src/systems.rs`: launch springs answer to their foot (`let_go`), the words at the crosshair (`note`, `bursts`), and a line when a room without a valve is empty. All of it applies only to launch springs, boats and rooms without a valve; no other ship has either.
 - `src/lib.rs`: `lw-save` keeps its 12 numbers. Three numbers are added to the end of `lw-ext`, only once there is something to store. `note` in the state.
 - `web/src/models.js`, `parts.js`, `main.js`, `ui.js`: models, words, accent, one line for `note`.
+- `web/src/audio.js`, `fx.js`, `tools/audio/sfx.py`, `web/audio/`: one new sound, `launch`, in three takes, and its sparks.
 - `tests/`: loops over all ships, `bleed_seams`, a scripted player that bleeds rooms without a valve. `tests/cork.rs` is new. `tools/shot.mjs` and `tools/browser-test.mjs` know ship 5.
 
 ## Review log
+### Review 5 (pictures and sound)
+Fixed:
+- Warnings on the outer walls were upside down.
+- Seven warnings were covered by welds and brackets. Long ones now take two lines and stand between the welds.
+- The strap on spring 4 looked cut already. It has a foot on the wall and its weld lies across it.
+- Pilot chairs stood in front of the boat doors. They are fold-down benches with lap belts now.
+- The radio was a blank box. It has a dial, a speaker, knobs and a handset on a cord.
+- Boat numbers sat behind the arm. They moved up the shell, and the number is on the roof hatch too.
+- "LID BOLTED" stood on the roof as well as on the lid. The one on the roof is gone.
+- The lid brackets poked through the trunk walls. They are flat on the outside.
+- "VEST LOCKER" was wider than its door, and ribs ran through "MIND THE SILL" and "NOSE PLATE".
+- Grab rails ended against bare paint. They have bolted flanges and hangers.
+- The blank plate was an empty panel inside. It shows bare primer, the mark of the old gasket, bolt ends and "PLACE 4 CLOSED".
+- A launch sounded like any knock. It has its own sound, quieter for the spring with no boat. It was measured, not heard.
+
+Rejected:
+- A new hiss for bleeding a room. The leak sound every ship uses already plays while the room empties.
+- The left side has one boat and a closed place, and is plainer. A closed place is part of the ship, and the menu shows the other side.
+
 ### Review 4 (whole shift: flow, value, par)
 Fixed:
 - Boats could be unpinned from outside and pulled off, so nobody had to launch one. The spring is part of the boat now and the foot is the only way.

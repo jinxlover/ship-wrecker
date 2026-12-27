@@ -233,7 +233,7 @@ impl Game {
             if boat && self.rooms[self.parts[i].rooms[0] as usize].p > 0.25 { clean = false; }
             let kick = (700.0 / self.bodies[b].mass).clamp(0.3, 3.0);
             self.bodies[b].vel += out * kick;
-            self.emit("clank", at, 60.0);
+            self.emit("launch", at, if boat { 1.0 } else { 0.4 });
             let d = self.eye - at;
             if d.len() < 4.0 && d.norm().dot(out) > 0.6 {
                 clean = false;

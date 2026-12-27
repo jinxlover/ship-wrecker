@@ -191,9 +191,9 @@ pub fn build(mut b: Builder) -> Ship {
             b.parts[i].rooms = [hall, NOROOM];
             collars(&mut b, i);
             let m = v(s * 2.3, 0.37, zs);
-            let strap = b.part("Spring strap", Style::Pylon, Bay::Workshop, Mat::Paint, red, vec![bx(s * 1.91, s * 2.74, 0.32, 0.42, zs - 0.09, zs + 0.09, m), bx(s * 2.6, s * 2.74, 0.245, 0.33, zs - 0.07, zs + 0.07, m)], m, QI);
-            b.join_as(strap, sides[1][0], v(s * 2.2, 0.9, zs), Kind::Weld, Line::None);
-            b.join(spring, strap, v(s * 2.9, 0.3, zs - 0.6));
+            let strap = b.part("Spring strap", Style::Pylon, Bay::Workshop, Mat::Paint, red, vec![bx(s * 1.91, s * 2.74, 0.32, 0.42, zs - 0.09, zs + 0.09, m), bx(s * 1.91, s * 1.97, 0.4, 0.52, zs - 0.09, zs + 0.09, m), bx(s * 2.6, s * 2.74, 0.245, 0.33, zs - 0.07, zs + 0.07, m)], m, QI);
+            b.seam(strap, sides[1][0], v(s * 1.94, 0.51, zs), Z, X * s, Y, v(0.14, 0.12, 0.1), Kind::Weld, Line::None, false);
+            b.seam(spring, strap, v(s * 2.72, 0.25, zs), Z, X * s, Y, v(0.11, 0.1, 0.08), Kind::Bracket, Line::None, false);
         }
     }
 
@@ -221,7 +221,7 @@ pub fn build(mut b: Builder) -> Ship {
     let lid = b.bx("Trunk lid", Style::Skin, Bay::Press, Mat::Paint, faded, v(0.0, 3.13, zt), v(0.74, 0.06, 0.74));
     b.label(lid, "LID BOLTED");
     b.parts[lid].rooms = [hall, NOROOM];
-    for x in [-1.0f32, 1.0] { let k = b.join_as(lid, tr[if x > 0.0 { 1 } else { 3 }], v(x * 1.3, 3.05, zt), Kind::Collar, Line::None); b.joints[k].seal = true; }
+    for x in [-1.0f32, 1.0] { b.seam(lid, tr[if x > 0.0 { 1 } else { 3 }], v(x * 0.77, 3.07, zt), Z, X * x, Y, v(0.24, 0.12, 0.13), Kind::Bracket, Line::None, true); }
 
     // ---- hall ----
     b.door("Cab door", w1, way, 1.0, 1.0, [cab, hall], red);
@@ -240,8 +240,8 @@ pub fn build(mut b: Builder) -> Ship {
     b.join(g, w1, v(-0.72, 0.6, -2.0));
     b.join(g, w2, v(0.72, 0.6, 2.4));
     for x in [-0.72f32, 0.72] {
-        let t = b.bx("Folding seat", Style::Seat, Bay::Workshop, Mat::Rubber, ink, v(x.signum() * 1.28, -0.25, 0.0), v(0.22, 0.42, 0.22));
-        b.join(t, r3, v(x.signum() * 1.3, -0.9, -0.6));
+        let t = b.bx("Folding bench", Style::Bench, Bay::Workshop, Mat::Rubber, ink, v(x.signum() * 1.36, -0.2, 0.0), v(0.2, 0.42, 0.33));
+        b.seam(t, r3, v(x.signum() * 1.55, 0.25, 0.0), Z, X * -x.signum(), Y, v(0.24, 0.12, 0.13), Kind::Bracket, Line::None, false);
     }
     let rl = b.bx("Ration locker", Style::Locker, Bay::Vault, Mat::Paint, teal, v(0.0, 0.3, 2.53), v(0.6, 0.42, 0.17));
     b.join(rl, w2, v(0.0, 1.0, 2.2));
@@ -262,9 +262,9 @@ pub fn build(mut b: Builder) -> Ship {
     for x in [-1.0f32, 1.0] { let k = b.join(win, nose, v(x * 1.2, 0.25, -5.7)); b.joints[k].seal = true; }
     let helm = b.bx("Helm console", Style::Console, Bay::Workshop, Mat::Dark, grey, v(0.0, -0.6, -4.42), v(0.6, 0.35, 0.18));
     b.join(helm, cf, v(0.9, -0.7, -3.9));
-    let seat = b.bx("Helm seat", Style::Seat, Bay::Workshop, Mat::Rubber, ink, v(0.0, -0.45, -3.78), v(0.27, 0.5, 0.27));
+    let seat = b.bx("Helm seat", Style::Seat, Bay::Workshop, Mat::Rubber, ink, v(0.0, -0.45, -3.94), v(0.27, 0.5, 0.25));
     b.join(seat, cf, v(0.6, -0.7, -3.6));
-    let set = b.bx("Radio set", Style::Console, Bay::Workshop, Mat::Dark, teal, v(1.28, 0.45, -3.9), v(0.24, 0.3, 0.3));
+    let set = b.bx("Radio set", Style::Radio, Bay::Workshop, Mat::Dark, teal, v(1.28, 0.45, -3.9), v(0.24, 0.3, 0.3));
     b.join(set, r1, v(1.0, 0.0, -3.9));
     let lk = b.bx("Suit locker", Style::Locker, Bay::Vault, Mat::Paint, grey, v(-1.0, -0.3, -3.98), v(0.24, 0.64, 0.3));
     b.join(lk, cf, v(-0.5, -0.7, -3.95));
