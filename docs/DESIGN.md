@@ -16,7 +16,7 @@ Goal: the same game, rebuilt to look, sound and work like a real breaking yard. 
 - Each ship has its own lining inside: foil, quilted cloth, white panels, or wood and cloth by room.
 - Plates follow their own taper when split, and both halves keep the surface pattern of the original.
 
-## Systems, one new one per ship
+## Systems, one new one on each of the first five ships
 | Ship | New |
 |---|---|
 | Mudlark | Cutting, tethers, bays |
@@ -65,7 +65,7 @@ Salvage 500, speed 250, safety 250. The clock only counts toward the score. It n
 | Tin Orchard | 6:08 | 12:15 | 600 |
 | Quiet Thunder | 7:06 | 14:10 | 650 |
 | Winter Assembly | 19:34 | 39:10 | 700 |
-| Ordinary Rain | 11:42 | 23:25 | |
+| Ordinary Rain | 9:15 | 18:30 | |
 
 - **Par** is double the fastest of eight scripted shifts, rounded to 5 seconds. The scripted player carries one more upgrade level on each later ship, up to the full four on the last two. All six pars are in one line, `PAR` in `src/ships/mod.rs`, ready for the owner's own times.
 - **Speed** is full at half of par, two thirds at par and gone at twice par.

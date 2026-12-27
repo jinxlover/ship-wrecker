@@ -34,7 +34,7 @@ fn drum(b: &mut Builder, n: usize, room: u8, open: [bool; 2], tint: [V3; 4]) -> 
     let (p0, j0, o, th) = (b.parts.len(), b.joints.len(), round(8), 0.14);
     let rings = [-END, -MID, MID, END].map(|z| b.ring(Station(z, R, R, 0.0), &o, 0.15, tint[1]));
     // facets: 1 looks forward, 3 down, 5 aft, 7 up
-    let mid = b.loft(&[Station(-MID, R, R, 0.0), Station(MID, R, R, 0.0)], &o, &rings[1..3], &[room], |_, i| if (i == 1 && open[0]) || (i == 5 && open[1]) { None } else { skin("Drum plate", tint[i % 3]) });
+    let mid = b.loft(&[Station(-MID, R, R, 0.0), Station(MID, R, R, 0.0)], &o, &rings[1..3], &[room], |_, i| if (i == 1 && open[0]) || (i == 5 && open[1]) { None } else if n == 1 && i == 5 { Some(Skin { label: "BREAKER BEHIND", ..skin("Drum plate", tint[i % 3]).unwrap() }) } else { skin("Drum plate", tint[i % 3]) });
     let at = |i: usize, r: f32, z: f32| { let u = o[i % 8]; v(u.0 * r, u.1 * r, z) };
     let mut outer = [[0; 4]; 2];
     for (s, z0, z1, f0, f1) in [(0usize, -END, -MID, 0usize, 1usize), (1, MID, END, 2, 3)] {
@@ -65,14 +65,16 @@ fn drum(b: &mut Builder, n: usize, room: u8, open: [bool; 2], tint: [V3; 4]) -> 
         for i in [1, 3, 5, 7] { let u = (at(i, 1.0, 0.0) + at(i + 1, 1.0, 0.0)) * 0.5; b.seam(h, rings[if s < 0.0 { 0 } else { 3 }], u * (R - 0.1) + Z * (s * (END + 0.06)), u.cross(Z), u, Z, v(0.42, 0.17, 0.12), Kind::Weld, Line::None, true); }
     }
     turn(b, p0, j0, v(0.0, 0.0, BERTH[n]));
-    // a wall across the middle stops the water sloshing; it is open at one end, on the right in drum 1 and on the left in drum 2, and the heaters stand in holes in it
+    // a wall across the middle stops the water sloshing, and the heaters stand in holes in it. In drum 1 it is open at the right-hand end.
+    // In drum 2 it was carried right across, so what is behind it can only be reached from the stern
+    let open_end = if n == 0 { 2.7 } else { 4.3 };
     let (yt, hole) = (2.55f32, 0.52f32);
     let mut prims = vec![];
     let mut wall = |x0: f32, x1: f32, y0: f32, y1: f32| { let (x0, x1) = if n == 0 { (x0, x1) } else { (-x1, -x0) }; prims.push(Prim::new(Form::Plate([-(x1 - x0) * 0.5, (x1 - x0) * 0.5, -(x1 - x0) * 0.5, (x1 - x0) * 0.5]), v((x1 - x0) * 0.5, 0.04, (y1 - y0) * 0.5)).at(v((x0 + x1) * 0.5, (y0 + y1) * 0.5, 0.0), Q::axes(X, -Z, Y))); };
-    wall(-4.3, 2.7, hole, yt);
-    wall(-4.3, 2.7, -yt, -hole);
+    wall(-4.3, open_end, hole, yt);
+    wall(-4.3, open_end, -yt, -hole);
     if n == 0 { wall(-4.3, -HEAT - hole, -hole, hole); wall(-HEAT + hole, HEAT - hole, -hole, hole); } else { wall(-4.3, HEAT - hole, -hole, hole); }
-    wall(HEAT + hole, 2.7, -hole, hole);
+    wall(HEAT + hole, open_end, -hole, hole);
     let baffle = b.part("Baffle", Style::Bulkhead, Bay::Press, Mat::Paint, c(0xb9bdb0), prims, v(0.0, 0.0, BERTH[n]), QI);
     for (r, x) in [(1usize, -MID), (2, MID)] { for s in [1.0f32, -1.0] { b.join(baffle, rings[r], v(x + 0.1, s * 2.5, BERTH[n] - 0.9)); } }
     Drum { rings, baffle, belly: [outer[0][2], mid[0][3].unwrap(), outer[1][2]] }
@@ -168,7 +170,7 @@ pub fn build(mut b: Builder) -> Ship {
         (0, 0) | (0, 6) | (0, 7) | (0, 1) | (0, 5) => glazed("Cab window"),
         (0, _) => skin("Chin plate", old),
         (_, 1) => None,
-        (_, 5) => Some(Skin { label: "F.S.W.B.", ..skin("Cab side", green).unwrap() }),
+        (_, 5) => Some(Skin { label: "FAR STATIONS WATER", ..skin("Cab side", green).unwrap() }),
         (_, 7) => skin("Cab roof", pale),
         (_, 3) => skin("Cab belly", worn),
         _ => skin("Cab lower side", green),
@@ -178,8 +180,7 @@ pub fn build(mut b: Builder) -> Ship {
     let (mz, hz) = ((st[1].0 + zc) * 0.5, (zc - st[1].0) * 0.5);
     let gate = (-0.68f32, 0.62f32, -1.55f32, 0.4f32);
     let port = b.bulkhead("Door plate", Station(2.3 - 0.07, hz - 0.018, 1.482, -0.55), &square, 0.0, 0.14, green, Some(gate));
-    let out = b.door("Cab door", port, gate, -1.0, 1.0, [cab, NOROOM], pale);
-    b.label(out, "F.S.W.B.");
+    b.door("Cab door", port, gate, -1.0, 1.0, [cab, NOROOM], pale);
     turn(&mut b, p0, j0, v(0.0, 0.0, mz));
     b.parts[port].rooms = [cab, NOROOM];
     for (k, z) in [(ring, st[1].0 + 0.2), (back, zc - 0.2)] { b.seam(port, k, v(2.23, -0.55, z), Y, X, Z, v(0.4, 0.17, 0.13), Kind::Weld, Line::None, true); }
@@ -208,8 +209,8 @@ pub fn build(mut b: Builder) -> Ship {
     b.parts[fore].rooms = [pump, d1];
     b.parts[aft].rooms = [pump, d2];
     let pk = b.loft(&sp, &slab, &[fore, aft], &[pump], |_, i| match i {
-        1 => Some(Skin { label: "WATER BOARD", ..skin("Side plate", green).unwrap() }),
-        5 => Some(Skin { label: "WATER BOARD", ..skin("Side plate", old).unwrap() }),
+        1 => Some(Skin { label: "WATER", ..skin("Side plate", green).unwrap() }),
+        5 => Some(Skin { label: "WATER", ..skin("Side plate", old).unwrap() }),
         7 => skin("Roof plate", pale),
         3 => skin("Belly plate", worn),
         _ => skin("Bilge plate", green),
@@ -265,7 +266,7 @@ pub fn build(mut b: Builder) -> Ship {
         k
     };
     let coils = [heater(&mut b, 0, 1.0), heater(&mut b, 0, -1.0)];
-    // the second drum was built later: its battery and breaker are on the far side of its baffle
+    // the second drum was built later: its battery and breaker are on the far side of its baffle, where the arcs do not reach from the stern
     let third = heater(&mut b, 1, -1.0);
     let far_brk = b.bx("Heater breaker", Style::Breaker, Bay::Workshop, Mat::Paint, pale, v(1.2, 0.0, z2 + 0.2), v(0.46, 0.58, 0.15));
     b.role(far_brk, Role::Breaker);
@@ -360,7 +361,7 @@ pub fn build(mut b: Builder) -> Ship {
         b.join_as(mount, side[k][1], v(s * 4.8, DECK, 12.4), Kind::Weld, Line::None);
     }
     let boiler = b.rod("Boiler", Style::Tank, Bay::Workshop, Mat::Paint, green, v(0.0, -1.0, 12.88), v(0.0, -1.0, 15.7), 1.45, 1.45);
-    b.label(boiler, "F.S.W.B. BOILER");
+    b.label(boiler, "BOILER");
     // still up to pressure, long after everything forward of it is safe
     b.parts[boiler].rooms = [steam, NOROOM];
     let bv = valve(&mut b, steam, v(0.0, 0.62, 14.6));
@@ -368,7 +369,7 @@ pub fn build(mut b: Builder) -> Ship {
     for s in [1.0f32, -1.0] { b.join(boiler, mount, v(s * 1.9, -0.6, 12.86)); }
     let engine = b.rod("Steam engine", Style::Engine, Bay::Workshop, Mat::Steel, steel, v(0.0, -1.0, 15.72), v(0.0, -1.0, 17.2), 0.95, 0.75);
     for s in [1.0f32, -1.0] { b.join(engine, boiler, v(s * 1.4, -0.7, 15.75)); }
-    let bell = b.bell("Engine bell", v(0.0, -1.0, 17.2), v(0.0, -1.0, 19.0), 0.5, 1.5);
+    let bell = b.bell("Steam bell", v(0.0, -1.0, 17.2), v(0.0, -1.0, 19.0), 0.5, 1.5);
     b.join(bell, engine, v(1.2, -0.2, 17.3));
     let feed = b.run("Boiler pipe", Role::Plain, &[v(2.1, low + 0.26, z3 - 0.8), v(2.1, -2.35, z3 - 0.8), v(2.75, -2.35, z3 - 0.8), v(2.75, -2.35, 14.0), v(1.25, -1.75, 14.0)], 0.12, green);
     b.join_as(feed, boiler, v(1.9, -1.4, 14.1), Kind::Collar, Line::None);

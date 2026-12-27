@@ -1,6 +1,6 @@
 # Ordinary Rain
 
-Ship index 5. Opens on a score of 700 on Winter Assembly. Status: **built and playable, through review 6 of 7**.
+Ship index 5. Opens on a score of 700 on Winter Assembly. Status: **built and playable, all seven reviews done**.
 
 ## The job
 A water carrier. It brings water to stations that have none, and it has run the same round for a century. Water travels in big steel drums that lie **across** the ship, like barrels on a wagon.
@@ -8,14 +8,14 @@ A water carrier. It brings water to stations that have none, and it has run the 
 - **Why the drums lie across.** A crane can lift one drum out without touching the next. The short way of the drum also lies along the push of the engine, so less water sloshes fore and aft.
 - **How the water gets out.** One path: drum, outlet under the drum, pump, loading arm, station. A rubber sheet across each drum keeps the water on the low side and air above it. Now the drums are empty, the air has pressed the sheet flat against the floor. Without that air behind the water, a pump in space sucks vapour and stops.
 - **Why the crew go through a drum.** The air side is always dry. It is the crew's way from the cab to the pump room.
-- **Why there is a baffle.** Water that sloshes can turn a ship over. A steel wall across the middle of each drum stops it, open at one end only.
+- **Why there is a baffle.** Water that sloshes can turn a ship over. A steel wall across the middle of each drum stops it. In drum 1 it is open at one end. In drum 2 it was carried right across.
 - **Why the pump room is above the first drum.** So a leaking hatch lets air out and never water in.
 - **Why it has power.** Induction heaters stand in the baffles and keep the water from freezing. They have capacitors, which really do hold a lethal charge after the supply is off.
 - **What is left aboard.** One of the two heaters in drum 2 was taken out and the other cannot keep up. The last of its water froze to the shell, and clean ice is worth carrying out whole.
 - **What drives it.** Steam. A boiler takes a little of the cargo, boils it and blows it out of one fat nozzle. No fuel aboard, so no fuel hazard. The heat core was taken out before the ship came to the yard.
 
 ## The corporation
-**Far Stations Water Board**, stencilled F.S.W.B. A public utility: plain, overbuilt, numbered.
+**Far Stations Water**. A public utility: plain, overbuilt, numbered.
 - One colour, pale water green, on every part it could reach with a brush: plate, beam, bracket, engine. Only the things you must find are another colour: blue air valves, red breaker handles.
 - Everything has a number. Drum 1, drum 2, berth 3. The numerals on the drum ends are 2 m tall.
 - Built twice as heavy as it needs to be: deep girders, chocks, rings, lifting eyes.
@@ -25,7 +25,7 @@ About 36 m long, 10.5 m wide. Front to back, along z:
 1. **Cab**: a plain slab-sided box, flat windows, low on the frame. The only outside door is in its right side.
 2. **Drum 1**: 6 m across, 10.5 m wide, lying across the ship. Eight flat sides, deep dished ends with a big **1**.
 3. **Pump room**: a box between the drums. Two loading arms stand 6 m up from its roof, folded over the drums.
-4. **Drum 2**: the same shell with a big **2**, its baffle open on the other side. A dead end: no hatch at the back.
+4. **Drum 2**: the same shell with a big **2**, its baffle closed right across. A dead end: no hatch at the back.
 5. **Berth 3**: empty. Bare chocks and a capped pipe where the third drum was lifted off.
 6. **Boiler and one engine** on a thrust frame.
 All of it stands on a flat frame: a keel beam, two side girders and cross beams.
@@ -38,7 +38,7 @@ The shift starts out to the front right, where the drum ends, the arms and the g
 | Cab | 101 kPa | Painted board, two-tone | Desk, seat, lockers |
 | First drum | 142 kPa | White enamel, rust runs, black rubber floor | The baffle with two live heater coils in it, hand rails, level gauge |
 | Pump room | 152 kPa | Bare green paint, pipes | Two pumps, battery banks, the **breaker** for the first drum, **air valves** for this room and both drums, meters |
-| Second drum | 152 kPa | The same under frost | Baffle open at the other end, ice frozen to the shell, a third live heater with its own battery and **breaker** behind the baffle |
+| Second drum | 152 kPa | The same under frost | Baffle closed right across, ice frozen to the shell, a third live heater with its own battery and **breaker** behind the baffle |
 | Boiler | 152 kPa | None, nobody goes in | Its **air valve** is on top |
 
 Doors slide on the inner faces of the cab and the pump room, never on a drum. The hatch between the pump room and the second drum was left open. Every room's valve is inside the ship: the cab's on the suit locker, the other three in the pump room. Only the boiler's is outside.
@@ -78,7 +78,7 @@ Metres. x is to the right, y up, z towards the engine. Drum middles are at y 0. 
 | Drum chocks, 3 a berth | On keel and girders, top at y -3.0 | One clamp down, one up |
 | Drum straps, 2 a drum, each in two halves | Over the drum at x 3.8 and -3.8, 7 cm thick, latched on top | Girder and latch. Under load: each half springs away from the drum, forward or aft |
 | Drums | Flat to flat 6.0. Middles at z -9.1 and 2.3. Rings at x 1.4 and 4.45 each side, dished ends out to 5.25 | Chocks, straps, necks |
-| Baffles | z of the drum middle, 8 cm thick. In drum 1 from the left end to x 2.7, in drum 2 from the right end to x -2.7, a hole round each heater | The two inner rings |
+| Baffles | z of the drum middle, 8 cm thick. In drum 1 from the left end to x 2.7, in drum 2 from end to end, a hole round each heater | The two inner rings |
 | Cab | Half (2.3, 2.0), middle y -.55, z -16.8 to -12.5 | Two stands, neck |
 | Pump room | Half (2.7, 2.0), middle y -.55, z -5.5 to -1.1 | Two stands, two necks |
 | Necks, 3 | Square collars between a wall and a drum's hatch plate | A collar at each end |
@@ -102,7 +102,7 @@ Berth 3 runs from z 5.6 to 11.6, clear of drum 2 and of the thrust frame.
 1. Cab: open the door, let it empty, go in, shut the door.
 2. Open the drum hatch from beside it. Wait for the wind and for an arc to end. Round the baffle, far hatch, through.
 3. First breaker. Drum 1's coils drain in 14 s. Three valves.
-4. Second breaker, behind drum 2's baffle. Two ways: fly round it between two arcs, or leave the drum live, take its back plate off from outside later and reach in. The ice sits beside the live coil until then.
+4. Second breaker, behind drum 2's closed baffle. Vent, go round to the stern, take off the plate marked BREAKER BEHIND and press it from outside, clear of the arcs. When to do it is the player's choice; until then the ice sits beside a live coil.
 5. Straps, standing clear. Coils, wires, ice, arms.
 6. Outer thirds of the drums whole, five or six cuts each, then the middles.
 7. Vent the boiler before touching it. Boiler and engine, pump room, cab, then the frame.
@@ -136,6 +136,9 @@ No match found is not proof that a name is unused.
 - `web/src/ui.js`: the drain percentage shows while another circuit is still live.
 - `web/src/audio.js`, `web/src/main.js`: coil hum follows the coil; no engine room noise in the drums.
 - `web/src/geo.js`, `web/src/shaders.js`: materials ICE and FROST. No stencil bridge through a single character.
+- `src/systems.rs`, `src/lib.rs`: any clamp on a one-piece tank shows its pressure; switching off one of two supplies says the other is live. Every ship.
+- `web/src/ui.js`: coil warnings only show near a coil that is inside a room. Coils outside rooms warn as before.
+- `web/src/models.js`: "MIND THE SILL" stands on a small plate, clear of the ribs. Every ship.
 - `tools/scenes.js`: `T.pos` read a rotation as a place.
 - `src/systems.rs`: the burst message names the fuller room and gives a door's difference as a difference. Every ship.
 - `web/src/ui.js`: from outside, a room whose only valve is inside says "Vent it from inside first". Every ship.
@@ -262,6 +265,28 @@ Nothing was rejected. One part does not apply: an ice block cannot be split, so 
 | Tin Orchard gets 70 extra crack sounds a shift | Only ice cracks, and without sparks |
 
 Not changed: with every seam on the ship cut at once a step takes 8.9 ms, against 7.6 on Winter Assembly. The 4 ms budget is for normal play, where it is 0.12. The ship's worth is not pinned by a test: it is a number for the owner to change.
+
+### 7. A cold look, as a first-time player and as the owner
+| Fault | What was done |
+|---|---|
+| The boiler's clamps burst it for 60 suit with no warning | Every clamp on it shows its pressure. Tested: cut every seam that shows none and nothing bursts |
+| The danger is over in the first tenth | Drum 2's baffle is closed. Its breaker is reached from the stern through the back plate, which means venting, leaving and choosing the right plate, with the ice beside a live coil until then |
+| After the first breaker nothing says there is a second supply | "This supply is off. The second drum has its own, and it is still live." The display names the drum that is live |
+| "WATER BOARD" reads as torture, and names real public bodies | "WATER" |
+| "F.S.W.B." is a code nobody can read | "FAR STATIONS WATER" on the cab, "BOILER" on the boiler |
+| The way round the baffle is hard to see | Yellow and black edge on the open end in drum 1, BREAKER BEHIND on the closed one |
+| Coil warnings flash all over the ship | Only in the coil's room or beside it |
+| The engine bell's note speaks of fuel | It is a "Steam bell" with its own note |
+| The start warning is slightly wrong | Rewritten |
+| "MIND THE SILL" is cut by ribs | On its own small plate |
+
+Rejected:
+- "It brings nothing new, one new system per ship is the rule." The brief for this ship was to use existing hazards only. The heading in `docs/DESIGN.md` now says so.
+- "MAIN BREAKER is half hidden by a plug." True from some angles. The handle, the red lamp and the prompt name it, and the label's place is shared with two other ships.
+
+Still true: a player who does all the safety work first has it done in about 80 s, and the rest is cutting. The second breaker makes that a choice, not a certainty. Quiet Thunder can also burst a room without a warning, if its keel is cut through first. That is older than this ship and was left alone.
+
+After these changes eight shifts took 555 to 884 s, all 100% salvage, no suit lost to arcs. Par went from 1405 to 1110 s.
 
 ## Measured cost
 1.65 M triangles a frame on High at 1080p, 39 draws, 58.8 MB of mesh (Winter Assembly: 2.06 M, 39, 67.8 MB). No detail was trimmed to get under the triangle limit.

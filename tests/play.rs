@@ -193,16 +193,27 @@ impl Bot {
         self.dash(&[v(0.5, 0.0, mid - 2.5), v(3.2, 0.0, mid - 0.6), v(3.2, 0.0, mid + 0.45), v(0.1, 0.0, fz - 1.2), v(0.0, 0.0, fz + 0.75)], v(0.0, 0.0, fz), far);
         self.why.push(format!("{way:?}: crossed in {:.1} s, suit -{:.0}", self.secs - t, was - self.g.suit));
     }
-    /// The second drum: its breaker is behind the baffle, past the third coil. Wait in the pump room for an arc to end.
-    fn cross_the_second_drum(&mut self, brk: usize) {
-        let mid = self.g.rooms[3].mid().z;
-        let wait = v(0.0, 0.0, mid - 4.3);
-        for _ in 0..4 { if self.go(wait) || self.over() { break; } }
-        for _ in 0..600 { self.hold(wait); self.turn(v(-1.5, 0.0, mid)); self.step(); if self.g.time % 5.0 < 0.05 || self.over() { break; } }
-        let (t, was) = (self.secs, self.g.suit);
+    /// The second drum: its breaker is behind a closed wall. Vent, go round to the stern, take the back plate off and press it from outside the arcs.
+    fn open_the_back(&mut self, brk: usize) -> bool {
+        for i in self.all(Role::Door) { if self.g.parts[i].rooms[1] == NOROOM && !self.g.parts[i].on { for _ in 0..4 { if self.switch(i) { break; } } } }
+        let mid = self.g.rooms[3].mid();
+        let at = v(mid.x, mid.y, mid.z + 3.0);
+        let g = &self.g;
+        let plate = (0..g.parts.len()).filter(|&i| g.parts[i].alive && g.parts[i].name == "Drum plate" && g.parts[i].rooms[0] == 3).min_by(|&a, &b| (g.ppos(a) - at).len().total_cmp(&(g.ppos(b) - at).len())).unwrap();
+        let ks: Vec<usize> = (0..g.joints.len()).filter(|&k| g.joints[k].alive && (g.joints[k].a == plate || g.joints[k].b == plate)).collect();
+        for k in ks { for _ in 0..4 { if !self.g.joints[k].alive || self.shoot(k) || self.over() { break; } } }
+        for _ in 0..12 { if !self.g.parts[plate].alive || self.over() { break; } if !self.send() { self.rest(1.0); } }
         let look = self.g.ppos(brk);
-        let ok = self.dash(&[v(-0.5, 0.0, mid - 2.5), v(-3.25, 0.0, mid - 0.6), v(-3.0, 0.0, mid + 0.9), v(-0.2, 0.0, mid + 1.9)], look, brk);
-        self.why.push(format!("second drum in {:.1} s: {ok}, breaker {}, suit -{:.0}", self.secs - t, if self.g.parts[brk].on { "on" } else { "off" }, was - self.g.suit));
+        for z in [4.4, 3.9, 5.0] {
+            let e = v(look.x, look.y, look.z + z);
+            if !self.go(e) { continue; }
+            self.look_at(e, |g| g.ppos(brk));
+            if self.g.usable().is_some_and(|u| u.0 == brk) { self.tap(13); break; }
+        }
+        let off = !self.g.parts[brk].on;
+        self.why.push(format!("second breaker off at {:.0} s: {off}, suit {:.0}", self.secs, self.g.suit));
+        if off { self.rest(DRAIN * 0.5 + 1.0); }
+        off
     }
     /// The other way: cut clamps on the pump room until it is empty, take a side plate off and reach in.
     fn through_the_wall(&mut self, back: bool) {
@@ -232,9 +243,10 @@ impl Bot {
     fn make_safe(&mut self) {
         if self.g.which == 5 { self.cross_the_drum(Way::Kept); }
         for (r, wait) in [(Role::FuelValve, 0.2), (Role::Purge, 4.0), (Role::Breaker, DRAIN + 1.0), (Role::Feed, 0.2), (Role::AirValve, 0.2), (Role::Coolant, 13.0)] {
-            for i in self.all(r) { if self.g.parts[i].name == "Heater breaker" { self.cross_the_second_drum(i); } let mut ok = r == Role::Breaker && !self.g.parts[i].on; for _ in 0..4 { if ok || self.switch(i) { ok = true; break; } } if !ok { self.why.push(format!("could not reach {}", self.g.parts[i].name)); } self.rest(wait); if self.over() { return; } }
+            for i in self.all(r) { if self.g.parts[i].name == "Heater breaker" { continue; } let mut ok = r == Role::Breaker && !self.g.parts[i].on; for _ in 0..4 { if ok || self.switch(i) { ok = true; break; } } if !ok { self.why.push(format!("could not reach {}", self.g.parts[i].name)); } self.rest(wait); if self.over() { return; } }
         }
         for _ in 0..40 { if self.g.rooms.iter().all(|r| r.p < 0.03) { break; } self.rest(0.5); }
+        if let Some(i) = self.all(Role::Breaker).into_iter().find(|&i| self.g.parts[i].name == "Heater breaker") { self.open_the_back(i); }
     }
     /// Tether every loose piece in reach, nearest first.
     fn send(&mut self) -> bool {

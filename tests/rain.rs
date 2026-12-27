@@ -106,18 +106,38 @@ fn blow(emptied: bool) -> f32 {
         for c in coils(&g) { let live = g.room_at(g.ppos(c)) == Some(still); assert_eq!(g.powered(c), live); assert_eq!(g.charge(c) > 0.05, live); }
     }
 }
-/// The breaker behind the second baffle cannot be reached from the pump room, only from inside the arcs or past them.
-#[test] fn the_second_breaker_is_out_of_sight_of_the_pump_room() {
+/// The second breaker is behind a closed wall: nobody forward of it can press it, in the pump room or in the drum.
+/// With the back plate gone it can be pressed from the stern, well clear of the arcs.
+#[test] fn the_second_breaker_is_reached_from_the_stern() {
     let g = fresh(RAIN, 0);
-    let (b, mut r) = (named(&g, "Heater breaker"), Rng(9));
-    for _ in 0..20000 {
-        let e = v(r.r(-2.2, 2.2), r.r(-1.8, 1.2), r.r(-5.2, -0.6));
+    let (b, wall, mut r) = (named(&g, "Heater breaker"), named(&g, "Baffle"), Rng(9));
+    let z2 = g.rooms[3].mid().z;
+    assert!((g.ppos(wall).z - z2).abs() > 5.0, "the first baffle comes first");
+    let press = |g: &Game, e: V3, r: &mut Rng| { let t = g.ppos(b) + v(r.r(-0.4, 0.4), r.r(-0.5, 0.5), 0.1); (t - e).len() < 6.0 && g.cast(e, (t - e).norm(), 6.0, false).part == Some(b) };
+    for i in 0..40000 {
+        let e = if i % 2 == 0 { v(r.r(-2.2, 2.2), r.r(-1.8, 1.2), r.r(-5.2, -0.6)) } else { v(r.r(-4.6, 4.6), r.r(-2.6, 2.6), r.r(z2 - 2.8, z2 - 0.4)) };
         if sdf(&g, e) < 0.42 { continue; }
-        let t = g.ppos(b) + v(r.r(-0.4, 0.4), r.r(-0.5, 0.5), 0.1);
-        assert!(g.cast(e, (t - e).norm(), 6.0, false).part != Some(b), "pressed from {e:?}");
+        assert!(!press(&g, e, &mut r), "pressed from {e:?}");
+    }
+    let mut g = g;
+    let back = (0..g.parts.len()).filter(|&i| g.parts[i].name == "Drum plate").max_by(|&p, &q| g.ppos(p).z.total_cmp(&g.ppos(q).z)).unwrap();
+    g.parts[back].alive = false;
+    let coil = coils(&g).into_iter().find(|&c| g.room_at(g.ppos(c)) == Some(3)).unwrap();
+    let e = g.ppos(b) + Z * 4.4;
+    assert!((0..60).any(|_| press(&g, e, &mut r)) && (e - g.ppos(coil)).len() > 4.5, "not from the stern either");
+}
+/// No clamp may burst a room without a warning first: cut every seam that shows no pressure and nothing bursts.
+#[test] fn no_seam_bursts_a_room_unannounced() {
+    {
+        let mut g = fresh(RAIN, 0);
+        g.eye = v(0.0, 80.0, 0.0);
+        let tank = named(&g, "Boiler");
+        assert!((0..g.joints.len()).filter(|&k| g.joints[k].a == tank || g.joints[k].b == tank).all(|k| g.seam_kpa(k) > 100.0), "a boiler clamp gives no warning");
+        for k in 0..g.joints.len() {
+            if g.joints[k].alive && g.seam_kpa(k) < 2.0 { let name = format!("{} / {}", g.parts[g.joints[k].a].name, g.parts[g.joints[k].b].name); g.cut_joint(k); assert!(!g.ev.iter().any(|e| e.name == "burst" && e.m > 0.25), "{name}"); }
+        }
     }
 }
-
 /// Each drum says for itself when it is safe: the second one being live must not hide that the first has drained.
 #[test] fn each_drum_says_when_it_is_safe() {
     let mut g = fresh(RAIN, 0);
@@ -163,4 +183,23 @@ fn blow(emptied: bool) -> f32 {
         g.cut_joint(ks[0]);
         assert!(g.ev.iter().any(|e| e.name == "clank" && e.k == Mat::Glass as u8));
     }
+}
+/// Opening the first breaker says the second drum is still live, and coil warnings reach only those near a live coil.
+#[test] fn the_second_supply_is_announced_and_warnings_stay_local() {
+    let mut g = fresh(RAIN, 0);
+    let (d1, d2) = (g.rooms[1].mid(), g.rooms[3].mid());
+    let near = |g: &mut Game, p: V3| { g.eye = p; g.near_coil() };
+    assert!(near(&mut g, d1) && near(&mut g, d2), "no warning beside a live coil");
+    assert!(!near(&mut g, v(0.0, 40.0, 0.0)), "a warning far outside");
+    let first = (0..g.parts.len()).find(|&i| g.parts[i].role == Role::Breaker && g.parts[i].name != "Heater breaker").unwrap();
+    let e = g.ppos(first);
+    let from = (0..4000).map(|i| { let mut r = Rng(i + 1); e + v(r.r(-3.0, 0.0), r.r(-1.0, 1.0), r.r(-1.5, 1.5)) }).find(|&p| sdf(&g, p) > 0.42 && g.cast(p, (e - p).norm(), 6.0, false).part == Some(first)).expect("a place to press it from");
+    g.eye = from;
+    let d = (e - from).norm();
+    g.vel = ZERO; g.view = ship_wrecker::math::QI; g.look(d.x.atan2(-d.z), -d.y.asin());
+    g.step(); g.msgs.clear();
+    assert!(g.usable().is_some_and(|u| u.0 == first), "the breaker is not under the crosshair");
+    g.key(13, true); g.step(); g.key(13, false);
+    assert!(g.msgs.iter().any(|m| m.0.contains("second drum") && m.0.contains("still live")), "{:?}", g.msgs);
+    assert!(!near(&mut g, d1) && near(&mut g, d2), "drum 1 is dead, drum 2 is not");
 }

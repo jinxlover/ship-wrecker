@@ -71,6 +71,21 @@ impl Game {
     }
     /// A door with air on both sides: its pressure is a difference, not what is in a room.
     pub fn both_sides(&self, i: usize) -> bool { let p = &self.parts[i]; p.role == Role::Door && p.rooms.iter().all(|&r| r != NOROOM && self.rooms[r as usize].p > 0.02) }
+    /// A tank whose whole shell is one part: the last seam that lets go of it lets go of all its air.
+    pub fn vessel(&self, i: usize) -> bool { let p = &self.parts[i]; Self::seals(p) && p.role != Role::Door && !self.parts.iter().enumerate().any(|(k, q)| k != i && q.alive && Self::seals(q) && q.rooms.contains(&p.rooms[0])) }
+    /// The pressure a cut through this seam would let go, in kPa.
+    pub fn seam_kpa(&self, k: usize) -> f32 {
+        let j = &self.joints[k];
+        [j.a, j.b].into_iter().map(|i| {
+            let p = &self.parts[i];
+            if p.role == Role::Door || self.vessel(i) { self.behind(i) } else if j.seal && p.rooms[0] != NOROOM { self.rooms[p.rooms[0] as usize].p } else { 0.0 }
+        }).fold(0.0, f32::max) * KPA
+    }
+    /// Close enough to a live coil to need telling: in its room, or beside it. Coils outside any room warn everyone.
+    pub fn near_coil(&self) -> bool {
+        let here = self.room_at(self.eye);
+        (0..self.parts.len()).any(|i| self.parts[i].alive && self.parts[i].role == Role::Coil && self.powered(i) && { let p = self.ppos(i); self.room_at(p).is_none_or(|r| here == Some(r) || (p - self.eye).len() < 5.5) })
+    }
     /// The only valve for this room stands inside the ship, so nobody can vent it from outside.
     pub fn valve_inside(&self, r: u8) -> bool {
         let mut v = (0..self.parts.len()).filter(|&i| self.parts[i].alive && self.parts[i].role == Role::AirValve && self.parts[i].rooms[0] == r).peekable();
@@ -459,7 +474,8 @@ impl Game {
                 self.parts[i].on = !on;
                 self.nets();
                 self.emit("breaker", at, 1.0);
-                self.say(if on { if self.parts.iter().any(|p| p.alive && p.role == Role::Coil && p.content > 0.0) { "Supply off. The coils still hold charge. Wait for them to drain." } else { "Breaker open. That circuit is dead." } } else { "Breaker closed. That circuit is live." }, if on { 3 } else { 1 });
+                let live = (0..self.parts.len()).find(|&k| self.parts[k].alive && self.parts[k].role == Role::Coil && self.powered(k)).and_then(|k| self.room_at(self.ppos(k))).map(|r| self.rooms[r].name);
+                self.say(if let (true, Some(r)) = (on, live) { format!("This supply is off. The {r} has its own, and it is still live.") } else { if on { if self.parts.iter().any(|p| p.alive && p.role == Role::Coil && p.content > 0.0) { "Supply off. The coils still hold charge. Wait for them to drain." } else { "Breaker open. That circuit is dead." } } else { "Breaker closed. That circuit is live." }.to_string() }, if on { 3 } else { 1 });
             }
             Role::Feed => {
                 self.parts[i].on = !on;
