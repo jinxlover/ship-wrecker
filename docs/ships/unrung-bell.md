@@ -144,6 +144,30 @@ So the phrase is in use for songs and poems, and as a spell effect in one game. 
 
 Looked at and dropped: Slow Carillon, Iron Carillon (several games called Carillon), Iron, Slow and Copper Vesper (several games called Vesper).
 
+## Joints, for the change to seamless welds
+The owner has decided that most parts are welded without a visible joint, and only huge sections are clamped. That change is made once for every ship, not here. No clamp was added after review 6. What this ship needs from it:
+
+**Huge sections that deserve a clamp** (six places):
+- thrust block to the plant room
+- lower ring beam to the plant room
+- crew house to the upper ring beams
+- furnace cradle to its two bearers
+- pot hangers to the bearers
+- the two halves of the bell mould
+
+**Fixings the hazard needs.** They can look like anything, but the player must be able to cut them, and see them:
+- vessel to its seat: furnace to cradle, pot to hangers, hot top to bell mould. Cutting one while the vessel is full is the flood
+- casting to its mould. Cutting one early is the bleed
+- mould to its stand or hanger, because a mould that comes away takes no metal
+- the two halves of each furnace winding, the pot's winding and the hot top's winding (live power)
+- the power plugs from battery to breaker to winding
+- slag pan and splash screen, the two things to clear out of a stream's way
+- tie rods, which are the loaded parts
+
+Everything else can be a plain weld: linings, plates, posts, braces, racks, track, ladders, radiators.
+
+`tests/melt.rs` finds seams by the parts they join, not by kind. It needs at least one seam on each fixing above.
+
 ## Shared lines touched
 New files: `src/ships/unrung.rs`, `src/melt.rs`, `tests/melt.rs`, `examples/melt.rs`, 20 sounds in `web/audio`.
 
