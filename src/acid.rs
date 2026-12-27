@@ -191,6 +191,14 @@ impl Game {
         self.parts[i].heat += 0.6;
         if self.parts[i].heat <= 1.0 { self.emit("alarm", at, 1.0); self.say("That holds acid. Another shot will open it.", 2); return true; }
         self.parts[i].heat = 0.0;
+        // a dead leg is thick, lined steel: a shot only breaks its seal, and the acid still leaves by the spout
+        if let Some(k) = self.joints.iter().position(|j| role == Role::Trap && j.line == Line::Acid && (j.a == i || j.b == i)) {
+            let (p, d) = self.slot(k);
+            self.parts[i].content = 0.0;
+            self.spill(i, i, p, d, LEG, LEG_SPEED);
+            self.say("Its seal is broken. The acid leaves by the spout.", 1);
+            return true;
+        }
         let out = (self.eye - at).norm();
         if role == Role::Vat {
             self.slip("Pierced an acid drum", 30);
@@ -198,11 +206,11 @@ impl Game {
             self.parts[i].value -= l; self.lost += l;
             self.say("The drum is open. The acid is coming at you.", 2);
         } else {
-            if role == Role::Acid { self.slip_each("Cut a full acid pipe", 20); }
+            self.slip_each("Cut a full acid pipe", 20);
             self.say("The pipe is open. The acid is coming at you.", 2);
         }
         self.parts[i].content = 0.0;
-        self.spill(i, i, at + out * 0.2, out, match role { Role::Vat => 12, Role::Trap => LEG, _ => PIPE }, 2.5);
+        self.spill(i, i, at + out * 0.2, out, if role == Role::Vat { 12 } else { PIPE }, 2.5);
         true
     }
     /// Burst a soda drum: every loose bead in reach turns to dry salt, and so does what comes near while the dust still hangs.

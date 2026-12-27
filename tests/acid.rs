@@ -62,7 +62,7 @@ fn slips(g: &Game, name: &str) -> u32 { g.slips.iter().filter(|s| s.name == name
         hit.push(g0.parts[want.unwrap()].name);
     }
     // the ones the job turns on
-    for (name, n) in [("Splash window", 2), ("Acid drum", 1), ("Slop drum", 1), ("Spare air flask", 1), ("Plate gauge", 2), ("Throat tie", 1), ("Soda drum", 1), ("Dosing meter", 2), ("Bilge plate", 3)] { assert_eq!(hit.iter().filter(|h| **h == name).count(), n, "{name}: {hit:?}"); }
+    for (name, n) in [("Splash window", 2), ("Acid drum", 1), ("Slop drum", 1), ("Spare air flask", 1), ("Plate gauge", 2), ("Throat tie", 1), ("Pickler engine", 2), ("Dosing meter", 2), ("Arm root", 2)] { assert_eq!(hit.iter().filter(|h| **h == name).count(), n, "{name}: {hit:?}"); }
 }
 #[test] fn acid_eats_value_and_the_seam_under_it_then_is_spent() {
     let mut g = safe();
@@ -236,15 +236,17 @@ fn slips(g: &Game, name: &str) -> u32 { g.slips.iter().filter(|s| s.name == name
     g.acid_press(lever);
     assert!(g.rooms[0].p > 0.99 && g.acid_use(lever).is_none());
 }
-#[test] fn a_dead_leg_can_be_shot_open_and_then_it_faces_you() {
+#[test] fn a_dead_leg_shot_open_still_empties_through_its_spout() {
     let mut g = safe();
-    let i = roles(&g, Role::Trap)[0];
+    let k = legs(&g).into_iter().find(|&k| g.lands(k).is_some_and(|(i, _)| g.parts[i].name == "Plate gauge")).unwrap();
+    let (gauge, i) = (g.lands(k).unwrap().0, if g.parts[g.joints[k].a].role == Role::Trap { g.joints[k].a } else { g.joints[k].b });
     let at = g.ppos(i);
     g.eye = vantage(&g, at, Hit::Part(i), 7).unwrap();
     assert!(g.acid_shot(i, at) && g.wet(i), "the first shot only warns");
     assert!(g.acid_shot(i, at) && !g.wet(i));
-    run(&mut g, 6.0);
-    assert!(g.suit < 100.0);
+    run(&mut g, 14.0);
+    assert!(g.suit == 100.0 && g.parts[gauge].eaten > 0.0 && g.joints[k].alive);
+    assert_eq!(slips(&g, "Let acid onto a good part"), 1);
 }
 #[test] fn a_bay_pays_nothing_for_acid() {
     for wet in [true, false] {

@@ -30,10 +30,10 @@ Sulphuric acid. What is left in these pipes has lost its water and gone strong, 
 
 Five rules, and no more:
 
-1. **Acid comes out of the hole, the way the hole faces.** Every joint on an acid pipe wears a splash guard, a steel band with one opening. On a dead leg that opening is a **spout**, a striped snout half a metre long. Cut that joint and the acid leaves by the spout. Shoot the pipe itself, twice, and the hole faces you. Several joints in one shot each let out their own.
+1. **Acid comes out of the hole, the way the hole faces.** Every joint on an acid pipe wears a splash guard, a steel band with one opening. On a dead leg that opening is a **spout**, a striped snout half a metre long. Cut that joint and the acid leaves by the spout. Shoot a pipe itself, twice, and the hole faces you. A dead leg is thicker: two shots only break its seal, and the acid still leaves by the spout. Several joints in one shot each let out their own.
 2. **A ball of acid (a bead) drifts straight until it lands, then eats until it is spent.** Paint strips, then pits, then holes. A seam under it lets go by itself. A room's skin leaks. A suit burns. **Steel for the Press is melted anyway, so acid costs nothing there but the clamps. Anything bound for the Workshop or the Vault is spoiled:** it loses a quarter of its worth to each bead, and it is a mishap.
 3. **Air pushes acid.** One lever at the head of each spray run shuts the drum off and lets the pump room's air blow the run down into the slop drum.
-4. **Air does not reach a dead leg, and the acid in it is eating the seal.** Short dead ends hang off the runs and stay full whatever is blown past them. Each seal lasts its own fixed time, the first about five minutes, the last eighteen. When it goes, the acid leaves by the spout, onto whatever is still there.
+4. **Air does not reach a dead leg, and the acid in it is eating the seal.** Short dead ends hang off the runs and stay full whatever is blown past them. Each seal lasts its own fixed time, the first four minutes, the last nineteen. When it goes, the acid leaves by the spout, onto whatever is still there.
 5. **Soda kills acid.** Shoot a soda drum and its dust hangs for half a minute. Loose acid within 2.5 metres turns to dry salt, on the suit too. It cannot reach acid still inside a pipe.
 
 ### The main event: fourteen dead legs
@@ -44,13 +44,13 @@ The clock is what makes them a hazard and not a chore. Without it the best plan 
 
 For each one the player picks:
 
-- **Order.** Take away what the spout points at first. Then the acid goes out into space and costs nothing. Works for most of them, if it is done before the seal goes.
-- **Shield.** The other half point at things that cannot go first: an arm root, the yoke, a drum, a saddle. Hold a scrap plate in the way with the grapple. The plate gets eaten instead.
+- **Order.** Take away what the spout points at first. Then the acid goes out into space and costs nothing. Works for all of them, if it is done before the seal goes.
+- **Shield.** Some stand in front of things that take long to free: an arm root, a drum, an engine. Hold a scrap plate in the way with the grapple. The plate gets eaten instead.
 - **Outside.** Unbolt the pipe with its dead leg still on, haul it clear of the ship, and open it there. Safe and slow.
 - **Soda.** Cut a soda drum loose, carry it to the spout, burst it, then open the leg inside the cloud. Four aboard. A burst drum is still paid for as steel.
 - **Side.** Whatever is chosen, do not be in front of the spout.
 
-If a player can score well while ignoring where the spouts point, the ship has failed. That is a test, not a hope: four careless shifts are played by script and must score clearly worse than the careful one: open dead legs without looking, leave them all until last, never open one, and cut everything wet. Measured: careful 731 to 939 over eight seeds, careless 613 to 704 over three.
+If a player can score well while ignoring where the spouts point, the ship has failed. That is a test, not a hope: four careless shifts are played by script and must score clearly worse than the careful one: open dead legs without looking, leave them all until last, never open one, and cut everything wet. Measured: careful 801 to 968 over eight seeds, careless 639 to 737 over three.
 
 ### Numbers
 
@@ -165,32 +165,34 @@ With the posts outside its ends, the slop drum leaves forward, under the empty t
 - *Bottom run.* Down past the starboard side of the window, side to side over the five lower arches, dipping through the port spray pump, and back into the slop drum. The slop drum breathes through a vent pipe.
 - A splash guard at every joint, hangers off the arches.
 
-The fourteen dead legs, measured: what the spout points at, and what the acid reaches once that is gone.
+The fourteen dead legs, measured: what all three beads reach, what they reach once that is gone, and once that is gone too. A star marks what acid spoils.
 
-| Spout points at | Then | Seal goes at |
-|---|---|---|
-| Splash window | Sample case | 6:40 |
-| Acid drum | open space | 16:50 |
-| Plate gauge | Spray arch | 4:50 |
-| Throat tie | Arm roof | 8:25 |
-| Soda drum | open space | 10:50 |
-| Spare air flask | open space | 6:00 |
-| Bilge plate | Belly plate | 13:10 |
-| Dosing meter | Arm side | 9:35 |
-| Splash window | Back plate | 12:00 |
-| Slop drum | Keel beam | 18:00 |
-| Bilge plate | Deck plate | 14:25 |
-| Plate gauge | Spray arch | 7:50 |
-| Bilge plate | Belly plate | 15:35 |
-| Dosing meter | Ring frame | 11:25 |
+| Seal goes at | Spout points at | Then | Then |
+|---|---|---|---|
+| 4:00 | Plate gauge * | Spray arch | open space |
+| 4:50 | Plate gauge * | Spray arch | open space |
+| 5:40 | Spare air flask *, Acid drum *, Shoulder plate | Roof plate | Roof plate |
+| 6:40 | Splash window * | Sample case * | Back plate, Deck plate |
+| 7:40 | Throat tie | Arm roof, Throat wall | Arm shoulder, Arm side |
+| 8:40 | Dosing meter * | Arm side, Ring frame, Arm belly | open space |
+| 9:50 | Dosing meter *, Spray pump | Ring frame, Scale hopper * | Arm side |
+| 11:00 | Splash window * | Back plate, Shoulder plate | Roof plate |
+| 12:20 | Arm root * | Ring frame, Front plate | Front plate, Main frame |
+| 13:50 | Arm root * | Ring frame | Front plate |
+| 15:20 | Acid drum * | open space | open space |
+| 16:40 | Slop drum * | Keel beam | open space |
+| 18:00 | Pickler engine * | Engine bell * | open space |
+| 19:20 | Pickler engine * | Engine bell * | open space |
 
-So eleven of them point at something worth keeping or at a room's skin, and all of those can be cleared first, except the drums, which need their own pipes cut before they can go.
+Thirteen of the fourteen point at something worth keeping. The other one points at a throat tie, a beam under load: acid takes its clamp and it swings.
+
+The last six make a chain through the second half of the shift. Each drum has a drain stub on its back that looks at an engine, and each drum is looked at by a leg in the throat. So: engine off, stub opened, drum off, then the leg that faced it. The two arm roots are big castings that sit in front of two more.
 
 The table is printed by `cargo run --release --example acid` and checked by a test.
 
 **In the throat:** three work plates 5.2 m wide, one rusty, one half done, one bright; four jaws each; plate gauges on the arches.
 
-**Size:** 304 parts and 510 seams. The largest before it is Winter Assembly with 231 and 369.
+**Size:** 300 parts and 502 seams. The largest before it is Winter Assembly with 231 and 369.
 
 ## Order of work
 
@@ -291,3 +293,25 @@ Verdict: failed. "Leave every dead leg until last and never read one: it scores 
 | Two of the reviewer's shifts stalled at 70% | Found while checking: with the few keel joints cut, the whole hull floats off its berth and the player has to chase it. The yard now grips the main frames too, so it stays put. All eight seeds finish |
 
 Rejected: a tether between two loose pieces can push the ship along by itself. True, and true on all five other ships. It is shared code and old behaviour, so it is reported to the owner, not changed here. Nothing stops the four careless ways from finishing with a low score; that is meant.
+
+### Review 4: the whole shift
+
+Verdict: failed. "Its main event can be skipped with two shots per dead leg, and even played as intended it is over in the first half." Measured with a logger on eight careful shifts, and an exploit player on six.
+
+| Fault found | Done |
+|---|---|
+| Shooting a leg's body turned the acid toward the shooter and ignored the spout. It scored 926 on average, careful play 860 | A shot only breaks the seal; the acid still leaves by the spout. The reviewer's own exploit player now scores 620 to 660 |
+| 9 to 14 of 14 legs were open before the first seal went, then half the shift had no hazard | Clocks from 4:00 to 19:20, and the chain above. The last leg now empties 54 to 98% of the way through, 73% on average |
+| Nothing dangerous at the back of the ship | Two drain stubs behind the yoke |
+| Four legs hit nothing that mattered | Re-aimed at the engines and arm roots. The tie stays: its cost is a loaded beam let go |
+| The table traced one bead of three | It now traces all three, two layers deep |
+| The opening paid badly | Gauges, meters, console and sample case are worth more. First third 15 to 23% of the value, Winter Assembly 19 to 22% |
+| The Vault was thin | Same change |
+| Eight radiator stays worth nothing | Four |
+| Published scores out of date | Measured again |
+
+Rejected:
+
+- *Safety is a lottery.* It ran from 74 to 250 of 250 in these eight shifts, but every loss is a named mistake by the script, and one shift had none. Scaling the charge to what was hit would make a cheap gauge a free target.
+- *Fewer, bigger loads.* Runs of pipe can already leave in one piece if the player cuts them that way. Merging them in the builder would take that choice away.
+- *With no upgrades the last third is hauling.* The script cuts everything first and tows after. A person does not have to.
