@@ -9,7 +9,7 @@ use crate::sim::*;
 /// What a source costs when it arrives with other metal still on it.
 pub const FOUL: u32 = 40;
 
-/// How fast the housing's spring sends the heat source off, in metres a second.
+/// How fast the housing's spring sends the hot source off, in metres a second.
 pub const SPRING: f32 = 0.7;
 
 impl Game {
@@ -23,7 +23,7 @@ impl Game {
     }
     /// The source that lights a point the most: where it is and what it is called.
     pub fn brightest(&self, p: V3) -> (Option<V3>, &'static str) {
-        let all = self.source().map(|s| (s, 1.0, "source")).into_iter().chain(self.hot().map(|(i, k)| (self.ppos(i), k, if self.parts[i].name == "Hot core" { "hot core" } else { "heat source" })));
+        let all = self.source().map(|s| (s, 1.0, "source")).into_iter().chain(self.hot().map(|(i, k)| (self.ppos(i), k, if self.parts[i].name == "Hot core" { "hot core" } else { "hot source" })));
         let best = all.map(|(s, k, n)| (s, k * self.through(s, p, usize::MAX) / (p - s).dot(p - s).max(0.5), n)).max_by(|a, b| a.1.total_cmp(&b.1));
         best.map_or((None, ""), |b| (Some(b.0), b.2))
     }
@@ -35,7 +35,7 @@ impl Game {
         mine().any(|p| p.param[3] > 0.0) && mine().any(|p| p.param[3] <= 0.0 && p.style != Style::Cask)
     }
     /// A source lies on rails in its housing or cask (`param[2]` names it). Once nothing holds it, it can only slide
-    /// straight out along its own length, whatever pulls at it, and it is free as soon as it is clear. The heat source has a
+    /// straight out along its own length, whatever pulls at it, and it is free as soon as it is clear. The hot source has a
     /// spring behind it as well, so it goes by itself.
     pub fn rails(&mut self) {
         for i in 0..self.parts.len() {
@@ -56,6 +56,16 @@ impl Game {
     /// Coils cut off from the supply that still hold charge.
     pub fn draining(&self) -> impl Iterator<Item = usize> + '_ {
         (0..self.parts.len()).filter(|&i| { let p = &self.parts[i]; p.alive && p.role == Role::Coil && p.content > 0.02 && !self.powered(i) })
+    }
+    /// How many clamps still hold a source.
+    pub fn held(&self, i: usize) -> usize { if self.parts[i].param[3] > 0.0 { self.joints.iter().filter(|j| j.alive && (j.a == i || j.b == i)).count() } else { 0 } }
+    /// Whether the coils' warning is any use here. This ship has sources to warn of too, so it speaks only near a coil that could strike.
+    pub fn coil_near(&self) -> bool {
+        self.which != almanac::WHICH || (0..self.parts.len()).any(|i| { let p = self.ppos(i); self.parts[i].role == Role::Coil && self.parts[i].alive && self.powered(i) && (p - self.eye).len() < 7.0 && self.room_at(p).is_none_or(|r| self.room_at(self.eye) == Some(r)) })
+    }
+    pub fn count_down(&mut self) {
+        let n = self.hot().count();
+        self.say(match n { 0 => "That was the last hot source. The ship is clean.".into(), 1 => "1 hot source left on the job.".to_string(), n => format!("{n} hot sources left on the job.") }, 0);
     }
     pub fn foul_load(&mut self, lost: f32) {
         self.slip("Sent a source in with metal on it", FOUL);

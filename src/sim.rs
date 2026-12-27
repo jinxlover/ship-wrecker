@@ -1007,6 +1007,7 @@ impl Game {
             }
             let (mut good, mut bad, mut name, mut got) = (0.0, 0.0, "", vec![]);
             let foul = self.hot_load(b);
+            let hot = self.hot().count();
             for i in 0..self.parts.len() {
                 if !self.parts[i].alive || self.parts[i].body != b { continue; }
                 self.banked(i);
@@ -1031,6 +1032,7 @@ impl Game {
                 if (3..6).contains(&self.tut) { self.tut = 6; }
             }
             if foul { self.foul_load(bad); } else if bad > 0.0 { self.slip("Sent parts to the wrong bay", 10); self.say(format!("Wrong bay: {} marks lost in the {bn}", bad.round().max(1.0)), 2); self.beep("deny"); }
+            if self.hot().count() < hot { self.count_down(); }
         }
     }
     /// Move delivered pieces through the bay machinery. The page hides whatever has passed the rollers.

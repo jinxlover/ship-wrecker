@@ -151,7 +151,7 @@ fn state(g: &mut Game, s: &mut String) {
     let _ = write!(s, ",\"paid\":{},\"lost\":{},\"total\":{},\"fee\":{},\"old\":{},\"towed\":{:?},\"tut\":{},\"tethers\":[{},{}],\"pending\":{},\"scan\":{},\"left\":{}",
         g.paid.round() as u32, g.lost.round() as u32, g.total.round() as u32, g.fee, g.old_open, g.towed, g.tut, g.tethers.len(), g.tether_max(), g.pending.is_some(), g.scan, g.parts.iter().filter(|p| p.alive).count());
     let _ = write!(s, ",\"has\":{:?},\"core\":{:.3},\"loose\":{},\"soak\":{:.1},\"arc\":{},\"charge\":{},\"laser\":{},\"tool\":{:.3},\"speed\":{:.2},\"brake\":{},\"purge\":{},\"drain\":{:.2},\"changed\":{},\"ext\":{{\"shifts\":{},\"earned\":{},\"orders\":{:?},\"taught\":{}}}",
-        g.has, g.core, g.core_loose, g.soak, play && g.arcing(), play && g.charging(), g.reload > 0.0 && play, g.tool, g.vel.len(), g.input.brake, g.purge > 0.0, (0..g.parts.len()).filter(|&i| !g.powered(i)).map(|i| g.charge(i)).fold(0.0, f32::max), g.changed, sv.ext.shifts, sv.ext.earned, sv.ext.orders, sv.ext.taught);
+        g.has, g.core, g.core_loose, g.soak, play && g.arcing() && g.coil_near(), play && g.charging() && g.coil_near(), g.reload > 0.0 && play, g.tool, g.vel.len(), g.input.brake, g.purge > 0.0, (0..g.parts.len()).filter(|&i| !g.powered(i)).map(|i| g.charge(i)).fold(0.0, f32::max), g.changed, sv.ext.shifts, sv.ext.earned, sv.ext.orders, sv.ext.taught);
     let sc = g.score();
     let _ = write!(s, ",\"score\":{:?},\"scores\":{:?},\"oldScore\":{},\"clock\":{:.1},\"par\":{},\"safety\":{},\"slips\":[", sc, sv.ext.score, g.old_score, g.clock, ships::SHIPS[g.which].par, g.safety());
     for (i, x) in g.slips.iter().enumerate() { let _ = write!(s, "{}[{:?},{},{}]", if i > 0 { "," } else { "" }, x.name, x.count, x.cost); }
@@ -202,8 +202,8 @@ fn state(g: &mut Game, s: &mut String) {
                 if g.volatile(i) { prog = p.heat; }
                 let mut kpa = -1.0f32;
                 if Game::seals(p) && !loose { for r in p.rooms { if r != ships::NOROOM { kpa = kpa.max(g.rooms[r as usize].p * systems::KPA); } } }
-                let _ = write!(s, ",\"aim\":{{\"kind\":\"part\",\"name\":{:?},\"bay\":{},\"value\":{},\"mass\":{},\"loose\":{loose},\"mixed\":{mixed},\"hot\":{},\"cut\":{},\"kpa\":{kpa:.0},\"fuel\":{},\"load\":{}}}",
-                    p.name, p.bay as i32, p.value.round().max(1.0), if loose { g.bodies[p.body].mass } else { p.mass } as u32, loose && g.hot_load(p.body), g.split_at(i, g.aim.n, g.aim.p).is_some(), g.volatile(i), p.load);
+                let _ = write!(s, ",\"aim\":{{\"kind\":\"part\",\"name\":{:?},\"bay\":{},\"value\":{},\"mass\":{},\"loose\":{loose},\"mixed\":{mixed},\"hot\":{},\"held\":{},\"cut\":{},\"kpa\":{kpa:.0},\"fuel\":{},\"load\":{}}}",
+                    p.name, p.bay as i32, p.value.round().max(1.0), if loose { g.bodies[p.body].mass } else { p.mass } as u32, loose && g.hot_load(p.body), g.held(i), g.split_at(i, g.aim.n, g.aim.p).is_some(), g.volatile(i), p.load);
             }
             Hit::Bay(k) => { let _ = write!(s, ",\"aim\":{{\"kind\":\"bay\",\"bay\":{k}}}"); }
             _ => {}

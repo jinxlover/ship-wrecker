@@ -1,12 +1,12 @@
 //! Lean Almanac, a science cruiser: three second-hand hulls bolted in a row on one keel, two instrument
-//! arms forward, and the heat source that powers it all on a stem aft, behind its own piece of lead.
+//! arms forward, and the hot source that powers it all on a stem aft, behind its own piece of lead.
 use super::*;
 
 /// The ship's number in the list.
 pub const WHICH: usize = 6;
-/// Height of the stem, the lead and the heat source.
+/// Height of the stem, the lead and the hot source.
 const AXIS: f32 = 0.45;
-/// How hard the heat source and a bare core shine, next to the source of the Honest Shadow.
+/// How hard the hot source and a bare core shine, next to the source of the Honest Shadow.
 pub const HEAT: f32 = 1.5 * crate::rays::STAY;
 pub const CORE: f32 = 0.1125 * crate::rays::STAY;
 
@@ -92,6 +92,8 @@ pub fn build(mut b: Builder) -> Ship {
     let ds = deck(1.95, 6.75, 1.3, &[sf[0], sf[2]]);
     b.door("Counting room door", pa, d_a, 1.0, -1.0, [count, live], yellow);
     b.door("Store door", pb, d_b, -1.0, 1.0, [live, store], yellow);
+    b.label(b.parts.len() - 2, "LIVING BOX|COUNTING ROOM");
+    b.label(b.parts.len() - 1, "CORE STORE|LIVING BOX");
     let out = b.door("Stern door", pc, d_c, 1.0, 1.0, [store, NOROOM], yellow);
     b.label(out, "STAY BEHIND THE LEAD");
 
@@ -138,10 +140,10 @@ pub fn build(mut b: Builder) -> Ship {
         let (r, (mid, tall)) = (Q::axes(v(d.y, -d.x, 0.0), d, v(d.y, -d.x, 0.0).cross(d)), if i % 2 == 0 { (0.795, 0.405) } else { (0.535, 0.145) });
         for z in [-0.46f32, 0.94] { q.push(Prim::new(Form::Box, v(0.38, tall, 0.03)).at(d * mid + v(0.0, 0.0, z), r)); }
     }
-    let house = b.part("Heat source housing", Style::Pod, press, Mat::Steel, grey, q, hub, QI);
+    let house = b.part("Hot source housing", Style::Pod, press, Mat::Steel, grey, q, hub, QI);
     b.join(house, hold, v(0.9, AXIS + 0.7, 12.7));
     b.join(house, hold, v(-0.9, AXIS - 0.7, 12.7));
-    let src = b.rod("Heat source", Style::Isotope, vault, Mat::Glow, c(0xb7bcc4), v(0.0, AXIS, 13.05), v(0.0, AXIS, 14.75), 0.36, 0.36);
+    let src = b.rod("Hot source", Style::Isotope, vault, Mat::Glow, c(0xb7bcc4), v(0.0, AXIS, 13.05), v(0.0, AXIS, 14.75), 0.36, 0.36);
     b.role(src, Role::Source);
     b.parts[src].param[3] = HEAT;
     b.parts[src].param[2] = house as f32;
@@ -200,15 +202,19 @@ pub fn build(mut b: Builder) -> Ship {
     let bench = b.bx("Counter bench", Style::Locker, shop, Mat::Paint, chalk, v(0.84, y0 + 0.42, -6.45), v(0.3, 0.4, 0.7));
     b.join(bench, dc, v(0.3, y0 + 0.2, -6.45));
     let by = y0 + 0.82;
-    let core = b.rod("Hot core", Style::Core, vault, Mat::Glow, c(0x8f8a80), v(0.84, by + 0.12, -6.75), v(0.84, by + 0.12, -6.15), 0.1, 0.1);
+    let core = b.rod("Hot core", Style::Core, vault, Mat::Glow, c(0x8f8a80), v(0.84, by + 0.12, -6.74), v(0.84, by + 0.12, -6.26), 0.1, 0.1);
     b.parts[core].param[3] = CORE;
-    b.join_as(core, bench, v(0.84, by + 0.35, -5.6), Kind::Latch, Line::None);
+    // its clip is under the lead with it, above the gap: the cover has to go first, and then the clip is cut in the light
+    let clip = b.join_as(core, bench, v(0.84, by + 0.23, -6.15), Kind::Latch, Line::None);
+    b.joints[clip].half = v(0.1, 0.05, 0.07);
     let q = vec![
         Prim::new(Form::Box, v(0.28, 0.06, 0.46)).at(v(0.0, 0.24, 0.0), QI),
         Prim::new(Form::Box, v(0.05, 0.13, 0.46)).at(v(-0.23, 0.05, 0.0), QI), Prim::new(Form::Box, v(0.05, 0.13, 0.46)).at(v(0.23, 0.05, 0.0), QI),
         Prim::new(Form::Box, v(0.18, 0.13, 0.05)).at(v(0.0, 0.05, -0.41), QI), Prim::new(Form::Box, v(0.18, 0.13, 0.05)).at(v(0.0, 0.05, 0.41), QI),
-        Prim::new(Form::Box, v(0.05, 0.05, 0.06)).at(v(-0.2, -0.13, -0.38), QI), Prim::new(Form::Box, v(0.05, 0.05, 0.06)).at(v(0.2, -0.13, 0.38), QI),
-        Prim::new(Form::Box, v(0.05, 0.05, 0.06)).at(v(0.2, -0.13, -0.38), QI), Prim::new(Form::Box, v(0.05, 0.05, 0.06)).at(v(-0.2, -0.13, 0.38), QI),
+        Prim::new(Form::Box, v(0.05, 0.05, 0.06)).at(v(-0.2, -0.13, -0.38), QI), Prim::new(Form::Box, v(0.05, 0.05, 0.25)).at(v(0.23, -0.13, 0.21), QI),
+        Prim::new(Form::Box, v(0.05, 0.05, 0.06)).at(v(0.2, -0.13, -0.38), QI), Prim::new(Form::Box, v(0.05, 0.05, 0.25)).at(v(-0.23, -0.13, 0.21), QI),
+        Prim::new(Form::Box, v(0.18, 0.05, 0.05)).at(v(0.0, -0.13, 0.41), QI),
+        Prim::new(Form::Box, v(0.18, 0.05, 0.05)).at(v(0.0, -0.13, -0.41), QI),
     ];
     let cover = b.part("Lead cover", Style::Lead, shop, Mat::Dark, lead, q, v(0.84, by + 0.185, -6.45), QI);
     b.label(cover, "HOT CORE UNDER");

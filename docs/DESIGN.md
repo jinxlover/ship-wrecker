@@ -65,7 +65,7 @@ Salvage 500, speed 250, safety 250. The clock only counts toward the score. It n
 | Tin Orchard | 6:08 | 12:15 | 600 |
 | Quiet Thunder | 7:06 | 14:10 | 650 |
 | Winter Assembly | 19:34 | 39:10 | |
-| Lean Almanac | 7:09 | 14:20 | |
+| Lean Almanac | 7:45 | 15:30 | |
 
 - **Par** is double the fastest of eight scripted shifts, rounded to 5 seconds. The scripted player carries one more upgrade level on each later ship. All pars are in one line, `PAR` in `src/ships/mod.rs`, ready for the owner's own times.
 - **Speed** is full at half of par, two thirds at par and gone at twice par.

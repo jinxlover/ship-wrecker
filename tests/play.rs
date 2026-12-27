@@ -153,7 +153,7 @@ impl Bot {
     }
     fn rest(&mut self, secs: f32) { let e = self.g.eye; for _ in 0..(secs * 60.0) as i32 { self.hold(e); self.step(); if self.over() { return; } } }
     fn all(&self, r: Role) -> Vec<usize> { (0..self.g.parts.len()).filter(|&i| self.g.parts[i].alive && self.g.parts[i].role == r).collect() }
-    /// Lean Almanac: with the power off, free the heat source from as far away as it can be seen, then send it off first.
+    /// Lean Almanac: with the power off, free the hot source from as far away as it can be seen, then send it off first.
     fn heat_source(&mut self) {
         let hot = |g: &Game| g.hot().find(|h| g.parts[h.0].role == Role::Source).map(|h| h.0);
         for _ in 0..12 {
@@ -168,13 +168,13 @@ impl Bot {
                 let cost = self.g.dose_at(e, usize::MAX) * 1000.0 + (e - self.g.eye).len();
                 if best.is_none_or(|x| cost < x.0) { best = Some((cost, e)); }
             }
-            let Some((_, e)) = best else { self.why.push("no place to free the heat source from".into()); return };
+            let Some((_, e)) = best else { self.why.push("no place to free the hot source from".into()); return };
             if !self.go(e) { continue; }
             self.look_at(e, |g| g.jpos(k));
             for _ in 0..120 { if !self.g.joints[k].alive || self.over() { break; } let t = self.g.jpos(k); self.hold(e); self.turn(t); self.g.key(7, true); self.step(); self.g.key(7, false); }
             if self.over() { return; }
         }
-        self.why.push(format!("{:.0}s heat source loose, dose {:.0}%", self.secs, self.g.rad.dose * 100.0));
+        self.why.push(format!("{:.0}s hot source loose, dose {:.0}%", self.secs, self.g.rad.dose * 100.0));
         // tether it from far out, from somewhere that also sees the Vault, then get behind something until it has gone
         for _ in 0..4 {
             let Some(i) = hot(&self.g) else { break };
@@ -187,7 +187,7 @@ impl Bot {
                 spots.push((self.g.dose_at(e, usize::MAX) * 1000.0 + (e - self.g.eye).len(), e));
             }
             spots.sort_by(|a, b| a.0.total_cmp(&b.0));
-            let Some(&(_, e)) = spots.first() else { self.why.push("no place to tether the heat source from".into()); break };
+            let Some(&(_, e)) = spots.first() else { self.why.push("no place to tether the hot source from".into()); break };
             if !self.go(e) { continue; }
             for _ in 0..3 { self.look_at(e, |g| g.ppos(i)); if self.g.aim.part == Some(i) { break; } }
             if self.g.aim.part != Some(i) { continue; }
@@ -202,7 +202,7 @@ impl Bot {
             for _ in 0..100 { if hot(&self.g).is_none() || self.g.tethers.is_empty() || self.over() { break; } self.rest(0.25); }
             break;
         }
-        self.why.push(format!("{:.0}s heat source away: {}, dose {:.0}%", self.secs, hot(&self.g).is_none(), self.g.rad.dose * 100.0));
+        self.why.push(format!("{:.0}s hot source away: {}, dose {:.0}%", self.secs, hot(&self.g).is_none(), self.g.rad.dose * 100.0));
     }
     /// Honest Shadow: get the source home. Stand where the least light falls, put it in the whole cup before opening the wall.
     fn home_source(&mut self) {

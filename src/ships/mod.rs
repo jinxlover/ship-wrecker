@@ -105,7 +105,7 @@ impl Room {
 pub struct Lamp { pub pos: V3, pub dir: V3, pub col: V3, pub part: usize, pub at: V3, pub lo: V3, pub hi: V3 }
 
 /// Par for each ship, in seconds: double the fastest shift of the scripted player in `tests/play.rs`. Change these to retune the speed score.
-pub const PAR: [f32; 7] = [255.0, 605.0, 735.0, 850.0, 2350.0, 1910.0, 860.0];
+pub const PAR: [f32; 7] = [255.0, 605.0, 735.0, 850.0, 2350.0, 1910.0, 930.0];
 pub struct ShipInfo { pub name: &'static str, pub kind: &'static str, pub blurb: &'static str, pub warn: &'static str, pub worth: f32, pub tough: f32, /** Target time for a full speed score, in seconds. */ pub par: f32 }
 pub const SHIPS: [ShipInfo; 7] = [
     ShipInfo { name: "Mudlark", kind: "Harbour tug", blurb: "Pushes dead hulls into dock and lifts the heavy parts off them.", warn: "The crane legs are under load. Stand to one side when you free them.", worth: 1400.0, tough: 1.0, par: PAR[0] },
@@ -114,7 +114,7 @@ pub const SHIPS: [ShipInfo; 7] = [
     ShipInfo { name: "Quiet Thunder", kind: "Storm surveyor", blurb: "Reads the storms on gas giants, so fuel skimmers know where to fly.", warn: "Open the breaker, then wait. The coils hold their charge after the power is off.", worth: 9800.0, tough: 2.9, par: PAR[3] },
     ShipInfo { name: "Winter Assembly", kind: "Ember liner", blurb: "Carried passengers between stars for forty years on a single ember.", warn: "Air, fuel and power, plus an ember. Shut the feed, cool it, release it, then move fast.", worth: 19000.0, tough: 3.8, par: PAR[4] },
     ShipInfo { name: "Honest Shadow", kind: "Crack finder", blurb: "Shines a sealed source through a ship's keel onto film. A crack shows as a dark line.", warn: "It died with its source out and a customer's keel in its jaws. Clear the tube, then wind the source home from the winding room.", worth: 24000.0, tough: 4.2, par: PAR[5] },
-    ShipInfo { name: "Lean Almanac", kind: "Science cruiser", blurb: "Drills cores out of dead moons and reads how old they are.", warn: "A hot source on the tail, two hot cores inside. Stay behind lead. Open the breaker, then send each one off alone.", worth: 14500.0, tough: 3.2, par: PAR[6] },
+    ShipInfo { name: "Lean Almanac", kind: "Science cruiser", blurb: "Drills cores out of dead moons and reads how old they are.", warn: "A hot source on the tail, two bare cores inside. Stay behind lead. Open the breaker, then send each one off alone.", worth: 14500.0, tough: 3.2, par: PAR[6] },
 ];
 
 /// A bonus job: deliver `need` parts called `part` to the right bay. An empty name means lose nothing.
@@ -129,7 +129,7 @@ pub const JOBS: [[Job; 3]; 7] = [
     [job("Deliver the storm coils", "Storm coil", 6, 900), job("Deliver the storm glass", "Storm glass", 3, 500), job("Lose nothing, salvage 75%", "", 1, 900)],
     [job("Deliver the ember", "Ember", 1, 2000), job("Deliver the liner engines", "Liner engine", 4, 1200), job("Lose nothing, salvage 75%", "", 1, 1800)],
     [job("Deliver the flask with the source home", "Flask", 1, 2400), job("Deliver the film unfogged", "Film box", 4, 1400), job("Lose nothing, salvage 75%", "", 1, 2200)],
-    [job("Deliver the heat source", "Heat source", 1, 1500), job("Deliver the hot cores", "Hot core", 2, 900), job("Lose nothing, salvage 75%", "", 1, 1400)],
+    [job("Deliver the hot source", "Hot source", 1, 1500), job("Deliver the two bare cores", "Hot core", 2, 900), job("Lose nothing, salvage 75%", "", 1, 1400)],
 ];
 
 pub struct Ship {

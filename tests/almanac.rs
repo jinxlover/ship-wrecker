@@ -6,7 +6,7 @@ use ship_wrecker::{hot::FOUL, math::*, ships::*, sim::*};
 const S: usize = almanac::WHICH;
 const ALL: usize = usize::MAX;
 fn named(g: &Game, n: &str) -> Vec<usize> { (0..g.parts.len()).filter(|&i| g.parts[i].alive && g.parts[i].name == n).collect() }
-fn heat(g: &Game) -> usize { named(g, "Heat source")[0] }
+fn heat(g: &Game) -> usize { named(g, "Hot source")[0] }
 fn between(g: &Game, a: usize, b: usize) -> Vec<usize> { (0..g.joints.len()).filter(|&k| { let j = &g.joints[k]; j.alive && ((j.a, j.b) == (a, b) || (j.a, j.b) == (b, a)) }).collect() }
 fn free(g: &mut Game, i: usize) { for k in 0..g.joints.len() { if g.joints[k].alive && (g.joints[k].a == i || g.joints[k].b == i) { g.cut_joint(k); } } }
 /// Seconds a player could stay at a spot before the limit is used up.
@@ -42,7 +42,7 @@ fn send(g: &mut Game, i: usize, bay: usize) {
 #[test] fn taking_the_lead_away_lights_the_ship() {
     let mut g = fresh(S, 0);
     let p = v(0.6, 3.2, -4.6);
-    // the cores inside shine here too, so look at the light of the heat source alone
+    // the cores inside shine here too, so look at the light of the hot source alone
     let past = |g: &Game| g.through(g.ppos(heat(g)), p, ALL);
     let before = past(&g);
     for i in named(&g, "Lead slab") { let b = i; free(&mut g, b); g.step(); }
@@ -147,12 +147,12 @@ fn send(g: &mut Game, i: usize, bay: usize) {
 #[test] fn the_ship_goes_dark_once_every_source_has_left() {
     let mut g = fresh(S, 0);
     assert!(g.lit());
-    for i in named(&g, "Heat source").into_iter().chain(named(&g, "Hot core")) { free(&mut g, i); g.step(); calm(&mut g); send(&mut g, i, 2); }
+    for i in named(&g, "Hot source").into_iter().chain(named(&g, "Hot core")) { free(&mut g, i); g.step(); calm(&mut g); send(&mut g, i, 2); }
     assert!(!g.lit());
     assert_eq!(g.dose_at(v(0.0, 0.5, 14.0), ALL), 0.0);
     assert!(g.slips.iter().all(|x| x.cost != FOUL));
 }
-/// The three clamps on the heat source, and every place in reach that sees one: each stands in the light, and
+/// The three clamps on the hot source, and every place in reach that sees one: each stands in the light, and
 /// no shot takes all three. Fewer than one in fifty see two, past the rim of the source: the ring there must be loose enough to let it out.
 #[test] fn every_clamp_on_the_heat_source_is_cut_in_its_light_and_one_at_a_time() {
     let g = fresh(S, 4);
@@ -244,7 +244,7 @@ if u.len() < LASER_RANGE && g.cast(e, u.norm(), LASER_RANGE + 1.0, false).hit ==
 #[test] fn leaving_a_hot_source_behind_costs_safety_and_sending_them_all_does_not() {
     let end = |left: usize| {
         let mut g = fresh(S, 4);
-        let all: Vec<usize> = named(&g, "Heat source").into_iter().chain(named(&g, "Hot core")).collect();
+        let all: Vec<usize> = named(&g, "Hot source").into_iter().chain(named(&g, "Hot core")).collect();
         for &i in &all[left..] { g.parts[i].alive = false; }
         g.paid = g.total * 0.9; g.clock = 900.0; g.finish("");
         g.safety()
@@ -295,7 +295,7 @@ if u.len() < LASER_RANGE && g.cast(e, u.norm(), LASER_RANGE + 1.0, false).hit ==
     let full = stay(&g, open);
     hold(&mut g, open, full * 0.5);
     assert!((g.rad.dose - 0.5).abs() < 0.03, "half the time gave {:.2} of the limit", g.rad.dose);
-    assert_eq!(g.brightest(open).1, "heat source");
+    assert_eq!(g.brightest(open).1, "hot source");
     assert!(g.slips.iter().filter(|x| x.name.starts_with("Took a dose")).map(|x| x.cost * x.count).sum::<u32>() >= 45, "the dose cost no safety");
     hold(&mut g, open, full);
     assert!(g.phase != Phase::Play, "the limit did not end the shift");
@@ -326,4 +326,30 @@ if u.len() < LASER_RANGE && g.cast(e, u.norm(), LASER_RANGE + 1.0, false).hit ==
     assert!(count(&g) > none, "nothing drains");
     for _ in 0..60 * 40 { g.suit = 100.0; g.rad.dose = 0.0; g.eye = v(0.0, 0.45, 7.6); g.vel = ZERO; g.step(); }
     assert_eq!(count(&g), none, "still draining");
+}
+#[test] fn the_switch_is_at_the_box_not_along_its_cable() {
+    let mut g = fresh(S, 0);
+    let brk = roles(&g, Role::Breaker)[0];
+    let look = |g: &mut Game, at: V3, from: V3| { g.eye = at + from; g.vel = ZERO; aim_at(g, at); g.step(); g.aim.part };
+    let box_at = g.ppos(brk);
+    assert_eq!(look(&mut g, box_at, v(1.5, 1.5, 1.5)), Some(brk));
+    assert!(g.usable().is_some(), "no switch at the box");
+    // the cable where it runs past the lead
+    assert_eq!(look(&mut g, v(-1.95, 1.5, 12.6), v(-2.5, 0.8, 0.0)), Some(brk));
+    assert!(g.usable().is_none(), "switched from the hot end of the cable");
+}
+/// The clip lies under the lead: no line of fire reaches it while the cover is on, and one does once it is off.
+#[test] fn the_core_on_the_bench_is_unclipped_only_after_its_cover_is_off() {
+    let mut g = fresh(S, 0);
+    let core = named(&g, "Hot core").into_iter().min_by(|a, b| g.ppos(*a).z.total_cmp(&g.ppos(*b).z)).unwrap();
+    let k = (0..g.joints.len()).find(|&k| g.joints[k].a == core || g.joints[k].b == core).unwrap();
+    let views = |g: &Game| { let (t, mut r) = (g.jpos(k), Rng(5)); (0..20000).filter(|_| { let d = r.dir(); let e = t + d * r.r(0.8, 4.0); sdf(g, e) > 0.4 && g.cast(e, -d, 5.0, false).hit == Hit::Joint(k) }).count() };
+    assert_eq!(g.held(core), 1);
+    let covered = views(&g);
+    let cover = named(&g, "Lead cover")[0];
+    free(&mut g, cover); g.step();
+    g.drop_part(cover);
+    let bare = views(&g);
+    println!("clip seen from {covered} places covered, {bare} bare");
+    assert!(covered == 0 && bare > 200, "{covered} covered, {bare} bare");
 }

@@ -207,7 +207,7 @@ impl Game {
     fn sweep(&mut self) {
         let (f, r, u, e) = (self.fwd(), self.right(), self.up(), self.eye);
         // aiming at a shield: what would light up if it went?
-        let ghost = self.aim.part.filter(|&i| self.aim.t < LASER_RANGE && passes(&self.parts[i]) < 0.2);
+        let ghost = self.aim.part.filter(|&i| self.aim.t < LASER_RANGE && passes(&self.parts[i]) < 0.2 && !(self.loose(i) && self.hot().next().is_some()));
         if self.rad.n % 15 == 0 {
             self.rad.film = ghost.is_some_and(|i| (0..self.parts.len()).any(|f| { let q = &self.parts[f]; q.alive && q.role == Role::Film && q.content > 0.0 && { let p = self.ppos(f); let then = self.dose_at(p, i); then > self.dose_at(p, usize::MAX) * 4.0 && then * 300.0 > FOG } }));
         }
@@ -224,8 +224,8 @@ impl Game {
         // straight on from the source through the shield, to what lies in its shade
         let Some(i) = ghost else { self.rad.shade = 0; return };
         let mut hits = 0;
-        for k in 0..4 * around.len() {
-            let s = around[k % around.len()];
+        for k in 0..4 {
+            let s = around[(self.rad.n as usize + k) % around.len()];
             let on = self.aim.p + (r * self.rng.r(-1.1, 1.1)) + u * self.rng.r(-1.1, 1.1);
             let d = (on - s).norm();
             let p = on + d * self.rng.r(0.3, 6.0);
