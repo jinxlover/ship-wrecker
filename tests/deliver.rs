@@ -99,3 +99,21 @@ fn park(g: &mut Game) { (g.core, g.eye, g.vel) = (0.0, v(0.0, 80.0, 0.0), ZERO);
     g.key(10, true); g.key(10, false); g.key(10, true); g.key(10, false);
     assert!(g.tethers.is_empty(), "a mixed load went off by itself");
 }
+
+/// A whole hull section is slow to get going, but it goes straight to its bay: being heavy is not being snagged.
+#[test] fn a_heavy_section_goes_straight_home() {
+    let mut g = fresh(1, 0);
+    dead(&mut g);
+    for k in 0..g.joints.len() { let j = &g.joints[k]; let (a, b) = (&g.parts[j.a], &g.parts[j.b]); if j.alive && (a.bay != b.bay || a.anchor || b.anchor) { g.cut_joint(k); } }
+    let size = |g: &Game, b: usize| g.parts.iter().filter(|p| p.alive && p.body == b).count();
+    let b = (0..g.bodies.len()).max_by_key(|&b| size(&g, b)).unwrap();
+    assert!(size(&g, b) > 30 && g.bodies[b].mass > 5000.0 && !g.bodies[b].fixed);
+    for p in &mut g.parts { if p.body != b { p.alive = false; } }
+    for j in &mut g.joints { if !g.parts[j.a].alive || !g.parts[j.b].alive { j.alive = false; } }
+    let i = (0..g.parts.len()).find(|&i| g.parts[i].alive).unwrap();
+    let bay = g.parts[i].bay as usize;
+    g.tethers.push(Tether::new(End::Part(i, ZERO), End::Bay(bay)));
+    let mut secs = 0.0;
+    while secs < 60.0 && g.parts[i].alive { park(&mut g); g.step(); secs += DT; assert!(g.tethers.iter().all(|t| t.tries == 0), "called snagged after {secs:.0} s"); }
+    assert!(!g.parts[i].alive, "still out after {secs:.0} s");
+}
