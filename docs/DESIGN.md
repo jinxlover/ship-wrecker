@@ -24,6 +24,7 @@ Goal: the same game, rebuilt to look, sound and work like a real breaking yard. 
 | Tin Orchard | Fuel: tanks, valves, purge, line fires |
 | Quiet Thunder | Power: breaker, live runs, coils |
 | Winter Assembly | Ember: feed, coolant, latches, extraction |
+| Borrowed Shade | Cold liquid shut in pipes: valves, vents, sunlight |
 
 - Air leaves through real holes: a cut seam leaks slowly, a missing panel empties a room at once. Doors equalise. The prompt on a door or valve gives the pressure on the other side.
 - Fuel burns along the line at 1.6 m/s towards the tank. A closed valve or a cut ahead of the fire stops it. Full lines stay dangerous until purged.
@@ -41,6 +42,7 @@ People live around many stars. Nothing carries a message faster than a ship, and
 | Tin Orchard | Feeds dry stations with live trees | Slow engines on a fuel that holds its own oxygen | Isolate, purge, then hot work | Gas fitters, shipbreakers |
 | Quiet Thunder | Reads storms on gas giants for fuel skimmers | Superconducting coils bend charged dust away | Lock out the supply, then wait for stored charge to drain | Electricians |
 | Winter Assembly | Carried passengers between stars for forty years | One reactor core, the ember, cooled by the spires | Shut the feed, run the coolant, move the core cold | Nuclear decommissioning |
+| Borrowed Shade | Carries liquid nitrogen to stations that need it for air | Four electric engines that blow out the gas that boils off | Give the liquid a way out before the sun reaches it | Cryogenic pipework, gas carriers |
 
 ### Real practice behind each hazard
 - **Stored charge.** Lockout rules treat residual energy as live until it is released and checked. Opening the breaker stops the supply; the coils take 14 seconds to drain, and the display counts it down.
@@ -48,6 +50,7 @@ People live around many stars. Nothing carries a message faster than a ship, and
 - **Fuel.** Real hot-work rules isolate, drain, purge with nitrogen, then cut. The fuel here is ready mixed with oxygen, which is why it can burn in a vacuum.
 - **Pressure.** Vent through a valve. Cutting a full room throws the plate, the air and you.
 - **Decay heat.** A real reactor still makes about 6% of its power at the moment it shuts down, so it needs cooling after it is off. The ember behaves the same way, faster.
+- **Shut-in cold liquid.** A cold liquid between two shut valves has nowhere to go when it warms, so it bursts the pipe. Real lines get a relief for every section that can be shut in. The details and sources are in [ships/borrowed-shade.md](ships/borrowed-shade.md).
 
 Every part has one line saying what it does or is made of, in `web/src/parts.js`. It shows only in the V view, so the normal display stays clear.
 
