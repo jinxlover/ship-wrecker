@@ -2,7 +2,7 @@
 
 A container hauler, about Quiet Thunder's size. New hazard: strong magnets. Original hazard: power. Nothing else on board can hurt you: no air, fuel, loaded steel or ember.
 
-State: hull, rooms and look are built. The magnet rule is next.
+State: playable from start to finish. The scripted player delivers all of it on eight seeds out of eight.
 
 ## The job
 Boxes of freight go from a hub to stations that have no crane. A box is floated up to an empty place, a guide magnet pulls it into line, and a clamp magnet and two pins hold it. At the other end one place is let go and the rest stay. So every place has its own clamp.
@@ -37,9 +37,12 @@ Metres. Bow is -z, stern +z, x is across, y up. The standard box is 3.0 x 3.0 x 
 |---|---|---|---|
 | Clamp frame | 1 | portal between the beams, opening 1.4 wide, with a rail along each side at y 0 | one bracket to each beam |
 | Box arm | 4 | out from the rail ends at y 0, just past the ends of the boxes, with an upright head at x 3.8 | rail |
+| Shoe latch | 1 a box | after edge of the clamp, reached from the walk | is the seam between box and clamp |
 | Box pin | 2 a box | between the box corner and the arm head | is the seam. Upper and lower pins are 0.9 apart |
 | Clamp magnet | 4 | outer face of the frame, one behind each box | frame |
-| Guide post, guide magnet | 1 + 1 | on the top beam, between the upper boxes | beam; post |
+| Guide post, guide magnet | 1 + 1 | on the top beam, between the upper boxes, poles up | beam; post |
+| Keeper | 1 | under the keel beam, 600 kg | two latches. A spare hangs on the back of the power room |
+| Closing plate | on each empty clamp | shuts the field of a clamp that has no box | one latch |
 | Battery | 1 | in the opening of the frame. It leaves 0.8, and a player is 0.84 | keel beam |
 | Breaker | 1 | on the battery's bow face | battery |
 | Cable run | 3 | breaker to all four clamps | plugs |
@@ -48,7 +51,7 @@ Metres. Bow is -z, stern +z, x is across, y up. The standard box is 3.0 x 3.0 x 
 - **The gaps** between stations are 1.3, wide enough to fly through, and lead into the walk. So the breakers of B and C are open to anyone who flies into the gap ahead of them.
 - **Station A was parked hard against the bow frame.** The gap there is 0.45, clearly shut. Its breaker cannot be seen or reached at the start.
 
-About 145 parts and 240 seams (Quiet Thunder: 131 and 207). The real count goes here when it is built.
+157 parts, 270 seams, 39 t (Quiet Thunder: 131 parts, 207 seams).
 
 ### Places, loads and ways out
 A box slides out sideways between its arm heads. The Press is off the port side and the Workshop off the starboard side, and each side carries only what its bay takes. So a tether pulls a box straight off its clamp.
@@ -61,14 +64,14 @@ A box slides out sideways between its arm heads. The Press is off the port side 
 | B port upper | rack with three steel rolls | Press | rolls first, upward and out past the guide, then the rack |
 | B port lower | steel box | Press | sideways |
 | B starboard upper, lower | empty, tank box | Workshop | sideways |
-| C port upper, lower | empty, steel box | Press | sideways |
+| C port upper, lower | steel box held only by the guide magnet, steel box | Press | the upper one when the guide is closed |
 | C starboard upper, lower | cold box, empty | Workshop | sideways |
 
 ### Three ways to the breaker of A
 | Way | Costs |
 |---|---|
-| Pull the cold box off its live clamp and go in where it was | tethers. A cold box holds weakly |
-| Take off the tanks and the saddle, then the bow plate | time, but no fight with a magnet |
+| Cut the latch of the live clamp and take the cold box away, then go in where it was | a mishap, and a shock to anyone within 7 m |
+| Take off the tanks and the saddle, then the bow plate | time, but nothing on the way is live |
 | Cut out the top beam over it | its guide magnet has to go first |
 
 ## The corporation: Corrow Unit Freight
@@ -76,57 +79,38 @@ A freight giant. What a player sees of it:
 - **One box size for everything.** The crew live in a freight box with windows cut in it. The machine room is another. Same corners, same number plate in the same place.
 - **One station, built three times.** Same frame, arms, clamps, guide magnet, battery, breaker and cable runs at the same pitch, plated STATION 1, 2, 3.
 - **Every place is numbered.** The number is on the arm, so an empty place still reads 07.
-- **Nothing spare.** Bare galvanised steel, no fairings. Boxes wear one plum primer, faded to pink-grey on the old ones.
+- **Nothing spare.** Galvanised frames, no fairings. Freight boxes are bare weathering steel, never painted. Only the crew boxes and the cold boxes wear paint, one plum and one white.
 - **Barcodes** on every box and arm, always at the same corner. CORROW once on each side, no emblem.
 
 ## Two hazards
-**Clamp magnets, one per box place.** Fed by the station's own battery through its own breaker. They die with the supply. The pins hold the box when they do, so a failed supply drops nothing.
+**Strong magnets.** The rule is the one of Patient Harrow (`src/magnets.rs`), used as it is: magnets that never switch off, reach 8 m, pull only bare steel, crack if heavy steel lands fast, and are closed by a keeper laid over the poles. See `docs/ships/patient-harrow.md` for its numbers.
 
-**Guide magnets, one on top of each station.** Permanent. No cable, no switch, nothing to open. They pull loose steel from the first minute to the moment they are in the Workshop. HSE describes permanent lifting magnets that hold with no supply ([HSE, magnetic lifting devices](https://www.hse.gov.uk/work-equipment-machinery/magnetic-lifting-devices.htm)).
+**Power.** Three batteries, three breakers, no main switch. A cable or clamp is live until its own breaker is open, then holds charge for 14 s. A live clamp arcs every 5 s.
 
-**Power.** Three batteries, three breakers, no main switch. Each cable is live until its own breaker is open.
+| Magnet | Behaviour in the game |
+|---|---|
+| **Clamp**, one per place | Power hazard only. The box, or a closing plate, lies over its poles and shuts the field in, the same way a keeper does. So it pulls at nothing else, and it cannot let go of a box with a bare face while it is live: its latch bites first |
+| **Guide**, one on each station | Permanent, poles up. HSE describes lifting magnets that hold with no supply ([HSE, magnetic lifting devices](https://www.hse.gov.uk/work-equipment-machinery/magnetic-lifting-devices.htm)). Pulls until its keeper is on |
 
-So the fields never all go out at the start. Two choices last the whole shift:
-- Take the guide magnets off first, which costs about a minute and a tether each, or leave them on and work around them.
-- Open station A's breaker early by the hard way, or late by the easy way.
-
-### State of a station
-| When | Clamps | Guide | Cables | Safe to do | Not safe |
-|---|---|---|---|---|---|
-| Start, breaker closed | on | on | live | cut a cold box's pins and pull it off | cut a cable; free steel inside the reach |
-| Breaker open | off once drained | on | dead | cut pins, cables, clamps; send boxes away from the guide | leave steel loose near the guide |
-| Guide in the Workshop | off | gone | dead | everything | |
-
-A guide magnet still pulls while it is towed. Send it when the space around it is empty.
+Why the keepers are off: they go on for docking and come off to load. The ship was laid up half loaded.
 
 ### What each station asks
-| Station | Its own problem |
-|---|---|
-| C, by the crew | The first lesson. The breaker is in sight. The guide hangs over the steel box's neighbour place |
-| B, middle | The rolls are the densest steel on board. Three pieces, right beside the guide. Free all at once and they fly together |
-| A, by the engines | The breaker is shut in. Three ways to it, listed above |
+| Station | Magnet | Power |
+|---|---|---|
+| 1, by the engines | Poles clear, one torn door on its side. The open box of steel plates below it comes apart sheet by sheet, and every sheet flies | The breaker is shut in. Three ways to it, listed above |
+| 2, middle | The other torn door lies across the poles. Slide it off before a keeper will seat | Breaker in sight. Three rolls of 900 kg stand right beside the guide |
+| 3, by the crew | It holds a whole steel box that was never pinned. Tether the box first, then close the magnet and it leaves for the Press | Breaker in sight. The place to learn |
 
-### What I need from the magnet rule (the lead agent owns it)
-| Need | Target |
-|---|---|
-| Steel flag on parts, shown in the V view | paint does not decide it |
-| Pull falls with distance | on a steel box: 9000 in contact, 3000 at 1 m, 600 at 3 m, nothing past 5 m |
-| A cold box is pulled less | about 2000 in contact |
-| Tether pull, for comparison (`tug`) | 1000 with no upgrades, 5200 with all |
-| Box weight | about 1300 |
-| A stuck piece can be freed | open the breaker, or cut the magnet off |
-| Harm | steel flying into the player costs suit and a named mishap, with a warning first |
-| A magnet with no switch | the guide |
+What meets what: every place has one latch on a live clamp and two pins in the field of a guide. Opening the breaker does nothing about the guide, and the keeper does nothing about the clamp.
 
-Tethers stack: a player may put several on one piece, and that is the intended answer to a strong clamp. Two on a cold box with no upgrades, four or more on a steel one. A player with one tether can always cut the clamp off instead. If the rule comes with other numbers, the places change, not the rule.
-
-If the clamps use the coil rule, live ones also hum and arc every 5 seconds. That is the reason to do station A's cold box from outside, at the full length of the cutter, and not from the walk.
+### What is steel
+Bare metal is steel and is stamped FE; painted is not. Beams, frames, arms, freight boxes, plates, rolls and engines fly. Crew boxes, cold boxes, the bow cover and the tanks do not.
 
 ## Loads
-Nine, in five kinds. All are sent whole except the two that open.
+Ten, in five kinds. All are sent whole except the two that open.
 | Load | Count | How it is held and what it is |
 |---|---|---|
-| Steel box | 4 | sealed and empty, to the Press |
+| Steel box | 5 | sealed and empty, to the Press |
 | Cold box | 2 | aluminium and foam, steel grip plates, a cooling unit on one end that comes off for the Workshop |
 | Tank box | 1 | a tank in an open steel frame, empty |
 | Roll rack | 1 | open bed, two end frames, three steel rolls |
@@ -142,14 +126,14 @@ One box each, 2.7 x 2.7 x 4.4 inside. The middle of each is kept clear and the f
 | Part box, station A | corrugated wall, ply floor | crates of small freight | open outer side |
 
 ## Order of work
-1. Open C's breaker, then B's.
-2. Decide on the guide magnets.
-3. C: cold box, then steel box.
-4. B: rolls one at a time, rack, steel box, tank box.
-5. A: tether the cold box, cut its pins, let the tethers win. Go in and open the breaker. Then the rest.
-6. Bridge, bunk room, power room.
-7. Engines, radiators, tanks, thrust arms.
-8. Arms, clamps, batteries, frames, top beam. Keel beam last.
+1. Open the breakers of stations 3 and 2, from the gaps between the boxes.
+2. Fetch the keepers from under the keel. Close guide 3 with its box on a tether, then guide 1. Slide the door off guide 2 and close it.
+3. Stations 3 and 2: latch, pins, boxes away to both sides.
+4. Bow: tanks, saddle, cover. Go in and open the breaker of station 1.
+5. Station 1, then the crew boxes, engines and radiators.
+6. Arms, clamps, batteries, frames, top beam. Keel beam last.
+
+It is not the only order. Light steel can be tethered out of an open field, and paint does not care.
 
 ## Name search
 Searched on 2026-12-27 with a web search engine, US results. "No match found" is all this shows.
@@ -164,10 +148,18 @@ Searched on 2026-12-27 with a web search engine, US results. "No match found" is
 | "Tarewell" freight, game, brand (dropped, reads as a pun) | no match |
 
 ## Shared lines touched
-None yet.
+| File | What |
+|---|---|
+| `src/ships/mod.rs` | `mod abacus`, five model names at the end of `Style`, one entry at the end of `PAR`, `SHIPS` and `JOBS`, one arm in `build` |
+| `src/sim.rs` | Save arrays sized by `SHIPS.len()`, one score at the end of `OPENS` |
+| `src/magnets.rs` (lead's file) | Three names in `magnet_name`. No rule changed |
+| `src/lib.rs` | `apply_ext` and `save_ext` work for any number of ships, in the order Patient Harrow chose |
+| `web/src/models.js` | Import and five model names; the FE stamp also on this ship |
+| `web/src/parts.js`, `web/src/main.js` | Lines for the new parts, stencils, one menu colour |
+| `tools/shot.mjs`, `tests/`, `examples/` | Loops run over every ship |
 
 ## Lead commit used
-None yet.
+`db78800` on `claude/wonderful-tesla-4in1ux`, merged after Review 2.
 
 ## Review log
 

@@ -246,7 +246,7 @@ impl Bot {
         let x = at.x + n.x;
         let mut way = vec![v(side * 9.0, 4.0, c.z), v(side * 9.0, 7.0, -2.0), at + v((x - at.x) * 0.5, 6.0, 5.0)];
         // poles that face up: down and out from under the ship, up its side, then over the top
-        if n.y > 0.5 { let z = c.z.max(at.z); way = vec![v(c.x, c.y - 4.5, z), v(9.0, -6.0, z), v(9.0, 9.0, z), at + v(0.0, 5.5, 2.0)]; }
+        if n.y > 0.5 { let z = c.z.max(at.z); way = vec![v(c.x + 2.5, c.y - 4.5, z), v(9.0, -6.0, z), v(9.0, 9.0, z), at + v(0.0, 8.0, 3.0)]; }
         if !self.haul(i, &way, |e| e + v(0.0, -0.1, -1.0) * 5.0, 4.5) { self.g.key(8, false); return false; }
         let end = self.secs + 20.0;
         while !self.g.closed(m) && self.secs < end && !self.over() && self.g.grab.is_some() {
