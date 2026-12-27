@@ -84,7 +84,8 @@ pub fn apply_save(g: &mut Game, s: &str) {
         } else {
             let j = g.rng.dir() * (g.shake * g.shake * 0.05);
             let (f, u) = (g.fwd(), g.up());
-            [g.eye.x, g.eye.y, g.eye.z, f.x, f.y, f.z, g.hurt, g.shake, u.x, u.y, u.z, 0.0, j.x, j.y, j.z, 0.0]
+            let e = g.lens();
+            [e.x, e.y, e.z, f.x, f.y, f.z, g.hurt, g.shake, u.x, u.y, u.z, 0.0, j.x, j.y, j.z, 0.0]
         };
         a.json.clear();
         state(g, &mut a.json);
@@ -157,8 +158,10 @@ fn state(g: &mut Game, s: &mut String) {
     for (i, j) in ships::JOBS[g.which].iter().enumerate() { let _ = write!(s, "{}[{:?},{},{},{}]", if i > 0 { "," } else { "" }, j.text, g.jobs[i], j.need, j.pay); }
     s.push(']');
     list(s, "bays", g.bays.iter().map(|b| b.pos + math::v(0.0, 7.4, 0.0)));
-    if g.rad.part.is_some() && play {
-        let _ = write!(s, ",\"rad\":[{:.4},{:.5},{},{},{}],\"motes\":[", g.rad.dose, g.rad.rate, g.rad.goal.is_some(), g.rad.film && g.aim.t < LASER_RANGE, g.rad.shade);
+    if g.shining() && play {
+        if g.scope.is_some() { s.push_str(",\"scope\":1"); }
+        list(s, "suns", g.bare().map(|x| x.0));
+        let _ = write!(s, ",\"rad\":[{:.4},{:.5},{},{},{},{}],\"motes\":[", g.rad.dose, g.rad.rate, g.rad.goal.is_some(), g.rad.film && g.aim.t < LASER_RANGE, g.rad.shade, if g.aim.part.is_some_and(|i| g.lies(i)) { g.rad.left } else { 0 });
         for (i, m) in g.rad.motes.iter().enumerate() { let _ = write!(s, "{}[{:.2},{:.2},{:.2},{:.2},{:.2},{:.2},{:.4},{}]", if i > 0 { "," } else { "" }, m.p.x, m.p.y, m.p.z, m.d.x, m.d.y, m.d.z, m.rate, m.ghost as i32); }
         s.push(']');
     }
@@ -224,7 +227,7 @@ fn state(g: &mut Game, s: &mut String) {
 }
 /// For the browser tests and photo views: put the player somewhere, looking somewhere.
 #[no_mangle] pub extern "C" fn debug_view(x: f32, y: f32, z: f32, tx: f32, ty: f32, tz: f32) {
-    with(|a| { let g = &mut a.g; g.eye = math::v(x, y, z); g.vel = math::ZERO; g.view = math::QI; let d = (math::v(tx, ty, tz) - g.eye).norm(); g.look(d.x.atan2(-d.z), -d.y.asin()); })
+    with(|a| { let g = &mut a.g; g.eye = math::v(x, y, z); g.vel = math::ZERO; g.scope = None; g.view = math::QI; let d = (math::v(tx, ty, tz) - g.eye).norm(); g.look(d.x.atan2(-d.z), -d.y.asin()); })
 }
 #[no_mangle] pub extern "C" fn debug_cut(k: usize) { with(|a| if k < a.g.joints.len() && a.g.joints[k].alive { a.g.cut_joint(k) }) }
 

@@ -88,6 +88,8 @@ pub struct Game {
     pub grab: Option<(usize, V3, f32)>, pub tethers: Vec<Tether>, pub pending: Option<End>, pub intake: Vec<Intake>,
     pub total: f32, pub paid: f32, pub lost: f32, pub fee: u32, pub old_open: u8, pub old_score: u16, pub clock: f32, pub slips: Vec<Slip>, pub towed: &'static str,
     pub ev: Vec<Ev>, pub msgs: Vec<(String, u8)>, pub rng: Rng, pub jobs: [u32; 3], pub tut: u8, pub has: [bool; 4], pub dirty: Vec<usize>, pub changed: u32, pub rad: Rad, frame: u32, scratch: Vec<V3>,
+    /// The periscope the player has an eye to, and which way they faced before.
+    pub scope: Option<usize>, pub before: Q,
 }
 
 impl Game {
@@ -102,7 +104,7 @@ impl Game {
             eye: ZERO, vel: ZERO, view: QI, roll: 0.0, thrust: 0.0, pushing: ZERO, input: Input::default(), suit: 100.0, hurt: 0.0, shake: 0.0, why: "",
             aim: NOAIM, cuts: vec![], shot: Shot::default(), reload: 0.0, turned: false, marked: vec![], scan: false, tool: 0.0,
             grab: None, tethers: vec![], pending: None, intake: vec![],
-            total: 1.0, paid: 0.0, lost: 0.0, fee: 0, old_open: 0, old_score: 0, clock: 0.0, slips: vec![], towed: "", ev: vec![], msgs: vec![], rng: Rng(0x1234567), jobs: [0; 3], tut: 0, has: [false; 4], dirty: vec![], changed: 0, rad: Rad::default(), frame: 0, scratch: vec![],
+            total: 1.0, paid: 0.0, lost: 0.0, fee: 0, old_open: 0, old_score: 0, clock: 0.0, slips: vec![], towed: "", ev: vec![], msgs: vec![], rng: Rng(0x1234567), jobs: [0; 3], tut: 0, has: [false; 4], dirty: vec![], changed: 0, rad: Rad::default(), scope: None, before: QI, frame: 0, scratch: vec![],
         };
         g.load_ship(0);
         g

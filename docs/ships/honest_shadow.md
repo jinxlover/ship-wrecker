@@ -49,7 +49,7 @@ Structure is spliced every 6 m or less; only the fuel lines are longer (14 m), a
 - Winding room: lead sheet on the walls, held by bolted battens. Winding gear, desk, two handles, periscope eyepiece, meter rack.
 - Reading room: a dark room. Red safelight, black cloth, light tables, drying racks hung with films, film boxes.
 - Bunk room: plain painted board, bunks, lockers, a galley shelf.
-- Engine room: bare ribs, battery, breaker, pumps.
+- Engine room: bare ribs, battery, breaker, pumps, and the lead store for a spent source.
 
 **Where the light falls**, worked from the coordinates (a test checks these):
 - The hull is dark from both stops while the wall is whole. The widest part, a tank at x = -4, needs the wall to reach x = -5.2; it reaches -5.7.
@@ -57,7 +57,7 @@ Structure is spliced every 6 m or less; only the fuel lines are longer (14 m), a
 - The outboard block of the tip cup throws a shade to port. From (-10, 0, -12.2) you are in it, and the line to the broken block's clamps passes between the jaw's chords, 4.5 m away.
 - From the middle stop, with that cup whole, only the film side is lit. The wall can then be opened in the dark. Finding that out is the best move on the ship, and it costs a trip to the desk.
 
-**Start** is off the port bow at (-20, 8, -29), in the shade, looking into the open jaws, so the first thing seen is the caliper.
+**Start** is off the port side at (-18, 8, 13), out of the light, looking across the hull to the jaws. The keel, the film wall, the lead wall and the fan of streaks all stand against the planet's rings.
 
 **Budget.** 220 to 260 parts. Most outside parts are plain slabs and beams.
 
@@ -69,21 +69,21 @@ Structure is spliced every 6 m or less; only the fuel lines are longer (14 m), a
 
     dose per second = strength / distance² x what gets through everything on the straight line between you and the source
 
-- Lead lets through 1%. Heavy machinery (tanks, engine, winding gear) 30%. A hull plate, deck or frame 70%. Pipes, glass, cloth and trusses stop nothing worth counting.
+- Lead lets through 1%. The customer's keel is thick steel and lets through 10%. Heavy machinery (tanks, engine, winding gear) 30%. A hull plate, deck or frame 70%. Pipes, glass, cloth and trusses stop nothing worth counting.
 - The line is tested against the same convex pieces the laser and collision use, where they are now. A slab cut out of the wall leaves a lit hole in the shadow. A loose slab casts its shadow wherever it drifts, so you can push one ahead of you and work behind it.
-- Dose only goes up. At the limit the yard pulls you out and the shift is lost. A quarter, half and three quarters of the limit cost 10, 15 and 25 safety.
+- Dose only goes up. At the limit the yard pulls you out and the shift is lost. Every twentieth of the limit costs 5 safety, so the whole limit costs all of it.
 - No luck in it. Same place, same time, same shields: same dose.
 - Left out on purpose: scatter off nearby metal. Real shadows have soft, dim edges. These are hard, so they can be read.
 
-Seconds until the limit, by distance (1.2 s x distance²):
+Seconds until the limit, by distance (1.1 s x distance²):
 
 | Distance | In the open | Behind a hull plate | Behind lead |
 |---|---|---|---|
-| 2 m | 5 | 7 | 240 |
-| 5 m | 30 | 43 | 1500 |
-| 10 m | 120 | 171 | no matter |
-| 14 m, laser range | 235 | 336 | no matter |
-| 20 m | 480 | 686 | no matter |
+| 2 m | 4 | 6 | 440 |
+| 5 m | 28 | 39 | 2750 |
+| 10 m | 110 | 157 | no matter |
+| 14 m, laser range | 216 | 308 | no matter |
+| 20 m | 440 | 629 | no matter |
 
 Crossing 10 m of light at 5 m from the source, at the slowest suit's top speed of 7 m/s, costs about 5%.
 
@@ -96,12 +96,22 @@ Crossing 10 m of light at 5 m from the source, at the slowest suit's top speed o
 3. **Wind it home** with the wall open. The source comes down the tube straight at the desk. The motor runs by itself, so you can start it and get behind something. If you opened the breaker first, as every other ship teaches, there is no motor: the crank turns only while you stay at it, and takes three times as long.
 4. **Home.** The flask's channel is bent, as real ones are, so a source at home shines nowhere. The rest is ordinary salvage with air, fuel and power, and the flask goes to the Vault.
 
-**Skipping it always loses.** The flask is one of the dearest parts of the ship and is worth a tenth without the source in it. Cutting the tube while the source is out strands it in whatever piece holds it. That piece can still be got rid of in the Vault, for no pay and 40 safety: about 100 points gone for the mishap and about 40 more for the flask and the work order, against a few minutes saved. A test checks this.
+**Skipping it always loses.** The flask is one of the dearest parts of the ship and is worth a tenth without the source in it. Cutting the tube while the source is out strands it in whatever piece holds it. That piece can still be got rid of in the Vault, for no pay and 60 safety, and the flask and the work order are lost with it, against a few minutes saved. A test checks this.
+
+**The spent source** is the second radiation job, late in the shift and at the other end of the ship. Worn-out sources wait in a shielded store until they go back to the maker. This one is a third as strong. It sits in an open lead pot inside a lead box in the engine room, under a lid marked STAND CLEAR.
+- The lid and the box go to the Workshop, the pot to the Vault, so the light has to be let out.
+- Only the mouth of the pot shines: a narrow beam, straight up at first. The pot is thick lead, so beside or behind it you are safe.
+- Once it is towed, the beam points wherever the pot points. Stay behind it.
+
+**The periscope** works. Press the use key at its eyepiece in the winding room and you see out over the lead wall, with no dose: the jaws, the streaks, and the source coming down the tube while the motor winds. Moving or shooting steps you back.
 
 **What the player sees and hears.** Nothing is added to the screen while you are in the dark.
-- In the light, one line: dose used and seconds left at this spot.
+- In the light, one line: dose used and time left at this spot, once that is under five minutes.
+- The bare source burns white on the camera and lights what is round it, and the burn travels along the tube as it winds.
+- The stronger the light where you stand, the more streaks round you, and specks cover the whole picture. The calm setting leaves the specks out.
 - Motes: the suit's camera picks up short white streaks in lit air, pointing away from the source. They show ahead of you, not just around you, so the edge of a shadow can be read from inside it. Real cameras speckle in gamma fields.
-- Aim at something that shields and the air that would become lit shows as hollow rings before you cut.
+- Aim at something that shields and the air that would become lit shows as short yellow dashes before you cut. The label says so in words.
+- Aim at something that jams the tube and the label says so, with how many are left. The label goes when the source is home.
 - Clicks, faster with the dose rate. Silence is shadow.
 
 **Why dose is not suit damage.** Armour does not stop it and nothing about it looks like a bump. It is a budget the player spends, and the stay time is the price.
@@ -132,13 +142,13 @@ Where these differ from the text above, these are what the game does.
 - **The customer is still in the jaws**: a length of box keel, 6.4 m wide, 5.2 m tall and 9 m long, x -5.4 to 1.0, z -13.2 to -4.2. Four frames, three floors, twelve side plates. It swung onto the port jaw and its torn edges closed on the source tube.
 - Thirteen things lie on the tube: the broken block, six torn plates, three floors, two squeezed frames and the slipped slab. Each has to be cut loose **and hauled 0.5 m clear** before the source can pass.
 - The keel is thick steel and lets through a tenth. Its frames shade the wall, so the order they go in matters.
-- The motor winds at 1 m/s, the crank at a third of it.
+- The motor winds at 0.8 m/s, the crank at a third of it.
 - A box of film fogs at 5.5% of the dose limit. With slab and keel gone and the source at the tip that is under two minutes; from the middle cup it is over ten.
 - The flask is open behind and closed by a bolted plug. Its latches, and the tube's collars while the source is out, sit under a steel lip: only a shot aimed straight at one cuts it.
 - Ending the shift, or sending off a piece, with the source bare costs 60 safety.
 - A door in the bow plate leads straight into the winding room, so the reading room and bunk room keep their air until they are vented.
 - The jaw screws and thrust struts are under load as well as the yoke braces and squeezed frames.
-- The source is out for 13 to 23% of the scripted player's shift, not the 40% hoped for.
+- The first source is out for 12 to 26% of the scripted player's shift, not the 40% hoped for. The spent source is the answer to that.
 
 ## Name search
 
@@ -150,12 +160,13 @@ All additions sit at the end of the list they belong to.
 
 | File | What |
 |---|---|
-| `src/ships/mod.rs` | `pub mod shadow`; roles GuideTube to Film after `Coolant`; styles Lead to FilmRack after `Table`; one entry each in `PAR`, `SHIPS`, `JOBS`; the last arm of `build`; "Yoke brace" in `LOADED`; `role()` fills a film box |
-| `src/sim.rs` | `OPENS[4]` = 700; `best`, `orders`, `score` hold six; `rad` field; `load_rays()` after a ship loads; `banked(i)` as a piece is paid for; ship limits 4 to 5 |
-| `src/systems.rs` | prompts and use for the two handles; `rays()` at the end of `systems()` |
-| `src/lib.rs` | `pub mod rays`; `lw-ext` gains four numbers after the old fifteen, written only once the ship is open; `lw-save` untouched; `rad` and `motes` in the frame's JSON |
+| `src/ships/mod.rs` | `pub mod shadow`; roles GuideTube to Scope after `Coolant`; styles Lead to FilmRack after `Table`; one entry each in `PAR`, `SHIPS`, `JOBS`; the last arm of `build`; "Yoke brace" in `LOADED`; `role()` fills a film box |
+| `src/sim.rs` | `scope` and `before`, for the periscope; `OPENS[4]` = 700; `best`, `orders`, `score` hold six; `rad` field; `load_rays()` after a ship loads; `banked(i)` as a piece is paid for; ship limits 4 to 5 |
+| `src/systems.rs` | prompts and use for the two handles and the periscope; `rays()` at the end of `systems()` |
+| `src/lib.rs` | the camera takes `lens()`, which is the player's eye unless they are at the periscope; `pub mod rays`; `lw-ext` gains four numbers after the old fifteen, written only once the ship is open; `lw-save` untouched; `rad` and `motes` in the frame's JSON |
 | `web/src/models.js` | seven styles at the end of `S`, seven builders after `Pod`, a lining for ship 5 |
-| `web/src/parts.js`, `geo.js`, `main.js`, `ui.js`, `fx.js`, `audio.js` | part lines and stencils; trefoil; accent and dose for the sound; one line in the display; streaks and rings; "wind" and the dose tick |
+| `web/src/parts.js`, `geo.js`, `main.js`, `ui.js`, `fx.js`, `audio.js` | part lines and stencils; trefoil; accent and dose for the sound; one line in the display; streaks, dashes, specks and the burn; "wind" and the dose tick |
+| `web/src/engine.js` | room for 4000 pieces in the picture instead of 1200, under 1 MB more each: this ship starts with 1213 |
 | `tools/audio/sfx.py`, `web/audio` | `wind` and `geiger` |
 | `tests`, `tools/browser-test.mjs`, `tools/shot.mjs` | five became six |
 
@@ -290,3 +301,40 @@ Seen but left alone: `T.pos` in `tools/scenes.js` reads a part's rotation in pla
 Triangles a frame, menu view: Low 1.14M, Medium 1.28M, High 1.95M, Ultra 1.96M. The heaviest view found in play on High was 2.85M before this trim. The 3M figure is a guide on High and Ultra.
 
 Checked: `rays` 19, `structure` 9, `cutting` 9, `score` 7; browser `flow`, `zip`, `presets`, `presets5` and all six ships.
+
+### Review 7, a first-time player and the owner
+
+A fresh reviewer came to it cold. Verdict: not good enough yet. The build, the reading room and the lead wall were praised; the hazard was hard to see, the start view was the weakest of the ships compared, and the ship's own danger was over a quarter of the way in.
+
+| Fault | What changed |
+|---|---|
+| Nine seconds from the limit looked calmer than the start view | Streaks near the player rise with the dose rate, and specks cover the picture |
+| The source was a plain yellow pipe | It burns white and lights the lead round it, and the burn travels as it winds |
+| Radiation was over at 25% of the shift | A spent source in a lead store astern. In eight scripted shifts it was uncovered between 29% and 99% of the way through |
+| "Jams the source tube" was hidden on 57% of views | That line now comes before the shield line |
+| Nothing said how much was left | The same line counts: "13 to clear" |
+| The climax could not be seen | The periscope works, and the motor is a fifth slower |
+| Dark, tangled start view | The start moved to the port side, with the ship against the planet's rings |
+| Gold rings looked like arcade coins | Short thin yellow dashes, like the streaks |
+| Labels stayed on after the source was home | Shield and jam lines come from where things really are, and end when it is home |
+| The menu did not say it harms you | It does, in two lines instead of three |
+| Dose line shown when it meant nothing | Only when the limit is under five minutes away |
+| Slip wording; IN and OUT printed twice; old lines in this paper | Corrected |
+
+Found while fixing:
+- The new pieces took the ship past 1200, the most the picture had room for, and the page crashed on loading. There is now room for 4000, and the browser test checks there is plenty left for pieces cut in two.
+- The scripted player ignored the dose, and one shift in eight died cutting away its own cover and then waiting there. It now plans round the light, backs out of it, and retries a stuck source. The dose rule was not softened.
+
+Not done:
+- Fewer hull seams. The hull uses the same plates and clamps as the other ships, and thinning it would shrink the job.
+- More pay in the first minutes. Clearing the tube is the price of the rest of the ship. This may still feel slow.
+- A dearer winding desk. Standing there with the wall open still costs only a few percent.
+- Moving the menu camera. It is shared by every ship. The stern is still partly behind the name band; the jaws show.
+
+Triangles a frame, menu view: Low 1.15M, Medium 1.30M, High 1.97M, Ultra 1.98M.
+
+Checked: eight scripted shifts finish at 100% salvage in 1003 to 1424 s, scoring 883 to 947. Par is 2010 s. One of the eight had first ended at 93% and was run again after the scripted player learned to retry; the other seven do not reach that code. `rays` 24, `structure` 9, `cutting` 9, `score` 7, `systems` 17, `deliver` 3; browser `flow`, `zip`, `presets5`, `ship4`, `ship5`. The first five ships' scripted shifts score exactly what they did before. Thirteen new deliberate breaks: ten caught at once, two after a new test, and one only removed a check that another check repeats.
+
+Not tested: no person has played it, and frame rate on a real graphics card is unknown.
+
+Pictures: `docs/shots/ships/honest_shadow/`.

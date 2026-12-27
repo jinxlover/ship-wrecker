@@ -10,9 +10,11 @@ type Cell = (i32, i32, i32);
 fn cell(p: V3) -> Cell { ((p.x / CELL).round() as i32, (p.y / CELL).round() as i32, (p.z / CELL).round() as i32) }
 fn spot(c: Cell) -> V3 { v(c.0 as f32 * CELL, c.1 as f32 * CELL, c.2 as f32 * CELL) }
 
-struct Bot { g: Game, secs: f32, skip: HashMap<usize, u32>, rng: Rng, why: Vec<String> }
+/// A dose rate nobody would stay in: the whole limit in twenty seconds.
+const HOT: f32 = 0.05;
+struct Bot { fleeing: bool, g: Game, secs: f32, skip: HashMap<usize, u32>, rng: Rng, why: Vec<String> }
 impl Bot {
-    fn new(s: usize) -> Bot { let mut g = Game::new(); g.save.ext.open = 62; g.save.up = [s.min(4) as u8; 6]; g.start(s); Bot { g, secs: 0.0, skip: HashMap::new(), rng: Rng(std::env::var("SEED").ok().and_then(|s| s.parse().ok()).unwrap_or(99)), why: vec![] } }
+    fn new(s: usize) -> Bot { let mut g = Game::new(); g.save.ext.open = 62; g.save.up = [s.min(4) as u8; 6]; g.start(s); Bot { fleeing: false, g, secs: 0.0, skip: HashMap::new(), rng: Rng(std::env::var("SEED").ok().and_then(|s| s.parse().ok()).unwrap_or(99)), why: vec![] } }
     fn over(&self) -> bool { self.g.phase != Phase::Play }
     fn step(&mut self) { self.g.step(); self.secs += DT; self.g.ev.clear(); for (m, k) in std::mem::take(&mut self.g.msgs) { if k == 2 { self.why.push(format!("{:.0}s {m}", self.secs)); } } }
     fn tap(&mut self, k: u32) { self.g.key(k, true); self.step(); self.g.key(k, false); }
@@ -46,9 +48,12 @@ impl Bot {
             m
         })
     }
+    /// What a second here costs while a source is out, in metres of detour. Nothing on ships without one.
+    fn glare(&self, p: V3) -> f32 { if self.g.source().is_none() || self.g.rad.home { 0.0 } else { self.g.dose_at(p, usize::MAX) * 400.0 } }
     /// Shortest way through open space and doorways, as a list of points.
     fn path(&self, to: V3) -> Option<Vec<V3>> {
         let mut seen = HashMap::new();
+        let mut lit: HashMap<Cell, f32> = HashMap::new();
         let (a, z) = (cell(self.g.eye), cell(to));
         let est = |c: Cell| (spot(c) - spot(z)).len();
         let mut heap = BinaryHeap::new();
@@ -70,7 +75,7 @@ impl Bot {
                 if n == c || done.contains(&n) { continue; }
                 let room = self.clear(spot(n), &mut seen);
                 if room < 0.47 && n != z && (spot(n) - self.g.eye).len() > 0.9 { continue; }
-                let step = (spot(n) - spot(c)).len() * if room < 0.8 { 2.2 } else { 1.0 };
+                let step = (spot(n) - spot(c)).len() * if room < 0.8 { 2.2 } else { 1.0 } + *lit.entry(n).or_insert_with(|| self.glare(spot(n)));
                 if cost.get(&n).is_none_or(|o| base + step < o.0 - 1e-4) { cost.insert(n, (base + step, c)); heap.push((std::cmp::Reverse(((base + step + est(n) * 1.3) * 1000.0) as i64), n)); }
             } } }
         }
@@ -84,11 +89,15 @@ impl Bot {
     /// Fly there, opening doors on the way.
     fn go(&mut self, to: V3) -> bool {
         let Some(mut way) = self.path(to) else { return false };
-        let mut stuck = 0;
+        let (mut stuck, mut burnt) = (0, 0);
         let mut limit = self.secs + 14.0 + way.len() as f32;
         let mut mark = (self.secs, self.g.eye);
         while !way.is_empty() && !self.over() {
             if self.secs > limit { self.stop(); return false; }
+            if self.fleeing && self.g.rad.rate < HOT * 0.4 { self.stop(); return true; }
+            // held up in the light: give up on this way and get into the dark first
+            burnt = if self.g.rad.rate > HOT { burnt + 1 } else { 0 };
+            if burnt > 30 && !self.fleeing { self.stop(); self.hide(); return false; }
             // something loose is in the way: shove it clear
             if self.secs - mark.0 > 1.5 {
                 if (self.g.eye - mark.1).len() < 0.4 {
@@ -102,7 +111,7 @@ impl Bot {
                 mark = (self.secs, self.g.eye);
             }
             // cut corners where there is room
-            while way.len() > 1 && self.sight(self.g.eye, way[1]) { way.remove(0); }
+            while way.len() > 1 && self.sight(self.g.eye, way[1]) && self.glare(way[1]).max(self.glare((self.g.eye + way[1]) * 0.5)) <= self.glare(self.g.eye).max(self.glare(way[0])) + 1.0 { way.remove(0); }
             let d = way[0] - self.g.eye;
             if d.len() < if way.len() == 1 { 0.2 } else { 0.45 } { way.remove(0); continue; }
             // a closed door ahead is opened, not rammed
@@ -132,12 +141,13 @@ impl Bot {
             let d = self.rng.dir();
             let e = t + d * self.rng.r(near, far);
             let a = self.g.cast(e, -d, 20.0, false);
-            if want(&self.g, &a) && sdf_fixed(&self.g, e) > 0.6 && !self.g.bays.iter().any(|b| (e - b.pos).len() < 9.0) { found.push(e); if found.len() > 7 { break; } }
+            if want(&self.g, &a) && self.glare(e) < HOT * 400.0 && sdf_fixed(&self.g, e) > 0.6 && !self.g.bays.iter().any(|b| (e - b.pos).len() < 9.0) { found.push(e); if found.len() > 7 { break; } }
         }
-        found.sort_by(|a, b| (*a - from).len().total_cmp(&(*b - from).len()));
+        let cost = |e: V3| (e - from).len() + self.glare(e) * 4.0;
+        found.sort_by(|a, b| cost(*a).total_cmp(&cost(*b)));
         found.into_iter().take(3).find(|e| self.path(*e).is_some())
     }
-    fn look_at(&mut self, stay: V3, t: impl Fn(&Game) -> V3) { for _ in 0..80 { let p = t(&self.g); self.hold(stay); let on = self.turn(p); self.step(); if on || self.over() { break; } } }
+    fn look_at(&mut self, stay: V3, t: impl Fn(&Game) -> V3) { for _ in 0..80 { if self.g.rad.rate > HOT { break; } let p = t(&self.g); self.hold(stay); let on = self.turn(p); self.step(); if on || self.over() { break; } } }
     /// The long way round to the inside of the hull, or back out, by way of the open space behind the stern door.
     fn travel(&mut self, to: V3) -> bool { self.path(to).is_some() && self.go(to) || self.go(v(0.0, 3.5, 21.0)) && self.go(v(0.0, 0.0, 19.6)) && self.go(to) }
     fn switch(&mut self, i: usize) -> bool {
@@ -148,7 +158,17 @@ impl Bot {
         if self.g.usable().is_some_and(|u| u.0 == i) { self.tap(13); return true; }
         false
     }
-    fn rest(&mut self, secs: f32) { let e = self.g.eye; for _ in 0..(secs * 60.0) as i32 { self.hold(e); self.step(); if self.over() { return; } } }
+    /// Out of the light: the nearest dark place there is a way to.
+    fn hide(&mut self) {
+        let e = self.g.eye;
+        let near: Vec<V3> = (0..400).map(|_| e + self.rng.dir() * self.rng.r(1.0, 8.0)).collect();
+        let mut spots: Vec<V3> = near.into_iter().filter(|&p| self.glare(p) < 4.0 && sdf_fixed(&self.g, p) > 0.6).collect();
+        spots.sort_by(|a, b| (*a - e).len().total_cmp(&(*b - e).len()));
+        self.fleeing = true;
+        for p in spots.into_iter().take(4) { if self.go(p) { break; } }
+        self.fleeing = false;
+    }
+    fn rest(&mut self, secs: f32) { if self.g.rad.rate > HOT { self.hide(); } let e = self.g.eye; for _ in 0..(secs * 60.0) as i32 { self.hold(e); self.step(); if self.over() { return; } } }
     fn all(&self, r: Role) -> Vec<usize> { (0..self.g.parts.len()).filter(|&i| self.g.parts[i].alive && self.g.parts[i].role == r).collect() }
     /// Honest Shadow: get the source home. Stand where the least light falls, put it in the whole cup before opening the wall.
     fn home_source(&mut self) {
@@ -167,7 +187,7 @@ impl Bot {
                 let Some((_, e)) = best else { b.why.push("no place to cut a jam from".into()); return };
                 if !b.travel(e) { continue; }
                 b.look_at(e, |g| g.jpos(k));
-                for _ in 0..90 { if !b.g.joints[k].alive || b.over() { break; } let t = b.g.jpos(k); b.hold(e); b.turn(t); b.g.key(7, true); b.step(); b.g.key(7, false); }
+                for _ in 0..90 { if !b.g.joints[k].alive || b.over() || b.g.rad.rate > HOT { break; } let t = b.g.jpos(k); b.hold(e); b.turn(t); b.g.key(7, true); b.step(); b.g.key(7, false); }
             }
         };
         let mut jams = self.all(Role::Jam);
@@ -186,6 +206,13 @@ impl Bot {
                 for _ in 0..80 { if self.g.rad.goal.is_none() || self.over() { break; } self.rest(0.25); }
             }
             self.why.push(format!("{:.0}s jam {n} clear, dose {:.0}%, s {:.1}, home {}", self.secs, self.g.rad.dose * 100.0, self.g.rad.s, self.g.rad.home));
+        }
+        // told that something still lies on the tube: haul it off and try the handle again
+        for _ in 0..4 {
+            if self.g.rad.home || self.over() { return; }
+            for i in 0..self.g.parts.len() { if self.g.lies(i) { shield(self, i); for _ in 0..6 { if !self.g.parts[i].alive || self.send_only(Some(i)) { break; } self.rest(1.0); } } }
+            for _ in 0..80 { if self.g.jammed(self.g.rad.s, mile(STOPS[2])).is_none() || self.over() { break; } self.rest(0.5); }
+            for i in self.all(Role::WindIn) { self.travel(v(0.2, 0.3, 5.4)); self.switch(i); for _ in 0..80 { if self.g.rad.goal.is_none() || self.over() { break; } self.rest(0.25); } }
         }
     }
     fn make_safe(&mut self) {
@@ -249,9 +276,11 @@ impl Bot {
         let ember = |g: &Game, k: usize| [g.joints[k].a, g.joints[k].b].iter().any(|&i| g.parts[i].role == Role::Ember);
         let holds = |g: &Game, k: usize| { let cradle = |i: usize| g.joints.iter().any(|j| j.alive && (j.a == i && g.parts[j.b].role == Role::Ember || j.b == i && g.parts[j.a].role == Role::Ember)); cradle(g.joints[k].a) || cradle(g.joints[k].b) };
         let pump = |g: &Game, k: usize| [g.joints[k].a, g.joints[k].b].iter().any(|&i| g.parts[i].role == Role::Coolant) && g.parts.iter().any(|p| p.alive && p.role == Role::Ember);
+        // the spent source waits too, until the hull over it is gone
+        let store = |g: &Game, k: usize| [g.joints[k].a, g.joints[k].b].iter().any(|&i| g.parts[i].role == Role::Spent || g.parts[i].name.starts_with("Store"));
         // the flask keeps its plug: cut the plug from the cradle instead
         let plug = |g: &Game, k: usize| { let r = |i: usize| g.parts[i].role; matches!((r(g.joints[k].a), r(g.joints[k].b)), (Role::Plug, Role::Flask) | (Role::Flask, Role::Plug)) };
-        let mut list: Vec<(f32, usize)> = (0..self.g.joints.len()).filter(|&k| self.g.joints[k].alive && !plug(&self.g, k)).map(|k| ((self.g.jpos(k) - e).len() + 40.0 * *self.skip.get(&k).unwrap_or(&0) as f32 + if ember(&self.g, k) { 500.0 } else if pump(&self.g, k) || holds(&self.g, k) { 900.0 } else { 0.0 }, k)).collect();
+        let mut list: Vec<(f32, usize)> = (0..self.g.joints.len()).filter(|&k| self.g.joints[k].alive && !plug(&self.g, k)).map(|k| ((self.g.jpos(k) - e).len() + 40.0 * *self.skip.get(&k).unwrap_or(&0) as f32 + if ember(&self.g, k) || store(&self.g, k) { 500.0 } else if pump(&self.g, k) || holds(&self.g, k) { 900.0 } else { 0.0 }, k)).collect();
         list.sort_by(|a, b| a.0.total_cmp(&b.0));
         for (_, k) in list.into_iter().take(6) {
             // cool it again right before letting it go

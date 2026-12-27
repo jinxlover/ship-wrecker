@@ -381,6 +381,7 @@ impl Game {
     // ---- switches ----
     /// What E would do right now.
     pub fn usable(&self) -> Option<(usize, String)> {
+        if let Some(i) = self.scope { return Some((i, "Step back from the periscope".into())); }
         let i = self.aim.part?;
         let p = &self.parts[i];
         if self.aim.t > 6.0 || !p.alive { return None; }
@@ -399,6 +400,7 @@ impl Game {
             Role::Feed => if p.on { "Shut the ember feed".into() } else { "Open the ember feed".into() },
             Role::Coolant if self.coolant <= 0.0 && !self.core_loose => "Run the coolant pump".into(),
             Role::Ember if self.core_loose && self.quench <= 0.0 => "Cool the ember".into(),
+            Role::Scope if self.lens_at(i).is_some() => "Look through the periscope".into(),
             Role::WindIn | Role::WindOut if !self.loose(i) => self.wind_prompt(p.role == Role::WindIn)?,
             _ => return None,
         };
@@ -410,6 +412,7 @@ impl Game {
         let at = self.ppos(i);
         let on = self.parts[i].on;
         match self.parts[i].role {
+            Role::Scope => self.look_through(i),
             Role::AirValve => { let r = self.parts[i].rooms[0] as usize; self.venting[r] = true; self.parts[i].on = true; self.emit("vent", at, 1.0); let n = self.rooms[r].name; self.say(format!("Venting the {n}."), 0); }
             Role::Door => {
                 self.parts[i].on = !on;

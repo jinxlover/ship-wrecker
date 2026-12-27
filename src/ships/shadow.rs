@@ -420,6 +420,7 @@ pub fn build(mut b: Builder) -> Ship {
     }
     let eye = b.rod("Periscope eyepiece", Style::Periscope, Bay::Workshop, Mat::Steel, steel, v(0.7, 2.33, 4.5), v(0.7, 0.95, 4.5), 0.16, 0.2);
     b.join(eye, sk[1][7].unwrap(), v(0.2, 2.2, 4.5));
+    b.role(eye, Role::Scope);
     let rack = b.bx("Meter rack", Style::Locker, Bay::Workshop, Mat::Steel, steel, v(1.3, y0 + 0.8, 5.62), v(0.42, 0.8, 0.3));
     b.join(rack, deck[0], v(1.2, y0 + 0.3, 4.9));
     let seat = b.bx("Seat", Style::Seat, Bay::Workshop, Mat::Dark, ochre, v(1.1, y0 + 0.42, 4.74), v(0.3, 0.42, 0.3));
@@ -460,8 +461,31 @@ pub fn build(mut b: Builder) -> Ship {
     // ---- engine room ----
     let pump = b.rod("Fuel pump", Style::Pump, Bay::Workshop, Mat::Paint, red, v(1.15, y0, 15.1), v(1.15, y0 + 0.95, 15.1), 0.45, 0.45);
     b.join(pump, deck[3], v(0.3, y0 + 0.3, 15.1));
-    let scr = b.bx("Air scrubber", Style::Pump, Bay::Workshop, Mat::Paint, slate, v(1.15, y0 + 0.5, 16.35), v(0.45, 0.5, 0.4));
-    b.join(scr, deck[3], v(0.3, y0 + 0.3, 16.35));
+    let scr = b.bx("Air scrubber", Style::Pump, Bay::Workshop, Mat::Paint, slate, v(0.75, 1.85, 15.1), v(0.42, 0.38, 0.45));
+    b.join(scr, sk[4][7].unwrap(), v(0.1, 2.1, 15.1));
+    // the store: a worn-out source waits here for the trip back to its maker, in an open pot inside a lead box
+    let (sx, sz) = (1.15f32, 16.35f32);
+    let wall = |b: &mut Builder, x: f32, z: f32, h: V3| { let i = block(b, "Store block", v(x, y0 + 0.5, z), h, QI); b.parts[i].bay = Bay::Workshop; i };
+    let side = wall(&mut b, sx - 0.45, sz, v(0.07, 0.5, 0.52));
+    let ends = [-0.45f32, 0.45].map(|d| wall(&mut b, sx + 0.07, sz + d, v(0.445, 0.5, 0.07)));
+    b.join(side, deck[3], v(0.3, y0 + 0.2, sz));
+    b.join(ends[0], deck[3], v(1.3, y0 + 0.2, sz - 0.9));
+    b.join(ends[1], deck[3], v(1.3, y0 + 0.2, sz + 0.9));
+    for (d, z) in [(0usize, -0.52f32), (1, 0.52)] { b.join(ends[d], side, v(0.3, y0 + 0.7, sz + z * 1.6)); }
+    let mut cup: Vec<Prim> = (0..8).map(|k| { let a = k as f32 * std::f32::consts::FRAC_PI_4; let d = v(a.sin(), a.cos(), 0.0); Prim::new(Form::Box, v(0.14, 0.045, 0.36)).at(d * 0.285, Q::axes(v(d.y, -d.x, 0.0), d, Z)) }).collect();
+    cup.push(Prim::new(Form::Cone(0.25, 0.25), v(0.25, 0.25, 0.05)).at(v(0.0, 0.0, -0.31), QI));
+    let pot = b.part("Spent source", Style::Flask, Bay::Vault, Mat::Paint, red, cup, v(sx, y0 + 0.5, sz), Q::frame(Y, Z));
+    b.role(pot, Role::Spent);
+    b.label(pot, "SPENT");
+    b.parts[pot].mass *= 9.0;
+    b.parts[pot].value *= 14.0;
+    b.join(pot, side, v(0.9, y0 + 1.6, sz));
+    b.join(pot, ends[1], v(1.2, y0 + 1.6, sz + 0.4));
+    let lid = block(&mut b, "Store lid", v(sx + 0.03, y0 + 1.08, sz), v(0.53, 0.07, 0.52), QI);
+    b.parts[lid].bay = Bay::Workshop;
+    b.label(lid, "STAND CLEAR");
+    b.join(lid, side, v(0.3, y0 + 1.1, sz));
+    b.join(lid, ends[0], v(1.2, y0 + 1.3, sz - 0.9));
 
     // ---- lights ----
     let l = |b: &Builder, r: u8| (b.rooms[r as usize].lo, b.rooms[r as usize].hi);
@@ -475,5 +499,5 @@ pub fn build(mut b: Builder) -> Ship {
     b.lamp(w3, v(0.0, 1.95, 11.25), v(0.0, -0.8, 0.6), warm, lo, hi);
     let (lo, hi) = l(&b, eng);
     b.lamp(f5, v(0.0, 2.05, 17.1), v(0.0, -1.0, -0.4), cold, lo, hi);
-    b.finish(5, v(-20.0, 8.0, -29.0))
+    b.finish(5, v(-18.0, 8.0, 13.0))
 }

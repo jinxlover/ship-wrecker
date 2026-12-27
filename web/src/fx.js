@@ -1,7 +1,7 @@
 // Sparks, molten drops, smoke, gas, fire, arcs, beams and cables, all drawn as cards.
 import { vadd, vsub, vmul, unit, len, cross } from './geo.js';
 const N = 1500, R = Math.random, rr = (a, b) => a + (b - a) * R(), rdir = () => { let v; do v = [rr(-1, 1), rr(-1, 1), rr(-1, 1)]; while (len(v) > 1 || len(v) < .05); return unit(v) };
-const SPARK = 0, DROP = 1, SMOKE = 2, GAS = 3, FIRE = 4, RAY = 5, RING = 6;
+const SPARK = 0, DROP = 1, SMOKE = 2, GAS = 3, FIRE = 4, RAY = 5, DASH = 6;
 export class Fx {
   constructor(e) { this.e = e; this.p = []; this.flash = 0; this.shock = 0; this.rings = []; this.glows = []; this.shots = []; this.shotN = 0; this.lights = []; this.acc = {}; this.calm = false }
   fire(s, cam, yard, eye) {
@@ -50,8 +50,11 @@ export class Fx {
     s.sparks.forEach((p, i) => { const on = Math.sin(t * 47 + i * 5) + Math.sin(t * 31) > (this.calm ? 1.2 : -.2); if (on) { for (let k = 0; k < 3; k++) this.jag(p, vadd(p, vmul(rdir(), rr(.2, .75))), 1, vmul([5, 8, 18], fl), .016); e.card(3, p, .6, p, .6, vmul([2.4, 4, 9], fl)); L.push({ p, r: 7, c: vmul([7, 11, 24], fl), pri: 25 }) } this.sparks(p, rdir(), this.every('as' + i, 20, dt), 3, 2) });
     (s.coils || []).forEach((p, i, A) => { const g = s.arc ? 1 : s.charge ? .45 : .1; e.card(3, p, 1.5 + g, p, 1.5 + g, vmul([.5, .8, 2.1], g * fl)); if (s.arc) { const q = A[(i + 1) % A.length]; if (R() < .75) this.jag(p, len(vsub(p, q)) < 12 && R() < .6 ? q : vadd(p, vmul(rdir(), rr(1.2, 3.6))), 1.2, vmul([6, 9, 20], fl), .035); L.push({ p, r: 14, c: vmul([12, 18, 42], fl), pri: 10 }) } else if (s.charge && R() < .3) this.jag(p, vadd(p, vmul(rdir(), rr(.5, 1.1))), 1, vmul([2, 3, 7], fl), .014) });
     if (s.ember) { const k = .2 + s.core * s.core * 1.6, f = .94 + .06 * Math.sin(t * 7); e.card(3, s.ember, 1.2 + 2 * k, s.ember, 1.2 + 2 * k, vmul([5, 1.5, .3], k * f)); L.push({ p: s.ember, r: 11, c: vmul([38, 11, 2.4], k * f), pri: 12 }) }
-    // the source, as the suit's camera sees it: specks streaking straight away from it, and hollow rings where a cut would let it in
-    if (playing) for (const [x, y, z, a, b, c, rate, ghost] of s.motes || []) { const k = Math.min(1, .3 + .24 * Math.log10(1 + rate * 700)), far = Math.max(1, len(vsub([x, y, z], eye)) / 7); this.add(ghost ? RING : RAY, [x, y, z], vmul([a, b, c], ghost ? .15 : 2 + 4 * k), ghost ? .9 : .35 + .25 * R(), (ghost ? .1 + .09 * k : .22 + .75 * k) * Math.sqrt(far), vmul(ghost ? [3.2, 1.9, .5] : [1.7, 2.3, 3.1], ghost ? 1 : .5 + 1.6 * k)) }
+    // the source, as the suit's camera sees it: a white burn where it is, streaks flying straight away from it, short yellow dashes where a cut would let it in,
+    // and specks all over the picture that thicken with the dose
+    if (playing) { for (const p of s.suns || []) { const f = .9 + .1 * Math.sin(t * 37); const q = vadd(p, vmul(unit(vsub(eye, p)), .3)); e.card(3, q, .3, q, .3, vmul([26, 32, 40], f)); e.card(3, q, 1.5, q, 1.5, vmul([1.4, 2, 3], f)); L.push({ p, r: 7, c: vmul([5, 7, 10], f), pri: 28 }) }
+      for (const [x, y, z, a, b, c, rate, ghost] of s.motes || []) { const k = Math.min(1, .3 + .24 * Math.log10(1 + rate * 700)), far = Math.max(1, len(vsub([x, y, z], eye)) / 7); this.add(ghost ? DASH : RAY, [x, y, z], vmul([a, b, c], ghost ? .5 : 2 + 4 * k), ghost ? .7 : .35 + .25 * R(), (ghost ? .16 : .22 + .75 * k) * Math.sqrt(far), vmul(ghost ? [1.5, .95, .16] : [1.7, 2.3, 3.1], ghost ? 1 : .5 + 1.6 * k)) }
+      const rate = s.rad ? s.rad[1] : 0, n = this.calm ? 0 : Math.min(90, Math.pow(rate, .7) * 700); if (rate > .002) for (let i = 0; i < n; i++) { const z = .35, p = vadd(vadd(eye, vmul(cam.fwd, z)), vadd(vmul(cam.right, rr(-.62, .62)), vmul(cam.up, rr(-.36, .36)))), w = z * rr(.0012, .0034), q = vadd(p, vmul(rdir(), w * rr(0, 5))); e.card(2, p, w, q, w, vmul([2.2, 2.4, 2.8], rr(.3, 1.2))) } }
     if (yard.weld && R() < .6) { this.sparks(yard.weld, [0, 1, 0], 3, 4, 1.4); e.card(3, yard.weld, .5, yard.weld, .5, [6, 8, 14]) }
     if (playing && s.push && len(s.push) > .1) { const n = this.every('th', 40, dt), v = vmul(s.push, -1); for (let i = 0; i < n; i++) { const sd = R() < .5 ? -1 : 1, p = vadd(vadd(eye, vmul(cam.right, sd * rr(.42, .6))), vadd(vmul(cam.up, rr(-.5, -.3)), vmul(cam.fwd, rr(.35, .6)))); this.add(GAS, p, vadd(vmul(v, 5), s.vel || [0, 0, 0]), .16, .035, [.5, .56, .62, .07], .5) } }
     // fixed glows: work lamps
@@ -62,7 +65,7 @@ export class Fx {
       else if (q.k === DROP) { const f = Math.pow(1 - u, 1.6); e.card(0, q.p, q.size * 1.6, q.p, q.size * 1.6, [q.col[0] * f + .02, q.col[1] * f * f + .015, q.col[2] * f * f * f + .012]) }
       else if (q.k === FIRE) { const f = 1 - u; e.card(7, q.p, q.size * (.5 + u), q.p, q.size * (.5 + u), vmul(q.col, f * f), .3, q.seed) }
       else if (q.k === RAY) { const f = Math.sin(u * 3.1416), d = unit(q.v), h = vadd(q.p, vmul(d, q.size)), w = Math.max(.011, len(vsub(q.p, eye)) * .0019); e.card(2, q.p, w * .15, h, w, vmul(q.col, f)); e.card(3, h, w * 3.4, h, w * 3.4, vmul(q.col, f * .8)) }
-      else if (q.k === RING) e.card(6, q.p, q.size, q.p, q.size, vmul(q.col, Math.sin(u * 3.1416)))
+      else if (q.k === DASH) { const f = Math.sin(u * 3.1416), d = unit(q.v), w = Math.max(.007, len(vsub(q.p, eye)) * .0013); for (const k of [0, 1.7]) e.card(2, vadd(q.p, vmul(d, q.size * k)), w, vadd(q.p, vmul(d, q.size * (k + 1))), w, vmul(q.col, f)) }
       else { const g = q.k === GAS, sz = q.size * (g ? .4 + 2.6 * u : .5 + 2.2 * Math.sqrt(u)), a = q.col[3] * Math.min(1, u * 8) * (1 - u) * (1 - u); e.card(1, q.p, sz, q.p, sz, q.col, a, q.seed) } } P.length = w;
     this.glows = this.glows.filter(g => { g.t += dt; const u = 1 - g.t / g.life; if (u <= 0) return false; e.card(3, g.p, g.r * (1.2 - u * .3), g.p, g.r * (1.2 - u * .3), vmul(g.col, u * u * fl)); L.push({ p: g.p, r: g.r * 5, c: vmul(g.col, u * u * 3 * fl), pri: 15 }); return true });
     this.rings = this.rings.filter(g => { g.t += dt; const u = g.t / g.life; if (u >= 1) return false; const r = g.r * Math.sqrt(u); e.card(6, g.p, r, g.p, r, vmul(g.col, (1 - u) * (1 - u) * fl)); return true });

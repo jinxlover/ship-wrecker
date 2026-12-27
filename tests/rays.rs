@@ -350,3 +350,81 @@ fn stare(g: &mut Game, i: usize, seed: u32) -> bool {
         assert!(stay(&g, inside) > 60.0, "{}", stay(&g, inside));
     }
 }
+
+#[test] fn the_spent_source_shines_only_out_of_its_mouth_and_only_once_uncovered() {
+    let mut g = fresh(5, 0);
+    clear(&mut g, "Guide tube"); g.rad.part = None;
+    let pot = named(&g, "Spent source");
+    let c = g.ppos(pot);
+    let around = |g: &Game| [v(-2.0, 0.0, 0.0), v(0.0, 0.0, 2.2), v(0.0, 0.0, -2.2)].map(|d| g.dose_at(c + d, NONE));
+    let up = |g: &Game, r: f32| g.dose_at(c + v(0.0, r, 0.0), NONE);
+    assert!(up(&g, 2.0) < 0.003, "the lid lets it through: {}", up(&g, 2.0));
+    clear(&mut g, "Store lid");
+    let open = up(&g, 1.4);
+    assert!(open > 0.05, "open mouth: {open}");
+    for d in around(&g) { assert!(d < open / 20.0, "beside the pot: {d} against {open}"); }
+    // without its box the pot still shades its sides: only the mouth is dangerous, wherever it points
+    clear(&mut g, "Store block");
+    for d in around(&g) { assert!(d < open / 20.0, "beside the bare pot: {d} against {open}"); }
+    let b = g.parts[pot].body;
+    assert!(g.loose(pot), "nothing else holds the pot");
+    g.bodies[b].rot = Q::axis(X, 1.4).mul(g.bodies[b].rot);
+    let (mouth, back) = (g.world(pot, v(0.0, 0.0, 2.0)), g.world(pot, v(0.0, 0.0, -2.0)));
+    assert!(g.dose_at(mouth, NONE) > 0.02 && g.dose_at(back, NONE) < g.dose_at(mouth, NONE) / 20.0);
+}
+#[test] fn uncovering_the_spent_source_is_said_once_and_the_vault_ends_it() {
+    let mut g = fresh(5, 0);
+    clear(&mut g, "Guide tube"); g.rad.part = None;
+    let pot = named(&g, "Spent source");
+    let quiet = v(-1.0, 0.0, 12.5);
+    let said = |g: &mut Game| { let n = g.msgs.iter().filter(|m| m.0.starts_with("The spent source is uncovered")).count(); g.msgs.clear(); n };
+    hold(&mut g, quiet, 1.0);
+    assert_eq!(said(&mut g), 0);
+    clear(&mut g, "Store lid");
+    let mut n = 0;
+    for _ in 0..4 { hold(&mut g, quiet, 0.5); n += said(&mut g); }
+    assert_eq!(n, 1);
+    assert!(g.shining());
+    g.parts[pot].alive = false;
+    assert!(!g.shining() && g.dose_at(quiet, NONE) == 0.0);
+}
+#[test] fn the_periscope_sees_the_source_without_a_dose_and_any_move_steps_back() {
+    let mut g = fresh(5, 0);
+    let eye = named(&g, "Periscope eyepiece");
+    let at = v(0.7, -0.6, 5.0);
+    let to = g.world(eye, g.parts[eye].prims[0].pos);
+    let aim = |g: &mut Game| { g.eye = at; g.vel = ZERO; g.view = Q::frame(-(to - at).norm(), Y); };
+    for _ in 0..3 { aim(&mut g); g.step(); }
+    assert!(g.usable().is_some_and(|u| u.0 == eye), "{:?}", g.aim.part.map(|i| g.parts[i].name));
+    let was = g.view;
+    g.key(13, true); g.step(); g.key(13, false);
+    assert!(g.scope == Some(eye) && (g.eye - at).len() < 0.2 && (g.lens() - g.eye).len() > 3.0);
+    // what it looks at is in plain sight of the lens, and the player stays in the dark
+    let s = g.source().unwrap();
+    assert!((s - g.lens()).norm().dot(g.fwd()) > 0.8, "it faces the source");
+    let dose = g.rad.dose;
+    for _ in 0..120 { g.step(); }
+    assert!(g.rad.dose - dose < 1e-3 && g.scope.is_some());
+    g.key(0, true); g.step(); g.key(0, false);
+    assert!(g.scope.is_none() && (g.view.x - was.x).abs() + (g.view.y - was.y).abs() + (g.view.z - was.z).abs() < 0.02);
+    // the head cut away leaves nothing to look through
+    clear(&mut g, "Periscope");
+    for _ in 0..3 { aim(&mut g); g.step(); }
+    assert!(g.usable().is_none());
+}
+#[test] fn the_first_view_is_a_safe_one() { let g = fresh(5, 0); assert!(stay(&g, g.eye) > 1200.0, "{:.0} s", stay(&g, g.eye)); }
+#[test] fn the_count_of_what_jams_the_tube_is_what_still_lies_on_it() {
+    let mut g = fresh(5, 0);
+    let jams: Vec<usize> = (0..g.parts.len()).filter(|&i| g.parts[i].role == Role::Jam).collect();
+    let left = |g: &mut Game| { hold(g, DESK, 0.6); g.rad.left };
+    assert!(jams.len() > 5 && left(&mut g) == jams.len(), "{} of {}", g.rad.left, jams.len());
+    // cut loose but still lying there: it counts. Hauled off: it does not
+    cut_off(&mut g, jams[0]);
+    assert!(g.lies(jams[0]));
+    let b = g.parts[jams[0]].body;
+    g.bodies[b].pos += v(0.0, 14.0, 0.0); g.bodies[b].vel = ZERO;
+    assert_eq!(left(&mut g), jams.len() - 1);
+    // once the source is home nothing jams it any more, whatever lies about
+    g.rad.home = true;
+    assert_eq!(left(&mut g), 0);
+}

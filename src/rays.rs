@@ -8,13 +8,15 @@ use crate::sim::*;
 /// Seconds in the open, one metre from the source, that use up the whole dose limit. Four times as long at two metres.
 pub const STAY: f32 = 1.1;
 /// How fast the motor winds the source along its tube, in metres a second. The hand crank manages a third of it.
-pub const WIND: f32 = 1.0;
+pub const WIND: f32 = 0.8;
 /// How near the winding gear you have to be to turn it by hand.
 pub const CRANK_REACH: f32 = 3.2;
 /// How far something has to be from the tube before the source can pass.
 pub const CLEAR: f32 = 0.5;
 /// What it costs in safety to be done with the source without winding it home.
 pub const BARE: u32 = 60;
+/// How strong the spent source in the store is beside the one in the tube.
+pub const SPENT: f32 = 0.35;
 /// The share of the dose limit that fogs a film box.
 pub const FOG: f32 = 0.055;
 /// Every twentieth of the dose limit costs this much safety, so the whole limit costs all of it.
@@ -35,8 +37,12 @@ pub struct Rad {
     pub film: bool,
     /// The shield under the crosshair: 0 none, 1 a cut would light something, 2 other metal still shades what is behind it.
     pub shade: u8,
-    /// What has been said once: film fogging, flask open, no way left to wind.
-    pub told: [bool; 3],
+    /// Steps left of the last sight of something a cut would light, so the label holds still.
+    pub hit: u8,
+    /// The pot with the spent source, and how many pieces still lie on the tube.
+    pub spent: Option<usize>, pub left: usize,
+    /// What has been said once: film fogging, flask open, no way left to wind, spent source uncovered.
+    pub told: [bool; 4],
     pub marks: u32, pub n: u32,
 }
 /// Length of the path from the tip to one of its points.
@@ -50,7 +56,7 @@ pub fn on_path(s: f32) -> V3 {
 /// What one part lets through.
 pub fn passes(p: &Part) -> f32 {
     // the flask and its plug are a hand's breadth of lead: closed, it is safe to hug
-    if matches!(p.role, Role::Flask | Role::Plug) { return 0.0002; }
+    if matches!(p.role, Role::Flask | Role::Plug | Role::Spent) { return 0.0002; }
     match p.style {
         Style::Lead => 0.01,
         // three fingers of steel
@@ -63,7 +69,8 @@ pub fn passes(p: &Part) -> f32 {
 
 impl Game {
     pub fn load_rays(&mut self) {
-        self.rad = Rad::default();
+        self.rad = Rad { spent: self.parts.iter().position(|p| p.role == Role::Spent), ..Rad::default() };
+        (self.scope, self.before) = (None, QI);
         if self.parts.iter().any(|p| p.role == Role::Flask) { self.rad.part = self.tube_at(0.0); if let Some(i) = self.rad.part { self.rad.at = self.local(i, PATH[0]); } }
     }
     /// Where the source is, while it is out of its flask.
@@ -88,11 +95,35 @@ impl Game {
         }
         k
     }
+    /// The spent source, low in its pot. Its light only gets out at the mouth.
+    pub fn old_source(&self) -> Option<V3> { self.rad.spent.filter(|&i| self.parts[i].alive).map(|i| self.world(i, v(0.0, 0.0, -0.18))) }
+    /// Everything that shines and how strongly.
+    fn suns(&self) -> impl Iterator<Item = (V3, f32)> { self.source().map(|s| (s, 1.0)).into_iter().chain(self.old_source().map(|s| (s, SPENT))) }
+    /// The ones with a way out: a source in its closed flask counts as put away.
+    pub fn bare(&self) -> impl Iterator<Item = (V3, f32)> { self.source().filter(|_| !self.rad.home || !self.plugged()).map(|s| (s, 1.0)).into_iter().chain(self.old_source().map(|s| (s, SPENT))) }
+    pub fn shining(&self) -> bool { self.suns().next().is_some() }
+    fn shine(&self, (s, k): (V3, f32), p: V3, skip: usize) -> f32 {
+        let open = k / (STAY * (p - s).dot(p - s).max(0.5));
+        if open < 2e-5 { 0.0 } else { self.through(s, p, skip) * open }
+    }
     /// Dose per second at a point, as a share of the limit.
-    pub fn dose_at(&self, p: V3, skip: usize) -> f32 {
-        let Some(s) = self.source() else { return 0.0 };
-        let r2 = (p - s).dot(p - s).max(0.5);
-        self.through(s, p, skip) / (STAY * r2)
+    pub fn dose_at(&self, p: V3, skip: usize) -> f32 { self.suns().map(|s| self.shine(s, p, skip)).sum() }
+    /// Where the player sees from: their own eyes, or the head of the periscope.
+    pub fn lens(&self) -> V3 { self.scope.and_then(|i| self.lens_at(i)).unwrap_or(self.eye) }
+    /// The head of the periscope over an eyepiece, if both are still in place.
+    pub fn lens_at(&self, eye: usize) -> Option<V3> {
+        if self.loose(eye) { return None; }
+        (0..self.parts.len()).find(|&i| { let p = &self.parts[i]; p.alive && p.style == Style::Periscope && p.role != Role::Scope && !self.loose(i) }).map(|i| self.world(i, v(0.0, -0.62, 1.95)))
+    }
+    pub fn look_through(&mut self, i: usize) {
+        let at = self.ppos(i);
+        self.emit("click", at, 1.0);
+        if self.scope.take().is_some() { self.view = self.before; return; }
+        let Some(e) = self.lens_at(i) else { return };
+        self.before = self.view;
+        self.scope = Some(i);
+        let to = self.bodies[0].at(PATH[1]);
+        self.view = Q::frame(-(to - e).norm(), Y);
     }
     /// The tube, still fixed to the ship, that the path runs through at `s`.
     fn tube_at(&self, s: f32) -> Option<usize> {
@@ -103,9 +134,11 @@ impl Game {
     fn piece(&self, r: Role) -> Option<usize> { (0..self.parts.len()).find(|&i| self.parts[i].alive && self.parts[i].role == r && !self.loose(i)) }
     /// Something lying on the tube, cut loose or not, somewhere between two places. It has to be hauled clear.
     pub fn jammed(&self, a: f32, b: f32) -> Option<usize> {
-        (0..self.parts.len()).filter(|&i| { let p = &self.parts[i]; p.alive && p.role == Role::Jam && p.param[0] > a.min(b) && p.param[0] < a.max(b) && { let b = &self.bodies[p.body]; p.sdf(b.rot.inv(self.bodies[0].at(on_path(p.param[0])) - b.pos)).0 < CLEAR } })
+        (0..self.parts.len()).filter(|&i| { let p = &self.parts[i]; p.role == Role::Jam && p.param[0] > a.min(b) && p.param[0] < a.max(b) && self.lies(i) })
             .min_by(|&i, &j| (self.parts[i].param[0] - a).abs().total_cmp(&(self.parts[j].param[0] - a).abs()))
     }
+    /// Is this piece still on the tube, ahead of the source?
+    pub fn lies(&self, i: usize) -> bool { let p = &self.parts[i]; p.alive && p.role == Role::Jam && !self.rad.home && self.source().is_some() && p.param[0] > self.rad.s && { let b = &self.bodies[p.body]; p.sdf(b.rot.inv(self.bodies[0].at(on_path(p.param[0])) - b.pos)).0 < CLEAR } }
     /// The next stop inward or outward.
     fn stop(&self, inward: bool) -> Option<f32> {
         let s = self.rad.s;
@@ -141,16 +174,17 @@ impl Game {
         self.rad.rate = 0.0;
         self.rad.motes.clear();
         self.rad.n = self.rad.n.wrapping_add(1);
-        if self.rad.part.is_none() { return; }
-        self.wind_on();
-        if self.rad.part.is_none() { return; }
+        if self.scope.is_some_and(|i| self.lens_at(i).is_none()) || self.scope.is_some() && { let i = self.input; i.f || i.b || i.l || i.r || i.up || i.down || i.laser } { self.scope = None; self.view = self.before; }
+        if !self.shining() { return; }
+        if self.rad.part.is_some() { self.wind_on(); }
+        if self.rad.n % 15 == 1 { self.rad.left = (0..self.parts.len()).filter(|&i| self.lies(i)).count(); }
         let r = self.dose_at(self.eye, usize::MAX);
         self.rad.rate = r;
         self.rad.dose += r * DT;
         while self.rad.marks < 20 && self.rad.dose * 20.0 >= (self.rad.marks + 1) as f32 {
             self.rad.marks += 1;
             // strong light can take several in one second, and each of them counts
-            match self.slips.iter_mut().find(|s| s.cost == TWENTIETH && s.name.starts_with("Took a dose")) { Some(s) => { s.count += 1; } None => self.slip("Took a dose, a twentieth of the limit", TWENTIETH) }
+            match self.slips.iter_mut().find(|s| s.cost == TWENTIETH && s.name.starts_with("Took 5%")) { Some(s) => { s.count += 1; } None => self.slip("Took 5% of the dose limit", TWENTIETH) }
             if self.rad.marks % 5 != 0 && self.rad.marks != 1 { continue; }
             self.say(match self.rad.marks { 1 => "You are taking a dose. It does not come back, and it costs safety.", 5 => "A quarter of your dose limit is gone.", 10 => "Half your dose limit is gone. Get metal between you and the source.", _ => "Three quarters gone. Get out of the light." }, 2);
             let p = self.eye; self.emit("dose", p, 1.0);
@@ -204,32 +238,45 @@ impl Game {
     }
     /// The suit's camera: look for lit air ahead, out to the reach of the laser and a little past it.
     fn sweep(&mut self) {
-        let (f, r, u, e) = (self.fwd(), self.right(), self.up(), self.eye);
-        let Some(s) = self.source() else { return };
+        let (f, r, u, e) = (self.fwd(), self.right(), self.up(), self.lens());
+        let suns: Vec<(V3, f32)> = self.bare().collect();
         // aiming at a shield: what would light up if it went?
-        let ghost = self.aim.part.filter(|&i| self.aim.t < LASER_RANGE && passes(&self.parts[i]) < 0.2);
+        let ghost = self.aim.part.filter(|&i| self.scope.is_none() && self.aim.t < LASER_RANGE && passes(&self.parts[i]) < 0.2);
         if self.rad.n % 15 == 0 {
             self.rad.film = ghost.is_some_and(|i| (0..self.parts.len()).any(|f| { let q = &self.parts[f]; q.alive && q.role == Role::Film && q.content > 0.0 && { let p = self.ppos(f); let then = self.dose_at(p, i); then > self.dose_at(p, usize::MAX) * 4.0 && then * 300.0 > FOG } }));
         }
         let seen = |p: V3| { let d = p - e; let z = d.dot(f); z > 1.0 && z < 34.0 && d.dot(r).abs() < z && d.dot(u).abs() < z * 0.65 };
-        for k in 0..12 {
-            // half the looks go wherever the player faces, half close round the source, where there is most to see
-            let p = if k % 2 == 0 { let z = 1.2 + 26.0 * self.rng.f().powf(0.8); e + f * z + r * (z * self.rng.r(-0.95, 0.95)) + u * (z * self.rng.r(-0.6, 0.6)) } else { s + self.rng.dir() * self.rng.r(0.6, 9.0) };
-            if !seen(p) { continue; }
-            let rate = self.dose_at(p, usize::MAX);
-            if rate > 0.0012 { self.rad.motes.push(Mote { p, d: (p - s).norm(), rate, ghost: false }); }
+        // twelve looks always, and more the stronger the light is where the player stands, so bad places look bad
+        let more = if self.scope.is_some() { 0 } else { (self.rad.rate * 900.0).min(20.0) as usize };
+        for &sun in &suns {
+            for k in 0..12 + more {
+                // half the looks go wherever the player faces, half close round the source, where there is most to see
+                let p = if k >= 12 { let z = self.rng.r(1.0, 6.0); e + f * z + r * (z * self.rng.r(-0.95, 0.95)) + u * (z * self.rng.r(-0.6, 0.6)) }
+                    else if k % 2 == 0 { let z = 1.2 + 26.0 * self.rng.f().powf(0.8); e + f * z + r * (z * self.rng.r(-0.95, 0.95)) + u * (z * self.rng.r(-0.6, 0.6)) }
+                    else if let (true, Some(i)) = (sun.1 < 1.0, self.rad.spent) { let up = self.bodies[self.parts[i].body].rot.rot(self.parts[i].rot.rot(Z)); sun.0 + (up + self.rng.dir() * 0.55).norm() * self.rng.r(0.5, 6.0) }
+                    else { sun.0 + self.rng.dir() * self.rng.r(0.6, 9.0) };
+                if !seen(p) { continue; }
+                let rate = self.shine(sun, p, usize::MAX);
+                if rate > 0.0012 { self.rad.motes.push(Mote { p, d: (p - sun.0).norm(), rate, ghost: false }); }
+            }
         }
         // straight on from the source through the shield, to what lies in its shade
-        let Some(i) = ghost else { self.rad.shade = 0; return };
-        let mut hits = 0;
-        for _ in 0..4 {
-            let on = self.aim.p + (r * self.rng.r(-1.1, 1.1)) + u * self.rng.r(-1.1, 1.1);
-            let d = (on - s).norm();
-            let p = on + d * self.rng.r(0.3, 6.0);
-            let (now, then) = (self.dose_at(p, usize::MAX), self.dose_at(p, i));
-            if then > now * 4.0 && then > 0.0012 { hits += 1; if seen(p) { self.rad.motes.push(Mote { p, d, rate: then, ghost: true }); } }
+        let Some(i) = ghost else { (self.rad.shade, self.rad.hit) = (0, 0); return };
+        let (mut hits, mut near) = (0, false);
+        for &sun in &suns {
+            // a worn-out source at the other end of the ship makes a shield of nothing here
+            if sun.1 < 1.0 && (self.aim.p - sun.0).len() > 6.0 { continue; }
+            near = true;
+            for _ in 0..4 {
+                let on = self.aim.p + (r * self.rng.r(-1.1, 1.1)) + u * self.rng.r(-1.1, 1.1);
+                let d = (on - sun.0).norm();
+                let p = on + d * self.rng.r(0.3, 6.0);
+                let then = self.shine(sun, p, i);
+                if then > 0.0012 && then > self.shine(sun, p, usize::MAX) * 4.0 { hits += 1; if seen(p) { self.rad.motes.push(Mote { p, d, rate: then, ghost: true }); } }
+            }
         }
-        if hits > 0 { self.rad.shade = 1; } else if self.rad.shade == 0 || self.rad.n % 40 == 0 { self.rad.shade = 2; }
+        self.rad.hit = if hits > 0 { 30 } else { self.rad.hit.saturating_sub(1) };
+        self.rad.shade = if !near { 0 } else if self.rad.hit > 0 { 1 } else { 2 };
     }
     /// A piece has gone into a bay. A bare source inside it is a mishap, and the flask is worth little without its source.
     pub fn banked(&mut self, i: usize) {
@@ -245,6 +292,10 @@ impl Game {
     }
     /// Things the player must hear of the moment they happen: the flask opened, or the last way to wind the source gone.
     fn tell(&mut self) {
+        if !self.rad.told[3] && self.rad.n % 15 == 0 && self.rad.spent.is_some_and(|i| self.parts[i].alive && self.old_source().is_some_and(|s| self.shine((s, SPENT), self.world(i, v(0.0, 0.0, 1.0)), usize::MAX) > 0.05)) {
+            self.rad.told[3] = true; self.say("The spent source is uncovered. It shines out of the mouth of its pot. Stay behind it, and send it to the Vault.", 2); let p = self.eye; self.emit("dose", p, 1.0);
+        }
+        if self.rad.part.is_none() { return; }
         if self.rad.home {
             if !self.rad.told[1] && !self.plugged() { self.rad.told[1] = true; self.say("The flask is open and its back is shining. Stay in front of it, and get it to the Vault.", 2); let p = self.eye; self.emit("dose", p, 1.0); }
         } else if !self.rad.told[2] && (self.piece(Role::WindIn).is_none() || self.piece(Role::Winder).is_none() || self.piece(Role::Flask).is_none() || self.rad.part.is_some_and(|i| self.loose(i))) {
