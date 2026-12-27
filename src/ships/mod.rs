@@ -8,6 +8,7 @@ use crate::shape::*;
 mod heron;
 mod mudlark;
 mod orchard;
+pub mod shade;
 mod thunder;
 mod winter;
 
@@ -23,6 +24,8 @@ pub enum Role {
     Tank, FuelLine, FuelValve, Purge,
     Source, Wire, Breaker, Coil,
     Ember, Feed, Coolant,
+    /// Liquid nitrogen: the tanks, the pipes, the valve on each tank, valves between pipes, and valves that let gas out.
+    ColdTank, ColdLine, TankValve, ColdValve, ColdVent,
 }
 /// Which model builder draws the part. The numbers are shared with `web/src/models.js`.
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -31,12 +34,13 @@ pub enum Style {
     Wire, Valve, Breaker, Crate, Locker, Console, Seat, Glass, Dome, Dish,
     Mast, Coil, Battery, Radiator, Wing, Tree, Tray, Door, Cradle, Ember,
     Pump, Bunk, Fender, Winch, Gauge, Spire, Pylon, Pod, Organ, Table,
+    Dewar, Skirt, Cells, Rail,
 }
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum Mat { Paint = 0, Steel, Dark, Rust, Copper, Rubber, Foil, Glass, Leaf, Wood, Glow }
 /// What runs through a seam. Cutting a live one has consequences.
 #[derive(Clone, Copy, PartialEq, Debug)]
-pub enum Line { None = 0, Fuel, Power, Coolant }
+pub enum Line { None = 0, Fuel, Power, Coolant, Cold }
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum Kind { Weld = 0, Bracket, Collar, Plug, Latch }
 
@@ -58,6 +62,8 @@ pub struct Part {
     pub on: bool,
     /// Fuel left in a tank or line, or charge left in a coil.
     pub content: f32,
+    /// Pressure in a cold pipe, and how much of a cold pipe or tank the sun is on, from 0 to 1.
+    pub kpa: f32, pub sun: f32,
     /// Built in under tension, so it springs out when its last seam goes.
     pub load: bool,
     pub slide: V3, pub open: f32,
@@ -99,27 +105,29 @@ impl Room {
 pub struct Lamp { pub pos: V3, pub dir: V3, pub col: V3, pub part: usize, pub at: V3, pub lo: V3, pub hi: V3 }
 
 /// Par for each ship, in seconds: double the fastest shift of the scripted player in `tests/play.rs`. Change these to retune the speed score.
-pub const PAR: [f32; 5] = [255.0, 605.0, 735.0, 850.0, 2350.0];
+pub const PAR: [f32; 6] = [255.0, 605.0, 735.0, 850.0, 2350.0, 1500.0];
 pub struct ShipInfo { pub name: &'static str, pub kind: &'static str, pub blurb: &'static str, pub warn: &'static str, pub worth: f32, pub tough: f32, /** Target time for a full speed score, in seconds. */ pub par: f32 }
-pub const SHIPS: [ShipInfo; 5] = [
+pub const SHIPS: [ShipInfo; 6] = [
     ShipInfo { name: "Mudlark", kind: "Harbour tug", blurb: "Pushes dead hulls into dock and lifts the heavy parts off them.", warn: "The crane legs are under load. Stand to one side when you free them.", worth: 1400.0, tough: 1.0, par: PAR[0] },
     ShipInfo { name: "Paper Heron", kind: "Mail courier", blurb: "Carries letters and data. No signal outruns a ship, so couriers do.", warn: "Two rooms still hold air. Vent them with the blue valves before you cut the skin.", worth: 3000.0, tough: 1.5, par: PAR[1] },
     ShipInfo { name: "Tin Orchard", kind: "Greenhouse hauler", blurb: "Feeds dry stations. The trees ride along so the fruit arrives fresh.", warn: "The fuel carries its own oxygen, so it burns in a vacuum. Close the red valves, purge, then cut.", worth: 5600.0, tough: 2.1, par: PAR[2] },
     ShipInfo { name: "Quiet Thunder", kind: "Storm surveyor", blurb: "Reads the storms on gas giants, so fuel skimmers know where to fly.", warn: "Open the breaker, then wait. The coils hold their charge after the power is off.", worth: 9800.0, tough: 2.9, par: PAR[3] },
     ShipInfo { name: "Winter Assembly", kind: "Ember liner", blurb: "Carried passengers between stars for forty years on a single ember.", warn: "Air, fuel and power, plus an ember. Shut the feed, cool it, release it, then move fast.", worth: 19000.0, tough: 3.8, par: PAR[4] },
+    ShipInfo { name: "Borrowed Shade", kind: "Nitrogen carrier", blurb: "Carries liquid nitrogen to stations, which need it to make air.", warn: "Sunlight boils the liquid in the pipes. Open a way out before you open the shade.", worth: 26000.0, tough: 4.4, par: PAR[5] },
 ];
 
 /// A bonus job: deliver `need` parts called `part` to the right bay. An empty name means lose nothing.
 pub struct Job { pub text: &'static str, pub part: &'static str, pub need: u32, pub pay: u32 }
 const fn job(text: &'static str, part: &'static str, need: u32, pay: u32) -> Job { Job { text, part, need, pay } }
-/// Members the builders left under tension: crane stays, wing spars, truss braces, the storm ring, hull stringers.
-const LOADED: [&str; 5] = ["Crane leg", "Wing spar", "Truss brace", "Ring section", "Side stringer"];
-pub const JOBS: [[Job; 3]; 5] = [
+/// Members the builders left under tension: crane stays, wing spars, truss braces, the storm ring, hull stringers, the shade's edge rails.
+const LOADED: [&str; 6] = ["Crane leg", "Wing spar", "Truss brace", "Ring section", "Side stringer", "Shade rail"];
+pub const JOBS: [[Job; 3]; 6] = [
     [job("Deliver both tug engines", "Tug engine", 2, 120), job("Deliver the tool crate", "Tool crate", 1, 60), job("Lose nothing, salvage 75%", "", 1, 150)],
     [job("Deliver both courier engines", "Courier engine", 2, 250), job("Deliver the letter crates", "Letter crate", 3, 200), job("Lose nothing, salvage 75%", "", 1, 300)],
     [job("Deliver the lemon trees", "Lemon tree", 2, 350), job("Deliver the fuel tanks", "Fuel tank", 3, 500), job("Lose nothing, salvage 75%", "", 1, 550)],
     [job("Deliver the storm coils", "Storm coil", 6, 900), job("Deliver the storm glass", "Storm glass", 3, 500), job("Lose nothing, salvage 75%", "", 1, 900)],
     [job("Deliver the ember", "Ember", 1, 2000), job("Deliver the liner engines", "Liner engine", 4, 1200), job("Lose nothing, salvage 75%", "", 1, 1800)],
+    [job("Deliver the nitrogen tanks", "Nitrogen tank", 3, 2500), job("Deliver the kettle engines", "Kettle engine", 4, 1500), job("Lose nothing, salvage 75%", "", 1, 2300)],
 ];
 
 pub struct Ship {
@@ -181,7 +189,7 @@ impl Builder {
         self.parts.push(Part {
             name, label: "", bay, role: Role::Plain, style, mat, tint, prims, pos, rot, half, radius, value: worth, mass: (vol * dens).max(8.0),
             rooms: [NOROOM; 2], anchor: false, alive: true, body: 0, glow: 0.0, heat: 0.0, hot: [0.0; 6], slant: [0.0; 4], burnt: [false; 6],
-            on: false, content: 0.0, load: false, slide: ZERO, open: 0.0, tex: ZERO, src: n, param: [0.0; 4],
+            on: false, content: 0.0, kpa: 0.0, sun: 0.0, load: false, slide: ZERO, open: 0.0, tex: ZERO, src: n, param: [0.0; 4],
         });
         n
     }
@@ -389,7 +397,7 @@ impl Builder {
         let at = p.rot.inv(pos - p.pos);
         self.lamps.push(Lamp { pos, dir, col, part, at, lo, hi });
     }
-    pub fn role(&mut self, i: usize, r: Role) { self.parts[i].role = r; self.parts[i].on = matches!(r, Role::FuelValve | Role::Breaker | Role::Feed); if r == Role::Tank || r == Role::Coil { self.parts[i].content = 1.0; } }
+    pub fn role(&mut self, i: usize, r: Role) { self.parts[i].role = r; self.parts[i].on = matches!(r, Role::FuelValve | Role::Breaker | Role::Feed); if r == Role::Tank || r == Role::Coil || r == Role::ColdTank { self.parts[i].content = 1.0; } }
     pub fn label(&mut self, i: usize, s: &'static str) { self.parts[i].label = s; }
     /// Machinery, painted or bare.
     pub fn crate_(&mut self, name: &'static str, tint: V3, pos: V3, half: V3) -> usize { self.bx(name, Style::Crate, Bay::Vault, Mat::Paint, tint, pos, half) }
@@ -407,5 +415,5 @@ impl Builder {
 
 pub fn build(which: usize) -> Ship {
     let b = Builder::new(which);
-    match which { 0 => mudlark::build(b), 1 => heron::build(b), 2 => orchard::build(b), 3 => thunder::build(b), _ => winter::build(b) }
+    match which { 0 => mudlark::build(b), 1 => heron::build(b), 2 => orchard::build(b), 3 => thunder::build(b), 5 => shade::build(b), _ => winter::build(b) }
 }

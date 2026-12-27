@@ -1,0 +1,180 @@
+//! Borrowed Shade: sunlight dries a pipe that has a way out and bursts one that has none.
+mod common;
+use common::*;
+use ship_wrecker::{cold::*, math::*, ships::*, sim::*};
+
+const S: usize = 5;
+fn ship(lv: u8) -> Game { let mut g = Game::new(); g.save.ext.open = 63; g.save.up = [lv; 6]; g.start(S); g.eye = v(-30.0, 0.0, 0.0); g }
+fn named(g: &Game, n: &str) -> Vec<usize> { (0..g.parts.len()).filter(|&i| g.parts[i].alive && g.parts[i].name == n).collect() }
+fn one(g: &Game, n: &str) -> usize { named(g, n)[0] }
+/// Take parts away cleanly, as if already delivered.
+fn gone(g: &mut Game, l: &[usize]) { for &i in l { g.drop_part(i); } g.nets(); }
+fn strip(g: &mut Game, n: &str) { let l = named(g, n); gone(g, &l); }
+fn set(g: &mut Game, r: Role, n: f32, on: bool) { let i = roles(g, r).into_iter().find(|&i| g.parts[i].param[0] == n).unwrap(); g.parts[i].on = on; }
+fn shut_tanks(g: &mut Game) { for i in roles(g, Role::TankValve) { g.parts[i].on = false; } }
+fn slipped(g: &Game, n: &str) -> bool { g.slips.iter().any(|s| s.name == n) }
+fn run(g: &mut Game, secs: f32) { wait(g, secs, |_| false); }
+
+#[test] fn left_alone_nothing_happens() {
+    let mut g = ship(0);
+    let v0: f32 = g.parts.iter().map(|p| p.value).sum();
+    run(&mut g, 180.0);
+    assert!((g.parts.iter().map(|p| p.value).sum::<f32>() - v0).abs() < 0.5 && g.lost < 0.5 && g.suit == 100.0 && g.slips.is_empty());
+    for i in roles(&g, Role::ColdLine) { assert!(g.parts[i].content > 0.99 && g.parts[i].kpa <= REST + 1.0 && g.parts[i].sun == 0.0, "{} at {} kPa, sun {}", g.parts[i].name, g.parts[i].kpa, g.parts[i].sun); }
+}
+#[test] fn each_strip_shades_what_the_notes_say() {
+    let lit = |strips: &[&str]| { let mut g = ship(0); for s in strips { strip(&mut g, s); } g };
+    let deck = ["Front line", "Middle line", "Aft line"];
+    let g = lit(&["Low shade panel"]);
+    for n in deck { assert!(g.sun_on(one(&g, n)) > 0.7, "{n}: {}", g.sun_on(one(&g, n))); }
+    assert_eq!(g.sun_on(one(&g, "Loading line")), 0.0);
+    for t in roles(&g, Role::ColdTank) { assert!(g.sun_on(t) < 0.12, "a tank is lit by the low strip"); }
+    let g = lit(&["High shade panel"]);
+    for n in deck { assert_eq!(g.sun_on(one(&g, n)), 0.0, "{n}"); }
+    for t in roles(&g, Role::ColdTank) { assert!(g.sun_on(t) > 0.2); }
+    let g = lit(&["Low shade panel", "Middle shade panel", "High shade panel"]);
+    assert!(g.sun_on(one(&g, "Loading line")) > 0.15, "the last trap never sees the sun: {}", g.sun_on(one(&g, "Loading line")));
+}
+#[test] fn shut_in_and_sunlit_bursts_with_warning() {
+    let mut g = ship(0);
+    shut_tanks(&mut g);
+    let p = one(&g, "Middle line");
+    strip(&mut g, "Low shade panel");
+    let (mut warned, mut alarm, mut t) = (None, None, 0.0);
+    while g.parts[p].alive && t < 60.0 {
+        g.step(); t += DT;
+        if g.msgs.iter().any(|m| m.0.contains("shut in")) { warned.get_or_insert(t); }
+        if g.ev.iter().any(|e| e.name == "alarm") { alarm.get_or_insert(t); }
+        g.ev.clear(); g.msgs.clear();
+    }
+    assert!((18.0..32.0).contains(&t), "burst after {t} s");
+    assert!(warned.unwrap() < 3.0 && t - alarm.unwrap() > 6.0, "warned at {warned:?}, alarm at {alarm:?}, burst at {t}");
+    assert!(slipped(&g, "Burst a pipe") && g.suit == 100.0, "far away, it costs no suit");
+}
+#[test] fn with_a_vent_open_sunlight_dries_the_pipes() {
+    let mut g = ship(0);
+    shut_tanks(&mut g);
+    set(&mut g, Role::ColdVent, 1.0, true); set(&mut g, Role::ColdVent, 2.0, true); set(&mut g, Role::ColdValve, 1.0, true);
+    run(&mut g, 60.0);
+    let deck = ["Front line", "Middle line", "Aft line", "Tank spur", "Engine line"];
+    for n in deck { for i in named(&g, n) { assert!(g.wet(i), "{n} dried in the shade"); } }
+    for k in 0..4 { let i = named(&g, "Low shade panel")[0]; gone(&mut g, &[i]); run(&mut g, 45.0); assert!(g.slips.is_empty(), "panel {k}: {:?}", g.slips.iter().map(|s| s.name).collect::<Vec<_>>()); }
+    for n in deck { for i in named(&g, n) { assert!(!g.wet(i), "{n} still wet, {} left", g.parts[i].content); } }
+    // dry pipe is safe to cut from close by
+    for k in 0..g.joints.len() { if g.joints[k].alive && g.joints[k].line == Line::Cold && !g.wet(g.joints[k].a) && !g.wet(g.joints[k].b) { g.eye = g.jpos(k) + v(1.0, 1.0, 0.0); g.cut_joint(k); } }
+    assert!(g.suit == 100.0 && g.slips.is_empty() && g.lost < 0.5);
+}
+#[test] fn too_much_sun_for_one_vent_builds_pressure() {
+    let top = |both: bool| {
+        let mut g = ship(0);
+        shut_tanks(&mut g);
+        for n in [1.0, 2.0] { set(&mut g, Role::ColdValve, n, true); }
+        set(&mut g, Role::ColdVent, 1.0, true); set(&mut g, Role::ColdVent, 2.0, both);
+        strip(&mut g, "Low shade panel");
+        let mut top = 0.0f32;
+        for _ in 0..2400 { g.step(); top = top.max(g.cold_alarm()); if slipped(&g, "Burst a pipe") { return 9999.0; } }
+        top
+    };
+    let (a, b) = (top(false), top(true));
+    assert!(a > 1500.0, "opening the whole strip on one vent only reached {a} kPa");
+    assert!(b < a * 0.7, "a second vent did not help: {b} against {a}");
+}
+#[test] fn a_fed_pipe_never_dries_and_costs_the_load() {
+    let mut g = ship(0);
+    set(&mut g, Role::ColdVent, 1.0, true);
+    strip(&mut g, "Low shade panel");
+    let t = roles(&g, Role::ColdTank)[0];
+    let (v0, c0) = (g.parts[t].value, g.parts[t].content);
+    let f = one(&g, "Front line");
+    for _ in 0..1800 { g.step(); }
+    assert!(g.wet(f) && g.parts[t].content < c0 - 0.15 && g.parts[t].value < v0 * 0.9 && g.lost > 10.0, "content {}, value {} of {v0}", g.parts[t].content, g.parts[t].value);
+}
+#[test] fn shade_stops_the_climb() {
+    let mut g = ship(0);
+    shut_tanks(&mut g);
+    let (p, l) = (one(&g, "Middle line"), named(&g, "Low shade panel"));
+    // let the sun in, then hang the same panels a little way off the ribs again
+    let home: Vec<V3> = l.iter().map(|&i| g.parts[i].pos).collect();
+    for &i in &l { g.parts[i].pos += v(0.0, -40.0, 0.0); }
+    assert!(wait(&mut g, 20.0, |g| g.parts[p].kpa > 1200.0), "never climbed");
+    for (&i, h) in l.iter().zip(&home) { g.parts[i].pos = *h + v(0.3, 0.2, 0.0); }
+    run(&mut g, 1.0);
+    let k = g.parts[p].kpa;
+    run(&mut g, 20.0);
+    assert!(g.parts[p].kpa < k - 300.0 && !slipped(&g, "Burst a pipe"), "{k} then {}", g.parts[p].kpa);
+}
+#[test] fn cutting_wet_pipe_hurts_more_under_pressure() {
+    let hurt = |kpa: f32| {
+        let mut g = ship(0);
+        shut_tanks(&mut g);
+        let p = one(&g, "Middle line");
+        for i in g.section(p).pipes { g.parts[i].kpa = kpa; }
+        let k = (0..g.joints.len()).find(|&k| g.joints[k].line == Line::Cold && (g.joints[k].a == p || g.joints[k].b == p)).unwrap();
+        g.eye = g.jpos(k) + v(0.5, 1.2, 0.0);
+        g.cut_joint(k);
+        assert!(slipped(&g, "Cut a pipe with liquid in it"));
+        run(&mut g, 4.0);
+        assert!(!g.wet(p), "the cut end did not empty it");
+        100.0 - g.suit
+    };
+    let (a, b) = (hurt(300.0), hurt(1900.0));
+    assert!((6.0..13.0).contains(&a) && (28.0..46.0).contains(&b), "{a} at rest, {b} near bursting");
+}
+#[test] fn liquid_let_go_indoors_fills_the_room() {
+    let mut g = ship(0);
+    shut_tanks(&mut g);
+    let e = named(&g, "Engine line")[1];
+    let k = (0..g.joints.len()).find(|&k| g.joints[k].line == Line::Cold && [g.joints[k].a, g.joints[k].b].contains(&e) && [g.joints[k].a, g.joints[k].b].iter().any(|&i| g.parts[i].role == Role::ColdVent)).unwrap();
+    let r = g.rooms.iter().position(|r| r.name == "pump room").unwrap();
+    g.cut_joint(k);
+    assert!((1.55..1.65).contains(&g.rooms[r].p), "{}", g.rooms[r].p);
+    for _ in 0..5 { g.cold_cut(ZERO, (300.0, Some(r))); }
+    assert!(g.rooms[r].p <= 2.0);
+}
+#[test] fn a_tank_survives_a_tow_but_not_a_day_in_the_sun() {
+    let mut g = ship(0);
+    for s in ["Middle shade panel", "High shade panel", "Low shade panel"] { strip(&mut g, s); }
+    let t = roles(&g, Role::ColdTank)[0];
+    shut_tanks(&mut g);
+    for i in roles(&g, Role::ColdLine) { g.parts[i].content = 0.0; }
+    run(&mut g, 60.0);
+    assert_eq!(g.parts[t].content, 1.0, "a minute of sun already cost load");
+    run(&mut g, 240.0);
+    assert!(g.parts[t].content < 0.7 && g.lost > 50.0, "{}", g.parts[t].content);
+}
+#[test] fn the_loading_line_is_a_trap_that_can_be_seen_and_emptied() {
+    let mut g = ship(0);
+    shut_tanks(&mut g);
+    let l = one(&g, "Loading line");
+    assert!(g.section(l).shut_in());
+    let i = roles(&g, Role::ColdValve).into_iter().find(|&i| g.parts[i].param[0] == 3.0).unwrap();
+    use_part(&mut g, i);
+    assert!(!g.section(l).shut_in() || g.section(l).pipes.len() > 1);
+    let mut g = ship(0);
+    shut_tanks(&mut g);
+    for i in roles(&g, Role::ColdLine) { if i != l { g.parts[i].content = 0.0; } }
+    for s in ["Low shade panel", "Middle shade panel", "High shade panel"] { strip(&mut g, s); }
+    assert!(wait(&mut g, 90.0, |g| !g.parts[l].alive), "the loading line held at {} kPa", g.parts[l].kpa);
+}
+#[test] fn every_valve_can_be_reached_and_worked() {
+    let mut g = ship(0);
+    for r in [Role::TankValve, Role::ColdValve, Role::ColdVent] { for i in roles(&g, r) { let was = g.parts[i].on; use_part(&mut g, i); assert_ne!(was, g.parts[i].on, "{}", g.parts[i].name); } }
+}
+#[test] fn the_sixth_ship_is_saved_without_touching_the_old_numbers() {
+    let mut g = Game::new();
+    ship_wrecker::apply_save(&mut g, "900,1,0,0,0,0,0,60,0,0,0,0");
+    ship_wrecker::apply_ext(&mut g, "1,7,12000,1,3,7,0,2,5,900,0,1000,0,12,31");
+    let old = ship_wrecker::save_ext(&g);
+    assert_eq!(old, "1,7,12000,1,3,7,0,2,5,900,0,1000,0,12,31");
+    assert!(!g.unlocked(5));
+    g.save.ext.open |= 32;
+    g.start(5);
+    g.paid = g.total; g.clock = 1.0;
+    g.finish("");
+    let (a, b) = (ship_wrecker::save_text(&g), ship_wrecker::save_ext(&g));
+    assert_eq!(a.split(',').count(), 12);
+    let mut h = Game::new();
+    ship_wrecker::apply_save(&mut h, &a); ship_wrecker::apply_ext(&mut h, &b);
+    assert_eq!(h.save.ext, g.save.ext);
+    assert!(h.unlocked(5) && h.save.ext.score_of(5) == 1000 && h.save.ext.more[0].0 == 100);
+}

@@ -13,7 +13,7 @@ pub const COSTS: [[u32; 4]; 6] = [
     [180, 500, 1250, 2700], // suit
 ];
 /// The score that opens the next ship. Everything delivered with no speed or safety is 500, so later ships ask for clean, quick work.
-pub const OPENS: [u32; 4] = [500, 550, 600, 650];
+pub const OPENS: [u32; 5] = [500, 550, 600, 650, 700];
 /// What a perfect shift is worth: salvage, speed, safety.
 pub const POINTS: [f32; 3] = [500.0, 250.0, 250.0];
 pub const LASER_RANGE: f32 = 14.0;
@@ -70,8 +70,14 @@ pub struct Save { pub money: u32, pub up: [u8; 6], pub best: [u8; 5], pub ext: E
 /// Progress added since the first version. Kept under its own key, so an old save still loads and an old build still reads the rest.
 #[derive(Default, Clone, Copy, PartialEq, Debug)]
 pub struct Ext { pub shifts: u32, pub earned: u32, pub orders: [u8; 5], pub taught: u8, pub score: [u16; 5],
+    /// Ships after the fifth: best salvage, work orders and best score for each. Kept apart so an older build still reads the rest.
+    pub more: [(u8, u8, u16); 1],
     /// One bit for each ship that is open. Once open, a ship stays open.
     pub open: u8 }
+impl Ext {
+    pub fn score_of(&self, i: usize) -> u16 { if i < 5 { self.score[i] } else { self.more[i - 5].2 } }
+    pub fn orders_of(&self, i: usize) -> u8 { if i < 5 { self.orders[i] } else { self.more[i - 5].1 } }
+}
 /// Something done unsafely: what it was, the safety it costs each time, and how often.
 pub struct Slip { pub name: &'static str, pub cost: u32, pub count: u32, last: f32 }
 
@@ -80,6 +86,8 @@ pub struct Game {
     pub parts: Vec<Part>, pub joints: Vec<Joint>, pub bodies: Vec<Body>, pub bays: [BayBox; 3], pub yard: Vec<(V3, V3)>,
     pub rooms: Vec<Room>, pub lamps: Vec<Lamp>, pub leaks: Vec<Leak>, pub venting: Vec<bool>,
     pub fires: Vec<Fire>, pub live: Vec<bool>, pub fed: Vec<bool>, pub arcs: Vec<Arc>, pub shocked: f32, pub purge: f32,
+    /// Cold pipes whose pressure is climbing, whether this ship carries cold liquid at all, and when it last said so.
+    pub climbing: Vec<usize>, pub icy: bool, pub cold_tick: u32, pub cold_said: f32,
     pub core: f32, pub core_loose: bool, pub quench: f32, pub coolant: f32, pub soak: f32,
     pub eye: V3, pub vel: V3, pub view: Q, pub roll: f32, pub thrust: f32, pub pushing: V3, pub input: Input,
     pub suit: f32, pub hurt: f32, pub shake: f32, pub why: &'static str,
@@ -97,6 +105,7 @@ impl Game {
             save: Save { money: 0, up: [0; 6], best: [0; 5], ext: Ext::default() }, phase: Phase::Menu, which: 0, time: 0.0, acc: 0.0,
             parts: vec![], joints: vec![], bodies: vec![], bays: [bay(), bay(), bay()], yard: vec![],
             rooms: vec![], lamps: vec![], leaks: vec![], venting: vec![], fires: vec![], live: vec![], fed: vec![], arcs: vec![], shocked: 0.0, purge: 0.0,
+            climbing: vec![], icy: false, cold_tick: 0, cold_said: 0.0,
             core: 0.0, core_loose: false, quench: 0.0, coolant: 0.0, soak: 0.0,
             eye: ZERO, vel: ZERO, view: QI, roll: 0.0, thrust: 0.0, pushing: ZERO, input: Input::default(), suit: 100.0, hurt: 0.0, shake: 0.0, why: "",
             aim: NOAIM, cuts: vec![], shot: Shot::default(), reload: 0.0, turned: false, marked: vec![], scan: false, tool: 0.0,
@@ -162,6 +171,8 @@ impl Game {
         self.bodies = vec![Body { pos: ZERO, rot: QI, vel: ZERO, w: ZERO, mass: 1e9, inertia: 1e9, radius, fixed: true, alive: true }];
         let has = |r| s.parts.iter().any(|p| p.role == r);
         self.has = [s.rooms.iter().any(|r| r.p > 0.0), has(Role::Tank), has(Role::Source), has(Role::Ember)];
+        self.icy = has(Role::ColdLine);
+        self.climbing.clear(); self.cold_tick = 0; self.cold_said = 0.0;
         self.eye = s.start;
         self.parts = s.parts;
         self.joints = s.joints;
@@ -212,15 +223,15 @@ impl Game {
         }
     }
     pub fn start(&mut self, i: usize) {
-        if i > 4 || !self.unlocked(i) { return; }
+        if i >= SHIPS.len() || !self.unlocked(i) { return; }
         self.load_ship(i);
         self.phase = Phase::Play;
         self.tut = if i == 0 { 1 } else { 0 };
         self.old_open = self.save.ext.open;
-        self.old_score = self.save.ext.score[i];
+        self.old_score = self.save.ext.score_of(i);
         if i > 0 { self.say(SHIPS[i].warn, 1); }
     }
-    pub fn menu(&mut self, i: usize) { self.phase = Phase::Menu; self.load_ship(i.min(4)); }
+    pub fn menu(&mut self, i: usize) { self.phase = Phase::Menu; self.load_ship(i.min(SHIPS.len() - 1)); }
     pub fn buy(&mut self, i: usize) -> bool {
         if i > 5 { return false; }
         let l = self.save.up[i] as usize;
@@ -238,10 +249,12 @@ impl Game {
         if !why.is_empty() { self.fee = ((self.paid * 0.15) as u32).min(self.save.money); self.save.money -= self.fee; }
         let pc = self.pct();
         if why.is_empty() && pc >= 75 && self.lost < 0.5 { self.credit(""); }
-        if pc > self.save.best[self.which] { self.save.best[self.which] = pc; }
+        let best = if self.which < 5 { &mut self.save.best[self.which] } else { &mut self.save.ext.more[self.which - 5].0 };
+        *best = pc.max(*best);
         let sc = self.score().iter().sum::<u32>() as u16;
-        if sc > self.save.ext.score[self.which] { self.save.ext.score[self.which] = sc; }
-        if self.which < 4 && sc as u32 >= OPENS[self.which] { self.save.ext.open |= 2 << self.which; }
+        let score = if self.which < 5 { &mut self.save.ext.score[self.which] } else { &mut self.save.ext.more[self.which - 5].2 };
+        *score = sc.max(*score);
+        if self.which < OPENS.len() && sc as u32 >= OPENS[self.which] { self.save.ext.open |= 2 << self.which; }
         self.save.ext.shifts += 1;
         self.save.ext.earned = self.save.ext.earned.saturating_add(self.paid.round() as u32);
         self.input = Input::default();
@@ -982,7 +995,7 @@ impl Game {
             self.jobs[k] += 1;
             if self.jobs[k] == j.need {
                 self.save.money += j.pay;
-                self.save.ext.orders[self.which] |= 1 << k;
+                *(if self.which < 5 { &mut self.save.ext.orders[self.which] } else { &mut self.save.ext.more[self.which - 5].1 }) |= 1 << k;
                 self.say(format!("Work order done: {}  +{}", j.text, j.pay), 3);
                 self.beep("order");
             }

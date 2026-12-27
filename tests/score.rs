@@ -10,7 +10,7 @@ fn live(g: &Game, line: Line) -> Option<usize> { (0..g.joints.len()).find(|&k| {
 fn sum(g: &Game) -> u32 { g.score().iter().sum() }
 
 #[test] fn a_perfect_shift_is_worth_a_thousand() {
-    for s in 0..5 { let g = shift(s, 1.0, SHIPS[s].par * 0.5); assert_eq!(g.score(), [500, 250, 250], "{}", SHIPS[s].name); }
+    for s in 0..6 { let g = shift(s, 1.0, SHIPS[s].par * 0.5); assert_eq!(g.score(), [500, 250, 250], "{}", SHIPS[s].name); }
 }
 #[test] fn slower_scores_less_and_time_never_takes_salvage_points() {
     let at = |k: f32| shift(1, 1.0, SHIPS[1].par * k).score();

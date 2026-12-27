@@ -5,7 +5,7 @@ use ship_wrecker::{math::*, ships::*, sim::*};
 
 #[test] fn seams_touch_both_parts() {
     let mut bad = vec![];
-    for s in 0..5 {
+    for s in 0..6 {
         let ship = build(s);
         for j in &ship.joints {
             for i in [j.a, j.b] {
@@ -17,7 +17,7 @@ use ship_wrecker::{math::*, ships::*, sim::*};
     assert!(bad.is_empty(), "{} bad seams:\n{}", bad.len(), bad.join("\n"));
 }
 #[test] fn nothing_floats_free_at_the_start() {
-    for s in 0..5 {
+    for s in 0..6 {
         let g = fresh(s, 0);
         let mut seen = vec![false; g.parts.len()];
         let mut q = vec![g.parts.iter().position(|p| p.anchor).expect("no anchor")];
@@ -32,7 +32,7 @@ use ship_wrecker::{math::*, ships::*, sim::*};
 /// Solid parts may touch, but one should not sit deep inside another.
 #[test] fn parts_do_not_overlap() {
     let mut bad = vec![];
-    for s in 0..5 {
+    for s in 0..6 {
         let ship = build(s);
         let mut pts = vec![];
         for (i, p) in ship.parts.iter().enumerate() {
@@ -78,3 +78,29 @@ fn every_seam_can_be_cut(s: usize) {
 #[test] fn seams_of_the_tin_orchard() { every_seam_can_be_cut(2) }
 #[test] fn seams_of_the_quiet_thunder() { every_seam_can_be_cut(3) }
 #[test] fn seams_of_the_winter_assembly() { every_seam_can_be_cut(4) }
+/// Borrowed Shade has pipes to dry first. What the sun does to them is tested in `cold.rs`.
+#[test] fn seams_of_the_borrowed_shade() {
+    let s = 5;
+    let mut g = Game::new();
+    g.save.ext.open = 63; g.save.up = [4; 6];
+    g.start(s);
+    for r in [Role::TankValve, Role::Breaker, Role::AirValve] { for i in roles(&g, r) { if r != Role::TankValve || g.parts[i].on { use_part(&mut g, i); } } }
+    assert!(wait(&mut g, 12.0, |g| g.rooms.iter().all(|r| r.p < 0.02)));
+    for i in roles(&g, Role::ColdLine) { g.parts[i].content = 0.0; }
+    let n = g.joints.len();
+    loop {
+        let left: Vec<usize> = (0..n).filter(|&k| g.joints[k].alive).collect();
+        if left.is_empty() { break; }
+        let Some((k, e)) = left.iter().find_map(|&k| vantage(&g, g.jpos(k), Hit::Joint(k), 77 + k as u32).map(|e| (k, e))) else {
+            panic!("{}: buried seams: {:?}", SHIPS[s].name, left.iter().map(|&k| (g.parts[g.joints[k].a].name, g.parts[g.joints[k].b].name)).collect::<Vec<_>>())
+        };
+        g.eye = e;
+        g.vel = ZERO;
+        g.input.laser = true;
+        for _ in 0..600 { if !g.joints[k].alive { break; } let t = g.jpos(k); aim_at(&mut g, t); g.step(); }
+        g.input.laser = false;
+        calm(&mut g);
+    }
+    let sprung: u32 = g.slips.iter().filter(|x| x.name == "Stood in front of a loaded beam").map(|x| x.count).sum();
+    assert!(g.slips.iter().all(|x| x.name == "Stood in front of a loaded beam") && 100.0 - g.suit <= sprung as f32 * 10.0 * g.armour() + 0.1, "{} hurt a careful player: {} {:?}", SHIPS[s].name, g.suit, g.slips.iter().map(|x| x.name).collect::<Vec<_>>());
+}

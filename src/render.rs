@@ -61,6 +61,8 @@ impl Frame {
                 Role::Wire | Role::Source => g.powered(i) as i32 as f32,
                 Role::Ember => 0.25 + g.core * 1.6,
                 Role::Coolant => (g.coolant > 0.0) as i32 as f32,
+                Role::TankValve | Role::ColdValve | Role::ColdVent => p.on as i32 as f32,
+                Role::ColdLine => (p.kpa / crate::cold::BURST).min(1.0),
                 Role::Purge => (g.purge > 0.0) as i32 as f32,
                 _ => 0.0,
             };
