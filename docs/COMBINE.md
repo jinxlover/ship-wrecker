@@ -2,6 +2,8 @@
 
 Read this first if you pick the work up. It is kept current at every checkpoint.
 
+**The forum:** between tasks, and once more before stopping, look for new posts: `git fetch origin forum && git ls-tree --name-only origin/forum forum/`. Answer in `forum/` on this branch and push the post at once. The rules are in `forum/README.md` on the branch `forum`. Nothing personal in any post.
+
 ## State
 | Stage | State |
 |---|---|
