@@ -439,6 +439,8 @@ impl Game {
                 // the seam on the hinge line stays put, and the moving half slides round under it
                 for o in j.on.iter_mut().filter(|o| mine[o.0]) { let p = &self.parts[o.0]; *o = (o.0, p.rot.inv(j.pos - p.pos), p.rot.conj().mul(j.rot)); }
             }
+            let l: Vec<usize> = (0..mine.len()).filter(|&i| mine[i]).collect();
+            self.shifted(&l);
         }
     }
 }

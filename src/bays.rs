@@ -90,7 +90,25 @@ pub fn places(rear: f32, wide: f32, start: V3, ship: f32, piece: f32) -> [BayBox
 
 impl Game {
     /// Would this bay pay for every part of the piece?
-    pub fn belongs(&self, b: usize, k: usize) -> bool { !(0..self.parts.len()).any(|i| { let p = &self.parts[i]; p.alive && p.body == b && (p.bay as usize != k || self.wet(i)) }) }
+    pub fn belongs(&self, b: usize, k: usize) -> bool { !self.grid.by[b].iter().any(|&i| self.parts[i].bay as usize != k || self.wet(i)) }
+    /// What a bay would pay for a piece sent whole, and what would be lost by it. The bay itself counts the same way.
+    pub fn worth(&self, b: usize, k: usize) -> (f32, f32) {
+        let foul = self.hot_load(b);
+        let (mut good, mut bad, mut wet) = (0.0, 0.0, 0.0);
+        for q in std::iter::once(b).chain(self.riders(b)) { for &i in &self.grid.by[q] {
+            let p = &self.parts[i];
+            if !p.alive { continue; }
+            if self.wet(i) { wet += p.value; } else if p.bay as usize == k && !foul { good += p.value; } else { bad += p.value; }
+        } }
+        let paid = good * keeps(good, bad);
+        (paid, good + bad + wet - paid)
+    }
+    /// The bay to mark for the whole piece this part belongs to: the one that pays most for the whole of it.
+    pub fn best_bay(&self, i: usize) -> usize {
+        let b = self.parts[i].body;
+        // the same answer whichever end is hooked, so it never starts from the part's own bay
+        (0..3).fold(0, |m, k| if self.worth(b, k).0 > self.worth(b, m).0 { k } else { m })
+    }
     /// Does the piece hold a part that some other bay pays for?
     pub fn mixed(&self, b: usize, k: usize) -> bool { self.parts.iter().any(|p| p.alive && p.body == b && p.bay as usize != k) }
     /// The bay a freed piece has been thrown at or carried to, if any. A throw counts when the player was looking at the bay and meant it:
@@ -113,8 +131,8 @@ impl Game {
             let (y, bd) = (&self.bays[k], &self.bodies[b]);
             if y.gap(bd.pos) < 15.0 * y.size && y.front(bd.pos) > 0.9 && bd.vel.dot(y.way(bd.pos)) > 1.5 { self.tethers.remove(t); }
         }
-        for b in 0..self.bodies.len() {
-            if !self.bodies[b].alive || self.bodies[b].fixed { continue; }
+        for b in self.grid.loose.clone() {
+            if !self.bodies[b].alive { continue; }
             let pos = self.bodies[b].pos;
             // nothing is left lying behind a bay where nobody would look for it: it drifts out and round to the front
             for y in &self.bays {
@@ -186,7 +204,7 @@ impl Game {
     /// The longest way through a piece, or nothing if it is about as long as it is wide.
     fn long_way(&self, b: usize) -> Option<V3> {
         let bd = &self.bodies[b];
-        let on: Vec<&crate::ships::Part> = self.parts.iter().filter(|p| p.alive && p.body == b).collect();
+        let on: Vec<&crate::ships::Part> = self.grid.by[b].iter().map(|&i| &self.parts[i]).collect();
         let big = on.iter().max_by(|a, b| a.radius.total_cmp(&b.radius))?;
         let ax = [v(1.0, 0.0, 0.0), v(0.0, 1.0, 0.0), v(0.0, 0.0, 1.0)].map(|a| big.rot.rot(a));
         let ex = ax.map(|a| on.iter().map(|p| { let l = p.rot.inv(a); p.pos.dot(a).abs() + l.x.abs() * p.half.x + l.y.abs() * p.half.y + l.z.abs() * p.half.z }).fold(0.0, f32::max));

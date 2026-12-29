@@ -1,6 +1,7 @@
 use std::ops::*;
 
 #[derive(Clone, Copy, Debug, PartialEq, Default)]
+#[repr(C)]
 pub struct V3 { pub x: f32, pub y: f32, pub z: f32 }
 pub const fn v(x: f32, y: f32, z: f32) -> V3 { V3 { x, y, z } }
 pub const ZERO: V3 = v(0.0, 0.0, 0.0);

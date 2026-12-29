@@ -191,6 +191,9 @@ impl Game {
                 j.pos = mp + mq.rot(l);
                 j.rot = mq.mul(q);
             }
+            let l = &mut self.grid.by[body];
+            if let Err(n) = l.binary_search(&pig) { l.insert(n, pig); }
+            self.shifted(&[pig]);
             self.melts[k].spent = true;
             self.changed += 1;
         }
@@ -211,6 +214,7 @@ impl Game {
             p.half = p.prims[0].pos.abs() + p.prims[0].bound();
             p.radius = p.prims[0].pos.len() + p.prims[0].radius();
             p.param[0] = f;
+            self.place(pig);
             self.dirty.push(pig);
         }
     }
@@ -223,6 +227,7 @@ impl Game {
             let l = self.parts[i].value * 0.15 * units / TAP;
             self.parts[i].value -= l; self.lost += l;
             self.parts[i].glow = 1.0;
+            self.warm(i);
             // an uneven patter, and no two streams in step
             let n = (s.t * 8.0) as u32;
             if n != ((s.t - DT) * 8.0) as u32 && n.wrapping_add(s.id).wrapping_mul(0x9E37_79B1) >> 16 & 7 < 3 { self.emit("spatter", at, 1.0); }

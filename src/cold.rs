@@ -291,7 +291,7 @@ impl Game {
         held.sort_by(f32::total_cmp);
         let (wide, mid) = held.windows(2).map(|w| (w[1] - w[0], (w[0] + w[1]) * 0.5)).max_by(|a, b| a.0.total_cmp(&b.0)).unwrap();
         if !one || wide < GAP * 2.0 { self.drop_part(i); return None; }
-        for j in &mut self.joints { if (j.a == i || j.b == i) && j.line == Line::Cold { j.alive = false; } }
+        for k in self.grid.links[i].clone() { if self.joints[k].line == Line::Cold { self.joints[k].alive = false; if self.joints[k].hot > 0.0 { self.warm_seam(k); } } }
         let at = self.world(i, g.pos + u * mid);
         let n = self.parts.len();
         let mut shift = [ZERO; 2];
@@ -314,6 +314,9 @@ impl Game {
         for t in &mut self.tethers { for e in [&mut t.a, &mut t.b] { if let End::Part(k, l) = e { fix(k, l); } } }
         if let Some(End::Part(k, l)) = &mut self.pending { fix(k, l); }
         if let Some((k, l, _)) = &mut self.grab { fix(k, l); }
+        self.file_part(n);
+        self.file_part(n + 1);
+        self.relink(i, &[n, n + 1]);
         self.drop_part(i);
         Some(at)
     }

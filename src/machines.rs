@@ -175,6 +175,8 @@ impl Game {
             let o = j.on[1 - a].0;
             if !mc.plan.movers.contains(&o) { let f = &self.parts[o]; j.on[1 - a] = (o, f.rot.inv(j.pos - f.pos), f.rot.conj().mul(j.rot)); }
         }
+        let l = mc.plan.movers.clone();
+        self.shifted(&l);
     }
     pub fn run_machines(&mut self) {
         if self.machines.is_empty() { return; }
@@ -359,7 +361,8 @@ impl Game {
         for k in seams {
             let j = &mut self.joints[k];
             if !j.alive || (movers.contains(&j.a) && movers.contains(&j.b)) { continue; }
-            j.alive = false; j.left = 0; j.hot = 1.0;
+            j.left = 0;
+            self.torn([k], 1.0);
         }
         self.nets();
         self.rebuild(0, at);

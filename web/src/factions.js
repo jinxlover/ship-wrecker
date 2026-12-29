@@ -28,7 +28,11 @@ export const SHIPLORE = [
   ['keepers', 'Hymn of the Poured Bell', 'Cast a bell for each new port. The last one was poured and never collected.'],
   ['sennard', 'Light of the First Citizen', 'Turned sunlight on dark farms. The mirrors in front were kept polished. The rest was not.'],
 ];
+/** The same for the capital ships, by their place on their own list. */
+const CAPITAL = [
+  ['keepers', 'Vigil of the Hundredth Winter', 'Someone stood watch at her bow for a hundred winters. Then most of her stokers signed off, and four could not feed her ember for long.'],
+];
 const OLD = { 'PAPER HERON': 1, 'TIN ORCHARD': 2, 'QUIET THUNDER': 3, 'WINTER ASSEMBLY': 4, 'QUICK LINNET': 5, 'SLOW BURDOCK': 6, 'BORROWED SHADE': 7, 'LEAN ALMANAC': 8, 'PATIENT HARROW': 9, 'GRAVE COURTESY': 10, 'SLOW AVALANCHE': 11, 'EVENING ROPEWALK': 12, 'UNRUNG BELL': 13, 'CAREFUL NOON': 14 };
 export const painted = t => t in OLD ? SHIPLORE[OLD[t]][1].toUpperCase() : t;
 /** Give every ship on the list its owner's name. */
-export function lore(info) { info.ships.forEach((s, i) => { const [f, name, past] = SHIPLORE[i] || []; if (f) { s.faction = FACTION[f]; s.name = name; s.past = past } }); return info }
+export function lore(info) { info.ships.forEach((s, i) => { const [f, name, past] = SHIPLORE[i] || CAPITAL[info.capital.indexOf(i)] || []; if (f) { s.faction = FACTION[f]; s.name = name; s.past = past } }); return info }

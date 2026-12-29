@@ -17,6 +17,7 @@ Read this first if you pick the work up. It is kept current at every checkpoint.
 
 ## Checkpoint, 29 December
 - **Done:** no upgrades, no locks, no money. Everybody has the same tools and every ship is open. A false jump of the mouse no longer turns the view. Pars are measured again with those tools. All 374 rules tests pass, and the browser checks are clean for all fifteen ships, the menu and a whole shift, the four quality levels and the Itch zip, `dist/ship-wrecker-itch.zip`.
+- **The capital ship is on this branch now, but not in the built game.** `dist/` is still the build without her. Her pictures before and after the submarine pass are `docs/shots/giant/sub-*.jpg`. Build again and run every browser check before the next release. After that build she only shows with `?big`.
 - **Next:** Vigil of the Hundredth Winter, then feel, then look, sound and speed, each with its own reviewer, then the other six capital ships.
 - **Weak:** real frame rate is untested and nobody has listened to the sounds. The jump of the view was never seen on a real machine, so only a player can say that it is gone. Winter Assembly's par is the roughest: its scripted shifts take from 14:30 to 23:44. Factions do not yet have their own habits in signs and paint.
 

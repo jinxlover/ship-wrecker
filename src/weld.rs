@@ -2,6 +2,7 @@
 //! where the two parts really touch. `fit` finds that line from the shapes themselves, so it is right on every ship.
 //! Only huge sections are held by clamps. A shot follows the seam it is aimed at, as far as the blade reaches; what is
 //! left of a long seam is kept as a row of cells.
+use crate::grid::{part_box, Cells};
 use crate::math::*;
 use crate::ships::*;
 use crate::sim::*;
@@ -55,17 +56,25 @@ impl Joint {
 }
 
 /// Lay every joint of a finished ship along the line where its two parts meet, and choose what holds it.
-pub fn fit(ship: &mut Ship) {
+pub fn fit(ship: &mut Ship) { let mut f = Fit::new(ship); while f.step(ship, usize::MAX) {} }
+/// The same work in pieces, so that a page can lay a giant's seams without standing still.
+pub struct Fit { near: (Cells, Vec<(V3, V3)>), held: Vec<(usize, usize)>, at: usize }
+impl Fit {
+pub fn new(ship: &Ship) -> Fit { Fit { near: near_parts(&ship.parts), held: vec![], at: 0 } }
+/// Lay this many more. False once the ship is finished.
+pub fn step(&mut self, ship: &mut Ship, some: usize) -> bool {
+    let Fit { near, held, at } = self;
+    if *at > ship.joints.len() { return false; }
     let parts = &ship.parts;
     // engine blocks on their mounts, masts on their feet and the long halves of a spine: one clamp for each pair, and few of them
     let bone = |p: &Part| matches!(p.style, Style::Pylon | Style::Wing | Style::Frame | Style::Beam | Style::Truss);
     let big = |a: &Part, b: &Part| a.style == Style::Engine && a.radius > 1.3 && bone(b) && b.radius > 1.0 || a.style == Style::Spire && b.style == Style::Pylon || a.name == b.name && bone(a) && a.radius.min(b.radius) > 5.0;
-    let mut held: Vec<(usize, usize)> = vec![];
-    for j in &mut ship.joints {
+    let to = at.saturating_add(some).min(ship.joints.len());
+    for j in &mut ship.joints[*at..to] {
         let free = j.line == Line::None && !j.seal;
         match j.kind {
             Kind::Weld | Kind::Bracket => {
-                if j.hand { j.half = v(j.half.x, 0.06, 0.05); } else { lay(parts, j); }
+                if j.hand { j.half = v(j.half.x, 0.06, 0.05); } else { lay(parts, near, j); }
                 let (a, b, pair) = (&parts[j.a], &parts[j.b], (j.a.min(j.b), j.a.max(j.b)));
                 j.kind = Kind::Weld;
                 if free && j.half.x > 0.15 && held.len() < 8 && !held.contains(&pair) && (big(a, b) || big(b, a)) {
@@ -88,10 +97,13 @@ pub fn fit(ship: &mut Ship) {
         j.n = if matches!(j.kind, Kind::Weld | Kind::Clamp) { ((j.half.x * 2.0 / 0.1).round() as usize).clamp(1, 48) as u8 } else { 1 };
         j.left = Joint::whole(j.n);
     }
+    *at = to;
+    if to < ship.joints.len() { return true; }
     // two joints between the same two parts may have grown into one line: then it is one seam
-    for k in 0..ship.joints.len() { for m in 0..k {
+    let mut pairs: std::collections::HashMap<(usize, usize), Vec<usize>> = Default::default();
+    for k in 0..ship.joints.len() { let l = pairs.entry((ship.joints[k].a.min(ship.joints[k].b), ship.joints[k].a.max(ship.joints[k].b))).or_default(); let before = l.clone(); l.push(k); for m in before {
         let (p, q) = (&ship.joints[m], &ship.joints[k]);
-        if !p.alive || !q.alive || p.kind != Kind::Weld || q.kind != Kind::Weld || (p.a.min(p.b), p.a.max(p.b)) != (q.a.min(q.b), q.a.max(q.b)) { continue; }
+        if !p.alive || !q.alive || p.kind != Kind::Weld || q.kind != Kind::Weld { continue; }
         let (d, l) = (p.rot.inv(q.pos - p.pos), p.rot.inv(q.rot.rot(X)));
         if l.x.abs() < 0.99 || d.y.abs() > 0.08 || d.z.abs() > 0.08 || d.x.abs() > p.half.x + q.half.x + 0.05 { continue; }
         let (lo, hi) = ((-p.half.x).min(d.x - q.half.x), p.half.x.max(d.x + q.half.x));
@@ -105,15 +117,27 @@ pub fn fit(ship: &mut Ship) {
         p.left = Joint::whole(p.n);
         ship.joints[k] = Joint::spare();
     } }
-    ship.joints.extend((0..SPARE).map(|_| Joint::spare()));
+    ship.joints.extend((0..SPARE.max(ship.parts.len() / 12)).map(|_| Joint::spare()));
+    *at = usize::MAX;
+    false
 }
-fn lay(parts: &[Part], j: &mut Joint) {
+}
+fn near_parts(parts: &[Part]) -> (Cells, Vec<(V3, V3)>) {
+    let b: Vec<(V3, V3)> = parts.iter().map(part_box).collect();
+    let (lo, hi) = b.iter().fold((v(1e9, 1e9, 1e9), v(-1e9, -1e9, -1e9)), |a, b| (a.0.min(b.0), a.1.max(b.1)));
+    let mut c = Cells::new(lo, hi);
+    for (i, &b) in b.iter().enumerate() { c.put(i, Some(b)); }
+    (c, b)
+}
+fn lay(parts: &[Part], (cells, boxes): &(Cells, Vec<(V3, V3)>), j: &mut Joint) {
     let (a, b) = (&parts[j.a], &parts[j.b]);
     let (x0, y0, z) = (j.rot.rot(X), j.rot.rot(Y), j.rot.rot(Z));
     let was = (j.pos, j.half);
     // things that could lie over the seam and hide it
     let reach = LONGEST + 0.6;
-    let near: Vec<&Part> = parts.iter().enumerate().filter(|&(i, p)| i != j.a && i != j.b && (p.pos - j.pos).len() < p.radius + reach).map(|x| x.1).collect();
+    let (mut near, r) = (vec![], v(reach, reach, reach) + v(0.2, 0.2, 0.2));
+    cells.near(j.pos - r, j.pos + r, &mut near);
+    let near: Vec<(&Part, (V3, V3))> = near.into_iter().filter(|&i| i != j.a && i != j.b).map(|i| (&parts[i], boxes[i])).collect();
     // a panel's edge: seen from outside, or from inside along the frame where the outside is covered.
     // any other contact: whichever side of the patch has the longest clear edge
     let tries: &[(f32, V3, V3)] = if j.kind == Kind::Weld { &[(0.0, x0, y0), (0.1, x0, -y0)] } else { &[(0.0, x0, y0), (0.0, y0, x0), (0.0, y0, -x0), (0.0, x0, -y0)] };
@@ -132,16 +156,22 @@ fn lay(parts: &[Part], j: &mut Joint) {
             top = i as f32 * step;
         }
         let line = o + y * top;
-        let open = |t: f32| {
-            let p = line + x * t;
-            let g = gap(p - y * 0.02);
-            g.0 < ta + 0.01 && g.1 < tb.max(if j.kind == Kind::Weld { 0.22 } else { 0.0 }) + 0.01 && !near.iter().any(|q| q.within(p + y * 0.05, 0.03))
-        };
+        let meet = |t: f32| { let g = gap(line + x * t - y * 0.02); g.0 < ta + 0.01 && g.1 < tb.max(if j.kind == Kind::Weld { 0.22 } else { 0.0 }) + 0.01 };
         let n = (LONGEST / 0.05) as i32;
-        // only a stretch that comes near the middle can be the seam, so look there first and follow it outwards
-        let mut ok = vec![false; (2 * n + 1) as usize];
-        for i in -14..=14 { ok[(i + n) as usize] = open(i as f32 * 0.05); }
-        for s in [1, -1] { let mut i = 14; while i < n && ok[(s * i + n) as usize] { i += 1; ok[(s * i + n) as usize] = open((s * i) as f32 * 0.05); } }
+        // only a stretch that comes near the middle can be the seam, so look there first and follow it outwards:
+        // first how far the two parts meet at all, then what else lies along that
+        let grow = |open: &dyn Fn(i32) -> bool| {
+            let mut ok = vec![false; (2 * n + 1) as usize];
+            for i in -14..=14 { ok[(i + n) as usize] = open(i); }
+            for s in [1, -1] { let mut i = 14; while i < n && ok[(s * i + n) as usize] { i += 1; ok[(s * i + n) as usize] = open(s * i); } }
+            ok
+        };
+        let met = grow(&|i| meet(i as f32 * 0.05));
+        let (Some(first), Some(last)) = (met.iter().position(|&k| k), met.iter().rposition(|&k| k)) else { continue };
+        let (p, q) = [first, last].map(|k| line + x * ((k as i32 - n) as f32 * 0.05) + y * 0.05).into();
+        let (lo, hi, r) = (p.min(q), p.max(q), v(0.04, 0.04, 0.04));
+        let over: Vec<&Part> = near.iter().filter(|(_, b)| b.0.x < hi.x + r.x && b.1.x > lo.x - r.x && b.0.y < hi.y + r.y && b.1.y > lo.y - r.y && b.0.z < hi.z + r.z && b.1.z > lo.z - r.z).map(|x| x.0).collect();
+        let ok = grow(&|i| met[(i + n) as usize] && { let p = line + x * (i as f32 * 0.05) + y * 0.05; !over.iter().any(|q| q.within(p, 0.03)) });
         // contact has to be one piece from the middle outwards; the longest clear stretch of it is the seam
         let (mut runs, mut from) = (vec![], None);
         for i in 0..=ok.len() { match (i < ok.len() && ok[i], from) { (true, None) => from = Some(i), (false, Some(f)) => { runs.push((f as i32 - n, i as i32 - 1 - n)); from = None; } _ => {} } }
@@ -185,7 +215,7 @@ impl Game {
                     // and it stays with the one it has rather than flicker between two
                     (p - f * t).len() + (t - self.aim.t).abs() * 0.1 - if self.focus.is_some_and(|f| f.0 == k) { 0.02 } else { 0.0 }
                 };
-                (0..self.joints.len()).filter(|&i| self.joints[i].alive && (i == k || matches!(self.joints[i].kind, Kind::Weld) && self.joints[k].kind == Kind::Weld)).map(|i| (miss(i), i)).min_by(|a, b| a.0.total_cmp(&b.0)).filter(|m| m.0 < 0.15).map_or(k, |m| m.1)
+                self.seams_near(self.aim.p, 0.7).into_iter().filter(|&i| i == k || matches!(self.joints[i].kind, Kind::Weld) && self.joints[k].kind == Kind::Weld).map(|i| (miss(i), i)).min_by(|a, b| a.0.total_cmp(&b.0)).filter(|m| m.0 < 0.15).map_or(k, |m| m.1)
             }
             // aiming close to a seam means the seam
             Hit::Part(i) => {
@@ -200,7 +230,7 @@ impl Game {
                     let t = p.dot(f);
                     if t - self.aim.t > 0.6 { d } else { d.min((p - f * t).len()) }
                 };
-                let (d, k) = (0..self.joints.len()).filter(|&k| self.joints[k].alive).map(|k| (off(k), k)).min_by(|a, b| a.0.total_cmp(&b.0))?;
+                let (d, k) = self.seams_near(self.aim.p, reach + 0.05).into_iter().map(|k| (off(k), k)).min_by(|a, b| a.0.total_cmp(&b.0))?;
                 if d > reach { return None; }
                 let p = self.seam_at(k, along(k).x.clamp(-self.joints[k].half.x, self.joints[k].half.x));
                 let seen = self.cast(self.eye, (p - self.eye).norm(), LASER_RANGE, false).hit;
@@ -220,13 +250,14 @@ impl Game {
         // a sliver tears by itself
         for r in j.runs() { if r.1 - r.0 < 0.24 { for i in 0..j.n as usize { let u = (i as f32 + 0.5) * cell - j.half.x; if u > r.0 && u < r.1 { j.left &= !(1 << i); } } } }
         if j.left == 0 { self.cut_joint(k); return; }
+        self.place_seam(k);
         self.joints[k].hot = 1.0;
         let at = self.seam_at(k, c);
         self.emit_k("weld", at, w, self.joints[k].kind as u8);
     }
     /// A plate is about to be cut across: a seam the cut crosses becomes two. `far` tells which side a point on the plate is on.
     pub(crate) fn part_seams(&mut self, i: usize, far: impl Fn(V3) -> bool) {
-        for k in 0..self.joints.len() {
+        for k in self.grid.links[i].clone() {
             let j = &self.joints[k];
             if !j.alive || j.n < 2 || j.kind != Kind::Weld || j.a != i && j.b != i { continue; }
             let o = j.on[(j.a != i) as usize];
@@ -237,6 +268,9 @@ impl Game {
             p.alive = p.left != 0; q.alive = q.left != 0;
             self.joints[k] = p;
             self.joints[s] = q;
+            self.file_seam(s);
+            self.place_seam(k);
+            for x in [k, s] { if !self.joints[x].alive && self.joints[x].hot > 0.0 { self.warm_seam(x); } }
         }
     }
     /// Metal turned to vapour instead of being sold.

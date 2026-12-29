@@ -7,6 +7,7 @@ The one version every helper and reviewer works from. The game never explains an
 - **Embers make crossings possible.** An ember is a small reactor core, made in only a few places, and it cannot be relit once it goes out. It needs feeding and cooling for as long as it lives. A ship whose ember is dying gets one more journey, so its owner has to choose where that is. Most ships never carry one: they work around a single star, or ride inside a ship that does.
 - **No signal outruns a ship.** News is carried by hand. Orders are old when they arrive. A price, a border or a war may have changed while the ship was under way, and a crew can come home to find their company gone.
 - **Old ships end at a breaker's yard** because the metal is worth more than the memory. This yard buys by weight, from anyone. The player works here. Nobody tells the player what happened aboard; it is simply there to be seen.
+- **Ships under way have weight on their decks. Ships at the yard have none.** The weight comes with the drive and goes when it is shut down, so every ship also carries straps, hand rails and magnetic boots.
 
 ## Words we use
 Ember, crossing, yard, press, breaker, crew, watch, berth, passage, cargo, manifest, notice, log. Years are counted by each faction its own way, so signs give a voyage number or a day of the voyage and not a year.
@@ -32,7 +33,7 @@ Spare names for later ships:
 - Mandate: Patience of the First Citizen, Table of the First Citizen, Voice of the First Citizen
 - Quorum: Sorter 12, Tender 204, Ferry 58
 - Institute: OSV Margin of Error, OSV Second Sample, OSV Null Result
-- Keepers: Vigil of the Low Flame, Song of the Ninth Stoker, Blessing of the Long Road
+- Keepers: Song of the Ninth Stoker, Blessing of the Long Road
 - Haulers: Second Mortgage, Aunt Resa, Good Enough
 
 "First Citizen" is an office, not a person. No portrait shows a face clearly.
@@ -61,7 +62,8 @@ The Quorum took over crewed ships and never needed the crews' decks, so it shut 
 
 ## Threads between ships
 Kept few so they can be kept true.
-- **The late grain.** A Mandate garden ship was due at a Keepers' port and was turned back at a border that had closed eleven days before. The liner that waited for it left on short rations.
-- **Berth 40.** One passenger's trunk was left behind by the liner and carried on by a Combine courier. The label survives on both ships.
+- **The late grain.** A Mandate garden ship was due at Tarn Landing, a Keepers' port, and was turned back at a border that had closed eleven days before. The Vigil of the Hundredth Winter had waited for it, and left on short rations.
+- **Berth 40.** One passenger's trunk was left behind by the Vigil and carried on by a Combine courier. The label survives on both ships.
+- **Two embers.** The Keepers' liner, Pilgrimage of the Last Ember, met the Vigil at Tarn Landing. Many of the liner's families had moved over to the larger ship years before. Both embers were failing, and neither ship could help the other.
 - **The convoy that was not met.** The Navy's log says it waited at the rendezvous for nineteen days. The Haulers' says nobody was there.
 - **Collector 31's list.** The Quorum logged every hull it passed, by weight. Some of the weights are of ships now in this yard, and were taken after their crews had left.

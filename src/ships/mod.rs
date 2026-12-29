@@ -6,6 +6,7 @@ use crate::math::*;
 use crate::shape::*;
 
 mod burdock;
+pub mod giant;
 mod courtesy;
 mod harrow;
 mod heron;
@@ -107,6 +108,8 @@ pub struct Part {
     /// Marks burned off it by cutting into it.
     pub spoilt: f32,
     pub param: [f32; 4],
+    /// Which section of the ship it belongs to, as an index into the ship's list.
+    pub sec: u16,
     /// Which turning cage this belongs to, counted from 1, or 0.
     pub spin: u8,
     /// Tap holes: where, and which way they face.
@@ -144,6 +147,9 @@ pub struct Joint {
     /// Where each half sits on its own part, so the halves stay behind once cut.
     pub on: [(usize, V3, Q); 2],
 }
+/// A stretch of a big ship: what its signs call it, and the box around it. An ordinary ship is one section with no name.
+#[derive(Clone, Debug)]
+pub struct Section { pub name: &'static str, pub lo: V3, pub hi: V3 }
 #[derive(Clone, Debug)]
 pub struct Room { pub name: &'static str, pub lo: V3, pub hi: V3, pub p: f32 }
 impl Room {
@@ -153,7 +159,7 @@ impl Room {
 }
 /// A work light fixed to a part. It only lights the box around it, so it cannot shine through walls.
 #[derive(Clone, Debug)]
-pub struct Lamp { pub pos: V3, pub dir: V3, pub col: V3, pub part: usize, pub at: V3, pub lo: V3, pub hi: V3 }
+pub struct Lamp { /** How far it shines, in metres. */ pub reach: f32, /** How large the light is in metres, which evens it out, and how much of it comes back off the walls. */ pub soft: f32, pub fill: f32, pub pos: V3, pub dir: V3, pub col: V3, pub part: usize, pub at: V3, pub lo: V3, pub hi: V3 }
 
 /// Ship numbers. A number never changes, because saves are kept by it. `ORDER` says which ship opens when.
 pub const LINNET: usize = 5;
@@ -192,12 +198,27 @@ pub const SHIPS: &[ShipInfo] = &[
     ShipInfo { name: "Careful Noon", kind: "Solar furnace tender", blurb: "Melts copper ore with sunlight for camps too small to own a smelter.", warn: "Mirrors bounce your cut. The dashed line shows where it lands. The shell folds shut if it loses power.", worth: 14000.0, tough: 2.9, par: PAR[14] },
 ];
 
+/// Capital ships: hundreds of metres long, worked on over many shifts, and listed apart from the others. Their numbers follow the
+/// last ordinary ship, so they move when one is added; a save keeps them by their place on this list instead.
+pub const CAPITALS: &[ShipInfo] = &[
+    ShipInfo { name: "Hundredth Winter", kind: "Capital ship, pilgrim carrier", blurb: "A town that flies: homes, a school, a kitchen for four hundred and a hall of boats.", warn: "Air, fuel, power and an ember. You will not finish in one shift. Pick a section and start there.", worth: 114000.0, tough: 3.8, par: BIG_PAR },
+];
+pub const VIGIL: usize = SHIPS.len();
+/// Any ship by its number.
+pub fn info(i: usize) -> &'static ShipInfo { SHIPS.get(i).unwrap_or_else(|| &CAPITALS[i - SHIPS.len()]) }
+pub fn jobs(i: usize) -> &'static [Job; 3] { JOBS.get(i).unwrap_or_else(|| &CAPITAL_JOBS[i - SHIPS.len()]) }
+/// The number of a capital ship on its own list.
+pub fn capital(i: usize) -> Option<usize> { i.checked_sub(SHIPS.len()).filter(|&k| k < CAPITALS.len()) }
+
 /// A bonus job: deliver `need` parts called `part` to the right bay. An empty name means lose nothing.
 pub struct Job { pub text: &'static str, pub part: &'static str, pub need: u32 }
 const fn job(text: &'static str, part: &'static str, need: u32) -> Job { Job { text, part, need } }
 /// Members the builders left under tension: crane stays, wing spars, truss braces, the storm ring, hull stringers, sprung legs, the shade's edge rails.
 const LOADED: &[&str] = &["Crane leg", "Wing spar", "Truss brace", "Ring section", "Side stringer", "Stay", "Pump cover", "Grab leg", "Shade rail", "Thrust strut", "Stay cable", "Drill pipe", "Boom brace", "Drum tie", "Roof slab", "Bow strut", "Thrower strut", "Bed tie", "Bed keel", "Tie rod"];
-pub const JOBS: [[Job; 3]; SHIPS.len()] = [
+static CAPITAL_JOBS: [[Job; 3]; CAPITALS.len()] = [
+    [job("Deliver the ember", "Ember", 1), job("Deliver the five engine bells", "Engine bell", 5), job("Lose nothing, salvage 75%", "", 1)],
+];
+pub static JOBS: [[Job; 3]; SHIPS.len()] = [
     [job("Deliver both tug engines", "Tug engine", 2), job("Deliver the tool crate", "Tool crate", 1), job("Lose nothing, salvage 75%", "", 1)],
     [job("Deliver both courier engines", "Courier engine", 2), job("Deliver the letter crates", "Letter crate", 3), job("Lose nothing, salvage 75%", "", 1)],
     [job("Deliver the lemon trees", "Lemon tree", 2), job("Deliver the fuel tanks", "Fuel tank", 3), job("Lose nothing, salvage 75%", "", 1)],
@@ -217,7 +238,7 @@ pub const JOBS: [[Job; 3]; SHIPS.len()] = [
 
 #[derive(Clone)]
 pub struct Ship {
-    pub parts: Vec<Part>, pub joints: Vec<Joint>, pub rooms: Vec<Room>, pub lamps: Vec<Lamp>, pub machines: Vec<crate::machines::Plan>, pub rotors: Vec<crate::spin::Rotor>,
+    pub parts: Vec<Part>, pub joints: Vec<Joint>, pub rooms: Vec<Room>, pub lamps: Vec<Lamp>, pub sections: Vec<Section>, pub machines: Vec<crate::machines::Plan>, pub rotors: Vec<crate::spin::Rotor>,
     /// Molten metal on board, and whether the ship stands on its engines instead of lying along z.
     pub melts: Vec<crate::melt::Melt>, pub upright: bool,
     /// Lines that groups of parts turn about. See `mirrors.rs`.
@@ -261,11 +282,16 @@ pub struct Skin { pub name: &'static str, pub label: &'static str, pub style: St
 pub fn skin(name: &'static str, tint: V3) -> Option<Skin> { Some(Skin { name, label: "", style: Style::Skin, mat: Mat::Paint, bay: Bay::Press, tint }) }
 pub fn glazed(name: &'static str) -> Option<Skin> { Some(Skin { name, label: "", style: Style::Glass, mat: Mat::Glass, bay: Bay::Vault, tint: c(0xbfd9e6) }) }
 
-pub struct Builder { pub parts: Vec<Part>, pub joints: Vec<Joint>, pub rooms: Vec<Room>, pub lamps: Vec<Lamp>, pub machines: Vec<crate::machines::Plan>, pub rotors: Vec<crate::spin::Rotor>,
+pub struct Builder { pub parts: Vec<Part>, pub joints: Vec<Joint>, pub rooms: Vec<Room>, pub lamps: Vec<Lamp>, pub sections: Vec<Section>, sec: u16, pub machines: Vec<crate::machines::Plan>, pub rotors: Vec<crate::spin::Rotor>,
     /// Molten metal on board, and whether the ship stands on its engines instead of lying along z.
     pub melts: Vec<crate::melt::Melt>, pub upright: bool, pub hinges: Vec<crate::mirrors::Hinge>, tough: f32 }
 impl Builder {
-    fn new(which: usize) -> Builder { Builder { parts: vec![], joints: vec![], rooms: vec![], lamps: vec![], machines: vec![], rotors: vec![], melts: vec![], upright: false, hinges: vec![], tough: SHIPS[which].tough } }
+    pub fn new(which: usize) -> Builder { Builder { parts: vec![], joints: vec![], rooms: vec![], lamps: vec![], sections: vec![Section { name: "", lo: ZERO, hi: ZERO }], sec: 0, machines: vec![], rotors: vec![], melts: vec![], upright: false, hinges: vec![], tough: info(which).tough } }
+    /// Everything made from here on belongs to a named stretch of a big ship. A name used before goes back to that stretch.
+    pub fn section(&mut self, name: &'static str) {
+        if self.parts.is_empty() { self.sections.clear(); }
+        self.sec = self.sections.iter().position(|s| s.name == name).unwrap_or_else(|| { self.sections.push(Section { name, lo: ZERO, hi: ZERO }); self.sections.len() - 1 }) as u16;
+    }
 
     // ---- parts ----
     #[allow(clippy::too_many_arguments)]
@@ -281,7 +307,7 @@ impl Builder {
         self.parts.push(Part {
             name, label: "", bay, role: Role::Plain, style, mat, tint, prims, pos, rot, half, radius, value: worth, mass: (vol * dens).max(8.0),
             rooms: [NOROOM; 2], anchor: false, alive: true, body: 0, glow: 0.0, heat: 0.0, hot: [0.0; 6], slant: [0.0; 4], burnt: [false; 6],
-            on: false, content: 0.0, kpa: 0.0, sun: 0.0, load: false, slide: ZERO, open: 0.0, tex: ZERO, src: n, cuts: 0, spoilt: 0.0, param: [0.0; 4], spin: 0, holes: vec![], hinge: 0,
+            on: false, content: 0.0, kpa: 0.0, sun: 0.0, load: false, slide: ZERO, open: 0.0, tex: ZERO, src: n, cuts: 0, spoilt: 0.0, param: [0.0; 4], sec: self.sec, spin: 0, holes: vec![], hinge: 0,
         });
         n
     }
@@ -497,28 +523,58 @@ impl Builder {
     pub fn lamp(&mut self, part: usize, pos: V3, dir: V3, col: V3, lo: V3, hi: V3) {
         let p = &self.parts[part];
         let at = p.rot.inv(pos - p.pos);
-        self.lamps.push(Lamp { pos, dir, col, part, at, lo, hi });
+        self.lamps.push(Lamp { reach: 9.0, soft: 0.0, fill: 0.0, pos, dir, col, part, at, lo, hi });
     }
     pub fn role(&mut self, i: usize, r: Role) { self.parts[i].role = r; self.parts[i].on = matches!(r, Role::FuelValve | Role::Breaker | Role::Feed); if r == Role::Magnet { self.parts[i].on = true; } if r == Role::Tank || r == Role::Coil || r == Role::ColdTank || r == Role::Magnet || r == Role::Charge || r == Role::Bottle { self.parts[i].content = 1.0; } }
     pub fn label(&mut self, i: usize, s: &'static str) { self.parts[i].label = s; }
     /// Machinery, painted or bare.
     pub fn crate_(&mut self, name: &'static str, tint: V3, pos: V3, half: V3) -> usize { self.bx(name, Style::Crate, Bay::Vault, Mat::Paint, tint, pos, half) }
 
-    fn finish(mut self, which: usize, start: V3) -> Ship {
+    pub fn finish(mut self, which: usize, start: V3) -> Ship {
         let sum: f32 = self.parts.iter().map(|p| p.value).sum();
-        let k = SHIPS[which].worth / sum;
+        let k = info(which).worth / sum;
         for p in &mut self.parts { p.value *= k; p.load |= LOADED.contains(&p.name); }
         let reach = |f: fn(&Part) -> f32| self.parts.iter().map(f).fold(0.0, f32::max);
         let rear = reach(|p| p.prims.iter().map(|q| p.pos.z + p.rot.rot(q.pos).z + p.rot.rot(q.rot.rot(Z)).z.abs() * q.half.z + q.half.x.min(q.half.y)).fold(0.0, f32::max));
         let wide = reach(|p| p.prims.iter().map(|q| { let r = p.rot.mul(q.rot); (p.pos + p.rot.rot(q.pos)).x.abs() + r.rot(X).x.abs() * q.half.x + r.rot(Y).x.abs() * q.half.y + r.rot(Z).x.abs() * q.half.z }).fold(0.0, f32::max));
+        for (n, s) in self.sections.iter_mut().enumerate() {
+            let (mut lo, mut hi) = (v(1e9, 1e9, 1e9), v(-1e9, -1e9, -1e9));
+            for p in self.parts.iter().filter(|p| p.sec as usize == n) { let b = crate::grid::part_box(p); lo = lo.min(b.0); hi = hi.max(b.1); }
+            (s.lo, s.hi) = (lo, hi);
+        }
         // the metal's worth starts in the vessels and moves with it into the castings
         let metal: f32 = self.melts.iter().filter(|m| m.kind == crate::melt::Hold::Mould).map(|m| std::mem::take(&mut self.parts[m.pig].value)).sum();
         let units: f32 = self.melts.iter().filter(|m| m.kind == crate::melt::Hold::Vessel).map(|m| m.amount).sum();
         for m in self.melts.iter_mut().filter(|m| m.kind == crate::melt::Hold::Vessel) { m.worth = metal / units; self.parts[m.part].value += m.worth * m.amount; }
-        Ship { parts: self.parts, joints: self.joints, rooms: self.rooms, lamps: self.lamps, machines: self.machines, rotors: self.rotors, melts: self.melts, upright: self.upright, hinges: self.hinges, rear, wide, start }
+        Ship { parts: self.parts, joints: self.joints, rooms: self.rooms, lamps: self.lamps, sections: self.sections, machines: self.machines, rotors: self.rotors, melts: self.melts, upright: self.upright, hinges: self.hinges, rear, wide, start }
     }
 }
 
+/// How many whole stories a capital ship has. The seed of a wreck picks one.
+pub const STORIES: u8 = 3;
+/// Seconds of work, over all shifts, that a capital ship is meant to take.
+pub const BIG_PAR: f32 = 14400.0;
+thread_local! { static SLIP: std::cell::RefCell<Option<(usize, u8, Ship)>> = const { std::cell::RefCell::new(None) }; }
+thread_local! { static DOCK: std::cell::RefCell<Option<(usize, u8, Ship, crate::weld::Fit)>> = const { std::cell::RefCell::new(None) }; }
+/// One short piece of the work on a giant, before anyone asks for it. False when there is nothing left to do.
+pub fn prepare_big(which: usize, story: u8) -> bool {
+    if SLIP.with_borrow(|y| y.as_ref().is_some_and(|y| (y.0, y.1) == (which, story))) { return false; }
+    DOCK.with_borrow_mut(|d| {
+        if d.as_ref().is_none_or(|d| (d.0, d.1) != (which, story)) { let s = giant::vigil(Builder::new(which), story); let f = crate::weld::Fit::new(&s); *d = Some((which, story, s, f)); return true; }
+        let w = d.as_mut().unwrap();
+        if w.3.step(&mut w.2, 300) { return true; }
+        let w = d.take().unwrap();
+        SLIP.set(Some((w.0, w.1, w.2)));
+        false
+    })
+}
+/// A capital ship, as one of its stories left it.
+pub fn build_big(which: usize, story: u8) -> Ship {
+    SLIP.with_borrow_mut(|y| {
+        if y.as_ref().is_none_or(|y| (y.0, y.1) != (which, story)) { let mut s = giant::vigil(Builder::new(which), story); crate::weld::fit(&mut s); *y = Some((which, story, s)); }
+        y.as_ref().unwrap().2.clone()
+    })
+}
 thread_local! { static YARD: std::cell::RefCell<Vec<Option<Ship>>> = const { std::cell::RefCell::new(vec![]) }; }
 /// A whole ship. Laying its seams takes a moment, so each is worked out once and copied from then on.
 pub fn build(which: usize) -> Ship {

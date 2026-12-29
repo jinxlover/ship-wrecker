@@ -175,7 +175,8 @@ impl Game {
         self.slip("Let a cage shake a bobbin loose", 20);
         self.emit("throw", at, 1.0);
         self.say(format!("{} shook a bobbin loose. Go through the striped band in one pull.", self.rotors[k].name), 2);
-        for j in &mut self.joints { if j.alive && (j.a == i || j.b == i) { j.alive = false; j.hot = 0.6; } }
+        let cut: Vec<usize> = self.seams_on(i).collect();
+        self.torn(cut, 0.6);
         // a mark for `flew`: this one has been paid for already
         self.rotors[k].shake = -1.0;
         self.nets();
@@ -258,7 +259,8 @@ impl Game {
         let (b, r) = (self.parts[shaft].body, self.rotors[k].clone());
         let c = self.ppos(shaft);
         let go: Vec<usize> = (0..self.parts.len()).filter(|&i| self.parts[i].alive && self.parts[i].body == b && self.parts[i].style == Style::Bobbin && self.ppos(i).y > c.y - 0.3).collect();
-        for j in &mut self.joints { if j.alive && (go.contains(&j.a) || go.contains(&j.b)) { j.alive = false; j.hot = 0.6; } }
+        let cut: Vec<usize> = go.iter().flat_map(|&i| self.seams_on(i)).collect();
+        self.torn(cut, 0.6);
         self.nets();
         self.rebuild(b, c);
         for i in go {
@@ -272,7 +274,7 @@ impl Game {
         let mine: Vec<bool> = (0..self.parts.len()).map(|i| self.rotor_of(i) == Some(k) || self.bears(i) == Some(k)).collect();
         for n in 0..self.joints.len() {
             let j = &self.joints[n];
-            if j.alive && mine[j.a] != mine[j.b] { self.joints[n].alive = false; self.joints[n].hot = 0.6; }
+            if j.alive && mine[j.a] != mine[j.b] { self.torn([n], 0.6); }
         }
         self.nets();
         self.rebuild(0, self.rotors[k].centre);
@@ -284,6 +286,7 @@ impl Game {
         let s = self.parts[i].slide;
         self.parts[i].pos += s;
         for j in &mut self.joints { for o in &mut j.on { if o.0 == i { o.1 -= s; } } }
+        self.shifted(&[i]);
         self.changed += 1;
         self.emit("lock_pin", at, 1.0);
         let left = (0..self.rotors.len()).filter(|&r| !self.locked(r) && self.caged(r)).count();
@@ -317,6 +320,8 @@ impl Game {
                 j.on[s].2 = p.rot.conj().mul(j.rot);
             }
         }
+        let l: Vec<usize> = (0..mine.len()).filter(|&i| mine[i]).collect();
+        self.shifted(&l);
     }
     /// What E would do on a brake or a pin.
     pub fn spin_use(&self, i: usize) -> Option<String> {
