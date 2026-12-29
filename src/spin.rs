@@ -195,7 +195,7 @@ impl Game {
                 self.rotors[k].lost = true;
                 self.say(format!("{} has lost its pin and can roll again. Take the bobbins off before the pin.", self.rotors[k].name), 2);
             }
-            let (held, kit) = (self.locked(k), 1.0 + (self.kit() - 1.0) * 0.15);
+            let (held, kit) = (self.locked(k), 1.0 + (KIT - 1.0) * 0.15);
             if self.rotors[k].fast() && !self.borne(k) { self.drop_cage(k); continue; }
             let motor = (0..self.parts.len()).any(|i| { let p = &self.parts[i]; p.name == "Cage motor" && p.alive && p.body == 0 && p.param[3] as usize == k });
             let at = brake.map_or(self.rotors[k].centre, |i| self.ppos(i));

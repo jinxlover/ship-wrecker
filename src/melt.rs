@@ -306,5 +306,5 @@ impl Game {
         }
     }
     /// Damage a little at a time, without a jolt for each step.
-    fn hit_soft(&mut self, dmg: f32, why: &'static str) { self.suit -= dmg * self.armour(); self.hurt = self.hurt.max(0.7); self.why = why; }
+    fn hit_soft(&mut self, dmg: f32, why: &'static str) { self.suit -= dmg * ARMOUR; self.hurt = self.hurt.max(0.7); self.why = why; }
 }

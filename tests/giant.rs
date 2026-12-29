@@ -1,6 +1,6 @@
 //! What must be true of a giant before anyone plays it: every seam lies on both its parts, nothing starts loose, no part
 //! sits inside another, and every space inside can be reached from outside without cutting.
-use ship_wrecker::{math::*, ships::*, sim::OPENS_CAPITALS};
+use ship_wrecker::{math::*, ships::*};
 
 /// Every giant with each of its stories.
 fn all() -> Vec<(usize, u8)> { (SHIPS.len()..SHIPS.len() + CAPITALS.len()).flat_map(|w| (0..STORIES).map(move |s| (w, s))).collect() }
@@ -145,8 +145,7 @@ fn a_boat_can_be_towed_out_whole() {
     use ship_wrecker::sim::*;
     let mut g = Game::new();
     g.early = true;
-    g.save.up = [2; 6];
-    g.save.ext.open = !0;
+    
     g.start(VIGIL);
     g.set_front(5);
     let clamps: Vec<usize> = (0..g.parts.len()).filter(|&i| g.parts[i].name == "Docking clamp" && (g.parts[i].pos.z - 45.2).abs() < 5.0).collect();
@@ -175,7 +174,6 @@ fn a_mixed_piece_pays_what_was_said() {
     use ship_wrecker::sim::*;
     let mut g = Game::new();
     g.early = true;
-    g.save.ext.open = !0;
     g.start(VIGIL);
     let mut tried = 0;
     let doors: Vec<usize> = (0..g.parts.len()).filter(|&i| g.parts[i].name == "Doorway wall" || g.parts[i].name == "Cabin wall").step_by(9).take(12).collect();
@@ -248,20 +246,19 @@ fn her_score_is_her_own() {
     use ship_wrecker::{apply_caps, apply_ext, save_caps, save_ext, save_text};
     let mut g = ship_wrecker::sim::Game::new();
     let last = ORDER[ORDER.len() - 1];
-    assert!(!g.unlocked(VIGIL), "open before it is earned");
-    g.save.ext.score[last] = OPENS_CAPITALS as u16;
-    g.save.ext.open = (1 << SHIPS.len()) - 1;
-    assert!(g.unlocked(VIGIL) && !g.unlocked(VIGIL + 1));
-    // the money and the count of shifts are the player's, whichever ship earned them
+    g.start(VIGIL);
+    assert!(!g.big, "she waits for her review");
+    g.early = true;
+    // the count of shifts is the player's, whichever ship was cut
     let past = |s: String, n: usize| s.split(',').skip(n).collect::<Vec<_>>().join(",");
-    let was = (past(save_ext(&g), 3), past(save_text(&g), 1));
+    let was = (past(save_ext(&g), 3), past(save_text(&g), 0));
     g.start(VIGIL);
     assert!(g.big && g.which == VIGIL && g.old_score == 0);
     g.paid = g.total;
     g.release();
     let c = g.save.caps[0];
     assert!(c.score > 500 && c.best == 100, "{c:?}");
-    assert_eq!(was, (past(save_ext(&g), 3), past(save_text(&g), 1)), "a capital ship wrote into what is kept of the others");
+    assert_eq!(was, (past(save_ext(&g), 3), past(save_text(&g), 0)), "a capital ship wrote into what is kept of the others");
     let mut h = ship_wrecker::sim::Game::new();
     apply_caps(&mut h, &save_caps(&g));
     assert_eq!(h.save.caps, g.save.caps);
@@ -269,7 +266,6 @@ fn her_score_is_her_own() {
     for s in ["", "2,900,90,7", "nonsense"] { apply_caps(&mut h, s); assert_eq!(h.save.caps[0], Default::default(), "{s}"); }
     apply_ext(&mut h, "1,5,900,0,0,0,0,0,0,600,500,400,700,800,31");
     assert_eq!((h.save.ext.score[last], h.save.caps[0].score), (800, 0));
-    assert!(h.unlocked(VIGIL));
 }
 /// The places a player goes to, each with a cell of it.
 const PLACES: [(&str, (usize, usize, usize)); 14] = [("helm", (2, 2, 0)), ("charts", (3, 1, 1)), ("children", (2, 0, 4)), ("school", (3, 0, 5)), ("cabins", (1, 0, 8)), ("sick bay", (1, 3, 8)), ("long table", (3, 3, 13)), ("galley", (2, 0, 13)), ("grain", (5, 3, 13)), ("nave", (3, 2, 17)), ("boat hall", (4, 2, 26)), ("workshop", (2, 0, 24)), ("stokers' hall", (4, 2, 32)), ("engines", (3, 2, 36))];

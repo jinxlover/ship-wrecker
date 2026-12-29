@@ -4,7 +4,7 @@ use common::*;
 use ship_wrecker::{machines::*, math::*, ships::*, sim::*};
 
 const S: usize = AVALANCHE;
-fn quiet() -> Game { let mut g = fresh(S, 0); g.eye = v(0.0, 60.0, 0.0); g }
+fn quiet() -> Game { let mut g = fresh(S); g.eye = v(0.0, 60.0, 0.0); g }
 fn skin(p: &Part, at: (V3, Q)) -> Vec<V3> { let (mut a, mut o) = (vec![], vec![]); for x in &p.prims { x.samples(&mut a); o.extend(a.iter().map(|l| at.0 + at.1.rot(x.pos + x.rot.rot(*l)))); } o }
 fn deep(p: &Part, a: (V3, Q), q: &Part, b: (V3, Q)) -> f32 {
     if (a.0 - b.0).len() > p.radius + q.radius { return 0.0; }
@@ -113,7 +113,7 @@ fn fly(g: &mut Game, to: V3, secs: f32) -> bool {
 }
 /// The wheel is a door: stop it on its mark, go through its pocket, pin it from the far side, open the breaker. No other way in is used.
 #[test] fn the_wheel_can_be_stopped_flown_through_and_pinned() {
-    let mut g = fresh(S, 0);
+    let mut g = fresh(S);
     let (stop, pin) = (g.machines[4].plan.stop, g.machines[4].plan.pin);
     let here = v(-0.7, 0.35, 8.05);
     // three seconds into its beat the pocket has come to rest at the bottom

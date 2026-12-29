@@ -19,12 +19,12 @@ fn plain(g: &Game, k: usize) -> usize { (0..g.parts.len()).filter(|&i| g.parts[i
 
 #[test] fn the_biggest_piece_of_every_ship_goes_into_every_bay() {
     for s in 0..SHIPS.len() {
-        let g = fresh(s, 0);
+        let g = fresh(s);
         let i = (0..g.parts.len()).filter(|&i| !g.parts[i].anchor).max_by(|&a, &b| g.parts[a].radius.total_cmp(&g.parts[b].radius)).unwrap();
         let h = (0..g.parts.len()).filter(|&i| !g.parts[i].anchor).max_by(|&a, &b| g.parts[a].mass.total_cmp(&g.parts[b].mass)).unwrap();
         println!("{}: longest {} {:.1} m, {:.0} kg; heaviest {} {:.0} kg", SHIPS[s].name, g.parts[i].name, g.parts[i].radius * 2.0, g.parts[i].mass, g.parts[h].name, g.parts[h].mass);
         for i in [i, h] { for k in 0..3 {
-            let mut g = fresh(s, 0);
+            let mut g = fresh(s);
             dead(&mut g);
             let at = g.bays[k].pos + g.bays[k].dir * 15.0 + v(0.0, 4.0, 0.0);
             let b = free(&mut g, i, at);
@@ -47,7 +47,7 @@ fn plain(g: &Game, k: usize) -> usize { (0..g.parts.len()).filter(|&i| g.parts[i
 }
 #[test] fn loose_pieces_near_a_mouth_are_drawn_in() {
     for k in 0..3 { for d in [6.0, 12.0, 20.0] {
-        let mut g = fresh(0, 0);
+        let mut g = fresh(0);
         dead(&mut g);
         let i = plain(&g, k);
         let at = g.bays[k].pos + g.bays[k].dir * d + v(0.0, 3.0, 0.0);
@@ -61,14 +61,14 @@ fn plain(g: &Game, k: usize) -> usize { (0..g.parts.len()).filter(|&i| g.parts[i
 #[test] fn the_pull_is_gentle_far_off_and_hard_close_up() {
     for size in [1.0, 3.0] { let b = BayBox { pos: ZERO, dir: v(1.0, 0.0, 0.0), size }; let d = |x: f32| b.draw(x * size); assert!(d(21.0) < 0.5 && d(15.0) < 1.0 && d(3.0) > 5.0 && d(22.0) == 0.0); }
     // a heavy piece takes longer than a light one
-    let secs = |heavy: f32| { let mut g = fresh(0, 0); dead(&mut g); let i = plain(&g, 0); let at = g.bays[0].pos + g.bays[0].dir * 18.0; let b = free(&mut g, i, at); g.bodies[b].mass = heavy; let mut t = 0.0; while g.parts[i].alive && t < 60.0 { park(&mut g); g.step(); t += DT; } t };
+    let secs = |heavy: f32| { let mut g = fresh(0); dead(&mut g); let i = plain(&g, 0); let at = g.bays[0].pos + g.bays[0].dir * 18.0; let b = free(&mut g, i, at); g.bodies[b].mass = heavy; let mut t = 0.0; while g.parts[i].alive && t < 60.0 { park(&mut g); g.step(); t += DT; } t };
     let (a, b) = (secs(80.0), secs(12000.0));
     println!("80 kg {a:.1} s, 12 t {b:.1} s");
     assert!(b > a * 1.2);
 }
 #[test] fn strays_from_another_bay_are_not_taken() {
     for k in 0..3 {
-        let mut g = fresh(0, 0);
+        let mut g = fresh(0);
         dead(&mut g);
         let i = plain(&g, (k + 1) % 3);
         let at = g.bays[k].pos + g.bays[k].dir * 7.0;
@@ -80,7 +80,7 @@ fn plain(g: &Game, k: usize) -> usize { (0..g.parts.len()).filter(|&i| g.parts[i
     }
 }
 #[test] fn a_piece_thrown_at_the_wrong_bay_goes_in_and_costs() {
-    let mut g = fresh(0, 4);
+    let mut g = fresh(0);
     dead(&mut g);
     let i = plain(&g, 1);
     let (p, d) = (g.bays[0].pos, g.bays[0].dir);
@@ -98,7 +98,7 @@ fn plain(g: &Game, k: usize) -> usize { (0..g.parts.len()).filter(|&i| g.parts[i
 }
 #[test] fn work_at_the_ship_is_not_disturbed() {
     for s in 0..SHIPS.len() {
-        let mut g = fresh(s, 0);
+        let mut g = fresh(s);
         for i in 0..g.parts.len() { let p = g.ppos(i); for b in &g.bays { assert!(b.gap(p) > b.reach(), "{}: {} is within reach of a bay", SHIPS[s].name, g.parts[i].name); } }
         assert!(g.bays.iter().all(|b| b.gap(g.eye) > b.tow_reach()), "{}: the shift starts in the pull", SHIPS[s].name);
         // a piece cut loose where it stands does not move, and nor does the ship
@@ -117,8 +117,8 @@ fn plain(g: &Game, k: usize) -> usize { (0..g.parts.len()).filter(|&i| g.parts[i
 /// Fly at a mouth, or drift, in many ways; act 0.7 s after the warning by thrusting straight away; never be swallowed.
 #[test] fn a_player_who_heeds_the_warning_always_gets_out() {
     let mut worst = 99.0f32;
-    for lv in 0..5 { for k in 0..3 { for (speed, side) in [(0.0, 0.0), (2.0, 0.0), (5.0, 6.0), (7.0, 0.0), (14.0, 0.0), (14.0, 8.0)] { for push in [false, true] { for brake in [false, true] {
-        let mut g = fresh(0, lv);
+    for k in 0..3 { for (speed, side) in [(0.0, 0.0), (2.0, 0.0), (5.0, 6.0), (7.0, 0.0), (14.0, 0.0), (14.0, 8.0)] { for push in [false, true] { for brake in [false, true] {
+        let mut g = fresh(0);
         dead(&mut g);
         let (p, d) = (g.bays[k].pos, g.bays[k].dir);
         g.eye = p + d * if speed == 0.0 { 13.0 } else { 40.0 } + v(0.0, side, 0.0);
@@ -138,23 +138,23 @@ fn plain(g: &Game, k: usize) -> usize { (0..g.parts.len()).filter(|&i| g.parts[i
             if act && g.bays[k].gap(g.eye) > 20.0 { break; }
         }
         assert!(told.is_some(), "no warning");
-        assert!(g.suit == 100.0 && g.slips.is_empty() && g.bays[k].gap(g.eye) > 18.0, "thrusters {lv}, {speed} m/s, push {push}, brake {brake}, suit {}, {:?}, {:.1} m from the {} after {t:.1} s, closest {near:.1}", g.suit, g.slips.iter().map(|s| s.name).collect::<Vec<_>>(), g.bays[k].gap(g.eye), BAY_NAMES[k]);
+        assert!(g.suit == 100.0 && g.slips.is_empty() && g.bays[k].gap(g.eye) > 18.0, "{speed} m/s, push {push}, brake {brake}, suit {}, {:?}, {:.1} m from the {} after {t:.1} s, closest {near:.1}", g.suit, g.slips.iter().map(|s| s.name).collect::<Vec<_>>(), g.bays[k].gap(g.eye), BAY_NAMES[k]);
         worst = worst.min(near);
-    } } } } }
+    } } } }
     println!("closest any of them came: {worst:.1} m");
 }
 #[test] fn going_in_hurts_and_throws_you_out() {
-    let go = |suit: f32, lv: u8| { let mut g = fresh(0, lv); dead(&mut g); g.eye = g.bays[0].pos + g.bays[0].dir * 6.0; g.suit = suit; for _ in 0..420 { g.step(); } g };
-    let g = go(100.0, 0);
-    assert!(g.phase == Phase::Play && (g.suit - (100.0 - SWALLOW * g.armour())).abs() < 0.5, "suit {}", g.suit);
+    let go = |suit: f32| { let mut g = fresh(0); dead(&mut g); g.eye = g.bays[0].pos + g.bays[0].dir * 6.0; g.suit = suit; for _ in 0..420 { g.step(); } g };
+    let g = go(100.0);
+    assert!(g.phase == Phase::Play && (blow(&g) - SWALLOW).abs() < 0.5, "suit {}", g.suit);
     assert!(g.slips.iter().any(|s| s.name == "Went into a bay" && s.count == 1));
     assert!(g.bays[0].gap(g.eye) > 6.0, "thrown only to {:.1} m", g.bays[0].gap(g.eye));
-    let g = go(40.0, 0);
+    let g = go(SWALLOW * ARMOUR - 1.0);
     assert!(g.phase == Phase::Done && g.towed.contains("Press") && g.score() == [0, 0, 0]);
 }
 #[test] fn the_steel_round_a_mouth_is_solid() {
     for k in 0..3 { for (from, to) in [(v(11.0, 0.0, 8.0), v(11.0, 0.0, -3.0)), (v(20.0, 0.0, -3.0), v(0.0, 0.0, -3.0)), (v(0.0, 0.0, -15.0), v(0.0, 0.0, 0.0))] {
-        let mut g = fresh(0, 0);
+        let mut g = fresh(0);
         let b = &g.bays[k];
         let side = if b.dir.x != 0.0 { v(0.0, 0.0, 1.0) } else { v(1.0, 0.0, 0.0) };
         let w = |l: V3| b.pos + side * l.x + b.dir * l.z;
@@ -168,7 +168,7 @@ fn plain(g: &Game, k: usize) -> usize { (0..g.parts.len()).filter(|&i| g.parts[i
 /// Cut the ship off its clamps in one lump and send the lot to the bay that wants most of it: it must pay badly.
 #[test] fn a_whole_ship_in_one_bay_never_pays() {
     for s in 0..SHIPS.len() { for k in 0..3 {
-        let mut g = fresh(s, 4);
+        let mut g = fresh(s);
         dead(&mut g);
         let held: Vec<usize> = (0..g.parts.len()).filter(|&i| g.parts[i].anchor).collect();
         for j in 0..g.joints.len() { if held.contains(&g.joints[j].a) || held.contains(&g.joints[j].b) { g.joints[j].alive = false; } }
@@ -185,7 +185,7 @@ fn plain(g: &Game, k: usize) -> usize { (0..g.parts.len()).filter(|&i| g.parts[i
 }
 #[test] fn a_tether_brings_a_piece_round_the_steel_and_in() {
     for from in [v(16.0, 0.0, 0.0), v(14.0, 0.0, -9.0), v(0.0, 0.0, -14.0)] {
-        let mut g = fresh(0, 0);
+        let mut g = fresh(0);
         dead(&mut g);
         let i = plain(&g, 0);
         let at = g.bays[0].pos + v(from.z, from.y, from.x);
@@ -198,7 +198,7 @@ fn plain(g: &Game, k: usize) -> usize { (0..g.parts.len()).filter(|&i| g.parts[i
     }
 }
 #[test] fn nothing_is_left_behind_a_bay() {
-    let mut g = fresh(0, 0);
+    let mut g = fresh(0);
     dead(&mut g);
     let i = plain(&g, 1);
     let at = g.bays[0].pos + v(-13.0, 2.0, 3.0);
@@ -207,10 +207,10 @@ fn plain(g: &Game, k: usize) -> usize { (0..g.parts.len()).filter(|&i| g.parts[i
     assert!(g.parts[i].alive && g.bays[0].place(g.bodies[b].pos).0 > 1.0, "still behind it at {:?}", g.bodies[b].pos - g.bays[0].pos);
 }
 /// Bigger ships will bring bigger bays. The rules must hold at any size.
-fn grown(size: f32, lv: u8) -> Game { let mut g = fresh(0, lv); dead(&mut g); let r = places(6.0, 5.0, v(0.0, 0.0, 10.0), 45.0 * size, 1.0); assert!((r[0].size - size).abs() < 0.01); g.bays = r; g }
+fn grown(size: f32) -> Game { let mut g = fresh(0); dead(&mut g); let r = places(6.0, 5.0, v(0.0, 0.0, 10.0), 45.0 * size, 1.0); assert!((r[0].size - size).abs() < 0.01); g.bays = r; g }
 #[test] fn a_bay_three_times_the_size_works_the_same_way() {
     for k in 0..3 {
-        let mut g = grown(3.0, 0);
+        let mut g = grown(3.0);
         assert!(g.bays[k].mouth() > 28.0 && g.bays[k].gap(ZERO) > g.bays[k].reach());
         let i = plain(&g, k);
         let at = g.bays[k].pos + g.bays[k].dir * 45.0 + v(0.0, 20.0, 0.0);
@@ -221,7 +221,7 @@ fn grown(size: f32, lv: u8) -> Game { let mut g = fresh(0, lv); dead(&mut g); le
         assert!(!g.parts[i].alive);
         // and a player who heeds the warning still gets out
         for speed in [0.0, 7.0] {
-            let mut g = grown(3.0, 0);
+            let mut g = grown(3.0);
             let d = g.bays[k].dir;
             (g.eye, g.vel) = (g.bays[k].pos + d * 34.0, d * -speed);
             let p = g.bays[k].pos;
@@ -234,7 +234,7 @@ fn grown(size: f32, lv: u8) -> Game { let mut g = fresh(0, lv); dead(&mut g); le
 }
 /// When a ship is down to its last loose pieces the bays reel them in. While anything is still joined to the yard, or much is left, they wait.
 #[test] fn the_bays_reel_in_the_last_few_pieces() {
-    let mut g = fresh(0, 0);
+    let mut g = fresh(0);
     g.eye = v(0.0, 60.0, 0.0);
     while let Some(k) = (0..g.joints.len()).find(|&k| g.joints[k].alive) { g.cut_joint(k); }
     let many = g.parts.len() / 12;
@@ -249,7 +249,7 @@ fn grown(size: f32, lv: u8) -> Game { let mut g = fresh(0, lv); dead(&mut g); le
 #[test] fn the_bays_leave_the_last_dangerous_pieces_alone() {
     // one part of this ship, floating alone
     let alone = |s: usize, pick: &dyn Fn(&Game, usize) -> bool| {
-        let mut g = fresh(s, 0);
+        let mut g = fresh(s);
         let i = (0..g.parts.len()).find(|&i| g.parts[i].alive && pick(&g, i)).expect("no such part");
         for k in 0..g.joints.len() { g.joints[k].alive = false; }
         for n in 0..g.parts.len() { if n != i { g.parts[n].alive = false; } }

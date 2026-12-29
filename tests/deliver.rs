@@ -8,13 +8,13 @@ fn park(g: &mut Game) { (g.core, g.eye, g.vel) = (0.0, v(0.0, 80.0, 0.0), ZERO);
 
 #[test] fn tethers_deliver_whole_ships() {
     std::thread::scope(|sc| for s in 0..SHIPS.len() { sc.spawn(move || {
-        let mut g = fresh(s, s.min(4) as u8);
+        let mut g = fresh(s);
         dead(&mut g);
         while let Some(k) = (0..g.joints.len()).find(|&k| g.joints[k].alive) { g.cut_joint(k); }
         let mut secs = 0.0;
         while secs < 1500.0 && g.phase == Phase::Play {
             park(&mut g);
-            while g.tethers.len() < g.tether_max() {
+            while g.tethers.len() < TETHERS {
                 let used = |g: &Game, i: usize| g.tethers.iter().any(|t| matches!(t.a, End::Part(k, _) if k == i));
                 // outermost first, like a person would
                 let out = |i: usize| { let p = g.ppos(i); p.y.abs() + p.x.abs() };
@@ -33,10 +33,10 @@ fn park(g: &mut Game) { (g.core, g.eye, g.vel) = (0.0, v(0.0, 80.0, 0.0), ZERO);
 /// The case that jammed in a real playthrough: pieces pulled towards a bay on the far side of an intact ship.
 #[test] fn tethers_get_pieces_around_the_ship() {
     std::thread::scope(|sc| for s in 0..SHIPS.len() { sc.spawn(move || {
-        let n = fresh(s, 0).parts.len();
+        let n = fresh(s).parts.len();
         let (mut tried, mut slow) = (0, vec![]);
         for i in 0..n {
-            let mut g = fresh(s, s.min(4) as u8);
+            let mut g = fresh(s);
             let side = match g.parts[i].bay { Bay::Press => -1.0, Bay::Workshop => 1.0, Bay::Vault => continue };
             let p = &g.parts[i];
             if p.anchor || p.pos.x * side > -1.8 || g.cast(g.ppos(i) - v(side * 12.0, 0.0, 0.0), v(side, 0.0, 0.0), 30.0, false).part != Some(i) { continue; }
@@ -54,9 +54,8 @@ fn park(g: &mut Game) { (g.core, g.eye, g.vel) = (0.0, v(0.0, 80.0, 0.0), ZERO);
 }
 #[test] fn work_orders_can_be_filled() {
     for s in 0..SHIPS.len() {
-        let mut g = fresh(s, 4);
+        let mut g = fresh(s);
         for j in JOBS[s].iter().filter(|j| !j.part.is_empty()) { assert!(g.parts.iter().filter(|p| p.name == j.part).count() as u32 >= j.need, "{}: {} is impossible", SHIPS[s].name, j.text); }
-        let m = g.save.money;
         close_magnets(&mut g);
         pour_all(&mut g);
         dead(&mut g);
@@ -70,14 +69,13 @@ fn park(g: &mut Game) { (g.core, g.eye, g.vel) = (0.0, v(0.0, 80.0, 0.0), ZERO);
             park(&mut g);
             g.step();
         }
-        let want: u32 = JOBS[s].iter().map(|j| j.pay).sum();
-        assert!(g.phase == Phase::Done && g.pct() >= 99 && g.save.money - m >= want + (g.total * 0.99) as u32, "{}", SHIPS[s].name);
+        assert!(g.phase == Phase::Done && g.pct() >= 99, "{}", SHIPS[s].name);
         assert_eq!(g.save.ext.orders[s], 7);
     }
 }
 /// F twice on a loose piece sends it to its own bay. A piece with parts for two bays has to be cut up, or sent on purpose.
 #[test] fn a_second_press_sends_a_piece_to_its_own_bay() {
-    let mut g = fresh(0, 0);
+    let mut g = fresh(0);
     let i = (0..g.parts.len()).find(|&i| g.parts[i].name == "Tug engine").unwrap();
     for k in 0..g.joints.len() { if g.joints[k].a == i || g.joints[k].b == i { g.joints[k].alive = false; } }
     let b = g.parts[i].body; let at = g.ppos(i); g.rebuild(b, at);
@@ -103,7 +101,7 @@ fn park(g: &mut Game) { (g.core, g.eye, g.vel) = (0.0, v(0.0, 80.0, 0.0), ZERO);
 
 /// A whole hull section is slow to get going, but it goes straight to its bay: being heavy is not being snagged.
 #[test] fn a_heavy_section_goes_straight_home() {
-    let mut g = fresh(1, 0);
+    let mut g = fresh(1);
     dead(&mut g);
     for k in 0..g.joints.len() { let j = &g.joints[k]; let (a, b) = (&g.parts[j.a], &g.parts[j.b]); if j.alive && (a.bay != b.bay || a.anchor || b.anchor) { g.cut_joint(k); } }
     let size = |g: &Game, b: usize| g.parts.iter().filter(|p| p.alive && p.body == b).count();

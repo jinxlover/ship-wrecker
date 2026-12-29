@@ -20,7 +20,6 @@ fn walk(g: &Game, o: V3, d: V3, max: f32) -> (Hit, f32) {
 fn the_grid_finds_what_a_full_walk_finds() {
     for s in [0, 1, 4, BURDOCK, SHADE] {
         let mut g = Game::new();
-        g.save.ext.open = !0;
         g.start(s);
         let mut r = Rng(31 + s as u32);
         let mut met = 0;

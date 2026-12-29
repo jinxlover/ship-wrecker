@@ -4,7 +4,7 @@ use common::*;
 use ship_wrecker::{charges::*, math::*, ships::*, sim::*};
 
 const S: usize = COURTESY;
-fn ship() -> Game { assert_eq!(SHIPS[S].name, "Grave Courtesy"); fresh(S, 0) }
+fn ship() -> Game { assert_eq!(SHIPS[S].name, "Grave Courtesy"); fresh(S) }
 fn named(g: &Game, n: &str) -> Vec<usize> { (0..g.parts.len()).filter(|&i| g.parts[i].alive && g.parts[i].name == n).collect() }
 fn cost(g: &Game, name: &str) -> u32 { g.slips.iter().filter(|s| s.name == name).map(|s| s.count * s.cost).sum() }
 /// What a charge is bolted to.

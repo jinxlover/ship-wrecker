@@ -6,7 +6,7 @@ use ship_wrecker::{math::*, mirrors::*, shape::*, ships::*, sim::*};
 const Y45: f32 = std::f32::consts::FRAC_PI_4;
 /// An empty yard with the player at the origin looking along -z.
 fn bench() -> Game {
-    let mut g = fresh(0, 0);
+    let mut g = fresh(0);
     g.parts.clear(); g.joints.clear(); g.rooms.clear(); g.hinges.clear(); g.lamps.clear();
     g.eye = ZERO; g.vel = ZERO; g.view = QI; g.roll = 0.0;
     g.msgs.clear();
@@ -81,13 +81,13 @@ fn square_on_it_comes_back_and_says_so_first() {
     assert_eq!(g.bounce_word(), Some(("Comes back at you".into(), true)));
     assert!(g.msgs.iter().any(|m| m.0.starts_with("Polished.")), "the first polish was not announced");
     shoot(&mut g);
-    assert!((g.suit - (100.0 - BITE)).abs() < 0.01, "suit at {}", g.suit);
+    assert!((blow(&g) - BITE).abs() < 0.01, "suit at {}", g.suit);
     assert_eq!(g.slips.iter().map(|s| s.count).sum::<u32>(), 1, "one shot is one mishap");
-    // a step to the side is enough to be safe
-    g.eye = v(1.2, 0.0, 0.0);
+    // a step to the side, past the end of the blade, is enough to be safe
+    g.eye = v(BLADE + 0.15, 0.0, 0.0);
     aim_at(&mut g, v(0.0, 0.0, -3.95));
     look(&mut g);
-    assert!(!g.rays.iter().any(|r| r.back), "still coming back from 1.2 m aside");
+    assert!(!g.rays.iter().any(|r| r.back), "still coming back from the side");
 }
 
 #[test]
@@ -220,7 +220,7 @@ fn cut_glass_cracks_once_and_says_so_first() {
 #[test]
 fn older_ships_never_bounce() {
     for s in (0..SHIPS.len()).filter(|&s| s != CAREFUL) {
-        let mut g = fresh(s, 2);
+        let mut g = fresh(s);
         assert!(g.hinges.is_empty() && !g.parts.iter().any(|p| matches!(p.role, Role::Mirror | Role::Cover | Role::Drive)));
         let mut r = Rng(s as u32 + 9);
         for _ in 0..40 {

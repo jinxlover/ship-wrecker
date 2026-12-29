@@ -13,7 +13,6 @@ const VERSION: u8 = 1;
 pub struct Wreck { pub shift: u32, pub front: u8, pub seed: u32, pub paid: f32, pub clock: f32, /** Safety of the shifts before this one, added up. */ pub care: f32, pub goal: f32, pub met: bool }
 /// The share of a giant's worth that makes a good shift, and what reaching it adds.
 const GOAL: f32 = 0.04;
-const EXTRA: f32 = 0.1;
 /// A wreck this far gone is finished.
 pub const FINISHED: f32 = 0.95;
 
@@ -268,13 +267,11 @@ impl Game {
     pub fn set_front(&mut self, k: u8) { if self.big && self.phase != Phase::Done { self.wreck.front = k; self.beside = Some(k); self.stand(); self.build_yard(); } }
     /// What this shift has earned so far.
     pub fn shift_paid(&self) -> f32 { self.paid - self.wreck.paid }
-    /// Reaching the shift's goal adds a little on top, once.
+    /// Say once that the shift's goal is reached. Nothing depends on it.
     pub(crate) fn shift_goal(&mut self) {
         if self.wreck.met || self.shift_paid() < self.wreck.goal { return; }
         self.wreck.met = true;
-        let extra = (self.wreck.goal * EXTRA).round() as u32;
-        self.save.money += extra;
-        self.say(format!("Shift goal reached  +{extra}. Stay as long as you like, or leave: the wreck will wait."), 3);
+        self.say("Shift goal reached. Stay as long as you like, or leave: the wreck will wait.", 3);
     }
     pub fn wrecked(&self) -> bool { self.paid + self.lost >= self.total * FINISHED }
     /// The shift is over: keep the wreck, or let it go when little is left of it. True when it is finished.

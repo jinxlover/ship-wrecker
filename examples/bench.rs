@@ -26,7 +26,7 @@ fn hull() -> Ship {
 fn giant() {
     let t = Instant::now(); let mut s = hull(); ship_wrecker::weld::fit(&mut s); let tb = t.elapsed();
     let mut g = Game::new();
-    g.save.ext.open = !0; g.start(VIGIL); g.big = true;
+    g.start(VIGIL); g.big = true;
     let t = Instant::now(); g.take_ship(4, s); let tl = t.elapsed();
     println!("made-up hull: {} parts, {} seams, laid in {tb:?}, loaded in {tl:?}", g.parts.len(), g.joints.iter().filter(|j| j.alive).count());
     g.eye = v(0.0, 2.0, 10.0);
@@ -46,7 +46,7 @@ fn main() {
     if std::env::args().any(|a| a == "giant") { return; }
     for s in 0..SHIPS.len() {
         let mut g = Game::new();
-        g.save.ext.open = (1 << SHIPS.len()) - 1;
+
         g.start(s);
         let mut vol = Volume::default();
         let t = Instant::now(); vol.reset(&g); let tv = t.elapsed();

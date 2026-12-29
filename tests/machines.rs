@@ -4,7 +4,7 @@ use common::*;
 use ship_wrecker::{machines::*, math::*, ships::*, sim::*};
 
 const S: usize = AVALANCHE;
-fn quiet() -> Game { let mut g = fresh(S, 0); g.eye = v(0.0, 60.0, 0.0); g }
+fn quiet() -> Game { let mut g = fresh(S); g.eye = v(0.0, 60.0, 0.0); g }
 /// Put every machine on the ship somewhere on its path by hand.
 fn put(g: &mut Game, t: f32) { for m in &mut g.machines { m.run = Run::Creeping; m.t = t; } g.step(); }
 /// The boxes used for warnings and for the scripted player hold the machine at every moment.
@@ -26,7 +26,7 @@ fn hold(g: &Game, m: usize) -> usize { let p = &g.machines[m].plan; (0..g.joints
 
 /// Done in the right order nothing goes wrong, and only then is a machine dead.
 #[test] fn stop_pin_bleed_costs_nothing() {
-    let mut g = fresh(S, 0);
+    let mut g = fresh(S);
     make_safe(&mut g);
     assert!((0..5).all(|m| g.dead(m)), "something is still live");
     assert!(g.slips.is_empty(), "the safe way was punished: {:?}", slips(&g));
@@ -39,7 +39,7 @@ fn hold(g: &Game, m: usize) -> usize { let p = &g.machines[m].plan; (0..g.joints
 /// Neither the breaker nor the handle nor the pin alone makes a machine safe.
 #[test] fn every_shortcut_tears_a_machine_loose() {
     for m in 0..5 { for step in 0..4 {
-        let mut g = fresh(S, 0);
+        let mut g = fresh(S);
         if step >= 1 { for i in roles(&g, Role::Breaker) { use_part(&mut g, i); } }
         if step == 2 { let i = g.machines[m].plan.stop; use_part(&mut g, i); assert!(wait(&mut g, 5.0, |g| g.machines[m].run == Run::Creeping)); }
         if step == 3 { pin_machine(&mut g, m); }
@@ -80,7 +80,7 @@ fn hold(g: &Game, m: usize) -> usize { let p = &g.machines[m].plan; (0..g.joints
 }
 /// The valve is locked until every machine on the bottle is pinned, and a running pump keeps it half full.
 #[test] fn a_bottle_empties_only_last() {
-    let mut g = fresh(S, 0);
+    let mut g = fresh(S);
     let b = roles(&g, Role::Bottle);
     for &i in &b { assert!(g.machine_use(i).is_none() && g.machine_note(i).contains("Pin the"), "offered a valve that is locked"); g.machine_press(i); assert!(!g.parts[i].on, "bled while its machines were free"); }
     for m in 0..5 { pin_machine(&mut g, m); }
@@ -121,12 +121,12 @@ fn hold(g: &Game, m: usize) -> usize { let p = &g.machines[m].plan; (0..g.joints
         for _ in 0..(BEAT * 60.0) as usize { if g.slips.len() > 0 { g.key(6, true); } g.step(); assert!(g.phase == Phase::Play, "killed in one beat at {e:?} by the {}", g.machines[m].plan.name); }
         for _ in 0..60 { g.step(); }
         assert!(sdf(&g, g.eye) > 0.2, "left inside something after the {} at {e:?}: {:.2}", g.machines[m].plan.name, sdf(&g, g.eye));
-        if count(&g, g.machines[m].plan.struck) > 0 { hits[m] += 1; assert!(g.suit <= 86.0); }
+        if count(&g, g.machines[m].plan.struck) > 0 { hits[m] += 1; assert!(blow(&g) >= 14.0); }
     }
     assert!(hits.iter().all(|&n| n > 3), "some machines never hit anyone: {hits:?}");
 }
 /// The rule for each ship is its own: nothing here touches the others.
-#[test] fn other_ships_have_no_machines() { for s in (0..SHIPS.len()).filter(|&s| s != S) { let g = fresh(s, 0); assert!(g.machines.is_empty() && g.machine_count() == [0, 0]); } }
+#[test] fn other_ships_have_no_machines() { for s in (0..SHIPS.len()).filter(|&s| s != S) { let g = fresh(s); assert!(g.machines.is_empty() && g.machine_count() == [0, 0]); } }
 
 /// Pulling the handle without looking is not enough on most machines: the pin only goes in for someone who watched the beat.
 #[test] fn the_beat_matters() {
@@ -146,7 +146,7 @@ fn hold(g: &Game, m: usize) -> usize { let p = &g.machines[m].plan; (0..g.joints
         g.eye = v(x, y, z); g.vel = ZERO; g.key(6, true);
         for _ in 0..(BEAT * 60.0) as usize { g.step(); }
         assert_eq!(count(&g, "Hit something at speed"), 0, "fined twice at {x} {y} {z}: {:?}", slips(&g));
-        assert!(g.suit >= 50.0, "{x} {y} {z}: {} {:?} {:?}", g.suit, slips(&g), g.msgs);
+        assert!(blow(&g) <= 50.0, "{x} {y} {z}: {} {:?} {:?}", g.suit, slips(&g), g.msgs);
         assert!(g.slips.iter().all(|s| s.count == 1), "{:?}", slips(&g));
     }
 }
@@ -172,7 +172,7 @@ fn hold(g: &Game, m: usize) -> usize { let p = &g.machines[m].plan; (0..g.joints
 }
 /// Tearing everything loose has to score well below doing it properly.
 #[test] fn brute_force_costs_salvage_too() {
-    let mut g = fresh(S, 0);
+    let mut g = fresh(S);
     g.eye = v(0.0, 60.0, 0.0);
     for m in 0..5 { let k = hold(&g, m); g.cut_joint(k); }
     println!("tearing all five loose loses {:.0} of {:.0}", g.lost, g.total);
@@ -181,7 +181,7 @@ fn hold(g: &Game, m: usize) -> usize { let p = &g.machines[m].plan; (0..g.joints
 /// A live machine's seam that has only just come under the blade had no warning anyone could read, so the cutter waits a quarter of a second before it burns.
 #[test] fn the_cutter_waits_for_the_warning() {
     {
-        let mut g = fresh(S, 0);
+        let mut g = fresh(S);
         let (k, e) = (0..g.joints.len()).filter(|&k| g.machine_risk(&[k]).is_some_and(|r| r.0 == 7)).find_map(|k| vantage(&g, g.jpos(k), Hit::Joint(k), 9).map(|e| (k, e))).unwrap();
         g.eye = e;
         for _ in 0..240 { let t = g.jpos(k); aim_at(&mut g, t); g.eye = e; g.vel = ZERO; g.step(); if g.marked.contains(&k) { break; } }
@@ -191,4 +191,21 @@ fn hold(g: &Game, m: usize) -> usize { let p = &g.machines[m].plan; (0..g.joints
         for _ in 0..60 { if g.shot.n > 0 { break; } let t = g.jpos(k); aim_at(&mut g, t); g.eye = e; g.vel = ZERO; g.step(); }
         assert!(g.shot.n > 0 && g.shot.on && (0.2..0.5).contains(&(g.time - at)), "fired after {:.2} s", g.time - at);
     }
+}
+/// The words that warn of a machine have to reach the page. A character the page cannot read would stop the picture instead.
+#[test] fn the_page_can_read_the_warning_in_every_reach() {
+    let mut g = fresh(S);
+    let (mut r, mut waits) = (Rng(3), 0);
+    for m in 0..g.machines.len() {
+        let c = g.ppos(g.machines[m].plan.movers[0]);
+        let e = (0..9000).map(|_| c + r.dir() * r.r(0.5, 4.0)).find(|&e| g.reached(e, 0.5) == Some(m) && sdf(&g, e) > 0.5).expect("no room to float");
+        for _ in 0..300 {
+            g.eye = e; g.vel = ZERO; g.fling = None; g.suit = 100.0; g.step();
+            let mut s = String::new();
+            ship_wrecker::state(&mut g, &mut s);
+            waits += s.contains("It moves in") as u32;
+            assert!(!s.contains("\\u{"), "{}: the page cannot read this: {}", g.machines[m].plan.name, g.machine_near());
+        }
+    }
+    assert!(waits > 0, "nothing ever said how long is left");
 }

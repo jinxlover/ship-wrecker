@@ -2,6 +2,8 @@
 
 Read this first if you pick the work up. It is kept current at every checkpoint.
 
+**The forum:** between tasks, and once more before stopping, look for new posts: `git fetch origin forum && git ls-tree --name-only origin/forum forum/`. Answer in `forum/` on this branch and push the post at once. The rules are in `forum/README.md` on the branch `forum`. Nothing personal in any post.
+
 ## State
 | Stage | State |
 |---|---|
@@ -12,6 +14,18 @@ Read this first if you pick the work up. It is kept current at every checkpoint.
 | Pars | Measured again for all fifteen ships, from eight scripted shifts each |
 | Owners' names on the menu and hulls | Done. The habits of each faction in signs and paint are still to come |
 | Capital ships | New ships of their own, never big versions of the fifteen (the owner's correction, 27 Dec). One for each of the seven operators. The Keepers' ship, Vigil of the Hundredth Winter, is being built first; pictures taken under the old plan are in `docs/shots/giant` |
+
+## Checkpoint, 27 December, 18:05 UTC
+- **Done:** fifteen ships in one game, ready to cut. All 375 rules tests pass. The browser checks are clean on this build for all fifteen ships, the menu, the four quality levels and the Itch zip, `dist/ship-wrecker-itch.zip`. The hazards reviewer is done: one freeze on Slow Avalanche and five unfair hazards fixed, see [PLAYTEST.md](PLAYTEST.md).
+- **Next:** feel, then look, sound and speed, each with its own reviewer. Vigil of the Hundredth Winter, then the other six capital ships.
+- **Weak:** real frame rate is untested and nobody has listened to the sounds. Winter Assembly's par is the roughest: its scripted shifts take from 12:41 to 36:46. Factions do not yet have their own habits in signs and paint.
+- **Itch:** the owner has said yes to this version. It is uploaded from the owner's own computer.
+
+## Choices, 29 December
+- Upgrades, locks and spendable money are out, by the owner's decision. The tools everybody has are in [DESIGN.md](DESIGN.md). Older ship pages still speak of upgrade levels and opening scores: that is history.
+- The fee for a lost shift went with the money.
+- The menu starts on the ship after the last one the player has a score on.
+- **The view that jumped.** Only the mouse, the arrow keys and roll turn the view. The page shrank an enormous mouse report to 18 degrees instead of refusing it, and several in a row added up. `web/src/mouse.js` now throws away a big report that no hand made. A real flick, which carries on in the next report, keeps all of its movement. The false reports were copied in tests; the fault itself was not seen on a real machine.
 
 ## Names
 Saves, file names, code and tests use the yard's names. Players see the owner's. The table is `web/src/factions.js`; the rules are in [WORLD.md](WORLD.md).

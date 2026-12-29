@@ -17,8 +17,8 @@ fn spot(c: Cell) -> V3 { v(c.0 as f32 * CELL, c.1 as f32 * CELL, c.2 as f32 * CE
 
 struct Bot { g: Game, secs: f32, skip: HashMap<usize, u32>, rng: Rng, why: Vec<String>, slow: bool, /** Lets the metal freeze instead of pouring it. */ lazy: bool, missed: u32, again: f32 }
 impl Bot {
-    fn new(s: usize) -> Bot { Bot::at(s, s.min(4) as u8) }
-    fn at(s: usize, lv: u8) -> Bot { let mut g = Game::new(); g.save.ext.open = (1 << SHIPS.len()) - 1; g.save.up = [lv; 6]; g.start(s); Bot { g, secs: 0.0, skip: HashMap::new(), rng: Rng(std::env::var("SEED").ok().and_then(|s| s.parse().ok()).unwrap_or(99)), why: vec![], slow: false, lazy: false, missed: 0, again: 0.0 } }
+    fn new(s: usize) -> Bot { Bot::seeded(s, 99) }
+    fn seeded(s: usize, seed: u32) -> Bot { let mut g = Game::new(); g.start(s); Bot { g, secs: 0.0, skip: HashMap::new(), rng: Rng(std::env::var("SEED").ok().and_then(|s| s.parse().ok()).unwrap_or(seed)), why: vec![], slow: false, lazy: false, missed: 0, again: 0.0 } }
     fn over(&self) -> bool { self.g.phase != Phase::Play }
     fn step(&mut self) { self.g.step(); self.secs += DT; self.g.ev.clear(); for (m, k) in std::mem::take(&mut self.g.msgs) { if k == 2 { self.why.push(format!("{:.0}s {m}", self.secs)); } } }
     fn tap(&mut self, k: u32) { self.g.key(k, true); self.step(); self.g.key(k, false); }
@@ -91,8 +91,8 @@ impl Bot {
                 let n = (c.0 + x, c.1 + y, c.2 + w);
                 if n == c || done.contains(&n) { continue; }
                 let room = self.clear(spot(n), &mut seen);
-                // close quarters at the start are fine, but beside a machine not a step through a thin wall
-                if room < 0.47 && n != z && (!self.g.machines.is_empty() && room < 0.2 || (spot(n) - self.g.eye).len() > 0.9) { continue; }
+                // close quarters at the start are fine, but not a step through a thin wall or a post
+                if room < 0.47 && n != z && (room < 0.2 || (spot(n) - self.g.eye).len() > 0.9) { continue; }
                 let step = (spot(n) - spot(c)).len() * if room < 0.8 { 2.2 } else { 1.0 };
                 if cost.get(&n).is_none_or(|o| base + step < o.0 - 1e-4) { cost.insert(n, (base + step, c)); heap.push((std::cmp::Reverse(((base + step + est(n) * 1.3) * 1000.0) as i64), n)); }
             } } }
@@ -123,6 +123,14 @@ impl Bot {
                     limit += 2.0;
                     stuck += 1;
                     if stuck > 8 { return false; }
+                    // shoving did nothing twice, so it is no loose piece: back off to a clear spot and look for another way
+                    if stuck % 3 == 2 && !self.slow {
+                        let from = self.g.eye;
+                        let spots: Vec<V3> = (0..40).map(|_| from + self.rng.dir() * self.rng.r(0.8, 1.8)).collect();
+                        let spot = spots.into_iter().find(|&p| self.clear(p, &mut HashMap::new()) > 0.6 && self.g.cast(from, (p - from).norm(), (p - from).len() + 0.4, false).part.is_none());
+                        if let Some(p) = spot { for _ in 0..60 { self.hold(p); self.step(); } if let Some(w) = self.path(to) { way = w; } }
+                    }
+                    if way.is_empty() { break; }
                 }
                 mark = (self.secs, self.g.eye);
             }
@@ -418,7 +426,7 @@ impl Bot {
     }
     /// Tether every loose piece in reach, nearest first.
     fn send(&mut self) -> bool {
-        if self.g.tethers.len() >= self.g.tether_max() { return false; }
+        if self.g.tethers.len() >= TETHERS { return false; }
         let used = |g: &Game, b: usize| g.tethers.iter().any(|t| matches!(t.a, End::Part(k, _) if g.parts[k].body == b)) || g.intake.iter().any(|n| n.body == b) || (0..3).any(|k| (g.bodies[b].sent == Some(k) || g.belongs(b, k)) && g.bays[k].gap(g.bodies[b].pos) < 18.0 && g.bays[k].place(g.bodies[b].pos).0 > 3.0);
         // what already flies fast is on its way to a bay: nobody chases that
         let mut list: Vec<(f32, usize)> = (0..self.g.parts.len()).filter(|&i| { let g = &self.g; g.parts[i].alive && g.bodies[g.parts[i].body].vel.len() < 6.0 && !(g.parts[i].role == Role::Keeper && g.last_keeper(i).is_some()) && g.loose(i) && g.held(g.parts[i].body).is_none() && !(0..g.parts.len()).any(|q| g.wet(q) && g.parts[q].body == g.parts[i].body) && !used(g, g.parts[i].body) && !g.parts.iter().any(|q| q.alive && q.body == g.parts[i].body && q.bay != g.parts[i].bay) && !g.hot_load(g.parts[i].body) && !(g.parts[i].role == Role::Charge && self.adrift(i)) && !g.charge_ids().iter().any(|&c| g.fitted(c) && g.parts[c].body == g.parts[i].body) })
@@ -545,7 +553,7 @@ impl Bot {
 // the display says when closing this one throws something at another
         let list: Vec<usize> = self.g.mag.holds.iter().filter(|h| h.magnet == m && !h.seat).filter_map(|h| (0..self.g.parts.len()).find(|&i| self.g.parts[i].alive && self.g.parts[i].body == h.body)).collect();
         for i in list {
-            if self.g.threat(i).is_none() || self.g.tethers.len() >= self.g.tether_max() || self.g.tethers.iter().any(|t| matches!(t.a, End::Part(k, _) if self.g.parts[k].body == self.g.parts[i].body)) { continue; }
+            if self.g.threat(i).is_none() || self.g.tethers.len() >= TETHERS || self.g.tethers.iter().any(|t| matches!(t.a, End::Part(k, _) if self.g.parts[k].body == self.g.parts[i].body)) { continue; }
             let d = (self.g.ppos(i) - self.g.eye).len();
             self.tie(d, i);
         }
@@ -829,9 +837,10 @@ fn swept(g: &Game, p: V3) -> bool {
 }
 fn sdf_fixed(g: &Game, p: V3) -> f32 { let _ = sdf; if swept(g, p) { return -1.0; } let mut m = 9.0f32; for q in g.parts.iter().filter(|q| q.alive) { let b = &g.bodies[q.body]; if !b.fixed { continue; } let l = b.rot.inv(p - b.pos); if (l - q.pos).len() - q.radius < m { m = m.min(q.sdf(l).0); } } m }
 
-/// Set SEED to try another player, and TOOLS (0 to 4) for one with worse tools. The pars come from the fastest of seeds 1, 2, 3, 5, 8, 13, 21 and 99.
-fn finish(s: usize) {
-    let mut b = Bot::new(s);
+/// The pars are double the fastest of seeds 1, 2, 3, 5, 8, 13, 21 and 99. Each test below plays the seed that was fastest, so it also shows
+/// that the par comes from a real shift. Set SEED to try another player; a slower one may miss the score asked for here.
+fn finish(s: usize, seed: u32) {
+    let mut b = Bot::seeded(s, seed);
     b.play();
     let g = &b.g;
     let left: Vec<_> = g.parts.iter().filter(|p| p.alive).map(|p| p.name).collect();
@@ -841,8 +850,9 @@ fn finish(s: usize) {
     println!("  score {sc:?} = {}, clock {:.0} s of a {:.0} s target, mishaps {slips:?}", sc.iter().sum::<u32>(), g.clock, SHIPS[s].par);
     // par is double the fastest of eight, so it can never be more than double this one.
     assert!(SHIPS[s].par <= g.clock * 2.0 + 5.0, "the par of {} s is a gift: this shift took {:.0} s", SHIPS[s].par, g.clock);
+    if std::env::var("SEED").is_err() { assert!(SHIPS[s].par >= g.clock * 2.0 - 10.0, "nobody did {} in half its par: {:.0} s", SHIPS[s].name, g.clock); }
     assert!(g.pct() >= 95, "{} reached {}%", SHIPS[s].name, g.pct());
-    assert!(sc[0] >= 475 && sc[1] >= 200 && g.save.ext.score[s] as u32 >= opens(s).unwrap_or(0), "a good, quick shift scores well: {sc:?}");
+    assert!(sc[0] >= 475 && sc[1] >= 200, "a good, quick shift scores well: {sc:?}");
 }
 /// Blowing the Quick Linnet's tanks from out of range opens the bay, but must pay worse than doing the job.
 #[test] fn blowing_the_skiff_open_pays_worse() {
@@ -860,20 +870,19 @@ fn finish(s: usize) {
     println!("blown open: {}% in {:.0} s, score {sc:?}", g.pct(), b.secs);
     assert!(sc.iter().sum::<u32>() < 700, "a cheat scored {sc:?}");
 }
-#[test] fn plays_the_mudlark() { finish(0) }
-#[test] fn plays_the_paper_heron() { finish(1) }
-#[test] fn plays_the_tin_orchard() { finish(2) }
-#[test] fn plays_the_quiet_thunder() { finish(3) }
-#[test] fn plays_the_winter_assembly() { finish(4) }
-#[test] fn plays_the_quick_linnet() { finish(LINNET) }
-#[test] fn plays_the_slow_burdock() { finish(BURDOCK) }
-#[test] fn plays_the_slow_burdock_with_the_first_kit() { let mut b = Bot::at(BURDOCK, 0); b.play(); println!("first kit: {}% in {:.0} s, suit {:.0}, {:?}", b.g.pct(), b.g.clock, b.g.suit, b.g.score()); assert!(b.g.pct() >= 95 && b.g.score().iter().sum::<u32>() > 700, "{}% {:?} {}", b.g.pct(), b.g.score(), b.g.why); }
-#[test] fn plays_the_borrowed_shade() { finish(SHADE) }
-#[test] fn plays_the_lean_almanac() { finish(ALMANAC) }
-#[test] fn plays_the_patient_harrow() { finish(HARROW) }
-#[test] fn plays_the_grave_courtesy() { finish(COURTESY) }
-#[test] fn plays_the_slow_avalanche() { finish(AVALANCHE) }
-#[test] fn plays_the_unrung_bell() { finish(UNRUNG) }
+#[test] fn plays_the_mudlark() { finish(0, 3) }
+#[test] fn plays_the_paper_heron() { finish(1, 5) }
+#[test] fn plays_the_tin_orchard() { finish(2, 21) }
+#[test] fn plays_the_quiet_thunder() { finish(3, 3) }
+#[test] fn plays_the_winter_assembly() { finish(4, 21) }
+#[test] fn plays_the_quick_linnet() { finish(LINNET, 3) }
+#[test] fn plays_the_slow_burdock() { finish(BURDOCK, 99) }
+#[test] fn plays_the_borrowed_shade() { finish(SHADE, 2) }
+#[test] fn plays_the_lean_almanac() { finish(ALMANAC, 21) }
+#[test] fn plays_the_patient_harrow() { finish(HARROW, 13) }
+#[test] fn plays_the_grave_courtesy() { finish(COURTESY, 5) }
+#[test] fn plays_the_slow_avalanche() { finish(AVALANCHE, 21) }
+#[test] fn plays_the_unrung_bell() { finish(UNRUNG, 3) }
 /// Skipping the new job on Unrung Bell must not pay: open the breaker, let every drop freeze, cut the rest as usual.
 #[test] fn ignoring_the_metal_does_not_pay() {
     let mut b = Bot::new(UNRUNG);
@@ -884,5 +893,5 @@ fn finish(s: usize) {
     // a careful shift scores 890 to 1000
     assert!(sc.iter().sum::<u32>() < 750 && sc[2] < 100, "{sc:?}");
 }
-#[test] fn plays_the_evening_ropewalk() { finish(ROPEWALK) }
-#[test] fn plays_the_careful_noon() { finish(CAREFUL) }
+#[test] fn plays_the_evening_ropewalk() { finish(ROPEWALK, 3) }
+#[test] fn plays_the_careful_noon() { finish(CAREFUL, 99) }

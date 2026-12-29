@@ -3,7 +3,7 @@ mod common;
 use common::*;
 use ship_wrecker::{math::*, melt::*, ships::*, sim::*};
 
-fn bell() -> Game { fresh(UNRUNG, 0) }
+fn bell() -> Game { fresh(UNRUNG) }
 fn slips(g: &Game, name: &str) -> u32 { g.slips.iter().filter(|s| s.name == name).map(|s| s.count).sum() }
 fn named(g: &Game, name: &str) -> usize { g.parts.iter().position(|p| p.name == name).unwrap() }
 fn away(g: &mut Game) { g.eye = v(12.0, 14.0, -12.0); g.vel = ZERO; }
@@ -55,7 +55,7 @@ fn open_breaker(g: &mut Game) { for b in roles(g, Role::Breaker) { use_part(g, b
     assert_eq!(g.lands(i, p, n).0, Lands::Player);
     g.tap(i, p, n);
     for _ in 0..60 { g.eye = p + n * 0.6; g.vel = ZERO; g.step(); }
-    assert!(g.suit < 90.0 && slips(&g, "Stood in the metal") > 0, "suit {}", g.suit);
+    assert!(blow(&g) > 10.0 && slips(&g, "Stood in the metal") > 0, "suit {}", g.suit);
     let mut h = bell();
     h.eye = p + n * 0.6 + v(1.6, 0.0, 0.0);
     h.tap(i, p, n);
@@ -132,7 +132,7 @@ fn open_breaker(g: &mut Game) { for b in roles(g, Role::Breaker) { use_part(g, b
     assert!(set(&g, f) < 0.05, "the furnace is warm again");
 }
 #[test] fn a_shot_at_a_full_vessel_cuts_no_seams() {
-    let mut g = fresh(UNRUNG, 4);
+    let mut g = fresh(UNRUNG);
     let (i, p, _, _) = clear_shot(&g);
     let n = g.joints.iter().filter(|j| j.alive).count();
     g.eye = (1..40).find_map(|s| vantage(&g, p, Hit::Part(i), s * 77)).unwrap();
@@ -145,7 +145,7 @@ fn open_breaker(g: &mut Game) { for b in roles(g, Role::Breaker) { use_part(g, b
     assert_eq!(g.joints.iter().filter(|j| j.alive).count(), n);
 }
 #[test] fn all_the_metal_on_board_has_a_way_out() {
-    let mut g = fresh(UNRUNG, 4);
+    let mut g = fresh(UNRUNG);
     let all = worth(&g);
     pour_all(&mut g);
     assert!(g.slips.is_empty(), "{:?}", g.slips.iter().map(|s| s.name).collect::<Vec<_>>());
@@ -173,7 +173,7 @@ fn clean_spots(g: &Game, vessel: &str, n: V3, r: f32, hy: f32) -> usize {
     assert!(clean_spots(&g, "Furnace", v(-1.0, 0.0, 0.0), 0.9, 1.6) > 50);
 }
 #[test] fn holding_the_trigger_makes_one_hole() {
-    let mut g = fresh(UNRUNG, 4);
+    let mut g = fresh(UNRUNG);
     let (i, p, _, _) = clear_shot(&g);
     g.eye = (1..40).find_map(|s| vantage(&g, p, Hit::Part(i), s * 77).filter(|e| { let a = g.cast(*e, (p - *e).norm(), 20.0, false); matches!(g.lands(i, a.p, a.n).0, Lands::Mould(_)) })).unwrap();
     let e = g.eye;
@@ -303,19 +303,19 @@ fn cast_one(g: &mut Game) -> (usize, usize) {
     wait(&mut g, 30.0, |_| false);
     assert_eq!(g.melts[k].set, 0.0);
 }
-#[test] fn the_stream_burns_and_shoves_and_the_suit_upgrade_helps() {
-    let burn = |lv: u8| {
-        let mut g = fresh(UNRUNG, lv);
+#[test] fn the_stream_burns_and_shoves_and_the_suit_helps() {
+    let burn = || {
+        let mut g = fresh(UNRUNG);
         let (i, p, n, _) = clear_shot(&g);
         g.eye = p + n * 0.6; g.vel = ZERO;
         g.tap(i, p, n);
         g.step(); g.step();
         let shove = g.vel.dot(n);
         for _ in 0..58 { g.eye = p + n * 0.6; g.vel = ZERO; g.step(); }
-        (100.0 - g.suit, shove, cost(&g, "Stood in the metal"))
+        (blow(&g), shove, cost(&g, "Stood in the metal"))
     };
-    let (a, b) = (burn(0), burn(4));
-    assert!((20.0..28.0).contains(&a.0) && b.0 < a.0 * 0.8 && b.0 > 1.0, "one second costs {} bare, {} with the upgrade", a.0, b.0);
+    let a = burn();
+    assert!((20.0..28.0).contains(&a.0), "one second hits with {}", a.0);
     assert!(a.1 > 0.05 && a.2 == 10, "shove {}, cost {}", a.1, a.2);
 }
 #[test] fn a_full_furnace_bursting_hurts_a_lot() {
@@ -324,7 +324,7 @@ fn cast_one(g: &mut Game) -> (usize, usize) {
     let k = (0..g.joints.len()).find(|&k| g.joints[k].a == f || g.joints[k].b == f).unwrap();
     g.eye = g.jpos(k) + v(1.0, 0.0, 1.0).norm() * 2.0;
     g.cut_joint(k);
-    assert!(g.suit < 80.0, "suit {}", g.suit);
+    assert!(blow(&g) > 20.0, "suit {}", g.suit);
     assert_eq!(cost(&g, "Cut a full furnace loose"), 20);
 }
 #[test] fn a_furnace_torn_off_has_no_heat() {

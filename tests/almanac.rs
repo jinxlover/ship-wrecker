@@ -23,7 +23,7 @@ fn send(g: &mut Game, i: usize, bay: usize) {
 }
 
 #[test] fn the_lead_keeps_the_ship_and_the_start_dark() {
-    let g = fresh(S, 0);
+    let g = fresh(S);
     assert!(stay(&g, g.eye) > 1200.0, "the start is lit: {:.0} s", stay(&g, g.eye));
     for (n, p) in [("nose", v(0.0, 0.4, -10.0)), ("port arm tip", v(-11.0, 6.6, -10.5)), ("starboard arm tip", v(11.0, 6.6, -10.5)), ("post top", v(0.6, 7.6, -1.1)), ("living box", v(0.3, 0.4, -2.0)), ("breaker", v(0.0, 1.5, 9.6))] {
         assert!(stay(&g, p) > 600.0, "{n} is lit: {:.0} s", stay(&g, p));
@@ -31,7 +31,7 @@ fn send(g: &mut Game, i: usize, bay: usize) {
     for (n, p) in [("behind an engine bell", v(4.7, 0.3, 9.6)), ("beside the housing", v(3.0, 0.5, 14.0))] { assert!(stay(&g, p) < 40.0, "{n} should be lit: {:.0} s", stay(&g, p)); }
 }
 #[test] fn the_lead_has_no_line_of_light_through_its_joints() {
-    let g = fresh(S, 0);
+    let g = fresh(S);
     let s = g.ppos(heat(&g));
     let mut r = Rng(5);
     for _ in 0..4000 {
@@ -40,7 +40,7 @@ fn send(g: &mut Game, i: usize, bay: usize) {
     }
 }
 #[test] fn taking_the_lead_away_lights_the_ship() {
-    let mut g = fresh(S, 0);
+    let mut g = fresh(S);
     let p = v(0.6, 3.2, -4.6);
     // the cores inside shine here too, so look at the light of the hot source alone
     let past = |g: &Game| g.through(g.ppos(heat(g)), p, ALL);
@@ -51,7 +51,7 @@ fn send(g: &mut Game, i: usize, bay: usize) {
     assert!(before < 1e-3 && past(&g) > 0.05, "{before} got through with the lead, {} without", past(&g));
 }
 #[test] fn distance_and_a_hand_shield_both_work() {
-    let mut g = fresh(S, 0);
+    let mut g = fresh(S);
     let s = g.ppos(heat(&g));
     let d = v(0.75f32.cos(), 0.0, 0.75f32.sin());
     let (near, far) = (stay(&g, s + d * 4.0), stay(&g, s + d * 12.0));
@@ -68,7 +68,7 @@ fn send(g: &mut Game, i: usize, bay: usize) {
 }
 #[test] fn an_open_breaker_makes_the_plug_on_the_source_safe() {
     for open in [false, true] {
-        let mut g = fresh(S, 0);
+        let mut g = fresh(S);
         let i = heat(&g);
         let brk = roles(&g, Role::Breaker)[0];
         if open { use_part(&mut g, brk); }
@@ -82,7 +82,7 @@ fn send(g: &mut Game, i: usize, bay: usize) {
     }
 }
 #[test] fn the_counter_and_the_broken_cask_shine_where_the_paper_says() {
-    let mut g = fresh(S, 0);
+    let mut g = fresh(S);
     let cover = named(&g, "Lead cover")[0];
     let bench = named(&g, "Hot core").into_iter().min_by(|a, b| g.ppos(*a).z.total_cmp(&g.ppos(*b).z)).unwrap();
     let c = g.ppos(bench);
@@ -99,7 +99,7 @@ fn send(g: &mut Game, i: usize, bay: usize) {
     assert!(lane > before * 10.0, "in the beam across the lane {lane}, short of it {before}");
 }
 #[test] fn a_core_may_travel_in_its_cask_but_not_on_the_bench() {
-    let mut g = fresh(S, 0);
+    let mut g = fresh(S);
     let cask = named(&g, "Broken cask")[0];
     for k in 0..g.joints.len() { let j = &g.joints[k]; if (j.a == cask || j.b == cask) && ![j.a, j.b].iter().any(|&i| g.parts[i].name == "Hot core") { g.cut_joint(k); } }
     g.step();
@@ -118,7 +118,7 @@ fn send(g: &mut Game, i: usize, bay: usize) {
 /// Cut the stem off at the hull, lead, source and all, and drop it in the Vault from the shade.
 #[test] fn sending_the_whole_stem_scores_less_than_doing_it_properly() {
     let score = |cheat: bool| {
-        let mut g = fresh(S, 4);
+        let mut g = fresh(S);
         let brk = roles(&g, Role::Breaker)[0];
         use_part(&mut g, brk);
         g.rad.dose = 0.0;
@@ -145,7 +145,7 @@ fn send(g: &mut Game, i: usize, bay: usize) {
     assert!(cheat + 60 < proper, "proper {proper}, cheat {cheat}");
 }
 #[test] fn the_ship_goes_dark_once_every_source_has_left() {
-    let mut g = fresh(S, 0);
+    let mut g = fresh(S);
     assert!(g.lit());
     for i in named(&g, "Hot source").into_iter().chain(named(&g, "Hot core")) { free(&mut g, i); g.step(); calm(&mut g); send(&mut g, i, 2); }
     assert!(!g.lit());
@@ -155,7 +155,7 @@ fn send(g: &mut Game, i: usize, bay: usize) {
 /// The three clamps on the hot source, and every place in reach that sees one: each stands in the light, and
 /// no shot takes all three. Fewer than one in fifty see two, past the rim of the source: the ring there must be loose enough to let it out.
 #[test] fn every_clamp_on_the_heat_source_is_cut_in_its_light_and_one_at_a_time() {
-    let g = fresh(S, 4);
+    let g = fresh(S);
     let i = heat(&g);
     let seams: Vec<usize> = (0..g.joints.len()).filter(|&k| g.joints[k].a == i || g.joints[k].b == i).collect();
     assert_eq!(seams.len(), 3);
@@ -177,7 +177,7 @@ if u.len() < LASER_RANGE && g.cast(e, u.norm(), LASER_RANGE + 1.0, false).hit ==
             if more > 0 { pairs += 1; }
             if more > 1 {
                 // the widest blade, rolled every way: does one shot ever take all three?
-                let mut h = fresh(S, 4);
+                let mut h = fresh(S);
                 h.eye = e;
                 for turn in 0..60 {
                     aim_at(&mut h, t);
@@ -192,7 +192,7 @@ if u.len() < LASER_RANGE && g.cast(e, u.norm(), LASER_RANGE + 1.0, false).hit ==
     }
 }
 #[test] fn coils_in_the_counting_room_do_not_strike_through_its_walls() {
-    let mut g = fresh(S, 0);
+    let mut g = fresh(S);
     for (e, hurts) in [(v(-2.95, 0.4, -6.8), false), (v(-0.74, -2.7, -4.5), false), (v(0.0, 0.6, -5.6), true)] {
         g.suit = 100.0;
         for _ in 0..360 { g.eye = e; g.vel = ZERO; g.step(); }
@@ -201,7 +201,7 @@ if u.len() < LASER_RANGE && g.cast(e, u.norm(), LASER_RANGE + 1.0, false).hit ==
     }
 }
 #[test] fn leaving_the_heat_source_costs_more_than_a_dose_mishap() {
-    let g = fresh(S, 0);
+    let g = fresh(S);
     let share = g.parts[heat(&g)].value / g.total;
     assert!(share * 500.0 > 26.0, "leaving it costs {:.0} points", share * 500.0);
 }
@@ -209,7 +209,7 @@ if u.len() < LASER_RANGE && g.cast(e, u.norm(), LASER_RANGE + 1.0, false).hit ==
 #[test] fn a_clamp_can_be_cut_through_the_slot_of_the_hand_shield_in_its_shade() {
     let mut r = Rng(3);
     for n in 0..3 {
-        let mut g = fresh(S, 1);
+        let mut g = fresh(S);
         let brk = roles(&g, Role::Breaker)[0];
         use_part(&mut g, brk);
         let (i, h) = (heat(&g), named(&g, "Hand shield")[0]);
@@ -238,12 +238,12 @@ if u.len() < LASER_RANGE && g.cast(e, u.norm(), LASER_RANGE + 1.0, false).hit ==
     }
 }
 #[test] fn the_stays_and_the_drill_pipe_are_under_load() {
-    let g = fresh(S, 0);
+    let g = fresh(S);
     for n in ["Stay cable", "Drill pipe"] { assert!(named(&g, n).iter().all(|&i| g.parts[i].load) && !named(&g, n).is_empty(), "{n}"); }
 }
 #[test] fn leaving_a_hot_source_behind_costs_safety_and_sending_them_all_does_not() {
     let end = |left: usize| {
-        let mut g = fresh(S, 4);
+        let mut g = fresh(S);
         let all: Vec<usize> = named(&g, "Hot source").into_iter().chain(named(&g, "Hot core")).collect();
         for &i in &all[left..] { g.parts[i].alive = false; }
         g.paid = g.total * 0.9; g.clock = 900.0; g.finish("");
@@ -255,7 +255,7 @@ if u.len() < LASER_RANGE && g.cast(e, u.norm(), LASER_RANGE + 1.0, false).hit ==
 #[test] fn the_freed_heat_source_always_leaves_its_housing() {
     let mut r = Rng(11);
     for n in 0..36 {
-        let mut g = fresh(S, (n % 5) as u8);
+        let mut g = fresh(S);
         for b in roles(&g, Role::Breaker) { use_part(&mut g, b); }
         let (i, bay) = (heat(&g), n % 3);
         let from = g.ppos(i);
@@ -272,7 +272,7 @@ if u.len() < LASER_RANGE && g.cast(e, u.norm(), LASER_RANGE + 1.0, false).hit ==
 #[test] fn a_loose_core_comes_out_of_the_broken_cask() {
     let mut r = Rng(5);
     for n in 0..16 {
-        let mut g = fresh(S, 0);
+        let mut g = fresh(S);
         let i = named(&g, "Hot core")[1];
         let from = g.ppos(i);
         g.eye = v(0.0, 40.0, 0.0);
@@ -291,7 +291,7 @@ if u.len() < LASER_RANGE && g.cast(e, u.norm(), LASER_RANGE + 1.0, false).hit ==
 #[test] fn standing_in_the_light_costs_you_the_shift_and_lead_saves_it() {
     let hold = |g: &mut Game, e: V3, secs: f32| for _ in 0..(secs * 60.0) as i32 { if g.phase != Phase::Play { return; } g.suit = 100.0; g.eye = e; g.vel = ZERO; g.step(); };
     let (open, shade) = (v(3.0, 0.5, 14.0), v(0.0, 0.45, 7.6));
-    let mut g = fresh(S, 0);
+    let mut g = fresh(S);
     let full = stay(&g, open);
     hold(&mut g, open, full * 0.5);
     assert!((g.rad.dose - 0.5).abs() < 0.03, "half the time gave {:.2} of the limit", g.rad.dose);
@@ -299,7 +299,7 @@ if u.len() < LASER_RANGE && g.cast(e, u.norm(), LASER_RANGE + 1.0, false).hit ==
     assert!(g.slips.iter().filter(|x| x.name.starts_with("Took a dose")).map(|x| x.cost * x.count).sum::<u32>() >= 45, "the dose cost no safety");
     hold(&mut g, open, full);
     assert!(g.phase != Phase::Play, "the limit did not end the shift");
-    let mut g = fresh(S, 0);
+    let mut g = fresh(S);
     hold(&mut g, shade, full * 0.5);
     assert!(g.rad.dose < 0.03, "behind the lead: {:.2}", g.rad.dose);
     let core = g.hot().find(|h| g.parts[h.0].role != Role::Source).unwrap().0;
@@ -307,7 +307,7 @@ if u.len() < LASER_RANGE && g.cast(e, u.norm(), LASER_RANGE + 1.0, false).hit ==
     assert_eq!(g.brightest(p).1, "hot core");
 }
 #[test] fn a_part_under_load_rings_by_what_it_is_made_of() {
-    let mut g = fresh(S, 0);
+    let mut g = fresh(S);
     let i = named(&g, "Stay cable")[0];
     assert!(g.parts[i].load);
     g.ev.clear();
@@ -317,7 +317,7 @@ if u.len() < LASER_RANGE && g.cast(e, u.norm(), LASER_RANGE + 1.0, false).hit ==
 }
 /// Coils that still hold charge after the breaker is opened are listed for the sound until they are empty.
 #[test] fn draining_coils_are_heard_until_they_are_empty() {
-    let mut g = fresh(S, 0);
+    let mut g = fresh(S);
     let count = |g: &Game| g.draining().count();
     let none = count(&g);
     let brk = roles(&g, Role::Breaker)[0];
@@ -328,7 +328,7 @@ if u.len() < LASER_RANGE && g.cast(e, u.norm(), LASER_RANGE + 1.0, false).hit ==
     assert_eq!(count(&g), none, "still draining");
 }
 #[test] fn the_switch_is_at_the_box_not_along_its_cable() {
-    let mut g = fresh(S, 0);
+    let mut g = fresh(S);
     let brk = roles(&g, Role::Breaker)[0];
     let look = |g: &mut Game, at: V3, from: V3| { g.eye = at + from; g.vel = ZERO; aim_at(g, at); g.step(); g.aim.part };
     let box_at = g.ppos(brk);
@@ -340,7 +340,7 @@ if u.len() < LASER_RANGE && g.cast(e, u.norm(), LASER_RANGE + 1.0, false).hit ==
 }
 /// The clip lies under the lead: no line of fire reaches it while the cover is on, and one does once it is off.
 #[test] fn the_core_on_the_bench_is_unclipped_only_after_its_cover_is_off() {
-    let mut g = fresh(S, 0);
+    let mut g = fresh(S);
     let core = named(&g, "Hot core").into_iter().min_by(|a, b| g.ppos(*a).z.total_cmp(&g.ppos(*b).z)).unwrap();
     let k = (0..g.joints.len()).find(|&k| g.joints[k].a == core || g.joints[k].b == core).unwrap();
     let views = |g: &Game| { let (t, mut r) = (g.jpos(k), Rng(5)); (0..20000).filter(|_| { let d = r.dir(); let e = t + d * r.r(0.8, 4.0); sdf(g, e) > 0.4 && g.cast(e, -d, 5.0, false).hit == Hit::Joint(k) }).count() };

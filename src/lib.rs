@@ -68,7 +68,6 @@ pub fn apply_ext(g: &mut Game, s: &str) {
         open: n.get(14).map_or(g.save.ext.open, |&o| o & 31) | (5..SHIPS.len()).fold(0, |o, i| o | late(i, 3).min(1) << i),
     };
     for i in 5..SHIPS.len() { g.save.best[i] = late(i, 2).min(100) as u8; }
-    g.open_ships();
 }
 pub fn save_ext(g: &Game) -> String {
     let e = &g.save.ext;
@@ -82,17 +81,13 @@ pub fn save_ext(g: &Game) -> String {
     for i in 5..=last { let _ = write!(s, ",{},{},{},{}", e.orders[i], e.score[i], g.save.best[i], e.open >> i & 1); }
     s
 }
-pub fn save_text(g: &Game) -> String { let mut s = g.save.money.to_string(); for x in g.save.up.iter().chain(g.save.best[..5].iter()) { let _ = write!(s, ",{x}"); } s }
-/// Save format: money, six upgrade levels, five best salvage percentages, comma separated. Never changed, so old and new builds share it.
+pub fn save_text(g: &Game) -> String { let v: Vec<String> = g.save.shop.iter().copied().chain(g.save.best[..5].iter().map(|&b| b as u32)).map(|x| x.to_string()).collect(); v.join(",") }
+/// Save format: seven numbers from the old shop (money and six upgrade levels), five best salvage percentages, comma separated. Never changed, so old and new builds share it.
 pub fn apply_save(g: &mut Game, s: &str) {
     let n: Vec<u32> = s.split(',').filter_map(|x| x.trim().parse().ok()).collect();
     if n.len() != 12 { return; }
-    g.save.money = n[0].min(9_999_999);
-    for i in 0..6 { g.save.up[i] = n[1 + i].min(4) as u8; }
+    g.save.shop = std::array::from_fn(|i| n[i].min(if i == 0 { 9_999_999 } else { 4 }));
     for i in 0..5 { g.save.best[i] = n[7 + i].min(100) as u8; }
-    // ships used to open at half of the one before; a save from then keeps them. `apply_ext` runs next and has the last word.
-    g.save.ext.open = (0..4).filter(|&i| g.save.best[i] >= 50).fold(0, |a, i| a | 2 << i);
-    g.open_ships();
 }
 #[no_mangle] pub extern "C" fn key(k: u32, down: u32) { with(|a| a.g.key(k, down != 0)) }
 #[no_mangle] pub extern "C" fn release_all() { with(|a| a.g.input = Input::default()) }
@@ -117,7 +112,6 @@ pub fn apply_save(g: &mut Game, s: &str) {
 #[no_mangle] pub extern "C" fn kept_sum() -> u32 { with(|a| a.g.kept.bytes().fold(7u32, |h, x| (h ^ x as u32).wrapping_mul(0x0100_0193))) }
 /// The record of the wreck as it stands now, or as it was left. Empty when there is none to keep.
 #[no_mangle] pub extern "C" fn wreck_text() { with(|a| { a.json = if a.g.big && a.g.phase == Phase::Play { a.g.record() } else { a.g.kept.clone() } }) }
-#[no_mangle] pub extern "C" fn buy(i: usize) -> u32 { with(|a| a.g.buy(i) as u32) }
 #[no_mangle] pub extern "C" fn ents_ptr() -> *const f32 { with(|a| a.f.ents.as_ptr()) }
 #[no_mangle] pub extern "C" fn ents_len() -> usize { with(|a| a.f.ents.len()) }
 /// Which entities were written this frame, on a giant ship. Nothing means all of them.
@@ -134,7 +128,7 @@ pub fn apply_save(g: &mut Game, s: &str) {
 #[no_mangle] pub extern "C" fn far_version() -> u32 { with(|a| a.far.version) }
 /// The corner of the light volume, which moves on a giant.
 #[no_mangle] pub extern "C" fn vol_lo() -> *const math::V3 { with(|a| &a.vol.lo as *const _) }
-/// Let the capital ships be flown before they are earned.
+/// Let the capital ships be flown.
 #[no_mangle] pub extern "C" fn early(on: u32) { with(|a| a.g.early = on != 0) }
 #[no_mangle] pub extern "C" fn cam_ptr() -> *const f32 { with(|a| a.cam.as_ptr()) }
 #[no_mangle] pub extern "C" fn json_ptr() -> *const u8 { with(|a| a.json.as_ptr()) }
@@ -276,10 +270,10 @@ fn running(g: &Game, s: &mut String, play: bool) {
 pub fn state(g: &mut Game, s: &mut String) {
     let sv = &g.save.clone();
     let play = g.phase == Phase::Play;
-    let _ = write!(s, "{{\"phase\":{},\"ship\":{},\"time\":{:.3},\"money\":{},\"up\":{:?},\"best\":{:?},\"open\":{:?},\"suit\":{:.1},\"pct\":{}",
-        g.phase as i32, g.which, g.time, sv.money, sv.up, sv.best.iter().copied().chain(sv.caps.iter().map(|c| c.best)).collect::<Vec<_>>(), (0..SHIPS.len() + CAPITALS.len()).map(|i| g.unlocked(i)).collect::<Vec<_>>(), g.suit, g.pct());
-    let _ = write!(s, ",\"paid\":{},\"lost\":{},\"burned\":{},\"total\":{},\"fee\":{},\"old\":{},\"towed\":{:?},\"tut\":{},\"tethers\":[{},{}],\"pending\":{},\"scan\":{},\"left\":{}",
-        g.paid.round() as u32, (g.lost - g.burned).max(0.0).round() as u32, g.burned.round() as u32, g.total.round() as u32, g.fee, g.old_open, g.towed, g.tut, g.tethers.len(), g.tether_max(), g.pending.is_some(), g.scan, g.grid.by.iter().map(|b| b.len()).sum::<usize>());
+    let _ = write!(s, "{{\"phase\":{},\"ship\":{},\"time\":{:.3},\"best\":{:?},\"suit\":{:.1},\"pct\":{}",
+        g.phase as i32, g.which, g.time, sv.best.iter().copied().chain(sv.caps.iter().map(|c| c.best)).collect::<Vec<_>>(), g.suit, g.pct());
+    let _ = write!(s, ",\"paid\":{},\"lost\":{},\"burned\":{},\"total\":{},\"towed\":{:?},\"tut\":{},\"tethers\":[{},{}],\"pending\":{},\"scan\":{},\"left\":{}",
+        g.paid.round() as u32, (g.lost - g.burned).max(0.0).round() as u32, g.burned.round() as u32, g.total.round() as u32, g.towed, g.tut, g.tethers.len(), sim::TETHERS, g.pending.is_some(), g.scan, g.grid.by.iter().map(|b| b.len()).sum::<usize>());
     let _ = write!(s, ",\"has\":{:?},\"core\":{:.3},\"loose\":{},\"soak\":{:.1},\"arc\":{},\"charge\":{},\"laser\":{},\"tool\":{:.3},\"speed\":{:.2},\"brake\":{},\"purge\":{},\"drain\":{:.2},\"changed\":{},\"ext\":{{\"shifts\":{},\"earned\":{},\"orders\":{:?},\"taught\":{}}}",
         g.has, g.core, g.core_loose, g.soak, play && g.arcing() && g.coil_near(), play && g.charging() && g.coil_near(), g.reload > 0.0 && play, g.tool, g.vel.len(), g.input.brake, g.purge > 0.0, g.of(ships::Role::Coil).iter().filter(|&&i| !g.powered(i)).map(|&i| g.charge(i)).fold(0.0, f32::max), g.changed, sv.ext.shifts, sv.ext.earned, sv.ext.orders.iter().copied().chain(sv.caps.iter().map(|c| c.orders)).collect::<Vec<_>>(), sv.ext.taught);
     let sc = g.score();
@@ -308,7 +302,7 @@ pub fn state(g: &mut Game, s: &mut String) {
     s.push(']');
     if let Some(p) = g.procedure() { let _ = write!(s, ",\"steps\":{p:?}"); }
     s.push_str(",\"jobs\":[");
-    for (i, j) in ships::jobs(g.which).iter().enumerate() { let _ = write!(s, "{}[{:?},{},{},{}]", if i > 0 { "," } else { "" }, j.text, g.jobs[i], j.need, j.pay); }
+    for (i, j) in ships::jobs(g.which).iter().enumerate() { let _ = write!(s, "{}[{:?},{},{}]", if i > 0 { "," } else { "" }, j.text, g.jobs[i], j.need); }
     s.push(']');
     list(s, "bays", g.bays.iter().map(|b| b.pos + math::v(0.0, 15.6 * b.size, 0.0)));
     if g.lit() && play {
@@ -318,7 +312,7 @@ pub fn state(g: &mut Game, s: &mut String) {
     }
     list(s, "fires", g.fires.iter().map(|f| g.fire_pos(f)));
     let _ = write!(s, ",\"near\":{}", g.fire_near());
-    let _ = write!(s, ",\"cook\":{}", g.fires.iter().any(|f| g.parts[f.part].role == ships::Role::Tank));
+    list(s, "cook", g.fires.iter().filter(|f| g.parts[f.part].role == ships::Role::Tank).map(|f| g.ppos(f.part)));
     // charges still aboard or adrift, how many of them are loose, and how many are warm
     let live = g.charge_ids();
     if !live.is_empty() { let _ = write!(s, ",\"charges\":[{},{},{}]", live.len(), live.iter().filter(|&&i| !g.fitted(i)).count(), live.iter().filter(|&&i| g.parts[i].open > 0.5).count()); }
@@ -391,18 +385,18 @@ pub fn state(g: &mut Game, s: &mut String) {
         let _ = write!(s, ",\"prog\":{prog:.3},\"aimAt\":[{:.3},{:.3},{:.3},{:.3}]", g.aim.p.x, g.aim.p.y, g.aim.p.z, g.aim.t);
         vec3(s, "aimN", g.aim.n);
         // anything on the blade's line that would bite back
-        let risk = g.marked.iter().filter(|&&k| g.joints[k].alive).map(|&k| { let j = &g.joints[k]; let coil = g.charge(j.a).max(g.charge(j.b)) > 0.05; match j.line { ships::Line::Power if g.powered(j.a) && g.powered(j.b) => 2, _ if g.wet_seam(k) => if [j.a, j.b].iter().any(|&i| g.parts[i].role == ships::Role::Vessel && g.liquid(i) > 0.3) { 12 } else { 13 }, _ if coil => 3, ships::Line::Fuel if g.volatile(j.a) || g.volatile(j.b) => 1, ships::Line::Cold if g.cold_before(k).is_some() => 4, _ => match g.cage_risk(k) { 0 => 0, n => n as u8 + 5 } } }).max().unwrap_or(0);
+        let risk = g.marked.iter().filter(|&&k| g.joints[k].alive).map(|&k| { let j = &g.joints[k]; let coil = g.charge(j.a).max(g.charge(j.b)) > 0.05; match j.line { ships::Line::Power if g.powered(j.a) && g.powered(j.b) => 2, _ if g.wet_seam(k) => if [j.a, j.b].iter().any(|&i| g.parts[i].role == ships::Role::Vessel && g.liquid(i) > 0.3) { 12 } else { 13 }, _ if coil => 3, ships::Line::Fuel if g.volatile(j.a) || g.volatile(j.b) => 1, ships::Line::Cold if g.cold_before(k).is_some() => 4, _ if j.kind == ships::Kind::Latch && g.feed_open() && [j.a, j.b].iter().any(|&i| g.parts[i].role == ships::Role::Ember) => 14, _ => match g.cage_risk(k) { 0 => 0, n => n as u8 + 5 } } }).max().unwrap_or(0);
         // a charge the next shot would heat comes before everything else
         let risk = match g.hot_charge { Some(i) => if g.parts[i].alive && g.parts[i].open > 0.5 { 6 } else { 5 }, None => risk };
         // a seam or a plate that holds a machine still running
         let split = || g.aim.part.filter(|_| g.marked.is_empty() && matches!(g.aim.hit, Hit::Part(_))).filter(|&i| g.split_at(i, g.aim.n, g.aim.p).is_some()).and_then(|i| g.carries(i)).map(|m| (7, format!("This plate carries a live handle. {}", g.standing(m))));
         let live = g.marked.iter().find(|&&k| { let j = &g.joints[k]; risk == 2 && j.line == ships::Line::Power && g.powered(j.a) && g.powered(j.b) }).map_or(String::new(), |&k| format!("Live power on this line. Open the {}", g.fuse(k)));
-        let (risk, why) = match g.machine_risk(&g.marked).or_else(split) { Some((r, w)) => (r, ships::avalanche::how_long(g, w)), None => (risk, match risk { 9 => "This cage is turning. Brake it, then pin it", 10 => "This cage is not pinned. It will kick", 11 => "This holds the lock pin. Take the bobbins off first", 12 => "Full of liquid metal. Shoot its side to drain it", 13 => "Casting still liquid inside. Leave it to set", 2 if g.loose_cage() => "Live power. Leave it until the cages are pinned", 2 if !g.hinges.is_empty() => &live, _ => "" }.to_string()) };
+        let (risk, why) = match g.machine_risk(&g.marked).or_else(split) { Some((r, w)) => (r, ships::avalanche::how_long(g, w)), None => (risk, match risk { 9 => "This cage is turning. Brake it, then pin it", 10 => "This cage is not pinned. It will kick", 11 => "This holds the lock pin. Take the bobbins off first", 12 => "Full of liquid metal. Shoot its side to drain it", 13 => "Casting still liquid inside. Leave it to set", 14 => "The ember feed is still open. Shut it first", 2 if g.loose_cage() => "Live power. Leave it until the cages are pinned", 2 if !g.hinges.is_empty() => &live, _ => "" }.to_string()) };
         let kpa = g.marked.iter().filter(|&&k| g.joints[k].alive && g.joints[k].seal).flat_map(|&k| [g.joints[k].a, g.joints[k].b]).filter_map(|i| g.rooms.get(g.parts[i].rooms[0] as usize)).map(|r| r.p * systems::KPA).fold(0.0f32, f32::max);
-        let _ = write!(s, ",\"blade\":{{\"half\":{:.2},\"turned\":{},\"seams\":{},\"risk\":{risk},\"kpa\":{kpa:.0},\"load\":{:.2},\"spring\":{}{}}}", g.blade(), g.turned, g.marked.len(), 1.0 - g.reload / sim::RELOAD[sv.up[0] as usize], g.springing(), if risk == 4 { g.marked.iter().find_map(|&k| g.cold_seam(k)).map_or(String::new(), |n| format!(",\"wet\":{n:?}")) } else { String::new() });
+        let _ = write!(s, ",\"blade\":{{\"half\":{:.2},\"turned\":{},\"seams\":{},\"risk\":{risk},\"kpa\":{kpa:.0},\"load\":{:.2},\"spring\":{}{}}}", sim::BLADE, g.turned, g.marked.len(), 1.0 - g.reload / sim::RELOAD, g.springing(), if risk == 4 { g.marked.iter().find_map(|&k| g.cold_seam(k)).map_or(String::new(), |n| format!(",\"wet\":{n:?}")) } else { String::new() });
         if !why.is_empty() { s.pop(); let _ = write!(s, ",\"why\":{why:?}}}"); }
         // where the blade has closed on a seam, and how many shots that seam still needs
-        if let Some((k, c, w)) = g.focus { s.pop(); let (a, b) = (g.seam_at(k, c - w), g.seam_at(k, c + w)); let _ = write!(s, ",\"on\":[{:.3},{:.3},{:.3},{:.3},{:.3},{:.3}],\"kind\":{},\"shots\":{}}}", a.x, a.y, a.z, b.x, b.y, b.z, g.joints[k].kind as i32, g.joints[k].shots(g.blade())); }
+        if let Some((k, c, w)) = g.focus { s.pop(); let (a, b) = (g.seam_at(k, c - w), g.seam_at(k, c + w)); let _ = write!(s, ",\"on\":[{:.3},{:.3},{:.3},{:.3},{:.3},{:.3}],\"kind\":{},\"shots\":{}}}", a.x, a.y, a.z, b.x, b.y, b.z, g.joints[k].kind as i32, g.joints[k].shots(sim::BLADE)); }
         if let Some(w) = &g.shown {
             let _ = write!(s, ",\"bounce\":{{\"word\":{:?},\"bad\":{},\"paths\":[", w.word, w.bad);
             for (i, b) in w.paths.iter().enumerate() { if i > 0 { s.push(','); } let _ = write!(s, "{{\"bad\":{}", b.bad); list(s, "path", b.path.iter().copied()); list(s, "land", b.land.iter().copied()); s.push('}'); }
@@ -453,8 +447,8 @@ pub fn state(g: &mut Game, s: &mut String) {
         let s = &mut a.json;
         s.push_str("{\"ships\":[");
         for (i, x) in SHIPS.iter().chain(CAPITALS).enumerate() {
-            let _ = write!(s, "{}{{\"name\":{:?},\"kind\":{:?},\"blurb\":{:?},\"warn\":{:?},\"worth\":{},\"par\":{},\"opens\":{}}}", if i > 0 { "," } else { "" }, x.name, x.kind, x.blurb, x.warn, x.worth, x.par, if i >= SHIPS.len() { 0 } else { sim::opens(i).unwrap_or(0) });
+            let _ = write!(s, "{}{{\"name\":{:?},\"kind\":{:?},\"blurb\":{:?},\"warn\":{:?},\"worth\":{},\"par\":{}}}", if i > 0 { "," } else { "" }, x.name, x.kind, x.blurb, x.warn, x.worth, x.par);
         }
-        let _ = write!(s, "],\"order\":{ORDER:?},\"capital\":{:?},\"opensCapital\":{},\"costs\":{COSTS:?}}}", (SHIPS.len()..SHIPS.len() + CAPITALS.len()).collect::<Vec<_>>(), sim::OPENS_CAPITALS);
+        let _ = write!(s, "],\"order\":{ORDER:?},\"capital\":{:?}}}", (SHIPS.len()..SHIPS.len() + CAPITALS.len()).collect::<Vec<_>>());
     })
 }

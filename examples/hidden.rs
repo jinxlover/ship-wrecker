@@ -2,7 +2,7 @@
 use ship_wrecker::{math::*, sim::*};
 fn main() {
     let s: usize = std::env::args().nth(1).and_then(|x| x.parse().ok()).unwrap_or(5);
-    let mut g = Game::new(); g.save.ext.open = 62; g.start(s);
+    let mut g = Game::new(); g.start(s);
     let mut r = Rng(7);
     let mut out: Vec<(usize, String)> = (0..g.joints.len()).map(|k| {
         let t = g.jpos(k);

@@ -231,7 +231,7 @@ impl Game {
         for b in 0..self.parts.len() {
             if self.parts[b].role != Role::Bottle || !self.parts[b].alive || self.parts[b].content <= 0.0 { continue; }
             if self.loose(b) && self.parts[b].content > EMPTY { let at = self.ppos(b); self.gas_burst(b, at); continue; }
-            let (fill, open, kit) = (self.filling(b), self.parts[b].on, self.kit());
+            let (fill, open, kit) = (self.filling(b), self.parts[b].on, KIT);
             let p = &mut self.parts[b];
             let was = p.content;
             if open { p.content = if fill { (p.content - 0.2 * DT * kit).max(0.5) } else { (p.content - 0.24 * DT * kit).max(0.0) }; } else if fill { p.content = (p.content + 0.1 * DT).min(1.0); }
@@ -453,7 +453,7 @@ impl Game {
     pub fn machine_near(&self) -> String {
         let Some(m) = self.reached(self.eye, 0.5) else { return String::new() };
         let mc = &self.machines[m];
-        format!("You are in reach of the {}. {}", mc.plan.name, if mc.run != Run::Running { "It is not pinned".into() } else { match mc.due() { d if d > 0.0 => format!("It moves in {:.0}\u{a0}s", d.ceil()), _ => "It is moving".into() } })
+        format!("You are in reach of the {}. {}", mc.plan.name, if mc.run != Run::Running { "It is not pinned".into() } else { match mc.due() { d if d > 0.0 => format!("It moves in {:.0} s", d.ceil()), _ => "It is moving".into() } })
     }
     pub fn machine_press(&mut self, i: usize) {
         let at = self.ppos(i);

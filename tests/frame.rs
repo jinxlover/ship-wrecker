@@ -5,7 +5,6 @@ use ship_wrecker::{math::*, render::*, ships::*, sim::*};
 fn a_part_written_frame_matches_a_whole_one() {
     let mut g = Game::new();
     g.early = true;
-    g.save.ext.open = !0;
     g.start(VIGIL);
     assert!(g.big && g.parts.len() > 3000);
     let mut kept = Frame::default();

@@ -15,8 +15,7 @@ impl Bot {
         let mut g = Game::new();
         g.early = true;
         g.kept = kept;
-        g.save.ext.open = (1 << SHIPS.len()) - 1;
-        g.save.up = [3; 6];
+        
         g.start(VIGIL);
         g.set_front(front);
         Bot { g, secs: 0.0, skip: HashMap::new(), rng: Rng(7), said: vec![], doors: 0 }
@@ -178,7 +177,7 @@ impl Bot {
     }
     /// Tether the nearest loose pieces to their bays.
     fn send(&mut self) -> bool {
-        if self.g.tethers.len() >= self.g.tether_max() { return false; }
+        if self.g.tethers.len() >= ship_wrecker::sim::TETHERS { return false; }
         let g = &self.g;
         let mut seen = HashSet::new();
         let mut list: Vec<(f32, usize)> = (0..g.parts.len()).filter(|&i| g.parts[i].alive && g.loose(i) && (g.ppos(i) - g.eye).len() < 45.0 && g.bodies[g.parts[i].body].sent.is_none() && !g.intake.iter().any(|n| n.body == g.parts[i].body) && !g.tethers.iter().any(|t| matches!(t.a, End::Part(k, _) if g.parts[k].body == g.parts[i].body))).map(|i| ((g.ppos(i) - g.eye).len(), i)).collect();

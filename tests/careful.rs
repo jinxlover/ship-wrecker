@@ -30,7 +30,7 @@ fn clash(g: &Game) -> Vec<String> {
 
 #[test]
 fn the_shell_folds_clear_of_everything_once_the_mast_is_gone() {
-    let mut g = fresh(S, 0);
+    let mut g = fresh(S);
     assert_eq!(clash(&g), Vec::<String>::new(), "built open");
     let mast = named(&g, "Sight mast")[0];
     g.parts[mast].alive = false;
@@ -47,7 +47,7 @@ fn the_shell_folds_clear_of_everything_once_the_mast_is_gone() {
 
 #[test]
 fn folding_on_to_the_mast_costs_three_mirrors_and_the_prompt_says_so() {
-    let mut g = fresh(S, 0);
+    let mut g = fresh(S);
     let b = named(&g, "Shell breaker")[0];
     assert_eq!(g.in_the_way(b), Some(("shell", "Sight mast")));
     assert_eq!(g.in_the_way(named(&g, "Sun furnace breaker")[0]), None);
@@ -82,7 +82,7 @@ fn folding_on_to_the_mast_costs_three_mirrors_and_the_prompt_says_so() {
 /// The start of the shift: the lesson mirror is in reach and its bounce lands on the clamp of cover 1.
 #[test]
 fn the_lesson_works_from_the_way_in() {
-    let mut g = fresh(S, 0);
+    let mut g = fresh(S);
     let (m, s) = (named(&g, "Sighting mirror")[0], g.eye);
     let near = (0..g.parts.len()).filter(|&i| g.parts[i].role == Role::Mirror).min_by(|&a, &b| (g.ppos(a) - s).len().total_cmp(&(g.ppos(b) - s).len()));
     assert_eq!(near, Some(m), "another mirror is nearer the start");
@@ -135,7 +135,7 @@ fn fire(g: &mut Game) -> f32 {
 #[test]
 fn a_clip_shot_takes_the_clip_and_nothing_else() {
     for folded in [false, true] {
-        let mut g = fresh(S, 0);
+        let mut g = fresh(S);
         if folded { let m = named(&g, "Sight mast")[0]; g.parts[m].alive = false; for l in named(&g, "Sighting lens") { g.parts[l].alive = false; } fold(&mut g); }
         let mut r = Rng(5);
         for n in 0..200 {
@@ -155,7 +155,7 @@ fn the_narrow_end_goes_first() {
     let mut r = Rng(3);
     for m in 0..5 {
         // the right order, with all the time in the world between
-        let mut g = fresh(S, 0);
+        let mut g = fresh(S);
         let (p, c) = clips(&g)[m];
         let worth = g.parts[p].value;
         stand(&mut g, c[0], &mut r);
@@ -169,7 +169,7 @@ fn the_narrow_end_goes_first() {
         assert!(g.parts[p].value == worth && g.slips.is_empty() && g.lost == 0.0);
         // the wrong order, saved in time or not
         for late in [false, true] {
-            let mut g = fresh(S, 0);
+            let mut g = fresh(S);
             stand(&mut g, c[1], &mut r);
             let up = fire(&mut g);
             assert!(up >= 0.25 - 2.0 * DT, "it was warned of for only {up} s");
@@ -192,7 +192,7 @@ fn the_narrow_end_goes_first() {
 fn care_keeps_the_glass_and_haste_does_not() {
     // one shift: how many panes cracked, and how many clips were cut at the wrong end
     let shift = |careful: bool, seed: u8| {
-        let mut g = fresh(S, seed);
+        let mut g = fresh(S);
         let mut r = Rng(seed as u32 * 7919);
         let mut wrong = 0;
         let mut todo: Vec<usize> = clips(&g).iter().flat_map(|c| c.1).collect();
@@ -222,7 +222,7 @@ fn care_keeps_the_glass_and_haste_does_not() {
 /// The furnace's two hold-down clamps cannot be seen straight on until a shield is off, but the mirror on the deck reaches them.
 #[test]
 fn the_inspection_mirrors_earn_their_place() {
-    let mut g = fresh(S, 0);
+    let mut g = fresh(S);
     for k in (0..g.joints.len()).filter(|&k| g.joints[k].alive && g.parts[g.joints[k].a].name == "Sun furnace" && g.parts[g.joints[k].b].name == "Furnace tower").collect::<Vec<_>>() {
         let t = g.jpos(k);
         let mut r = Rng(3);
@@ -249,14 +249,14 @@ fn the_inspection_mirrors_earn_their_place() {
 /// Taking the shell's power away, or a petal off a working shell, always says what it costs first.
 #[test]
 fn there_is_no_free_way_round_the_order() {
-    let g = fresh(S, 0);
+    let g = fresh(S);
     let live = |k: usize| g.joints[k].line == Line::Power && g.powered(g.joints[k].a) && g.powered(g.joints[k].b);
     let collars: Vec<usize> = (0..g.joints.len()).filter(|&k| g.joints[k].alive && g.parts[g.joints[k].a].name == "Shell rib" && g.parts[g.joints[k].b].name == "Shell motor").collect();
     assert_eq!(collars.len(), 5);
     assert!(collars.iter().all(|&k| live(k)), "a petal comes off a working shell for nothing");
     let mut told = 0;
     for k in (0..g.joints.len()).filter(|&k| g.joints[k].alive && live(k)) {
-        let mut a = fresh(S, 0);
+        let mut a = fresh(S);
         a.marked = vec![k];
         let word = a.bounce_word().is_some_and(|w| w.0.contains("fold into the sight mast"));
         a.cut_joint(k);
@@ -272,7 +272,7 @@ fn there_is_no_free_way_round_the_order() {
 
 #[test]
 fn open_covers_clear_everything() {
-    let mut g = fresh(S, 0);
+    let mut g = fresh(S);
     g.eye = v(0.0, 2.0, -30.0);
     let covers: Vec<usize> = (0..g.parts.len()).filter(|&i| g.parts[i].role == Role::Cover && g.parts[i].slide != ZERO).collect();
     for &i in &covers { g.parts[i].on = true; }
@@ -291,7 +291,7 @@ fn open_covers_clear_everything() {
 
 #[test]
 fn folding_on_to_the_mast_costs_more_than_a_shock() {
-    let mut g = fresh(S, 0);
+    let mut g = fresh(S);
     fold(&mut g);
     let lost = 100 - g.safety();
     assert!(lost >= 35, "only {lost} percent of safety");
@@ -300,7 +300,7 @@ fn folding_on_to_the_mast_costs_more_than_a_shock() {
 #[test]
 fn a_cracked_mirror_does_not_fill_the_order() {
     for broken in [false, true] {
-        let mut g = fresh(S, 0);
+        let mut g = fresh(S);
         let m = named(&g, "Shell mirror")[0];
         if broken { g.crack(m); }
         for k in (0..g.joints.len()).filter(|&k| g.joints[k].a == m || g.joints[k].b == m).collect::<Vec<_>>() { g.cut_joint(k); }
@@ -316,7 +316,7 @@ fn a_cracked_mirror_does_not_fill_the_order() {
 /// The bounce has to free the furnace by itself, or it saves nothing.
 #[test]
 fn two_bounced_cuts_free_the_furnace_from_its_tower() {
-    let g = fresh(S, 0);
+    let g = fresh(S);
     let (f, t) = (named(&g, "Sun furnace")[0], named(&g, "Furnace tower")[0]);
     assert!(!g.joints.iter().any(|j| j.alive && [j.a, j.b].contains(&f) && [j.a, j.b].iter().any(|&i| g.parts[i].name == "Furnace shield")));
     assert_eq!(g.joints.iter().filter(|j| j.alive && [j.a, j.b].contains(&f) && [j.a, j.b].contains(&t)).count(), 2);
@@ -325,7 +325,7 @@ fn two_bounced_cuts_free_the_furnace_from_its_tower() {
 /// The dashed line has to end where the words say, and the words must not hide a seam met head on.
 #[test]
 fn the_line_ends_where_the_words_say() {
-    let mut g = fresh(S, 0);
+    let mut g = fresh(S);
     let glass: Vec<usize> = (0..g.parts.len()).filter(|&i| g.parts[i].role == Role::Mirror).collect();
     let clips: Vec<usize> = (0..g.joints.len()).filter(|&k| g.joints[k].alive && (glass.contains(&g.joints[k].a) || glass.contains(&g.joints[k].b))).collect();
     let mut r = Rng(11);

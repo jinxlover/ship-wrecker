@@ -27,7 +27,7 @@ fn main() {
     let short: BTreeMap<(&str, &str), usize> = s.joints.iter().filter(|j| j.alive && j.kind == Kind::Weld && j.half.x < 0.17).fold(BTreeMap::new(), |mut m, j| { *m.entry((s.parts[j.a].name, s.parts[j.b].name)).or_insert(0) += 1; m });
     println!("short seams: {short:?}");
     let mut g = Game::new();
-    g.early = true; g.save.ext.open = !0;
+    g.early = true; 
     let t = std::time::Instant::now();
     g.start(VIGIL);
     println!("loaded in {:.2} s", t.elapsed().as_secs_f32());

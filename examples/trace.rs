@@ -6,8 +6,7 @@ fn main() {
     for s in 0..SHIPS.len() {
         if only.is_some_and(|o| o != s) { continue; }
         let mut g = Game::new();
-        g.save.ext.open = !0;
-        g.save.up = [2; 6];
+        
         g.start(s);
         let (mut r, mut h) = (Rng(77 + s as u32), 0xcbf29ce484222325u64);
         let mut mix = |x: f32| h = (h ^ x.to_bits() as u64).wrapping_mul(0x100000001b3);

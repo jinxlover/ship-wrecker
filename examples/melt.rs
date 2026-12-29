@@ -3,7 +3,7 @@
 use common::*;
 use ship_wrecker::math::*;
 fn main() {
-    let g = fresh(ship_wrecker::ships::UNRUNG, 4);
+    let g = fresh(ship_wrecker::ships::UNRUNG);
     let u = v(0.0, 1.0, 0.0);
     for (i, p, n, l) in pours(&g) {
         println!("{} at {p:?} facing {n:?}: {l:?} {}", g.parts[i].name, g.outlook(i, p, n).0);

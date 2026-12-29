@@ -416,7 +416,7 @@ pub fn build(mut b: Builder) -> Ship {
         (_, 7) => skin("Roof plate", slate),
         (_, 3) => skin("Belly plate", ink),
         // the name runs over both plates of a side, clear of the clamps between them
-        (_, 1 | 5) => Some(Skin { label: if (s == 0) == (i == 5) { "  UNRUNG  " } else { "BELL" }, ..skin("Side plate", if (s == 0) == (i == 1) { bone } else { oxide }).unwrap() }),
+        (_, 1 | 5) => Some(Skin { label: if (s == 0) == (i == 5) { "HYMN OF THE" } else { "POURED BELL" }, ..skin("Side plate", if (s == 0) == (i == 1) { bone } else { oxide }).unwrap() }),
         _ => skin("Shoulder plate", bone),
     });
     for (n, z) in [(0usize, -1.0f32), (1, 1.0)] { for (m, x) in [(0usize, -1.0f32), (1, 1.0)] { b.join(shield[m], hk[n][3].unwrap(), v(x * 2.6, 6.9, z * 1.3)); } }

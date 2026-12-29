@@ -72,7 +72,7 @@ impl Game {
     }
     pub fn foul_load(&mut self, lost: f32) {
         self.slip("Sent a source in with metal on it", FOUL);
-        self.say(format!("Cut a source free before you send it. {} marks lost", lost.round().max(1.0)), 2);
+        self.say(format!("Cut a source free before you send it. {} lost", lost.round().max(1.0)), 2);
         let p = self.eye;
         self.emit("deny", p, 1.0);
     }

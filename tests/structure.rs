@@ -18,7 +18,7 @@ use ship_wrecker::{math::*, ships::*, sim::*};
 }
 #[test] fn nothing_floats_free_at_the_start() {
     for s in 0..SHIPS.len() {
-        let g = fresh(s, 0);
+        let g = fresh(s);
         let mut seen = vec![false; g.parts.len()];
         let mut q = vec![g.parts.iter().position(|p| p.anchor).expect("no anchor")];
         while let Some(i) = q.pop() {
@@ -48,10 +48,9 @@ use ship_wrecker::{math::*, ships::*, sim::*};
     assert!(bad.is_empty(), "{} overlaps:\n{}", bad.len(), bad.join("\n"));
 }
 /// Stand somewhere with a clear view of each seam, fire, and see it part, with the ship made safe first.
-fn every_seam_can_be_cut(s: usize) { every_seam_at(s, s.min(4) as u8) }
-fn every_seam_at(s: usize, lv: u8) {
+fn every_seam_can_be_cut(s: usize) {
     {
-        let mut g = fresh(s, lv);
+        let mut g = fresh(s);
         make_safe(&mut g);
         // charges have tests of their own, in tests/courtesy.rs
         for p in &mut g.parts { if p.role == Role::Charge { p.content = 0.0; } }
@@ -90,7 +89,7 @@ fn every_seam_at(s: usize, lv: u8) {
         }
         // this player stands anywhere with a view, so a loaded beam may catch them; on a safe ship nothing else may
         let sprung: u32 = g.slips.iter().filter(|x| x.name == "Stood in front of a loaded part").map(|x| x.count).sum();
-        assert!(g.slips.iter().all(|x| x.name == "Stood in front of a loaded part") && 100.0 - g.suit <= sprung as f32 * 10.0 * g.armour() + 0.1, "{} hurt a careful player: {} {}", SHIPS[s].name, g.suit, g.why);
+        assert!(g.slips.iter().all(|x| x.name == "Stood in front of a loaded part") && 100.0 - g.suit <= sprung as f32 * 10.0 * ARMOUR + 0.1, "{} hurt a careful player: {} {}", SHIPS[s].name, g.suit, g.why);
         println!("{}: {} parts, {n} seams, {secs:.0}s of burning, {:.0} t", SHIPS[s].name, g.parts.len(), g.parts.iter().map(|p| p.mass).sum::<f32>() / 1000.0);
     }
 }
@@ -101,7 +100,6 @@ fn every_seam_at(s: usize, lv: u8) {
 #[test] fn seams_of_the_winter_assembly() { every_seam_can_be_cut(4) }
 #[test] fn seams_of_the_quick_linnet() { every_seam_can_be_cut(LINNET) }
 #[test] fn seams_of_the_slow_burdock() { every_seam_can_be_cut(BURDOCK) }
-#[test] fn seams_of_the_slow_burdock_with_the_first_cutter() { every_seam_at(BURDOCK, 0) }
 /// True if a shot at this seam from here would come back, crack glass or land on live power.
 fn bites(g: &mut Game, e: V3, k: usize, t: V3) -> bool {
     let was = (g.eye, g.view, g.focus);
@@ -118,7 +116,7 @@ fn bites(g: &mut Game, e: V3, k: usize, t: V3) -> bool {
 /// Careful Noon: every seam has a place to shoot it from that neither cracks glass, comes back nor touches live power.
 #[test] fn seams_of_the_careful_noon() {
     let s = CAREFUL;
-    let mut g = fresh(s, 4);
+    let mut g = fresh(s);
     make_safe(&mut g);
     let n = g.joints.len();
     let mut tries = vec![0; n];
@@ -158,7 +156,6 @@ fn bites(g: &mut Game, e: V3, k: usize, t: V3) -> bool {
 #[test] fn seams_of_the_borrowed_shade() {
     let s = SHADE;
     let mut g = Game::new();
-    g.save.ext.open = (1 << SHIPS.len()) - 1; g.save.up = [4; 6];
     g.start(s);
     for r in [Role::TankValve, Role::Breaker, Role::AirValve] { for i in roles(&g, r) { if r != Role::TankValve || g.parts[i].on { use_part(&mut g, i); } } }
     assert!(wait(&mut g, 12.0, |g| g.rooms.iter().all(|r| r.p < 0.02)));
@@ -178,7 +175,7 @@ fn bites(g: &mut Game, e: V3, k: usize, t: V3) -> bool {
         calm(&mut g);
     }
     let sprung: u32 = g.slips.iter().filter(|x| x.name == "Stood in front of a loaded part").map(|x| x.count).sum();
-    assert!(g.slips.iter().all(|x| x.name == "Stood in front of a loaded part") && 100.0 - g.suit <= sprung as f32 * 10.0 * g.armour() + 0.1, "{} hurt a careful player: {} {:?}", SHIPS[s].name, g.suit, g.slips.iter().map(|x| x.name).collect::<Vec<_>>());
+    assert!(g.slips.iter().all(|x| x.name == "Stood in front of a loaded part") && 100.0 - g.suit <= sprung as f32 * 10.0 * ARMOUR + 0.1, "{} hurt a careful player: {} {:?}", SHIPS[s].name, g.suit, g.slips.iter().map(|x| x.name).collect::<Vec<_>>());
 }
 #[test] fn seams_of_the_lean_almanac() { every_seam_can_be_cut(ALMANAC) }
 #[test] fn seams_of_the_patient_harrow() { every_seam_can_be_cut(HARROW) }
