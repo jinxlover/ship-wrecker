@@ -30,7 +30,7 @@ Real rooms studied: a trawler wheelhouse, harbour tugs, attack submarines, a res
 
 Extra facts used below:
 
-- In weightlessness nobody needs to sit. Seats are for thrust and docking. In orbit a seat becomes a coat rack for the suit and bags (P: [Shuttle 2009][s128]). Crews who typed with their feet hooked under a rail got sore shins, so rails were padded (T: [restraints][rma]).
+- In weightlessness nobody needs to sit. Seats are for thrust and docking. In orbit a seat becomes a coat rack for the suit and bags (P: [Shuttle 2009][s128]). Crews who typed with their feet hooked under a rail got sore shins; padding the rail was the cheap fix advised (T: [restraints][rma]).
 - Snapped tow ropes have smashed tug windows and hit people with glass (T: [tug accident][merc]). The window is a danger, not only a view.
 - Capsule crews hang a small toy on a string. It shows when thrust stops, and is usually a personal choice (T: [history][toy]).
 
