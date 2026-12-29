@@ -13,7 +13,7 @@ fn run(g: &mut Game, secs: f32, done: impl Fn(&Game) -> bool) -> bool { for _ in
 fn free(g: &mut Game, i: usize) { let js: Vec<usize> = (0..g.joints.len()).filter(|&k| g.joints[k].alive && (g.joints[k].a == i || g.joints[k].b == i)).collect(); for k in js { g.cut_joint(k); } }
 
 #[test] fn cages_turn_opposite_ways_and_do_not_slow_by_themselves() {
-    let mut g = fresh(SHIP, 0);
+    let mut g = fresh(SHIP);
     let b = [named(&g, "Bobbin", 0), named(&g, "Bobbin", 1)];
     let p = b.map(|i| g.ppos(i));
     run(&mut g, 0.2, |_| false);
@@ -24,7 +24,7 @@ fn free(g: &mut Game, i: usize) { let js: Vec<usize> = (0..g.joints.len()).filte
 }
 /// Turning parts must miss everything that stands still, at every angle, and their seams must stay on them.
 #[test] fn nothing_is_in_the_way_of_a_turning_cage() {
-    let mut g = fresh(SHIP, 0);
+    let mut g = fresh(SHIP);
     let mut bad = std::collections::BTreeSet::new();
     let mut pts = vec![];
     for _ in 0..24 {
@@ -40,7 +40,7 @@ fn free(g: &mut Game, i: usize) { let js: Vec<usize> = (0..g.joints.len()).filte
     for j in g.joints.iter().filter(|j| j.alive) { for (i, l, _) in j.on { let w = g.parts[i].pos + g.parts[i].rot.rot(l); assert!((w - j.pos).len() < 0.01, "a seam of the {} came off it", g.parts[i].name); } }
 }
 #[test] fn the_right_order_costs_nothing() {
-    let mut g = fresh(SHIP, 0);
+    let mut g = fresh(SHIP);
     stop_cages(&mut g);
     g.step();
     let bad: Vec<_> = g.slips.iter().map(|s| s.name).collect();
@@ -52,7 +52,7 @@ fn free(g: &mut Game, i: usize) { let js: Vec<usize> = (0..g.joints.len()).filte
 }
 /// Every pinned pose is the pose the ship was drawn in, turned by a sixth.
 #[test] fn the_pin_drops_in_one_of_six_holes() {
-    let mut g = fresh(SHIP, 0);
+    let mut g = fresh(SHIP);
     let was: Vec<V3> = (0..g.parts.len()).filter(|&i| g.rotor_of(i).is_some() && g.parts[i].name == "Bobbin").map(|i| g.ppos(i)).collect();
     stop_cages(&mut g);
     away(&mut g); g.step();
@@ -62,13 +62,13 @@ fn free(g: &mut Game, i: usize) { let js: Vec<usize> = (0..g.joints.len()).filte
     }
 }
 #[test] fn holding_the_brake_burns_it_out() {
-    // the best tools must not take the hazard away
-    for (k, kit) in (0..10).map(|n| (n % 2, n as u8 / 2)) {
-        let mut g = fresh(SHIP, kit);
+    // the service kit must not take the hazard away
+    for k in 0..2 {
+        let mut g = fresh(SHIP);
         let b = fit(&g, Role::Brake, k);
         use_part(&mut g, b);
-        assert!(run(&mut g, 20.0, |g| g.rotors[k].burnt), "cage {k} stopped on one pull with kit {kit}");
-        println!("kit {kit} cage {k} burns out at {:.3}", g.rotors[k].w);
+        assert!(run(&mut g, 20.0, |g| g.rotors[k].burnt), "cage {k} stopped on one pull");
+        println!("cage {k} burns out at {:.3}", g.rotors[k].w);
         assert!(g.rotors[k].w > CRAWL && !g.rotors[k].on);
         assert_eq!(slips(&g, "Burnt out a brake"), 1);
         g.spin_press(b);
@@ -80,7 +80,7 @@ fn free(g: &mut Game, i: usize) { let js: Vec<usize> = (0..g.joints.len()).filte
 }
 #[test] fn resting_in_the_band_throws_one_bobbin_upwards() {
     for k in 0..2 {
-        let mut g = fresh(SHIP, 0);
+        let mut g = fresh(SHIP);
         g.rotors[k].driven = false;
         g.rotors[k].w = g.rotors[k].hi - 0.01;
         assert!(run(&mut g, BUILD + 1.0, |g| g.rotors[k].thrown), "nothing was thrown");
@@ -95,7 +95,7 @@ fn free(g: &mut Game, i: usize) { let js: Vec<usize> = (0..g.joints.len()).filte
 }
 #[test] fn one_pull_through_the_band_throws_nothing() {
     for k in 0..2 {
-        let mut g = fresh(SHIP, 0);
+        let mut g = fresh(SHIP);
         let r = &mut g.rotors[k];
         r.w = r.hi + 0.02;
         let b = fit(&g, Role::Brake, k);
@@ -105,7 +105,7 @@ fn free(g: &mut Game, i: usize) { let js: Vec<usize> = (0..g.joints.len()).filte
     }
 }
 #[test] fn cutting_a_turning_cage_flings_it() {
-    let mut g = fresh(SHIP, 0);
+    let mut g = fresh(SHIP);
     let i = named(&g, "Bobbin", 1);
     away(&mut g); g.step();
     free(&mut g, i);
@@ -115,7 +115,7 @@ fn free(g: &mut Game, i: usize) { let js: Vec<usize> = (0..g.joints.len()).filte
 }
 /// Splitting, or cutting away the stand it turns in, is no way round the rule.
 #[test] fn taking_the_stands_away_counts_too() {
-    let mut g = fresh(SHIP, 0);
+    let mut g = fresh(SHIP);
     let rails: Vec<usize> = (0..g.joints.len()).filter(|&k| { let j = &g.joints[k]; let n = [g.parts[j.a].name, g.parts[j.b].name]; n.contains(&"Bearing stand") && n.contains(&"Bed rail") }).collect();
     assert_eq!(rails.len(), 8);
     for k in rails { g.cut_joint(k); }
@@ -125,7 +125,7 @@ fn free(g: &mut Game, i: usize) { let js: Vec<usize> = (0..g.joints.len()).filte
     assert!(slips(&g, "Cut a turning cage") >= 1);
 }
 #[test] fn an_unpinned_cage_kicks_each_time() {
-    let mut g = fresh(SHIP, 0);
+    let mut g = fresh(SHIP);
     g.rotors[0].driven = false; g.rotors[0].w = 0.03;
     let (a, b) = { let v: Vec<usize> = (0..g.parts.len()).filter(|&i| g.parts[i].name == "Bobbin" && g.rotor_of(i) == Some(0)).collect(); (v[0], v[1]) };
     free(&mut g, a);
@@ -138,7 +138,7 @@ fn free(g: &mut Game, i: usize) { let js: Vec<usize> = (0..g.joints.len()).filte
     assert_eq!(slips(&g, "Cut a cage with no pin in"), 2, "leaving the pin out costs only once");
 }
 #[test] fn the_pin_will_not_go_in_at_speed() {
-    let mut g = fresh(SHIP, 0);
+    let mut g = fresh(SHIP);
     let p = fit(&g, Role::Lock, 0);
     g.spin_press(p);
     run(&mut g, 2.0, |_| false);
@@ -146,7 +146,7 @@ fn free(g: &mut Game, i: usize) { let js: Vec<usize> = (0..g.joints.len()).filte
 }
 /// The brakes are magnets. Opening the breaker first leaves both cages coasting, but never stuck.
 #[test] fn without_power_the_cages_coast_and_can_still_be_pinned() {
-    let mut g = fresh(SHIP, 0);
+    let mut g = fresh(SHIP);
     let br = roles(&g, Role::Breaker)[0];
     use_part(&mut g, br);
     let b = fit(&g, Role::Brake, 0);
@@ -158,7 +158,7 @@ fn free(g: &mut Game, i: usize) { let js: Vec<usize> = (0..g.joints.len()).filte
     assert!(run(&mut g, 5.0, |g| g.locked(0) && g.locked(1)));
 }
 #[test] fn closing_the_breaker_again_gives_the_brakes_back() {
-    let mut g = fresh(SHIP, 0);
+    let mut g = fresh(SHIP);
     let br = roles(&g, Role::Breaker)[0];
     use_part(&mut g, br); use_part(&mut g, br);
     let b = fit(&g, Role::Brake, 1);
@@ -167,18 +167,18 @@ fn free(g: &mut Game, i: usize) { let js: Vec<usize> = (0..g.joints.len()).filte
 }
 #[test] fn a_turning_wheel_hurts_and_a_pinned_one_does_not() {
     let touch = |g: &mut Game| { let i = named(g, "Wheel rim", 0); let s = g.suit; for _ in 0..90 { let z = g.parts[i].pos.z; g.eye = v(3.72, 0.0, z); g.vel = ZERO; g.step(); } s - g.suit };
-    let mut g = fresh(SHIP, 0);
+    let mut g = fresh(SHIP);
     // a spoke or a cradle sweeping through a player who floats inside the wheel's reach
     let sweep = |g: &mut Game| { let s = g.suit; for _ in 0..120 { g.eye = v(2.3, 0.0, -5.9); g.vel = ZERO; g.step(); } s - g.suit };
     assert!(sweep(&mut g) > 5.0, "a cradle at full speed did nothing");
     assert!(slips(&g, "Hit by a turning cage") > 0);
-    let mut g = fresh(SHIP, 0);
+    let mut g = fresh(SHIP);
     stop_cages(&mut g);
     assert_eq!(touch(&mut g), 0.0);
     assert!(g.slips.is_empty());
 }
 #[test] fn a_tether_on_a_turning_cage_snaps() {
-    let mut g = fresh(SHIP, 0);
+    let mut g = fresh(SHIP);
     let i = named(&g, "Bobbin", 0);
     g.tethers.push(Tether::new(End::Part(i, ZERO), End::Bay(2)));
     run(&mut g, 0.1, |_| false);
@@ -186,7 +186,7 @@ fn free(g: &mut Game, i: usize) { let js: Vec<usize> = (0..g.joints.len()).filte
 }
 /// A person can fly from the start to within reach and sight of every switch, with the ship still whole.
 #[test] fn every_switch_can_be_reached() {
-    let g = fresh(SHIP, 0);
+    let g = fresh(SHIP);
     let cell = 0.25f32;
     let spot = |c: (i32, i32, i32)| v(c.0 as f32 * cell, c.1 as f32 * cell, c.2 as f32 * cell);
     let room = |p: V3| { let mut m = 9.0f32; for q in g.parts.iter().filter(|q| q.role != Role::Door) { if (p - q.pos).len() - q.radius < m { m = m.min(q.sdf(p).0); } } m };
@@ -211,7 +211,7 @@ fn free(g: &mut Game, i: usize) { let js: Vec<usize> = (0..g.joints.len()).filte
 }
 /// Once the cages are pinned and the breaker is open, no cable on the ship can shock anyone.
 #[test] fn an_open_breaker_makes_every_cable_safe() {
-    let mut g = fresh(SHIP, 0);
+    let mut g = fresh(SHIP);
     stop_cages(&mut g);
     let br = roles(&g, Role::Breaker)[0];
     use_part(&mut g, br);
@@ -222,7 +222,7 @@ fn free(g: &mut Game, i: usize) { let js: Vec<usize> = (0..g.joints.len()).filte
 /// Quick cuts are not cheaper than slow ones, and the bill has an end.
 #[test] fn every_second_of_cutting_a_turning_cage_is_charged() {
     for gap in [0.7f32, 1.1] {
-        let mut g = fresh(SHIP, 0);
+        let mut g = fresh(SHIP);
         away(&mut g); g.step();
         let js: Vec<usize> = (0..g.joints.len()).filter(|&k| g.rotor_of(g.joints[k].a) == Some(1) && g.rotor_of(g.joints[k].b) == Some(1)).take(10).collect();
         for k in js { if g.joints[k].alive { g.cut_joint(k); } run(&mut g, gap, |_| false); }
@@ -232,7 +232,7 @@ fn free(g: &mut Game, i: usize) { let js: Vec<usize> = (0..g.joints.len()).filte
 /// Every way to set a cage free warns first and is paid for, for each cage.
 #[test] fn cutting_the_stands_warns_and_lets_each_cage_go() {
     for k in 0..2 {
-        let mut g = fresh(SHIP, 0);
+        let mut g = fresh(SHIP);
         away(&mut g); g.step();
         let rails: Vec<usize> = (0..g.joints.len()).filter(|&n| { let j = &g.joints[n]; let s = [j.a, j.b].into_iter().find(|&i| g.parts[i].name == "Bearing stand"); s.is_some_and(|s| [j.a, j.b].iter().any(|&i| g.parts[i].name == "Bed rail") && g.joints.iter().any(|q| (q.a == s && g.rotor_of(q.b) == Some(k)) || (q.b == s && g.rotor_of(q.a) == Some(k)))) }).collect();
         assert_eq!(rails.len(), 4);
@@ -245,7 +245,7 @@ fn free(g: &mut Game, i: usize) { let js: Vec<usize> = (0..g.joints.len()).filte
     }
 }
 #[test] fn a_cage_without_its_motor_coasts() {
-    let mut g = fresh(SHIP, 0);
+    let mut g = fresh(SHIP);
     let m = (0..g.parts.len()).find(|&i| g.parts[i].name == "Cage motor" && g.parts[i].param[3] == 0.0).unwrap();
     free(&mut g, m);
     run(&mut g, 5.0, |_| false);
@@ -253,7 +253,7 @@ fn free(g: &mut Game, i: usize) { let js: Vec<usize> = (0..g.joints.len()).filte
 }
 /// The slow roll on to the next hole is not "turning": no snapped tether, no charge for a turning cage.
 #[test] fn rolling_on_to_the_pin_hole_is_not_turning() {
-    let mut g = fresh(SHIP, 0);
+    let mut g = fresh(SHIP);
     g.rotors[1].driven = false; g.rotors[1].w = 0.03;
     let (p, i) = (fit(&g, Role::Lock, 1), named(&g, "Bobbin", 1));
     g.spin_press(p);
@@ -267,7 +267,7 @@ fn free(g: &mut Game, i: usize) { let js: Vec<usize> = (0..g.joints.len()).filte
 #[test] fn the_pin_comes_off_after_the_bobbins() {
     let seams = |g: &Game| (0..g.joints.len()).filter(|&k| g.joints[k].alive && g.cage_risk(k) == 6).collect::<Vec<_>>();
     for empty in [false, true] {
-        let mut g = fresh(SHIP, 0);
+        let mut g = fresh(SHIP);
         stop_cages(&mut g);
         away(&mut g); g.step();
         assert_eq!(seams(&g).len(), 8, "a pin, a bearing collar and two stand feet for each cage");
@@ -285,7 +285,7 @@ fn free(g: &mut Game, i: usize) { let js: Vec<usize> = (0..g.joints.len()).filte
 }
 /// Half rings come straight off the shaft: nothing that is left stands in the way.
 #[test] fn rings_come_off_the_shaft() {
-    let mut g = fresh(SHIP, 4);
+    let mut g = fresh(SHIP);
     make_safe(&mut g);
     for n in ["Ring gear", "Brake disc", "Strand set"] { assert_eq!(g.parts.iter().filter(|p| p.name == n).count(), 4, "{n}"); }
     for i in (0..g.parts.len()).filter(|&i| ["Bobbin", "Bobbin cradle", "Wheel rim"].contains(&g.parts[i].name)).collect::<Vec<_>>() { free(&mut g, i); }
@@ -295,12 +295,11 @@ fn free(g: &mut Game, i: usize) { let js: Vec<usize> = (0..g.joints.len()).filte
 }
 /// The heart of it: a disc cools fast while its cage turns fast, so the waiting belongs above the band.
 #[test] fn a_disc_cools_faster_at_speed() {
-    let lost = |w: f32, kit: u8| { let mut g = fresh(SHIP, kit); let r = &mut g.rotors[0]; (r.driven, r.w, r.heat) = (false, w, 0.9); run(&mut g, 2.0, |_| false); 0.9 - g.rotors[0].heat };
-    assert!(lost(0.7, 0) > 1.8 * lost(0.15, 0), "{} at speed, {} when slow", lost(0.7, 0), lost(0.15, 0));
-    assert!(lost(0.7, 4) > lost(0.7, 0) && lost(0.7, 4) < 1.5 * lost(0.7, 0), "the best kit takes the hazard away");
+    let lost = |w: f32| { let mut g = fresh(SHIP); let r = &mut g.rotors[0]; (r.driven, r.w, r.heat) = (false, w, 0.9); run(&mut g, 2.0, |_| false); 0.9 - g.rotors[0].heat };
+    assert!(lost(0.7) > 1.8 * lost(0.15), "{} at speed, {} when slow", lost(0.7), lost(0.15));
 }
 #[test] fn a_burnt_brake_stays_off_until_it_is_cold() {
-    let mut g = fresh(SHIP, 0);
+    let mut g = fresh(SHIP);
     let b = fit(&g, Role::Brake, 0);
     g.spin_press(b);
     assert!(run(&mut g, 20.0, |g| g.rotors[0].burnt));
@@ -308,7 +307,7 @@ fn free(g: &mut Game, i: usize) { let js: Vec<usize> = (0..g.joints.len()).filte
     for _ in 0..3 { run(&mut g, 1.0, |_| false); g.spin_press(b); assert!(!g.rotors[0].on && g.rotors[0].burnt && g.rotors[0].heat > COLD); }
 }
 #[test] fn the_bearings_are_slow_and_the_brake_never_quite_stops_it() {
-    let mut g = fresh(SHIP, 0);
+    let mut g = fresh(SHIP);
     g.rotors[0].driven = false;
     run(&mut g, 50.0, |_| false);
     assert!((g.rotors[0].w - 0.9).abs() < 0.01, "coasted to {}", g.rotors[0].w);
@@ -319,7 +318,7 @@ fn free(g: &mut Game, i: usize) { let js: Vec<usize> = (0..g.joints.len()).filte
     assert!(!g.rotors[0].on && g.rotors[0].w > 0.04 && g.rotors[0].w <= CRAWL, "{}", g.rotors[0].w);
 }
 #[test] fn a_brake_drops_off_with_its_power() {
-    let mut g = fresh(SHIP, 0);
+    let mut g = fresh(SHIP);
     let (b, br) = (fit(&g, Role::Brake, 0), roles(&g, Role::Breaker)[0]);
     use_part(&mut g, br);
     assert!(g.msgs.iter().any(|m| m.0.contains("cages are not pinned")), "no word that the cages still need the power");
@@ -333,7 +332,7 @@ fn free(g: &mut Game, i: usize) { let js: Vec<usize> = (0..g.joints.len()).filte
 }
 /// A cut that sets nothing free is still a cut into a turning cage.
 #[test] fn a_cut_that_frees_nothing_is_charged() {
-    let mut g = fresh(SHIP, 0);
+    let mut g = fresh(SHIP);
     away(&mut g); g.step();
     let i = named(&g, "Bobbin", 0);
     let js: Vec<usize> = (0..g.joints.len()).filter(|&k| g.joints[k].a == i || g.joints[k].b == i).collect();
@@ -343,41 +342,41 @@ fn free(g: &mut Game, i: usize) { let js: Vec<usize> = (0..g.joints.len()).filte
     assert_eq!(slips(&g, "Cut a turning cage"), 1);
 }
 #[test] fn the_blade_warns_of_each_state_of_a_cage() {
-    let mut g = fresh(SHIP, 0);
+    let mut g = fresh(SHIP);
     let i = named(&g, "Bobbin", 0);
     let k = (0..g.joints.len()).find(|&k| g.joints[k].a == i || g.joints[k].b == i).unwrap();
     assert_eq!(g.cage_risk(k), 4);
     g.rotors[0].driven = false; g.rotors[0].w = 0.03;
     assert_eq!(g.cage_risk(k), 5);
-    let mut g = fresh(SHIP, 0);
+    let mut g = fresh(SHIP);
     stop_cages(&mut g);
     assert_eq!(g.cage_risk(k), 0);
 }
 /// What each mishap takes off the safety score, as `docs/DESIGN.md` lists it.
 #[test] fn every_mishap_costs_what_the_design_says() {
     let cost = |g: &Game, n: &str| g.slips.iter().find(|s| s.name == n).unwrap_or_else(|| panic!("no {n}")).cost;
-    let mut g = fresh(SHIP, 0);
+    let mut g = fresh(SHIP);
     away(&mut g); g.step();
     let i = named(&g, "Bobbin", 0); free(&mut g, i);
     assert_eq!(cost(&g, "Cut a turning cage"), 20);
-    let mut g = fresh(SHIP, 0);
+    let mut g = fresh(SHIP);
     g.rotors[0].driven = false; g.rotors[0].w = 0.03;
     free(&mut g, i);
     assert_eq!(cost(&g, "Cut a cage with no pin in"), 10);
-    let mut g = fresh(SHIP, 0);
+    let mut g = fresh(SHIP);
     let b = fit(&g, Role::Brake, 0); g.spin_press(b);
     run(&mut g, 20.0, |g| g.rotors[0].burnt);
     assert_eq!(cost(&g, "Burnt out a brake"), 10);
-    let mut g = fresh(SHIP, 0);
+    let mut g = fresh(SHIP);
     g.rotors[0].driven = false; g.rotors[0].w = g.rotors[0].hi - 0.01;
     run(&mut g, BUILD + 1.0, |g| g.rotors[0].thrown);
     assert_eq!(cost(&g, "Let a cage shake a bobbin loose"), 20);
-    let mut g = fresh(SHIP, 0);
+    let mut g = fresh(SHIP);
     for _ in 0..120 { g.eye = v(2.3, 0.0, -5.9); g.vel = ZERO; g.step(); }
     assert_eq!(cost(&g, "Hit by a turning cage"), 5);
 }
 #[test] fn a_second_trip_through_the_band_can_throw_again() {
-    let mut g = fresh(SHIP, 0);
+    let mut g = fresh(SHIP);
     g.rotors[0].driven = false;
     for n in 1..3 {
         g.rotors[0].w = g.rotors[0].hi - 0.01;
@@ -389,7 +388,7 @@ fn free(g: &mut Game, i: usize) { let js: Vec<usize> = (0..g.joints.len()).filte
 }
 /// The cages push whatever touches them the way they turn, and they turn opposite ways.
 #[test] fn a_turning_cage_carries_what_it_touches() {
-    let mut g = fresh(SHIP, 0);
+    let mut g = fresh(SHIP);
     let top = [0, 1].map(|k| { let i = named(&g, "Wheel rim", k); g.surface(i, g.rotors[k].centre + v(0.0, 3.0, 0.0)).x });
     assert!(top[0] * top[1] < -9.0, "{top:?}");
     // a loose crate of a thing held where the cradles sweep
@@ -401,7 +400,7 @@ fn free(g: &mut Game, i: usize) { let js: Vec<usize> = (0..g.joints.len()).filte
     assert!(most > 3.0, "a cage at full speed gave it only {most:.1} m/s");
 }
 #[test] fn one_stand_is_enough_to_carry_a_cage() {
-    let mut g = fresh(SHIP, 0);
+    let mut g = fresh(SHIP);
     away(&mut g); g.step();
     let p = fit(&g, Role::Lock, 0);
     let s = (0..g.joints.len()).filter(|&k| g.joints[k].a == p || g.joints[k].b == p).map(|k| g.joints[k].a + g.joints[k].b - p).find(|&s| g.parts[s].name == "Bearing stand").unwrap();
@@ -420,7 +419,7 @@ fn free(g: &mut Game, i: usize) { let js: Vec<usize> = (0..g.joints.len()).filte
 /// The picture has room for a set number of pieces. Past it a plate no longer splits.
 #[test] fn splitting_stops_where_the_picture_is_full() {
     assert!(include_str!("../web/src/engine.js").contains(&format!("new Batch(g, 'ship', {MOST_DRAWN},")));
-    let mut g = fresh(SHIP, 0);
+    let mut g = fresh(SHIP);
     let i = (0..g.parts.len()).find(|&i| g.parts[i].name == "Side plate").unwrap();
     let at = g.ppos(i);
     let seam = g.joints[0].clone();
@@ -431,7 +430,7 @@ fn free(g: &mut Game, i: usize) { let js: Vec<usize> = (0..g.joints.len()).filte
 }
 /// The band is explained before it costs anything, and the brake says how it is switched off.
 #[test] fn the_words_come_before_the_bill() {
-    let mut g = fresh(SHIP, 0);
+    let mut g = fresh(SHIP);
     let b = fit(&g, Role::Brake, 0);
     g.spin_press(b);
     assert!(g.msgs.iter().any(|m| m.0.starts_with("Press E again")) && g.spin_use(b).unwrap().starts_with("Brake off"));

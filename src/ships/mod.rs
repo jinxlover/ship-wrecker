@@ -172,7 +172,7 @@ pub const ORDER: [usize; SHIPS.len()] = [0, LINNET, 1, 2, BURDOCK, 3, ALMANAC, S
 pub fn place(ship: usize) -> usize { ORDER.iter().position(|&s| s == ship).unwrap_or(0) }
 
 /// Par for each ship, in seconds: double the fastest shift of the scripted player in `tests/play.rs`. Change these to retune the speed score.
-pub const PAR: &[f32] = &[275.0, 560.0, 650.0, 740.0, 1520.0, 190.0, 430.0, 1365.0, 1000.0, 1260.0, 1280.0, 1390.0, 1930.0, 1265.0, 1085.0];
+pub const PAR: &[f32] = &[195.0, 450.0, 650.0, 830.0, 1740.0, 215.0, 425.0, 1475.0, 880.0, 1355.0, 1540.0, 1465.0, 1980.0, 1195.0, 1155.0];
 pub struct ShipInfo { pub name: &'static str, pub kind: &'static str, pub blurb: &'static str, pub warn: &'static str, pub worth: f32, pub tough: f32, /** Target time for a full speed score, in seconds. */ pub par: f32 }
 pub const SHIPS: &[ShipInfo] = &[
     ShipInfo { name: "Mudlark", kind: "Harbour tug", blurb: "Pushes dead hulls into dock and lifts the heavy parts off them.", warn: "The crane legs are under load. Stand to one side when you free them.", worth: 1400.0, tough: 1.0, par: PAR[0] },
@@ -193,26 +193,26 @@ pub const SHIPS: &[ShipInfo] = &[
 ];
 
 /// A bonus job: deliver `need` parts called `part` to the right bay. An empty name means lose nothing.
-pub struct Job { pub text: &'static str, pub part: &'static str, pub need: u32, pub pay: u32 }
-const fn job(text: &'static str, part: &'static str, need: u32, pay: u32) -> Job { Job { text, part, need, pay } }
+pub struct Job { pub text: &'static str, pub part: &'static str, pub need: u32 }
+const fn job(text: &'static str, part: &'static str, need: u32) -> Job { Job { text, part, need } }
 /// Members the builders left under tension: crane stays, wing spars, truss braces, the storm ring, hull stringers, sprung legs, the shade's edge rails.
 const LOADED: &[&str] = &["Crane leg", "Wing spar", "Truss brace", "Ring section", "Side stringer", "Stay", "Pump cover", "Grab leg", "Shade rail", "Thrust strut", "Stay cable", "Drill pipe", "Boom brace", "Drum tie", "Roof slab", "Bow strut", "Thrower strut", "Bed tie", "Bed keel", "Tie rod"];
 pub const JOBS: [[Job; 3]; SHIPS.len()] = [
-    [job("Deliver both tug engines", "Tug engine", 2, 120), job("Deliver the tool crate", "Tool crate", 1, 60), job("Lose nothing, salvage 75%", "", 1, 150)],
-    [job("Deliver both courier engines", "Courier engine", 2, 250), job("Deliver the letter crates", "Letter crate", 3, 200), job("Lose nothing, salvage 75%", "", 1, 300)],
-    [job("Deliver the lemon trees", "Lemon tree", 2, 350), job("Deliver the fuel tanks", "Fuel tank", 3, 500), job("Lose nothing, salvage 75%", "", 1, 550)],
-    [job("Deliver the storm coils", "Storm coil", 6, 900), job("Deliver the storm glass", "Storm glass", 3, 500), job("Lose nothing, salvage 75%", "", 1, 900)],
-    [job("Deliver the ember", "Ember", 1, 2000), job("Deliver the liner engines", "Liner engine", 4, 1200), job("Lose nothing, salvage 75%", "", 1, 1800)],
-    [job("Deliver the race engine", "Race engine", 1, 250), job("Deliver the start bottle", "Start bottle", 1, 100), job("Lose nothing, salvage 75%", "", 1, 150)],
-    [job("Deliver the grab legs", "Grab leg", 3, 350), job("Deliver the core boxes", "Core box", 3, 250), job("Lose nothing, salvage 75%", "", 1, 400)],
-    [job("Deliver the nitrogen tanks, 75% full", "Nitrogen tank", 3, 2500), job("Deliver the kettle engines", "Kettle engine", 4, 1500), job("Lose nothing, salvage 75%", "", 1, 2300)],
-    [job("Deliver the hot source", "Hot source", 1, 1500), job("Deliver the two bare cores", "Hot core", 2, 900), job("Lose nothing, salvage 75%", "", 1, 1400)],
-    [job("Deliver the sweep magnets closed", "Sweep magnet", 3, 1800), job("Deliver the engine magnet closed", "Engine magnet", 1, 1200), job("Lose nothing, salvage 75%", "", 1, 2400)],
-    [job("Deliver the gun rings", "Gun ring", 4, 2000), job("Deliver five of the charges", "Release charge", 5, 1800), job("Lose nothing, salvage 75%", "", 1, 2900)],
-    [job("Deliver the set ore", "Set ore", 6, 2200), job("Deliver the thrower hoops", "Thrower hoop", 3, 1400), job("Lose nothing, salvage 75%", "", 1, 2200)],
-    [job("Deliver the bobbins", "Bobbin", 18, 2400), job("Deliver the haul wheels", "Haul wheel", 2, 1400), job("Lose nothing, salvage 75%", "", 1, 2400)],
-    [job("Deliver eight copper pigs", "Copper pig", 8, 2200), job("Deliver both new bells", "New bell", 2, 1400), job("Lose nothing, salvage 75%", "", 1, 2200)],
-    [job("Deliver the shell mirrors uncracked", "Shell mirror", 5, 1300), job("Deliver the spare mirrors uncracked", "Spare mirror", 4, 500), job("Lose nothing, salvage 75%", "", 1, 1300)],
+    [job("Deliver both tug engines", "Tug engine", 2), job("Deliver the tool crate", "Tool crate", 1), job("Lose nothing, salvage 75%", "", 1)],
+    [job("Deliver both courier engines", "Courier engine", 2), job("Deliver the letter crates", "Letter crate", 3), job("Lose nothing, salvage 75%", "", 1)],
+    [job("Deliver the lemon trees", "Lemon tree", 2), job("Deliver the fuel tanks", "Fuel tank", 3), job("Lose nothing, salvage 75%", "", 1)],
+    [job("Deliver the storm coils", "Storm coil", 6), job("Deliver the storm glass", "Storm glass", 3), job("Lose nothing, salvage 75%", "", 1)],
+    [job("Deliver the ember", "Ember", 1), job("Deliver the liner engines", "Liner engine", 4), job("Lose nothing, salvage 75%", "", 1)],
+    [job("Deliver the race engine", "Race engine", 1), job("Deliver the start bottle", "Start bottle", 1), job("Lose nothing, salvage 75%", "", 1)],
+    [job("Deliver the grab legs", "Grab leg", 3), job("Deliver the core boxes", "Core box", 3), job("Lose nothing, salvage 75%", "", 1)],
+    [job("Deliver the nitrogen tanks, 75% full", "Nitrogen tank", 3), job("Deliver the kettle engines", "Kettle engine", 4), job("Lose nothing, salvage 75%", "", 1)],
+    [job("Deliver the hot source", "Hot source", 1), job("Deliver the two bare cores", "Hot core", 2), job("Lose nothing, salvage 75%", "", 1)],
+    [job("Deliver the sweep magnets closed", "Sweep magnet", 3), job("Deliver the engine magnet closed", "Engine magnet", 1), job("Lose nothing, salvage 75%", "", 1)],
+    [job("Deliver the gun rings", "Gun ring", 4), job("Deliver five of the charges", "Release charge", 5), job("Lose nothing, salvage 75%", "", 1)],
+    [job("Deliver the set ore", "Set ore", 6), job("Deliver the thrower hoops", "Thrower hoop", 3), job("Lose nothing, salvage 75%", "", 1)],
+    [job("Deliver the bobbins", "Bobbin", 18), job("Deliver the haul wheels", "Haul wheel", 2), job("Lose nothing, salvage 75%", "", 1)],
+    [job("Deliver eight copper pigs", "Copper pig", 8), job("Deliver both new bells", "New bell", 2), job("Lose nothing, salvage 75%", "", 1)],
+    [job("Deliver the shell mirrors uncracked", "Shell mirror", 5), job("Deliver the spare mirrors uncracked", "Spare mirror", 4), job("Lose nothing, salvage 75%", "", 1)],
 ];
 
 #[derive(Clone)]

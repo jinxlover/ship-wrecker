@@ -229,7 +229,7 @@ impl Game {
         for b in 0..self.parts.len() {
             if self.parts[b].role != Role::Bottle || !self.parts[b].alive || self.parts[b].content <= 0.0 { continue; }
             if self.loose(b) && self.parts[b].content > EMPTY { let at = self.ppos(b); self.gas_burst(b, at); continue; }
-            let (fill, open, kit) = (self.filling(b), self.parts[b].on, self.kit());
+            let (fill, open, kit) = (self.filling(b), self.parts[b].on, KIT);
             let p = &mut self.parts[b];
             let was = p.content;
             if open { p.content = if fill { (p.content - 0.2 * DT * kit).max(0.5) } else { (p.content - 0.24 * DT * kit).max(0.0) }; } else if fill { p.content = (p.content + 0.1 * DT).min(1.0); }

@@ -13,20 +13,20 @@ fn on_fuel(g: &Game) -> bool { g.marked.iter().any(|&m| g.joints[m].line == Line
 
 /// A fuel collar sits beside each side latch. The blade closes on the latch alone, whichever way up it was.
 #[test] fn the_blade_leaves_the_fuel_beside_a_side_latch_alone() {
-    for side in 0..2 { for lv in 0..5 { for turned in [false, true] {
-        let mut g = fresh(LINNET, lv);
+    for side in 0..2 { for turned in [false, true] {
+        let mut g = fresh(LINNET);
         let k = latches(&g)[side];
         let t = g.jpos(k);
         g.turned = turned;
         stand(&mut g, t + v(t.x.signum() * 2.4, 0.5, 0.0), t);
-        assert!(g.marked == [k] && !on_fuel(&g), "side {side}, level {lv}: {:?}", g.marked);
+        assert!(g.marked == [k] && !on_fuel(&g), "side {side}: {:?}", g.marked);
         shoot(&mut g);
         assert!(!g.joints[k].alive && g.fires.is_empty() && g.slips.is_empty());
-    } } }
+    } }
 }
 /// With the covers on, nothing in the bay can be seen, so it cannot be used or shot either. No shot opens a cover part way.
 #[test] fn the_covers_hide_the_bay_and_cannot_be_split() {
-    let g = fresh(LINNET, 4);
+    let g = fresh(LINNET);
     let inside = ["Bottle valve", "Start bottle", "Start line", "Fuel pump"].map(|n| named(&g, n));
     let mut r = Rng(11);
     let (mut covers, mut seen) = (0, vec![]);
@@ -52,7 +52,7 @@ fn on_fuel(g: &Game) -> bool { g.marked.iter().any(|&m| g.joints[m].line == Line
 /// Whichever fixing goes last, the cover springs up and to its own side, and only somebody standing there is hit.
 #[test] fn a_cover_springs_out_whichever_fixing_goes_last() {
     for x in [1.0f32, -1.0] { for last_top in [false, true] { for (e, hurt) in [(v(x * 2.6, 2.0, 2.0), true), (v(-x * 1.4, 2.6, 2.0), false), (v(x * 3.0, -1.6, 2.0), false)] {
-        let mut g = fresh(LINNET, 4);
+        let mut g = fresh(LINNET);
         for i in 0..g.parts.len() { if g.parts[i].role == Role::FuelValve { g.parts[i].on = false; } }
         let (l, t, i) = (latches(&g)[if x > 0.0 { 0 } else { 1 }], top(&g), cover(&g, x));
         g.eye = e; g.vel = ZERO;
@@ -66,7 +66,7 @@ fn on_fuel(g: &Game) -> bool { g.marked.iter().any(|&m| g.joints[m].line == Line
 /// Both side latches first, top still shut: the top latch tears and both covers spring, so no order skips the spring.
 #[test] fn two_side_latches_first_still_springs_both_covers() {
     for (e, hurt) in [(v(2.6, 2.0, 2.0), true), (v(-2.6, 2.0, 2.0), true), (v(2.6, -2.2, 2.0), false)] {
-        let mut g = fresh(LINNET, 4);
+        let mut g = fresh(LINNET);
         for i in 0..g.parts.len() { if g.parts[i].role == Role::FuelValve { g.parts[i].on = false; } }
         let (l, t, both) = (latches(&g), top(&g), [cover(&g, 1.0), cover(&g, -1.0)]);
         g.eye = e; g.vel = ZERO;
@@ -83,7 +83,7 @@ fn on_fuel(g: &Game) -> bool { g.marked.iter().any(|&m| g.joints[m].line == Line
 }
 /// A slip that cuts the drain off the port must not strand full lines: they empty by themselves, and the purge does not lie about them.
 #[test] fn lines_cut_off_from_the_port_empty_by_themselves() {
-    let mut g = fresh(LINNET, 4);
+    let mut g = fresh(LINNET);
     for i in 0..g.parts.len() { if g.parts[i].role == Role::FuelValve { g.parts[i].on = false; } }
     g.nets();
     g.eye = v(0.0, 40.0, 0.0);
@@ -100,7 +100,7 @@ fn on_fuel(g: &Game) -> bool { g.marked.iter().any(|&m| g.joints[m].line == Line
     run(&mut g, 9.0);
     assert_eq!(full(&g), 0);
     // while a tank still feeds them they stay full
-    let mut g = fresh(LINNET, 4);
+    let mut g = fresh(LINNET);
     g.eye = v(0.0, 40.0, 0.0);
     let d = seam_of(&g, "Drain line", "Race engine")[0];
     let i = named(&g, "Tank valve");
@@ -116,9 +116,9 @@ fn told(g: &mut Game) -> String { let mut s = String::new(); ship_wrecker::state
     for ship in [2usize, 4, LINNET] {
         for reopen in [false, true] {
             let (mut done, mut tried) = (0, 0);
-            let n = fresh(ship, 4).joints.len();
+            let n = fresh(ship).joints.len();
             for k in 0..n {
-                let mut g = fresh(ship, 4);
+                let mut g = fresh(ship);
                 if g.joints[k].line != Line::Fuel { continue; }
                 for i in 0..g.parts.len() { if g.parts[i].role == Role::FuelValve { g.parts[i].on = false; } }
                 g.nets();
@@ -150,13 +150,13 @@ fn told(g: &mut Game) -> String { let mut s = String::new(); ship_wrecker::state
 }
 /// What the page needs to warn the player: a cooking tank, a blade that crosses fuel, draining lines, the sound of a spring, and a purge that waits for the valves.
 #[test] fn the_page_is_told_of_every_danger() {
-    let mut g = fresh(LINNET, 4);
+    let mut g = fresh(LINNET);
     let i = named(&g, "Purge port");
     let at = g.ppos(i);
     stand(&mut g, at + v(-1.8, 0.2, 0.0), at);
     assert!(told(&mut g).contains("Purge, once every red valve is shut"), "the port offers a purge it will refuse");
     // at a fuel collar the page hears of the fuel, and where the blade has closed
-    let mut g = fresh(LINNET, 4);
+    let mut g = fresh(LINNET);
     let k = (0..g.joints.len()).find(|&k| g.joints[k].line == Line::Fuel && g.volatile(g.joints[k].a) && vantage(&g, g.jpos(k), Hit::Joint(k), 8).is_some()).unwrap();
     let t = g.jpos(k);
     let e = vantage(&g, t, Hit::Joint(k), 8).unwrap();
@@ -164,7 +164,7 @@ fn told(g: &mut Game) -> String { let mut s = String::new(); ship_wrecker::state
     let s = told(&mut g);
     assert!(s.contains("\"risk\":1") && s.contains("\"on\":["), "{s}");
     // lines that drain show their gas; a stay sounds as a stay and a cover as a cover
-    let mut g = fresh(LINNET, 4);
+    let mut g = fresh(LINNET);
     for i in 0..g.parts.len() { if g.parts[i].role == Role::FuelValve { g.parts[i].on = false; } }
     g.nets();
     g.eye = v(0.0, 40.0, 0.0);
@@ -177,7 +177,7 @@ fn told(g: &mut Game) -> String { let mut s = String::new(); ship_wrecker::state
     g.start(LINNET);
     assert!(g.drip.is_empty() && g.dry.is_empty(), "old lines carry into a new shift");
     for (name, k) in [("Stay", 1), ("Pump cover", 0)] {
-        let mut g = fresh(LINNET, 4);
+        let mut g = fresh(LINNET);
         g.eye = v(0.0, 40.0, 0.0);
         let i = named(&g, name);
         let mut heard = vec![];
@@ -185,7 +185,7 @@ fn told(g: &mut Game) -> String { let mut s = String::new(); ship_wrecker::state
         assert!(heard.contains(&k), "{name}: {heard:?}");
     }
     // a tank that is cooking
-    let mut g = fresh(LINNET, 4);
+    let mut g = fresh(LINNET);
     g.eye = v(0.0, 40.0, 0.0);
     g.cut_joint(seam_of(&g, "Feed line", "Feed line")[0]);
     let mut cook = false;
@@ -194,7 +194,7 @@ fn told(g: &mut Game) -> String { let mut s = String::new(); ship_wrecker::state
 }
 /// Follow the fuel: every tank reaches the engine and the purge port along lines, and the pump sits in one of them.
 #[test] fn every_fuel_part_is_plumbed_in() {
-    let g = fresh(LINNET, 0);
+    let g = fresh(LINNET);
     let ends = |n: &str| g.joints.iter().filter(|j| j.line == Line::Fuel && [j.a, j.b].iter().any(|&i| g.parts[i].name == n)).count();
     assert_eq!(ends("Fuel pump"), 2, "the pump pumps nothing");
     for t in roles(&g, Role::Tank) {
@@ -205,7 +205,7 @@ fn told(g: &mut Game) -> String { let mut s = String::new(); ship_wrecker::state
 }
 /// A freed rod must stay near enough to see.
 #[test] fn a_freed_stay_settles_nearby() {
-    let mut g = fresh(LINNET, 0);
+    let mut g = fresh(LINNET);
     for i in (0..g.parts.len()).filter(|&i| g.parts[i].name == "Stay").collect::<Vec<_>>() {
         while let Some(j) = (0..g.joints.len()).find(|&j| g.joints[j].alive && (g.joints[j].a == i || g.joints[j].b == i)) { g.cut_joint(j); }
     }
@@ -215,8 +215,8 @@ fn told(g: &mut Game) -> String { let mut s = String::new(); ship_wrecker::state
 /// "Get clear" when there is no time for a valve, "shut a valve" when there is. Tried at every fuel seam, on every ship with fuel.
 #[test] fn fire_advice_fits_the_time_left() {
     let (mut near, mut far) = (0, 0);
-    for ship in [2usize, 4, LINNET] { for k in 0..fresh(ship, 0).joints.len() {
-        let mut g = fresh(ship, 0);
+    for ship in [2usize, 4, LINNET] { for k in 0..fresh(ship).joints.len() {
+        let mut g = fresh(ship);
         if g.joints[k].line != Line::Fuel { continue; }
         g.eye = v(0.0, 55.0, 0.0);
         g.cut_joint(k);
@@ -231,19 +231,17 @@ fn told(g: &mut Game) -> String { let mut s = String::new(); ship_wrecker::state
     } }
     assert!(near > 5 && far > 5, "{near} near, {far} far");
 }
-/// Pay and menu: between Mudlark and Paper Heron, orders a tip and not the wage, and the menu shows it.
+/// Worth and menu: between Mudlark and Paper Heron, and the menu shows it.
 #[test] fn the_pay_stays_in_line() {
-    let (g, m) = (fresh(LINNET, 0), fresh(1, 0));
+    let (g, m) = (fresh(LINNET), fresh(1));
     assert!(g.total < m.total && g.total > SHIPS[0].worth && (g.total - SHIPS[LINNET].worth as f32).abs() < 60.0, "{} against {}", g.total, m.total);
-    let tips: u32 = JOBS[LINNET].iter().map(|j| j.pay as u32).sum();
-    assert!((tips as f32) < g.total * 0.25, "{tips}");
     let mut g = Game::new();
     g.menu(LINNET);
     assert_eq!((g.which, SHIPS[g.which].name), (LINNET, "Quick Linnet"));
 }
 /// A blast that frees a cover is not also the player's loaded beam.
 #[test] fn a_blast_is_not_charged_as_a_loaded_beam() {
-    let mut g = fresh(LINNET, 4);
+    let mut g = fresh(LINNET);
     g.eye = v(3.4, 1.8, 2.2);
     let k = seam_of(&g, "Feed line", "Feed line")[0];
     g.cut_joint(k);
@@ -255,7 +253,7 @@ fn told(g: &mut Game) -> String { let mut s = String::new(); ship_wrecker::state
 #[test] fn no_order_of_cuts_skips_a_spring() {
     let mut lumps = 0;
     for seed in 0..60u32 {
-        let mut g = fresh(LINNET, 4);
+        let mut g = fresh(LINNET);
         for p in &mut g.parts { if p.role == Role::FuelValve { p.on = false; } if p.role == Role::FuelLine { p.content = 0.0; } }
         g.nets();
         g.eye = v(0.0, 60.0, 0.0);
@@ -285,7 +283,7 @@ fn told(g: &mut Game) -> String { let mut s = String::new(); ship_wrecker::state
 /// The engine is the prize, and it drinks from all three tanks: with the hidden valve open it cannot be taken clean.
 #[test] fn the_engine_needs_every_valve_shut() {
     for hidden in [true, false] {
-        let mut g = fresh(LINNET, 4);
+        let mut g = fresh(LINNET);
         for i in 0..g.parts.len() { if g.parts[i].role == Role::FuelValve && !(hidden && g.parts[i].name == "Bottle valve") { g.parts[i].on = false; } }
         g.nets();
         g.eye = v(0.0, 60.0, 0.0);
@@ -301,7 +299,7 @@ fn told(g: &mut Game) -> String { let mut s = String::new(); ship_wrecker::state
 /// With the tank valve shut, a slip at the latch costs safety but never reaches a tank.
 #[test] fn a_line_fire_stops_at_the_engine_mount() {
     for (shut, tanks) in [(true, 3), (false, 0)] {
-        let mut g = fresh(LINNET, 4);
+        let mut g = fresh(LINNET);
         if shut { let i = named(&g, "Tank valve"); g.parts[i].on = false; g.nets(); }
         let k = seam_of(&g, "Feed line", "Feed line")[0];
         g.eye = v(0.0, 40.0, 0.0);
@@ -314,13 +312,13 @@ fn told(g: &mut Game) -> String { let mut s = String::new(); ship_wrecker::state
 }
 /// The purge refuses until the hidden valve is shut too.
 #[test] fn both_valves_must_be_shut_before_the_purge() {
-    let mut g = fresh(LINNET, 4);
+    let mut g = fresh(LINNET);
     let i = named(&g, "Tank valve");
     use_part(&mut g, i);
     let i = named(&g, "Purge port");
     use_part(&mut g, i);
     assert!(g.purge <= 0.0, "purged with the start bottle open");
-    let mut g = fresh(LINNET, 4);
+    let mut g = fresh(LINNET);
     make_safe(&mut g);
     assert!(g.slips.is_empty() && g.suit > 99.0 && g.parts.iter().all(|p| p.role != Role::FuelLine || p.content < 0.05));
 }
@@ -329,7 +327,7 @@ fn told(g: &mut Game) -> String { let mut s = String::new(); ship_wrecker::state
     let cut = |g: &mut Game, i: usize| for k in 0..g.joints.len() { if g.joints[k].alive && (g.joints[k].a == i || g.joints[k].b == i) { g.cut_joint(k); } };
     for arm in 0..3 {
         for quick in [true, false] {
-            let mut g = fresh(LINNET, 4);
+            let mut g = fresh(LINNET);
             make_safe(&mut g);
             let away = v(0.0, 60.0, 0.0);
             g.eye = away;
@@ -351,7 +349,7 @@ fn told(g: &mut Game) -> String { let mut s = String::new(); ship_wrecker::state
 }
 /// Taking an arm off with both its stays, or the engine first, never leaves one stay counting down.
 #[test] fn an_arm_that_goes_as_one_piece_tears_nothing() {
-    let mut g = fresh(LINNET, 4);
+    let mut g = fresh(LINNET);
     make_safe(&mut g);
     g.eye = v(0.0, 60.0, 0.0);
     let arm = named(&g, "Jet arm");

@@ -4,10 +4,11 @@ A zero-g ship salvage game that runs in your browser. **[Play it](https://jinxlo
 
 Work a breaking yard. Cut derelict ships apart with a laser, tether each piece to the right bay, and deal with the air, fuel, power and heat still inside them. Every shift is scored on salvage, speed and safety.
 
-- Six ships. The first five each bring in a new system to learn. The sixth is small and mixes two of them.
+- Fifteen ships, each with its own systems, cargo and dangers
 - One shot cuts along the whole line of the blade, at any angle
 - Drifting flight with full roll
-- Work orders, six upgrades and a best score for each ship
+- Every ship is open from the start, with the same full set of tools
+- Work orders, a par time and a best score for each ship, if you want them
 - Four picture presets and four interface sizes
 
 You need a mouse, a keyboard and a current version of Chrome, Edge or Firefox.
@@ -61,7 +62,7 @@ You need a mouse, a keyboard and a current version of Chrome, Edge or Firefox.
 | Speed | 250 | Full at half of par, two thirds at par, none at twice par |
 | Safety | 250 | Full with no mishaps. The pay slip names each one |
 
-Speed and safety points shrink if you leave salvage behind. Suit damage lasts for the whole shift, and losing the suit loses the shift. A good enough score on a ship opens the next one.
+Speed and safety points shrink if you leave salvage behind. Suit damage lasts for the whole shift, and losing the suit loses the shift.
 
 ## Build it yourself
 

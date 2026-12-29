@@ -4,7 +4,7 @@ use common::*;
 use ship_wrecker::{ships::*, sim::*, *};
 
 /// A shift with this share of the ship delivered after this many seconds.
-fn shift(ship: usize, share: f32, secs: f32) -> Game { let mut g = fresh(ship, 0); g.paid = g.total * share; g.clock = secs; g }
+fn shift(ship: usize, share: f32, secs: f32) -> Game { let mut g = fresh(ship); g.paid = g.total * share; g.clock = secs; g }
 /// A seam on a run that still carries power or fuel.
 fn live(g: &Game, line: Line) -> Option<usize> { (0..g.joints.len()).find(|&k| { let j = &g.joints[k]; j.line == line && if line == Line::Power { g.powered(j.a) && g.powered(j.b) } else { g.volatile(j.a) && g.volatile(j.b) } }) }
 fn sum(g: &Game) -> u32 { g.score().iter().sum() }
@@ -26,7 +26,7 @@ fn sum(g: &Game) -> u32 { g.score().iter().sum() }
 }
 #[test] fn mishaps_cost_safety_and_are_named() {
     // the same careless cut, near and far, is one named mishap per shot
-    let mut g = fresh(3, 0);
+    let mut g = fresh(3);
     let k = live(&g, Line::Power).expect("a live seam");
     let (at, was) = (g.jpos(k), g.cut_state(k));
     g.seam_cut(k, at, was);
@@ -40,7 +40,7 @@ fn sum(g: &Game) -> u32 { g.score().iter().sum() }
     assert_eq!(g.safety(), 0);
 }
 #[test] fn a_tank_and_a_full_line_are_mishaps() {
-    let mut g = fresh(2, 0);
+    let mut g = fresh(2);
     let k = live(&g, Line::Fuel).expect("a full line");
     let (at, was) = (g.jpos(k), g.cut_state(k));
     g.seam_cut(k, at, was);
@@ -63,7 +63,6 @@ fn sum(g: &Game) -> u32 { g.score().iter().sum() }
     let mut h = Game::new();
     apply_ext(&mut h, &e);
     assert_eq!(h.save.ext, g.save.ext);
-    assert!(h.unlocked(1));
     g.start(0); g.finish("");
     assert_eq!((g.save.ext.score[0], g.old_score), (1000, 1000));
     // saves from before scoring still load

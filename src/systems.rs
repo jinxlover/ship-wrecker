@@ -360,7 +360,7 @@ impl Game {
     pub fn fire_pos(&self, f: &Fire) -> V3 { self.world(f.part, f.a.lerp(f.b, (f.t / f.dur).min(1.0))) }
     fn fuel(&mut self) {
         if self.purge > 0.0 {
-            let kit = self.kit();
+            let kit = KIT;
             self.purge -= DT * kit;
             if let Some(port) = (0..self.parts.len()).find(|&i| self.parts[i].alive && self.parts[i].role == Role::Purge) {
                 let (mut q, mut seen) = (vec![port], vec![port]);
@@ -387,7 +387,7 @@ impl Game {
             let at = self.fire_pos(&f);
             if (self.eye - at).len() < 1.7 {
                 self.slip("Flew into burning fuel", 10);
-                self.suit -= 16.0 * DT * self.armour();
+                self.suit -= 16.0 * DT * ARMOUR;
                 self.hurt = self.hurt.max(0.6);
                 self.why = "Burning fuel destroyed your suit. Close the valves and purge the lines before you cut them.";
             }
@@ -420,7 +420,7 @@ impl Game {
         if n == 0 { return; }
         let gone = !self.bodies[0].alive;
         let mut push: Vec<(V3, f32, u8, u8)> = vec![];
-        let kit = self.kit();
+        let kit = KIT;
         for r in 0..n { if self.venting[r] { self.rooms[r].p = (self.rooms[r].p * (1.0 - 0.9 * DT * kit) - 0.02 * DT * kit).max(0.0); if self.rooms[r].p < 0.02 { self.rooms[r].p = 0.0; self.venting[r] = false; let m = self.rooms[r].name; self.say(format!("The {m} is empty. Safe to cut."), 3); self.beep_at_eye("done"); } } }
         let mut holes: Vec<Leak> = self.leaks.clone();
         for i in 0..self.parts.len() {
@@ -475,7 +475,7 @@ impl Game {
         for i in 0..self.parts.len() {
             if self.parts[i].alive && self.parts[i].role == Role::Coil {
                 let on = self.powered(i);
-                let rate = DT / DRAIN * self.kit();
+                let rate = DT / DRAIN * KIT;
                 let p = &mut self.parts[i];
                 p.content = if on { 1.0 } else { (p.content - rate).max(0.0) };
                 now = now.max(p.content);
@@ -496,7 +496,7 @@ impl Game {
         }
         if near {
             self.slip("Flew into an arc", 10);
-            self.suit -= 20.0 * DT * self.armour();
+            self.suit -= 20.0 * DT * ARMOUR;
             self.hurt = self.hurt.max(0.7);
             self.why = "Arcing power destroyed your suit. Open the breaker first.";
             if self.time % 0.3 < DT { let p = self.eye; self.emit("zap", p, 0.6); }

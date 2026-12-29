@@ -195,7 +195,7 @@ impl Game {
                 let k = 1.0 - d.max(0.0) / REACH;
                 if k > 0.0 { acc += (o - at).norm() * (PULL * self.parts[m].content * k * k * iron / mass); }
             }
-            if let Some(b) = tow { let n = (b - c - off).norm(); if vel.dot(n) < 8.0 { acc += self.skirt(c + off, n, mass, iron / mass) * (self.tug() / mass).min(12.0); } }
+            if let Some(b) = tow { let n = (b - c - off).norm(); if vel.dot(n) < 8.0 { acc += self.skirt(c + off, n, mass, iron / mass) * (TUG / mass).min(12.0); } }
             vel += acc * dt;
             vel *= 1.0 - 0.06 * dt;
             off += vel * dt;
@@ -238,7 +238,7 @@ impl Game {
             let d = p - o;
             let k = 1.0 - d.len() / REACH;
             // no use steering away once past it, or when the tether is too weak to matter
-            if k <= 0.0 || self.tug() / mass < 1.0 { continue; }
+            if k <= 0.0 || TUG / mass < 1.0 { continue; }
             let side = d.off(n);
             w += (if side.len() > 0.2 { side.norm() } else { self.poles(m).1 }) * (2.2 * k) + d.norm() * k;
         }
@@ -491,7 +491,7 @@ impl Game {
             if d.dot(n) > 1.5 && self.mag.told <= 0.0 { self.mag.told = 5.0; self.say("The magnet has it. Drag it sideways to slide it off.", 1); }
             return true;
         }
-        if self.bodies[b].mass * PULL * 0.35 > self.grip() {
+        if self.bodies[b].mass * PULL * 0.35 > GRIP {
             if self.mag.told <= 0.0 { self.mag.told = 5.0; self.say("Too heavy to slide. Close the magnet, or cut the piece smaller.", 1); self.beep_at_eye("deny"); }
             return true;
         }
@@ -549,7 +549,7 @@ impl Game {
         self.lost += l;
         self.slip("Burned out a magnet", 20);
         self.emit("done", at, 1.0);
-        self.say(format!("The {} is dead. {} marks lost.", self.magnet_name(m), l.round()), 2);
+        self.say(format!("The {} is dead. {} lost.", self.magnet_name(m), l.round()), 2);
     }
     /// A magnet on its way into a bay with its poles bare. Pays half.
     pub(crate) fn sent_open(&mut self, m: usize) {

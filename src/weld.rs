@@ -162,7 +162,7 @@ impl Game {
     /// The place on a seam to aim at next: the start of what is left of it.
     pub fn jpos(&self, k: usize) -> V3 {
         let j = &self.joints[k];
-        let u = if j.n < 2 || !j.alive { 0.0 } else { j.bite(-j.half.x, self.blade()).0 };
+        let u = if j.n < 2 || !j.alive { 0.0 } else { j.bite(-j.half.x, BLADE).0 };
         self.seam_at(k, u)
     }
     /// A point a given way along a seam.
@@ -209,7 +209,7 @@ impl Game {
             }
             _ => return None,
         };
-        let (c, w) = self.joints[k].bite(along(k).x, self.blade());
+        let (c, w) = self.joints[k].bite(along(k).x, BLADE);
         Some((k, c, w))
     }
     /// Burn along a seam. It parts when nothing of it is left.

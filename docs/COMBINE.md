@@ -21,6 +21,12 @@ Read this first if you pick the work up. It is kept current at every checkpoint.
 - **Weak:** real frame rate is untested and nobody has listened to the sounds. Winter Assembly's par is the roughest: its scripted shifts take from 12:41 to 36:46. Factions do not yet have their own habits in signs and paint.
 - **Itch:** the owner has said yes to this version. It is uploaded from the owner's own computer.
 
+## Choices, 29 December
+- Upgrades, locks and spendable money are out, by the owner's decision. The tools everybody has are in [DESIGN.md](DESIGN.md). Older ship pages still speak of upgrade levels and opening scores: that is history.
+- The fee for a lost shift went with the money.
+- The menu starts on the ship after the last one the player has a score on.
+- **The view that jumped.** Only the mouse, the arrow keys and roll turn the view. The page shrank an enormous mouse report to 18 degrees instead of refusing it, and several in a row added up. `web/src/mouse.js` now throws away a big report that no hand made. A real flick, which carries on in the next report, keeps all of its movement. The false reports were copied in tests; the fault itself was not seen on a real machine.
+
 ## Names
 Saves, file names, code and tests use the yard's names. Players see the owner's. The table is `web/src/factions.js`; the rules are in [WORLD.md](WORLD.md).
 

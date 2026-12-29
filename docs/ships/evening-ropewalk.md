@@ -70,7 +70,7 @@ Measured in the finished game, one full first pull from full speed, brake held:
 | None | 60% | 73% |
 | Best | 56% | 70% |
 
-So the first pull always ends above the band on a held brake, and a player has to let go before that, wait, and pull again. The service kit helps a disc cool by at most 30%, so no upgrade can take the hazard away. A brake that is held again each time it comes back also burns out inside or just above the band.
+So the first pull always ends above the band on a held brake, and a player has to let go before that, wait, and pull again. The service kit helps a disc cool by at most 30%, so the kit cannot take the hazard away. A brake that is held again each time it comes back also burns out inside or just above the band.
 
 ### What goes wrong
 | Mistake | Result | Safety |

@@ -8,7 +8,7 @@ fn said(g: &Game, t: &str) -> bool { g.msgs.iter().any(|m| m.0.contains(t)) }
 
 /// A cut that costs is announced under the crosshair: the ember's latches while its feed is open.
 #[test] fn a_latch_warns_while_the_feed_is_open() {
-    let mut g = fresh(4, 1);
+    let mut g = fresh(4);
     let e = roles(&g, Role::Ember)[0];
     let latches: Vec<usize> = (0..g.joints.len()).filter(|&k| g.joints[k].kind == Kind::Latch && (g.joints[k].a == e || g.joints[k].b == e)).collect();
     assert!(latches.len() >= 3);
@@ -29,7 +29,7 @@ fn said(g: &Game, t: &str) -> bool { g.msgs.iter().any(|m| m.0.contains(t)) }
 }
 /// A piece on its way to a bay can come from behind. It shoves the player, and that is all: nobody can look out for it.
 #[test] fn a_piece_from_behind_is_not_a_crash() {
-    let mut g = fresh(0, 0);
+    let mut g = fresh(0);
     let i = (0..g.parts.len()).find(|&i| g.parts[i].name == "Deck plate").unwrap();
     for j in &mut g.joints { if j.a == i || j.b == i { j.alive = false; } }
     let (b, at) = (g.parts[i].body, g.ppos(i));
@@ -44,7 +44,7 @@ fn said(g: &Game, t: &str) -> bool { g.msgs.iter().any(|m| m.0.contains(t)) }
 }
 /// Flying into the hull at speed still costs, and says so at once.
 #[test] fn a_crash_is_named_when_it_happens() {
-    let mut g = fresh(0, 4);
+    let mut g = fresh(0);
     let t = g.ppos((0..g.parts.len()).find(|&i| g.parts[i].name == "Deck plate").unwrap());
     g.eye = t + Y * 6.0;
     for _ in 0..120 { g.vel = -Y * 11.0; g.step(); if count(&g, "Hit something at speed") > 0 { break; } }
@@ -53,9 +53,9 @@ fn said(g: &Game, t: &str) -> bool { g.msgs.iter().any(|m| m.0.contains(t)) }
 }
 /// The words say to tether a loose charge to the Vault. Doing just that, at once, must not set it off.
 #[test] fn a_charge_can_be_tethered_where_it_was_pulled() {
-    let (mut n, mut first, all) = (0, 0, roles(&fresh(COURTESY, 0), Role::Charge));
+    let (mut n, mut first, all) = (0, 0, roles(&fresh(COURTESY), Role::Charge));
     for i in all {
-        let mut g = fresh(COURTESY, 0);
+        let mut g = fresh(COURTESY);
         if vantage(&g, g.ppos(i), Hit::Part(i), 77).is_none() { continue; }
         use_part(&mut g, i); g.step(); g.press_use(); g.step();
         if !g.loose(i) { continue; }
@@ -71,7 +71,7 @@ fn said(g: &Game, t: &str) -> bool { g.msgs.iter().any(|m| m.0.contains(t)) }
 }
 /// The words come two seconds before a coil strikes, long enough to read them and back off.
 #[test] fn coils_give_two_seconds() {
-    let mut g = fresh(3, 0);
+    let mut g = fresh(3);
     g.eye = v(0.0, 60.0, 0.0);
     let (mut said, mut struck) = (0.0, 0.0);
     for _ in 0..600 { g.step(); if said == 0.0 && g.charging() { said = g.time; } if g.arcing() { struck = g.time; break; } }

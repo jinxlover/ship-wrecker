@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "build": "node build.mjs",
-    "test": "cargo test --release && node tools/browser-test.mjs"
+    "test": "cargo test --release && node tools/mouse-test.mjs && node tools/browser-test.mjs"
   },
   "devDependencies": { "esbuild": "0.28.2" }
 }

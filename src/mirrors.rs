@@ -172,7 +172,7 @@ impl Game {
             let plane = (self.seam_at(k, c) - self.eye).norm().cross(self.jrot(k).rot(X)).norm();
             return (-6..=6).map(|i| { let x = w * i as f32 / 6.0; let p = self.seam_at(k, c + x); Ray { aim: Aim { hit: Hit::Joint(k), p, t: (p - self.eye).len(), ..self.aim }, x, plane, via: vec![], back: false } }).collect();
         }
-        let (half, edge, f) = (self.blade(), self.edge(), self.fwd());
+        let (half, edge, f) = (BLADE, self.edge(), self.fwd());
         let far = if self.aim.t < LASER_RANGE { self.aim.t.max(0.6) } else { 7.0 };
         let n = (half / 0.055).ceil() as i32;
         (-n..=n).map(|i| { let x = half * i as f32 / n as f32; self.beam((f * far + edge * x).norm(), x, f.cross(edge)) }).collect()
@@ -180,7 +180,7 @@ impl Game {
     /// The seam the bounced part of the blade would cut: which one, the middle of the cut, and half its length.
     fn second(&self) -> Option<(usize, f32, f32)> {
         let (_, k, p) = self.rays.iter().filter(|r| !r.via.is_empty()).filter_map(|r| match r.aim.hit { Hit::Joint(k) if self.joints[k].alive => Some((r.x.abs(), k, r.aim.p)), _ => None }).min_by(|a, b| a.0.total_cmp(&b.0))?;
-        let (c, w) = self.joints[k].bite(self.jrot(k).inv(p - self.seam_at(k, 0.0)).x, self.blade());
+        let (c, w) = self.joints[k].bite(self.jrot(k).inv(p - self.seam_at(k, 0.0)).x, BLADE);
         Some((k, c, w))
     }
     /// Look along the blade and keep what it would do for the display. Only ships with glass need this.

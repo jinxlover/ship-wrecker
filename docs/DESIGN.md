@@ -23,7 +23,7 @@ This is a rule for every ship, helper and reviewer.
 - **Clamps are for huge sections only**: an engine block on its mount, a mast on its foot, two long halves of a spine, a docked craft. Few, big, sized to the joint, and an event when one lets go. Never more than eight on a ship of today's size.
 - **Other visible fixings only where the job needs them**: a collar on a pipe, a plug on a cable, a spring latch.
 - **Finding a weld must be easy.** Within about 10 m it shows as a fine dashed line of light, and in the V view from anywhere. The seams of the part under the crosshair light up, and the words say how many are left. Dashes and place carry the meaning, not colour alone. What has been burned is a dark, hot scar.
-- **The cutter closes on the seam** under or close to the crosshair: it swings, moves and narrows to lie on it, with a small tick. The shot burns that seam and nothing else, and wastes nothing. The blade upgrade sets how much of a long seam goes in one shot. The key that turns the blade is for cutting across plates.
+- **The cutter closes on the seam** under or close to the crosshair: it swings, moves and narrows to lie on it, with a small tick. The shot burns that seam and nothing else, and wastes nothing. One shot takes up to 2.7 m of a long seam. The key that turns the blade is for cutting across plates.
 - **Cutting into metal burns it.** One cut across a big plate costs 2% of it. Each further cut costs more, so scraps are worth far less. A shot into something that will not part burns 3 to 6%. The crosshair shows what a part has lost, and the pay slip has a line for it. No amount of bad cutting stops a shift from being finished.
 
 A reviewer must fail a ship if small parts are held by clamps, if clamps repeat across the hull, if a clamp is out of scale with its joint, if a new player could not find a weld, or if a weld floats off the line where the parts meet. A reviewer must not ask for more clamps, bolts or brackets.
@@ -95,35 +95,53 @@ Sources: [OSHA 1910.147, hazardous energy](https://www.osha.gov/laws-regs/regula
 ## Names
 Code, saves and tests use the yard's names in this file. Players see the names their operators gave them: the table is in [COMBINE.md](COMBINE.md) and the rules for naming in [WORLD.md](WORLD.md).
 
+## No upgrades, no locks, no money
+The owner, 27 December: "just remove upgrades for now, the goal is just in having fun taking apart the ships for now. The challenges are self imposed and the in world hazards."
+
+- Every ship is open from the start. The menu's order runs from simple to hard and is only a suggestion.
+- Everybody has the same tools on every ship. They are constants at the top of `src/sim.rs`:
+
+| Tool | Now | Old level, 0 to 4 |
+|---|---|---|
+| Cutter | cuts 2.7 m, a shot every 0.37 s | 3 |
+| Grapple | pulls with 10,000 | 4 |
+| Tethers | eight, each pulling with 5,200 | 3 for the number, 4 for the pull |
+| Thrusters | 12 m/s at most | 3 |
+| Service kit | vents, purges and drains 1.7 times as fast as bare hands | 2 |
+| Suit | lets 62% of a knock through | 2 |
+
+- The pull is at the top level so the biggest pieces move. The suit and kit are in the middle so the hazards still hurt and still take planning.
+- There is no money. The pay slip says what the salvage was worth. It lists the work orders that were done and says nothing about the rest.
+- Old saves load. Their shop numbers are kept and written back untouched, so nobody loses a best score, and upgrades could come back later.
+
 ## Scoring
 Salvage 500, speed 250, safety 250. The clock only counts toward the score. It never ends a shift.
 
-| Ship, in opening order | Fastest scripted shift | Par | Score that opens the next ship |
-|---|---|---|---|
-| Mudlark | 2:17 | 4:35 | 500 |
-| Quick Linnet | 1:35 | 3:10 | 500 |
-| Paper Heron | 4:39 | 9:20 | 550 |
-| Tin Orchard | 5:24 | 10:50 | 550 |
-| Slow Burdock | 3:34 | 7:10 | 600 |
-| Quiet Thunder | 6:09 | 12:20 | 600 |
-| Lean Almanac | 8:21 | 16:40 | 650 |
-| Borrowed Shade | 11:23 | 22:45 | 650 |
-| Patient Harrow | 10:31 | 21:00 | 700 |
-| Slow Avalanche | 11:36 | 23:10 | 700 |
-| Careful Noon | 9:03 | 18:05 | 700 |
-| Evening Ropewalk | 16:06 | 32:10 | 700 |
-| Grave Courtesy | 10:41 | 21:20 | 700 |
-| Unrung Bell | 10:32 | 21:05 | 700 |
-| Winter Assembly | 12:40 | 25:20 |  |
+| Ship, in menu order | Fastest scripted shift | Par |
+|---|---|---|
+| Mudlark | 1:38 | 3:15 |
+| Quick Linnet | 1:48 | 3:35 |
+| Paper Heron | 3:44 | 7:30 |
+| Tin Orchard | 5:25 | 10:50 |
+| Slow Burdock | 3:33 | 7:05 |
+| Quiet Thunder | 6:55 | 13:50 |
+| Lean Almanac | 7:19 | 14:40 |
+| Borrowed Shade | 12:18 | 24:35 |
+| Patient Harrow | 11:17 | 22:35 |
+| Slow Avalanche | 12:12 | 24:25 |
+| Careful Noon | 9:38 | 19:15 |
+| Evening Ropewalk | 16:29 | 33:00 |
+| Grave Courtesy | 12:49 | 25:40 |
+| Unrung Bell | 9:57 | 19:55 |
+| Winter Assembly | 14:30 | 29:00 |
 
-- **Par** is double the fastest of eight scripted shifts, rounded to 5 seconds, all measured with pieces that find their own bay (F twice). A shift that sent a piece to the wrong bay does not count. Winter Assembly's shifts are far apart, 12:41 to 36:46, because the scripted player often loses its way there: treat that par as the roughest. The scripted player carries one more upgrade level on each later ship, up to four. All the pars are in one line, `PAR` in `src/ships/mod.rs`, ready for the owner's own times. Scores already earned are kept as they are.
+- **Par** is double the fastest of eight scripted shifts, rounded to 5 seconds, all measured with pieces that find their own bay (F twice). A shift that sent a piece to the wrong bay does not count. Winter Assembly's shifts are far apart, 14:30 to 23:44, because the scripted player often loses its way there: treat that par as the roughest. The scripted player has the same tools as everybody. All the pars are in one line, `PAR` in `src/ships/mod.rs`, ready for the owner's own times. Scores already earned are kept as they are.
 - **Speed** is full at half of par, two thirds at par and gone at twice par.
-- **Unlocking** is by score (`OPENS` in `src/sim.rs`). A whole ship with no speed and no safety is 500, so each later ship asks for cleaner, quicker work. The ships are the tutorial: each one proves the skill the next one needs. Ships already open in an old save stay open.
-- **Suit** damage lasts for the whole shift. At zero the shift is lost: it scores nothing and costs 15% of what was earned. There is no air meter.
+- **Nothing depends on the score.** Score, par, best score and work orders are goals a player can take up or leave.
+- **Suit** damage lasts for the whole shift. At zero the shift is lost and scores nothing. The best score stays. There is no air meter.
 - **Mishaps** cost safety and are named on the pay slip, so a bad shift says what to do better. Costs: burst a room, cut live power, a charged coil or a full fuel line 20; blow up a tank 30; set off a charge 20, or send a live one into a bay 30; burst a cold pipe 20; cut a cold pipe wet or send one to a bay wet 15; let the ember burn out 40; send a hot source in with metal on it 40; leave one on the ship 60; every twentieth of the dose limit 5; cut a latch with the feed open 15; wrong bay, burning fuel, an arc or standing in front of a loaded beam 10; cut a turning cage, or let one shake a bobbin loose, 20; burn out a brake 10; spill metal, cut a casting before it sets or send liquid metal to a bay 15; cut a full vessel loose 20; let metal freeze in a vessel 10; cut a cage with no pin in 10; hit something at speed, or get hit by a turning cage, 5. Only the player's own speed counts: a loose piece that drifts into them from behind shoves, and costs nothing.
 - **Warnings.** A cut that costs turns the cutter red and says why before the shot. A danger that comes by itself is said about two seconds ahead. A tether brings a charge home at carrying speed, 2.2 m/s, so doing what the words say never sets it off.
 - Both bonuses are multiplied by the salvage share, so leaving early earns nothing.
-- The old air tank upgrade is now a **service kit**: rooms vent, lines purge and coils drain faster. Levels already bought carry over.
 
 ## Interface
 Screen print: torn slabs in three inks with heavy condensed capitals. The owner picked it from five directions. In a shift only salvage, time and the thing under the crosshair stay on screen; the rest appears when it matters. Colour is never the only sign: bays also have shapes, and warnings have words. Sizes: very small, small, medium, big.
