@@ -103,11 +103,11 @@ impl Game {
         let paid = good * keeps(good, bad);
         (paid, good + bad + wet - paid)
     }
-    /// The bay to mark for a piece held or hooked by this part: the one that pays most for the whole of it.
+    /// The bay to mark for the whole piece this part belongs to: the one that pays most for the whole of it.
     pub fn best_bay(&self, i: usize) -> usize {
         let b = self.parts[i].body;
-        let own = self.parts[i].bay as usize;
-        (0..3).fold(own, |m, k| if self.worth(b, k).0 > self.worth(b, m).0 + 0.5 { k } else { m })
+        // the same answer whichever end is hooked, so it never starts from the part's own bay
+        (0..3).fold(0, |m, k| if self.worth(b, k).0 > self.worth(b, m).0 { k } else { m })
     }
     /// Does the piece hold a part that some other bay pays for?
     pub fn mixed(&self, b: usize, k: usize) -> bool { self.parts.iter().any(|p| p.alive && p.body == b && p.bay as usize != k) }
