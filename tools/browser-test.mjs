@@ -22,8 +22,8 @@ const seen = s => p.evaluate(s => { const e = document.querySelector(s); return 
 if (job === 'flow' || job === 'zip') {
   // an old save from when there was a shop: 900 marks, first upgrade once, the tug at 60%
   await p.goto(`file://${dir}/style.css`); await p.evaluate(() => { localStorage.clear(); localStorage.setItem('lw-qual', '0.25'); localStorage.setItem('lw-save', '900,1,0,0,0,0,0,60,0,0,0,0') }); await open('q=0');
-  const s0 = await p.evaluate(() => ({ b: SW.S.best, open: [...document.querySelectorAll('#berths [data-i]')].filter(b => !b.disabled).length, all: SW.S.scores.length, words: document.getElementById('hangar').textContent, snd: !!SW.snd.ctx }));
-  check(s0.b[0] === 60, 'old save loads'); check(s0.open === s0.all, `all ${s0.all} ships can be picked`); check(!/upgrade|unlock|to open|marks/i.test(s0.words), 'no shop and no locks in the menu'); check(!s0.snd, 'no sound before a click');
+  const s0 = await p.evaluate(() => ({ b: SW.S.best, open: [...document.querySelectorAll('#berths [data-i]')].filter(b => !b.disabled).length, all: 15, big: document.getElementById('fleet').textContent + (document.querySelector('#berths [data-i="15"]') ? 'listed' : ''), words: document.getElementById('hangar').textContent, snd: !!SW.snd.ctx }));
+  check(s0.b[0] === 60, 'old save loads'); check(s0.open === s0.all, `all ${s0.all} ships can be picked`); check(!s0.big, 'the capital ship stays out of the menu until her review'); check(!/upgrade|unlock|to open|marks/i.test(s0.words), 'no shop and no locks in the menu'); check(!s0.snd, 'no sound before a click');
   await p.click('#berths [data-i="0"]'); await p.waitForFunction(() => SW.S.ship === 0 && !SW.hold); await p.click('#go'); await p.waitForFunction(() => SW.S.phase === 1 && !SW.hold); check(await seen('#hud'), 'shift starts'); check(await p.evaluate(() => SW.snd.ctx?.state === 'running'), 'sound runs after a click');
   await p.keyboard.down('KeyW'); await p.waitForFunction(() => SW.S.speed > .5); await p.keyboard.up('KeyW'); check(true, 'W flies');
   // one enormous mouse report, as browsers send now and then, does not turn the view; a hand does

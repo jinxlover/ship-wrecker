@@ -29,7 +29,7 @@ export function room() {
 export function hangar(S, info, sel, more = '') {
   const s = info.ships[sel];
   // the capital ships have a list of their own, one press away
-  const own = info.view ?? +capital(info, sel), last = info.order.at(-1); info.view = own; $('fleet').innerHTML = info.fleet ? ['Ships', 'Capital ships'].map((t, k) => `<button data-l="${k}" aria-pressed="${k === own}">${t}</button>`).join('') : '';
+  const own = info.view ?? +info.capital.includes(sel); info.view = own; $('fleet').innerHTML = info.fleet ? ['Ships', 'Capital ships'].map((t, k) => `<button data-l="${k}" aria-pressed="${k === own}">${t}</button>`).join('') : '';
   const list = own ? info.capital : info.order; $('berths').style.setProperty('--rows', list.length); $('berths').innerHTML = list.map(i => { const s = info.ships[i]; return `<button class="berth" data-i="${i}" aria-pressed="${i === sel}">${s.faction?.emblem || ''}<span>${s.name}</span>${S.scores[i] ? `<b class="num" title="Your best score">${S.scores[i]}</b>` : ''}</button>` }).join('');
   $('detail').innerHTML = `<h2${s.name.length > 13 ? ` class="${s.name.length > 22 ? 'xl' : 'l'}"` : ''}>${s.name}</h2><p class="own">${s.faction?.emblem || ''}${s.faction?.name || ''}</p><p class="num">${s.kind}, worth ${fmt(S.wreck ? S.total : s.worth)}</p>${more}<p class="job">${s.past || s.blurb}</p><p class="warnt">${s.warn}</p><button class="go" id="go">Start shift</button>`; room(); }
 /** Work orders live in the pause card. */
