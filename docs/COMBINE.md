@@ -15,15 +15,16 @@ Read this first if you pick the work up. It is kept current at every checkpoint.
 | Owners' names on the menu and hulls | Done. The habits of each faction in signs and paint are still to come |
 | Capital ships | New ships of their own, never big versions of the fifteen (the owner's correction, 27 Dec). One for each of the seven operators. The Keepers' ship, Vigil of the Hundredth Winter, is being built first; pictures taken under the old plan are in `docs/shots/giant` |
 
-## Checkpoint, 27 December, 18:05 UTC
-- **Done:** fifteen ships in one game, ready to cut. All 375 rules tests pass. The browser checks are clean on this build for all fifteen ships, the menu, the four quality levels and the Itch zip, `dist/ship-wrecker-itch.zip`. The hazards reviewer is done: one freeze on Slow Avalanche and five unfair hazards fixed, see [PLAYTEST.md](PLAYTEST.md).
-- **Next:** feel, then look, sound and speed, each with its own reviewer. Vigil of the Hundredth Winter, then the other six capital ships.
-- **Weak:** real frame rate is untested and nobody has listened to the sounds. Winter Assembly's par is the roughest: its scripted shifts take from 12:41 to 36:46. Factions do not yet have their own habits in signs and paint.
-- **Itch:** the owner has said yes to this version. It is uploaded from the owner's own computer.
+## Checkpoint, 29 December
+- **Done:** no upgrades, no locks, no money. Everybody has the same tools and every ship is open. A false jump of the mouse no longer turns the view. Pars are measured again with those tools. All 374 rules tests pass, and the browser checks are clean for all fifteen ships, the menu and a whole shift, the four quality levels and the Itch zip, `dist/ship-wrecker-itch.zip`.
+- **Next:** Vigil of the Hundredth Winter, then feel, then look, sound and speed, each with its own reviewer, then the other six capital ships.
+- **Weak:** real frame rate is untested and nobody has listened to the sounds. The jump of the view was never seen on a real machine, so only a player can say that it is gone. Winter Assembly's par is the roughest: its scripted shifts take from 14:30 to 23:44. Factions do not yet have their own habits in signs and paint.
 
 ## Choices, 29 December
 - Upgrades, locks and spendable money are out, by the owner's decision. The tools everybody has are in [DESIGN.md](DESIGN.md). Older ship pages still speak of upgrade levels and opening scores: that is history.
 - The fee for a lost shift went with the money.
+- The pay slip lists the work orders that were done and does not mention the others.
+- **The tests play the fastest known shift of each ship**, one of the eight the par came from, instead of the same seed everywhere. It must take no more than half the par, salvage 95% and score well. Some of the slower seeds end past half par, which is what a par of double the fastest means.
 - The menu starts on the ship after the last one the player has a score on.
 - **The view that jumped.** Only the mouse, the arrow keys and roll turn the view. The page shrank an enormous mouse report to 18 degrees instead of refusing it, and several in a row added up. `web/src/mouse.js` now throws away a big report that no hand made. A real flick, which carries on in the next report, keeps all of its movement. The false reports were copied in tests; the fault itself was not seen on a real machine.
 
